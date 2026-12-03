@@ -1,0 +1,37 @@
+# Code rules of the repository (ADR 0000, rule 8), checked by `ci/check_code_rules.py`.
+# Changing a rank or a group rule is an architecture change: record it in an ADR.
+# Function length is checked by the language tools: clippy `too_many_lines` (service/clippy.toml) for Rust,
+# eslint `max-lines-per-function` for TypeScript, clang-tidy `readability-function-size` for the engine component.
+
+# A crate may depend on crates of a lower rank, and on crates of its own group when `internal = true`.
+# Groups with `unsafe = false` must start every crate root with `#![forbid(unsafe_code)]`.
+[groups]
+platform = { rank = 0, internal = true, unsafe = true }
+contracts = { rank = 1, internal = true, unsafe = false }
+logic = { rank = 2, internal = true, unsafe = false }
+io = { rank = 3, internal = true, unsafe = false }
+engine = { rank = 4, internal = true, unsafe = false }
+service = { rank = 5, internal = true, unsafe = false }
+clients = { rank = 6, internal = true, unsafe = false }
+bins = { rank = 7, internal = false, unsafe = false }
+# Test and bench packages may depend on anything.
+harness = { rank = 8, internal = true, unsafe = false }
+
+# Crates outside the platform group that may use unsafe: shared memory and GPU handles of frames.
+[unsafe]
+crates = ["lb-frames", "lb-encoder"]
+
+[size]
+max_file_lines = 250
+# Paths relative to the repository root, each with a reason.
+exceptions = []
+
+# Source trees checked for file size and names; the Rust workspace is always checked.
+[trees]
+paths = ["service", "engine/src/luzarix", "apps/manager/src", "apps/manager/src-tauri/src", "clients"]
+extensions = [".rs", ".h", ".cc", ".mm", ".ts", ".tsx", ".py", ".go"]
+
+# Words that must not appear in names of files, crates and items.
+# `fn new` alone is the Rust constructor convention and stays allowed.
+[names]
+banned = ["fix", "universal", "fast", "super", "new", "v2", "temp", "hack"]

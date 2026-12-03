@@ -1,0 +1,7 @@
+Luzarix Browser
+Copyright 2026 The Luzarix Browser Authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+Patches to Chromium in engine/patches/ are licensed under the BSD 3-Clause License, the licence of Chromium.
+
+Third-party components are listed below as they are added, each with its licence and source.

@@ -1,0 +1,36 @@
+# Rust build output (normally redirected to a local folder by service/.cargo/config.toml)
+target/
+**/*.rs.bk
+
+# Chromium sources, build trees and engine builds never live here (M: is FAT32; the engine is built by CI)
+/engine/work/
+/engine/out/
+*.tar.xz
+*.zip
+*.7z
+
+# Profiles and transfer files never belong in the repository
+*.lbprofile
+
+# Local environment and keys (keys live only in the Secrets vault)
+.env
+.env.*
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Node (apps/manager, clients/typescript)
+node_modules/
+dist/
+
+# Editors and OS
+.idea/
+.vs/
+.vscode/
+Thumbs.db
+.DS_Store
