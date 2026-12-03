@@ -1,0 +1,4 @@
+# Windows development defaults. M: is FAT32 and holds sources only, so build output goes to C:.
+# On macOS set CARGO_TARGET_DIR in the environment; it overrides this value.
+[build]
+target-dir = "a local folder"

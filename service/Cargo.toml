@@ -1,0 +1,27 @@
+[workspace]
+resolver = "3"
+# Crates live in crates/<group>/<crate>/ and bins/<bin>/; the group decides the rank (code-rules.toml).
+members = []
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "Apache-2.0"
+publish = false
+
+[workspace.lints.rust]
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+# Small functions (plan §4.5): the threshold lives in clippy.toml.
+too_many_lines = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unwrap_used = "warn"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
