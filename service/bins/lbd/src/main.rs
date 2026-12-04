@@ -1,0 +1,56 @@
+//! `lbd`, the per-user service of Luzarix Browser: one copy per user, the API on the user's endpoint, profiles under
+//! it; it exits on `service.shutdown` or after a quiet period without clients and running profiles.
+
+#![forbid(unsafe_code)]
+
+mod quiet;
+
+use std::sync::Arc;
+
+use lb_server::{EventHub, Server};
+use lb_service::Service;
+use lb_store::StoreLayout;
+
+#[tokio::main]
+async fn main() -> std::process::ExitCode {
+    match run().await {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(problem) => {
+            eprintln!("lbd: {problem}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+async fn run() -> std::io::Result<()> {
+    let data = lb_platform::paths::data_dir()?;
+    let Some(_instance) = lb_platform::single_instance::acquire(&data.join("lbd.lock"))? else {
+        eprintln!("lbd: another copy runs for this user");
+        return Ok(());
+    };
+    // The process id of the copy that holds the lock (tools and tests find the service by it).
+    std::fs::write(data.join("lbd.pid"), std::process::id().to_string())?;
+    lb_diag::logging::init(&data.join("logs"), "lbd", "info")?;
+    let events = Arc::new(EventHub::default());
+    let (service, problems) = Service::open(StoreLayout::new(&data), events.clone())
+        .map_err(|e| std::io::Error::other(e.message))?;
+    for problem in problems {
+        tracing::warn!(%problem, "while opening the data folder");
+    }
+    let server = Server::new(
+        format!("lbd/{}", lb_service::service::SERVICE_VERSION),
+        service.methods(),
+        events,
+    );
+    let endpoint = lb_platform::pipe::PipeServer::bind(&lb_platform::paths::api_endpoint()?)?;
+    tracing::info!(data = %data.display(), "lbd started");
+    let serving = {
+        let server = server.clone();
+        tokio::spawn(async move { server.run(endpoint).await })
+    };
+    quiet::until_done(&service, &server).await;
+    serving.abort();
+    let _ = std::fs::remove_file(data.join("lbd.pid"));
+    tracing::info!("lbd stopped");
+    Ok(())
+}

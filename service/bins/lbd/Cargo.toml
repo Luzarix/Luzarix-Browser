@@ -1,0 +1,20 @@
+[package]
+name = "lbd"
+description = "The per-user service of Luzarix Browser"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lb-diag.workspace = true
+lb-platform.workspace = true
+lb-server.workspace = true
+lb-service.workspace = true
+lb-store.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time", "sync", "signal"] }
+tracing.workspace = true

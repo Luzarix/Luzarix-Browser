@@ -21,6 +21,7 @@ static CONNECTIONS: AtomicU64 = AtomicU64::new(1);
 /// Serves one connection until the client closes it.
 pub async fn serve<S: AsyncRead + AsyncWrite + Send + 'static>(stream: S, shared: Arc<Shared>) {
     let connection = CONNECTIONS.fetch_add(1, Ordering::Relaxed);
+    shared.connections.fetch_add(1, Ordering::Relaxed);
     let (reader, mut writer) = tokio::io::split(stream);
     let (sender, mut outgoing) = mpsc::channel::<Vec<u8>>(crate::events::QUEUE);
     let writer_task = tokio::spawn(async move {
@@ -32,6 +33,7 @@ pub async fn serve<S: AsyncRead + AsyncWrite + Send + 'static>(stream: S, shared
     });
     read_loop(BufReader::new(reader), connection, &sender, &shared).await;
     shared.events.unsubscribe(connection);
+    shared.connections.fetch_sub(1, Ordering::Relaxed);
     drop(sender);
     let _ = writer_task.await;
 }
