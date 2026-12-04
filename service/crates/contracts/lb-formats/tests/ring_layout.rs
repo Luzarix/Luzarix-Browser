@@ -36,26 +36,9 @@ fn lfr1_offsets_are_unchanged() {
 }
 
 #[test]
-fn browser_members_live_in_reserved_bytes() {
-    let slot_table_end = AT_SLOTS + MAX_SLOTS * SLOT_ENTRY;
-    assert!(
-        slot_table_end <= AT_META,
-        "metadata overlaps the slot table"
-    );
-    assert!(
-        AT_META + MAX_SLOTS * META_ENTRY <= AT_TEXTURES,
-        "metadata overlaps the texture handles"
-    );
-    assert!(
-        META_DAMAGE + MAX_DAMAGE * RECT_SIZE <= META_ENTRY,
-        "damage rectangles overflow an entry"
-    );
-    assert!(META_CONTENT + RECT_SIZE <= META_DAMAGE);
-    assert!(AT_TEXTURES + MAX_SLOTS * 8 <= AT_ADAPTER_LUID);
-    assert!(AT_ADAPTER_LUID + 8 <= USED_END && USED_END <= HEADER_SIZE);
-    assert_eq!(
-        MINOR, 1,
-        "the browser's extra members are minor version 1 of lfr/1"
-    );
+fn browser_members_are_minor_version_one() {
+    // The placement of the members is checked at compile time in `ring_layout.rs`.
+    assert_eq!(MINOR, 1);
     assert_eq!(FORMAT_XR24.to_le_bytes(), *b"XR24");
+    assert_eq!((AT_META, AT_TEXTURES, AT_ADAPTER_LUID), (512, 1536, 1568));
 }

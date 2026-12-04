@@ -6,7 +6,7 @@
 pub const MAGIC: u32 = u32::from_le_bytes(*b"LFR1");
 /// Major version.
 pub const MAJOR: u16 = 1;
-/// Minor version written by the browser: header bytes 512–1599 carry meaning.
+/// Minor version written by the browser: header bytes 512–1575 carry meaning.
 pub const MINOR: u16 = 1;
 /// Size of the header; slot 0 starts here.
 pub const HEADER_SIZE: usize = 4096;
@@ -83,7 +83,15 @@ pub const AT_TEXTURES: usize = 1536;
 /// Texture ring: LUID of the GPU adapter that holds the textures (u64).
 pub const AT_ADAPTER_LUID: usize = 1568;
 /// End of the bytes the browser uses; the rest of the header is reserved (0).
-pub const USED_END: usize = 1600;
+pub const USED_END: usize = 1576;
 
 /// DRM fourcc `XR24`: bytes B, G, R, X (BGRA with the alpha ignored) — the pixel format of browser frames.
 pub const FORMAT_XR24: u32 = u32::from_le_bytes(*b"XR24");
+
+// The browser's members stay inside bytes lfr/1 leaves reserved; checked when the crate compiles.
+const _: () = assert!(AT_SLOTS + MAX_SLOTS * SLOT_ENTRY <= AT_META);
+const _: () = assert!(AT_META + MAX_SLOTS * META_ENTRY <= AT_TEXTURES);
+const _: () = assert!(META_CONTENT + RECT_SIZE <= META_DAMAGE);
+const _: () = assert!(META_DAMAGE + MAX_DAMAGE * RECT_SIZE <= META_ENTRY);
+const _: () = assert!(AT_TEXTURES + MAX_SLOTS * 8 <= AT_ADAPTER_LUID);
+const _: () = assert!(AT_ADAPTER_LUID + 8 <= USED_END && USED_END <= HEADER_SIZE);
