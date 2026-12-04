@@ -1,0 +1,6 @@
+# Python packages of the engine build scripts (installed into <work root>/venv by dev.ps1).
+# clang: bindings V8's metagen uses with the libclang of the downloaded LLVM (the newest bindings on PyPI).
+clang==21.1.7
+cryptography==50.0.2
+jsonschema==4.26.0
+pytest==9.1.1

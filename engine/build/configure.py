@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 from common import Layout, layout_for, log, run
-from vs_env import build_env
+from vs_env import build_env, missing_prerequisites, visual_studio
 
 GN_ARGS = Path(__file__).resolve().parent / "gn_args"
 
@@ -75,6 +75,11 @@ def build_rust_helpers(layout: Layout, env: dict) -> None:
 
 
 def configure(layout: Layout, config: str) -> None:
+    missing = missing_prerequisites(visual_studio())
+    if missing:
+        lines = "\n  - ".join(missing)
+        raise SystemExit(f"this computer lacks what Chromium needs:\n  - {lines}\n"
+                         "install them once with engine/build/windows/prerequisites.ps1 (asks for admin rights)")
     env = build_env()
     changed = write_args(layout, config)
     out = layout.out(config)
