@@ -427,7 +427,7 @@
       "id": 5,
       "result": {
         "revision": 3,
-        "text": "f0:n7 heading \"Example Domain\"\nf0:n12 link \"More information...\""
+        "text": "page \"Example Domain\" https://example.com/ rev 3\nf0:n12 link \"Learn more\"\n"
       }
     }
   },

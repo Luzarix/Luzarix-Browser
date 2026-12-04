@@ -1,0 +1,77 @@
+{
+  "from": 7,
+  "to": 9,
+  "title": "Sign in — Example",
+  "added": [
+    {
+      "ref": "f0:n14",
+      "parent": "f0:n2",
+      "role": "alert",
+      "name": "Wrong password",
+      "tag": "div",
+      "text": "Wrong password. Try again.",
+      "attributes": {
+        "role": "alert"
+      },
+      "geometry": {
+        "viewport": {
+          "x": 620,
+          "y": 240,
+          "width": 360,
+          "height": 24
+        },
+        "page": {
+          "x": 620,
+          "y": 240,
+          "width": 360,
+          "height": 24
+        },
+        "visible_ratio": 1.0
+      }
+    }
+  ],
+  "changed": [
+    {
+      "ref": "f0:n7",
+      "parent": "f0:n2",
+      "role": "textbox",
+      "name": "Password",
+      "tag": "input",
+      "attributes": {
+        "type": "password",
+        "name": "password",
+        "id": "password"
+      },
+      "state": {
+        "value": "••••",
+        "editable": true,
+        "required": true,
+        "invalid": true,
+        "focused": true
+      },
+      "geometry": {
+        "viewport": {
+          "x": 620,
+          "y": 330,
+          "width": 360,
+          "height": 36
+        },
+        "page": {
+          "x": 620,
+          "y": 330,
+          "width": 360,
+          "height": 36
+        },
+        "visible_ratio": 1.0
+      },
+      "actions": [
+        "click",
+        "type",
+        "focus"
+      ]
+    }
+  ],
+  "removed": [
+    "f0:n12"
+  ]
+}
