@@ -1,0 +1,24 @@
+[package]
+name = "lb-store"
+description = "Storage of the Luzarix Browser service: profiles, proxies, secrets, atomic files"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+base64.workspace = true
+getrandom.workspace = true
+lb-diag.workspace = true
+lb-platform.workspace = true
+lb-profile-schema.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+uuid = { workspace = true, features = ["v4"] }

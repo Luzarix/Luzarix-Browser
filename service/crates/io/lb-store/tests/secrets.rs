@@ -1,0 +1,59 @@
+//! Secrets and proxies: protected at rest, values only through Secret.
+
+#![cfg(windows)]
+
+mod support;
+
+use lb_diag::Secret;
+use lb_profile_schema::ProfileId;
+use lb_store::StoreLayout;
+use lb_store::proxies::{ProxyRecord, ProxyStore};
+use lb_store::secrets::SecretStore;
+use support::scratch;
+
+#[test]
+fn profile_keys_and_passwords_are_protected_at_rest() {
+    let layout = StoreLayout::new(scratch("secrets"));
+    let secrets = SecretStore::new(layout.clone());
+    let id = ProfileId(uuid::Uuid::new_v4());
+    let key = secrets.profile_key(&id).expect("new key");
+    assert_eq!(
+        secrets.profile_key(&id).expect("same key").expose(),
+        key.expose()
+    );
+    secrets
+        .set_proxy_password("p1", Some(&Secret::new("hunter2".into())))
+        .expect("password");
+    let raw = std::fs::read(layout.secrets()).expect("secrets.bin");
+    assert!(!raw.windows(7).any(|w| w == b"hunter2"));
+    assert_eq!(
+        secrets
+            .proxy_password("p1")
+            .expect("read")
+            .expect("set")
+            .expose(),
+        "hunter2"
+    );
+    secrets.set_proxy_password("p1", None).expect("remove");
+    assert!(secrets.proxy_password("p1").expect("read").is_none());
+}
+
+#[test]
+fn proxies_round_trip_without_passwords() {
+    let store = ProxyStore::new(StoreLayout::new(scratch("proxies")));
+    let id = uuid::Uuid::new_v4();
+    let record = ProxyRecord {
+        id,
+        name: Some("DE-1".into()),
+        protocol: "socks5".into(),
+        host: "203.0.113.5".into(),
+        port: 1080,
+        username: Some("ann".into()),
+        tags: vec!["de".into()],
+        rotate_url: None,
+    };
+    store.put(record.clone()).expect("put");
+    assert_eq!(store.all().expect("all"), vec![record]);
+    store.remove(id).expect("remove");
+    assert!(store.all().expect("all").is_empty());
+}

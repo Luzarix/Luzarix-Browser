@@ -1,0 +1,154 @@
+//! Profiles on disk (`profiles/<id>/profile.json`, `state.json`) and their in-memory index.
+
+mod files;
+pub mod index;
+
+use std::sync::RwLock;
+
+use lb_profile_schema::{Profile, ProfileId, ProfileState};
+
+use crate::error::{StoreError, StoreResult};
+use crate::layout::StoreLayout;
+use index::{ListPage, ListQuery, ProfileIndex, ProfileRow};
+
+/// The profiles of one data folder.
+#[derive(Debug)]
+pub struct ProfileStore {
+    layout: StoreLayout,
+    index: RwLock<ProfileIndex>,
+}
+
+impl ProfileStore {
+    /// Opens the store and builds the index from the profile files (unreadable folders are skipped and reported).
+    pub fn open(layout: StoreLayout) -> StoreResult<(ProfileStore, Vec<String>)> {
+        let (index, problems) = files::scan(&layout)?;
+        Ok((
+            ProfileStore {
+                layout,
+                index: RwLock::new(index),
+            },
+            problems,
+        ))
+    }
+
+    fn index(&self) -> std::sync::RwLockReadGuard<'_, ProfileIndex> {
+        self.index
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    fn index_mut(&self) -> std::sync::RwLockWriteGuard<'_, ProfileIndex> {
+        self.index
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Adds a new profile with a fresh state; the name must be free (ignoring case).
+    pub fn create(&self, profile: &Profile) -> StoreResult<ProfileState> {
+        let mut index = self.index_mut();
+        if index.get(&profile.id).is_some() {
+            return Err(StoreError::Conflict(format!(
+                "profile {} exists",
+                profile.id.0
+            )));
+        }
+        if index.find_name(&profile.name.0).is_some() {
+            return Err(StoreError::Conflict(format!(
+                "the name {} is taken",
+                profile.name.0
+            )));
+        }
+        let state = files::initial_state(profile.id);
+        files::write_profile(&self.layout, profile)?;
+        files::write_state(&self.layout, &state)?;
+        index.insert(ProfileRow::of(profile));
+        Ok(state)
+    }
+
+    /// A profile and its state.
+    pub fn get(&self, id: &ProfileId) -> StoreResult<(Profile, ProfileState)> {
+        if self.index().get(id).is_none() {
+            return Err(StoreError::NotFound(format!("profile {}", id.0)));
+        }
+        Ok((
+            files::read_profile(&self.layout, id)?,
+            files::read_state(&self.layout, id)?,
+        ))
+    }
+
+    /// Finds a profile by id (first) or by exact name, ignoring case.
+    pub fn resolve(&self, selector: &str) -> StoreResult<ProfileId> {
+        let index = self.index();
+        if let Ok(uuid) = selector.parse() {
+            let id = ProfileId(uuid);
+            if index.get(&id).is_some() {
+                return Ok(id);
+            }
+        }
+        index
+            .find_name(selector)
+            .ok_or_else(|| StoreError::NotFound(format!("profile {selector}")))
+    }
+
+    /// Changes a profile; the revision grows by one. With `if_revision`, the stored revision must equal it.
+    pub fn update(
+        &self,
+        id: &ProfileId,
+        if_revision: Option<u64>,
+        change: impl FnOnce(&mut Profile),
+    ) -> StoreResult<Profile> {
+        let mut index = self.index_mut();
+        let mut profile = files::read_profile(&self.layout, id)?;
+        if let Some(expected) = if_revision.filter(|&expected| expected != profile.revision) {
+            return Err(StoreError::StaleRevision {
+                expected,
+                actual: profile.revision,
+            });
+        }
+        change(&mut profile);
+        profile.id = *id;
+        if index
+            .find_name(&profile.name.0)
+            .is_some_and(|other| other != *id)
+        {
+            return Err(StoreError::Conflict(format!(
+                "the name {} is taken",
+                profile.name.0
+            )));
+        }
+        profile.revision += 1;
+        files::write_profile(&self.layout, &profile)?;
+        index.insert(ProfileRow::of(&profile));
+        Ok(profile)
+    }
+
+    /// Writes a profile's state (its revision grows by one).
+    pub fn write_state(&self, state: &mut ProfileState) -> StoreResult<()> {
+        state.revision += 1;
+        files::write_state(&self.layout, state)
+    }
+
+    /// Deletes a profile and its folder.
+    pub fn delete(&self, id: &ProfileId) -> StoreResult<()> {
+        let mut index = self.index_mut();
+        if index.remove(id).is_none() {
+            return Err(StoreError::NotFound(format!("profile {}", id.0)));
+        }
+        files::remove_profile(&self.layout, id)
+    }
+
+    /// A page of profiles matching the query, ordered by name.
+    pub fn list(&self, query: &ListQuery) -> ListPage {
+        self.index().list(query)
+    }
+
+    /// Number of profiles.
+    pub fn len(&self) -> usize {
+        self.index().len()
+    }
+
+    /// No profiles.
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
