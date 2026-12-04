@@ -1,0 +1,47 @@
+//! What the fake engine keeps in memory.
+
+use std::collections::BTreeMap;
+
+use lb_api::methods::cookies::cookie::Cookie;
+use lb_api::methods::pages::info::PageInfo;
+use lb_api::methods::storage::clear::StorageType;
+use lb_profile_schema::ProfileId;
+use serde_json::Value;
+
+/// A browser context (one profile).
+#[derive(Debug, Default)]
+pub struct Context {
+    /// Open pages; the active one is marked.
+    pub pages: Vec<PageInfo>,
+    /// Number for the next page id.
+    pub next_page: u32,
+    /// Cookies.
+    pub cookies: Vec<Cookie>,
+    /// Kinds of storage present, by origin.
+    pub storage: BTreeMap<String, Vec<StorageType>>,
+    /// Clipboard text.
+    pub clipboard: Option<String>,
+    /// Input events received (for `fake:inputs`).
+    pub inputs: Vec<Value>,
+    /// Open frame deliveries.
+    pub frames: Vec<String>,
+}
+
+/// The whole engine.
+#[derive(Debug, Default)]
+pub struct Engine {
+    /// Contexts by profile.
+    pub contexts: BTreeMap<ProfileId, Context>,
+    /// Log levels by category.
+    pub log_levels: BTreeMap<String, String>,
+    /// Set by `host.shutdown`.
+    pub shutting_down: bool,
+}
+
+impl Engine {
+    /// The context of a profile id given as text.
+    pub fn context(&mut self, profile: &str) -> Option<&mut Context> {
+        let id = ProfileId(profile.parse().ok()?);
+        self.contexts.get_mut(&id)
+    }
+}

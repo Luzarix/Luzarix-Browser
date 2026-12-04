@@ -1,0 +1,432 @@
+{
+  "schema": "lbt/1",
+  "url": "https://social.example/feed",
+  "title": "Feed",
+  "revision": 112,
+  "viewport": {
+    "width": 1280,
+    "height": 720,
+    "dpr": 1.25
+  },
+  "scroll": {
+    "x": 0,
+    "y": 640,
+    "width": 1280,
+    "height": 5400
+  },
+  "frames": [
+    {
+      "index": 0,
+      "url": "https://social.example/feed",
+      "origin": "https://social.example"
+    },
+    {
+      "index": 1,
+      "parent": 0,
+      "owner": "f0:n30",
+      "url": "https://video.example/embed/42",
+      "origin": "https://video.example",
+      "cross_origin": true,
+      "name": "player"
+    },
+    {
+      "index": 2,
+      "parent": 0,
+      "owner": "f0:n40",
+      "url": "https://ads.example/slot?id=7",
+      "origin": "https://ads.example",
+      "cross_origin": true
+    },
+    {
+      "index": 3,
+      "parent": 0,
+      "owner": "f0:n50",
+      "url": "https://social.example/widgets/empty",
+      "origin": "https://social.example"
+    }
+  ],
+  "nodes": [
+    {
+      "ref": "f0:n1",
+      "role": "generic",
+      "tag": "body"
+    },
+    {
+      "ref": "f0:n2",
+      "parent": "f0:n1",
+      "role": "navigation",
+      "name": "Main",
+      "tag": "nav"
+    },
+    {
+      "ref": "f0:n3",
+      "parent": "f0:n2",
+      "role": "button",
+      "name": "Menu",
+      "tag": "button",
+      "attributes": {
+        "aria-expanded": "true",
+        "aria-label": "Menu"
+      },
+      "state": {
+        "expanded": true
+      },
+      "geometry": {
+        "viewport": {
+          "x": 16,
+          "y": 12,
+          "width": 40,
+          "height": 40
+        },
+        "page": {
+          "x": 16,
+          "y": 652,
+          "width": 40,
+          "height": 40
+        },
+        "visible_ratio": 1.0
+      },
+      "actions": [
+        "click"
+      ],
+      "selectors": [
+        {
+          "kind": "css",
+          "value": "nav > button",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "ref": "f0:n4",
+      "parent": "f0:n2",
+      "role": "searchbox",
+      "name": "Search",
+      "tag": "input",
+      "attributes": {
+        "type": "search"
+      },
+      "state": {
+        "editable": true
+      },
+      "shadow": "open",
+      "geometry": {
+        "viewport": {
+          "x": 400,
+          "y": 12,
+          "width": 480,
+          "height": 40
+        },
+        "page": {
+          "x": 400,
+          "y": 652,
+          "width": 480,
+          "height": 40
+        },
+        "visible_ratio": 1.0
+      },
+      "actions": [
+        "click",
+        "type"
+      ],
+      "selectors": [
+        {
+          "kind": "css",
+          "value": "search-box >>> input",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "ref": "f0:n20",
+      "parent": "f0:n1",
+      "role": "article",
+      "name": "Weekend trip to the mountains: three days, two lakes, one very stubborn goat that followed us all the way back to the car park",
+      "tag": "article",
+      "text": "Weekend trip to the mountains: three days, two lakes, one very stubborn goat that followed us all the way back to the car park",
+      "geometry": {
+        "viewport": {
+          "x": 240,
+          "y": 80,
+          "width": 800,
+          "height": 300
+        },
+        "page": {
+          "x": 240,
+          "y": 720,
+          "width": 800,
+          "height": 300
+        },
+        "visible_ratio": 1.0
+      }
+    },
+    {
+      "ref": "f0:n21",
+      "parent": "f0:n20",
+      "role": "button",
+      "name": "Like",
+      "tag": "button",
+      "state": {
+        "selected": true
+      },
+      "geometry": {
+        "viewport": {
+          "x": 260,
+          "y": 340,
+          "width": 60,
+          "height": 28
+        },
+        "page": {
+          "x": 260,
+          "y": 980,
+          "width": 60,
+          "height": 28
+        },
+        "visible_ratio": 1.0
+      },
+      "actions": [
+        "click"
+      ],
+      "selectors": [
+        {
+          "kind": "css",
+          "value": "article:nth-of-type(1) button.like",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "ref": "f0:n22",
+      "parent": "f0:n20",
+      "role": "button",
+      "name": "Share",
+      "tag": "button",
+      "state": {
+        "disabled": true
+      },
+      "geometry": {
+        "viewport": {
+          "x": 330,
+          "y": 340,
+          "width": 60,
+          "height": 28
+        },
+        "page": {
+          "x": 330,
+          "y": 980,
+          "width": 60,
+          "height": 28
+        },
+        "visible_ratio": 1.0
+      },
+      "actions": [
+        "click"
+      ]
+    },
+    {
+      "ref": "f0:n30",
+      "parent": "f0:n1",
+      "role": "iframe",
+      "name": "player",
+      "tag": "iframe",
+      "attributes": {
+        "src": "https://video.example/embed/42",
+        "title": "Video"
+      },
+      "geometry": {
+        "viewport": {
+          "x": 240,
+          "y": 400,
+          "width": 800,
+          "height": 450
+        },
+        "page": {
+          "x": 240,
+          "y": 1040,
+          "width": 800,
+          "height": 450
+        },
+        "visible_ratio": 0.71
+      }
+    },
+    {
+      "ref": "f0:n40",
+      "parent": "f0:n1",
+      "role": "iframe",
+      "tag": "iframe",
+      "attributes": {
+        "src": "https://ads.example/slot?id=7"
+      },
+      "geometry": {
+        "viewport": {
+          "x": 1060,
+          "y": 900,
+          "width": 200,
+          "height": 400
+        },
+        "page": {
+          "x": 1060,
+          "y": 1540,
+          "width": 200,
+          "height": 400
+        },
+        "visible_ratio": 0.0
+      }
+    },
+    {
+      "ref": "f0:n50",
+      "parent": "f0:n1",
+      "role": "iframe",
+      "tag": "iframe",
+      "attributes": {
+        "src": "/widgets/empty"
+      },
+      "geometry": {
+        "viewport": {
+          "x": 1060,
+          "y": 80,
+          "width": 200,
+          "height": 100
+        },
+        "page": {
+          "x": 1060,
+          "y": 720,
+          "width": 200,
+          "height": 100
+        },
+        "visible_ratio": 1.0
+      }
+    },
+    {
+      "ref": "f0:n60",
+      "parent": "f0:n1",
+      "role": "button",
+      "name": "Load more",
+      "tag": "button",
+      "geometry": {
+        "viewport": {
+          "x": 540,
+          "y": 690,
+          "width": 200,
+          "height": 40
+        },
+        "page": {
+          "x": 540,
+          "y": 1330,
+          "width": 200,
+          "height": 40
+        },
+        "visible_ratio": 1.0,
+        "occluded": true
+      },
+      "actions": [
+        "click",
+        "scroll"
+      ]
+    },
+    {
+      "ref": "f1:n1",
+      "role": "generic",
+      "tag": "body"
+    },
+    {
+      "ref": "f1:n4",
+      "parent": "f1:n1",
+      "role": "button",
+      "name": "Play",
+      "tag": "button",
+      "geometry": {
+        "viewport": {
+          "x": 600,
+          "y": 590,
+          "width": 80,
+          "height": 80
+        },
+        "page": {
+          "x": 600,
+          "y": 1230,
+          "width": 80,
+          "height": 80
+        },
+        "visible_ratio": 1.0
+      },
+      "actions": [
+        "click"
+      ],
+      "shadow": "closed"
+    },
+    {
+      "ref": "f1:n5",
+      "parent": "f1:n1",
+      "role": "slider",
+      "name": "Volume",
+      "tag": "input",
+      "attributes": {
+        "type": "range",
+        "aria-valuenow": "80"
+      },
+      "state": {
+        "value": "80"
+      },
+      "geometry": {
+        "viewport": {
+          "x": 900,
+          "y": 820,
+          "width": 100,
+          "height": 16
+        },
+        "page": {
+          "x": 900,
+          "y": 1460,
+          "width": 100,
+          "height": 16
+        },
+        "visible_ratio": 1.0
+      },
+      "actions": [
+        "click",
+        "focus"
+      ]
+    },
+    {
+      "ref": "f2:n1",
+      "role": "generic",
+      "tag": "body"
+    },
+    {
+      "ref": "f2:n2",
+      "parent": "f2:n1",
+      "role": "link",
+      "name": "Ad: running shoes",
+      "tag": "a",
+      "attributes": {
+        "href": "https://shop.example/shoes"
+      },
+      "geometry": {
+        "viewport": {
+          "x": 1060,
+          "y": 900,
+          "width": 200,
+          "height": 400
+        },
+        "page": {
+          "x": 1060,
+          "y": 1540,
+          "width": 200,
+          "height": 400
+        },
+        "visible_ratio": 0.0
+      },
+      "actions": [
+        "click"
+      ]
+    },
+    {
+      "ref": "f3:n1",
+      "role": "generic",
+      "tag": "body",
+      "text": "Nothing here yet"
+    }
+  ],
+  "truncated": true
+}

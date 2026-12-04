@@ -1,0 +1,304 @@
+{
+  "schema": "lbt/1",
+  "url": "https://example.com/login",
+  "title": "Sign in — Example",
+  "revision": 7,
+  "viewport": {
+    "width": 1600,
+    "height": 789,
+    "dpr": 1
+  },
+  "scroll": {
+    "x": 0,
+    "y": 0,
+    "width": 1600,
+    "height": 789
+  },
+  "frames": [
+    {
+      "index": 0,
+      "url": "https://example.com/login",
+      "origin": "https://example.com"
+    }
+  ],
+  "nodes": [
+    {
+      "ref": "f0:n1",
+      "role": "generic",
+      "tag": "body"
+    },
+    {
+      "ref": "f0:n2",
+      "parent": "f0:n1",
+      "role": "form",
+      "name": "Sign in",
+      "tag": "form",
+      "attributes": {
+        "id": "login"
+      },
+      "geometry": {
+        "viewport": {
+          "x": 600,
+          "y": 180,
+          "width": 400,
+          "height": 360
+        },
+        "page": {
+          "x": 600,
+          "y": 180,
+          "width": 400,
+          "height": 360
+        },
+        "visible_ratio": 1.0
+      },
+      "selectors": [
+        {
+          "kind": "css",
+          "value": "#login",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "ref": "f0:n3",
+      "parent": "f0:n2",
+      "role": "heading",
+      "name": "Sign in",
+      "tag": "h1",
+      "text": "Sign in",
+      "geometry": {
+        "viewport": {
+          "x": 620,
+          "y": 200,
+          "width": 360,
+          "height": 40
+        },
+        "page": {
+          "x": 620,
+          "y": 200,
+          "width": 360,
+          "height": 40
+        },
+        "visible_ratio": 1.0
+      }
+    },
+    {
+      "ref": "f0:n5",
+      "parent": "f0:n2",
+      "role": "textbox",
+      "name": "Email",
+      "tag": "input",
+      "attributes": {
+        "type": "email",
+        "name": "email",
+        "placeholder": "you@example.com",
+        "id": "email"
+      },
+      "state": {
+        "value": "ann@example.com",
+        "editable": true,
+        "required": true,
+        "focused": true
+      },
+      "geometry": {
+        "viewport": {
+          "x": 620,
+          "y": 270,
+          "width": 360,
+          "height": 36
+        },
+        "page": {
+          "x": 620,
+          "y": 270,
+          "width": 360,
+          "height": 36
+        },
+        "visible_ratio": 1.0
+      },
+      "actions": [
+        "click",
+        "type",
+        "focus"
+      ],
+      "selectors": [
+        {
+          "kind": "css",
+          "value": "#email",
+          "unique": true
+        },
+        {
+          "kind": "css",
+          "value": "input[name=\"email\"]",
+          "unique": true
+        },
+        {
+          "kind": "xpath",
+          "value": "//input[@id='email']",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "ref": "f0:n7",
+      "parent": "f0:n2",
+      "role": "textbox",
+      "name": "Password",
+      "tag": "input",
+      "attributes": {
+        "type": "password",
+        "name": "password",
+        "id": "password"
+      },
+      "state": {
+        "editable": true,
+        "required": true,
+        "invalid": true
+      },
+      "geometry": {
+        "viewport": {
+          "x": 620,
+          "y": 330,
+          "width": 360,
+          "height": 36
+        },
+        "page": {
+          "x": 620,
+          "y": 330,
+          "width": 360,
+          "height": 36
+        },
+        "visible_ratio": 1.0
+      },
+      "actions": [
+        "click",
+        "type",
+        "focus"
+      ],
+      "selectors": [
+        {
+          "kind": "css",
+          "value": "#password",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "ref": "f0:n8",
+      "parent": "f0:n2",
+      "role": "checkbox",
+      "name": "Remember me",
+      "tag": "input",
+      "attributes": {
+        "type": "checkbox",
+        "name": "remember"
+      },
+      "state": {
+        "checked": "false"
+      },
+      "geometry": {
+        "viewport": {
+          "x": 620,
+          "y": 390,
+          "width": 16,
+          "height": 16
+        },
+        "page": {
+          "x": 620,
+          "y": 390,
+          "width": 16,
+          "height": 16
+        },
+        "visible_ratio": 1.0
+      },
+      "actions": [
+        "click",
+        "focus"
+      ],
+      "selectors": [
+        {
+          "kind": "css",
+          "value": "input[name=\"remember\"]",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "ref": "f0:n10",
+      "parent": "f0:n2",
+      "role": "button",
+      "name": "Sign in",
+      "tag": "button",
+      "attributes": {
+        "type": "submit",
+        "data-testid": "login-submit"
+      },
+      "geometry": {
+        "viewport": {
+          "x": 620,
+          "y": 440,
+          "width": 360,
+          "height": 44
+        },
+        "page": {
+          "x": 620,
+          "y": 440,
+          "width": 360,
+          "height": 44
+        },
+        "visible_ratio": 1.0
+      },
+      "actions": [
+        "click",
+        "focus"
+      ],
+      "selectors": [
+        {
+          "kind": "css",
+          "value": "[data-testid=\"login-submit\"]",
+          "unique": true
+        },
+        {
+          "kind": "css",
+          "value": "#login button[type=\"submit\"]",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "ref": "f0:n12",
+      "parent": "f0:n2",
+      "role": "link",
+      "name": "Forgot your \"password\"?",
+      "tag": "a",
+      "attributes": {
+        "href": "/reset"
+      },
+      "geometry": {
+        "viewport": {
+          "x": 620,
+          "y": 500,
+          "width": 160,
+          "height": 20
+        },
+        "page": {
+          "x": 620,
+          "y": 500,
+          "width": 160,
+          "height": 20
+        },
+        "visible_ratio": 1.0
+      },
+      "actions": [
+        "click",
+        "hover"
+      ],
+      "selectors": [
+        {
+          "kind": "css",
+          "value": "a[href=\"/reset\"]",
+          "unique": true
+        }
+      ]
+    }
+  ]
+}

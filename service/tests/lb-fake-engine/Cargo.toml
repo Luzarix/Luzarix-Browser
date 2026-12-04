@@ -1,0 +1,29 @@
+[package]
+name = "lb-fake-engine"
+description = "A fake engine host speaking lbc/1, for tests of the service, the manager and the clients"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "lb-fake-engine"
+path = "src/main.rs"
+
+[dependencies]
+lb-api.workspace = true
+lb-control.workspace = true
+lb-platform.workspace = true
+lb-profile-schema.workspace = true
+lb-rpc.workspace = true
+lb-tracer-model.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-util", "time", "sync"] }
+
+[dev-dependencies]
+jsonschema.workspace = true

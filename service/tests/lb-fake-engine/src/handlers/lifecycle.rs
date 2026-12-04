@@ -1,0 +1,150 @@
+//! `host.*` and `contexts.*`.
+
+use lb_control::contexts::{CompactResult, ContextCloseParams, ContextOpenParams, ContextTarget};
+use lb_control::digest::{ContinuityDigest, CookieShape, Sha256Hex, StorageShape};
+use lb_control::host::{HostStatsResult, ProcessKind, ProcessStats};
+use lb_profile_schema::EngineVersion;
+use serde_json::{Value, json};
+
+use super::{parse, value};
+use crate::dispatch::{Outcome, not_found, unsupported};
+use crate::state::{Context, Engine};
+
+pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome {
+    let result = match method {
+        "host.stats" => Ok(value(stats(engine))),
+        "host.log_level" => params_level(engine, params),
+        "host.shutdown" => {
+            engine.shutting_down = true;
+            Ok(json!({}))
+        }
+        "contexts.open" => return open(engine, params),
+        "contexts.close" => parse::<ContextCloseParams>(params).and_then(|p| {
+            engine
+                .contexts
+                .remove(&p.profile)
+                .map(|_| json!({}))
+                .ok_or_else(|| not_found("context"))
+        }),
+        "contexts.flush" => target(engine, params).map(|_| json!({})),
+        "contexts.compact" => target(engine, params).map(|_| {
+            value(CompactResult {
+                before_bytes: 1 << 20,
+                after_bytes: 1 << 18,
+            })
+        }),
+        "contexts.digest" => target(engine, params).map(|context| value(digest(context))),
+        _ => return unsupported(method),
+    };
+    Outcome::plain(result)
+}
+
+fn params_level(engine: &mut Engine, params: Value) -> Result<Value, lb_api::ErrorObject> {
+    let p: lb_control::host::LogLevelParams = parse(params)?;
+    engine
+        .log_levels
+        .insert(p.category, format!("{:?}", p.level).to_lowercase());
+    Ok(json!({}))
+}
+
+fn target(engine: &mut Engine, params: Value) -> Result<&mut Context, lb_api::ErrorObject> {
+    let p: ContextTarget = parse(params)?;
+    engine
+        .contexts
+        .get_mut(&p.profile)
+        .ok_or_else(|| not_found("context"))
+}
+
+fn open(engine: &mut Engine, params: Value) -> Outcome {
+    let p: ContextOpenParams = match parse(params) {
+        Ok(p) => p,
+        Err(problem) => return Outcome::plain(Err(problem)),
+    };
+    let mut context = Context::default();
+    let page = super::pages::add_page(&mut context, "about:blank");
+    engine.contexts.insert(p.profile, context);
+    let event = json!({ "profile": p.profile, "page": page });
+    Outcome {
+        result: Ok(json!({})),
+        events: vec![("page.created".into(), event)],
+    }
+}
+
+fn stats(engine: &Engine) -> HostStatsResult {
+    let pid = std::process::id();
+    let mut processes = vec![ProcessStats {
+        pid,
+        kind: ProcessKind::Browser,
+        memory_bytes: 80 << 20,
+        cpu_percent: 0.5,
+        profile: None,
+    }];
+    for (offset, id) in engine.contexts.keys().enumerate() {
+        processes.push(ProcessStats {
+            pid: pid + 1 + offset as u32,
+            kind: ProcessKind::Renderer,
+            memory_bytes: 40 << 20,
+            cpu_percent: 0.0,
+            profile: Some(*id),
+        });
+    }
+    HostStatsResult { processes }
+}
+
+fn hash(text: &str) -> Sha256Hex {
+    // Not SHA-256: a stable stand-in of the right shape for the fake engine.
+    let mut state = 0xcbf2_9ce4_8422_2325u64;
+    let mut out = String::with_capacity(64);
+    for round in 0..4u64 {
+        for byte in text.bytes().chain(round.to_le_bytes()) {
+            state = (state ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+        }
+        out.push_str(&format!("{state:016x}"));
+    }
+    Sha256Hex(out)
+}
+
+fn digest(context: &Context) -> ContinuityDigest {
+    let cookies = context
+        .cookies
+        .iter()
+        .map(|c| CookieShape {
+            domain: c.domain.clone(),
+            name: c.name.clone(),
+            path: c.path.clone(),
+            partition_key: c.partition_key.clone(),
+            session: c.expires.is_none(),
+            expires_minute: c.expires.map(|e| (e as i64) / 60 * 60),
+            created: c.created.unwrap_or_default() as i64,
+            http_only: c.http_only,
+            secure: c.secure,
+            same_site: c.same_site,
+            priority: c.priority,
+        })
+        .collect();
+    let storage = context
+        .storage
+        .iter()
+        .map(|(origin, kinds)| {
+            (
+                origin.clone(),
+                StorageShape {
+                    kinds: kinds.clone(),
+                    keys: hash(origin),
+                },
+            )
+        })
+        .collect();
+    let surfaces = ["navigator", "screen", "webgl", "audio"]
+        .iter()
+        .map(|g| (g.to_string(), hash(g)))
+        .collect();
+    ContinuityDigest {
+        engine: EngineVersion(crate::FAKE_VERSION.into()),
+        surfaces,
+        cookies,
+        storage,
+        site_settings: hash("site settings"),
+        catalog: Vec::new(),
+    }
+}
