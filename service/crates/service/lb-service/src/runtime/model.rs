@@ -1,7 +1,7 @@
 //! What `contexts.open` carries: the resolved model, the route, the data key, folders and settings.
 //!
-//! Until the catalogue (stage B2) and the gateway (stage B3) exist, catalogue documents carry only their reference,
-//! `auto` locale values fall back to `en-US` / `UTC`, and the route points at a closed port.
+//! Until the catalogue documents reach the engine (stage B2), they carry only their reference, and `auto` locale
+//! values fall back to `en-US` / `UTC`. The route is the run's gateway listener and token.
 
 use lb_control::contexts::ContextOpenParams;
 use lb_control::model::{CatalogDocument, EngineModel};
@@ -23,6 +23,7 @@ pub(crate) fn open_params(
     service: &Service,
     id: &ProfileId,
     request: &StartRequest,
+    network: NetworkRoute,
 ) -> ApiResult<ContextOpenParams> {
     let (profile, state) = service.profiles.get(id).map_err(from_store)?;
     let key = service.secrets.profile_key(id).map_err(from_store)?;
@@ -42,11 +43,6 @@ pub(crate) fn open_params(
             .join("downloads")
             .to_string_lossy()
             .into_owned(),
-    };
-    let gateway = std::net::SocketAddr::from(([127, 0, 0, 1], 9));
-    let network = NetworkRoute {
-        gateway,
-        token: id.0.to_string(),
     };
     Ok(ContextOpenParams {
         profile: *id,

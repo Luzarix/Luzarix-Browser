@@ -13,8 +13,16 @@ use lb_launcher::{Host, LaunchSpec};
 use lb_profile_schema::{ProfileId, Timestamp};
 use tokio::sync::{mpsc, watch};
 
-use super::{StartRequest, model, pid_files};
+use super::{StartRequest, model, network, pid_files};
 use crate::service::Service;
+
+/// What a run needs besides the profile: how it was asked for, its engine and its way out.
+#[derive(Debug)]
+pub(crate) struct Run {
+    pub(crate) request: StartRequest,
+    pub(crate) install: EngineInstall,
+    pub(crate) way: lb_gateway::Way,
+}
 
 /// Environment variables passed from the service to its hosts (the fake engine's switches, for tests).
 const PASSED_PREFIX: &str = "LB_FAKE_ENGINE_";
@@ -53,11 +61,15 @@ fn spec(install: &EngineInstall) -> LaunchSpec {
 pub(crate) async fn run(
     service: Arc<Service>,
     id: ProfileId,
-    request: StartRequest,
-    install: EngineInstall,
+    run: Run,
     exited: watch::Sender<bool>,
 ) {
-    let outcome = match bring_up(&service, &id, &request, &install).await {
+    let Run {
+        request,
+        install,
+        way,
+    } = run;
+    let outcome = match bring_up(&service, &id, &request, &install, way).await {
         Ok(host) => watch_host(&service, &id, host).await,
         Err(problem) => Err(problem),
     };
@@ -91,11 +103,14 @@ async fn bring_up(
     id: &ProfileId,
     request: &StartRequest,
     install: &EngineInstall,
+    way: lb_gateway::Way,
 ) -> Result<Host, String> {
+    let network = network::open(service, id.0.to_string(), way).await?;
     let host = lb_launcher::launch(&spec(install))
         .await
         .map_err(|e| format!("the engine did not start: {e}"))?;
-    let params = model::open_params(service, id, request).map_err(|e| e.message)?;
+    let params =
+        model::open_params(service, id, request, network.route()).map_err(|e| e.message)?;
     host.link
         .call::<ContextsOpen>(&params)
         .await
@@ -105,6 +120,7 @@ async fn bring_up(
     }
     if let Some(running) = service.runtime.hosts().get_mut(id) {
         running.link = Some(host.link.clone());
+        running.network = Some(network);
     }
     Ok(host)
 }

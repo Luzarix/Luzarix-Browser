@@ -21,6 +21,7 @@ lb-engine-link.workspace = true
 lb-engine-store.workspace = true
 lb-generator.workspace = true
 lb-formats.workspace = true
+lb-gateway.workspace = true
 lb-launcher.workspace = true
 lb-platform.workspace = true
 lb-profile-schema.workspace = true

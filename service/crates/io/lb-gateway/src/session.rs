@@ -1,0 +1,122 @@
+//! One engine connection: SOCKS5 with the route token as user name, then CONNECT through the route's way. Unknown
+//! tokens, blocked routes and failing upstreams get a refusal; there is no other way out.
+
+use std::net::Ipv4Addr;
+use std::sync::Arc;
+
+use lb_socks::socks5::{
+    AuthStatus, Command, Greeting, Method, MethodSelection, Reply, ReplyCode, Request, UserPass,
+};
+use lb_socks::{Address, Destination};
+use lb_upstream::wire::read_message;
+use lb_upstream::{UpstreamError, UpstreamResult};
+use tokio::io::AsyncWriteExt;
+use tokio::net::TcpStream;
+use tokio::sync::OwnedSemaphorePermit;
+
+use crate::accounting::Counted;
+use crate::codes::reply_code;
+use crate::route::{Route, Routes, Way};
+use crate::{Limits, Shared};
+
+/// Serves one connection; `_permit` holds its place among the gateway's sessions.
+pub(crate) async fn serve(
+    mut engine: TcpStream,
+    shared: Arc<Shared>,
+    _permit: OwnedSemaphorePermit,
+) {
+    let _ = engine.set_nodelay(true);
+    let limit = shared.limits.handshake;
+    let admitted = tokio::time::timeout(limit, admit(&mut engine, &shared.routes)).await;
+    let Ok(Ok((route, request))) = admitted else {
+        return;
+    };
+    match request.command {
+        Command::Connect => connect(engine, &route, &request.destination, &shared.limits).await,
+        // UDP ASSOCIATE comes with the UDP relay; BIND is not used by the engine.
+        Command::UdpAssociate | Command::Bind => {
+            let _ = reply(&mut engine, ReplyCode::CommandNotSupported).await;
+        }
+    }
+}
+
+/// Greeting, login with the token and the request.
+async fn admit(engine: &mut TcpStream, routes: &Routes) -> UpstreamResult<(Arc<Route>, Request)> {
+    let greeting = read_message(engine, Greeting::parse).await?;
+    let mut bytes = Vec::with_capacity(8);
+    if !greeting.methods.contains(&Method::UserPass) {
+        MethodSelection {
+            method: Method::NoAcceptable,
+        }
+        .write(&mut bytes);
+        engine.write_all(&bytes).await?;
+        return Err(UpstreamError::Auth("no token offered".into()));
+    }
+    MethodSelection {
+        method: Method::UserPass,
+    }
+    .write(&mut bytes);
+    engine.write_all(&bytes).await?;
+    let login = read_message(engine, UserPass::parse).await?;
+    let route = std::str::from_utf8(&login.username)
+        .ok()
+        .and_then(|token| routes.get(token));
+    bytes.clear();
+    AuthStatus {
+        success: route.is_some(),
+    }
+    .write(&mut bytes);
+    engine.write_all(&bytes).await?;
+    let route = route.ok_or_else(|| UpstreamError::Auth("unknown token".into()))?;
+    let request = read_message(engine, Request::parse).await?;
+    Ok((route, request))
+}
+
+async fn reply(engine: &mut TcpStream, code: ReplyCode) -> UpstreamResult<()> {
+    let mut bytes = Vec::with_capacity(16);
+    let bound = Destination {
+        address: Address::V4(Ipv4Addr::UNSPECIFIED),
+        port: 0,
+    };
+    Reply { code, bound }
+        .write(&mut bytes)
+        .map_err(|e| UpstreamError::Protocol(e.to_string()))?;
+    engine.write_all(&bytes).await?;
+    Ok(())
+}
+
+async fn connect(mut engine: TcpStream, route: &Route, target: &Destination, limits: &Limits) {
+    let mut cut = route.switch.watch();
+    let upstream = match route.way() {
+        Way::Upstream(upstream) => upstream,
+        Way::Blocked(why) => {
+            tracing::debug!(route = %route.label, "blocked: {why}");
+            route.traffic.refuse();
+            let _ = reply(&mut engine, ReplyCode::NotAllowed).await;
+            return;
+        }
+    };
+    let opened = tokio::select! {
+        opened = upstream.connect(target) => opened,
+        () = cut.cut() => Err(UpstreamError::Refused("the route changed".into())),
+    };
+    let mut tunnel = match opened {
+        Ok(tunnel) => tunnel,
+        Err(e) => {
+            tracing::debug!(route = %route.label, "upstream: {e}");
+            route.traffic.refuse();
+            let _ = reply(&mut engine, reply_code(&e)).await;
+            return;
+        }
+    };
+    if reply(&mut engine, ReplyCode::Succeeded).await.is_err() {
+        return;
+    }
+    let _open = route.traffic.open();
+    let mut engine = Counted::new(engine, &route.traffic);
+    let size = limits.buffer;
+    tokio::select! {
+        _ = tokio::io::copy_bidirectional_with_sizes(&mut engine, &mut tunnel, size, size) => {}
+        () = cut.cut() => {}
+    }
+}
