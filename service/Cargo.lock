@@ -1619,6 +1619,7 @@ dependencies = [
  "lb-api",
  "lb-catalog",
  "lb-profile-schema",
+ "lb-validator",
  "serde_json",
 ]
 
@@ -1769,6 +1770,15 @@ dependencies = [
  "tar",
  "time",
  "zstd",
+]
+
+[[package]]
+name = "lb-validator"
+version = "0.1.0"
+dependencies = [
+ "lb-catalog",
+ "lb-profile-schema",
+ "serde_json",
 ]
 
 [[package]]

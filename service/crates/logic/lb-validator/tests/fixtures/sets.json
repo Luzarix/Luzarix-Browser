@@ -1,0 +1,8 @@
+{
+ "format": "lb-catalog/1",
+ "kind": "font_sets",
+ "records": [
+  {"id": "macos-15/en-US", "version": 1, "source": {"origin": "test", "reference": "validator tests", "collected_at": "2026-12-04"},
+   "os": "macos", "os_version": "15", "families": ["Helvetica", "Helvetica Neue", "Menlo"]}
+ ]
+}

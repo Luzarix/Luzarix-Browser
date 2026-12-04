@@ -1,0 +1,10 @@
+{
+ "format": "lb-catalog/1",
+ "kind": "voice_sets",
+ "records": [
+  {"id": "windows-11/en-US", "version": 1, "source": {"origin": "test", "reference": "validator tests", "collected_at": "2026-12-04"},
+   "os": "windows", "voices": [{"name": "Test Voice - English (United States)", "lang": "en-US", "local_service": true, "default": true}]},
+  {"id": "macos-15/en-US", "version": 1, "source": {"origin": "test", "reference": "validator tests", "collected_at": "2026-12-04"},
+   "os": "macos", "voices": [{"name": "Samantha", "lang": "en-US", "local_service": true, "default": true}]}
+ ]
+}

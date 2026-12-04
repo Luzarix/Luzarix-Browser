@@ -1,0 +1,24 @@
+{
+ "format": "lb-catalog/1",
+ "kind": "gpu_sets",
+ "records": [
+  {
+   "id": "nvidia-rtx-3060-d3d11-win11", "version": 1,
+   "source": {"origin": "test", "reference": "validator tests", "collected_at": "2026-12-04"},
+   "os": "windows", "backend": "d3d11", "classes": ["desktop"],
+   "unmasked_vendor": "Google Inc. (NVIDIA)",
+   "unmasked_renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "webgl": {"parameters": {}, "extensions": [], "shader_precision": {}},
+   "webgl2": {"parameters": {}, "extensions": [], "shader_precision": {}}
+  },
+  {
+   "id": "test-apple-m3-metal-macos15", "version": 1,
+   "source": {"origin": "test", "reference": "validator tests", "collected_at": "2026-12-04"},
+   "os": "macos", "backend": "metal", "classes": ["laptop"],
+   "unmasked_vendor": "Google Inc. (Apple)",
+   "unmasked_renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+   "webgl": {"parameters": {}, "extensions": [], "shader_precision": {}},
+   "webgl2": {"parameters": {}, "extensions": [], "shader_precision": {}}
+  }
+ ]
+}
