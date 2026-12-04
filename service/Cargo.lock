@@ -1509,6 +1509,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "lb-catalog"
+version = "0.1.0"
+dependencies = [
+ "lb-profile-schema",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "lb-control"
 version = "0.1.0"
 dependencies = [
