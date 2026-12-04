@@ -428,6 +428,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "lb-server"
+version = "0.1.0"
+dependencies = [
+ "lb-api",
+ "lb-platform",
+ "lb-profile-schema",
+ "lb-rpc",
+ "serde",
+ "serde_json",
+ "time",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "lb-store"
 version = "0.1.0"
 dependencies = [
