@@ -1,0 +1,99 @@
+//! Windows behaviour of the platform layer: pipes, their access list, job objects, DPAPI, single instance.
+
+#![cfg(windows)]
+
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+use lb_platform::pipe::{PipeServer, connect, current_user_sid, describe_access};
+use lb_platform::process_group::ProcessGroup;
+use lb_platform::{protect, single_instance};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+fn unique(name: &str) -> String {
+    format!(r"\\.\pipe\lb-platform-test-{name}-{}", std::process::id())
+}
+
+#[tokio::test]
+async fn a_pipe_carries_bytes_both_ways() {
+    let name = unique("echo");
+    let mut server = PipeServer::bind(&name).expect("bind");
+    let accept = tokio::spawn(async move {
+        let mut stream = server.accept().await.expect("accept");
+        let mut buffer = [0u8; 5];
+        stream.read_exact(&mut buffer).await.expect("read");
+        stream.write_all(&buffer).await.expect("write");
+    });
+    let mut client = connect(&name, Duration::from_secs(5))
+        .await
+        .expect("connect");
+    client.write_all(b"hello").await.expect("send");
+    let mut answer = [0u8; 5];
+    client.read_exact(&mut answer).await.expect("receive");
+    assert_eq!(&answer, b"hello");
+    accept.await.expect("server task");
+}
+
+#[tokio::test]
+async fn a_second_server_cannot_take_the_name() {
+    let name = unique("single");
+    let _first = PipeServer::bind(&name).expect("first");
+    assert!(PipeServer::bind(&name).is_err());
+}
+
+#[tokio::test]
+async fn the_access_list_names_the_current_user_only() {
+    let server = PipeServer::bind(&unique("acl")).expect("bind");
+    let sddl = describe_access(server.pending()).expect("describe");
+    let sid = current_user_sid().expect("sid");
+    assert!(sddl.starts_with("D:P"), "{sddl}");
+    assert_eq!(sddl.matches("(A;").count(), 1, "{sddl}");
+    assert!(sddl.contains(&sid), "{sddl}");
+    assert!(
+        !sddl.contains(";WD)") && !sddl.contains(";AU)") && !sddl.contains(";NU)"),
+        "{sddl}"
+    );
+}
+
+#[test]
+fn closing_the_group_ends_its_processes() {
+    let group = ProcessGroup::new().expect("job");
+    let mut child = Command::new("ping")
+        .args(["-n", "60", "127.0.0.1"])
+        .stdout(Stdio::null())
+        .spawn()
+        .expect("spawn");
+    group.assign(&child).expect("assign");
+    drop(group);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while child.try_wait().expect("wait").is_none() {
+        assert!(Instant::now() < deadline, "the child outlived its group");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+#[test]
+fn protected_data_comes_back_only_with_the_same_entropy() {
+    let sealed = protect::protect(b"profile key", b"lb-test").expect("protect");
+    assert_ne!(sealed.as_slice(), b"profile key");
+    assert_eq!(
+        protect::unprotect(&sealed, b"lb-test").expect("unprotect"),
+        b"profile key"
+    );
+    assert!(protect::unprotect(&sealed, b"other").is_err());
+    let mut tampered = sealed.clone();
+    let last = tampered.len() - 1;
+    tampered[last] ^= 0xff;
+    assert!(protect::unprotect(&tampered, b"lb-test").is_err());
+}
+
+#[test]
+fn only_one_instance_holds_the_lock() {
+    let path = std::env::temp_dir().join(format!("lb-platform-test-{}.lock", std::process::id()));
+    let first = single_instance::acquire(&path).expect("first");
+    assert!(first.is_some());
+    assert!(single_instance::acquire(&path).expect("second").is_none());
+    drop(first);
+    assert!(single_instance::acquire(&path).expect("third").is_some());
+    let _ = std::fs::remove_file(path);
+}

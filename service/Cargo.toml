@@ -19,11 +19,14 @@ lb-control = { path = "crates/contracts/lb-control" }
 lb-profile-schema = { path = "crates/contracts/lb-profile-schema" }
 lb-rpc = { path = "crates/contracts/lb-rpc" }
 lb-tracer-model = { path = "crates/contracts/lb-tracer-model" }
+libc = "0.2"
 schemars = { version = "1.2.3", features = ["preserve_order", "uuid1"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 time = { version = "0.3.55", features = ["serde", "formatting", "parsing"] }
+tokio = "1.54.1"
 uuid = { version = "1.29.3", features = ["serde"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_System_JobObjects", "Win32_System_Registry", "Win32_System_Threading"] }
 
 [workspace.lints.rust]
 missing_debug_implementations = "warn"
