@@ -5,9 +5,12 @@ use tokio::net::UdpSocket;
 use crate::serve::listen;
 use crate::{Seen, TestServer};
 
-/// A TCP echo server.
+/// A TCP echo server; records each client.
 pub async fn tcp_echo() -> TestServer {
-    listen(|mut stream, _| async move {
+    listen(|mut stream, seen| async move {
+        if let Ok(peer) = stream.peer_addr() {
+            seen.push(peer.to_string());
+        }
         let (mut from, mut to) = stream.split();
         tokio::io::copy(&mut from, &mut to).await?;
         Ok(())

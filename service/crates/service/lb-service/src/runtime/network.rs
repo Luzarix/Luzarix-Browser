@@ -1,0 +1,106 @@
+//! The network of a running profile: its way out (its proxy, or direct without one) and, for its host, a gateway
+//! listener and a route token. The route ends when the run ends; nothing of the profile leaves another way.
+
+use lb_api::ErrorKind;
+use lb_control::route::NetworkRoute;
+use lb_gateway::{Gateway, Listener, Token, Way};
+use lb_profile_schema::Profile;
+use lb_profile_schema::network::ProxyId;
+use lb_upstream::Settings;
+use lb_upstream::proxy_url::{ProxyAddress, protocol};
+
+use crate::errors::{ApiResult, error, from_store};
+use crate::service::Service;
+
+/// A host's gateway listener and the profile's route; dropping it ends the route and its sessions.
+#[derive(Debug)]
+pub(crate) struct HostNetwork {
+    gateway: Gateway,
+    listener: Listener,
+    token: Token,
+}
+
+impl HostNetwork {
+    /// What the engine is told.
+    pub(crate) fn route(&self) -> NetworkRoute {
+        NetworkRoute {
+            gateway: self.listener.address(),
+            token: self.token.as_str().to_string(),
+        }
+    }
+}
+
+impl Drop for HostNetwork {
+    fn drop(&mut self) {
+        self.gateway.routes().remove(&self.token);
+    }
+}
+
+/// Opens a listener and a route for a profile's run.
+pub(crate) async fn open(
+    service: &Service,
+    label: String,
+    way: Way,
+) -> Result<HostNetwork, String> {
+    let listener = service
+        .gateway
+        .listen()
+        .await
+        .map_err(|e| format!("the gateway did not open: {e}"))?;
+    let token = service.gateway.routes().add(label, way);
+    Ok(HostNetwork {
+        gateway: service.gateway.clone(),
+        listener,
+        token,
+    })
+}
+
+/// The profile's way out: its proxy, or the direct connector without one. A proxy that is not in the list (or
+/// cannot be used) is an error: the profile does not start rather than go out another way.
+pub(crate) fn way(service: &Service, profile: &Profile) -> ApiResult<Way> {
+    let settings = Settings::default();
+    let Some(proxy) = &profile.network.proxy else {
+        return Ok(Way::Upstream(lb_upstream::direct(&settings)));
+    };
+    let address = address_of(service, proxy)?;
+    let upstream = lb_upstream::for_proxy(&address, &settings).map_err(|e| {
+        error(
+            ErrorKind::InvalidParams,
+            format!("the profile's proxy: {e}"),
+        )
+    })?;
+    Ok(Way::Upstream(upstream))
+}
+
+fn address_of(service: &Service, proxy: &ProxyId) -> ApiResult<ProxyAddress> {
+    let record = service
+        .proxies
+        .all()
+        .map_err(from_store)?
+        .into_iter()
+        .find(|r| r.id == proxy.0)
+        .ok_or_else(|| {
+            error(
+                ErrorKind::NotFound,
+                "the profile's proxy is not in the proxy list",
+            )
+        })?;
+    let protocol = protocol(&record.protocol).ok_or_else(|| {
+        error(
+            ErrorKind::InvalidParams,
+            format!("unknown proxy protocol {}", record.protocol),
+        )
+    })?;
+    let password = service
+        .secrets
+        .proxy_password(&record.id.to_string())
+        .map_err(from_store)?
+        .map(|secret| secret.expose().clone());
+    Ok(ProxyAddress {
+        protocol,
+        host: record.host,
+        port: record.port,
+        username: record.username,
+        password,
+    })
+}

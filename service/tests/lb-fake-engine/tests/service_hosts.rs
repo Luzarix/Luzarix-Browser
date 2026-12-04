@@ -12,16 +12,7 @@ async fn fifty_profiles_start_and_stop() {
     let (service, server) = service("fifty");
     let mut events = client(&server, &["profile.state"]).await;
     let mut calls = client(&server, &[]).await;
-    for number in 0..50 {
-        let created = calls
-            .call(
-                number,
-                "profiles.create",
-                json!({"meta": {"name": format!("P-{number:02}")}}),
-            )
-            .await;
-        assert!(created.get("result").is_some(), "{created}");
-    }
+    create_all(&mut calls).await;
     for number in 0..50 {
         let started = calls
             .call(
@@ -41,6 +32,11 @@ async fn fifty_profiles_start_and_stop() {
         )
         .await;
     assert_eq!(running["result"]["total"], 50);
+    assert_eq!(
+        service.gateway.routes().len(),
+        50,
+        "one gateway route per run"
+    );
     let again = calls
         .call(201, "profiles.start", json!({"profile": "P-00"}))
         .await;
@@ -53,6 +49,43 @@ async fn fifty_profiles_start_and_stop() {
     assert_eq!(state.counters.starts, 1);
     assert!(state.counters.last_stopped_at.is_some());
     assert_eq!(service.running_count(), 0);
+    assert!(
+        service.gateway.routes().is_empty(),
+        "routes end with their runs"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_profile_whose_proxy_is_gone_does_not_start() {
+    let (service, server) = service("proxy-gone");
+    let mut calls = client(&server, &[]).await;
+    let added = calls
+        .call(
+            1,
+            "proxies.add",
+            json!({"url": "socks5://203.0.113.5:1080"}),
+        )
+        .await;
+    let proxy = added["result"]["id"].clone();
+    let created = calls
+        .call(
+            2,
+            "profiles.create",
+            json!({"meta": {"name": "Proxied"}, "network": {"proxy": proxy}}),
+        )
+        .await;
+    assert!(created.get("result").is_some(), "{created}");
+    let record = service.proxies.all().expect("proxies").remove(0);
+    assert_eq!(proxy, record.id.to_string());
+    service
+        .proxies
+        .remove(record.id)
+        .expect("removed behind the service's back");
+    let refused = calls
+        .call(3, "profiles.start", json!({"profile": "Proxied"}))
+        .await;
+    assert_eq!(refused["error"]["data"]["kind"], "not_found", "{refused}");
+    assert!(service.gateway.routes().is_empty());
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -75,6 +108,19 @@ async fn a_killed_profile_stops_at_once() {
         .call(3, "profiles.kill", json!({"profile": "Victim"}))
         .await;
     assert_eq!(killed["result"]["status"], "stopped", "{killed}");
+}
+
+async fn create_all(calls: &mut support::Client) {
+    for number in 0..50 {
+        let created = calls
+            .call(
+                number,
+                "profiles.create",
+                json!({"meta": {"name": format!("P-{number:02}")}}),
+            )
+            .await;
+        assert!(created.get("result").is_some(), "{created}");
+    }
 }
 
 async fn stop_all(calls: &mut support::Client) {

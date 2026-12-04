@@ -1,0 +1,18 @@
+[package]
+name = "lb-gateway"
+description = "The gateway of profile traffic: a SOCKS5 server on 127.0.0.1, routes by profile token, kill switch, accounting"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+getrandom.workspace = true
+lb-socks.workspace = true
+lb-upstream.workspace = true
+tokio = { workspace = true, features = ["net", "io-util", "time", "rt", "sync", "macros"] }
+tracing.workspace = true

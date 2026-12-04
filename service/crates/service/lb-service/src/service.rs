@@ -39,6 +39,8 @@ pub struct Service {
     pub registry: Registry,
     /// Running profiles.
     pub runtime: Runtime,
+    /// The gateway of profile traffic.
+    pub gateway: lb_gateway::Gateway,
     /// Engine versions and updates.
     pub updates: Updates,
     /// Events to clients.
@@ -71,6 +73,7 @@ impl Service {
             profiles,
             registry,
             runtime: Runtime::new(lb_engine_store::EngineStore::new(engines)),
+            gateway: lb_gateway::Gateway::new(lb_gateway::Limits::default()),
             updates: Updates::from_build(),
             events,
             settings: Mutex::new(settings),

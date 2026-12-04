@@ -1,0 +1,67 @@
+//! The gateway: the one way profile traffic leaves the computer. The engine speaks SOCKS5 to a listener on
+//! `127.0.0.1` ([`listener`]); the SOCKS5 user name is a route token ([`route`]) that names the profile's way out —
+//! a proxy or the direct connector of `lb-upstream`. A session ([`session`]) with no route, a blocked route or a
+//! failing upstream is refused; nothing ever falls back to a direct connection. Changing or ending a route cuts its
+//! open sessions ([`kill_switch`]); bytes are counted per route ([`accounting`]) within [`limits`].
+
+#![forbid(unsafe_code)]
+
+pub mod accounting;
+pub mod codes;
+pub mod kill_switch;
+pub mod limits;
+pub mod listener;
+pub mod route;
+pub mod session;
+
+use std::io;
+use std::sync::Arc;
+
+use tokio::sync::Semaphore;
+
+pub use accounting::{Traffic, TrafficSnapshot};
+pub use limits::Limits;
+pub use listener::Listener;
+pub use route::{Route, Routes, Token, Way};
+
+/// What every listener of a gateway shares.
+#[derive(Debug)]
+pub(crate) struct Shared {
+    pub(crate) routes: Routes,
+    pub(crate) limits: Limits,
+    pub(crate) sessions: Arc<Semaphore>,
+}
+
+/// The gateway of a service.
+#[derive(Debug, Clone)]
+pub struct Gateway {
+    shared: Arc<Shared>,
+}
+
+impl Gateway {
+    /// A gateway without routes or listeners.
+    pub fn new(limits: Limits) -> Gateway {
+        Gateway {
+            shared: Arc::new(Shared {
+                routes: Routes::default(),
+                sessions: Arc::new(Semaphore::new(limits.sessions)),
+                limits,
+            }),
+        }
+    }
+
+    /// The routes.
+    pub fn routes(&self) -> &Routes {
+        &self.shared.routes
+    }
+
+    /// The limits.
+    pub fn limits(&self) -> &Limits {
+        &self.shared.limits
+    }
+
+    /// A listener on `127.0.0.1` with a random port (one per engine host).
+    pub async fn listen(&self) -> io::Result<Listener> {
+        listener::open(self.shared.clone()).await
+    }
+}

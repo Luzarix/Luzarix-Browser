@@ -19,7 +19,7 @@ Owner and test: a work unit id (`WU-…`) of the implementation plan, and the pa
 | 8 | New detection techniques | detection | surface register, nightly online checks, quick releases | WU-B9-05 | detection suite (WU-B9-05) |
 | 9 | A profile of another OS is weaker | detection | validator score and honest warnings (`host.foreign_os`) | WU-B2-03 | `lb-validator` rule tests (WU-B2-03) |
 | 10 | Proxy without UDP | QUIC / WebRTC behave unlike Chrome | `auto` modes as Chrome under policies (QUIC off, WebRTC `tcp_only`) | WU-B3-04, WU-B3-08 | `tests/leaks/` WebRTC and QUIC modes (WU-B3-09) |
-| 11 | The gateway's loopback port is open to other programs | someone else uses the proxy | per-profile token as SOCKS5 user, random port, `127.0.0.1` only | WU-B3-03 | `lb-gateway` token tests (WU-B3-03) |
+| 11 | The gateway's loopback port is open to other programs | someone else uses the proxy | per-profile token as SOCKS5 user, random port, `127.0.0.1` only | WU-B3-03 | `tests/lb-test-proxies/tests/gateway.rs` (only a known token gets through; a failing upstream never becomes a direct connection) |
 | 12 | Ports in use by other tools (CDP from 9222, emulator ADB 7100–7299, remote desktop 9333) | conflicts | the service picks ports; CDP only on request | WU-B1-07, WU-B7-07 | `tests/failures/` busy ports (WU-B9-03) |
 | 13 | Antivirus, SmartScreen, Gatekeeper | the program does not start | documentation, submission for analysis, signing | WU-C-04 | release checklist (WU-C-02) |
 | 14 | Licence contamination (AGPL, GPL, MPL code) | legal risk | licence rules, `cargo-deny`, check in every work unit with foreign code | WU-A-07, WU-B1-01 | `cargo-deny` step of `ci/check.ps1` (WU-B1-01) |

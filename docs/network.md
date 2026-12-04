@@ -23,13 +23,20 @@ engine network service (closed)                lbd gateway                      
   engine never resolves names — or as literal IPs.
 - **Route** of a profile: its upstream (the proxy of `network.proxy`, or `direct`) and its policy (UDP allowed or
   not). Upstreams: HTTP and HTTPS `CONNECT`, SOCKS4, SOCKS4a, SOCKS5 with authentication and UDP; later more.
-- **Kill switch**: when a route's upstream fails, its sessions close and new ones get SOCKS5 reply `0x05`
-  (connection refused) or `0x04` (host unreachable); the service raises `proxy.health` and `profile.warning`. There
-  is no fallback to a direct connection.
+- **Kill switch**: a session whose upstream fails gets a SOCKS5 failure reply — `0x03` the proxy is unreachable,
+  `0x04` a name could not be resolved, `0x05` the proxy refused the target, `0x06` a time limit passed, `0x01` any
+  other failure (wrong proxy login, TLS, protocol). A blocked route (its proxy missing or down) answers `0x02` (not
+  allowed). When a route's way changes or the run ends, its open sessions close at once, so no stream goes on through
+  a way the profile no longer has; the service raises `proxy.health` and `profile.warning`. There is no fallback to a
+  direct connection: a profile whose proxy is not in the list does not start.
 - **Direct mode** (a profile without a proxy) also goes through the gateway: the same protection, the same
   accounting, one place to audit. Names are resolved by the gateway over DoH, never by the system resolver of the
   engine's processes.
-- **Accounting**: bytes in and out per profile and per route.
+- **Accounting**: bytes in and out, sessions open, opened and refused, per route (one route per profile run).
+- **Limits**: 8192 open sessions per service, 10 s for the engine's SOCKS5 handshake, one 64 KiB buffer per
+  direction and session — nothing allocates per packet (`service/benches/lb-gateway-bench`).
+- Code: `lb-socks` (messages), `lb-upstream` (the ways out), `lb-gateway` (listener, sessions, routes);
+  in-process test proxies of every type in `service/tests/lb-test-proxies`.
 
 ## UDP relay
 

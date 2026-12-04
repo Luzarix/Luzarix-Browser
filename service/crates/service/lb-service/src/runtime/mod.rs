@@ -2,6 +2,7 @@
 
 mod host_task;
 mod model;
+mod network;
 pub mod pid_files;
 
 use std::collections::HashMap;
@@ -31,6 +32,8 @@ pub(crate) struct RunningHost {
     pub(crate) exited: watch::Receiver<bool>,
     pub(crate) engine: Option<EngineVersion>,
     pub(crate) started_by: String,
+    /// The gateway listener and route of the run (ended with it).
+    pub(crate) network: Option<network::HostNetwork>,
 }
 
 /// How a start was asked for.
@@ -151,6 +154,11 @@ fn engine_for(
 /// Starts a profile: checks, marks it `starting` and hands the rest to a background task.
 pub fn start(service: &Arc<Service>, id: ProfileId, request: StartRequest) -> ApiResult<()> {
     let install = engine_for(service, &id, &request.engine)?;
+    let (profile, _) = service
+        .profiles
+        .get(&id)
+        .map_err(crate::errors::from_store)?;
+    let way = network::way(service, &profile)?;
     {
         let mut hosts = service.runtime.hosts();
         if hosts.contains_key(&id) {
@@ -169,15 +177,15 @@ pub fn start(service: &Arc<Service>, id: ProfileId, request: StartRequest) -> Ap
                 exited,
                 engine: Some(install.version.clone()),
                 started_by: request.client.clone(),
+                network: None,
             },
         );
-        tokio::spawn(host_task::run(
-            service.clone(),
-            id,
+        let run = host_task::Run {
             request,
             install,
-            sender,
-        ));
+            way,
+        };
+        tokio::spawn(host_task::run(service.clone(), id, run, sender));
     }
     host_task::set_status(
         service,

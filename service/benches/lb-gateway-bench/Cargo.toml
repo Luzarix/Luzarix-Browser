@@ -1,0 +1,19 @@
+[package]
+name = "lb-gateway-bench"
+description = "Loopback throughput of the gateway and the allocations of its copy loop (run by hand, release build)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lb-api.workspace = true
+lb-gateway.workspace = true
+lb-socks.workspace = true
+lb-upstream.workspace = true
+stats_alloc.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util", "time"] }
