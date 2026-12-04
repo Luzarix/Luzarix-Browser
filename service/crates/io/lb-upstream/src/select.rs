@@ -8,7 +8,7 @@ use crate::direct::Direct;
 use crate::endpoint::{Credentials, Endpoint};
 use crate::error::UpstreamResult;
 use crate::http_connect::HttpConnect;
-use crate::names::{Resolve, SystemNames};
+use crate::names::{Resolve, SystemNames, Unresolvable};
 use crate::proxy_url::ProxyAddress;
 use crate::socks4::Socks4;
 use crate::socks5::Socks5;
@@ -18,8 +18,10 @@ use crate::{Upstream, tls};
 /// How connectors reach the internet.
 #[derive(Debug, Clone)]
 pub struct Settings {
-    /// Resolver of proxy servers' names, of direct targets and of SOCKS4 targets.
-    pub names: Arc<dyn Resolve>,
+    /// Resolver of proxy servers' names.
+    pub servers: Arc<dyn Resolve>,
+    /// Resolver of target names: in direct mode and behind SOCKS4 (other proxies get names unresolved).
+    pub targets: Arc<dyn Resolve>,
     /// Time limits.
     pub timeouts: Timeouts,
     /// Roots trusted for HTTPS proxies besides the system's (PEM).
@@ -29,7 +31,8 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Settings {
-            names: Arc::new(SystemNames),
+            servers: Arc::new(SystemNames),
+            targets: Arc::new(Unresolvable),
             timeouts: Timeouts::default(),
             extra_roots: Vec::new(),
         }
@@ -45,7 +48,8 @@ pub fn for_proxy(address: &ProxyAddress, settings: &Settings) -> UpstreamResult<
             username: username.clone(),
             password: address.password.clone().unwrap_or_default(),
         }),
-        names: settings.names.clone(),
+        names: settings.servers.clone(),
+        targets: settings.targets.clone(),
         timeouts: settings.timeouts,
     };
     Ok(match address.protocol {
@@ -62,5 +66,5 @@ pub fn for_proxy(address: &ProxyAddress, settings: &Settings) -> UpstreamResult<
 
 /// The connector without a proxy.
 pub fn direct(settings: &Settings) -> Arc<dyn Upstream> {
-    Arc::new(Direct::new(settings.names.clone(), settings.timeouts))
+    Arc::new(Direct::new(settings.targets.clone(), settings.timeouts))
 }

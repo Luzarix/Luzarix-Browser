@@ -1,13 +1,18 @@
 //! The network of a running profile: its way out (its proxy, or direct without one) and, for its host, a gateway
 //! listener and a route token. The route ends when the run ends; nothing of the profile leaves another way.
 
+use std::sync::{Arc, PoisonError};
+use std::time::Duration;
+
 use lb_api::ErrorKind;
+use lb_api::methods::service::settings::DohServer;
 use lb_control::route::NetworkRoute;
 use lb_gateway::{Gateway, Listener, Token, Way};
 use lb_profile_schema::Profile;
 use lb_profile_schema::network::ProxyId;
-use lb_upstream::Settings;
+use lb_upstream::doh::DohNames;
 use lb_upstream::proxy_url::{ProxyAddress, protocol};
+use lb_upstream::{Resolve, Settings, SystemNames};
 
 use crate::errors::{ApiResult, error, from_store};
 use crate::service::Service;
@@ -55,10 +60,39 @@ pub(crate) async fn open(
     })
 }
 
+/// The resolver of target names and the DNS-over-HTTPS server it asks.
+pub(crate) type TargetNames = (DohServer, Arc<dyn Resolve>);
+
+/// How routes reach the internet: proxy servers' names by the system resolver (as any proxy client does), target
+/// names only over DNS over HTTPS (direct mode, SOCKS4) — never by the system resolver.
+fn settings(service: &Service) -> ApiResult<Settings> {
+    let server = service.settings().dns_over_https;
+    let mut cached = service
+        .target_names
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    let targets = match cached.as_ref() {
+        Some((made_for, names)) if *made_for == server => names.clone(),
+        _ => {
+            let names: Arc<dyn Resolve> = Arc::new(
+                DohNames::new(&server, &[], Duration::from_secs(10))
+                    .map_err(|e| error(ErrorKind::InvalidParams, e.to_string()))?,
+            );
+            *cached = Some((server, names.clone()));
+            names
+        }
+    };
+    Ok(Settings {
+        servers: Arc::new(SystemNames),
+        targets,
+        ..Settings::default()
+    })
+}
+
 /// The profile's way out: its proxy, or the direct connector without one. A proxy that is not in the list (or
 /// cannot be used) is an error: the profile does not start rather than go out another way.
 pub(crate) fn way(service: &Service, profile: &Profile) -> ApiResult<Way> {
-    let settings = Settings::default();
+    let settings = settings(service)?;
     let Some(proxy) = &profile.network.proxy else {
         return Ok(Way::Upstream(lb_upstream::direct(&settings)));
     };

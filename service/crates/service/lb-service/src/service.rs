@@ -41,6 +41,8 @@ pub struct Service {
     pub runtime: Runtime,
     /// The gateway of profile traffic.
     pub gateway: lb_gateway::Gateway,
+    /// The DNS-over-HTTPS resolver of target names, for the server it was made for.
+    pub(crate) target_names: Mutex<Option<crate::runtime::TargetNames>>,
     /// Engine versions and updates.
     pub updates: Updates,
     /// Events to clients.
@@ -74,6 +76,7 @@ impl Service {
             registry,
             runtime: Runtime::new(lb_engine_store::EngineStore::new(engines)),
             gateway: lb_gateway::Gateway::new(lb_gateway::Limits::default()),
+            target_names: Mutex::new(None),
             updates: Updates::from_build(),
             events,
             settings: Mutex::new(settings),

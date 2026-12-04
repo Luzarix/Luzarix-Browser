@@ -1,5 +1,7 @@
 //! Settings of the service.
 
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -29,6 +31,10 @@ pub struct ServiceSettings {
     /// URLs of services that report the caller's IP, asked through a proxy to learn its exit.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ip_check_services: Vec<String>,
+    /// The DNS-over-HTTPS server that resolves names for profiles without a proxy (and behind SOCKS4 proxies, which
+    /// carry no names); the system resolver is never used for profile traffic.
+    #[serde(default)]
+    pub dns_over_https: DohServer,
     /// The user's own GeoIP database (MaxMind format) instead of the built-in one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub geoip_database: Option<FilePath>,
@@ -46,6 +52,7 @@ impl Default for ServiceSettings {
             default_engine: EngineChoice::default(),
             remote_access: RemoteAccess::default(),
             ip_check_services: Vec::new(),
+            dns_over_https: DohServer::default(),
             geoip_database: None,
             idle_exit_minutes: default_idle_exit(),
         }
@@ -58,6 +65,32 @@ fn default_pool_size() -> u8 {
 
 fn default_idle_exit() -> u32 {
     5
+}
+
+/// A DNS-over-HTTPS server (RFC 8484).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DohServer {
+    /// The `https://` URL of its `application/dns-message` endpoint.
+    pub url: String,
+    /// Its addresses, so that its own name is never resolved by the system (may be empty when the URL names an IP).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub addresses: Vec<IpAddr>,
+}
+
+impl Default for DohServer {
+    /// Cloudflare's resolver.
+    fn default() -> Self {
+        DohServer {
+            url: "https://cloudflare-dns.com/dns-query".into(),
+            addresses: vec![
+                IpAddr::V4(Ipv4Addr::new(1, 1, 1, 1)),
+                IpAddr::V4(Ipv4Addr::new(1, 0, 0, 1)),
+                IpAddr::V6(Ipv6Addr::new(0x2606, 0x4700, 0x4700, 0, 0, 0, 0, 0x1111)),
+                IpAddr::V6(Ipv6Addr::new(0x2606, 0x4700, 0x4700, 0, 0, 0, 0, 0x1001)),
+            ],
+        }
+    }
 }
 
 /// How profiles share engine processes.
