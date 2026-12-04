@@ -12,7 +12,7 @@ use crate::{ProxyOptions, TestServer};
 
 // The ring provider is deprecated for lacking post-quantum key exchange; a loopback test server needs none.
 #[allow(deprecated)]
-fn acceptor() -> TlsAcceptor {
+pub(crate) fn acceptor() -> TlsAcceptor {
     let (certificates, key) = server_chain();
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let config = ServerConfig::builder_with_provider(provider)

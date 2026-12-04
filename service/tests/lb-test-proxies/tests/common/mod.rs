@@ -8,6 +8,9 @@ use std::time::Duration;
 
 use lb_api::methods::proxies::info::ProxyProtocol;
 use lb_socks::{Address, Destination};
+use lb_test_proxies::http::http_proxy;
+use lb_test_proxies::socks4::socks4_proxy;
+use lb_test_proxies::socks5::socks5_proxy;
 use lb_test_proxies::{ProxyOptions, TestServer};
 use lb_upstream::proxy_url::ProxyAddress;
 use lb_upstream::{FixedNames, Settings, Timeouts, Upstream, UpstreamResult};
@@ -25,10 +28,11 @@ pub fn table() -> Arc<FixedNames> {
     ]))
 }
 
-/// Client settings with `names`, short limits and the test root trusted.
+/// Client settings with `names` for proxy servers and targets, short limits and the test root trusted.
 pub fn settings(names: Arc<FixedNames>) -> Settings {
     Settings {
-        names,
+        servers: names.clone(),
+        targets: names,
         timeouts: Timeouts {
             connect: Duration::from_secs(3),
             handshake: Duration::from_secs(3),
@@ -94,4 +98,31 @@ pub async fn echo_through(upstream: &dyn Upstream, target: &Destination) -> Upst
     stream.read_exact(&mut back).await?;
     assert_eq!(back, message.as_bytes());
     Ok(())
+}
+
+/// A test proxy of `protocol`.
+pub async fn server(protocol: ProxyProtocol, options: ProxyOptions) -> TestServer {
+    match protocol {
+        ProxyProtocol::Http => http_proxy(options).await,
+        #[cfg(windows)]
+        ProxyProtocol::Https => lb_test_proxies::https::https_proxy(options).await,
+        ProxyProtocol::Socks4 | ProxyProtocol::Socks4a => socks4_proxy(options).await,
+        ProxyProtocol::Socks5 => socks5_proxy(options).await,
+        #[cfg(not(windows))]
+        ProxyProtocol::Https => unreachable!("the HTTPS test proxy runs on Windows"),
+    }
+}
+
+/// Every proxy type with a test server here.
+pub fn protocols() -> Vec<ProxyProtocol> {
+    let mut all = vec![
+        ProxyProtocol::Http,
+        ProxyProtocol::Socks4,
+        ProxyProtocol::Socks4a,
+        ProxyProtocol::Socks5,
+    ];
+    if cfg!(windows) {
+        all.push(ProxyProtocol::Https);
+    }
+    all
 }

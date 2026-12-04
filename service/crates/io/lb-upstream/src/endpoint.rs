@@ -37,8 +37,10 @@ pub struct Endpoint {
     pub port: u16,
     /// Login, when the proxy wants one.
     pub credentials: Option<Credentials>,
-    /// Resolver of the proxy server's name (and of SOCKS4 targets).
+    /// Resolver of the proxy server's name.
     pub names: Arc<dyn Resolve>,
+    /// Resolver of target names where the protocol carries none (SOCKS4).
+    pub targets: Arc<dyn Resolve>,
     /// Time limits.
     pub timeouts: Timeouts,
 }

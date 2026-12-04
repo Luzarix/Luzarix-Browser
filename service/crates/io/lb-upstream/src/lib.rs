@@ -3,12 +3,17 @@
 //! [`socks5`] — with authentication and UDP ASSOCIATE). Target host names travel to the proxy unresolved; names are
 //! resolved here only for the proxy server itself, in direct mode and for SOCKS4 ([`names`]).
 //!
+//! Target names are resolved by the resolver the caller chose for them — DNS over HTTPS ([`doh`]) in the service —
+//! never by the system.
+//!
 //! [`proxy_url`] reads proxy addresses; [`for_proxy`] makes the connector of one.
 
 #![forbid(unsafe_code)]
 
 pub mod dial;
 pub mod direct;
+pub mod dns_wire;
+pub mod doh;
 pub mod endpoint;
 pub mod error;
 pub mod http_connect;
@@ -31,7 +36,7 @@ use tokio::io::{AsyncRead, AsyncWrite};
 
 pub use endpoint::{Credentials, Endpoint};
 pub use error::{UpstreamError, UpstreamResult};
-pub use names::{FixedNames, Resolve, SystemNames};
+pub use names::{FixedNames, Resolve, SystemNames, Unresolvable};
 pub use select::{Settings, direct, for_proxy};
 pub use timeouts::Timeouts;
 pub use udp::UdpAssociation;

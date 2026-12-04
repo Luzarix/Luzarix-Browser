@@ -23,6 +23,8 @@ use tokio::sync::watch;
 use crate::errors::{ApiResult, error};
 use crate::service::Service;
 
+pub(crate) use network::TargetNames;
+
 /// A profile whose host is starting or running.
 #[derive(Debug)]
 pub(crate) struct RunningHost {

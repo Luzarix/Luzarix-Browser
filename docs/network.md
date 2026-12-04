@@ -30,8 +30,13 @@ engine network service (closed)                lbd gateway                      
   a way the profile no longer has; the service raises `proxy.health` and `profile.warning`. There is no fallback to a
   direct connection: a profile whose proxy is not in the list does not start.
 - **Direct mode** (a profile without a proxy) also goes through the gateway: the same protection, the same
-  accounting, one place to audit. Names are resolved by the gateway over DoH, never by the system resolver of the
-  engine's processes.
+  accounting, one place to audit.
+- **Names**: through a proxy, target names travel to the proxy unresolved (HTTP(S) `CONNECT`, SOCKS4a, SOCKS5);
+  only SOCKS4, which carries no names, and direct mode need a lookup, and that goes over DNS over HTTPS (RFC 8484,
+  the system's TLS) to the server of the service setting `dns_over_https` (Cloudflare by default), reached at its
+  configured addresses so that even its own name is never looked up. Answers are cached for their TTL (30 s – 10
+  min). The system resolver is asked only for proxy servers' own names, as any proxy client does — never for a
+  site a profile visits. Tests: `service/tests/lb-test-proxies/tests/names.rs`.
 - **Accounting**: bytes in and out, sessions open, opened and refused, per route (one route per profile run).
 - **Limits**: 8192 open sessions per service, 10 s for the engine's SOCKS5 handshake, one 64 KiB buffer per
   direction and session — nothing allocates per packet (`service/benches/lb-gateway-bench`).

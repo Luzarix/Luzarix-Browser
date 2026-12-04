@@ -8,6 +8,7 @@ use std::future::Future;
 use std::net::IpAddr;
 use std::pin::Pin;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::error::{UpstreamError, UpstreamResult};
 
@@ -20,17 +21,42 @@ pub trait Resolve: Send + Sync + fmt::Debug {
     fn resolve<'a>(&'a self, host: &'a str) -> Resolving<'a>;
 }
 
-/// The operating system's resolver.
+/// Lookups made by [`SystemNames`] in this process.
+static SYSTEM_LOOKUPS: AtomicU64 = AtomicU64::new(0);
+
+/// The operating system's resolver (for proxy servers' names; never for targets).
 #[derive(Debug, Default, Clone, Copy)]
 pub struct SystemNames;
 
+impl SystemNames {
+    /// How many lookups the system resolver was asked for by this process.
+    pub fn lookups() -> u64 {
+        SYSTEM_LOOKUPS.load(Ordering::Relaxed)
+    }
+}
+
 impl Resolve for SystemNames {
     fn resolve<'a>(&'a self, host: &'a str) -> Resolving<'a> {
+        SYSTEM_LOOKUPS.fetch_add(1, Ordering::Relaxed);
         Box::pin(async move {
             let found = tokio::net::lookup_host((host, 0))
                 .await
                 .map_err(|e| UpstreamError::Resolve(format!("{host}: {e}")))?;
             non_empty(host, found.map(|a| a.ip()).collect())
+        })
+    }
+}
+
+/// A resolver that resolves nothing: the default for targets, which only a resolver the caller chose may resolve.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Unresolvable;
+
+impl Resolve for Unresolvable {
+    fn resolve<'a>(&'a self, host: &'a str) -> Resolving<'a> {
+        Box::pin(async move {
+            Err(UpstreamError::Resolve(format!(
+                "{host}: no resolver is configured for target names"
+            )))
         })
     }
 }

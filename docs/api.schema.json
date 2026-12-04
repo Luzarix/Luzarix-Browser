@@ -288,6 +288,19 @@
           },
           "description": "URLs of services that report the caller's IP, asked through a proxy to learn its exit."
         },
+        "dns_over_https": {
+          "$ref": "#/$defs/DohServer",
+          "description": "The DNS-over-HTTPS server that resolves names for profiles without a proxy (and behind SOCKS4 proxies, which\ncarry no names); the system resolver is never used for profile traffic.",
+          "default": {
+            "url": "https://cloudflare-dns.com/dns-query",
+            "addresses": [
+              "1.1.1.1",
+              "1.0.0.1",
+              "2606:4700:4700::1111",
+              "2606:4700:4700::1001"
+            ]
+          }
+        },
         "geoip_database": {
           "anyOf": [
             {
@@ -403,6 +416,28 @@
         }
       },
       "description": "Access to the API over WebSocket. Off until the user turns it on; beyond loopback only with TLS."
+    },
+    "DohServer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "The `https://` URL of its `application/dns-message` endpoint."
+        },
+        "addresses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "ip"
+          },
+          "description": "Its addresses, so that its own name is never resolved by the system (may be empty when the URL names an IP)."
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "description": "A DNS-over-HTTPS server (RFC 8484)."
     },
     "FilePath": {
       "type": "string",

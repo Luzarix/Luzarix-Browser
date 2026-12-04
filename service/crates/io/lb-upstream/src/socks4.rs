@@ -1,5 +1,5 @@
 //! SOCKS4 and SOCKS4a proxies (TCP only). SOCKS4a sends the target's name; SOCKS4 carries only IPv4 addresses, so
-//! a name is resolved here first (by the endpoint's resolver). The user name, when given, is the SOCKS4 user id.
+//! a name is resolved here first (by the endpoint's resolver of target names). The user name, when given, is the SOCKS4 user id.
 
 use std::net::IpAddr;
 
@@ -41,8 +41,12 @@ impl Socks4 {
             Address::Domain(name) if self.names_at_proxy => Ok(Target4::Domain(name.clone())),
             Address::Domain(name) => {
                 let limit = self.endpoint.timeouts.connect;
-                let ips =
-                    within(limit, "name resolution", self.endpoint.names.resolve(name)).await?;
+                let ips = within(
+                    limit,
+                    "name resolution",
+                    self.endpoint.targets.resolve(name),
+                )
+                .await?;
                 ips.into_iter()
                     .find_map(|ip| match ip {
                         IpAddr::V4(v4) => Some(Target4::Ip(v4)),

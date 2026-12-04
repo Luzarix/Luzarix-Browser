@@ -1956,6 +1956,8 @@ dependencies = [
  "lb-api",
  "lb-socks",
  "native-tls",
+ "proptest",
+ "reqwest",
  "socket2",
  "tokio",
  "tokio-native-tls",

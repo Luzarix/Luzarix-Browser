@@ -5,40 +5,13 @@ mod common;
 
 use std::time::Duration;
 
-use common::{ECHO, address, by_ip, by_name, echo_through, options, settings, table};
+use common::{
+    ECHO, address, by_ip, by_name, echo_through, options, protocols, server, settings, table,
+};
 use lb_api::methods::proxies::info::ProxyProtocol;
 use lb_test_proxies::echo::tcp_echo;
-use lb_test_proxies::http::http_proxy;
 use lb_test_proxies::silent::silent_server;
-use lb_test_proxies::socks4::socks4_proxy;
-use lb_test_proxies::socks5::socks5_proxy;
-use lb_test_proxies::{ProxyOptions, TestServer};
 use lb_upstream::{Timeouts, UpstreamError, direct, for_proxy};
-
-async fn server(protocol: ProxyProtocol, options: ProxyOptions) -> TestServer {
-    match protocol {
-        ProxyProtocol::Http => http_proxy(options).await,
-        #[cfg(windows)]
-        ProxyProtocol::Https => lb_test_proxies::https::https_proxy(options).await,
-        ProxyProtocol::Socks4 | ProxyProtocol::Socks4a => socks4_proxy(options).await,
-        ProxyProtocol::Socks5 => socks5_proxy(options).await,
-        #[cfg(not(windows))]
-        ProxyProtocol::Https => unreachable!("the HTTPS test proxy runs on Windows"),
-    }
-}
-
-fn protocols() -> Vec<ProxyProtocol> {
-    let mut all = vec![
-        ProxyProtocol::Http,
-        ProxyProtocol::Socks4,
-        ProxyProtocol::Socks4a,
-        ProxyProtocol::Socks5,
-    ];
-    if cfg!(windows) {
-        all.push(ProxyProtocol::Https);
-    }
-    all
-}
 
 #[tokio::test]
 async fn every_proxy_type_carries_tcp_by_address_and_by_name() {
