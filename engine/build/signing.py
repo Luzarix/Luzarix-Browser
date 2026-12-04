@@ -30,11 +30,16 @@ def sign(manifest: dict, private_seed: bytes) -> dict:
 
 
 def verify(manifest: dict, trusted_public_key: bytes | None = None) -> bool:
-    """Whether the signature is valid (and made by `trusted_public_key`, when given)."""
+    """Whether the signature is valid (and made by `trusted_public_key`, when given). Without a trusted key the check
+    proves integrity only: anyone can sign with their own key."""
     signature = manifest.get("signature", {})
     try:
         public = base64.b64decode(signature["public_key"])
         value = base64.b64decode(signature["value"])
+        if public == bytes(32):
+            # The "unsigned" placeholder: a small-order point, for which the all-zero signature verifies for about
+            # one message in eight. Never a valid signer.
+            return False
         if trusted_public_key is not None and public != trusted_public_key:
             return False
         Ed25519PublicKey.from_public_bytes(public).verify(value, canonical_bytes(manifest))
