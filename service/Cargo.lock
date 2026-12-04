@@ -329,6 +329,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "lb-formats"
+version = "0.1.0"
+dependencies = [
+ "jsonschema",
+ "lb-api",
+ "lb-control",
+ "lb-profile-schema",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "lb-profile-schema"
 version = "0.1.0"
 dependencies = [

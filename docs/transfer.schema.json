@@ -1,0 +1,1581 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "$ref": "#/$defs/TransferFormat",
+      "description": "Always `\"lbx/1\"`."
+    },
+    "created_at": {
+      "$ref": "#/$defs/Timestamp",
+      "description": "When the file was written."
+    },
+    "mode": {
+      "$ref": "#/$defs/TransferMode",
+      "description": "Hand-over or copy."
+    },
+    "include": {
+      "$ref": "#/$defs/ExportInclude",
+      "description": "Optional parts that were included."
+    },
+    "sender": {
+      "$ref": "#/$defs/TransferSender",
+      "description": "Who wrote it."
+    },
+    "min_engine": {
+      "$ref": "#/$defs/EngineVersion",
+      "description": "The oldest engine that may run the profiles: the highest engine any of them has used."
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ManifestProfile"
+      },
+      "description": "The profiles.",
+      "minItems": 1,
+      "maxItems": 1000
+    },
+    "contents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ContentEntry"
+      },
+      "description": "Every other entry of the archive, in archive order."
+    },
+    "digests": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/ContinuityDigest"
+      },
+      "description": "Continuity digest of each profile, taken at export."
+    },
+    "signature": {
+      "$ref": "#/$defs/Signature",
+      "description": "The sender's signature of this manifest."
+    }
+  },
+  "required": [
+    "format",
+    "created_at",
+    "mode",
+    "include",
+    "sender",
+    "min_engine",
+    "profiles",
+    "contents",
+    "digests",
+    "signature"
+  ],
+  "description": "`manifest.json` of a `.lbprofile` file.",
+  "title": "lbx/1 — Luzarix Browser transfer manifest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "FileMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "#/$defs/FileMapFormat",
+          "description": "Always `\"lbx-files/1\"`."
+        },
+        "chromium_major": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Chromium major version the map was checked against."
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FileRule"
+          },
+          "description": "Rules, first match wins. A file that no rule matches fails the engine test \"no files outside the map\".",
+          "minItems": 1
+        }
+      },
+      "required": [
+        "format",
+        "chromium_major",
+        "rules"
+      ],
+      "description": "The file map of one Chromium major version."
+    },
+    "FileMapFormat": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "lbx-files/1",
+          "description": "`lbx-files/1`."
+        }
+      ],
+      "description": "Format tag of a file map."
+    },
+    "FileRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "glob": {
+          "type": "string",
+          "description": "Glob relative to the profile's `user-data` folder: `/` separators, `*` within a name, `**` across folders."
+        },
+        "class": {
+          "$ref": "#/$defs/FileClass",
+          "description": "Class."
+        },
+        "part": {
+          "$ref": "#/$defs/TransferPart",
+          "description": "Part of a transfer."
+        },
+        "note": {
+          "type": "string",
+          "description": "What the files are."
+        }
+      },
+      "required": [
+        "glob",
+        "class",
+        "part",
+        "note"
+      ],
+      "description": "A rule of the file map."
+    },
+    "FileClass": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "data",
+          "description": "Something a site can see or binds a session to: always transferred, byte for byte."
+        },
+        {
+          "type": "string",
+          "const": "cache",
+          "description": "Recreated by the browser: transferred only in an exact copy."
+        },
+        {
+          "type": "string",
+          "const": "local",
+          "description": "Of this computer only (logs, locks, crash dumps): never transferred."
+        }
+      ],
+      "description": "Class of a profile file."
+    },
+    "TransferPart": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "passport",
+          "description": "`profile.json`."
+        },
+        {
+          "type": "string",
+          "const": "state",
+          "description": "`state.json`."
+        },
+        {
+          "type": "string",
+          "const": "key",
+          "description": "The profile's data key."
+        },
+        {
+          "type": "string",
+          "const": "proxy",
+          "description": "The proxy with its password."
+        },
+        {
+          "type": "string",
+          "const": "site_data",
+          "description": "Cookies, storages, service workers, site settings, open tabs, preferences."
+        },
+        {
+          "type": "string",
+          "const": "history",
+          "description": "History and bookmarks."
+        },
+        {
+          "type": "string",
+          "const": "passwords",
+          "description": "Saved passwords and autofill."
+        },
+        {
+          "type": "string",
+          "const": "extensions",
+          "description": "Extensions and their data."
+        },
+        {
+          "type": "string",
+          "const": "caches",
+          "description": "HTTP, code and GPU caches."
+        },
+        {
+          "type": "string",
+          "const": "local",
+          "description": "Logs, locks, crash dumps."
+        }
+      ],
+      "description": "Part of a transfer a file belongs to."
+    },
+    "FingerprintTemplate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "#/$defs/TemplateFormat",
+          "description": "Always `\"lbm/1\"`."
+        },
+        "device": {
+          "$ref": "#/$defs/Device",
+          "description": "The device model."
+        },
+        "noise": {
+          "$ref": "#/$defs/Noise",
+          "description": "Seed and noise switches."
+        },
+        "locale": {
+          "$ref": "#/$defs/Locale",
+          "description": "Locale settings (pinned values stay pinned)."
+        },
+        "behavior": {
+          "$ref": "#/$defs/Behavior",
+          "description": "Input behaviour."
+        }
+      },
+      "required": [
+        "format",
+        "device",
+        "noise",
+        "locale",
+        "behavior"
+      ],
+      "description": "What a template carries: \"the same computer\", clean, without sessions."
+    },
+    "TemplateFormat": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "lbm/1",
+          "description": "`lbm/1`."
+        }
+      ],
+      "description": "Format tag of a template."
+    },
+    "Device": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "os": {
+          "$ref": "#/$defs/Os",
+          "description": "Operating system."
+        },
+        "browser": {
+          "$ref": "#/$defs/Browser",
+          "description": "Browser brand and version.",
+          "default": {
+            "brand": "chrome",
+            "version": "engine"
+          }
+        },
+        "cpu": {
+          "$ref": "#/$defs/Cpu",
+          "description": "Processor."
+        },
+        "memory_gb": {
+          "$ref": "#/$defs/MemoryGb",
+          "description": "Installed memory in GB (the engine rounds it the way `navigator.deviceMemory` does)."
+        },
+        "gpu": {
+          "$ref": "#/$defs/CatalogRef",
+          "description": "Graphics adapter: a catalogue set with every WebGL and WebGPU value."
+        },
+        "screens": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Screen"
+          },
+          "description": "Displays; the first one is the primary display.",
+          "minItems": 1,
+          "maxItems": 4
+        },
+        "window": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Window"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Browser window; absent means \"fill the available area of the primary display\"."
+        },
+        "audio": {
+          "$ref": "#/$defs/Audio",
+          "description": "Audio output.",
+          "default": {
+            "sample_rate": 48000,
+            "max_channel_count": 2
+          }
+        },
+        "media_devices": {
+          "$ref": "#/$defs/MediaDevices",
+          "description": "Number of media devices of each kind.",
+          "default": {
+            "cameras": 1,
+            "microphones": 1,
+            "speakers": 1
+          }
+        },
+        "fonts": {
+          "$ref": "#/$defs/CatalogRef",
+          "description": "Installed fonts: a catalogue set of the OS and its language packs."
+        },
+        "user_fonts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FontFamily"
+          },
+          "description": "Font families the user imported from their own licensed system, added to the set.",
+          "maxItems": 256
+        },
+        "voices": {
+          "$ref": "#/$defs/CatalogRef",
+          "description": "Speech synthesis voices: a catalogue set of the OS and language."
+        },
+        "keyboard": {
+          "$ref": "#/$defs/AutoOr_KeyboardLayout",
+          "description": "Keyboard layout; `\"auto\"` follows the first language.",
+          "default": "auto"
+        },
+        "touch_points": {
+          "$ref": "#/$defs/TouchPoints",
+          "description": "Touch points (`navigator.maxTouchPoints`); 0 for a device without a touch screen.",
+          "default": 0
+        },
+        "battery": {
+          "$ref": "#/$defs/Battery",
+          "description": "Battery; `\"none\"` for a desktop computer.",
+          "default": "none"
+        },
+        "storage_gb": {
+          "$ref": "#/$defs/StorageGb",
+          "description": "Disk size in GB (the storage quota follows from it)."
+        },
+        "theme": {
+          "$ref": "#/$defs/Theme",
+          "description": "Colour scheme and accessibility preferences.",
+          "default": {
+            "color_scheme": "light",
+            "reduced_motion": false,
+            "contrast": "no-preference",
+            "forced_colors": false,
+            "inverted_colors": false
+          }
+        }
+      },
+      "required": [
+        "os",
+        "cpu",
+        "memory_gb",
+        "gpu",
+        "screens",
+        "fonts",
+        "voices",
+        "storage_gb"
+      ],
+      "description": "The device a profile presents to sites."
+    },
+    "Os": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/OsName",
+          "description": "OS family."
+        },
+        "version": {
+          "$ref": "#/$defs/OsVersion",
+          "description": "Marketing version: `10` or `11` for Windows, the major version (`14`, `15`, `26`) for macOS."
+        },
+        "build": {
+          "$ref": "#/$defs/OsBuild",
+          "description": "Build: the Windows build number (`26100`) or the full macOS version (`15.5.0`)."
+        },
+        "arch": {
+          "$ref": "#/$defs/CpuArch",
+          "description": "Processor architecture."
+        },
+        "bitness": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Bitness of the browser build; 64 unless a 32-bit browser on 64-bit Windows is modelled.",
+          "default": 64,
+          "enum": [
+            32,
+            64
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "build",
+        "arch"
+      ],
+      "description": "The operating system the profile presents."
+    },
+    "OsName": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "windows",
+          "description": "Microsoft Windows."
+        },
+        {
+          "type": "string",
+          "const": "macos",
+          "description": "Apple macOS."
+        }
+      ],
+      "description": "OS family."
+    },
+    "OsVersion": {
+      "type": "string",
+      "pattern": "^[0-9]{1,2}(\\.[0-9]{1,2})?$",
+      "description": "Marketing version of the OS: one or two numbers."
+    },
+    "OsBuild": {
+      "type": "string",
+      "pattern": "^[0-9]{1,6}(\\.[0-9]{1,6}){0,3}$",
+      "description": "Build of the OS: one to four dot-separated numbers."
+    },
+    "CpuArch": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "x86_64",
+          "description": "x86-64."
+        },
+        {
+          "type": "string",
+          "const": "arm64",
+          "description": "ARM64 (Apple Silicon, Windows on ARM)."
+        }
+      ],
+      "description": "Processor architecture."
+    },
+    "Browser": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "brand": {
+          "$ref": "#/$defs/BrowserBrand",
+          "description": "Brand in the user agent and Client Hints.",
+          "default": "chrome"
+        },
+        "version": {
+          "$ref": "#/$defs/BrowserVersion",
+          "description": "Claimed version.",
+          "default": "engine"
+        }
+      },
+      "description": "The browser the profile presents."
+    },
+    "BrowserBrand": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "chrome",
+          "description": "Google Chrome."
+        }
+      ],
+      "description": "Browser brand."
+    },
+    "BrowserVersion": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "engine",
+          "description": "Always the version of the engine that runs the profile."
+        }
+      ],
+      "description": "Claimed browser version."
+    },
+    "Cpu": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cores": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 1,
+          "maximum": 256,
+          "description": "Logical cores (`navigator.hardwareConcurrency`)."
+        }
+      },
+      "required": [
+        "cores"
+      ],
+      "description": "The processor the profile presents."
+    },
+    "MemoryGb": {
+      "type": "integer",
+      "format": "uint16",
+      "minimum": 1,
+      "maximum": 2048,
+      "description": "Installed memory in GB; `navigator.deviceMemory` and its header are derived from it the way Chrome rounds them."
+    },
+    "CatalogRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "set": {
+          "$ref": "#/$defs/SetId",
+          "description": "Identifier of the set, for example `nvidia-rtx-3060-d3d11-win11` or `windows-11/en-US`."
+        },
+        "version": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "description": "Version of the set's values, from 1."
+        }
+      },
+      "required": [
+        "set",
+        "version"
+      ],
+      "description": "A catalogue set (GPU, fonts, voices) pinned by version, so a catalogue update never changes the fingerprint of an\nexisting profile."
+    },
+    "SetId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][A-Za-z0-9._-]{0,63}(/[A-Za-z0-9][A-Za-z0-9._-]{0,63}){0,3}$",
+      "description": "Identifier of a catalogue set: up to four `/`-separated parts of letters, digits, `.`, `_` and `-`."
+    },
+    "Screen": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 320,
+          "description": "Width (`screen.width`).",
+          "maximum": 16384
+        },
+        "height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 240,
+          "description": "Height (`screen.height`).",
+          "maximum": 16384
+        },
+        "left": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Left edge in the virtual desktop; 0 for the primary display.",
+          "default": 0
+        },
+        "top": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Top edge in the virtual desktop; 0 for the primary display.",
+          "default": 0
+        },
+        "avail_width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 320,
+          "description": "Available width without the task bar or dock (`screen.availWidth`).",
+          "maximum": 16384
+        },
+        "avail_height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 240,
+          "description": "Available height without the task bar, menu bar or dock (`screen.availHeight`).",
+          "maximum": 16384
+        },
+        "avail_left": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Offset of the available area from the left edge (`screen.availLeft`, relative to `left`).",
+          "default": 0
+        },
+        "avail_top": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Offset of the available area from the top edge (`screen.availTop`, relative to `top`).",
+          "default": 0
+        },
+        "dpr": {
+          "type": "number",
+          "format": "double",
+          "description": "Device pixel ratio (`window.devicePixelRatio`).",
+          "minimum": 0.5,
+          "maximum": 4.0
+        },
+        "color_depth": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Colour depth in bits (`screen.colorDepth`).",
+          "default": 24,
+          "enum": [
+            24,
+            30,
+            48
+          ]
+        },
+        "refresh_hz": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 24,
+          "maximum": 500,
+          "description": "Refresh rate in Hz.",
+          "default": 60
+        },
+        "gamut": {
+          "$ref": "#/$defs/ColorGamut",
+          "description": "Colour gamut (`color-gamut` media feature).",
+          "default": "srgb"
+        },
+        "hdr": {
+          "type": "boolean",
+          "description": "High dynamic range (`dynamic-range: high`).",
+          "default": false
+        },
+        "internal": {
+          "type": "boolean",
+          "description": "Built-in display of a laptop (Window Management API `isInternal`).",
+          "default": false
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "avail_width",
+        "avail_height",
+        "dpr"
+      ],
+      "description": "One display. Sizes and positions are CSS pixels, the values `screen.*` reports (device pixels / `dpr`)."
+    },
+    "ColorGamut": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "srgb",
+          "description": "sRGB."
+        },
+        {
+          "type": "string",
+          "const": "p3",
+          "description": "Display P3."
+        },
+        {
+          "type": "string",
+          "const": "rec2020",
+          "description": "Rec. 2020."
+        }
+      ],
+      "description": "Colour gamut of a display."
+    },
+    "Window": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 320,
+          "description": "Outer width.",
+          "maximum": 16384
+        },
+        "height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 240,
+          "description": "Outer height.",
+          "maximum": 16384
+        },
+        "x": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Left edge in the virtual desktop.",
+          "default": 0
+        },
+        "y": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Top edge in the virtual desktop.",
+          "default": 0
+        },
+        "frame": {
+          "$ref": "#/$defs/WindowFrame",
+          "description": "Window frame style, which decides the difference between outer and inner sizes."
+        },
+        "maximized": {
+          "type": "boolean",
+          "description": "Maximised window: fills the available area of its display.",
+          "default": false
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "frame"
+      ],
+      "description": "The browser window: outer size and position in CSS pixels (`outerWidth`, `outerHeight`, `screenX`, `screenY`)."
+    },
+    "WindowFrame": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "windows-10",
+          "description": "Windows 10."
+        },
+        {
+          "type": "string",
+          "const": "windows-11",
+          "description": "Windows 11."
+        },
+        {
+          "type": "string",
+          "const": "macos",
+          "description": "macOS."
+        }
+      ],
+      "description": "Window frame style."
+    },
+    "Audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sample_rate": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Sample rate in Hz (`AudioContext.sampleRate`).",
+          "default": 48000,
+          "enum": [
+            44100,
+            48000,
+            88200,
+            96000,
+            192000
+          ]
+        },
+        "max_channel_count": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 32,
+          "description": "Channels of the output (`destination.maxChannelCount`).",
+          "default": 2
+        }
+      },
+      "description": "The default audio output; latencies follow from the OS and the sample rate."
+    },
+    "MediaDevices": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cameras": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 8,
+          "description": "Video inputs.",
+          "default": 1
+        },
+        "microphones": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 8,
+          "description": "Audio inputs.",
+          "default": 1
+        },
+        "speakers": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 8,
+          "description": "Audio outputs.",
+          "default": 1
+        }
+      },
+      "description": "How many devices of each kind `enumerateDevices()` lists; ids are salted per profile and site."
+    },
+    "FontFamily": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[^\\r\\n\\t]+$",
+      "description": "A font family name, 1–128 characters."
+    },
+    "AutoOr_KeyboardLayout": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Auto",
+          "description": "Resolved by the service."
+        },
+        {
+          "$ref": "#/$defs/KeyboardLayout",
+          "description": "Pinned by the user."
+        }
+      ],
+      "description": "A setting that is either `\"auto\"` (resolved by the service) or a value pinned by the user."
+    },
+    "Auto": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "auto",
+          "description": "Resolved by the service."
+        }
+      ],
+      "description": "The literal `\"auto\"`: the service resolves the value when the profile starts and pins it in `state.json`."
+    },
+    "KeyboardLayout": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}-[A-Z]{2}(-[a-z0-9]{2,16})?$",
+      "description": "A keyboard layout: a language and region (`en-US`, `ru-RU`), optionally a variant (`en-US-dvorak`).\n\nIt drives `navigator.keyboard.getLayoutMap()` and the `code` / `key` pairs of input events."
+    },
+    "TouchPoints": {
+      "type": "integer",
+      "format": "uint8",
+      "minimum": 0,
+      "maximum": 20,
+      "description": "Touch points (`navigator.maxTouchPoints`); the `pointer` and `hover` media features and touch events follow."
+    },
+    "Battery": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NoBattery",
+          "description": "No battery: a desktop computer, reported as charging and full the way Chrome reports it."
+        },
+        {
+          "$ref": "#/$defs/BatteryState",
+          "description": "A laptop battery; the engine moves the level slowly from this start value, deterministically from the seed."
+        }
+      ],
+      "description": "The battery `navigator.getBattery()` reports."
+    },
+    "NoBattery": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "none",
+          "description": "No battery."
+        }
+      ],
+      "description": "The literal `\"none\"`."
+    },
+    "BatteryState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "level_percent": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Charge level in percent."
+        },
+        "charging": {
+          "type": "boolean",
+          "description": "Connected to power."
+        }
+      },
+      "required": [
+        "level_percent",
+        "charging"
+      ],
+      "description": "A battery's level and charging state when the profile starts."
+    },
+    "StorageGb": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 16,
+      "maximum": 65536,
+      "description": "Disk size in GB; the storage quota (`navigator.storage.estimate()`) follows from it."
+    },
+    "Theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "color_scheme": {
+          "$ref": "#/$defs/ColorScheme",
+          "description": "`prefers-color-scheme`.",
+          "default": "light"
+        },
+        "reduced_motion": {
+          "type": "boolean",
+          "description": "`prefers-reduced-motion: reduce`.",
+          "default": false
+        },
+        "contrast": {
+          "$ref": "#/$defs/Contrast",
+          "description": "`prefers-contrast`.",
+          "default": "no-preference"
+        },
+        "forced_colors": {
+          "type": "boolean",
+          "description": "`forced-colors: active`.",
+          "default": false
+        },
+        "inverted_colors": {
+          "type": "boolean",
+          "description": "`inverted-colors: inverted`.",
+          "default": false
+        }
+      },
+      "description": "The preferences the media queries `prefers-*`, `forced-colors` and `inverted-colors` report."
+    },
+    "ColorScheme": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "light",
+          "description": "Light."
+        },
+        {
+          "type": "string",
+          "const": "dark",
+          "description": "Dark."
+        }
+      ],
+      "description": "Colour scheme."
+    },
+    "Contrast": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "no-preference",
+          "description": "`no-preference`."
+        },
+        {
+          "type": "string",
+          "const": "more",
+          "description": "`more`."
+        },
+        {
+          "type": "string",
+          "const": "less",
+          "description": "`less`."
+        }
+      ],
+      "description": "Contrast preference."
+    },
+    "Noise": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "seed": {
+          "$ref": "#/$defs/Seed",
+          "description": "Root of every noise stream and identifier salt of the profile."
+        },
+        "canvas": {
+          "type": "boolean",
+          "description": "Canvas 2D and OffscreenCanvas readback (`getImageData`, `toDataURL`, `toBlob`, `convertToBlob`).",
+          "default": true
+        },
+        "webgl": {
+          "type": "boolean",
+          "description": "WebGL `readPixels`.",
+          "default": true
+        },
+        "audio": {
+          "type": "boolean",
+          "description": "`OfflineAudioContext` results and `AnalyserNode` data.",
+          "default": true
+        },
+        "client_rects": {
+          "type": "boolean",
+          "description": "Rectangles returned by `getBoundingClientRect` and `getClientRects` (never the layout itself).",
+          "default": false
+        }
+      },
+      "required": [
+        "seed"
+      ],
+      "description": "The seed and the switches of the noise. Noise is deterministic: the same seed, page and input give the same\noutput, in every frame and worker, on every computer."
+    },
+    "Seed": {
+      "description": "32 random bytes, base64 (standard alphabet, padded).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{43}=$"
+    },
+    "Locale": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "languages": {
+          "$ref": "#/$defs/AutoOr_LanguageList",
+          "description": "`navigator.languages`, `Accept-Language` and the default `Intl` locale (the first entry).",
+          "default": "auto"
+        },
+        "timezone": {
+          "$ref": "#/$defs/AutoOr_TimeZoneName",
+          "description": "Time zone of `Date` and `Intl`.",
+          "default": "auto"
+        },
+        "geolocation": {
+          "$ref": "#/$defs/Geolocation",
+          "description": "Position reported by the Geolocation API.",
+          "default": "auto"
+        }
+      },
+      "description": "Locale of the profile. `\"auto\"` values follow the country of the proxy's exit IP; the service resolves them at\nthe first start, pins them in `state.json` and changes them only when the exit country changes (with a warning)."
+    },
+    "AutoOr_LanguageList": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Auto",
+          "description": "Resolved by the service."
+        },
+        {
+          "$ref": "#/$defs/LanguageList",
+          "description": "Pinned by the user."
+        }
+      ],
+      "description": "A setting that is either `\"auto\"` (resolved by the service) or a value pinned by the user."
+    },
+    "LanguageList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/LanguageTag"
+      },
+      "minItems": 1,
+      "maxItems": 10,
+      "description": "An ordered list of 1–10 languages, most preferred first."
+    },
+    "LanguageTag": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$",
+      "description": "A BCP 47 language tag of the forms Chrome uses: `en`, `en-US`, `zh-Hant-TW`, `es-419`."
+    },
+    "AutoOr_TimeZoneName": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Auto",
+          "description": "Resolved by the service."
+        },
+        {
+          "$ref": "#/$defs/TimeZoneName",
+          "description": "Pinned by the user."
+        }
+      ],
+      "description": "A setting that is either `\"auto\"` (resolved by the service) or a value pinned by the user."
+    },
+    "TimeZoneName": {
+      "type": "string",
+      "pattern": "^(UTC|[A-Z][A-Za-z_-]+(/[A-Z0-9][A-Za-z0-9_+-]*){1,2})$",
+      "description": "An IANA time zone name (`Europe/Berlin`, `America/Argentina/Buenos_Aires`) or `UTC`."
+    },
+    "Geolocation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GeolocationMode",
+          "description": "`\"auto\"` (the centre of the exit IP's city with a random offset within the accuracy, pinned in `state.json`)\nor `\"block\"` (every request is denied)."
+        },
+        {
+          "$ref": "#/$defs/Coordinates",
+          "description": "A position pinned by the user."
+        }
+      ],
+      "description": "What the Geolocation API reports once a site has the permission (the permission flow itself is Chrome's)."
+    },
+    "GeolocationMode": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "auto",
+          "description": "Resolved from the exit IP."
+        },
+        {
+          "type": "string",
+          "const": "block",
+          "description": "Every request is denied."
+        }
+      ],
+      "description": "Geolocation without fixed coordinates."
+    },
+    "Coordinates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "format": "double",
+          "description": "Latitude in degrees.",
+          "minimum": -90.0,
+          "maximum": 90.0
+        },
+        "longitude": {
+          "type": "number",
+          "format": "double",
+          "description": "Longitude in degrees.",
+          "minimum": -180.0,
+          "maximum": 180.0
+        },
+        "accuracy_m": {
+          "type": "number",
+          "format": "double",
+          "description": "Accuracy radius in metres.",
+          "minimum": 1.0,
+          "maximum": 100000.0
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude",
+        "accuracy_m"
+      ],
+      "description": "A geographic position."
+    },
+    "Behavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": {
+          "$ref": "#/$defs/InputMode",
+          "description": "How pointer and keyboard actions of the API become input events.",
+          "default": "natural"
+        }
+      },
+      "description": "Input behaviour of a profile."
+    },
+    "InputMode": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "natural",
+          "description": "Human-like paths, timings and typing rhythm, deterministic from the seed."
+        },
+        {
+          "type": "string",
+          "const": "direct",
+          "description": "Events exactly as requested, without added movement or delays."
+        }
+      ],
+      "description": "How actions become input events."
+    },
+    "TransferFormat": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "lbx/1",
+          "description": "`lbx/1`."
+        }
+      ],
+      "description": "Format tag of a transfer file."
+    },
+    "Timestamp": {
+      "description": "A point in time, RFC 3339.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "TransferMode": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "move",
+          "description": "The sender's profile is marked as handed over and does not start until reclaimed."
+        },
+        {
+          "type": "string",
+          "const": "copy",
+          "description": "The sender keeps a working copy (both copies may then be used from two places)."
+        }
+      ],
+      "description": "Hand over or copy."
+    },
+    "ExportInclude": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "history": {
+          "type": "boolean",
+          "description": "History and bookmarks.",
+          "default": true
+        },
+        "passwords": {
+          "type": "boolean",
+          "description": "Saved passwords and autofill.",
+          "default": true
+        },
+        "proxy": {
+          "type": "boolean",
+          "description": "The proxy with its password.",
+          "default": true
+        },
+        "extensions": {
+          "type": "boolean",
+          "description": "Extensions and their data (enabled at import only after confirmation).",
+          "default": true
+        },
+        "caches": {
+          "type": "boolean",
+          "description": "HTTP, code and GPU caches (\"exact copy\"; the file gets much larger).",
+          "default": false
+        }
+      },
+      "description": "Optional parts of a transfer file; site data, the model, the seed and the state always travel."
+    },
+    "TransferSender": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Name the sender chose to show, when any.",
+          "maxLength": 128
+        },
+        "service": {
+          "type": "string",
+          "description": "Version of the service that wrote the file."
+        }
+      },
+      "required": [
+        "service"
+      ],
+      "description": "The sender of a transfer file."
+    },
+    "EngineVersion": {
+      "type": "string",
+      "pattern": "^[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,6}\\.[0-9]{1,6}$",
+      "description": "Version of an engine build: the four numbers of its Chromium version (`158.0.8127.107`). The claimed browser\nversion of a profile always equals it."
+    },
+    "ManifestProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "Id."
+        },
+        "name": {
+          "$ref": "#/$defs/ProfileName",
+          "description": "Name."
+        },
+        "revision": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Revision of its `profile.json`."
+        },
+        "highest_engine": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EngineVersion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The highest engine version that ran it."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "revision"
+      ],
+      "description": "One profile of a transfer file."
+    },
+    "ProfileId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Identifier of a profile (UUID)."
+    },
+    "ProfileName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[^\\r\\n\\t]+$",
+      "description": "Name of a profile: 1–128 characters, no line breaks."
+    },
+    "ContentEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Path inside the archive (`profiles/<id>/data/Network/Cookies`): relative, `/`-separated, no `..`.",
+          "pattern": "^profiles/[0-9a-f-]{36}/[^\\\\:*?\"<>|]+$"
+        },
+        "size": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Size in bytes."
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "SHA-256 of the entry's bytes."
+        },
+        "class": {
+          "$ref": "#/$defs/FileClass",
+          "description": "Class of the file in the file map (`data`, or `cache` in an exact copy)."
+        },
+        "part": {
+          "$ref": "#/$defs/TransferPart",
+          "description": "Part it belongs to (the user may leave optional parts out)."
+        },
+        "site": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Site the data belongs to, when the file map knows it."
+        }
+      },
+      "required": [
+        "path",
+        "size",
+        "sha256",
+        "class",
+        "part"
+      ],
+      "description": "One entry of the archive besides the manifest."
+    },
+    "Sha256Hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256, 64 lowercase hex digits."
+    },
+    "ContinuityDigest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "$ref": "#/$defs/EngineVersion",
+          "description": "Engine that took it."
+        },
+        "surfaces": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Sha256Hex"
+          },
+          "description": "Hash of each signal group of the parity set (`navigator`, `screen`, `webgl`, `audio`, …)."
+        },
+        "cookies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CookieShape"
+          },
+          "description": "Every cookie, without its value."
+        },
+        "storage": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/StorageShape"
+          },
+          "description": "Stored data per origin."
+        },
+        "site_settings": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "Hash of the site settings (permissions, remembered Client Hints, HSTS, Alt-Svc)."
+        },
+        "catalog": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CatalogRef"
+          },
+          "description": "Catalogue sets of the model."
+        }
+      },
+      "required": [
+        "engine",
+        "surfaces",
+        "cookies",
+        "storage",
+        "site_settings",
+        "catalog"
+      ],
+      "description": "The continuity digest of a profile."
+    },
+    "CookieShape": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "domain": {
+          "type": "string",
+          "description": "Domain."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name."
+        },
+        "path": {
+          "type": "string",
+          "description": "Path."
+        },
+        "partition_key": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Partition (CHIPS)."
+        },
+        "session": {
+          "type": "boolean",
+          "description": "A session cookie (no expiry)."
+        },
+        "expires_minute": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "description": "Expiry, seconds since 1970, rounded down to the minute."
+        },
+        "created": {
+          "type": "integer",
+          "format": "int64",
+          "description": "Creation, seconds since 1970."
+        },
+        "http_only": {
+          "type": "boolean",
+          "description": "`HttpOnly`."
+        },
+        "secure": {
+          "type": "boolean",
+          "description": "`Secure`."
+        },
+        "same_site": {
+          "$ref": "#/$defs/SameSite",
+          "description": "`SameSite`."
+        },
+        "priority": {
+          "$ref": "#/$defs/CookiePriority",
+          "description": "Priority."
+        }
+      },
+      "required": [
+        "domain",
+        "name",
+        "path",
+        "session",
+        "created",
+        "http_only",
+        "secure",
+        "same_site",
+        "priority"
+      ],
+      "description": "A cookie without its value."
+    },
+    "SameSite": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "unspecified",
+          "description": "Not set."
+        },
+        {
+          "type": "string",
+          "const": "no_restriction",
+          "description": "`None`."
+        },
+        {
+          "type": "string",
+          "const": "lax",
+          "description": "`Lax`."
+        },
+        {
+          "type": "string",
+          "const": "strict",
+          "description": "`Strict`."
+        }
+      ],
+      "description": "`SameSite` attribute."
+    },
+    "CookiePriority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "description": "Cookie priority."
+    },
+    "StorageShape": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kinds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StorageType"
+          },
+          "description": "Kinds of storage present."
+        },
+        "keys": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "Hash of the sorted keys of every storage of the origin (not of the values)."
+        }
+      },
+      "required": [
+        "kinds",
+        "keys"
+      ],
+      "description": "Stored data of one origin."
+    },
+    "StorageType": {
+      "type": "string",
+      "enum": [
+        "cookies",
+        "local_storage",
+        "session_storage",
+        "indexed_db",
+        "cache_storage",
+        "service_workers",
+        "file_systems",
+        "http_cache",
+        "history"
+      ],
+      "description": "A kind of site data."
+    },
+    "Signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "$ref": "#/$defs/SignatureAlgorithm",
+          "description": "Always `ed25519`."
+        },
+        "public_key": {
+          "type": "string",
+          "description": "The signer's public key, 32 bytes, base64.",
+          "pattern": "^[A-Za-z0-9+/]{43}=$"
+        },
+        "value": {
+          "type": "string",
+          "description": "The signature, 64 bytes, base64.",
+          "pattern": "^[A-Za-z0-9+/]{86}==$"
+        }
+      },
+      "required": [
+        "algorithm",
+        "public_key",
+        "value"
+      ],
+      "description": "An Ed25519 signature of a JSON document.\n\nThe signed bytes are the document without its `signature` member, serialised canonically: UTF-8, object members\nsorted by name, no insignificant whitespace, numbers as integers (RFC 8785 for the subset these formats use)."
+    },
+    "SignatureAlgorithm": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "ed25519",
+          "description": "Ed25519 (RFC 8032)."
+        }
+      ],
+      "description": "Signature algorithm."
+    }
+  },
+  "$id": "urn:luzarix-browser:lbx:1"
+}

@@ -1,0 +1,83 @@
+{
+  "format": "lbm/1",
+  "device": {
+    "os": {
+      "name": "windows",
+      "version": "11",
+      "build": "26100",
+      "arch": "x86_64",
+      "bitness": 64
+    },
+    "browser": {
+      "brand": "chrome",
+      "version": "engine"
+    },
+    "cpu": {
+      "cores": 8
+    },
+    "memory_gb": 16,
+    "gpu": {
+      "set": "nvidia-rtx-3060-d3d11-win11",
+      "version": 1
+    },
+    "screens": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "avail_width": 1920,
+        "avail_height": 1032,
+        "dpr": 1,
+        "color_depth": 24,
+        "refresh_hz": 60,
+        "gamut": "srgb"
+      }
+    ],
+    "window": {
+      "width": 1600,
+      "height": 900,
+      "x": 160,
+      "y": 60,
+      "frame": "windows-11"
+    },
+    "audio": {
+      "sample_rate": 48000,
+      "max_channel_count": 2
+    },
+    "media_devices": {
+      "cameras": 1,
+      "microphones": 1,
+      "speakers": 1
+    },
+    "fonts": {
+      "set": "windows-11/en",
+      "version": 1
+    },
+    "voices": {
+      "set": "windows-11/en-US",
+      "version": 1
+    },
+    "keyboard": "en-US",
+    "touch_points": 0,
+    "battery": "none",
+    "storage_gb": 512,
+    "theme": {
+      "color_scheme": "light",
+      "reduced_motion": false
+    }
+  },
+  "noise": {
+    "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0=",
+    "canvas": true,
+    "webgl": true,
+    "audio": true,
+    "client_rects": false
+  },
+  "locale": {
+    "languages": "auto",
+    "timezone": "auto",
+    "geolocation": "auto"
+  },
+  "behavior": {
+    "input": "natural"
+  }
+}

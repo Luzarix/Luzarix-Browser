@@ -15,6 +15,7 @@ publish = false
 base64 = "0.23.1"
 jsonschema = { version = "0.64.1", default-features = false }
 lb-api = { path = "crates/contracts/lb-api" }
+lb-control = { path = "crates/contracts/lb-control" }
 lb-profile-schema = { path = "crates/contracts/lb-profile-schema" }
 lb-rpc = { path = "crates/contracts/lb-rpc" }
 lb-tracer-model = { path = "crates/contracts/lb-tracer-model" }
