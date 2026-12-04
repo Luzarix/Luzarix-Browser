@@ -9,6 +9,8 @@ pub mod errors;
 pub mod fingerprint;
 pub mod handlers;
 pub mod ownership;
+pub mod proxy_checks;
+pub mod proxy_health;
 pub mod registry;
 pub mod runtime;
 pub mod service;

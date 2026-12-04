@@ -1821,6 +1821,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "lb-proxy-check"
+version = "0.1.0"
+dependencies = [
+ "lb-api",
+ "lb-geo",
+ "lb-profile-schema",
+ "lb-socks",
+ "lb-udp-relay",
+ "lb-upstream",
+ "reqwest",
+ "time",
+ "tokio",
+]
+
+[[package]]
 name = "lb-rpc"
 version = "0.1.0"
 dependencies = [
@@ -1863,6 +1878,7 @@ dependencies = [
  "lb-launcher",
  "lb-platform",
  "lb-profile-schema",
+ "lb-proxy-check",
  "lb-rpc",
  "lb-server",
  "lb-socks",
@@ -1902,6 +1918,7 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "getrandom 0.4.3",
+ "lb-api",
  "lb-diag",
  "lb-platform",
  "lb-profile-schema",

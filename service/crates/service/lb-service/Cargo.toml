@@ -26,6 +26,7 @@ lb-geo.workspace = true
 lb-launcher.workspace = true
 lb-platform.workspace = true
 lb-profile-schema.workspace = true
+lb-proxy-check.workspace = true
 lb-rpc.workspace = true
 lb-server.workspace = true
 lb-socks.workspace = true

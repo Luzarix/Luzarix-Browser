@@ -51,6 +51,7 @@ fn proxies_round_trip_without_passwords() {
         username: Some("ann".into()),
         tags: vec!["de".into()],
         rotate_url: None,
+        last_check: None,
     };
     store.put(record.clone()).expect("put");
     assert_eq!(store.all().expect("all"), vec![record]);

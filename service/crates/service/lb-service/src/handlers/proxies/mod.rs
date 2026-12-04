@@ -1,9 +1,11 @@
-//! `proxies.*` (checks come with the gateway).
+//! `proxies.*`.
 
 mod add;
+mod check;
 mod delete;
 mod import;
 mod list;
+mod rotate;
 mod update;
 
 use std::sync::Arc;
@@ -23,6 +25,8 @@ pub(super) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     add::register(table, service);
     update::register(table, service);
     delete::register(table, service);
+    check::register(table, service);
+    rotate::register(table, service);
     import::register(table, service);
 }
 
@@ -42,6 +46,7 @@ pub(crate) fn add_address(
         username: address.username,
         tags,
         rotate_url: None,
+        last_check: None,
     };
     let password = address.password.map(Secret::new);
     service

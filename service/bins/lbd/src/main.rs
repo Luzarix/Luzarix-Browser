@@ -49,8 +49,10 @@ async fn run() -> std::io::Result<()> {
         tokio::spawn(async move { server.run(endpoint).await })
     };
     let updates = tokio::spawn(lb_service::updates::run(service.clone()));
+    let health = tokio::spawn(lb_service::proxy_health::run(service.clone()));
     quiet::until_done(&service, &server).await;
     updates.abort();
+    health.abort();
     serving.abort();
     let _ = std::fs::remove_file(data.join("lbd.pid"));
     tracing::info!("lbd stopped");

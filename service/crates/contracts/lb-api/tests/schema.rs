@@ -64,6 +64,7 @@ const REQUIRED: &[&str] = &[
     "proxies.update",
     "proxies.delete",
     "proxies.check",
+    "proxies.rotate",
     "proxies.import",
     "pages.list",
     "pages.open",

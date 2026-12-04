@@ -65,7 +65,7 @@ pub(crate) type TargetNames = (DohServer, Arc<dyn Resolve>);
 
 /// How routes reach the internet: proxy servers' names by the system resolver (as any proxy client does), target
 /// names only over DNS over HTTPS (direct mode, SOCKS4) — never by the system resolver.
-fn settings(service: &Service) -> ApiResult<Settings> {
+pub(crate) fn settings(service: &Service) -> ApiResult<Settings> {
     let server = service.settings().dns_over_https;
     let mut cached = service
         .target_names
@@ -106,7 +106,7 @@ pub(crate) fn way(service: &Service, profile: &Profile) -> ApiResult<Way> {
     Ok(Way::Upstream(upstream))
 }
 
-fn address_of(service: &Service, proxy: &ProxyId) -> ApiResult<ProxyAddress> {
+pub(crate) fn address_of(service: &Service, proxy: &ProxyId) -> ApiResult<ProxyAddress> {
     let record = service
         .proxies
         .all()

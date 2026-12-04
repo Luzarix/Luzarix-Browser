@@ -6,6 +6,7 @@ pub mod delete;
 pub mod import;
 pub mod info;
 pub mod list;
+pub mod rotate;
 pub mod update;
 
 use lb_rpc::CatalogEntry;
@@ -17,5 +18,6 @@ pub const METHODS: &[CatalogEntry] = &[
     CatalogEntry::method::<update::ProxiesUpdate>(),
     CatalogEntry::method::<delete::ProxiesDelete>(),
     CatalogEntry::method::<check::ProxiesCheck>(),
+    CatalogEntry::method::<rotate::ProxiesRotate>(),
     CatalogEntry::method::<import::ProxiesImport>(),
 ];

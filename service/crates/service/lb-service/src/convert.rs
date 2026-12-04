@@ -72,7 +72,7 @@ pub fn proxy_info(service: &Service, record: &ProxyRecord) -> ProxyInfo {
         tags: record.tags.clone(),
         rotate_url: record.rotate_url.clone(),
         used_by: service.profiles.using_proxy(&id).len() as u32,
-        last_check: None,
+        last_check: record.last_check.clone(),
     }
 }
 
