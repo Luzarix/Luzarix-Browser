@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use lb_api::methods::proxies::info::ProxyProtocol;
 use lb_socks::{Address, Destination};
-use lb_test_proxies::{ProxyOptions, ROOT_PEM, TestServer};
+use lb_test_proxies::{ProxyOptions, TestServer};
 use lb_upstream::proxy_url::ProxyAddress;
 use lb_upstream::{FixedNames, Settings, Timeouts, Upstream, UpstreamResult};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -33,8 +33,16 @@ pub fn settings(names: Arc<FixedNames>) -> Settings {
             connect: Duration::from_secs(3),
             handshake: Duration::from_secs(3),
         },
-        extra_roots: vec![ROOT_PEM.to_vec()],
+        extra_roots: roots(),
     }
+}
+
+/// The HTTPS test proxies' certificate (they run on Windows).
+fn roots() -> Vec<Vec<u8>> {
+    #[cfg(windows)]
+    return vec![lb_test_proxies::https::root_pem()];
+    #[cfg(not(windows))]
+    Vec::new()
 }
 
 /// Proxy options with the proxy's own table.
