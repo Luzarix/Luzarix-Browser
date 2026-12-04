@@ -1,0 +1,235 @@
+[
+  {
+    "from": "client",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "session.hello",
+      "params": {
+        "client": "luzarix-browser-manager/0.3.0",
+        "versions": [
+          "1.0"
+        ],
+        "events": [
+          "profile.export_progress",
+          "profile.import_progress",
+          "profile.added"
+        ]
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "version": "1.0",
+        "service": "lbd/0.1.0",
+        "client": "luzarix-browser-manager/0.3.0",
+        "methods": [
+          "transfer.identity",
+          "profiles.export",
+          "profiles.import_preview",
+          "profiles.import"
+        ],
+        "events": [
+          "profile.export_progress",
+          "profile.import_progress",
+          "profile.added"
+        ]
+      }
+    }
+  },
+  {
+    "from": "client",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "profiles.export",
+      "params": {
+        "profiles": [
+          "Shop-EU-014"
+        ],
+        "to": "C:/Users/me/Desktop/shop.lbprofile",
+        "protect": {
+          "recipients": [
+            "lbr1q5x7d9f2g4h6j8k0l3m5n7p9r2s4t6v8w0x3y5z7a9c2e4"
+          ]
+        },
+        "mode": "move"
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "method": "profile.export_progress",
+      "params": {
+        "path": "C:/Users/me/Desktop/shop.lbprofile",
+        "done_bytes": 1048576,
+        "total_bytes": 2412000
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "path": "C:/Users/me/Desktop/shop.lbprofile",
+        "size_bytes": 1093442,
+        "sha256": "9c1f0e4b7a2d5c8e1f3a6b9d2c5e8f1a4b7c0d3e6f9a2b5c8d1e4f7a0b3c6d9e",
+        "profiles": 1
+      }
+    }
+  },
+  {
+    "from": "client",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "method": "transfer.identity"
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "result": {
+        "recipient_code": "lbr1q5x7d9f2g4h6j8k0l3m5n7p9r2s4t6v8w0x3y5z7a9c2e4",
+        "key_fingerprint": "5K3Q-7WZD-M2XA"
+      }
+    }
+  },
+  {
+    "from": "client",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "method": "profiles.import_preview",
+      "params": {
+        "path": "C:/Users/me/Desktop/shop.lbprofile"
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "result": {
+        "sender": {
+          "name": "Alex",
+          "key_fingerprint": "Q8RT-4LNC-91VB",
+          "known": true,
+          "trusted": true
+        },
+        "created_at": "2026-12-04T10:15:00Z",
+        "mode": "move",
+        "min_engine": "158.0.8127.107",
+        "profiles": [
+          {
+            "id": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+            "name": "Shop-EU-014",
+            "revision": 14,
+            "os": "windows",
+            "parts": {
+              "passport": 6144,
+              "state": 1024,
+              "site_data": 1022000,
+              "history": 41000,
+              "passwords": 8000,
+              "proxy": 300
+            },
+            "sites": {
+              "example.com": 640000,
+              "shop.example": 382000
+            }
+          }
+        ],
+        "warnings": [
+          {
+            "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+            "message_key": "import.proxy_included",
+            "args": {
+              "country": "DE"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "from": "client",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "method": "profiles.import",
+      "params": {
+        "path": "C:/Users/me/Desktop/shop.lbprofile",
+        "on_conflict": "update"
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "method": "profile.import_progress",
+      "params": {
+        "path": "C:/Users/me/Desktop/shop.lbprofile",
+        "done_bytes": 1093442,
+        "total_bytes": 1093442
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "method": "profile.added",
+      "params": {
+        "profile": {
+          "id": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+          "name": "Shop-EU-014",
+          "folder": "EU",
+          "tags": [
+            "shop",
+            "eu"
+          ],
+          "os": "windows",
+          "status": "stopped",
+          "revision": 14
+        },
+        "by": "luzarix-browser-manager/0.3.0"
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "result": {
+        "profiles": [
+          {
+            "id": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+            "name": "Shop-EU-014",
+            "folder": "EU",
+            "tags": [
+              "shop",
+              "eu"
+            ],
+            "os": "windows",
+            "status": "stopped",
+            "revision": 14
+          }
+        ]
+      }
+    }
+  }
+]

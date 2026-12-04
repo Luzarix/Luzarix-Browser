@@ -302,6 +302,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "lb-api"
+version = "0.1.0"
+dependencies = [
+ "jsonschema",
+ "lb-profile-schema",
+ "lb-rpc",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "lb-profile-schema"
 version = "0.1.0"
 dependencies = [
@@ -312,6 +324,15 @@ dependencies = [
  "serde_json",
  "time",
  "uuid",
+]
+
+[[package]]
+name = "lb-rpc"
+version = "0.1.0"
+dependencies = [
+ "schemars",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

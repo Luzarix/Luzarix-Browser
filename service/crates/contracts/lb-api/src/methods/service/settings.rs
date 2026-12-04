@@ -1,0 +1,88 @@
+//! Settings of the service.
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+use crate::common::delivery::FilePath;
+use crate::methods::engines::choice::EngineChoice;
+
+/// Settings of the service (`service.json`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ServiceSettings {
+    /// How profiles share engine processes.
+    #[serde(default)]
+    pub host_mode: HostMode,
+    /// Profiles per engine host in the pooled mode.
+    #[serde(default = "default_pool_size")]
+    #[schemars(range(min = 2, max = 32))]
+    pub pool_size: u8,
+    /// How engine updates are installed.
+    #[serde(default)]
+    pub engine_updates: UpdatePolicy,
+    /// Engine of profiles that do not name one at start.
+    #[serde(default)]
+    pub default_engine: EngineChoice,
+    /// Access to the API over WebSocket.
+    #[serde(default)]
+    pub remote_access: RemoteAccess,
+    /// URLs of services that report the caller's IP, asked through a proxy to learn its exit.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ip_check_services: Vec<String>,
+    /// The user's own GeoIP database (MaxMind format) instead of the built-in one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub geoip_database: Option<FilePath>,
+    /// Minutes without clients and running profiles before the service exits; 0 keeps it running.
+    #[serde(default = "default_idle_exit")]
+    pub idle_exit_minutes: u32,
+}
+
+fn default_pool_size() -> u8 {
+    8
+}
+
+fn default_idle_exit() -> u32 {
+    5
+}
+
+/// How profiles share engine processes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum HostMode {
+    /// Chosen by the service from measurements.
+    #[default]
+    Auto,
+    /// One browser process per profile.
+    Isolated,
+    /// Up to `pool_size` profiles in one browser process; renderers are never shared.
+    Pooled,
+}
+
+/// How engine updates are installed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum UpdatePolicy {
+    /// Downloaded and installed; profiles move to it at their next start.
+    #[default]
+    Auto,
+    /// The user is told (`engine.update_available`) and installs it.
+    Notify,
+    /// Never checked.
+    Off,
+}
+
+/// Access to the API over WebSocket. Off until the user turns it on; beyond loopback only with TLS.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[derive(Default)]
+pub struct RemoteAccess {
+    /// On.
+    #[serde(default)]
+    pub enabled: bool,
+    /// Port; absent means a random free port.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub port: Option<u16>,
+    /// Listen on every interface (TLS) instead of loopback only.
+    #[serde(default)]
+    pub all_interfaces: bool,
+}

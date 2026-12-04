@@ -1,0 +1,618 @@
+[
+  {
+    "from": "client",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "session.hello",
+      "params": {
+        "client": "lbctl/0.1.0",
+        "versions": [
+          "1.0"
+        ],
+        "events": [
+          "profile.*",
+          "page.*"
+        ]
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "version": "1.0",
+        "service": "lbd/0.1.0",
+        "client": "lbctl/0.1.0",
+        "methods": [
+          "session.hello",
+          "profiles.create",
+          "profiles.start",
+          "pages.open",
+          "tracer.snapshot",
+          "element.click",
+          "profiles.stop",
+          "profiles.export",
+          "profiles.import"
+        ],
+        "events": [
+          "profile.state",
+          "page.created",
+          "page.loaded",
+          "profile.export_progress"
+        ]
+      }
+    }
+  },
+  {
+    "from": "client",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "profiles.create",
+      "params": {
+        "meta": {
+          "name": "Shop-EU-014",
+          "tags": [
+            "shop",
+            "eu"
+          ],
+          "folder": "EU"
+        },
+        "device": {
+          "generate": {
+            "os": "windows",
+            "country": "DE",
+            "class": "desktop"
+          }
+        },
+        "proxy_url": "socks5://user:secret@203.0.113.10:1080"
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "profile": {
+          "schema": "lbp/1",
+          "id": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+          "name": "Shop-EU-014",
+          "labels": {
+            "team": "eu"
+          },
+          "folder": "EU",
+          "tags": [
+            "shop",
+            "eu"
+          ],
+          "color": "blue",
+          "notes": "Main account of the EU shop.",
+          "revision": 14,
+          "device": {
+            "os": {
+              "name": "windows",
+              "version": "11",
+              "build": "26100",
+              "arch": "x86_64",
+              "bitness": 64
+            },
+            "browser": {
+              "brand": "chrome",
+              "version": "engine"
+            },
+            "cpu": {
+              "cores": 8
+            },
+            "memory_gb": 16,
+            "gpu": {
+              "set": "nvidia-rtx-3060-d3d11-win11",
+              "version": 1
+            },
+            "screens": [
+              {
+                "width": 1920,
+                "height": 1080,
+                "avail_width": 1920,
+                "avail_height": 1032,
+                "dpr": 1,
+                "color_depth": 24,
+                "refresh_hz": 60,
+                "gamut": "srgb"
+              }
+            ],
+            "window": {
+              "width": 1600,
+              "height": 900,
+              "x": 160,
+              "y": 60,
+              "frame": "windows-11"
+            },
+            "audio": {
+              "sample_rate": 48000,
+              "max_channel_count": 2
+            },
+            "media_devices": {
+              "cameras": 1,
+              "microphones": 1,
+              "speakers": 1
+            },
+            "fonts": {
+              "set": "windows-11/en",
+              "version": 1
+            },
+            "voices": {
+              "set": "windows-11/en-US",
+              "version": 1
+            },
+            "keyboard": "en-US",
+            "touch_points": 0,
+            "battery": "none",
+            "storage_gb": 512,
+            "theme": {
+              "color_scheme": "light",
+              "reduced_motion": false
+            }
+          },
+          "locale": {
+            "languages": "auto",
+            "timezone": "auto",
+            "geolocation": "auto"
+          },
+          "network": {
+            "proxy": "73040319-08e9-40f2-80cf-f7d2c4cc2c97",
+            "webrtc": "auto",
+            "quic": "auto"
+          },
+          "noise": {
+            "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0=",
+            "canvas": true,
+            "webgl": true,
+            "audio": true,
+            "client_rects": false
+          },
+          "behavior": {
+            "input": "natural"
+          },
+          "start": {
+            "window_mode": "offscreen",
+            "restore_session": true,
+            "urls": [
+              "https://example.com/"
+            ]
+          },
+          "automation": {
+            "cdp": false
+          }
+        },
+        "state": {
+          "schema": "lbp-state/1",
+          "profile_id": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+          "revision": 38
+        },
+        "status": "stopped",
+        "creator": "lbctl/0.1.0"
+      }
+    }
+  },
+  {
+    "from": "client",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "method": "profiles.start",
+      "request_id": "start-shop-014",
+      "params": {
+        "profile": "Shop-EU-014"
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "result": {
+        "profile": {
+          "schema": "lbp/1",
+          "id": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+          "name": "Shop-EU-014",
+          "labels": {
+            "team": "eu"
+          },
+          "folder": "EU",
+          "tags": [
+            "shop",
+            "eu"
+          ],
+          "color": "blue",
+          "notes": "Main account of the EU shop.",
+          "revision": 14,
+          "device": {
+            "os": {
+              "name": "windows",
+              "version": "11",
+              "build": "26100",
+              "arch": "x86_64",
+              "bitness": 64
+            },
+            "browser": {
+              "brand": "chrome",
+              "version": "engine"
+            },
+            "cpu": {
+              "cores": 8
+            },
+            "memory_gb": 16,
+            "gpu": {
+              "set": "nvidia-rtx-3060-d3d11-win11",
+              "version": 1
+            },
+            "screens": [
+              {
+                "width": 1920,
+                "height": 1080,
+                "avail_width": 1920,
+                "avail_height": 1032,
+                "dpr": 1,
+                "color_depth": 24,
+                "refresh_hz": 60,
+                "gamut": "srgb"
+              }
+            ],
+            "window": {
+              "width": 1600,
+              "height": 900,
+              "x": 160,
+              "y": 60,
+              "frame": "windows-11"
+            },
+            "audio": {
+              "sample_rate": 48000,
+              "max_channel_count": 2
+            },
+            "media_devices": {
+              "cameras": 1,
+              "microphones": 1,
+              "speakers": 1
+            },
+            "fonts": {
+              "set": "windows-11/en",
+              "version": 1
+            },
+            "voices": {
+              "set": "windows-11/en-US",
+              "version": 1
+            },
+            "keyboard": "en-US",
+            "touch_points": 0,
+            "battery": "none",
+            "storage_gb": 512,
+            "theme": {
+              "color_scheme": "light",
+              "reduced_motion": false
+            }
+          },
+          "locale": {
+            "languages": "auto",
+            "timezone": "auto",
+            "geolocation": "auto"
+          },
+          "network": {
+            "proxy": "73040319-08e9-40f2-80cf-f7d2c4cc2c97",
+            "webrtc": "auto",
+            "quic": "auto"
+          },
+          "noise": {
+            "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0=",
+            "canvas": true,
+            "webgl": true,
+            "audio": true,
+            "client_rects": false
+          },
+          "behavior": {
+            "input": "natural"
+          },
+          "start": {
+            "window_mode": "offscreen",
+            "restore_session": true,
+            "urls": [
+              "https://example.com/"
+            ]
+          },
+          "automation": {
+            "cdp": false
+          }
+        },
+        "state": {
+          "schema": "lbp-state/1",
+          "profile_id": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+          "revision": 38
+        },
+        "status": "starting",
+        "creator": "lbctl/0.1.0"
+      },
+      "request_id": "start-shop-014"
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "method": "profile.state",
+      "params": {
+        "id": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+        "status": "running",
+        "engine": "158.0.8127.107",
+        "by": "lbctl/0.1.0"
+      }
+    }
+  },
+  {
+    "from": "client",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "method": "pages.open",
+      "params": {
+        "profile": "Shop-EU-014",
+        "url": "https://example.com/",
+        "wait": "load"
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "method": "page.created",
+      "params": {
+        "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+        "page": {
+          "id": "p1",
+          "url": "about:blank",
+          "title": "",
+          "active": true,
+          "loading": true
+        }
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "method": "page.loaded",
+      "params": {
+        "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+        "page": "p1",
+        "url": "https://example.com/"
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "result": {
+        "id": "p1",
+        "url": "https://example.com/",
+        "title": "Example Domain",
+        "active": true,
+        "loading": false
+      }
+    }
+  },
+  {
+    "from": "client",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "method": "tracer.snapshot",
+      "params": {
+        "profile": "Shop-EU-014",
+        "format": "text"
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "result": {
+        "revision": 3,
+        "text": "f0:n7 heading \"Example Domain\"\nf0:n12 link \"More information...\""
+      }
+    }
+  },
+  {
+    "from": "client",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 6,
+      "method": "element.click",
+      "params": {
+        "profile": "Shop-EU-014",
+        "element": {
+          "ref": "f0:n12"
+        }
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 6,
+      "result": {}
+    }
+  },
+  {
+    "from": "client",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 7,
+      "method": "profiles.stop",
+      "params": {
+        "profile": "Shop-EU-014"
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "method": "profile.state",
+      "params": {
+        "id": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+        "status": "stopping",
+        "by": "lbctl/0.1.0"
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "method": "profile.state",
+      "params": {
+        "id": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+        "status": "stopped",
+        "by": "lbctl/0.1.0"
+      }
+    }
+  },
+  {
+    "from": "server",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 7,
+      "result": {
+        "profile": {
+          "schema": "lbp/1",
+          "id": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+          "name": "Shop-EU-014",
+          "labels": {
+            "team": "eu"
+          },
+          "folder": "EU",
+          "tags": [
+            "shop",
+            "eu"
+          ],
+          "color": "blue",
+          "notes": "Main account of the EU shop.",
+          "revision": 14,
+          "device": {
+            "os": {
+              "name": "windows",
+              "version": "11",
+              "build": "26100",
+              "arch": "x86_64",
+              "bitness": 64
+            },
+            "browser": {
+              "brand": "chrome",
+              "version": "engine"
+            },
+            "cpu": {
+              "cores": 8
+            },
+            "memory_gb": 16,
+            "gpu": {
+              "set": "nvidia-rtx-3060-d3d11-win11",
+              "version": 1
+            },
+            "screens": [
+              {
+                "width": 1920,
+                "height": 1080,
+                "avail_width": 1920,
+                "avail_height": 1032,
+                "dpr": 1,
+                "color_depth": 24,
+                "refresh_hz": 60,
+                "gamut": "srgb"
+              }
+            ],
+            "window": {
+              "width": 1600,
+              "height": 900,
+              "x": 160,
+              "y": 60,
+              "frame": "windows-11"
+            },
+            "audio": {
+              "sample_rate": 48000,
+              "max_channel_count": 2
+            },
+            "media_devices": {
+              "cameras": 1,
+              "microphones": 1,
+              "speakers": 1
+            },
+            "fonts": {
+              "set": "windows-11/en",
+              "version": 1
+            },
+            "voices": {
+              "set": "windows-11/en-US",
+              "version": 1
+            },
+            "keyboard": "en-US",
+            "touch_points": 0,
+            "battery": "none",
+            "storage_gb": 512,
+            "theme": {
+              "color_scheme": "light",
+              "reduced_motion": false
+            }
+          },
+          "locale": {
+            "languages": "auto",
+            "timezone": "auto",
+            "geolocation": "auto"
+          },
+          "network": {
+            "proxy": "73040319-08e9-40f2-80cf-f7d2c4cc2c97",
+            "webrtc": "auto",
+            "quic": "auto"
+          },
+          "noise": {
+            "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0=",
+            "canvas": true,
+            "webgl": true,
+            "audio": true,
+            "client_rects": false
+          },
+          "behavior": {
+            "input": "natural"
+          },
+          "start": {
+            "window_mode": "offscreen",
+            "restore_session": true,
+            "urls": [
+              "https://example.com/"
+            ]
+          },
+          "automation": {
+            "cdp": false
+          }
+        },
+        "state": {
+          "schema": "lbp-state/1",
+          "profile_id": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+          "revision": 38
+        },
+        "status": "stopped",
+        "creator": "lbctl/0.1.0"
+      }
+    }
+  }
+]

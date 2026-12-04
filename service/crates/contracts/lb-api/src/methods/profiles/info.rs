@@ -1,0 +1,90 @@
+//! What the service reports about a profile.
+
+use std::collections::BTreeMap;
+
+use lb_profile_schema::device::os::OsName;
+use lb_profile_schema::network::ProxyId;
+use lb_profile_schema::profile::{FolderName, ProfileColor, ProfileName, Tag};
+use lb_profile_schema::{EngineVersion, Profile, ProfileId, ProfileState, Timestamp};
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+/// A profile with its state and run status.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProfileInfo {
+    /// `profile.json`.
+    pub profile: Profile,
+    /// `state.json`.
+    pub state: ProfileState,
+    /// Run status.
+    pub status: RunStatus,
+    /// Client that created the profile.
+    pub creator: String,
+    /// Engine version running it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub engine: Option<EngineVersion>,
+    /// Client that started the running instance.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub started_by: Option<String>,
+    /// Why the last start failed or the profile stopped on its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    /// WebSocket URL of the CDP endpoint while it is enabled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cdp_url: Option<String>,
+}
+
+/// One row of a profile list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProfileSummary {
+    /// Id.
+    pub id: ProfileId,
+    /// Name.
+    pub name: ProfileName,
+    /// Folder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<FolderName>,
+    /// Tags.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<Tag>,
+    /// Labels.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub labels: BTreeMap<String, String>,
+    /// Colour mark.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<ProfileColor>,
+    /// OS of the device model.
+    pub os: OsName,
+    /// Proxy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proxy: Option<ProxyId>,
+    /// Run status.
+    pub status: RunStatus,
+    /// Revision of `profile.json`.
+    pub revision: u64,
+    /// Handed over to another user; does not start until reclaimed.
+    #[serde(default)]
+    pub transferred: bool,
+    /// Last start.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_started_at: Option<Timestamp>,
+}
+
+/// Run status of a profile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum RunStatus {
+    /// Not running.
+    #[default]
+    Stopped,
+    /// Engine starting.
+    Starting,
+    /// Running.
+    Running,
+    /// Stopping cleanly.
+    Stopping,
+    /// The engine stopped unexpectedly.
+    Crashed,
+}
