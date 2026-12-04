@@ -1,0 +1,72 @@
+//! The signed release manifest of an engine build.
+
+use lb_control::digest::Sha256Hex;
+use lb_profile_schema::device::os::{CpuArch, OsName};
+use lb_profile_schema::{EngineVersion, Timestamp};
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+use crate::signature::Signature;
+
+/// The manifest of one engine release (`engine-<version>.json` in the release channel).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EngineManifest {
+    /// Always `"lbe/1"`.
+    pub format: EngineManifestFormat,
+    /// Chromium version of the build.
+    pub version: EngineVersion,
+    /// Luzarix build number for this Chromium version (`158.0.8127.107-lb2` is build 2).
+    #[schemars(range(min = 1))]
+    pub build: u32,
+    /// Release time.
+    pub released_at: Timestamp,
+    /// Oldest service version that may install it (semver).
+    pub min_service: String,
+    /// Files of the release.
+    #[schemars(length(min = 1))]
+    pub assets: Vec<EngineAsset>,
+    /// Signature of the release key.
+    pub signature: Signature,
+}
+
+/// Format tag of an engine manifest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+pub enum EngineManifestFormat {
+    /// `lbe/1`.
+    #[default]
+    #[serde(rename = "lbe/1")]
+    Lbe1,
+}
+
+/// One file of an engine release.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EngineAsset {
+    /// File name (`luzarix-browser-engine-158.0.8127.107-lb1-windows-x86_64.zip`).
+    pub name: String,
+    /// What it is.
+    pub kind: AssetKind,
+    /// OS.
+    pub os: OsName,
+    /// Architecture.
+    pub arch: CpuArch,
+    /// Size in bytes.
+    pub size: u64,
+    /// SHA-256.
+    pub sha256: Sha256Hex,
+    /// Download URL.
+    pub url: String,
+}
+
+/// Kind of release file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum AssetKind {
+    /// The engine itself (a zip the service unpacks into `engines/<version>/`).
+    Engine,
+    /// Debug symbols for crash dumps.
+    Symbols,
+    /// The profile file map of this version (`profile-files.json`).
+    FileMap,
+}

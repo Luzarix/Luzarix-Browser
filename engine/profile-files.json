@@ -1,0 +1,828 @@
+{
+  "format": "lbx-files/1",
+  "chromium_major": 158,
+  "rules": [
+    {
+      "glob": "**/LOCK",
+      "class": "local",
+      "part": "local",
+      "note": "LevelDB and SQLite lock files"
+    },
+    {
+      "glob": "**/LOG",
+      "class": "local",
+      "part": "local",
+      "note": "LevelDB info log"
+    },
+    {
+      "glob": "**/LOG.old",
+      "class": "local",
+      "part": "local",
+      "note": "LevelDB info log"
+    },
+    {
+      "glob": "**/*-journal",
+      "class": "local",
+      "part": "local",
+      "note": "SQLite rollback journal (packing uses VACUUM INTO)"
+    },
+    {
+      "glob": "**/*-wal",
+      "class": "local",
+      "part": "local",
+      "note": "SQLite write-ahead log (packing uses VACUUM INTO)"
+    },
+    {
+      "glob": "**/*-shm",
+      "class": "local",
+      "part": "local",
+      "note": "SQLite shared memory"
+    },
+    {
+      "glob": "Singleton*",
+      "class": "local",
+      "part": "local",
+      "note": "single-instance lock"
+    },
+    {
+      "glob": "lockfile",
+      "class": "local",
+      "part": "local",
+      "note": "lock"
+    },
+    {
+      "glob": "Crashpad/**",
+      "class": "local",
+      "part": "local",
+      "note": "crash dumps"
+    },
+    {
+      "glob": "Crash Reports/**",
+      "class": "local",
+      "part": "local",
+      "note": "crash reports"
+    },
+    {
+      "glob": "BrowserMetrics/**",
+      "class": "local",
+      "part": "local",
+      "note": "metrics files"
+    },
+    {
+      "glob": "**/*.pma",
+      "class": "local",
+      "part": "local",
+      "note": "metrics files"
+    },
+    {
+      "glob": "First Run",
+      "class": "local",
+      "part": "local",
+      "note": "first-run marker"
+    },
+    {
+      "glob": "Last Version",
+      "class": "local",
+      "part": "local",
+      "note": "version marker"
+    },
+    {
+      "glob": "Last Browser",
+      "class": "local",
+      "part": "local",
+      "note": "path marker"
+    },
+    {
+      "glob": "Variations",
+      "class": "local",
+      "part": "local",
+      "note": "field trial state"
+    },
+    {
+      "glob": "Default/README",
+      "class": "local",
+      "part": "local",
+      "note": "readme"
+    },
+    {
+      "glob": "Default/Cache/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "HTTP cache"
+    },
+    {
+      "glob": "Default/Code Cache/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "V8 code cache"
+    },
+    {
+      "glob": "Default/GPUCache/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "GPU program cache"
+    },
+    {
+      "glob": "Default/DawnGraphiteCache/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "WebGPU cache"
+    },
+    {
+      "glob": "Default/DawnWebGPUCache/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "WebGPU cache"
+    },
+    {
+      "glob": "GrShaderCache/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "shader cache"
+    },
+    {
+      "glob": "GraphiteDawnCache/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "shader cache"
+    },
+    {
+      "glob": "ShaderCache/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "shader cache"
+    },
+    {
+      "glob": "Default/Shared Dictionary/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "compression dictionaries of the HTTP cache"
+    },
+    {
+      "glob": "Default/blob_storage/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "temporary blobs"
+    },
+    {
+      "glob": "component_crx_cache/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "component downloads"
+    },
+    {
+      "glob": "extensions_crx_cache/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "extension downloads"
+    },
+    {
+      "glob": "Default/Accounts/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "account avatars"
+    },
+    {
+      "glob": "Default/Affiliation Database",
+      "class": "cache",
+      "part": "caches",
+      "note": "password affiliation cache"
+    },
+    {
+      "glob": "Default/AutofillStrikeDatabase/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "autofill prompt counters"
+    },
+    {
+      "glob": "Default/BudgetDatabase",
+      "class": "cache",
+      "part": "caches",
+      "note": "notification budget"
+    },
+    {
+      "glob": "Default/Download Service/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "download service"
+    },
+    {
+      "glob": "Default/Feature Engagement Tracker/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "in-product help state"
+    },
+    {
+      "glob": "Default/optimization_guide*",
+      "class": "cache",
+      "part": "caches",
+      "note": "optimization hints"
+    },
+    {
+      "glob": "Default/optimization_guide*/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "optimization hints"
+    },
+    {
+      "glob": "Default/Segmentation Platform/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "on-device models"
+    },
+    {
+      "glob": "Default/shared_proto_db/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "browser state"
+    },
+    {
+      "glob": "Default/Site Characteristics Database/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "tab discarding heuristics"
+    },
+    {
+      "glob": "Default/heavy_ad_intervention_opt_out.db",
+      "class": "cache",
+      "part": "caches",
+      "note": "ad intervention state"
+    },
+    {
+      "glob": "Default/commerce_subscription_db/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "shopping features"
+    },
+    {
+      "glob": "Default/coupon_db/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "shopping"
+    },
+    {
+      "glob": "Default/discounts_db/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "shopping"
+    },
+    {
+      "glob": "Default/parcel_tracking_db/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "shopping"
+    },
+    {
+      "glob": "Default/chrome_cart_db/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "shopping"
+    },
+    {
+      "glob": "Default/PreferredApps",
+      "class": "cache",
+      "part": "caches",
+      "note": "app links"
+    },
+    {
+      "glob": "Default/trusted_vault.pb",
+      "class": "cache",
+      "part": "caches",
+      "note": "sync vault"
+    },
+    {
+      "glob": "Default/Safe Browsing Network/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "Safe Browsing"
+    },
+    {
+      "glob": "Default/Network/SCT Auditing Pending Reports",
+      "class": "cache",
+      "part": "caches",
+      "note": "certificate transparency reports"
+    },
+    {
+      "glob": "Local State",
+      "class": "cache",
+      "part": "caches",
+      "note": "browser-wide state; the service rewrites what it needs"
+    },
+    {
+      "glob": "Default/Extensions/**",
+      "class": "data",
+      "part": "extensions",
+      "note": "extension files"
+    },
+    {
+      "glob": "Default/Local Extension Settings/**",
+      "class": "data",
+      "part": "extensions",
+      "note": "storage.local"
+    },
+    {
+      "glob": "Default/Sync Extension Settings/**",
+      "class": "data",
+      "part": "extensions",
+      "note": "storage.sync"
+    },
+    {
+      "glob": "Default/Managed Extension Settings/**",
+      "class": "data",
+      "part": "extensions",
+      "note": "storage.managed"
+    },
+    {
+      "glob": "Default/Extension State/**",
+      "class": "data",
+      "part": "extensions",
+      "note": "extension state"
+    },
+    {
+      "glob": "Default/Extension Rules/**",
+      "class": "data",
+      "part": "extensions",
+      "note": "declarative rules"
+    },
+    {
+      "glob": "Default/Extension Scripts/**",
+      "class": "data",
+      "part": "extensions",
+      "note": "user scripts"
+    },
+    {
+      "glob": "Default/Extension Cookies",
+      "class": "data",
+      "part": "extensions",
+      "note": "extension cookies"
+    },
+    {
+      "glob": "Default/IndexedDB/chrome-extension_*/**",
+      "class": "data",
+      "part": "extensions",
+      "note": "extension IndexedDB"
+    },
+    {
+      "glob": "Default/Login Data",
+      "class": "data",
+      "part": "passwords",
+      "note": "saved passwords"
+    },
+    {
+      "glob": "Default/Login Data For Account",
+      "class": "data",
+      "part": "passwords",
+      "note": "saved passwords"
+    },
+    {
+      "glob": "Default/Web Data",
+      "class": "data",
+      "part": "passwords",
+      "note": "autofill, payment methods, search engines"
+    },
+    {
+      "glob": "Default/History",
+      "class": "data",
+      "part": "history",
+      "note": "history"
+    },
+    {
+      "glob": "Default/Favicons",
+      "class": "data",
+      "part": "history",
+      "note": "favicons of history"
+    },
+    {
+      "glob": "Default/Top Sites",
+      "class": "data",
+      "part": "history",
+      "note": "top sites"
+    },
+    {
+      "glob": "Default/Visited Links",
+      "class": "data",
+      "part": "history",
+      "note": ":visited state"
+    },
+    {
+      "glob": "Default/Shortcuts",
+      "class": "data",
+      "part": "history",
+      "note": "omnibox shortcuts"
+    },
+    {
+      "glob": "Default/Network Action Predictor",
+      "class": "data",
+      "part": "history",
+      "note": "predictor"
+    },
+    {
+      "glob": "Default/Bookmarks",
+      "class": "data",
+      "part": "history",
+      "note": "bookmarks"
+    },
+    {
+      "glob": "Default/Bookmarks.bak",
+      "class": "data",
+      "part": "history",
+      "note": "bookmarks backup"
+    },
+    {
+      "glob": "Default/Media History",
+      "class": "data",
+      "part": "history",
+      "note": "media history"
+    },
+    {
+      "glob": "Default/Network/Cookies",
+      "class": "data",
+      "part": "site_data",
+      "note": "cookies with every attribute"
+    },
+    {
+      "glob": "Default/Network/TransportSecurity",
+      "class": "data",
+      "part": "site_data",
+      "note": "HSTS"
+    },
+    {
+      "glob": "Default/Network/Network Persistent State",
+      "class": "data",
+      "part": "site_data",
+      "note": "Alt-Svc and network state"
+    },
+    {
+      "glob": "Default/Network/Trust Tokens",
+      "class": "data",
+      "part": "site_data",
+      "note": "private state tokens"
+    },
+    {
+      "glob": "Default/Network/Reporting and NEL",
+      "class": "data",
+      "part": "site_data",
+      "note": "reporting endpoints"
+    },
+    {
+      "glob": "Default/Network/Device Bound Sessions",
+      "class": "data",
+      "part": "site_data",
+      "note": "device-bound session keys (software, profile key)"
+    },
+    {
+      "glob": "Default/Network/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "other network state"
+    },
+    {
+      "glob": "Default/Cookies",
+      "class": "data",
+      "part": "site_data",
+      "note": "cookies (older location)"
+    },
+    {
+      "glob": "Default/TransportSecurity",
+      "class": "data",
+      "part": "site_data",
+      "note": "HSTS (older location)"
+    },
+    {
+      "glob": "Default/Local Storage/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "Local Storage"
+    },
+    {
+      "glob": "Default/Session Storage/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "Session Storage"
+    },
+    {
+      "glob": "Default/IndexedDB/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "IndexedDB"
+    },
+    {
+      "glob": "Default/Service Worker/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "service workers, Cache Storage"
+    },
+    {
+      "glob": "Default/File System/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "File System, OPFS"
+    },
+    {
+      "glob": "Default/Storage/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "storage buckets"
+    },
+    {
+      "glob": "Default/WebStorage/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "partitioned storage"
+    },
+    {
+      "glob": "Default/QuotaManager",
+      "class": "data",
+      "part": "site_data",
+      "note": "quota database"
+    },
+    {
+      "glob": "Default/SharedStorage",
+      "class": "data",
+      "part": "site_data",
+      "note": "Shared Storage"
+    },
+    {
+      "glob": "Default/DIPS",
+      "class": "data",
+      "part": "site_data",
+      "note": "bounce tracking state"
+    },
+    {
+      "glob": "Default/MediaDeviceSalts",
+      "class": "data",
+      "part": "site_data",
+      "note": "media device id salts"
+    },
+    {
+      "glob": "Default/BrowsingTopicsSiteData",
+      "class": "data",
+      "part": "site_data",
+      "note": "Topics API"
+    },
+    {
+      "glob": "Default/BrowsingTopicsState",
+      "class": "data",
+      "part": "site_data",
+      "note": "Topics API"
+    },
+    {
+      "glob": "Default/InterestGroups",
+      "class": "data",
+      "part": "site_data",
+      "note": "Protected Audience"
+    },
+    {
+      "glob": "Default/Conversions",
+      "class": "data",
+      "part": "site_data",
+      "note": "Attribution Reporting"
+    },
+    {
+      "glob": "Default/PrivateAggregation",
+      "class": "data",
+      "part": "site_data",
+      "note": "Private Aggregation"
+    },
+    {
+      "glob": "Default/AggregationService",
+      "class": "data",
+      "part": "site_data",
+      "note": "aggregation service"
+    },
+    {
+      "glob": "Default/PersistentOriginTrials/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "persisted origin trials"
+    },
+    {
+      "glob": "Default/Platform Notifications/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "site notifications"
+    },
+    {
+      "glob": "Default/GCM Store/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "push subscriptions"
+    },
+    {
+      "glob": "Default/Web Applications/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "installed web apps"
+    },
+    {
+      "glob": "Default/VideoDecodeStats/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "media capabilities history"
+    },
+    {
+      "glob": "Default/WebrtcVideoStats/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "WebRTC capabilities history"
+    },
+    {
+      "glob": "Default/ClientCertificates/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "client certificate selections"
+    },
+    {
+      "glob": "Default/Sessions/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "open tabs, back/forward history, session storage keys"
+    },
+    {
+      "glob": "Default/Current Session",
+      "class": "data",
+      "part": "site_data",
+      "note": "open tabs (older layout)"
+    },
+    {
+      "glob": "Default/Current Tabs",
+      "class": "data",
+      "part": "site_data",
+      "note": "open tabs (older)"
+    },
+    {
+      "glob": "Default/Last Session",
+      "class": "data",
+      "part": "site_data",
+      "note": "previous session (older)"
+    },
+    {
+      "glob": "Default/Last Tabs",
+      "class": "data",
+      "part": "site_data",
+      "note": "previous tabs (older)"
+    },
+    {
+      "glob": "Default/Preferences",
+      "class": "data",
+      "part": "site_data",
+      "note": "site settings, remembered Client Hints, zoom, permissions"
+    },
+    {
+      "glob": "Default/Secure Preferences",
+      "class": "data",
+      "part": "site_data",
+      "note": "protected settings (signed with the profile key)"
+    },
+    {
+      "glob": "CertificateRevocation/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "OriginTrials/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "Safe Browsing/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "Subresource Filter/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "OnDeviceHeadSuggestModel/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "OptimizationHints/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "ZxcvbnData/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "hyphen-data/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "WidevineCdm/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "MEIPreload/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "FileTypePolicies/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "SSLErrorAssistant/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "TrustTokenKeyCommitments/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "PKIMetadata/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "FirstPartySetsPreloaded/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "Crowd Deny/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "AutofillStates/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "ClientSidePhishing/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "PrivacySandboxAttestationsPreloaded/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "MaskedDomainListPreloaded/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "ProbabilisticRevealTokenRegistry/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "TpcdMetadata/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "CookieReadinessList/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "screen_ai/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    },
+    {
+      "glob": "segmentation_platform/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "data of the component updater"
+    }
+  ]
+}

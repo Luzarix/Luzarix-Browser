@@ -1,0 +1,212 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "$ref": "#/$defs/EngineManifestFormat",
+      "description": "Always `\"lbe/1\"`."
+    },
+    "version": {
+      "$ref": "#/$defs/EngineVersion",
+      "description": "Chromium version of the build."
+    },
+    "build": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 1,
+      "description": "Luzarix build number for this Chromium version (`158.0.8127.107-lb2` is build 2)."
+    },
+    "released_at": {
+      "$ref": "#/$defs/Timestamp",
+      "description": "Release time."
+    },
+    "min_service": {
+      "type": "string",
+      "description": "Oldest service version that may install it (semver)."
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/EngineAsset"
+      },
+      "description": "Files of the release.",
+      "minItems": 1
+    },
+    "signature": {
+      "$ref": "#/$defs/Signature",
+      "description": "Signature of the release key."
+    }
+  },
+  "required": [
+    "format",
+    "version",
+    "build",
+    "released_at",
+    "min_service",
+    "assets",
+    "signature"
+  ],
+  "description": "The manifest of one engine release (`engine-<version>.json` in the release channel).",
+  "title": "lbe/1 — Luzarix Browser engine release manifest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "EngineManifestFormat": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "lbe/1",
+          "description": "`lbe/1`."
+        }
+      ],
+      "description": "Format tag of an engine manifest."
+    },
+    "EngineVersion": {
+      "type": "string",
+      "pattern": "^[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,6}\\.[0-9]{1,6}$",
+      "description": "Version of an engine build: the four numbers of its Chromium version (`158.0.8127.107`). The claimed browser\nversion of a profile always equals it."
+    },
+    "Timestamp": {
+      "description": "A point in time, RFC 3339.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "EngineAsset": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "File name (`luzarix-browser-engine-158.0.8127.107-lb1-windows-x86_64.zip`)."
+        },
+        "kind": {
+          "$ref": "#/$defs/AssetKind",
+          "description": "What it is."
+        },
+        "os": {
+          "$ref": "#/$defs/OsName",
+          "description": "OS."
+        },
+        "arch": {
+          "$ref": "#/$defs/CpuArch",
+          "description": "Architecture."
+        },
+        "size": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Size in bytes."
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "SHA-256."
+        },
+        "url": {
+          "type": "string",
+          "description": "Download URL."
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "os",
+        "arch",
+        "size",
+        "sha256",
+        "url"
+      ],
+      "description": "One file of an engine release."
+    },
+    "AssetKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "engine",
+          "description": "The engine itself (a zip the service unpacks into `engines/<version>/`)."
+        },
+        {
+          "type": "string",
+          "const": "symbols",
+          "description": "Debug symbols for crash dumps."
+        },
+        {
+          "type": "string",
+          "const": "file_map",
+          "description": "The profile file map of this version (`profile-files.json`)."
+        }
+      ],
+      "description": "Kind of release file."
+    },
+    "OsName": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "windows",
+          "description": "Microsoft Windows."
+        },
+        {
+          "type": "string",
+          "const": "macos",
+          "description": "Apple macOS."
+        }
+      ],
+      "description": "OS family."
+    },
+    "CpuArch": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "x86_64",
+          "description": "x86-64."
+        },
+        {
+          "type": "string",
+          "const": "arm64",
+          "description": "ARM64 (Apple Silicon, Windows on ARM)."
+        }
+      ],
+      "description": "Processor architecture."
+    },
+    "Sha256Hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256, 64 lowercase hex digits."
+    },
+    "Signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "$ref": "#/$defs/SignatureAlgorithm",
+          "description": "Always `ed25519`."
+        },
+        "public_key": {
+          "type": "string",
+          "description": "The signer's public key, 32 bytes, base64.",
+          "pattern": "^[A-Za-z0-9+/]{43}=$"
+        },
+        "value": {
+          "type": "string",
+          "description": "The signature, 64 bytes, base64.",
+          "pattern": "^[A-Za-z0-9+/]{86}==$"
+        }
+      },
+      "required": [
+        "algorithm",
+        "public_key",
+        "value"
+      ],
+      "description": "An Ed25519 signature of a JSON document.\n\nThe signed bytes are the document without its `signature` member, serialised canonically: UTF-8, object members\nsorted by name, no insignificant whitespace, numbers as integers (RFC 8785 for the subset these formats use)."
+    },
+    "SignatureAlgorithm": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "ed25519",
+          "description": "Ed25519 (RFC 8032)."
+        }
+      ],
+      "description": "Signature algorithm."
+    }
+  },
+  "$id": "urn:luzarix-browser:lbe:1"
+}

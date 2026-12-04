@@ -1,0 +1,173 @@
+{
+  "format": "lbx/1",
+  "created_at": "2026-12-04T10:15:00Z",
+  "mode": "move",
+  "include": {
+    "history": true,
+    "passwords": true,
+    "proxy": true,
+    "extensions": true,
+    "caches": false
+  },
+  "sender": {
+    "name": "Alex",
+    "service": "lbd/0.1.0"
+  },
+  "min_engine": "158.0.8127.107",
+  "profiles": [
+    {
+      "id": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+      "name": "Shop-EU-014",
+      "revision": 14,
+      "highest_engine": "158.0.8127.107"
+    }
+  ],
+  "contents": [
+    {
+      "path": "profiles/ef5c6bef-9be9-4a36-9a1d-515c8856ac5e/profile.json",
+      "size": 1830,
+      "sha256": "5da28f37c45b547298ccb4b33d9f770c21da90279023a2f6371f90afda3d3a66",
+      "class": "data",
+      "part": "passport"
+    },
+    {
+      "path": "profiles/ef5c6bef-9be9-4a36-9a1d-515c8856ac5e/state.json",
+      "size": 912,
+      "sha256": "d5f808a21e99d4c15beb19a5b6a1d445f21e3e704fe633884bb829ee6769424b",
+      "class": "data",
+      "part": "state"
+    },
+    {
+      "path": "profiles/ef5c6bef-9be9-4a36-9a1d-515c8856ac5e/key",
+      "size": 32,
+      "sha256": "2c70e12b7a0646f92279f427c7b38e7334d8e5389cff167a1dc30e73f826b683",
+      "class": "data",
+      "part": "key"
+    },
+    {
+      "path": "profiles/ef5c6bef-9be9-4a36-9a1d-515c8856ac5e/proxy.json",
+      "size": 164,
+      "sha256": "0ed549ce7ae3a10ca1516b281c56f1e52f89f734c571e5ead6a155e1865a5639",
+      "class": "data",
+      "part": "proxy"
+    },
+    {
+      "path": "profiles/ef5c6bef-9be9-4a36-9a1d-515c8856ac5e/data/Default/Network/Cookies",
+      "size": 61440,
+      "sha256": "ccbf2274105953c1a072cc7e26bed3f10bf3aa23a635c41c95079d838cf0aa74",
+      "class": "data",
+      "part": "site_data"
+    },
+    {
+      "path": "profiles/ef5c6bef-9be9-4a36-9a1d-515c8856ac5e/data/Default/Local Storage/leveldb/000003.log",
+      "size": 18211,
+      "sha256": "0166dde3f8d8d7e1cd8bf3a9acc97a465b789a8aa64b09313ffd38f2e7482f6e",
+      "class": "data",
+      "part": "site_data"
+    },
+    {
+      "path": "profiles/ef5c6bef-9be9-4a36-9a1d-515c8856ac5e/data/Default/IndexedDB/https_shop.example_0.indexeddb.leveldb/000005.ldb",
+      "size": 382104,
+      "sha256": "9c7e40483b4c200abd507ac09549716c3ceac19e8b7e09f8c0e4565a5fa71683",
+      "class": "data",
+      "part": "site_data",
+      "site": "shop.example"
+    },
+    {
+      "path": "profiles/ef5c6bef-9be9-4a36-9a1d-515c8856ac5e/data/Default/Sessions/Session_13377734612000000",
+      "size": 20480,
+      "sha256": "51b03ee8b4137339db7a74f2c9b0a788f59acf7362f5bb2f52fb167b2986cb35",
+      "class": "data",
+      "part": "site_data"
+    },
+    {
+      "path": "profiles/ef5c6bef-9be9-4a36-9a1d-515c8856ac5e/data/Default/Preferences",
+      "size": 14872,
+      "sha256": "989eaba5cb38e41ffa02795bf25811c6d96668427ecdf0e886a9930661b06aa4",
+      "class": "data",
+      "part": "site_data"
+    },
+    {
+      "path": "profiles/ef5c6bef-9be9-4a36-9a1d-515c8856ac5e/data/Default/History",
+      "size": 40960,
+      "sha256": "a73ac7c3342ed677ec32a312f95e3a98b6f4e36e1ab27e813e74cbc71594f22c",
+      "class": "data",
+      "part": "history"
+    },
+    {
+      "path": "profiles/ef5c6bef-9be9-4a36-9a1d-515c8856ac5e/data/Default/Login Data",
+      "size": 8192,
+      "sha256": "20eeb350ea940ac4e0e0a2d85ef6a83b1195ffbbd84ba73b24cd9c81b400290c",
+      "class": "data",
+      "part": "passwords"
+    }
+  ],
+  "digests": {
+    "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e": {
+      "engine": "158.0.8127.107",
+      "surfaces": {
+        "navigator": "ff91b0e656e87e458784ebc0b732fd784acf6e0ea6517432ad9f70404a4f0b2b",
+        "screen": "ff91b0e656e87e458784ebc0b732fd784acf6e0ea6517432ad9f70404a4f0b2b",
+        "webgl": "ff91b0e656e87e458784ebc0b732fd784acf6e0ea6517432ad9f70404a4f0b2b",
+        "audio": "ff91b0e656e87e458784ebc0b732fd784acf6e0ea6517432ad9f70404a4f0b2b",
+        "canvas": "ff91b0e656e87e458784ebc0b732fd784acf6e0ea6517432ad9f70404a4f0b2b",
+        "fonts": "ff91b0e656e87e458784ebc0b732fd784acf6e0ea6517432ad9f70404a4f0b2b"
+      },
+      "cookies": [
+        {
+          "domain": ".example.com",
+          "name": "sid",
+          "path": "/",
+          "session": true,
+          "created": 1796372640,
+          "http_only": true,
+          "secure": true,
+          "same_site": "lax",
+          "priority": "medium"
+        },
+        {
+          "domain": "shop.example",
+          "name": "prefs",
+          "path": "/",
+          "session": false,
+          "expires_minute": 1827908640,
+          "created": 1795001220,
+          "http_only": false,
+          "secure": true,
+          "same_site": "no_restriction",
+          "priority": "medium",
+          "partition_key": "https://example.com"
+        }
+      ],
+      "storage": {
+        "https://example.com": {
+          "kinds": [
+            "local_storage",
+            "indexed_db"
+          ],
+          "keys": "ff91b0e656e87e458784ebc0b732fd784acf6e0ea6517432ad9f70404a4f0b2b"
+        }
+      },
+      "site_settings": "ff91b0e656e87e458784ebc0b732fd784acf6e0ea6517432ad9f70404a4f0b2b",
+      "catalog": [
+        {
+          "set": "nvidia-rtx-3060-d3d11-win11",
+          "version": 1
+        },
+        {
+          "set": "windows-11/en",
+          "version": 1
+        },
+        {
+          "set": "windows-11/en-US",
+          "version": 1
+        }
+      ]
+    }
+  },
+  "signature": {
+    "algorithm": "ed25519",
+    "public_key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+  }
+}

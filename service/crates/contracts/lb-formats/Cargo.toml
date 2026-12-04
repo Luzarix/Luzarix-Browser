@@ -1,0 +1,22 @@
+[package]
+name = "lb-formats"
+description = "File formats of Luzarix Browser: transfer file lbx/1, profile file map, engine release manifest, frame ring layout"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lb-api.workspace = true
+lb-control.workspace = true
+lb-profile-schema.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+jsonschema.workspace = true

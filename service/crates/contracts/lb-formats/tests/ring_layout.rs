@@ -1,0 +1,61 @@
+//! The frame ring keeps the byte offsets of the emulator's `lfr/1` (one reader reads both), and the browser's extra
+//! members stay inside bytes `lfr/1` leaves reserved.
+
+use lb_formats::ring_layout::*;
+
+/// Offsets of the `lfr/1` header and slot table, as `lfr/1` defines them.
+const LFR1: [(&str, usize, usize); 17] = [
+    ("magic", AT_MAGIC, 0),
+    ("version", AT_VERSION, 4),
+    ("header_size", AT_HEADER_SIZE, 8),
+    ("slot_count", AT_SLOT_COUNT, 12),
+    ("slot_size", AT_SLOT_SIZE, 16),
+    ("slot_offset", AT_SLOT_OFFSET, 24),
+    ("writer_pid", AT_WRITER_PID, 32),
+    ("state", AT_STATE, 36),
+    ("published", AT_PUBLISHED, 40),
+    ("latest", AT_LATEST, 48),
+    ("consumers", AT_CONSUMERS, 64),
+    ("slots", AT_SLOTS, 128),
+    ("slot.seq", SLOT_SEQ, 0),
+    ("slot.frame", SLOT_FRAME, 8),
+    ("slot.time_us", SLOT_TIME_US, 16),
+    ("slot.width", SLOT_WIDTH, 24),
+    ("slot.format", SLOT_FORMAT, 36),
+];
+
+#[test]
+fn lfr1_offsets_are_unchanged() {
+    for (name, ours, lfr1) in LFR1 {
+        assert_eq!(ours, lfr1, "{name}");
+    }
+    assert_eq!(MAGIC.to_le_bytes(), *b"LFR1");
+    assert_eq!((MAJOR, HEADER_SIZE, SLOT_ENTRY), (1, 4096, 64));
+    assert_eq!(SLOT_HEIGHT, 28);
+    assert_eq!(SLOT_STRIDE, 32);
+}
+
+#[test]
+fn browser_members_live_in_reserved_bytes() {
+    let slot_table_end = AT_SLOTS + MAX_SLOTS * SLOT_ENTRY;
+    assert!(
+        slot_table_end <= AT_META,
+        "metadata overlaps the slot table"
+    );
+    assert!(
+        AT_META + MAX_SLOTS * META_ENTRY <= AT_TEXTURES,
+        "metadata overlaps the texture handles"
+    );
+    assert!(
+        META_DAMAGE + MAX_DAMAGE * RECT_SIZE <= META_ENTRY,
+        "damage rectangles overflow an entry"
+    );
+    assert!(META_CONTENT + RECT_SIZE <= META_DAMAGE);
+    assert!(AT_TEXTURES + MAX_SLOTS * 8 <= AT_ADAPTER_LUID);
+    assert!(AT_ADAPTER_LUID + 8 <= USED_END && USED_END <= HEADER_SIZE);
+    assert_eq!(
+        MINOR, 1,
+        "the browser's extra members are minor version 1 of lfr/1"
+    );
+    assert_eq!(FORMAT_XR24.to_le_bytes(), *b"XR24");
+}
