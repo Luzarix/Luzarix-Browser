@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 # Crates live in crates/<group>/<crate>/ and bins/<bin>/; the group decides the rank (code-rules.toml).
-members = ["crates/*/*"]
+members = ["crates/*/*", "tests/lb-fake-engine"]
 
 [workspace.package]
 version = "0.1.0"

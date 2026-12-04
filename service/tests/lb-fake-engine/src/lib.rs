@@ -1,0 +1,21 @@
+//! A fake engine host: speaks `lbc/1` like the real engine, keeps everything in memory, and can fail on request.
+//!
+//! It connects to the channel named by `LUZARIX_BROWSER_CONTROL_CHANNEL`, proves itself with
+//! `LUZARIX_BROWSER_CONTROL_TOKEN` in `host.hello`, sends `host.ready`, then answers the service. Pages load the
+//! recorded page models of `service/tests/fixtures/pages/` by URL. `script.evaluate` of `fake:inputs` returns the
+//! input events it received. `LB_FAKE_ENGINE_FAULT` injects failures ([`faults`]).
+
+#![forbid(unsafe_code)]
+
+pub mod channel;
+pub mod dispatch;
+pub mod faults;
+pub mod fixtures;
+mod handlers;
+pub mod state;
+
+pub use channel::run;
+pub use state::Engine;
+
+/// Version the fake engine claims.
+pub const FAKE_VERSION: &str = "158.0.8127.107";
