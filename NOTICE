@@ -12,3 +12,8 @@ Third-party components are listed below as they are added, each with its licence
   Copyright Apify Technologies s.r.o., licensed under the Apache License, Version 2.0.
 - Font family lists in service/crates/logic/lb-catalog/data/font_sets/ are taken from Microsoft's public
   "Windows 10 font list" and "Windows 11 font list" pages (learn.microsoft.com); names only, no font files.
+- IP geolocation by DB-IP (https://db-ip.com): the "IP to City Lite" database, downloaded by the service at run
+  time (not shipped), licensed under the Creative Commons Attribution 4.0 International License. The About screen of
+  the manager shows the same attribution.
+- Time zone table service/crates/io/lb-geo/data/zone.tab is taken from the IANA time zone database (tzdata 2026d),
+  in the public domain.

@@ -21,6 +21,9 @@ pub struct Bench {
 
 /// A bench on a fresh folder named after the test.
 pub async fn bench(name: &str) -> Bench {
+    // SAFETY of the test process: set before any host starts; every test sets the same value. No geo lookups on
+    // the internet.
+    unsafe { std::env::set_var(lb_service::runtime::geo::OFFLINE, "1") };
     let root = std::env::temp_dir().join(format!("lb-updates-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let events = Arc::new(EventHub::default());

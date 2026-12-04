@@ -27,4 +27,5 @@ tokio-rustls.workspace = true
 [dev-dependencies]
 lb-api.workspace = true
 lb-gateway.workspace = true
+lb-geo.workspace = true
 lb-udp-relay.workspace = true

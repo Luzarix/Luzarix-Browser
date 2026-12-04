@@ -1,6 +1,5 @@
 //! `lbctl` against a real `lbd` (started by `lbctl` itself) running fake-engine hosts: profiles end to end, a second
-//! `lbd` exits, a killed `lbd` leaves no engine host behind. `lbd` and `lbctl` come from the workspace build
-//! (`cargo build --workspace`, the build step of `ci/check.ps1`).
+//! `lbd` exits, a killed `lbd` leaves no engine host behind. `lbd` and `lbctl` come from `cargo build --workspace`.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -42,6 +41,7 @@ impl Environment {
                 env!("CARGO_BIN_EXE_lb-fake-engine").into(),
             ),
             ("LB_QUIET_SECONDS".into(), quiet_seconds.to_string()),
+            (lb_service::runtime::geo::OFFLINE.into(), "1".into()),
         ];
         Environment { data, vars }
     }

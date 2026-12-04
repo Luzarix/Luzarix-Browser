@@ -43,6 +43,8 @@ pub struct Service {
     pub gateway: lb_gateway::Gateway,
     /// The DNS-over-HTTPS resolver of target names, for the server it was made for.
     pub(crate) target_names: Mutex<Option<crate::runtime::TargetNames>>,
+    /// The open GeoIP database.
+    pub(crate) geoip: Mutex<Option<crate::runtime::geo::OpenDatabase>>,
     /// Engine versions and updates.
     pub updates: Updates,
     /// Events to clients.
@@ -77,6 +79,7 @@ impl Service {
             runtime: Runtime::new(lb_engine_store::EngineStore::new(engines)),
             gateway: lb_gateway::Gateway::new(lb_gateway::Limits::default()),
             target_names: Mutex::new(None),
+            geoip: Mutex::new(None),
             updates: Updates::from_build(),
             events,
             settings: Mutex::new(settings),
