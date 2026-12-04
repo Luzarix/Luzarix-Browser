@@ -28,7 +28,7 @@ exceptions = []
 
 # Source trees checked for file size and names; the Rust workspace is always checked.
 [trees]
-paths = ["service", "engine/src/luzarix", "apps/manager/src", "apps/manager/src-tauri/src", "clients"]
+paths = ["service", "engine/src/luzarix", "engine/build", "engine/tests", "apps/manager/src", "apps/manager/src-tauri/src", "clients"]
 extensions = [".rs", ".h", ".cc", ".mm", ".ts", ".tsx", ".py", ".go"]
 
 # Words that must not appear in names of files, crates and items.

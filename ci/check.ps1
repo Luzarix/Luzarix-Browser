@@ -7,7 +7,7 @@
     Repository: code rules (ci/check_code_rules.py), document links and registers (ci/check_docs.py) and the
     checkers' own tests.
     Engine component: the pure C++ core built with CMake of Visual Studio Build Tools and its GoogleTest tests;
-    the footprint of the patch series. Steps for the manager and the clients are added when those trees appear.
+    the footprint of the patch series; the engine build scripts' tests on a fake tree. Steps for the manager and the clients are added when those trees appear.
 
 .EXAMPLE
     powershell -NoProfile -File ci/check.ps1
@@ -85,6 +85,7 @@ else {
 Invoke-Step 'code rules' $repo { & $python ci/check_code_rules.py }
 Invoke-Step 'documents' $repo { & $python ci/check_docs.py }
 Invoke-Step 'patch footprint' $repo { & $python ci/patch_footprint.py }
+Invoke-Step 'engine build scripts' $repo { & $python -m pytest engine/tests/build -q -p no:cacheprovider }
 Invoke-Step 'checker tests' $repo { & $python -m pytest ci/tests -q }
 
 if ($script:failed.Count -gt 0) {

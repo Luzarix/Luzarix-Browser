@@ -1,0 +1,51 @@
+"""Small pure parts of the build scripts: hashes files, `set` output, args composition, pinned versions."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import configure
+import fetch
+from common import Layout, Pins
+from vs_env import parse_set_output
+
+HASHES = """md5  3d401c37d775a082a7c046c109458202  chromium-158.0.8127.107-lite.tar.xz
+sha256  660ab903396da3b8fbcbf3a19cc14843ba50925aeb4a2ec9d7d0885cfa94d6a6  chromium-158.0.8127.107-lite.tar.xz
+"""
+
+
+def test_sha256_is_read_from_the_hashes_file():
+    assert fetch.expected_sha256(HASHES, "chromium-158.0.8127.107-lite.tar.xz").startswith("660ab903")
+
+
+def test_set_output_is_parsed():
+    env = parse_set_output("PATH=C:\\a;C:\\b\nINCLUDE=x=y\n=C:=C:\\\nnot a line\n")
+    assert env == {"PATH": "C:\\a;C:\\b", "INCLUDE": "x=y"}
+
+
+def test_pins_are_read_from_the_repository():
+    pins = Pins.read()
+    assert pins.chromium.count(".") == 3
+    assert len(pins.ungoogled) == 40 and len(pins.ungoogled_windows) == 40
+
+
+def test_dev_args_come_last(tmp_path, monkeypatch):
+    layout = Layout(tmp_path, "158.0.8127.107")
+    for path, text in [(layout.ungoogled / "flags.gn", "is_official_build=true\n"),
+                       (layout.ungoogled_windows / "flags.windows.gn", "is_component_build=false\n")]:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(configure, "libclang_lines", lambda _: 'v8_metagen_libclang_so="x"\n')
+    text = configure.compose_args(layout, "dev")
+    assert text.index("is_official_build=true") < text.index("is_official_build = false")
+    assert text.index("is_component_build=false") < text.index("is_component_build = true")
+    assert text.rstrip().endswith('v8_metagen_libclang_so="x"')
+
+
+def test_download_copies_a_file_url(tmp_path):
+    source = tmp_path / "source.bin"
+    source.write_bytes(b"x" * 1000)
+    target = tmp_path / "copy.bin"
+    fetch.download(Path(source).as_uri(), target)
+    assert target.read_bytes() == source.read_bytes()
+    assert not target.with_name("copy.bin.part").exists()
