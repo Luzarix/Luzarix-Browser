@@ -1,0 +1,167 @@
+# `lbp/1` — profile and device model
+
+A profile is one isolated browser identity: a device model the engine presents to sites, a seed for deterministic
+noise, and settings (network, start, automation). This document describes the files the service keeps for every
+profile and the format of the validator's findings.
+
+- Schema: [`profile.schema.json`](profile.schema.json) — generated from the Rust crate `lb-profile-schema`, never
+  edited by hand. The root describes `profile.json`; `$defs/ProfileState` describes `state.json`;
+  `$defs/ValidationReport` and `$defs/Rule` describe the validator's output and rule format.
+- Examples: [`examples/profile-*.json`](examples/) — every example validates against the schema in the tests.
+
+## Version
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0 | 2026-12-04 | First version. |
+
+The file tag (`"schema": "lbp/1"`, `"schema": "lbp-state/1"`) carries the major version. Readers reject unknown
+fields, so a file written by a newer service is refused by an older one with a clear error instead of being
+misread; a new field, value or rule means a new contract version and an ADR. The service migrates files it owns.
+
+Readers parse a file with the types and validate it against the schema: the types reject unknown fields and unknown
+enum values, the schema adds number ranges and string patterns.
+
+## Files of a profile
+
+```
+profiles/<id>/
+├── profile.json    lbp/1        the profile below; no secrets
+├── state.json      lbp-state/1  values the service resolved and pinned, counters
+└── user-data/                   the engine's profile directory
+```
+
+Both JSON files are written atomically (temporary file + rename) and the previous version is kept. Both travel with
+the profile when it is transferred to another user, so the recipient gets the same fingerprint.
+
+## `profile.json`
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `schema` | `"lbp/1"` | required | file tag |
+| `id` | UUID | required | stable identifier; equals the folder name |
+| `name` | string, 1–128 | required | shown to the user |
+| `labels` | map key → string | `{}` | free labels for scripts and filters; keys `^[a-z0-9][a-z0-9_.-]{0,62}$` |
+| `folder` | string | none | folder in the manager |
+| `tags` | strings | `[]` | search and bulk actions |
+| `color` | `gray` `red` `orange` `yellow` `green` `teal` `blue` `purple` `pink` | none | colour mark |
+| `notes` | string | `""` | free text |
+| `revision` | integer | `0` | grows by one on every saved change |
+| `device` | object | required | the device model (below) |
+| `locale` | object | all `auto` | languages, time zone, geolocation |
+| `network` | object | no proxy, modes `auto` | proxy and UDP behaviour |
+| `noise` | object | required (`seed`) | seed and noise switches |
+| `behavior` | object | `natural` input | how input reaches the page |
+| `start` | object | offscreen, restore session | what happens at start |
+| `automation` | object | CDP off | automation interfaces |
+| `diagnostics` | object | empty | switches for finding engine problems |
+
+### `device` — the device model
+
+The engine computes every fingerprint surface (user agent, Client Hints, screen, WebGL, fonts, …) from this one
+model; no surface value can be set around it. Sizes are CSS pixels — the values the page reads.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `os` | required | `name` (`windows`, `macos`), `version` (`10`, `11`; macOS major), `build` (`26100`; `15.5.0`), `arch` (`x86_64`, `arm64`), `bitness` (64) |
+| `browser` | `chrome`, `engine` | brand and version; the version is always the version of the engine that runs the profile |
+| `cpu.cores` | required | `navigator.hardwareConcurrency` |
+| `memory_gb` | required | installed memory; `navigator.deviceMemory` is derived the way Chrome rounds it |
+| `gpu` | required | catalogue GPU set (below): ANGLE strings, WebGL parameters, WebGPU adapter, media capabilities |
+| `screens` | required, 1–4 | the first is the primary display: `width`, `height`, `left`, `top`, `avail_*`, `dpr`, `color_depth` (24), `refresh_hz` (60), `gamut` (`srgb`), `hdr`, `internal` |
+| `window` | fill the primary display's available area | outer `width`, `height`, `x`, `y`, `frame` (`windows-10`, `windows-11`, `macos`), `maximized` |
+| `audio` | 48000 Hz, 2 channels | `sample_rate`, `max_channel_count` |
+| `media_devices` | 1 / 1 / 1 | `cameras`, `microphones`, `speakers`; ids are salted per profile and site |
+| `fonts` | required | catalogue font set of the OS and its language packs |
+| `user_fonts` | `[]` | font families the user imported from their own licensed system |
+| `voices` | required | catalogue voice set of the OS and language |
+| `keyboard` | `auto` | layout (`en-US`, `ru-RU`); `auto` follows the first language |
+| `touch_points` | 0 | `navigator.maxTouchPoints`; `pointer` / `hover` and touch events follow |
+| `battery` | `"none"` | `"none"` (desktop) or `{ "level_percent", "charging" }` (laptop) |
+| `storage_gb` | required | disk size; the storage quota follows |
+| `theme` | light, no preferences | `color_scheme`, `reduced_motion`, `contrast`, `forced_colors`, `inverted_colors` |
+
+**Catalogue sets** are referenced as `{ "set": "<id>", "version": <n> }`. The version is pinned in the profile, so a
+catalogue update never changes the fingerprint of an existing profile; the catalogue keeps every published version.
+
+### `locale` and `"auto"`
+
+`languages` (a list of 1–10 BCP 47 tags), `timezone` (IANA name) and `geolocation` accept `"auto"`. The service
+resolves `auto` values from the country of the proxy's exit IP at the first start, pins them in `state.json` and does
+not recompute them by itself: when the exit country changes, the user is warned and decides. `geolocation` is
+`"auto"`, `"block"` (every request denied) or fixed `{ "latitude", "longitude", "accuracy_m" }`.
+
+### `network`
+
+Every connection of the engine goes through the service's gateway; an unreachable proxy is an error, never a direct
+connection. `proxy` is the id of an entry in the service's proxy list (absent: no proxy).
+
+| `webrtc` | What sites see |
+|---|---|
+| `auto` (default) | `proxy_udp` when the proxy carries UDP, otherwise `tcp_only` |
+| `proxy_udp` | real UDP through the proxy; candidates carry the proxy's exit IP |
+| `tcp_only` | like Chrome under the policy `disable_non_proxied_udp` |
+| `disabled` | no candidates, like Chrome under an enterprise policy |
+| `direct` | plain WebRTC; valid only without a proxy |
+
+`quic` is `auto` (on when the proxy carries UDP — what Chrome does when UDP is unavailable) or `disabled`.
+`blocking` optionally stops `images`, `media` or `fonts` from loading to save traffic.
+
+### `noise`
+
+`seed` is 32 random bytes in base64. The engine derives every noise stream and identifier salt from it with domain
+separation, so the same seed gives the same fingerprint on every computer, in every frame and worker. Switches:
+`canvas`, `webgl`, `audio` (on by default) and `client_rects` (off by default; noise only in the rectangles returned
+to the page, never in the layout).
+
+### `behavior`, `start`, `automation`, `diagnostics`
+
+- `behavior.input`: `natural` (human-like paths and timings, deterministic from the seed) or `direct`.
+- `start.window_mode`: `offscreen` (default; the same window code without a desktop window, frames go to API
+  clients) or `visible`. There is no headless mode.
+- `start.restore_session` (default `true`): tabs come back and session cookies survive a stop. Without it Chromium
+  deletes session cookies at exit and many sites lose the sign-in after a stop or a transfer.
+- `start.urls`: pages opened after the restored tabs; `start.extensions`: ids of installed extensions that are on.
+- `automation.cdp`: opens the hardened Chrome DevTools Protocol endpoint for this profile (off by default).
+- `diagnostics.disabled_surfaces`: surfaces (names as in [`surfaces.md`](surfaces.md)) the engine leaves native —
+  for bisecting an engine problem only; the validator reports any entry as an error.
+
+## `state.json`
+
+Written by the service only.
+
+| Field | Meaning |
+|---|---|
+| `schema` | `"lbp-state/1"` |
+| `profile_id` | the profile |
+| `revision` | grows by one on every write |
+| `resolved` | pinned values of `auto` settings: `at`, `exit` (`ips`, `country`, `city`, `udp`), `languages`, `timezone`, `geolocation`, `keyboard`, `webrtc` (mode in effect), `quic` |
+| `highest_engine` | highest engine version that ever ran the profile; an older engine never runs it |
+| `counters` | `starts`, `run_seconds`, `last_started_at`, `last_stopped_at` |
+| `transferred` | set when the profile was handed over ("move" transfer): `at`, `to`; the profile does not start until it is reclaimed |
+
+## Validator
+
+The validator checks the consistency of a profile before it starts. Rules are data in this format; their checks are
+code of the validator.
+
+- **Rule** — `id` (dotted words, `gpu.angle_backend_matches_os`), `level`, `message_key` (key in the message
+  catalogues, English and Russian at least), `fields` (paths the rule reads, `device.screens[0].dpr`).
+- **Level** — `error` (the profile starts only after the user confirms), `warning` (lowers the score), `info`.
+- **Report** — `score` (0–100; 100 without findings) and `findings`, errors first. A finding names its `rule`,
+  `level`, `message_key`, the `field` and `args` for the message placeholders.
+
+Examples of rules: on macOS the WebGL renderer must have the ANGLE Metal format; on Windows it must name Direct3D 11;
+core and memory counts must be plausible for the device; DPR typical for the OS; the Client Hints platform version
+matches the OS build; time zone and languages match the exit country (`warning`); fonts and voices match the OS and
+language; the window fits the available area; the WebRTC mode fits the proxy's UDP support; a profile of an OS other
+than the host's gets a `warning` listing the weak signals.
+
+## Regenerating the schema
+
+```
+cd service
+LB_WRITE_SCHEMAS=1 cargo test -p lb-profile-schema --test schema
+```
+
+Without the variable the same test fails when the checked-in schema differs from the types.

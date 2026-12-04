@@ -1,0 +1,73 @@
+//! Values the service resolved for `"auto"` settings, pinned in `state.json`.
+
+use std::net::IpAddr;
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+use crate::device::keyboard::KeyboardLayout;
+use crate::geolocation::Coordinates;
+use crate::locale::{CountryCode, LanguageList, TimeZoneName};
+use crate::timestamp::Timestamp;
+
+/// Pinned values of the `"auto"` settings. They travel with the profile and are not recomputed by themselves: a
+/// changed exit country is reported and the user decides.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Resolved {
+    /// When the values were resolved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<Timestamp>,
+    /// The proxy exit the values were resolved from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exit: Option<Exit>,
+    /// Languages.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub languages: Option<LanguageList>,
+    /// Time zone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timezone: Option<TimeZoneName>,
+    /// Geolocation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub geolocation: Option<Coordinates>,
+    /// Keyboard layout.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keyboard: Option<KeyboardLayout>,
+    /// WebRTC mode in effect.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub webrtc: Option<WebRtcEffective>,
+    /// QUIC in effect.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quic: Option<bool>,
+}
+
+/// The exit of the profile's route as seen from the internet.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Exit {
+    /// Exit IP addresses (IPv4 and, when the proxy has one, IPv6); WebRTC reports these.
+    #[schemars(length(min = 1, max = 2))]
+    pub ips: Vec<IpAddr>,
+    /// Country of the exit IP.
+    pub country: CountryCode,
+    /// City of the exit IP, when the GeoIP database knows it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(max = 128))]
+    pub city: Option<String>,
+    /// The proxy carries UDP.
+    pub udp: bool,
+}
+
+/// WebRTC mode in effect after `"auto"` is resolved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum WebRtcEffective {
+    /// Real UDP through the proxy.
+    ProxyUdp,
+    /// TCP only.
+    TcpOnly,
+    /// No candidates.
+    Disabled,
+    /// Plain WebRTC without a proxy.
+    Direct,
+}

@@ -1,0 +1,16 @@
+{
+  "schema": "lbp/1",
+  "id": "e9273303-6a63-4ac3-8bc9-93e41fc8a4bb",
+  "name": "Minimal",
+  "device": {
+    "os": { "name": "windows", "version": "10", "build": "19045", "arch": "x86_64" },
+    "cpu": { "cores": 4 },
+    "memory_gb": 8,
+    "gpu": { "set": "intel-uhd-630-d3d11-win10", "version": 1 },
+    "screens": [{ "width": 1536, "height": 864, "avail_width": 1536, "avail_height": 824, "dpr": 1.25 }],
+    "fonts": { "set": "windows-10/en", "version": 1 },
+    "voices": { "set": "windows-10/en-US", "version": 1 },
+    "storage_gb": 256
+  },
+  "noise": { "seed": "3ohwR2JrbZhAS+/+fgFU/GtrkpiveVVT+GduKNSGl9g=" }
+}

@@ -1,0 +1,46 @@
+{
+  "schema": "lbp/1",
+  "id": "520b0172-677e-403b-8b4f-873287710433",
+  "name": "Design review (MacBook)",
+  "tags": ["mac"],
+  "color": "purple",
+  "revision": 3,
+  "device": {
+    "os": { "name": "macos", "version": "15", "build": "15.5.0", "arch": "arm64" },
+    "cpu": { "cores": 8 },
+    "memory_gb": 16,
+    "gpu": { "set": "apple-m2-metal-macos15", "version": 1 },
+    "screens": [
+      {
+        "width": 1512,
+        "height": 982,
+        "avail_width": 1512,
+        "avail_height": 944,
+        "avail_top": 38,
+        "dpr": 2,
+        "color_depth": 30,
+        "refresh_hz": 120,
+        "gamut": "p3",
+        "internal": true
+      }
+    ],
+    "window": { "width": 1512, "height": 944, "x": 0, "y": 38, "frame": "macos", "maximized": true },
+    "audio": { "sample_rate": 48000 },
+    "media_devices": { "cameras": 1, "microphones": 1, "speakers": 1 },
+    "fonts": { "set": "macos-15/en", "version": 1 },
+    "voices": { "set": "macos-15/en-US", "version": 1 },
+    "keyboard": "auto",
+    "battery": { "level_percent": 82, "charging": false },
+    "storage_gb": 512,
+    "theme": { "color_scheme": "dark" }
+  },
+  "locale": {
+    "languages": ["en-GB", "en"],
+    "timezone": "Europe/London",
+    "geolocation": { "latitude": 51.5072, "longitude": -0.1276, "accuracy_m": 35 }
+  },
+  "network": { "webrtc": "direct", "quic": "auto" },
+  "noise": { "seed": "5yiqWG3MidPKpYQzHb3snSx9MPhytS+yS4Hi0YeoHbo=", "client_rects": true },
+  "start": { "window_mode": "visible", "restore_session": true },
+  "automation": { "cdp": true }
+}

@@ -1,0 +1,22 @@
+{
+  "schema": "lbp-state/1",
+  "profile_id": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+  "revision": 37,
+  "resolved": {
+    "at": "2026-11-20T09:12:44Z",
+    "exit": { "ips": ["203.0.113.24"], "country": "DE", "city": "Frankfurt am Main", "udp": true },
+    "languages": ["de-DE", "de", "en-US", "en"],
+    "timezone": "Europe/Berlin",
+    "geolocation": { "latitude": 50.1129, "longitude": 8.6847, "accuracy_m": 120 },
+    "keyboard": "de-DE",
+    "webrtc": "proxy_udp",
+    "quic": true
+  },
+  "highest_engine": "158.0.8127.107",
+  "counters": {
+    "starts": 52,
+    "run_seconds": 190440,
+    "last_started_at": "2026-12-03T18:01:07Z",
+    "last_stopped_at": "2026-12-03T21:40:15Z"
+  }
+}

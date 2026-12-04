@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 # Crates live in crates/<group>/<crate>/ and bins/<bin>/; the group decides the rank (code-rules.toml).
-members = []
+members = ["crates/*/*"]
 
 [workspace.package]
 version = "0.1.0"
@@ -10,12 +10,23 @@ rust-version = "1.100"
 license = "Apache-2.0"
 publish = false
 
+# Exact versions are pinned by Cargo.lock (checks run with --locked).
+[workspace.dependencies]
+base64 = "0.23.1"
+jsonschema = { version = "0.64.1", default-features = false }
+schemars = { version = "1.2.3", features = ["preserve_order", "uuid1"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+time = { version = "0.3.55", features = ["serde", "formatting", "parsing"] }
+uuid = { version = "1.29.3", features = ["serde"] }
+
 [workspace.lints.rust]
 missing_debug_implementations = "warn"
+missing_docs = "warn"
 unreachable_pub = "warn"
 
 [workspace.lints.clippy]
-# Small functions (plan §4.5): the threshold lives in clippy.toml.
+# Small functions (ADR 0000, rule 8): the threshold lives in clippy.toml.
 too_many_lines = "deny"
 dbg_macro = "deny"
 todo = "deny"
