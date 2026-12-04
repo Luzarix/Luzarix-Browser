@@ -4289,6 +4289,20 @@
       },
       "description": "Params of `proxies.check`: exactly one of `proxy` and `url`."
     },
+    "ProxyRotateParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "proxy": {
+          "$ref": "#/$defs/ProxyId",
+          "description": "A listed proxy with a rotation link."
+        }
+      },
+      "required": [
+        "proxy"
+      ],
+      "description": "Params of `proxies.rotate`."
+    },
     "ProxyImportParams": {
       "type": "object",
       "additionalProperties": false,
@@ -9718,6 +9732,14 @@
     "proxies.check": {
       "params": {
         "$ref": "#/$defs/ProxyCheckParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ProxyCheck"
+      }
+    },
+    "proxies.rotate": {
+      "params": {
+        "$ref": "#/$defs/ProxyRotateParams"
       },
       "result": {
         "$ref": "#/$defs/ProxyCheck"

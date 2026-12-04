@@ -137,8 +137,9 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `proxies` | `list` | `{tags?, search?, after?, limit?}` → `ProxyList` | Passwords are never returned |
 | | `add`, `update` | `{url, name?, tags?, rotate_url?}` / `{proxy, ...}` → `ProxyInfo` | `url`: `protocol://[user:pass@]host:port` |
 | | `delete` | `{proxy, detach?}` → `{}` | `conflict` while profiles use it, unless `detach` |
-| | `check` | `{proxy? \| url?}` → `ProxyCheck` | Exit IP, country, city, latency, UDP, remote DNS, IPv6 |
-| | `import` | `{text, default_protocol?, tags?}` → `{added, skipped}` | One proxy per line |
+| | `check` | `{proxy? \| url?}` → `ProxyCheck` | Exit IP, country, city, latency, UDP, remote DNS, IPv6; a listed proxy keeps it as `last_check` |
+| | `rotate` | `{proxy}` → `ProxyCheck` | Calls the proxy's `rotate_url` (a mobile proxy changes its IP), then checks it again |
+| | `import` | `{text, default_protocol?, tags?}` → `{added, skipped}` | One proxy per line; `skipped` gives each rejected line's number and reason (not a proxy, already listed) |
 | `pages` | `list` | `{profile}` → `{pages}` | |
 | | `open` | `{profile, url?, background?, wait?, timeout_ms?}` → `PageInfo` | |
 | | `close`, `activate` | `{profile, page}` → `{}` / `PageInfo` | |

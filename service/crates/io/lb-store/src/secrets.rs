@@ -121,6 +121,28 @@ impl SecretStore {
         self.save(&file)
     }
 
+    /// Sets or removes the passwords of many proxies with one write.
+    pub fn set_proxy_passwords(
+        &self,
+        entries: &[(String, Option<Secret<String>>)],
+    ) -> StoreResult<()> {
+        let mut file = self.load()?;
+        for (proxy, password) in entries {
+            match password {
+                Some(value) => file
+                    .proxy_passwords
+                    .insert(proxy.clone(), value.expose().clone()),
+                None => file.proxy_passwords.remove(proxy),
+            };
+        }
+        self.save(&file)
+    }
+
+    /// The proxies that have a stored password.
+    pub fn proxies_with_password(&self) -> StoreResult<std::collections::BTreeSet<String>> {
+        Ok(self.load()?.proxy_passwords.into_keys().collect())
+    }
+
     /// A named token (remote access, update channel).
     pub fn token(&self, name: &str) -> StoreResult<Option<Secret<String>>> {
         Ok(self.load()?.tokens.get(name).cloned().map(Secret::new))

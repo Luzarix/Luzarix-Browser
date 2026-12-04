@@ -3,7 +3,7 @@
 pub mod geo;
 mod host_task;
 mod model;
-mod network;
+pub(crate) mod network;
 pub mod pid_files;
 
 use std::collections::HashMap;

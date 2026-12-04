@@ -34,6 +34,7 @@ lb-generator = { path = "crates/logic/lb-generator" }
 lb-launcher = { path = "crates/engine/lb-launcher" }
 lb-platform = { path = "crates/platform/lb-platform" }
 lb-profile-schema = { path = "crates/contracts/lb-profile-schema" }
+lb-proxy-check = { path = "crates/io/lb-proxy-check" }
 lb-rpc = { path = "crates/contracts/lb-rpc" }
 lb-server = { path = "crates/service/lb-server" }
 lb-signing = { path = "crates/logic/lb-signing" }

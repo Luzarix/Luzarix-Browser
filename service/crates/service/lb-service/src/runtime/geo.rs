@@ -91,7 +91,10 @@ async fn resolve(service: &Service, id: &ProfileId, way: &Way) -> Result<(), Str
 }
 
 /// The user's own database when set, else the built-in DB-IP edition of this month (downloaded when missing).
-async fn database(service: &Service, settings: &ServiceSettings) -> Result<Arc<GeoIpDb>, String> {
+pub(crate) async fn database(
+    service: &Service,
+    settings: &ServiceSettings,
+) -> Result<Arc<GeoIpDb>, String> {
     let path = match &settings.geoip_database {
         Some(own) => PathBuf::from(&own.0),
         None => {

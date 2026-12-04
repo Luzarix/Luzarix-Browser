@@ -15,6 +15,7 @@ base64.workspace = true
 getrandom.workspace = true
 lb-diag.workspace = true
 lb-platform.workspace = true
+lb-api.workspace = true
 lb-profile-schema.workspace = true
 serde.workspace = true
 serde_json.workspace = true

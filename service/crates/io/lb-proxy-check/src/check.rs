@@ -1,0 +1,151 @@
+//! One proxy: the latency of a connection through it, its exit addresses (several services, majority vote), the
+//! place of the exit in the GeoIP database, UDP (one datagram answered through it), remote DNS and IPv6.
+
+use std::net::IpAddr;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use lb_api::methods::proxies::info::{ProxyCheck, ProxyProtocol};
+use lb_geo::{GeoIpDb, exit_ips};
+use lb_profile_schema::Timestamp;
+use lb_profile_schema::resolved::Exit;
+use lb_socks::{Address, Destination};
+use lb_udp_relay::probe::stun_binding_request;
+use lb_udp_relay::{UdpSupport, has_udp};
+use lb_upstream::Upstream;
+
+/// What every check uses.
+#[derive(Debug, Clone)]
+pub struct Setup {
+    /// "What is my IP" services.
+    pub services: Vec<String>,
+    /// The GeoIP database (no place without one).
+    pub database: Option<Arc<GeoIpDb>>,
+    /// A UDP server that answers the probe datagram (a STUN server).
+    pub udp_server: Destination,
+    /// The probe datagram.
+    pub udp_probe: Vec<u8>,
+    /// Limit of each step.
+    pub limit: Duration,
+    /// Roots trusted for HTTPS services besides the system's (PEM).
+    pub extra_roots: Vec<Vec<u8>>,
+}
+
+impl Setup {
+    /// Checks with `services` and `database`, Cloudflare's STUN server and 8 s per step.
+    pub fn new(services: Vec<String>, database: Option<Arc<GeoIpDb>>) -> Setup {
+        Setup {
+            services,
+            database,
+            udp_server: Destination {
+                address: Address::Domain("stun.cloudflare.com".into()),
+                port: 3478,
+            },
+            udp_probe: stun_binding_request().to_vec(),
+            limit: Duration::from_secs(8),
+            extra_roots: Vec::new(),
+        }
+    }
+}
+
+fn now() -> Timestamp {
+    Timestamp(
+        time::OffsetDateTime::now_utc()
+            .replace_nanosecond(0)
+            .unwrap_or(time::OffsetDateTime::UNIX_EPOCH),
+    )
+}
+
+/// The target of the first service (where latency is measured).
+fn first_target(setup: &Setup) -> Option<Destination> {
+    let url = reqwest::Url::parse(setup.services.first()?).ok()?;
+    let host = url
+        .host_str()?
+        .trim_start_matches('[')
+        .trim_end_matches(']')
+        .to_string();
+    let address = match host.parse::<IpAddr>() {
+        Ok(IpAddr::V4(ip)) => Address::V4(ip),
+        Ok(IpAddr::V6(ip)) => Address::V6(ip),
+        Err(_) => Address::Domain(host),
+    };
+    Some(Destination {
+        address,
+        port: url.port_or_known_default()?,
+    })
+}
+
+/// Milliseconds until a connection through the proxy to the first service is open.
+async fn latency(upstream: &dyn Upstream, setup: &Setup) -> Option<u32> {
+    let target = first_target(setup)?;
+    let started = Instant::now();
+    let opened = tokio::time::timeout(setup.limit, upstream.connect(&target)).await;
+    matches!(opened, Ok(Ok(_)))
+        .then(|| u32::try_from(started.elapsed().as_millis()).unwrap_or(u32::MAX))
+}
+
+fn failed(checked_at: Timestamp, latency_ms: Option<u32>, error: String) -> ProxyCheck {
+    ProxyCheck {
+        ok: false,
+        checked_at,
+        latency_ms,
+        exit: None,
+        remote_dns: false,
+        ipv6: false,
+        error: Some(error),
+    }
+}
+
+/// The exit with its place, when the database knows it.
+fn placed(ips: &[IpAddr], udp: bool, setup: &Setup) -> Option<Exit> {
+    let database = setup.database.as_ref()?;
+    let place = ips
+        .iter()
+        .find_map(|ip| database.lookup(*ip).ok().flatten())?;
+    Some(Exit {
+        ips: ips.to_vec(),
+        country: place.country,
+        city: place.city,
+        udp,
+    })
+}
+
+/// Checks the proxy behind `upstream` (of `protocol`).
+pub async fn check(
+    upstream: Arc<dyn Upstream>,
+    protocol: ProxyProtocol,
+    setup: &Setup,
+) -> ProxyCheck {
+    let checked_at = now();
+    let (latency_ms, found) = tokio::join!(
+        latency(upstream.as_ref(), setup),
+        exit_ips(
+            upstream.clone(),
+            &setup.services,
+            &setup.extra_roots,
+            setup.limit
+        )
+    );
+    let exit = match found {
+        Ok(exit) => exit,
+        Err(e) => return failed(checked_at, latency_ms, e.to_string()),
+    };
+    let udp = upstream.carries_udp()
+        && has_udp(
+            upstream.as_ref(),
+            &setup.udp_server,
+            &setup.udp_probe,
+            setup.limit,
+        )
+        .await
+            == UdpSupport::Works;
+    ProxyCheck {
+        ok: true,
+        checked_at,
+        latency_ms,
+        exit: placed(&exit.ips, udp, setup),
+        remote_dns: protocol != ProxyProtocol::Socks4,
+        ipv6: exit.ips.iter().any(IpAddr::is_ipv6),
+        error: None,
+    }
+}

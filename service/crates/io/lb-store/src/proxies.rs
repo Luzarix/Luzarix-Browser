@@ -1,5 +1,8 @@
 //! The proxy list (`proxies.json`). Passwords never live here: they are in the secrets.
 
+use std::sync::{Mutex, PoisonError};
+
+use lb_api::methods::proxies::info::ProxyCheck;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -31,6 +34,9 @@ pub struct ProxyRecord {
     /// URL that changes the exit IP.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rotate_url: Option<String>,
+    /// The last check.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_check: Option<ProxyCheck>,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -46,12 +52,17 @@ const FORMAT: &str = "lb-proxies/1";
 #[derive(Debug)]
 pub struct ProxyStore {
     layout: StoreLayout,
+    /// Serialises read-modify-write of the file.
+    changing: Mutex<()>,
 }
 
 impl ProxyStore {
     /// The proxy list of `layout`.
     pub fn new(layout: StoreLayout) -> ProxyStore {
-        ProxyStore { layout }
+        ProxyStore {
+            layout,
+            changing: Mutex::new(()),
+        }
     }
 
     /// Every proxy.
@@ -83,14 +94,33 @@ impl ProxyStore {
 
     /// Adds or replaces a proxy (by id).
     pub fn put(&self, record: ProxyRecord) -> StoreResult<()> {
+        self.put_many(vec![record])
+    }
+
+    /// Adds or replaces proxies (by id) with one write.
+    pub fn put_many(&self, records: Vec<ProxyRecord>) -> StoreResult<()> {
+        let _changing = self.changing.lock().unwrap_or_else(PoisonError::into_inner);
         let mut all = self.all()?;
-        all.retain(|existing| existing.id != record.id);
-        all.push(record);
+        all.retain(|existing| records.iter().all(|r| r.id != existing.id));
+        all.extend(records);
+        self.save(all)
+    }
+
+    /// Stores the last check of a proxy.
+    pub fn set_check(&self, id: Uuid, check: ProxyCheck) -> StoreResult<()> {
+        let _changing = self.changing.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut all = self.all()?;
+        let record = all
+            .iter_mut()
+            .find(|r| r.id == id)
+            .ok_or_else(|| StoreError::NotFound(format!("proxy {id}")))?;
+        record.last_check = Some(check);
         self.save(all)
     }
 
     /// Removes a proxy.
     pub fn remove(&self, id: Uuid) -> StoreResult<ProxyRecord> {
+        let _changing = self.changing.lock().unwrap_or_else(PoisonError::into_inner);
         let mut all = self.all()?;
         let position = all
             .iter()

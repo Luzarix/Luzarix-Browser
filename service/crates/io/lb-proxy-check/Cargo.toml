@@ -1,0 +1,25 @@
+[package]
+name = "lb-proxy-check"
+description = "Checks of proxies: answer and latency, exit IP and place, UDP, remote DNS, IPv6; many at once; rotation links"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lb-api.workspace = true
+lb-geo.workspace = true
+lb-profile-schema.workspace = true
+lb-socks.workspace = true
+lb-udp-relay.workspace = true
+lb-upstream.workspace = true
+reqwest.workspace = true
+time.workspace = true
+tokio = { workspace = true, features = ["sync", "time", "rt", "macros"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

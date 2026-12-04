@@ -89,18 +89,35 @@ pub fn parse_url(url: &str) -> Option<ProxyAddress> {
 
 /// Parses one line of a list: a URL, or `host:port[:user:password]` with `default` as protocol.
 pub fn parse_line(line: &str, default: ProxyProtocol) -> Option<ProxyAddress> {
+    parse_line_checked(line, default).ok()
+}
+
+/// Like [`parse_line`], with the reason a line is not a proxy.
+pub fn parse_line_checked(line: &str, default: ProxyProtocol) -> Result<ProxyAddress, String> {
     let line = line.trim();
-    if line.contains("://") {
-        return parse_url(line);
+    if let Some((scheme_name, _)) = line.split_once("://") {
+        if protocol(scheme_name).is_none() {
+            return Err(format!("unknown protocol {scheme_name:?}"));
+        }
+        return parse_url(line).ok_or_else(|| "not protocol://[user:password@]host:port".into());
     }
     let parts: Vec<&str> = line.split(':').collect();
-    let port: u16 = parts.get(1)?.parse().ok().filter(|p| *p != 0)?;
+    if !matches!(parts.len(), 2 | 4) {
+        return Err("not host:port or host:port:user:password".into());
+    }
+    if parts[0].is_empty() {
+        return Err("no host".into());
+    }
+    let port: u16 = parts[1]
+        .parse()
+        .ok()
+        .filter(|p| *p != 0)
+        .ok_or_else(|| format!("port {:?} is not 1-65535", parts[1]))?;
     let (username, password) = match parts.len() {
-        2 => (None, None),
         4 => (Some(parts[2].to_string()), Some(parts[3].to_string())),
-        _ => return None,
+        _ => (None, None),
     };
-    (!parts[0].is_empty()).then(|| ProxyAddress {
+    Ok(ProxyAddress {
         protocol: default,
         host: parts[0].to_string(),
         port,
