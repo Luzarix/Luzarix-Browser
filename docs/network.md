@@ -44,14 +44,21 @@ One path for all UDP of the engine (QUIC and WebRTC peer-to-peer): the network p
 SOCKS5 `UDP ASSOCIATE` to the gateway for each socket.
 
 1. The engine sends `UDP ASSOCIATE` on an authenticated TCP control connection; the gateway answers with the
-   address of a UDP port bound on `127.0.0.1` for this association.
+   address of a UDP port bound on `127.0.0.1` for this association. Only the engine's source (the one it declared,
+   or the first loopback sender) is accepted on that port.
 2. Datagrams between the engine and that port carry the SOCKS5 UDP header (`RSV`, `FRAG` = 0, `ATYP`, destination,
-   data); fragments (`FRAG` ≠ 0) are dropped.
+   data); fragments (`FRAG` ≠ 0) are dropped. The datagrams are opaque: QUIC and WebRTC look the same.
 3. The gateway relays them through the upstream's own SOCKS5 UDP association (the proxy's exit IP is what peers
-   see). A route without UDP answers the `UDP ASSOCIATE` with reply `0x07` (command not supported).
-4. The association ends with its TCP control connection.
+   see), or directly in direct mode. A route without UDP (HTTP, HTTPS, SOCKS4 proxies, or a SOCKS5 proxy that refuses
+   `UDP ASSOCIATE`) answers with reply `0x07` (command not supported) and the refusal is counted for the route; a
+   blocked route answers `0x02`.
+4. The association ends with its TCP control connection, with the upstream's association, after 5 minutes without a
+   datagram, or when the route changes.
 
-UDP support of a proxy is checked by `proxies.check` and pinned for the profile (`state.json` `resolved.exit.udp`).
+UDP support of a proxy is checked by `proxies.check` and pinned for the profile (`state.json` `resolved.exit.udp`):
+the probe (`lb-udp-relay` `has_udp`) sends one datagram — by default a STUN Binding Request — through the proxy and
+waits for any answer, because many proxies accept `UDP ASSOCIATE` and relay nothing. Code: `lb-udp-relay`; tests:
+QUIC (quinn) through the gateway and a UDP-capable test proxy in `service/tests/lb-test-proxies/tests/udp_relay.rs`.
 
 ## QUIC and WebRTC
 

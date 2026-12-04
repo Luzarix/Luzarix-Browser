@@ -2,11 +2,13 @@
 //! `127.0.0.1` ([`listener`]); the SOCKS5 user name is a route token ([`route`]) that names the profile's way out —
 //! a proxy or the direct connector of `lb-upstream`. A session ([`session`]) with no route, a blocked route or a
 //! failing upstream is refused; nothing ever falls back to a direct connection. Changing or ending a route cuts its
-//! open sessions ([`kill_switch`]); bytes are counted per route ([`accounting`]) within [`limits`].
+//! open sessions ([`kill_switch`]); bytes are counted per route ([`accounting`]) within [`limits`]. UDP ASSOCIATE is
+//! relayed through the upstream's own association (`lb-udp-relay`); an upstream without UDP refuses it.
 
 #![forbid(unsafe_code)]
 
 pub mod accounting;
+mod associate;
 pub mod codes;
 pub mod kill_switch;
 pub mod limits;

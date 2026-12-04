@@ -16,6 +16,7 @@ pub struct Traffic {
     open: AtomicU64,
     opened: AtomicU64,
     refused: AtomicU64,
+    udp_refused: AtomicU64,
 }
 
 /// The counters at one moment.
@@ -31,6 +32,8 @@ pub struct TrafficSnapshot {
     pub opened: u64,
     /// Sessions refused (blocked route or failing upstream).
     pub refused: u64,
+    /// UDP associations refused (an upstream without UDP, a blocked route or a failing upstream).
+    pub udp_refused: u64,
 }
 
 impl Traffic {
@@ -42,6 +45,7 @@ impl Traffic {
             open: self.open.load(Ordering::Relaxed),
             opened: self.opened.load(Ordering::Relaxed),
             refused: self.refused.load(Ordering::Relaxed),
+            udp_refused: self.udp_refused.load(Ordering::Relaxed),
         }
     }
 
@@ -50,11 +54,26 @@ impl Traffic {
         self.refused.fetch_add(1, Ordering::Relaxed);
     }
 
+    /// Counts a refused UDP association.
+    pub fn refuse_udp(&self) {
+        self.udp_refused.fetch_add(1, Ordering::Relaxed);
+    }
+
     /// Counts an opened session; it stays open while the guard lives.
     pub fn open(&self) -> OpenSession<'_> {
         self.opened.fetch_add(1, Ordering::Relaxed);
         self.open.fetch_add(1, Ordering::Relaxed);
         OpenSession(self)
+    }
+}
+
+impl lb_udp_relay::Meter for Traffic {
+    fn sent(&self, bytes: u64) {
+        self.sent.fetch_add(bytes, Ordering::Relaxed);
+    }
+
+    fn received(&self, bytes: u64) {
+        self.received.fetch_add(bytes, Ordering::Relaxed);
     }
 }
 

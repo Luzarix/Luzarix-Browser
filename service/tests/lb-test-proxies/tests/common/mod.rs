@@ -37,10 +37,10 @@ pub fn settings(names: Arc<FixedNames>) -> Settings {
     }
 }
 
-/// The HTTPS test proxies' certificate (they run on Windows).
+/// The test servers' root (they serve TLS on Windows).
 fn roots() -> Vec<Vec<u8>> {
     #[cfg(windows)]
-    return vec![lb_test_proxies::https::root_pem()];
+    return vec![lb_test_proxies::identity::root_pem()];
     #[cfg(not(windows))]
     Vec::new()
 }
