@@ -88,7 +88,7 @@ def configure(layout: Layout, config: str) -> None:
         run([sys.executable, "tools/gn/bootstrap/bootstrap.py", "-o", gn, "--skip-generate-buildfiles"],
             cwd=layout.src, env=env)
     if changed or not (out / "build.ninja").exists():
-        run([gn, "gen", out, "--fail-on-unused-args"], cwd=layout.src, env=env)
+        run([gn, "gen", out, "--fail-on-unused-args", f"--script-executable={sys.executable}"], cwd=layout.src, env=env)
     build_rust_helpers(layout, env)
     log(f"configured: {out}")
 

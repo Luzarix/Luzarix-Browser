@@ -9,7 +9,9 @@ Chromium only searches Program Files for Visual Studio 2026 while Build Tools in
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 VSWHERE = Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / (
@@ -69,4 +71,17 @@ def build_env() -> dict[str, str]:
     env["DEPOT_TOOLS_WIN_TOOLCHAIN"] = "0"
     env["vs2026_install"] = str(install)
     env["GYP_MSVS_OVERRIDE_PATH"] = str(install)
+    return with_python_first(env)
+
+
+def with_python_first(env: dict[str, str]) -> dict[str, str]:
+    """`python3` must be this Python: otherwise Windows finds the Microsoft Store stub (`WindowsApps/python3.exe`,
+    exit code 9009) when gn and the build call `python3`. A `python3.exe` copy of the running interpreter goes next
+    to it (a venv launcher works under any name) and its folder first on PATH."""
+    folder = Path(sys.executable).parent
+    alias = folder / "python3.exe"
+    if not alias.exists() and Path(sys.executable).name.lower() == "python.exe":
+        shutil.copy2(sys.executable, alias)
+    key = next((k for k in env if k.upper() == "PATH"), "PATH")
+    env[key] = os.pathsep.join([str(folder), env.get(key, "")])
     return env
