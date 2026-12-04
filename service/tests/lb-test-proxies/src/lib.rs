@@ -1,6 +1,6 @@
 //! In-process test servers on `127.0.0.1` with random ports: TCP and UDP echo ([`echo`]), HTTP and HTTPS CONNECT
-//! ([`http`], [`https`]), SOCKS4 / 4a ([`socks4`]) and SOCKS5 with UDP ASSOCIATE ([`socks5`], [`relay`]) proxies, and a
-//! server that accepts and never answers ([`silent`]). Proxies resolve target names with their own table and record
+//! ([`http`], [`https`]), SOCKS4 / 4a ([`socks4`]) and SOCKS5 with UDP ASSOCIATE ([`socks5`], [`relay`]) proxies, a
+//! server that accepts and never answers ([`silent`]) and a QUIC echo server and client ([`quic`]). Proxies resolve target names with their own table and record
 //! every target asked for, so tests can tell where a name was resolved.
 
 #![forbid(unsafe_code)]
@@ -9,6 +9,10 @@ pub mod echo;
 pub mod http;
 #[cfg(windows)]
 pub mod https;
+#[cfg(windows)]
+pub mod identity;
+#[cfg(windows)]
+pub mod quic;
 pub mod relay;
 pub mod serve;
 pub mod silent;

@@ -40,6 +40,7 @@ lb-service = { path = "crates/service/lb-service" }
 lb-store = { path = "crates/io/lb-store" }
 lb-supervisor = { path = "crates/engine/lb-supervisor" }
 lb-transfer = { path = "crates/io/lb-transfer" }
+lb-udp-relay = { path = "crates/io/lb-udp-relay" }
 lb-upstream = { path = "crates/io/lb-upstream" }
 lb-validator = { path = "crates/logic/lb-validator" }
 lb-tracer-model = { path = "crates/contracts/lb-tracer-model" }
@@ -49,6 +50,7 @@ proptest = "1.12.0"
 reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "http2", "system-proxy"] }
 rusqlite = "0.43.0"
 # Test servers only (lb-test-proxies, Windows).
+quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-ring"] }
 rcgen = { version = "0.14.10", default-features = false, features = ["ring", "pem"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 ruzstd = "0.9.1"

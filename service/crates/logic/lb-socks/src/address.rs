@@ -1,6 +1,6 @@
 //! SOCKS5 addresses: `ATYP` 1 (IPv4), 3 (domain, one length byte), 4 (IPv6), followed by the port.
 
-use std::net::{Ipv4Addr, Ipv6Addr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
 use crate::error::{SocksError, SocksResult, need, short_len};
 
@@ -22,6 +22,19 @@ pub struct Destination {
     pub address: Address,
     /// Port.
     pub port: u16,
+}
+
+impl From<SocketAddr> for Destination {
+    fn from(address: SocketAddr) -> Self {
+        let host = match address.ip() {
+            IpAddr::V4(ip) => Address::V4(ip),
+            IpAddr::V6(ip) => Address::V6(ip),
+        };
+        Destination {
+            address: host,
+            port: address.port(),
+        }
+    }
 }
 
 impl Destination {

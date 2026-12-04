@@ -1,5 +1,5 @@
-//! One engine connection: SOCKS5 with the route token as user name, then CONNECT through the route's way. Unknown
-//! tokens, blocked routes and failing upstreams get a refusal; there is no other way out.
+//! One engine connection: SOCKS5 with the route token as user name, then CONNECT (or UDP ASSOCIATE) through the
+//! route's way. Unknown tokens, blocked routes and failing upstreams get a refusal; there is no other way out.
 
 use std::net::Ipv4Addr;
 use std::sync::Arc;
@@ -15,6 +15,7 @@ use tokio::net::TcpStream;
 use tokio::sync::OwnedSemaphorePermit;
 
 use crate::accounting::Counted;
+use crate::associate::associate;
 use crate::codes::reply_code;
 use crate::route::{Route, Routes, Way};
 use crate::{Limits, Shared};
@@ -33,9 +34,13 @@ pub(crate) async fn serve(
     };
     match request.command {
         Command::Connect => connect(engine, &route, &request.destination, &shared.limits).await,
-        // UDP ASSOCIATE comes with the UDP relay; BIND is not used by the engine.
-        Command::UdpAssociate | Command::Bind => {
-            let _ = reply(&mut engine, ReplyCode::CommandNotSupported).await;
+        Command::UdpAssociate => {
+            let ended = associate(engine, &route, &request.destination, &shared.limits).await;
+            tracing::debug!(route = %route.label, "UDP association ended: {ended:?}");
+        }
+        // BIND is not used by the engine.
+        Command::Bind => {
+            let _ = reply(&mut engine, ReplyCode::CommandNotSupported, nowhere()).await;
         }
     }
 }
@@ -72,12 +77,21 @@ async fn admit(engine: &mut TcpStream, routes: &Routes) -> UpstreamResult<(Arc<R
     Ok((route, request))
 }
 
-async fn reply(engine: &mut TcpStream, code: ReplyCode) -> UpstreamResult<()> {
-    let mut bytes = Vec::with_capacity(16);
-    let bound = Destination {
+/// `0.0.0.0:0`, the bound address of replies that bind nothing.
+pub(crate) fn nowhere() -> Destination {
+    Destination {
         address: Address::V4(Ipv4Addr::UNSPECIFIED),
         port: 0,
-    };
+    }
+}
+
+/// Writes a reply with `bound`.
+pub(crate) async fn reply(
+    engine: &mut TcpStream,
+    code: ReplyCode,
+    bound: Destination,
+) -> UpstreamResult<()> {
+    let mut bytes = Vec::with_capacity(32);
     Reply { code, bound }
         .write(&mut bytes)
         .map_err(|e| UpstreamError::Protocol(e.to_string()))?;
@@ -92,7 +106,7 @@ async fn connect(mut engine: TcpStream, route: &Route, target: &Destination, lim
         Way::Blocked(why) => {
             tracing::debug!(route = %route.label, "blocked: {why}");
             route.traffic.refuse();
-            let _ = reply(&mut engine, ReplyCode::NotAllowed).await;
+            let _ = reply(&mut engine, ReplyCode::NotAllowed, nowhere()).await;
             return;
         }
     };
@@ -105,11 +119,14 @@ async fn connect(mut engine: TcpStream, route: &Route, target: &Destination, lim
         Err(e) => {
             tracing::debug!(route = %route.label, "upstream: {e}");
             route.traffic.refuse();
-            let _ = reply(&mut engine, reply_code(&e)).await;
+            let _ = reply(&mut engine, reply_code(&e), nowhere()).await;
             return;
         }
     };
-    if reply(&mut engine, ReplyCode::Succeeded).await.is_err() {
+    if reply(&mut engine, ReplyCode::Succeeded, nowhere())
+        .await
+        .is_err()
+    {
         return;
     }
     let _open = route.traffic.open();
