@@ -8,6 +8,10 @@ use crate::load::CatalogError;
 /// The files of `data/`, by path (`font_sets/windows-11.json`).
 pub const FILES: &[(&str, &str)] = &[
     (
+        "codecs/owner-devices.json",
+        include_str!("../data/codecs/owner-devices.json"),
+    ),
+    (
         "font_sets/windows-10.json",
         include_str!("../data/font_sets/windows-10.json"),
     ),
@@ -16,12 +20,24 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../data/font_sets/windows-11.json"),
     ),
     (
+        "gpu_sets/owner-devices.json",
+        include_str!("../data/gpu_sets/owner-devices.json"),
+    ),
+    (
         "hardware/apify-fingerprint-suite.json",
         include_str!("../data/hardware/apify-fingerprint-suite.json"),
     ),
     (
+        "keyboard_layouts/owner-devices.json",
+        include_str!("../data/keyboard_layouts/owner-devices.json"),
+    ),
+    (
         "screens/apify-fingerprint-suite.json",
         include_str!("../data/screens/apify-fingerprint-suite.json"),
+    ),
+    (
+        "voice_sets/owner-devices.json",
+        include_str!("../data/voice_sets/owner-devices.json"),
     ),
 ];
 

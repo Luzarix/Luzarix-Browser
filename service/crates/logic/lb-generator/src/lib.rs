@@ -3,14 +3,17 @@
 //! for the OS and language, a screen and a window, audio and media devices, noise seeds. The same request and seed
 //! always give the same model.
 //!
-//! - [`random`]: the deterministic draws; [`steps`]: one module per part of the model; [`generate()`]: the whole.
+//! - [`random`]: the deterministic draws; [`steps`]: one module per part of the model; [`generate()`]: the whole;
+//! - [`like_host()`]: the model of this computer.
 
 #![forbid(unsafe_code)]
 
 pub mod error;
 pub mod generate;
+pub mod like_host;
 pub mod random;
 pub mod steps;
 
 pub use error::GenerateError;
 pub use generate::{Generated, generate};
+pub use like_host::like_host;

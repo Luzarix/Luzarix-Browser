@@ -1,0 +1,36 @@
+{
+  "format": "lb-catalog/1",
+  "kind": "voice_sets",
+  "records": [
+    {
+      "id": "windows-11/en-US",
+      "version": 1,
+      "source": {
+        "origin": "owner_device",
+        "reference": "owner's PC: NVIDIA GeForce GTX 1660, Windows 11, Chrome for Testing 158.0.8127.107 (tools/collector)",
+        "collected_at": "2026-12-04"
+      },
+      "os": "windows",
+      "voices": [
+        {
+          "name": "Microsoft David - English (United States)",
+          "lang": "en-US",
+          "local_service": true,
+          "default": true
+        },
+        {
+          "name": "Microsoft Mark - English (United States)",
+          "lang": "en-US",
+          "local_service": true,
+          "default": false
+        },
+        {
+          "name": "Microsoft Zira - English (United States)",
+          "lang": "en-US",
+          "local_service": true,
+          "default": false
+        }
+      ]
+    }
+  ]
+}

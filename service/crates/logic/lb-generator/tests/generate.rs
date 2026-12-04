@@ -16,10 +16,6 @@ fn catalogue() -> Catalog {
         "test/gpu.json",
         include_str!("fixtures/test-catalogue.json"),
     ));
-    files.push((
-        "test/voices.json",
-        include_str!("fixtures/test-voices.json"),
-    ));
     Catalog::from_files(files).expect("catalogue")
 }
 
@@ -127,10 +123,23 @@ fn core_counts_follow_the_statistics() {
 }
 
 #[test]
-fn missing_data_is_a_clear_error() {
+fn real_data_makes_a_windows_desktop_and_missing_data_is_a_clear_error() {
     let catalog = builtin::catalog().expect("catalogue");
-    let error = generate(&FingerprintRequest::default(), &seed(1), catalog, false)
-        .expect_err("no GPU sets yet");
+    let desktop = FingerprintRequest {
+        class: Some(DeviceClass::Desktop),
+        ..Default::default()
+    };
+    let model =
+        generate(&desktop, &seed(1), catalog, false).expect("a desktop from owner-device data");
+    assert_eq!(
+        model.device.gpu.set.0,
+        "nvidia-geforce-gtx-1660-d3d11-win11"
+    );
+    let laptop = FingerprintRequest {
+        class: Some(DeviceClass::Laptop),
+        ..Default::default()
+    };
+    let error = generate(&laptop, &seed(1), catalog, false).expect_err("no laptop GPU sets yet");
     assert!(error.0.contains("GPU set"), "{error}");
     let mac = FingerprintRequest {
         os: Some(OsName::Macos),

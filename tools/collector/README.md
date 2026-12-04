@@ -1,0 +1,23 @@
+# Device collector
+
+`index.html` + `collector.js` read in Chrome what any website can read of a device — WebGL 1/2 parameters,
+extensions and shader precisions, WebGPU adapter info, features and limits, speech voices, codec answers, the
+keyboard layout map, available font families, cores, memory, screen, audio — and produce an `lb-collector/1` result.
+Nothing is sent anywhere: the page shows the result and saves it as a file. Use it only on **your own** devices.
+
+The service turns a result into catalogue records (`lb-catalog` `collected.rs`): a GPU set, a voice set, a codec set
+and a keyboard layout, with origin `owner_device`. Window, screen and language values of the device come from its OS
+("like this computer", `lb-platform` `host`), not from the page.
+
+## Run without a window
+
+```
+python tools/collector/run.py --chrome <chrome.exe> --out <result.json>
+```
+
+serves the page on 127.0.0.1 only, opens it in Chrome without a window (fresh temporary profile, real GPU through
+ANGLE / D3D11, no sandbox because it opens only this local page) and saves what the page posts back to the same local
+server. Chrome for Testing works (`a local folder`).
+
+`samples/` keeps results of the owner's devices without personal fields (time zone, languages); the catalogue files
+`data/*/owner-devices.json` are made from them (`LB_WRITE_CATALOG=1 cargo test -p lb-catalog --test collected`).

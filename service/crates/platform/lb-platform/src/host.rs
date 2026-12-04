@@ -1,0 +1,83 @@
+//! Facts about this computer for "like this computer" models (plan §5.3, §5.5): OS version, cores, memory, GPUs,
+//! screens with their scaling, voices, languages, keyboard layouts and installed font families. Windows reads them
+//! from the OS; macOS reports what it can until stage E (Verified on macOS: no).
+
+/// One screen, in CSS pixels (physical pixels divided by the scaling).
+#[derive(Debug, Clone, PartialEq)]
+pub struct HostScreen {
+    /// Width.
+    pub width: u32,
+    /// Height.
+    pub height: u32,
+    /// Left edge on the virtual desktop.
+    pub left: i32,
+    /// Top edge on the virtual desktop.
+    pub top: i32,
+    /// Width without the taskbar.
+    pub avail_width: u32,
+    /// Height without the taskbar.
+    pub avail_height: u32,
+    /// Left edge of the available area.
+    pub avail_left: i32,
+    /// Top edge of the available area.
+    pub avail_top: i32,
+    /// Scaling (device pixel ratio).
+    pub dpr: f64,
+    /// The primary screen.
+    pub primary: bool,
+}
+
+/// What the OS says about this computer.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct HostFacts {
+    /// `windows` or `macos`.
+    pub os: &'static str,
+    /// Marketing version (`11`).
+    pub os_version: Option<String>,
+    /// Build (`26200`).
+    pub os_build: Option<String>,
+    /// Logical cores.
+    pub cores: u16,
+    /// Memory, GB (rounded).
+    pub memory_gb: u16,
+    /// Display adapters, real ones first.
+    pub gpus: Vec<String>,
+    /// Screens, the primary one first.
+    pub screens: Vec<HostScreen>,
+    /// Preferred languages (BCP 47).
+    pub languages: Vec<String>,
+    /// Keyboard layouts (BCP 47 where known, else the layout id).
+    pub keyboard_layouts: Vec<String>,
+    /// Installed speech voices.
+    pub voices: Vec<String>,
+    /// Installed font families.
+    pub font_families: Vec<String>,
+}
+
+fn cores() -> u16 {
+    std::thread::available_parallelism().map_or(1, |n| u16::try_from(n.get()).unwrap_or(u16::MAX))
+}
+
+/// The facts of this computer.
+pub fn facts() -> HostFacts {
+    let mut facts = sys::facts();
+    facts.cores = cores();
+    facts
+}
+
+#[cfg(windows)]
+mod sys {
+    pub(super) fn facts() -> super::HostFacts {
+        crate::win::host::facts()
+    }
+}
+
+#[cfg(not(windows))]
+mod sys {
+    pub(super) fn facts() -> super::HostFacts {
+        super::HostFacts {
+            os: "macos",
+            ..Default::default()
+        }
+    }
+}
