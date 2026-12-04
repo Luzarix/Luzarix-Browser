@@ -1,0 +1,66 @@
+//! The connector of a proxy address, or the direct one.
+
+use std::sync::Arc;
+
+use lb_api::methods::proxies::info::ProxyProtocol;
+
+use crate::direct::Direct;
+use crate::endpoint::{Credentials, Endpoint};
+use crate::error::UpstreamResult;
+use crate::http_connect::HttpConnect;
+use crate::names::{Resolve, SystemNames};
+use crate::proxy_url::ProxyAddress;
+use crate::socks4::Socks4;
+use crate::socks5::Socks5;
+use crate::timeouts::Timeouts;
+use crate::{Upstream, tls};
+
+/// How connectors reach the internet.
+#[derive(Debug, Clone)]
+pub struct Settings {
+    /// Resolver of proxy servers' names, of direct targets and of SOCKS4 targets.
+    pub names: Arc<dyn Resolve>,
+    /// Time limits.
+    pub timeouts: Timeouts,
+    /// Roots trusted for HTTPS proxies besides the system's (PEM).
+    pub extra_roots: Vec<Vec<u8>>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            names: Arc::new(SystemNames),
+            timeouts: Timeouts::default(),
+            extra_roots: Vec::new(),
+        }
+    }
+}
+
+/// The connector of the proxy at `address`.
+pub fn for_proxy(address: &ProxyAddress, settings: &Settings) -> UpstreamResult<Arc<dyn Upstream>> {
+    let endpoint = Endpoint {
+        host: address.host.clone(),
+        port: address.port,
+        credentials: address.username.as_ref().map(|username| Credentials {
+            username: username.clone(),
+            password: address.password.clone().unwrap_or_default(),
+        }),
+        names: settings.names.clone(),
+        timeouts: settings.timeouts,
+    };
+    Ok(match address.protocol {
+        ProxyProtocol::Http => Arc::new(HttpConnect::new(endpoint, None)),
+        ProxyProtocol::Https => {
+            let tls = tls::connector(&settings.extra_roots)?;
+            Arc::new(HttpConnect::new(endpoint, Some(tls)))
+        }
+        ProxyProtocol::Socks4 => Arc::new(Socks4::new(endpoint, false)),
+        ProxyProtocol::Socks4a => Arc::new(Socks4::new(endpoint, true)),
+        ProxyProtocol::Socks5 => Arc::new(Socks5::new(endpoint)),
+    })
+}
+
+/// The connector without a proxy.
+pub fn direct(settings: &Settings) -> Arc<dyn Upstream> {
+    Arc::new(Direct::new(settings.names.clone(), settings.timeouts))
+}

@@ -29,6 +29,7 @@ lb-server.workspace = true
 lb-store.workspace = true
 lb-supervisor.workspace = true
 lb-transfer.workspace = true
+lb-upstream.workspace = true
 lb-validator.workspace = true
 serde.workspace = true
 serde_json.workspace = true

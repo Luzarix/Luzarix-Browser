@@ -3,7 +3,7 @@
 use lb_api::methods::proxies::info::ProxyProtocol;
 
 /// A parsed proxy address.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct ProxyAddress {
     /// Protocol.
     pub protocol: ProxyProtocol,
@@ -15,6 +15,18 @@ pub struct ProxyAddress {
     pub username: Option<String>,
     /// Password.
     pub password: Option<String>,
+}
+
+impl std::fmt::Debug for ProxyAddress {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ProxyAddress")
+            .field("protocol", &self.protocol)
+            .field("host", &self.host)
+            .field("port", &self.port)
+            .field("username", &self.username)
+            .field("password", &self.password.as_ref().map(|_| "<hidden>"))
+            .finish()
+    }
 }
 
 /// The protocol of a scheme name.
