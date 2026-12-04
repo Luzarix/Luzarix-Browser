@@ -1,0 +1,68 @@
+"""Packaging: a reproducible zip, a manifest that validates and verifies, and the download path back."""
+
+from __future__ import annotations
+
+import base64
+import json
+from pathlib import Path
+
+import jsonschema
+import pytest
+from fetch_artifact import fetch
+from package import package
+from signing import verify
+from symbols import fetch_symbols
+
+SCHEMA = Path(__file__).resolve().parents[3] / "docs" / "engines.schema.json"
+SEED = bytes(range(32))
+FILES = ["chrome.exe", "chrome.dll", "locales/en-US.pak", "resources.pak"]
+
+
+@pytest.fixture
+def out_dir(tmp_path):
+    out = tmp_path / "out"
+    (out / "locales").mkdir(parents=True)
+    for rel in FILES:
+        (out / rel).write_bytes(f"content of {rel}".encode())
+    (out / "chrome.dll.pdb").write_bytes(b"symbols")
+    return out
+
+
+def make(out_dir, dest, seed=SEED):
+    return package(out_dir, FILES, dest, "158.0.8127.107", 1, "https://example.invalid/r", seed)
+
+
+def test_manifest_validates_and_is_signed(out_dir, tmp_path):
+    manifest = json.loads(make(out_dir, tmp_path / "pkg").read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator(json.loads(SCHEMA.read_text(encoding="utf-8"))).validate(manifest)
+    assert verify(manifest)
+    assert {a["kind"] for a in manifest["assets"]} == {"engine", "symbols", "file_map"}
+    manifest["build"] = 2
+    assert not verify(manifest)
+
+
+def test_the_engine_zip_is_reproducible(out_dir, tmp_path):
+    first = json.loads(make(out_dir, tmp_path / "one").read_text(encoding="utf-8"))
+    second = json.loads(make(out_dir, tmp_path / "two").read_text(encoding="utf-8"))
+    assert first["assets"][0]["sha256"] == second["assets"][0]["sha256"]
+
+
+def test_a_package_can_be_fetched_back(out_dir, tmp_path):
+    manifest_path = make(out_dir, tmp_path / "pkg")
+    public = base64.b64decode(json.loads(manifest_path.read_text())["signature"]["public_key"])
+    folder = fetch(str(manifest_path), tmp_path / "engines", public)
+    assert sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()) == sorted(FILES)
+    symbols = fetch_symbols(str(manifest_path), tmp_path / "symbols", public)
+    assert (symbols / "chrome.dll.pdb").read_bytes() == b"symbols"
+
+
+def test_unsigned_or_tampered_packages_are_refused(out_dir, tmp_path):
+    unsigned = make(out_dir, tmp_path / "unsigned", seed=None)
+    with pytest.raises(SystemExit, match="signature"):
+        fetch(str(unsigned), tmp_path / "a")
+    assert fetch(str(unsigned), tmp_path / "b", allow_unsigned=True).exists()
+    signed = make(out_dir, tmp_path / "signed")
+    zip_path = next((tmp_path / "signed").glob("*-x86_64.zip"))
+    zip_path.write_bytes(zip_path.read_bytes() + b"tampered")
+    with pytest.raises(SystemExit, match="SHA-256"):
+        fetch(str(signed), tmp_path / "c")

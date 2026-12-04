@@ -12,6 +12,9 @@ target/
 # Profiles and transfer files never belong in the repository
 *.lbprofile
 
+# Local settings of the engine build (work root on this computer)
+/engine/build/local.json
+
 # Local environment and keys (keys live only in the Secrets vault)
 .env
 .env.*
