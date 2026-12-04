@@ -4,7 +4,8 @@
 
 .DESCRIPTION
     Rust workspace (service/): rustfmt, clippy (Windows and the macOS target), build, unit tests.
-    Repository: code rules (ci/check_code_rules.py) and the checker's own tests.
+    Repository: code rules (ci/check_code_rules.py), document links and registers (ci/check_docs.py) and the
+    checkers' own tests.
     Steps for the engine component, the manager and the clients are added when those trees appear.
 
 .EXAMPLE
@@ -50,6 +51,7 @@ else {
 }
 
 Invoke-Step 'code rules' $repo { & $python ci/check_code_rules.py }
+Invoke-Step 'documents' $repo { & $python ci/check_docs.py }
 Invoke-Step 'checker tests' $repo { & $python -m pytest ci/tests -q }
 
 if ($script:failed.Count -gt 0) {
