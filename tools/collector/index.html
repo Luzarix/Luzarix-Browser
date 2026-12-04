@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luzarix device collector</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 2rem; max-width: 60rem; color: #1b1f24; background: #fff; }
+  pre { background: #f4f6f8; padding: 1rem; overflow: auto; max-height: 30rem; }
+  button { font: inherit; padding: .4rem 1rem; }
+  .note { color: #57606a; }
+</style>
+</head>
+<body>
+<h1>Device collector</h1>
+<p class="note">Open this page in Chrome on <strong>your own</strong> device. It reads what a website can read
+(graphics, screen, voices, codecs, keyboard, fonts) and turns it into a Luzarix device model and catalogue records.
+Nothing is sent anywhere: the result stays on this page until you save it.</p>
+<p id="status">Collecting…</p>
+<p><button id="save" disabled>Save the result</button></p>
+<pre id="result"></pre>
+<script src="collector.js"></script>
+</body>
+</html>

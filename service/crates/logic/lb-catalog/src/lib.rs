@@ -5,6 +5,7 @@
 //!
 //! - [`records`]: the record types of each kind;
 //! - [`load`]: reading files; [`check`]: what every record must satisfy;
+//! - [`collected`]: records from a collector result (`tools/collector/`);
 //! - [`Catalog`]: lookups by reference, font sets resolved through their includes.
 
 #![forbid(unsafe_code)]
@@ -12,6 +13,7 @@
 pub mod builtin;
 pub mod catalog;
 pub mod check;
+pub mod collected;
 pub mod load;
 pub mod records;
 

@@ -1,0 +1,62 @@
+{
+  "format": "lb-catalog/1",
+  "kind": "codecs",
+  "records": [
+    {
+      "id": "windows-11/nvidia",
+      "version": 1,
+      "source": {
+        "origin": "owner_device",
+        "reference": "owner's PC: NVIDIA GeForce GTX 1660, Windows 11, Chrome for Testing 158.0.8127.107 (tools/collector)",
+        "collected_at": "2026-12-04"
+      },
+      "os": "windows",
+      "can_play_type": {
+        "audio/aac": "probably",
+        "audio/flac": "probably",
+        "audio/mp4; codecs=\"flac\"": "probably",
+        "audio/mp4; codecs=\"mp4a.40.2\"": "probably",
+        "audio/mp4; codecs=\"opus\"": "probably",
+        "audio/mpeg": "probably",
+        "audio/ogg; codecs=\"opus\"": "probably",
+        "audio/ogg; codecs=\"vorbis\"": "probably",
+        "audio/wav; codecs=\"1\"": "probably",
+        "audio/webm; codecs=\"opus\"": "probably",
+        "video/mp4; codecs=\"av01.0.05M.08\"": "probably",
+        "video/mp4; codecs=\"avc1.42E01E\"": "probably",
+        "video/mp4; codecs=\"avc1.640028\"": "probably",
+        "video/mp4; codecs=\"hev1.1.6.L93.B0\"": "probably",
+        "video/mp4; codecs=\"hvc1.1.6.L93.B0\"": "probably",
+        "video/mp4; codecs=\"vp09.00.10.08\"": "probably",
+        "video/ogg; codecs=\"theora\"": "",
+        "video/webm; codecs=\"av1\"": "",
+        "video/webm; codecs=\"vp8\"": "probably",
+        "video/webm; codecs=\"vp9\"": "probably",
+        "video/x-matroska; codecs=\"avc1\"": "maybe"
+      },
+      "media_source": {
+        "audio/aac": true,
+        "audio/flac": false,
+        "audio/mp4; codecs=\"flac\"": true,
+        "audio/mp4; codecs=\"mp4a.40.2\"": true,
+        "audio/mp4; codecs=\"opus\"": true,
+        "audio/mpeg": true,
+        "audio/ogg; codecs=\"opus\"": false,
+        "audio/ogg; codecs=\"vorbis\"": false,
+        "audio/wav; codecs=\"1\"": false,
+        "audio/webm; codecs=\"opus\"": true,
+        "video/mp4; codecs=\"av01.0.05M.08\"": true,
+        "video/mp4; codecs=\"avc1.42E01E\"": true,
+        "video/mp4; codecs=\"avc1.640028\"": true,
+        "video/mp4; codecs=\"hev1.1.6.L93.B0\"": true,
+        "video/mp4; codecs=\"hvc1.1.6.L93.B0\"": true,
+        "video/mp4; codecs=\"vp09.00.10.08\"": true,
+        "video/ogg; codecs=\"theora\"": false,
+        "video/webm; codecs=\"av1\"": false,
+        "video/webm; codecs=\"vp8\"": true,
+        "video/webm; codecs=\"vp9\"": true,
+        "video/x-matroska; codecs=\"avc1\"": false
+      }
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 //! Everything above it asks for capabilities ([`capabilities::HostCapabilities`]).
 //!
 //! - [`detached`]: starting a program that lives on its own (the service started by a client);
+//! - [`host`]: facts about this computer for "like this computer" models;
 //! - [`paths`]: the data folder and endpoint names;
 //! - [`pipe`]: local endpoints open to the current user only (named pipes on Windows, Unix sockets on macOS);
 //! - [`process_group`]: a group of processes that ends with its owner (job object / process group);
@@ -12,6 +13,7 @@
 
 pub mod capabilities;
 pub mod detached;
+pub mod host;
 pub mod paths;
 pub mod pipe;
 pub mod process_check;

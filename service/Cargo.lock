@@ -1618,6 +1618,7 @@ dependencies = [
  "jsonschema",
  "lb-api",
  "lb-catalog",
+ "lb-platform",
  "lb-profile-schema",
  "lb-validator",
  "serde_json",
