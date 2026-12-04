@@ -21,9 +21,6 @@ use std::sync::{Arc, Mutex};
 use lb_upstream::FixedNames;
 use tokio::task::JoinHandle;
 
-/// The certificate of the HTTPS test proxy (`localhost`, `127.0.0.1`, self-signed; test use only).
-pub const ROOT_PEM: &[u8] = include_bytes!("../certs/localhost.cert.pem");
-
 /// What a server was asked for, in order.
 #[derive(Debug, Clone, Default)]
 pub struct Seen(Arc<Mutex<Vec<String>>>);

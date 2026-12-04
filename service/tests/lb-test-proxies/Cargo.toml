@@ -16,9 +16,10 @@ lb-socks.workspace = true
 lb-upstream.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync"] }
 
-# The HTTPS proxy's server side: rustls (its C part builds with the Windows toolchain only, so the macOS check
-# skips it; the client side under test is the system's TLS).
+# The HTTPS proxy's server side: rustls with a certificate made in memory by rcgen (their C part builds with the
+# Windows toolchain only, so the macOS check skips them; the client side under test is the system's TLS).
 [target.'cfg(windows)'.dependencies]
+rcgen.workspace = true
 rustls.workspace = true
 tokio-rustls.workspace = true
 
