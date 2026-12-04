@@ -1,0 +1,30 @@
+# Engine build
+
+The engine is Chromium with ungoogled-chromium and the Luzarix patch series, built on a Windows PC with ~150 GB free
+on an NTFS disk (one Chromium version at a time) and 32 GB of memory.
+
+## The development loop
+
+1. Once: `engine/build/windows/prerequisites.ps1` (ATL/MFC, Windows 11 SDK 10.0.28000, Debugging Tools; asks for
+   administrator rights) and a work root in `engine/build/local.json`: `{"root": "X:/somewhere/chromium"}`.
+2. First build: `powershell -NoProfile -File engine/build/dev.ps1 -KeepGoing -NoRun` — fetches the pinned sources,
+   prepares the tree, configures `out/dev`, builds `chrome` (several hours the first time; resumable).
+3. Edit `engine/src/luzarix/` or a patch of `engine/patches/`.
+4. Run `engine/build/dev.ps1` again: only changed files are written, ninja rebuilds only what they touch, the result
+   starts (`about:version`). Minutes, not hours.
+5. Engine problems are found without rebuilding: log categories (`lbc/1` `host.log_level`), crash dumps with
+   symbols (`symbols.py`), and `diagnostics.disabled_surfaces` of a profile.
+
+## Scripts
+
+| Script | What it does |
+|---|---|
+| `fetch.py` | Source tarball (SHA-256 checked, resumable), ungoogled-chromium and ungoogled-chromium-windows at the pinned commits, unpacking |
+| `apply.py` | `--stage base` once per version: pruning, toolchain downloads, both ungoogled series, domain substitution, Rust toolchain; `--stage luzarix` on every change: the Luzarix series and `src/luzarix`, keeping modification times |
+| `configure.py` | `out/<config>/args.gn` (ungoogled flags + `gn_args/windows_x64_<config>.gn`), GN bootstrap, `gn gen`, bindgen and Crubit |
+| `build.py` | ninja; `--keep-going`, `--time-budget <minutes>` (resumable), every run logged |
+| `package.py` | Reproducible engine zip, symbols zip, file map, signed release manifest (`docs/engines.md`) |
+| `fetch_artifact.py`, `symbols.py` | A released engine or its symbols, signature and hashes checked |
+
+Pinned versions: `engine/CHROMIUM_VERSION`, `engine/UNGOOGLED_COMMIT`, `engine/UNGOOGLED_WINDOWS_COMMIT`. Tests:
+`python -m pytest engine/tests/build` (part of `ci/check.ps1`).

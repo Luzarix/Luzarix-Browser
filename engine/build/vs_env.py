@@ -39,6 +39,24 @@ def parse_set_output(text: str) -> dict[str, str]:
     return env
 
 
+WINDOWS_KITS = Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Windows Kits" / "10"
+SDK_VERSION = "10.0.28000.0"
+
+
+def missing_prerequisites(install: Path, kits: Path = WINDOWS_KITS) -> list[str]:
+    """What Chromium needs that this computer lacks (installed by `engine/build/windows/prerequisites.ps1`)."""
+    missing = []
+    default = install / "VC" / "Auxiliary" / "Build" / "Microsoft.VCToolsVersion.default.txt"
+    toolset = default.read_text(encoding="utf-8").strip() if default.exists() else ""
+    if not (install / "VC" / "Tools" / "MSVC" / toolset / "atlmfc" / "include" / "atlbase.h").exists():
+        missing.append("Visual Studio component C++ ATL/MFC (Microsoft.VisualStudio.Component.VC.ATLMFC)")
+    if not (kits / "Include" / SDK_VERSION / "um" / "windows.h").exists():
+        missing.append(f"Windows 11 SDK {SDK_VERSION} (Microsoft.VisualStudio.Component.Windows11SDK.28000)")
+    if not (kits / "Debuggers" / "x64" / "dbghelp.dll").exists():
+        missing.append("Debugging Tools for Windows (Windows SDK feature OptionId.WindowsDesktopDebuggers)")
+    return missing
+
+
 def build_env() -> dict[str, str]:
     """The current environment plus the Visual Studio x64 build environment."""
     install = visual_studio()

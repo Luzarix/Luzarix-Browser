@@ -49,3 +49,20 @@ def test_download_copies_a_file_url(tmp_path):
     fetch.download(Path(source).as_uri(), target)
     assert target.read_bytes() == source.read_bytes()
     assert not target.with_name("copy.bin.part").exists()
+
+
+def test_missing_prerequisites_names_each_component(tmp_path):
+    from vs_env import SDK_VERSION, missing_prerequisites
+
+    install, kits = tmp_path / "vs", tmp_path / "kits"
+    assert len(missing_prerequisites(install, kits)) == 3
+    build = install / "VC" / "Auxiliary" / "Build"
+    build.mkdir(parents=True)
+    (build / "Microsoft.VCToolsVersion.default.txt").write_text("14.51.36231\n", encoding="utf-8")
+    atl = install / "VC" / "Tools" / "MSVC" / "14.51.36231" / "atlmfc" / "include"
+    atl.mkdir(parents=True)
+    (atl / "atlbase.h").write_text("", encoding="utf-8")
+    (kits / "Include" / SDK_VERSION / "um").mkdir(parents=True)
+    (kits / "Include" / SDK_VERSION / "um" / "windows.h").write_text("", encoding="utf-8")
+    missing = missing_prerequisites(install, kits)
+    assert len(missing) == 1 and "Debugging Tools" in missing[0]
