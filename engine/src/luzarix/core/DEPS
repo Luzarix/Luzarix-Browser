@@ -1,0 +1,9 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# The pure core includes nothing from Chromium: only the standard library and itself.
+
+noparent = True
+
+include_rules = [
+  "+luzarix/core",
+]

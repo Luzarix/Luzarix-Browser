@@ -1,0 +1,24 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+
+# The pure core: standard library only, no Chromium dependencies (see DEPS).
+
+source_set("core") {
+  sources = [
+    "device_model.cc",
+    "device_model.h",
+    "keyboard/layout_en_us.cc",
+    "keyboard/layout_ru_ru.cc",
+    "keyboard/layout_tables.cc",
+    "keyboard/layout_tables.h",
+    "noise/seed.cc",
+    "noise/seed.h",
+    "noise/siphash_rounds.h",
+    "strings/angle_renderer.cc",
+    "strings/angle_renderer.h",
+    "strings/client_hints.cc",
+    "strings/client_hints.h",
+    "strings/user_agent.cc",
+    "strings/user_agent.h",
+  ]
+}

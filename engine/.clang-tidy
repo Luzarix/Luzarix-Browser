@@ -1,0 +1,13 @@
+# Checks of the engine component. Function size: about 50 lines (code rules, ADR 0000 rule 8).
+Checks: >
+  -*,
+  readability-function-size,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  performance-*,
+  modernize-use-nullptr,
+  modernize-use-override
+CheckOptions:
+  - key: readability-function-size.LineThreshold
+    value: 50
+WarningsAsErrors: 'readability-function-size'

@@ -6,7 +6,8 @@
     Rust workspace (service/): rustfmt, clippy (Windows and the macOS target), build, unit tests.
     Repository: code rules (ci/check_code_rules.py), document links and registers (ci/check_docs.py) and the
     checkers' own tests.
-    Steps for the engine component, the manager and the clients are added when those trees appear.
+    Engine component: the pure C++ core built with CMake of Visual Studio Build Tools and its GoogleTest tests;
+    the footprint of the patch series. Steps for the manager and the clients are added when those trees appear.
 
 .EXAMPLE
     powershell -NoProfile -File ci/check.ps1
@@ -50,8 +51,40 @@ else {
     Write-Host '==> Rust steps skipped: the workspace has no crates yet' -ForegroundColor Yellow
 }
 
+function Find-CMake {
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    if (Test-Path $vswhere) {
+        $relative = 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe'
+        $found = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.CMake.Project `
+            -find $relative | Select-Object -First 1
+        if ($found) { return $found }
+    }
+    $onPath = Get-Command 'cmake' -ErrorAction SilentlyContinue
+    if ($onPath) { return $onPath.Source }
+    return $null
+}
+
+# The pure C++ core of the engine component: built and tested without Chromium.
+$cmake = Find-CMake
+if ($cmake) {
+    $ctest = Join-Path (Split-Path $cmake) 'ctest.exe'
+    $core = Join-Path $repo 'engine\src\luzarix\core'
+    $coreBuild = if ($env:LB_CORE_BUILD_DIR) { $env:LB_CORE_BUILD_DIR }
+                 else { Join-Path $env:LOCALAPPDATA 'luzarix-browser-dev\core-build' }
+    Invoke-Step 'engine core (configure)' $repo {
+        & $cmake -S $core -B $coreBuild -G 'Visual Studio 18 2026' -A x64 | Out-Null
+    }
+    Invoke-Step 'engine core (build)' $repo { & $cmake --build $coreBuild --config Release -- /m /v:minimal /nologo }
+    Invoke-Step 'engine core (tests)' $repo { & $ctest --test-dir $coreBuild -C Release --output-on-failure -Q }
+}
+else {
+    $script:failed += 'engine core'
+    Write-Host 'FAILED: engine core: no CMake (Visual Studio Build Tools component VC.CMake.Project)' -ForegroundColor Red
+}
+
 Invoke-Step 'code rules' $repo { & $python ci/check_code_rules.py }
 Invoke-Step 'documents' $repo { & $python ci/check_docs.py }
+Invoke-Step 'patch footprint' $repo { & $python ci/patch_footprint.py }
 Invoke-Step 'checker tests' $repo { & $python -m pytest ci/tests -q }
 
 if ($script:failed.Count -gt 0) {

@@ -1,0 +1,66 @@
+// Copyright 2026 The Luzarix Browser Authors
+// SPDX-License-Identifier: Apache-2.0
+
+#ifndef LUZARIX_CORE_DEVICE_MODEL_H_
+#define LUZARIX_CORE_DEVICE_MODEL_H_
+
+#include <string>
+#include <vector>
+
+namespace luzarix::core {
+
+// Plain structs of the device section of a profile (lbp/1). The engine fills
+// them from the lbc/1 model of a context; every surface is computed from them.
+
+enum class OsName { kWindows, kMacOs };
+
+enum class CpuArch { kX86_64, kArm64 };
+
+struct OsModel {
+  OsName name = OsName::kWindows;
+  // Marketing version: "10" or "11" for Windows, the major version for macOS.
+  std::string version;
+  // Windows build number ("26100") or the full macOS version ("15.5.0").
+  std::string build;
+  CpuArch arch = CpuArch::kX86_64;
+  int bitness = 64;
+};
+
+struct ScreenModel {
+  int width = 0;
+  int height = 0;
+  int left = 0;
+  int top = 0;
+  int avail_width = 0;
+  int avail_height = 0;
+  int avail_left = 0;
+  int avail_top = 0;
+  double dpr = 1.0;
+  int color_depth = 24;
+  int refresh_hz = 60;
+};
+
+struct DeviceModel {
+  OsModel os;
+  // Chromium version of the engine ("158.0.8127.107"): the claimed version.
+  std::string engine_version;
+  int cpu_cores = 0;
+  int memory_gb = 0;
+  std::vector<ScreenModel> screens;
+  std::string keyboard_layout;
+  int touch_points = 0;
+};
+
+// navigator.deviceMemory for |memory_gb| of installed memory: rounded to the
+// nearest power of two, then limited to [0.25, 8], as Chrome does.
+double NavigatorDeviceMemory(int memory_gb);
+
+// navigator.hardwareConcurrency: the model's logical cores, at least 1.
+int NavigatorHardwareConcurrency(const DeviceModel& model);
+
+// Major version of the engine ("158" of "158.0.8127.107"); 0 when malformed.
+int EngineMajorVersion(const DeviceModel& model);
+
+}  // namespace luzarix::core
+
+#endif  // LUZARIX_CORE_DEVICE_MODEL_H_

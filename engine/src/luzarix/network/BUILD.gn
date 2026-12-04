@@ -1,0 +1,7 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Closed network: socket policy, SOCKS5 authentication, UDP relay sockets.
+
+source_set("network") {
+  sources = []
+}
