@@ -1,11 +1,14 @@
 # Development build of the engine (Windows x64): DCHECKs on, no symbols, fast rebuilds.
 # Not a component build: on Chromium 158 with clang 23 the component `absl.dll` fails to link (inline member
 # templates of an exported class, `CordRepBtree::AddEdge`); a static build relinks chrome.dll in minutes.
+# No precompiled headers: with clang 23 the `/Yc` unit gets `-fmodule-name` and fails as a module interface unit
+# (`missing 'export module' declaration`, build/precompile.cc).
 # Appended after the ungoogled-chromium flags; later assignments win.
 
 is_debug = false
 is_official_build = false
 is_component_build = false
+enable_precompiled_headers = false
 dcheck_always_on = true
 symbol_level = 0
 blink_symbol_level = 0
