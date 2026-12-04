@@ -32,6 +32,8 @@ pub struct HostScreen {
 pub struct HostFacts {
     /// `windows` or `macos`.
     pub os: &'static str,
+    /// Processor architecture: `x86_64` or `arm64`.
+    pub arch: &'static str,
     /// Marketing version (`11`).
     pub os_version: Option<String>,
     /// Build (`26200`).
@@ -62,6 +64,11 @@ fn cores() -> u16 {
 pub fn facts() -> HostFacts {
     let mut facts = sys::facts();
     facts.cores = cores();
+    facts.arch = if cfg!(target_arch = "aarch64") {
+        "arm64"
+    } else {
+        "x86_64"
+    };
     facts
 }
 

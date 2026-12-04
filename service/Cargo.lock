@@ -1781,6 +1781,7 @@ name = "lb-validator"
 version = "0.1.0"
 dependencies = [
  "lb-catalog",
+ "lb-platform",
  "lb-profile-schema",
  "serde_json",
 ]

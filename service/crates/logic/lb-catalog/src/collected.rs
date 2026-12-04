@@ -120,6 +120,19 @@ pub fn gpu_name(renderer: &str) -> String {
         .to_string()
 }
 
+/// The vendor of an ANGLE renderer string (`ANGLE (NVIDIA, …)` → `nvidia`) or an adapter (`Intel(R) UHD` → `intel`).
+pub fn gpu_vendor(name: &str) -> String {
+    let inner = name
+        .strip_prefix("ANGLE (")
+        .map_or(name, |rest| rest.split(',').next().unwrap_or(rest));
+    let first = inner.split_whitespace().next().unwrap_or_default();
+    first
+        .chars()
+        .take_while(char::is_ascii_alphabetic)
+        .collect::<String>()
+        .to_lowercase()
+}
+
 /// The layout a `getLayoutMap()` answer belongs to, by the letters of the first row.
 pub fn layout_name(keys: &BTreeMap<String, String>) -> String {
     let key = |code: &str| keys.get(code).map(String::as_str).unwrap_or_default();

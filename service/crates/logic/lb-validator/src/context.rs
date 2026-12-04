@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use lb_catalog::Catalog;
+use lb_platform::host::HostFacts;
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::validation::{FieldPath, Finding, MessageKey, Rule};
 use lb_profile_schema::{Profile, ProfileState};
@@ -18,6 +19,8 @@ pub struct Context<'a> {
     pub catalog: &'a Catalog,
     /// The OS of the computer that runs the profile.
     pub host_os: Option<OsName>,
+    /// Facts of that computer, when the check runs on it.
+    pub host: Option<&'a HostFacts>,
 }
 
 impl Context<'_> {

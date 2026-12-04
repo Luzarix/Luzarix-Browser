@@ -5,6 +5,7 @@ pub mod cpu;
 pub mod device;
 pub mod fonts;
 pub mod gpu;
+pub mod hardware;
 pub mod locale;
 pub mod memory;
 pub mod network;
@@ -34,6 +35,7 @@ pub fn all() -> &'static [&'static dyn Check] {
         &fonts::set_matches_os::This,
         &gpu::angle_backend_matches_os::This,
         &gpu::set_matches_os::This,
+        &hardware::within_host::This,
         &locale::matches_exit_country::This,
         &memory::plausible_for_cores::This,
         &network::webrtc_needs_udp::This,

@@ -38,6 +38,7 @@ fn this_computer_makes_a_valid_model() {
         state: None,
         catalog,
         host_os,
+        host: Some(&facts),
     });
     let errors: Vec<_> = report
         .findings

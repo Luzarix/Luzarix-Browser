@@ -38,10 +38,10 @@ fn the_same_seed_gives_the_same_model() {
         country: Some(CountryCode("DE".into())),
         ..Default::default()
     };
-    let a = generate(&request, &seed(7), &catalog, true).expect("model");
-    let b = generate(&request, &seed(7), &catalog, true).expect("model");
+    let a = generate(&request, &seed(7), &catalog, true, None).expect("model");
+    let b = generate(&request, &seed(7), &catalog, true, None).expect("model");
     assert_eq!(a, b);
-    let c = generate(&request, &seed(8), &catalog, true).expect("model");
+    let c = generate(&request, &seed(8), &catalog, true, None).expect("model");
     assert_ne!(a.noise, c.noise);
     assert_eq!(a.language, "de-DE");
     assert_eq!(a.device.fonts.set.0, "windows-11/de-DE");
@@ -71,7 +71,7 @@ fn every_model_is_valid_and_resolves() {
             class: Some(class),
             ..Default::default()
         };
-        let model = generate(&request, &seed(n), &catalog, true).expect("model");
+        let model = generate(&request, &seed(n), &catalog, true, None).expect("model");
         let value = serde_json::to_value(&model.device).expect("json");
         let errors: Vec<String> = schema.iter_errors(&value).map(|e| e.to_string()).collect();
         assert!(errors.is_empty(), "seed {n}: {errors:?}");
@@ -84,6 +84,7 @@ fn every_model_is_valid_and_resolves() {
             state: None,
             catalog: &catalog,
             host_os: None,
+            host: None,
         });
         let errors: Vec<_> = report
             .findings
@@ -107,8 +108,14 @@ fn core_counts_follow_the_statistics() {
     let mut counts: BTreeMap<u16, u32> = BTreeMap::new();
     let runs = 4000;
     for n in 0..runs {
-        let model =
-            generate(&FingerprintRequest::default(), &seed(n), &catalog, true).expect("model");
+        let model = generate(
+            &FingerprintRequest::default(),
+            &seed(n),
+            &catalog,
+            true,
+            None,
+        )
+        .expect("model");
         *counts.entry(model.device.cpu.cores).or_default() += 1;
     }
     for share in stats.cores.iter().filter(|s| s.share > 0.05) {
@@ -129,8 +136,8 @@ fn real_data_makes_a_windows_desktop_and_missing_data_is_a_clear_error() {
         class: Some(DeviceClass::Desktop),
         ..Default::default()
     };
-    let model =
-        generate(&desktop, &seed(1), catalog, false).expect("a desktop from owner-device data");
+    let model = generate(&desktop, &seed(1), catalog, false, None)
+        .expect("a desktop from owner-device data");
     assert_eq!(
         model.device.gpu.set.0,
         "nvidia-geforce-gtx-1660-d3d11-win11"
@@ -139,14 +146,51 @@ fn real_data_makes_a_windows_desktop_and_missing_data_is_a_clear_error() {
         class: Some(DeviceClass::Laptop),
         ..Default::default()
     };
-    let error = generate(&laptop, &seed(1), catalog, false).expect_err("no laptop GPU sets yet");
+    let error =
+        generate(&laptop, &seed(1), catalog, false, None).expect_err("no laptop GPU sets yet");
     assert!(error.0.contains("GPU set"), "{error}");
     let mac = FingerprintRequest {
         os: Some(OsName::Macos),
         ..Default::default()
     };
     assert!(
-        generate(&mac, &seed(1), &catalogue(), true).is_err(),
+        generate(&mac, &seed(1), &catalogue(), true, None).is_err(),
         "no macOS data yet"
     );
+}
+
+#[test]
+fn claimed_hardware_stays_within_the_host() {
+    let catalog = catalogue();
+    let host = lb_platform::host::HostFacts {
+        os: "windows",
+        arch: "x86_64",
+        cores: 6,
+        gpus: vec![
+            "Intel(R) Iris(R) Xe Graphics".into(),
+            "Microsoft Basic Render Driver".into(),
+        ],
+        ..Default::default()
+    };
+    for n in 0..200 {
+        let model = generate(
+            &FingerprintRequest::default(),
+            &seed(n),
+            &catalog,
+            true,
+            Some(&host),
+        )
+        .expect("model");
+        assert!(
+            model.device.cpu.cores <= 6,
+            "seed {n}: {} cores",
+            model.device.cpu.cores
+        );
+        let gpu = catalog.gpu(&model.device.gpu).expect("gpu");
+        assert!(
+            gpu.unmasked_renderer.contains("Intel"),
+            "seed {n}: {}",
+            gpu.unmasked_renderer
+        );
+    }
 }

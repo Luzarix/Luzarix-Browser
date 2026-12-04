@@ -8,7 +8,10 @@ of `diagnostics.disabled_surfaces`.
 Tests run every surface in every context: the main frame, same-origin and cross-origin iframes, dedicated, shared
 and service workers, worklets (`engine/tests/surfaces/<surface>/`, runner `WU-B2-15`).
 
-"Native" means the surface is Chrome's own behaviour and is only verified, not changed. Sources (chosen in
+Native signals count as much as API values (owner, 2026-12-04): a page can measure the real CPU and GPU through
+WebAssembly, math precision, rendering and compute output and timing. Hence the claimed hardware never exceeds the
+real one and stays in its family (rows 32–35), and every reported limit is also enforced. "Native" means the
+surface is Chrome's own behaviour and is only verified, not changed. Sources (chosen in
 [`reports/A-07-patch-inventory.md`](reports/A-07-patch-inventory.md)): F = Fury, C = Clearcote, FC =
 fingerprint-chromium, followed by patch numbers; the first one named is ported (logic kept, values from the
 model), "ref." ones are compared only. Engine places are guides:
@@ -47,3 +50,7 @@ Chromium's internals move, each work unit checks them against the pinned version
 | 29 | `tls` | not changed: BoringSSL and the network stack equal Chrome of the same version | compared with real Chrome (JA4, HTTP/2) | version | native (C 210 excluded) | WU-B9-05 | TLS / HTTP2 comparison (WU-B9-05) |
 | 30 | `clipboard` | the profile's own clipboard offscreen; the system one only in visible mode by choice | `ui::Clipboard` per profile | — | own | WU-B4-06 | `engine/tests/surfaces/clipboard/` |
 | 31 | `timers` | `performance.now`, timers as in Chrome | native | — | native | WU-B2-15 | `engine/tests/surfaces/timers/` |
+| 32 | `wasm` | WebAssembly feature set (SIMD, relaxed SIMD, threads, exceptions, memory64, …) and numeric behaviour (relaxed SIMD / FMA results differ x86 ↔ ARM), thread scaling of workers | V8 Wasm features — native, never changed | the host CPU: claimed architecture = host's, claimed cores ≤ host's (generator, validator `hardware.within_host`) | native | WU-B2-07 | `engine/tests/surfaces/wasm/` |
+| 33 | `math` | bits of `Math.*` results (V8's bundled libm; `Math.tanh` uses the host libm since Chrome 148), float formatting | V8 `ieee754` — native on the model's OS | OS of the host = OS of the model; cross-OS models: idea of Clearcote 965 (stage E) | native | WU-B2-07 | `engine/tests/surfaces/math/` |
+| 34 | `gpu_behaviour` | behaviour that follows the reported WebGL / WebGPU values: limits enforced (texture and buffer sizes, uniforms), hidden extensions and features really unavailable, rendering and compute output of the real GPU | WebGL validation in Blink, ANGLE caps, Dawn limits | rows 8, 9; the claimed GPU is of the host GPU's vendor (validator `hardware.within_host`) and never above its limits | own | WU-B2-10 | `engine/tests/surfaces/gpu_behaviour/` |
+| 35 | `timing` | measured performance: CPU throughput and worker scaling against `hardwareConcurrency`, GPU draw and compute times against the claimed GPU class | native (the real hardware) | claimed hardware ≤ real hardware (generator, validator `hardware.within_host`) | native | WU-B2-03 | parity tool (`tests/parity/`) |

@@ -43,12 +43,13 @@ pub fn host_os() -> OsName {
 pub fn generate(request: &FingerprintRequest) -> ApiResult<Generated> {
     let catalog = catalog()?;
     let seed = seed(request)?;
+    let facts = lb_platform::host::facts();
     let generated = if request.like_host {
-        lb_generator::like_host(&lb_platform::host::facts(), catalog, &seed)
+        lb_generator::like_host(&facts, catalog, &seed)
     } else {
         let mut request = request.clone();
         request.os = request.os.or(Some(host_os()));
-        lb_generator::generate(&request, &seed, catalog, false)
+        lb_generator::generate(&request, &seed, catalog, false, Some(&facts))
     };
     generated.map_err(|problem| error(ErrorKind::NotSupported, problem.0))
 }
@@ -95,11 +96,13 @@ pub fn report(
         state
     });
     let state = resolved.as_ref().or(state);
+    let facts = lb_platform::host::facts();
     let context = lb_validator::Context {
         profile,
         state,
         catalog,
         host_os: Some(host_os()),
+        host: Some(&facts),
     };
     Ok(lb_validator::validate(&context))
 }

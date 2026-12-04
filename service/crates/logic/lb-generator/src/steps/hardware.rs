@@ -3,6 +3,7 @@
 use lb_api::methods::fingerprint::generate::Constraints;
 use lb_catalog::Catalog;
 use lb_catalog::records::hardware::HardwareStatsRecord;
+use lb_platform::host::HostFacts;
 use lb_profile_schema::device::os::OsName;
 
 use crate::error::{GenerateResult, missing};
@@ -26,18 +27,24 @@ fn stats(catalog: &Catalog, os: OsName) -> GenerateResult<&HardwareStatsRecord> 
         .ok_or_else(|| missing("hardware statistics", key))
 }
 
-/// Draws cores and memory.
+/// Draws cores and memory; with the host known, never more cores than it has (WebAssembly workers measure them).
 pub fn hardware(
     catalog: &Catalog,
     os: OsName,
     constraints: &Constraints,
+    host: Option<&HostFacts>,
     draws: &mut Draws,
 ) -> GenerateResult<Hardware> {
     let stats = stats(catalog, os)?;
     let cores = match constraints.cores {
         Some(cores) => cores,
         None => {
-            let weights: Vec<f64> = stats.cores.iter().map(|s| s.share).collect();
+            let most = host.map_or(u16::MAX, |h| if h.cores == 0 { u16::MAX } else { h.cores });
+            let weights: Vec<f64> = stats
+                .cores
+                .iter()
+                .map(|s| if s.value <= most { s.share } else { 0.0 })
+                .collect();
             let index = draws
                 .weighted(&weights)
                 .ok_or_else(|| missing("core counts", super::os::key(os)))?;
