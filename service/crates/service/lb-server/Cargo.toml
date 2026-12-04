@@ -1,0 +1,25 @@
+[package]
+name = "lb-server"
+description = "The lba/1 API server of Luzarix Browser: framing, session, dispatch, events, request ids"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lb-api.workspace = true
+lb-platform.workspace = true
+lb-rpc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "io-util", "macros", "time"] }
+
+[dev-dependencies]
+lb-profile-schema.workspace = true
+time.workspace = true
+uuid.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "sync", "io-util", "macros", "time"] }

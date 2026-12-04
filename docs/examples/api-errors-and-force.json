@@ -62,6 +62,7 @@
     "message": {
       "jsonrpc": "2.0",
       "id": 2,
+      "request_id": "wb-op-17",
       "error": {
         "code": -32010,
         "message": "the profile was created by another client",
