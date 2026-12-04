@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use lb_diag::Secret;
-use lb_profile_schema::{Profile, ProfileId};
+use lb_profile_schema::{Profile, ProfileId, ProfileState};
 
 use crate::error::{TransferError, TransferResult};
 use crate::identity::TransferIdentity;
@@ -23,6 +23,10 @@ pub use stream::Opened;
 pub struct PreviewProfile {
     /// Its passport.
     pub profile: Profile,
+    /// Its state as the sender left it (pinned resolved values).
+    pub state: ProfileState,
+    /// The file carries its proxy.
+    pub has_proxy: bool,
     /// Bytes by transfer part (`site_data`, `history`, …).
     pub parts: BTreeMap<String, u64>,
     /// Bytes of site data by site.
@@ -51,9 +55,21 @@ fn part_name(part: lb_formats::file_map::TransferPart) -> String {
         .unwrap_or_default()
 }
 
-fn describe(opened: &Opened, id: &ProfileId, profile: Profile) -> PreviewProfile {
+fn describe(
+    opened: &Opened,
+    id: &ProfileId,
+    profile: Profile,
+    state: ProfileState,
+) -> PreviewProfile {
+    let has_proxy = opened
+        .manifest
+        .contents
+        .iter()
+        .any(|c| c.path == crate::paths::archive_path(id, &crate::paths::EntryKind::Proxy));
     let mut preview = PreviewProfile {
         profile,
+        state,
+        has_proxy,
         parts: BTreeMap::new(),
         sites: BTreeMap::new(),
         extensions: Vec::new(),
@@ -91,11 +107,11 @@ pub fn preview(
     let opened = stream::read(path, identity, password, &mut collector)?;
     let mut profiles = Vec::new();
     for listed in &opened.manifest.profiles {
-        profiles.push(describe(
-            &opened,
-            &listed.id,
+        let (profile, state) = (
             collector.passport(&listed.id)?,
-        ));
+            collector.state(&listed.id)?,
+        );
+        profiles.push(describe(&opened, &listed.id, profile, state));
     }
     Ok((opened, profiles))
 }

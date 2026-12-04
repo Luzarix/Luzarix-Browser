@@ -46,6 +46,14 @@ fn name_matches(pattern: &str, name: &str) -> bool {
     }
 }
 
+/// Files of a `user-data` folder the map does not know (a new engine version must classify them before it ships).
+pub fn unmapped(map: &FileMap, user_data: &std::path::Path) -> Vec<String> {
+    crate::export::collect::files_under(user_data)
+        .into_iter()
+        .filter(|path| classify(map, path).is_none())
+        .collect()
+}
+
 /// The site a file belongs to, when its folder names one (`IndexedDB/https_web.example.com_0.indexeddb.leveldb`).
 pub fn site_of(path: &str) -> Option<String> {
     path.split('/').find_map(|part| {

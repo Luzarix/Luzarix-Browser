@@ -1581,6 +1581,7 @@ dependencies = [
  "lb-store",
  "lb-supervisor",
  "lb-tracer-model",
+ "lb-transfer",
  "serde",
  "serde_json",
  "sha2",

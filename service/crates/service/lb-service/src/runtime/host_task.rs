@@ -135,6 +135,7 @@ async fn watch_host(service: &Arc<Service>, id: &ProfileId, host: Host) -> Resul
     }
     set_status(service, id, RunStatus::Running, None);
     forward_events(service.clone(), events);
+    first_start_check(service, id);
     let status = process.wait().await;
     pid_files::remove(&service.layout, &host_id);
     record_stop(service, id, started.elapsed());
@@ -189,4 +190,17 @@ fn record_stop(service: &Service, id: &ProfileId, ran: Duration) {
         state.counters.last_stopped_at = Some(now());
         let _ = service.profiles.write_state(&mut state);
     }
+}
+
+/// After an import, the first run compares the profile with the sender's digest.
+fn first_start_check(service: &Arc<Service>, id: &ProfileId) {
+    if !crate::transfer::continuity::pending(service, id) {
+        return;
+    }
+    let (service, id) = (service.clone(), *id);
+    tokio::spawn(async move {
+        if let Ok(link) = service.runtime.link(&id) {
+            crate::transfer::continuity::check_first_start(&service, &id, &link).await;
+        }
+    });
 }

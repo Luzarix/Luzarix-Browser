@@ -38,6 +38,7 @@ async fn handle(
     let timeout_ms = params.timeout_ms.unwrap_or(30_000);
     if let Some((link, mut exited)) = service.runtime.request_stop(&id) {
         if let Some(link) = link {
+            crate::transfer::continuity::save_digest(service, &id, &link).await;
             let _ = link
                 .call::<ContextsClose>(&ContextCloseParams {
                     profile: id,

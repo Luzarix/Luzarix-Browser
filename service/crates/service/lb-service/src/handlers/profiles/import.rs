@@ -1,5 +1,6 @@
-//! `profiles.import`: checks a transfer file, unpacks it into a staging folder inside `profiles/` and moves each
-//! profile in by a rename; on any error nothing remains.
+//! `profiles.import`: checks a transfer file, updates the engine when the file needs a newer one, unpacks it into a
+//! staging folder inside `profiles/` and moves each profile in by a rename; on any error nothing remains. Each
+//! profile carries the sender's digest and network into its first start.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -7,12 +8,16 @@ use std::sync::Arc;
 use lb_api::ErrorKind;
 use lb_api::methods::profiles::import::{ImportParams, ImportResult, ProfilesImport};
 use lb_diag::Secret;
+use lb_engine_store::versions::older;
+use lb_profile_schema::{EngineVersion, ProfileState};
 use lb_server::{CallContext, MethodTable};
-use lb_transfer::import::unpack;
+use lb_transfer::import::{Opened, StagedProfile, unpack};
 
 use crate::errors::{ApiResult, error};
 use crate::service::Service;
 use crate::transfer::adopt::adopt;
+use crate::transfer::continuity::{Expected, expect};
+use crate::transfer::sources::ProxyDocument;
 use crate::transfer::{from_transfer, identity, scratch};
 
 pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
@@ -21,6 +26,54 @@ pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
         let service = service.clone();
         async move { handle(&service, &context, params).await }
     });
+}
+
+/// Whether this service picks engines itself (no single development executable for every profile).
+fn engines_managed() -> bool {
+    std::env::var_os(lb_engine_store::EXECUTABLE_OVERRIDE).is_none()
+}
+
+/// The newest installed release when it is older than `needed`.
+pub(crate) fn needs_engine(service: &Service, needed: &EngineVersion) -> bool {
+    let known = needed.parts().is_some_and(|parts| parts != [0; 4]);
+    let newest = service.runtime.engines.newest_release().map(|i| i.version);
+    known && engines_managed() && newest.is_none_or(|v| older(&v, needed))
+}
+
+/// Updates the engine before the profiles come in (sites must never see Chrome get younger).
+async fn engine_for(service: &Arc<Service>, needed: &EngineVersion) -> Option<EngineVersion> {
+    if !needs_engine(service, needed) {
+        return None;
+    }
+    match crate::updates::install_release(service, None).await {
+        Ok(info) if !older(&info.version, needed) => Some(info.version),
+        Ok(info) => {
+            tracing::warn!(installed = %info.version.0, needed = %needed.0, "the channel has no engine new enough");
+            None
+        }
+        Err(problem) => {
+            tracing::warn!(%problem, needed = %needed.0, "the engine could not be updated before an import");
+            None
+        }
+    }
+}
+
+fn expected(opened: &Opened, staged: &StagedProfile) -> Expected {
+    let proxy = staged.proxy_json.as_ref().and_then(|document| {
+        let proxy: ProxyDocument = serde_json::from_slice(document.expose()).ok()?;
+        Some(format!(
+            "{}://{}:{}",
+            proxy.record.protocol, proxy.record.host, proxy.record.port
+        ))
+    });
+    let state: Option<ProfileState> = std::fs::read(staged.folder.join("state.json"))
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok());
+    Expected {
+        digest: opened.manifest.digests.get(&staged.profile.id).cloned(),
+        proxy,
+        exit_country: state.and_then(|s| s.resolved.exit.map(|exit| exit.country.0)),
+    }
 }
 
 async fn handle(
@@ -38,9 +91,11 @@ async fn handle(
     .await
     .map_err(|e| error(ErrorKind::InternalError, e.to_string()));
     let result = match unpacked {
-        Ok(Ok((_, staged))) => {
+        Ok(Ok((opened, staged))) => {
+            let engine_installed = engine_for(service, &opened.manifest.min_engine).await;
             let mut profiles = Vec::new();
             for profile in staged {
+                expect(&profile.folder, &expected(&opened, &profile));
                 if let Some(summary) = adopt(service, profile, params.on_conflict, &context.client)?
                 {
                     profiles.push(summary);
@@ -48,7 +103,7 @@ async fn handle(
             }
             Ok(ImportResult {
                 profiles,
-                engine_installed: None,
+                engine_installed,
             })
         }
         Ok(Err(problem)) => Err(from_transfer(problem)),

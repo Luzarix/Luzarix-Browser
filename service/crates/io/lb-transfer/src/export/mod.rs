@@ -7,6 +7,7 @@ pub mod writer;
 use std::path::PathBuf;
 
 use lb_api::methods::profiles::export::{ExportInclude, TransferMode};
+use lb_control::digest::ContinuityDigest;
 use lb_diag::Secret;
 use lb_formats::transfer_manifest::{
     ManifestProfile, TransferFormat, TransferManifest, TransferSender,
@@ -40,6 +41,8 @@ pub struct ProfileSource {
     pub proxy_json: Option<Secret<Vec<u8>>>,
     /// The engine's `user-data` folder.
     pub user_data: PathBuf,
+    /// The continuity digest taken when the profile last stopped.
+    pub digest: Option<ContinuityDigest>,
 }
 
 /// What to write.
@@ -126,7 +129,10 @@ fn export_in(
         min_engine: highest(sources),
         profiles: sources.iter().map(manifest_profile).collect(),
         contents: plan.entries.iter().map(|e| e.content.clone()).collect(),
-        digests: Default::default(),
+        digests: sources
+            .iter()
+            .filter_map(|s| s.digest.clone().map(|d| (s.id, d)))
+            .collect(),
         signature: collect::placeholder_signature(),
     };
     let signed = crate::crypto::signature::signed_bytes(&manifest, identity)?;

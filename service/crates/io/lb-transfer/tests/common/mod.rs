@@ -102,6 +102,7 @@ pub fn sender_profile(root: &Path) -> ProfileSource {
             br#"{"host":"proxy.example","port":1080,"password":"p4ss"}"#.to_vec(),
         )),
         user_data,
+        digest: None,
     }
 }
 

@@ -129,7 +129,25 @@ the exact list of differences (for example a proxy with another country).
 - `move` marks each exported profile as handed over (`state.json`, `transferred: {at, to}`, `to` = the contact name
   of a single recipient or its code); it does not start until `profiles.reclaim`.
 
+## Import preview warnings
+
+| Key | Arguments | When |
+|---|---|---|
+| `import.unknown_sender` | `fingerprint` | The signer is not a contact |
+| `import.existing_not_older` | `revision` | The profile exists here with the same or a newer revision (`update` keeps it) |
+| `import.extensions_need_confirmation` | `count` | The profile carries extensions (off until confirmed) |
+| `import.engine_update` | `version` | The newest engine here is older than the file's `min_engine`: the import installs a newer one first |
+| `import.proxy_not_included` | `country` | The profile uses a proxy the file does not carry (pinned exit country given) |
+| `import.proxy_country_differs` | `file`, `here` | The profile exists here and exits in another country |
+
+The manager shows `transfer.site_excluded` (argument `site`) next to every site the user leaves out of an export.
+
 ## Continuity differences
+
+The digest is taken when a profile stops (`contexts.digest`, saved as `profiles/<id>/digest.json`) and travels in
+`digests`. An import leaves `profiles/<id>/expected-digest.json` (the digest, the sender's proxy and pinned exit
+country); the first start compares, writes `profiles/<id>/continuity.json` (`complete`, `differences`) and forgets
+the expectation.
 
 At the recipient's first start the service takes a new digest and compares it with the one in the file, together
 with the network a site sees. No difference: "moved completely". Otherwise a `profile.warning` (source `engine`) per
