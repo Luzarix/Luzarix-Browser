@@ -1,0 +1,3 @@
+# Chromium style for the engine component (src/luzarix).
+BasedOnStyle: Chromium
+Standard: c++20

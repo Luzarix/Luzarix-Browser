@@ -1,0 +1,10 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Unit and browser tests, mirroring the folders above.
+
+group("test") {
+  testonly = true
+  deps = [
+    "//luzarix/test/core:luzarix_core_unittests",
+  ]
+}

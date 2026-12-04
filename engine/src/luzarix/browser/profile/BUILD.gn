@@ -1,0 +1,7 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Delivery of the device model through the BrowserContext.
+
+source_set("profile") {
+  sources = []
+}

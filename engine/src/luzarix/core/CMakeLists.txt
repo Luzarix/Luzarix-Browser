@@ -1,0 +1,60 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+
+# Local build of the pure core and its tests, without Chromium (Chromium itself builds core/ through BUILD.gn).
+# The include root is engine/src, so includes read "luzarix/core/..." as inside the Chromium tree; the tests'
+# "testing/gtest/include/gtest/gtest.h" is mapped to GoogleTest by a shim folder.
+
+cmake_minimum_required(VERSION 3.24)
+project(luzarix_core LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(MSVC)
+  set(LUZARIX_WARNINGS /W4 /WX /utf-8 /permissive-)
+else()
+  set(LUZARIX_WARNINGS -Wall -Wextra -Werror)
+endif()
+
+include(FetchContent)
+FetchContent_Declare(
+  googletest
+  URL https://github.com/google/googletest/archive/refs/tags/v1.18.0.tar.gz
+  URL_HASH SHA256=6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
+get_filename_component(LUZARIX_SRC_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+set(LUZARIX_TEST_DIR "${LUZARIX_SRC_ROOT}/luzarix/test/core")
+
+add_library(luzarix_core STATIC
+  device_model.cc
+  keyboard/layout_en_us.cc
+  keyboard/layout_ru_ru.cc
+  keyboard/layout_tables.cc
+  noise/seed.cc
+  strings/angle_renderer.cc
+  strings/client_hints.cc
+  strings/user_agent.cc
+)
+target_include_directories(luzarix_core PUBLIC "${LUZARIX_SRC_ROOT}")
+target_compile_options(luzarix_core PRIVATE ${LUZARIX_WARNINGS})
+
+add_executable(luzarix_core_unittests
+  ${LUZARIX_TEST_DIR}/device_model_unittest.cc
+  ${LUZARIX_TEST_DIR}/keyboard/layout_tables_unittest.cc
+  ${LUZARIX_TEST_DIR}/noise/seed_unittest.cc
+  ${LUZARIX_TEST_DIR}/strings/angle_renderer_unittest.cc
+  ${LUZARIX_TEST_DIR}/strings/client_hints_unittest.cc
+  ${LUZARIX_TEST_DIR}/strings/user_agent_unittest.cc
+)
+target_include_directories(luzarix_core_unittests PRIVATE "${LUZARIX_TEST_DIR}/shim")
+target_link_libraries(luzarix_core_unittests PRIVATE luzarix_core GTest::gtest_main)
+target_compile_options(luzarix_core_unittests PRIVATE ${LUZARIX_WARNINGS})
+
+enable_testing()
+include(GoogleTest)
+gtest_discover_tests(luzarix_core_unittests)

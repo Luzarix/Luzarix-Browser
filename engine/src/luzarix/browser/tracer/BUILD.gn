@@ -1,0 +1,7 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# The page model builder over the page content extraction.
+
+source_set("tracer") {
+  sources = []
+}

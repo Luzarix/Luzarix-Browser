@@ -1,0 +1,10 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Core tests: the core and GoogleTest only.
+
+noparent = True
+
+include_rules = [
+  "+luzarix/core",
+  "+testing/gtest",
+]

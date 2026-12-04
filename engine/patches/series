@@ -1,0 +1,3 @@
+# Luzarix patch series, applied in this order after the ungoogled-chromium series
+# (upstream/ is imported unchanged from ungoogled-chromium at UNGOOGLED_COMMIT).
+# One line per patch, relative to engine/patches/. Empty: the reference build is clean ungoogled-chromium.

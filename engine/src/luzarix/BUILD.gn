@@ -1,0 +1,9 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# The Luzarix component: every Luzarix source of the engine lives under //luzarix.
+
+group("luzarix") {
+  deps = [
+    "//luzarix/core",
+  ]
+}

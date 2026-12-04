@@ -1,0 +1,7 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Mojo interfaces and the mapping between core structs and mojom types.
+
+source_set("common") {
+  sources = []
+}

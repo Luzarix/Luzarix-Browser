@@ -1,0 +1,9 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Include rules of //luzarix/browser/window.
+
+include_rules = [
+  "+luzarix/core",
+  "+ui/aura",
+  "+ui/views",
+]

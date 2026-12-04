@@ -1,0 +1,7 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# The lbc/1 control endpoint and its handlers.
+
+source_set("control") {
+  sources = []
+}

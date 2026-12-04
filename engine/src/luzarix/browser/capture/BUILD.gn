@@ -1,0 +1,7 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Frame capture, the frame ring writer, GPU texture export.
+
+source_set("capture") {
+  sources = []
+}
