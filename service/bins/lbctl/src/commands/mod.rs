@@ -1,6 +1,7 @@
 //! Commands: `commands/<group>/<command>.rs`, each building one API request.
 
 mod engines;
+mod fingerprint;
 mod profiles;
 mod proxies;
 mod service;
@@ -15,6 +16,9 @@ pub(crate) enum Command {
     /// Engine commands.
     #[command(subcommand)]
     Engines(engines::EngineCommand),
+    /// Device models: generate, validate, catalogue.
+    #[command(subcommand)]
+    Fingerprint(fingerprint::FingerprintCommand),
     /// Profile commands.
     #[command(subcommand)]
     Profiles(profiles::ProfileCommand),
@@ -34,6 +38,7 @@ impl Command {
     pub(crate) fn request(&self) -> (&'static str, Value) {
         match self {
             Command::Engines(command) => command.request(),
+            Command::Fingerprint(command) => command.request(),
             Command::Profiles(command) => command.request(),
             Command::Proxies(command) => command.request(),
             Command::Service(command) => command.request(),

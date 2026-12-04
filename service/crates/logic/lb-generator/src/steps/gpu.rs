@@ -20,6 +20,15 @@ fn class_name(class: DeviceClass) -> &'static str {
     }
 }
 
+/// Whether the catalogue has a GPU set for the OS and class.
+pub fn available(catalog: &Catalog, os: OsName, class: DeviceClass, test_data: bool) -> bool {
+    catalog.gpu_sets.iter().any(|g| {
+        g.os == os
+            && g.classes.iter().any(|c| c == class_name(class))
+            && (test_data || g.source.origin != Origin::Test)
+    })
+}
+
 /// Draws a GPU set.
 pub fn gpu<'a>(
     catalog: &'a Catalog,

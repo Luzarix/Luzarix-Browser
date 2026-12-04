@@ -1,0 +1,36 @@
+//! `fingerprint.generate`.
+
+use std::sync::Arc;
+
+use lb_api::methods::fingerprint::generate::{
+    FingerprintGenerate, FingerprintRequest, GeneratedFingerprint,
+};
+use lb_server::{CallContext, MethodTable};
+
+use crate::errors::ApiResult;
+use crate::fingerprint::{generate, report, shell};
+use crate::service::Service;
+
+pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
+    let service = service.clone();
+    table.register::<FingerprintGenerate, _, _>(move |context, params| {
+        let service = service.clone();
+        async move { handle(&service, &context, params) }
+    });
+}
+
+fn handle(
+    service: &Service,
+    context: &CallContext,
+    request: FingerprintRequest,
+) -> ApiResult<GeneratedFingerprint> {
+    let _ = (service, context);
+    let generated = generate(&request)?;
+    let profile = shell(generated.device.clone(), None, None);
+    let report = report(&profile, None, request.country.as_ref())?;
+    Ok(GeneratedFingerprint {
+        device: generated.device,
+        noise: generated.noise,
+        report,
+    })
+}

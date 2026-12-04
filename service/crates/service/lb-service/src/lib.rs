@@ -5,8 +5,8 @@
 #![forbid(unsafe_code)]
 
 pub mod convert;
-pub mod device_defaults;
 pub mod errors;
+pub mod fingerprint;
 pub mod handlers;
 pub mod ownership;
 pub mod proxy_url;

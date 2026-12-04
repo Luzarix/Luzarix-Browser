@@ -2,6 +2,7 @@
 //! `method_not_found` and is not listed by `session.hello`.
 
 mod engines;
+mod fingerprint;
 mod profiles;
 mod proxies;
 mod service;
@@ -19,5 +20,6 @@ pub fn register_all(table: &mut MethodTable, service: &Arc<Service>) {
     profiles::register(table, service);
     proxies::register(table, service);
     engines::register(table, service);
+    fingerprint::register(table, service);
     transfer::register(table, service);
 }

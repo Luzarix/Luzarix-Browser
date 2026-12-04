@@ -203,3 +203,48 @@ fn the_service_exits_after_the_quiet_period() {
     }
     panic!("the service still runs after the quiet period");
 }
+
+#[test]
+fn a_generated_profile_fits_its_country_and_validates() {
+    let env = Environment::new("fingerprint", 30);
+    let created = env.lbctl(&[
+        "profiles",
+        "create",
+        "Berlin",
+        "--os",
+        "windows",
+        "--country",
+        "DE",
+    ]);
+    let device = &created["profile"]["device"];
+    assert_eq!(
+        device["fonts"],
+        serde_json::json!({"set": "windows-11/de-DE", "version": 1})
+    );
+    assert_eq!(device["gpu"]["set"], "nvidia-geforce-gtx-1660-d3d11-win11");
+    assert_eq!(device["gpu"]["version"], 1);
+    let file = env.data.join("berlin-device.json");
+    std::fs::write(&file, serde_json::to_vec(device).expect("json")).expect("write");
+    let report = env.lbctl(&[
+        "fingerprint",
+        "validate",
+        &file.to_string_lossy(),
+        "--exit-country",
+        "DE",
+    ]);
+    let errors: Vec<_> = report["findings"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|f| f["level"] == "error")
+        .collect();
+    assert!(errors.is_empty(), "{report}");
+    let gpus = env.lbctl(&["fingerprint", "catalog", "--kind", "gpu"]);
+    assert!(
+        gpus["sets"].as_array().is_some_and(|s| s
+            .iter()
+            .any(|g| g["title"] == "NVIDIA GeForce GTX 1660, Direct3D 11")),
+        "{gpus}"
+    );
+    env.lbctl(&["service", "shutdown"]);
+}
