@@ -1,0 +1,23 @@
+[package]
+name = "lb-upstream"
+description = "Connections to the internet for the gateway: directly or through HTTP(S), SOCKS4 / 4a and SOCKS5 proxies"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+base64.workspace = true
+lb-api.workspace = true
+lb-socks.workspace = true
+native-tls.workspace = true
+socket2.workspace = true
+tokio = { workspace = true, features = ["net", "io-util", "time", "rt"] }
+tokio-native-tls.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }

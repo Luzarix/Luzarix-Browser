@@ -1,0 +1,89 @@
+//! Shared parts of the upstream tests.
+
+#![allow(dead_code, unreachable_pub)]
+
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::sync::Arc;
+use std::time::Duration;
+
+use lb_api::methods::proxies::info::ProxyProtocol;
+use lb_socks::{Address, Destination};
+use lb_test_proxies::{ProxyOptions, ROOT_PEM, TestServer};
+use lb_upstream::proxy_url::ProxyAddress;
+use lb_upstream::{FixedNames, Settings, Timeouts, Upstream, UpstreamResult};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+/// The name of the echo servers in the tables.
+pub const ECHO: &str = "echo.test";
+
+/// A table knowing `echo.test` and `localhost`.
+pub fn table() -> Arc<FixedNames> {
+    let local = vec![IpAddr::V4(Ipv4Addr::LOCALHOST)];
+    Arc::new(FixedNames::of([
+        (ECHO.to_string(), local.clone()),
+        ("localhost".to_string(), local),
+    ]))
+}
+
+/// Client settings with `names`, short limits and the test root trusted.
+pub fn settings(names: Arc<FixedNames>) -> Settings {
+    Settings {
+        names,
+        timeouts: Timeouts {
+            connect: Duration::from_secs(3),
+            handshake: Duration::from_secs(3),
+        },
+        extra_roots: vec![ROOT_PEM.to_vec()],
+    }
+}
+
+/// Proxy options with the proxy's own table.
+pub fn options(login: Option<(&str, &str)>, udp: bool) -> ProxyOptions {
+    ProxyOptions {
+        login: login.map(|(u, p)| (u.to_string(), p.to_string())),
+        names: table(),
+        udp,
+    }
+}
+
+/// The address of `server` as a proxy of `protocol` (host `localhost`).
+pub fn address(
+    protocol: ProxyProtocol,
+    server: &TestServer,
+    login: Option<(&str, &str)>,
+) -> ProxyAddress {
+    ProxyAddress {
+        protocol,
+        host: "localhost".into(),
+        port: server.address.port(),
+        username: login.map(|(u, _)| u.to_string()),
+        password: login.map(|(_, p)| p.to_string()),
+    }
+}
+
+/// `echo.test:port`.
+pub fn by_name(at: SocketAddr) -> Destination {
+    Destination {
+        address: Address::Domain(ECHO.into()),
+        port: at.port(),
+    }
+}
+
+/// `127.0.0.1:port`.
+pub fn by_ip(at: SocketAddr) -> Destination {
+    Destination {
+        address: Address::V4(Ipv4Addr::LOCALHOST),
+        port: at.port(),
+    }
+}
+
+/// Opens a stream to a TCP echo `target` and checks that a message comes back.
+pub async fn echo_through(upstream: &dyn Upstream, target: &Destination) -> UpstreamResult<()> {
+    let mut stream = upstream.connect(target).await?;
+    let message = format!("hello through {target:?}");
+    stream.write_all(message.as_bytes()).await?;
+    let mut back = vec![0u8; message.len()];
+    stream.read_exact(&mut back).await?;
+    assert_eq!(back, message.as_bytes());
+    Ok(())
+}

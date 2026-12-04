@@ -9,11 +9,11 @@ pub mod errors;
 pub mod fingerprint;
 pub mod handlers;
 pub mod ownership;
-pub mod proxy_url;
 pub mod registry;
 pub mod runtime;
 pub mod service;
 pub mod transfer;
 pub mod updates;
 
+pub use lb_upstream::proxy_url;
 pub use service::Service;

@@ -1754,6 +1754,7 @@ dependencies = [
  "lb-store",
  "lb-supervisor",
  "lb-transfer",
+ "lb-upstream",
  "lb-validator",
  "serde",
  "serde_json",
@@ -1798,6 +1799,19 @@ name = "lb-supervisor"
 version = "0.1.0"
 
 [[package]]
+name = "lb-test-proxies"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "lb-api",
+ "lb-socks",
+ "lb-upstream",
+ "rustls",
+ "tokio",
+ "tokio-rustls",
+]
+
+[[package]]
 name = "lb-tracer-model"
 version = "0.1.0"
 dependencies = [
@@ -1830,6 +1844,19 @@ dependencies = [
  "tar",
  "time",
  "zstd",
+]
+
+[[package]]
+name = "lb-upstream"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "lb-api",
+ "lb-socks",
+ "native-tls",
+ "socket2",
+ "tokio",
+ "tokio-native-tls",
 ]
 
 [[package]]
@@ -2621,6 +2648,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "86c8de8f13bac4bb046743409c751e2343621c0293a805c143ede57c5c95c3f8"
 dependencies = [
  "once_cell",
+ "ring",
  "rustls-pki-types",
  "rustls-webpki",
  "subtle",

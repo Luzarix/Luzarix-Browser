@@ -1,0 +1,26 @@
+[package]
+name = "lb-test-proxies"
+description = "In-process test servers for the network crates: TCP and UDP echo, HTTP(S) CONNECT, SOCKS4 / 4a and SOCKS5 proxies"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+base64.workspace = true
+lb-socks.workspace = true
+lb-upstream.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync"] }
+
+# The HTTPS proxy's server side: rustls (its C part builds with the Windows toolchain only, so the macOS check
+# skips it; the client side under test is the system's TLS).
+[target.'cfg(windows)'.dependencies]
+rustls.workspace = true
+tokio-rustls.workspace = true
+
+[dev-dependencies]
+lb-api.workspace = true
