@@ -1,0 +1,16 @@
+[package]
+name = "lb-socks"
+description = "SOCKS5 (RFC 1928, RFC 1929) and SOCKS4 / 4a messages: pure parsing and writing with typed errors"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+proptest.workspace = true
