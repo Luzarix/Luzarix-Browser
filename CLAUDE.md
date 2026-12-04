@@ -34,6 +34,6 @@ Before publishing, this file becomes a contributor guide without these internal 
 ## Environment
 
 - `M:` is FAT32 (no symlinks, 4 GB file limit, little free space): sources only. Rust output goes to
-  `a local folder` (`service/.cargo/config.toml`). The engine is built locally on drive H: only
+  `a local folder` (`service/.cargo/config.toml`; C: has little room). The engine is built locally on drive H: only
   (`a local folder`, one version at a time; never on M:, C: or D:); CI builds releases only.
 - All checks: `powershell -NoProfile -File ci/check.ps1`.

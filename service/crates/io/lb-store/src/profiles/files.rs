@@ -33,6 +33,34 @@ pub(super) fn read_profile(layout: &StoreLayout, id: &ProfileId) -> StoreResult<
     read_document(&layout.profile_file(id), &format!("profile {}", id.0))
 }
 
+/// Moves a prepared profile folder to `profiles/<id>`; an existing folder is set aside first and removed after.
+pub(super) fn move_in(
+    layout: &StoreLayout,
+    staged: &std::path::Path,
+    id: &ProfileId,
+    replace: bool,
+) -> StoreResult<()> {
+    let target = layout.profile(id);
+    std::fs::create_dir_all(layout.profiles())?;
+    if !replace {
+        return Ok(std::fs::rename(staged, &target)?);
+    }
+    let aside = target.with_file_name(format!("{}.replaced", id.0));
+    let _ = std::fs::remove_dir_all(&aside);
+    std::fs::rename(&target, &aside)?;
+    if let Err(error) = std::fs::rename(staged, &target) {
+        let _ = std::fs::rename(&aside, &target);
+        return Err(error.into());
+    }
+    let _ = std::fs::remove_dir_all(&aside);
+    Ok(())
+}
+
+/// The profile of a folder that is not in the store yet.
+pub(super) fn read_staged(folder: &std::path::Path) -> StoreResult<Profile> {
+    read_document(&folder.join("profile.json"), "profile.json of the import")
+}
+
 pub(super) fn read_state(layout: &StoreLayout, id: &ProfileId) -> StoreResult<ProfileState> {
     read_document(&layout.state_file(id), &format!("state of {}", id.0))
 }

@@ -4,6 +4,7 @@ mod engines;
 mod profiles;
 mod proxies;
 mod service;
+mod transfer;
 
 use clap::Subcommand;
 use serde_json::Value;
@@ -23,6 +24,9 @@ pub(crate) enum Command {
     /// Service commands.
     #[command(subcommand)]
     Service(service::ServiceCommand),
+    /// Profile transfer: recipient code and contacts.
+    #[command(subcommand)]
+    Transfer(transfer::TransferCommand),
 }
 
 impl Command {
@@ -33,6 +37,7 @@ impl Command {
             Command::Profiles(command) => command.request(),
             Command::Proxies(command) => command.request(),
             Command::Service(command) => command.request(),
+            Command::Transfer(command) => command.request(),
         }
     }
 }
@@ -46,4 +51,10 @@ pub(crate) fn without_nulls(mut value: Value) -> Value {
         }
     }
     value
+}
+
+/// An absolute form of a path given on the command line (the service may run in another folder).
+pub(crate) fn absolute(path: &str) -> String {
+    std::path::absolute(path)
+        .map_or_else(|_| path.to_string(), |p| p.to_string_lossy().into_owned())
 }

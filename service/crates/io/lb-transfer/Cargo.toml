@@ -1,0 +1,45 @@
+[package]
+name = "lb-transfer"
+description = "Profile transfer files .lbprofile (lbx/1): container, signatures, checks, export and import"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+age.workspace = true
+base64.workspace = true
+bech32.workspace = true
+ed25519-dalek.workspace = true
+getrandom.workspace = true
+lb-api.workspace = true
+lb-control.workspace = true
+lb-diag.workspace = true
+lb-formats.workspace = true
+lb-profile-schema.workspace = true
+lb-signing.workspace = true
+ruzstd.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tar.workspace = true
+time.workspace = true
+
+# Compression: the reference zstd (level 19, long-distance matching) where its C code builds with the toolchain of
+# the checks; the pure-Rust encoder elsewhere until stage E builds on macOS itself. Reading is ruzstd everywhere.
+[target.'cfg(windows)'.dependencies]
+rusqlite = { workspace = true, features = ["bundled"] }
+zstd.workspace = true
+
+[target.'cfg(not(windows))'.dependencies]
+rusqlite.workspace = true
+
+[dev-dependencies]
+rusqlite.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tar.workspace = true

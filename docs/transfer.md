@@ -31,8 +31,9 @@ The manifest carries `"format": "lbx/1"`. A reader refuses another major version
 - **age** (v1): encryption of the whole stream with authentication (ChaCha20-Poly1305, 64 KiB chunks). Recipients:
   X25519 keys of the recipients' managers, or a passphrase (scrypt). Nothing is visible outside the encryption header:
   no profile name, proxy or site.
-- **zstd**: level 19, long-distance matching, multithreaded; a batch of profiles is one stream, so similar data of
-  different profiles compresses together.
+- **zstd**: level 19, long-distance matching (window 64 MiB), multithreaded; a batch of profiles is one stream, so
+  similar data of different profiles compresses together. Until stage E builds on macOS itself, the macOS service
+  writes the fast level (the same format); every reader uses a pure-Rust decoder (windows up to 128 MiB).
 - **tar** (POSIX ustar / pax): regular files only, entries in this order:
 
 ```
@@ -48,7 +49,12 @@ profiles/<id>/data/...               "data" files of the file map (and "cache" f
 
 - **Recipient code** `lbr1…`: the manager's X25519 public transfer key in Bech32 with the human-readable part `lbr`
   (the same key as an age recipient `age1…`, re-encoded). It is shown in the manager as "My recipient code"
-  (`transfer.identity`).
+  (`transfer.identity`). A manager has **one** transfer key: a random 32-byte Ed25519 seed in `secrets.bin`. It signs
+  manifests, and its X25519 form (the Montgomery form of the Ed25519 public key; the secret is the Ed25519 scalar)
+  receives files — so the signer of a file maps to a recipient code, and a contact (`contacts.json`, by recipient
+  code) is recognised as the sender. The key fingerprint is the first 8 bytes of SHA-256 of the Ed25519 public key
+  (`1a2b-3c4d-5e6f-7081`). Recipients are classic X25519 (age v1) for short codes; a post-quantum code would be a new
+  code version.
 - **Fingerprint template** `lbm1:<base64url(zstd(json))>`: a [`FingerprintTemplate`](transfer.schema.json) — the
   device model, the noise seed and switches, locale and behaviour, without any site data. Pasted into another manager
   it creates "the same computer", clean, without sessions. A few kilobytes of text.
@@ -95,18 +101,50 @@ A file from someone else's hands is checked before anything is written:
 
 1. Decryption (recipient key or password) and the manifest's schema; another major version is refused.
 2. The signature; an unknown sender is shown as such.
-3. Limits: at most 1000 profiles, 200 000 entries, 64 GiB unpacked, 8 GiB per entry, a compression ratio below 1:200
-   per entry (bombs).
+3. Limits: at most 1000 profiles, 200 000 entries, 64 GiB unpacked, 8 GiB per entry; all entries together at most
+   200 times the file's size plus 1 MiB (bombs); a manifest at most 64 MiB, documents at most 4 MiB, the key exactly
+   32 bytes.
 4. Paths: only `profiles/<id>/…` of profiles listed in the manifest; relative, `/`-separated; no `..`, no absolute
-   paths, no drive letters, no links or devices; data paths must match a `data` (or `cache`) rule of the file map.
+   paths, no drive letters, no `\ : * ? " < > |` or control characters, no Windows device names (`CON`, `NUL`,
+   `COM1`, …), no names ending in a dot or space, only regular files (no links or devices); data paths must match a
+   `data` (or, in an exact copy, `cache`) rule of the file map with the same class and part; executables (`.exe`,
+   `.dll`, `.bat`, `.cmd`) are refused.
 5. Every entry's size and SHA-256 equal the manifest's; no entry missing, none extra.
 6. Extensions stay off until the user confirms them in the preview.
-7. Unpacking goes to a temporary folder inside `profiles/` and is moved in by an atomic rename; on any error
-   nothing remains.
+7. Unpacking goes to a temporary folder inside `profiles/` (`.import-<uuid>`) and is moved in by an atomic rename;
+   on any error nothing remains. The data key and the proxy never touch the disk unprotected: they go from memory
+   into `secrets.bin`. Folders an interrupted export or import left behind are removed when the service starts.
 
 The service exports **stopped** profiles only (a consistent snapshot: `contexts.flush`, `contexts.compact`,
 `contexts.digest` first). At the recipient's first start a new digest is taken and compared: "moved completely" or
 the exact list of differences (for example a proxy with another country).
+
+## Export details
+
+- Every data file is copied into a scratch folder first, so the archive matches the hashes of the manifest. A SQLite
+  database with free pages or a non-empty write-ahead log is copied with `VACUUM INTO` (every record kept, the log
+  folded in); any other file — and a database without free pages — is copied byte for byte.
+- Files of `user-data` the file map does not know are left out and logged (`files outside the profile file map`);
+  the engine version test keeps that list empty.
+- `move` marks each exported profile as handed over (`state.json`, `transferred: {at, to}`, `to` = the contact name
+  of a single recipient or its code); it does not start until `profiles.reclaim`.
+
+## Continuity differences
+
+At the recipient's first start the service takes a new digest and compares it with the one in the file, together
+with the network a site sees. No difference: "moved completely". Otherwise a `profile.warning` (source `engine`) per
+difference, with these message keys:
+
+| Key | Arguments | Meaning |
+|---|---|---|
+| `transfer.difference.engine_older` | `before`, `after` | The engine is older than the sender's (never expected: starts are refused) |
+| `transfer.difference.surface` | `group` | A signal group of the parity set differs (`navigator`, `screen`, `webgl`, …) |
+| `transfer.difference.cookies` | `before`, `after`, `changed` | Cookies missing, added or with other attributes |
+| `transfer.difference.storage` | `origin` | Stored data of an origin differs (kinds or keys) |
+| `transfer.difference.site_settings` | — | Permissions, remembered Client Hints, HSTS or Alt-Svc differ |
+| `transfer.difference.catalog` | — | The catalogue sets of the model differ |
+| `transfer.difference.proxy` | `before`, `after` | Another proxy (or none) |
+| `transfer.difference.exit_country` | `before`, `after` | The same proxy now exits in another country |
 
 ## Size
 

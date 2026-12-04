@@ -137,6 +137,32 @@ impl ProfileStore {
         files::remove_profile(&self.layout, id)
     }
 
+    /// Moves a prepared profile folder (`profile.json`, `state.json`, `user-data/`) in by renaming it; a profile
+    /// with the same id is replaced only with `replace`. The name must be free.
+    pub fn adopt(&self, staged: &std::path::Path, replace: bool) -> StoreResult<Profile> {
+        let profile = files::read_staged(staged)?;
+        let mut index = self.index_mut();
+        let exists = index.get(&profile.id).is_some();
+        if exists && !replace {
+            return Err(StoreError::Conflict(format!(
+                "profile {} exists",
+                profile.id.0
+            )));
+        }
+        if index
+            .find_name(&profile.name.0)
+            .is_some_and(|other| other != profile.id)
+        {
+            return Err(StoreError::Conflict(format!(
+                "the name {} is taken",
+                profile.name.0
+            )));
+        }
+        files::move_in(&self.layout, staged, &profile.id, exists)?;
+        index.insert(ProfileRow::of(&profile));
+        Ok(profile)
+    }
+
     /// A page of profiles matching the query, ordered by name.
     pub fn list(&self, query: &ListQuery) -> ListPage {
         self.index().list(query)

@@ -12,7 +12,9 @@ publish = false
 
 # Exact versions are pinned by Cargo.lock (checks run with --locked).
 [workspace.dependencies]
+age = { version = "0.13.0", default-features = false, features = ["legacy"] }
 base64 = "0.23.1"
+bech32 = "0.12.0"
 clap = { version = "4.6.10", features = ["derive"] }
 ed25519-dalek = "3.0.0"
 getrandom = "0.4.3"
@@ -21,9 +23,9 @@ lb-api = { path = "crates/contracts/lb-api" }
 lb-api-client = { path = "crates/clients/lb-api-client" }
 lb-control = { path = "crates/contracts/lb-control" }
 lb-diag = { path = "crates/platform/lb-diag" }
-lb-formats = { path = "crates/contracts/lb-formats" }
 lb-engine-link = { path = "crates/engine/lb-engine-link" }
 lb-engine-store = { path = "crates/engine/lb-engine-store" }
+lb-formats = { path = "crates/contracts/lb-formats" }
 lb-launcher = { path = "crates/engine/lb-launcher" }
 lb-platform = { path = "crates/platform/lb-platform" }
 lb-profile-schema = { path = "crates/contracts/lb-profile-schema" }
@@ -33,20 +35,25 @@ lb-signing = { path = "crates/logic/lb-signing" }
 lb-service = { path = "crates/service/lb-service" }
 lb-store = { path = "crates/io/lb-store" }
 lb-supervisor = { path = "crates/engine/lb-supervisor" }
+lb-transfer = { path = "crates/io/lb-transfer" }
 lb-tracer-model = { path = "crates/contracts/lb-tracer-model" }
 libc = "0.2"
 reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "http2", "system-proxy"] }
+rusqlite = "0.43.0"
+ruzstd = "0.9.1"
 schemars = { version = "1.2.3", features = ["preserve_order", "uuid1"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 sha2 = "0.11.3"
+tar = { version = "0.4.46", default-features = false }
 time = { version = "0.3.55", features = ["serde", "formatting", "parsing"] }
 tokio = "1.54.1"
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["std", "fmt", "json", "env-filter", "registry"] }
 uuid = { version = "1.29.3", features = ["serde"] }
-zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Registry", "Win32_System_Threading"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zstd = { version = "0.14.5", default-features = false, features = ["zstdmt"] }
 
 [workspace.lints.rust]
 missing_debug_implementations = "warn"

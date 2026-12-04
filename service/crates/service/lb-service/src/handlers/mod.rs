@@ -5,6 +5,7 @@ mod engines;
 mod profiles;
 mod proxies;
 mod service;
+mod transfer;
 
 use std::sync::Arc;
 
@@ -18,4 +19,5 @@ pub fn register_all(table: &mut MethodTable, service: &Arc<Service>) {
     profiles::register(table, service);
     proxies::register(table, service);
     engines::register(table, service);
+    transfer::register(table, service);
 }

@@ -11,12 +11,14 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+base64.workspace = true
 getrandom.workspace = true
 lb-api.workspace = true
 lb-control.workspace = true
 lb-diag.workspace = true
 lb-engine-link.workspace = true
 lb-engine-store.workspace = true
+lb-formats.workspace = true
 lb-launcher.workspace = true
 lb-platform.workspace = true
 lb-profile-schema.workspace = true
@@ -24,6 +26,7 @@ lb-rpc.workspace = true
 lb-server.workspace = true
 lb-store.workspace = true
 lb-supervisor.workspace = true
+lb-transfer.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 time.workspace = true

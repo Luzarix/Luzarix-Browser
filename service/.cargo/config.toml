@@ -1,4 +1,5 @@
-# Windows development defaults. M: is FAT32 and holds sources only, so build output goes to C:.
+# Windows development defaults. M: is FAT32 and holds sources only; C: has little room, so build output goes to the
+# build disk H: (next to the engine tree).
 # On macOS set CARGO_TARGET_DIR in the environment; it overrides this value.
 [build]
 target-dir = "a local folder"

@@ -13,6 +13,7 @@ pub mod proxy_url;
 pub mod registry;
 pub mod runtime;
 pub mod service;
+pub mod transfer;
 pub mod updates;
 
 pub use service::Service;
