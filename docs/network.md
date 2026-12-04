@@ -1,0 +1,89 @@
+# Network: gateway, UDP relay, leak model
+
+Every connection of the engine goes through the service's **gateway**, with or without a proxy. The engine can reach
+nothing else: no direct sockets, no name resolution of its own. An unreachable proxy is an error, never a direct
+connection (fail-closed).
+
+```
+engine network service (closed)                lbd gateway                                internet
+  TCP: SOCKS5 to 127.0.0.1:<port>,  ────────►  profile route ──► upstream: HTTP(S) CONNECT
+       user = the profile's token                               │ SOCKS4 / 4a / 5 (+ auth) │ direct
+  UDP: SOCKS5 UDP ASSOCIATE          ────────►               ──► SOCKS5 UDP │ none → refused
+  DNS: never local; host names travel inside SOCKS5 ──► resolved by the upstream, or by the gateway (DoH) in direct mode
+```
+
+## Gateway
+
+- One listener per engine host on `127.0.0.1`, on a random free port; nothing listens on other interfaces.
+- Protocol towards the engine: SOCKS5 (RFC 1928) with user name / password authentication (RFC 1929). The **user
+  name is the profile's route token** (`lbc/1` `contexts.open` → `network.token`); the password is empty. A
+  connection without a valid token is refused, so other programs on the computer cannot use a profile's proxy. In
+  the pooled mode many profiles share a host and its listener; the token selects the route.
+- Commands: `CONNECT` (TCP) and `UDP ASSOCIATE`; `BIND` is refused. Addresses arrive as host names (`ATYP` 3) — the
+  engine never resolves names — or as literal IPs.
+- **Route** of a profile: its upstream (the proxy of `network.proxy`, or `direct`) and its policy (UDP allowed or
+  not). Upstreams: HTTP and HTTPS `CONNECT`, SOCKS4, SOCKS4a, SOCKS5 with authentication and UDP; later more.
+- **Kill switch**: when a route's upstream fails, its sessions close and new ones get SOCKS5 reply `0x05`
+  (connection refused) or `0x04` (host unreachable); the service raises `proxy.health` and `profile.warning`. There
+  is no fallback to a direct connection.
+- **Direct mode** (a profile without a proxy) also goes through the gateway: the same protection, the same
+  accounting, one place to audit. Names are resolved by the gateway over DoH, never by the system resolver of the
+  engine's processes.
+- **Accounting**: bytes in and out per profile and per route.
+
+## UDP relay
+
+One path for all UDP of the engine (QUIC and WebRTC peer-to-peer): the network process's UDP socket factory opens a
+SOCKS5 `UDP ASSOCIATE` to the gateway for each socket.
+
+1. The engine sends `UDP ASSOCIATE` on an authenticated TCP control connection; the gateway answers with the
+   address of a UDP port bound on `127.0.0.1` for this association.
+2. Datagrams between the engine and that port carry the SOCKS5 UDP header (`RSV`, `FRAG` = 0, `ATYP`, destination,
+   data); fragments (`FRAG` ≠ 0) are dropped.
+3. The gateway relays them through the upstream's own SOCKS5 UDP association (the proxy's exit IP is what peers
+   see). A route without UDP answers the `UDP ASSOCIATE` with reply `0x07` (command not supported).
+4. The association ends with its TCP control connection.
+
+UDP support of a proxy is checked by `proxies.check` and pinned for the profile (`state.json` `resolved.exit.udp`).
+
+## QUIC and WebRTC
+
+- **QUIC / HTTP/3** is on when the route carries UDP; otherwise off — what Chrome does when UDP is unavailable
+  (`network.quic`: `auto` or `disabled`).
+- **WebRTC** modes (`network.webrtc`):
+
+| Mode | What a site sees | When |
+|---|---|---|
+| `auto` (default) | `proxy_udp` when the proxy carries UDP, otherwise `tcp_only` | always sensible |
+| `proxy_udp` | real UDP through the proxy; candidates carry the proxy's exit IP, like a real device behind that IP | proxy with UDP |
+| `tcp_only` | as Chrome under the policy `disable_non_proxied_udp` | proxy without UDP |
+| `disabled` | no candidates, as Chrome under an enterprise policy | by choice |
+| `direct` | plain WebRTC | only without a proxy |
+
+Local candidates are masked by `.local` mDNS names, as in normal Chrome. With an IPv6 exit, WebRTC addresses and the
+IP agree.
+
+## Leak model
+
+What must never happen, and the engine change that prevents it (patches `30-network`):
+
+| Leak | Prevention |
+|---|---|
+| A TCP or UDP socket to anything but the gateway | the network process allows sockets only to the gateway's address; anything else fails with `ERR_ACCESS_DENIED` and a `host.warning` |
+| A DNS query by the engine (system resolver, built-in resolver, DoH, mDNS resolution) | resolver, built-in DoH and mDNS resolution off; names travel inside SOCKS5 |
+| A proxy setting from the system (PAC, WPAD, system proxy) | the route is fixed by the service; proxy auto-detection off |
+| Background services that phone home (component updates, variations, Safe Browsing, GCM / push, sync, translation, spelling dictionaries, network time, captive portal detection, domain reliability) | off (ungoogled-chromium plus our list); whatever remains still goes through the gateway |
+| The real IP through WebRTC | the modes above; candidates only with the exit IP |
+| The real IPv6 address | no direct sockets at all, so nothing of the host's addresses is reachable |
+| One profile's route used by another | per-profile token; the token never leaves the service and the engine |
+
+## Leak tests
+
+In CI and behind the manager's "Check" button (`tests/leaks/`, WU-B3-09):
+
+- **Socket audit**: during a test, the OS socket tables (Windows `GetExtendedTcpTable` / `GetExtendedUdpTable`,
+  macOS `proc_pidinfo`) by the PIDs of the engine's processes: only the gateway's address is allowed.
+- **DNS**: in a test build the counter of system resolver calls is 0; DNS, DoT and DoH attempts are caught by the
+  socket audit.
+- **WebRTC**: a local STUN server reached through the proxy: candidates carry only the exit IP.
+- **Online** (on demand and nightly): WebRTC and DNS leak pages of public test sites.
