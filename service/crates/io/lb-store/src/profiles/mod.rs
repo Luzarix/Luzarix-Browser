@@ -142,6 +142,16 @@ impl ProfileStore {
         self.index().list(query)
     }
 
+    /// Every profile id.
+    pub fn ids(&self) -> Vec<ProfileId> {
+        self.index().ids()
+    }
+
+    /// Profiles whose network uses `proxy`.
+    pub fn using_proxy(&self, proxy: &lb_profile_schema::network::ProxyId) -> Vec<ProfileId> {
+        self.index().using_proxy(proxy)
+    }
+
     /// Number of profiles.
     pub fn len(&self) -> usize {
         self.index().len()

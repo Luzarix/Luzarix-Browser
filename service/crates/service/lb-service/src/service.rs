@@ -1,0 +1,134 @@
+//! Shared state of the service.
+
+use std::collections::BTreeSet;
+use std::sync::{Arc, Mutex};
+
+use lb_api::methods::profiles::info::RunStatus;
+use lb_profile_schema::ProfileId;
+
+use lb_api::methods::service::settings::ServiceSettings;
+use lb_server::{EventHub, MethodTable};
+use lb_store::StoreLayout;
+use lb_store::atomic_write::{read_with_fallback, write_atomic};
+use lb_store::profiles::ProfileStore;
+use lb_store::proxies::ProxyStore;
+use lb_store::secrets::SecretStore;
+use tokio::sync::watch;
+
+use crate::errors::{ApiResult, from_store};
+use crate::registry::Registry;
+
+/// Version of the service.
+pub const SERVICE_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Everything handlers share.
+#[derive(Debug)]
+pub struct Service {
+    /// Folders of the data folder.
+    pub layout: StoreLayout,
+    /// Profiles.
+    pub profiles: ProfileStore,
+    /// Proxies.
+    pub proxies: ProxyStore,
+    /// Secrets.
+    pub secrets: SecretStore,
+    /// Creators, run status and clients.
+    pub registry: Registry,
+    /// Events to clients.
+    pub events: Arc<EventHub>,
+    settings: Mutex<ServiceSettings>,
+    shutdown: watch::Sender<bool>,
+}
+
+impl Service {
+    /// Opens the service on a data folder; problems of unreadable profiles are returned for the log.
+    pub fn open(
+        layout: StoreLayout,
+        events: Arc<EventHub>,
+    ) -> ApiResult<(Arc<Service>, Vec<String>)> {
+        let (profiles, problems) = ProfileStore::open(layout.clone()).map_err(from_store)?;
+        let registry = Registry::open(layout.root().join("owners.json")).map_err(from_store)?;
+        let settings = read_settings(&layout);
+        let (shutdown, _) = watch::channel(false);
+        let service = Service {
+            proxies: ProxyStore::new(layout.clone()),
+            secrets: SecretStore::new(layout.clone()),
+            layout,
+            profiles,
+            registry,
+            events,
+            settings: Mutex::new(settings),
+            shutdown,
+        };
+        Ok((Arc::new(service), problems))
+    }
+
+    /// The method table with every implemented handler.
+    pub fn methods(self: &Arc<Self>) -> MethodTable {
+        let mut table = MethodTable::new();
+        crate::handlers::register_all(&mut table, self);
+        table
+    }
+
+    /// Current settings.
+    pub fn settings(&self) -> ServiceSettings {
+        self.settings
+            .lock()
+            .map(|s| s.clone())
+            .unwrap_or_else(|_| default_settings())
+    }
+
+    /// Replaces the settings and stores them.
+    pub fn set_settings(&self, settings: ServiceSettings) -> ApiResult<ServiceSettings> {
+        let bytes = serde_json::to_vec_pretty(&settings).unwrap_or_default();
+        write_atomic(&self.layout.service_settings(), &bytes).map_err(|e| from_store(e.into()))?;
+        if let Ok(mut current) = self.settings.lock() {
+            *current = settings.clone();
+        }
+        Ok(settings)
+    }
+
+    /// Number of profiles that are starting, running or stopping.
+    pub fn running_count(&self) -> u64 {
+        self.registry.active().len() as u64
+    }
+
+    /// Profiles with a run status.
+    pub fn profiles_with_status(&self, status: RunStatus) -> BTreeSet<ProfileId> {
+        if status == RunStatus::Stopped {
+            let active = self.registry.active();
+            return self
+                .profiles
+                .ids()
+                .into_iter()
+                .filter(|id| !active.contains(id))
+                .collect();
+        }
+        self.registry
+            .active()
+            .into_iter()
+            .filter(|id| self.registry.status(id) == status)
+            .collect()
+    }
+
+    /// Asks the service to stop (the main loop watches [`Service::shutdown_requested`]).
+    pub fn request_shutdown(&self) {
+        let _ = self.shutdown.send(true);
+    }
+
+    /// A receiver that turns `true` when a shutdown is requested.
+    pub fn shutdown_requested(&self) -> watch::Receiver<bool> {
+        self.shutdown.subscribe()
+    }
+}
+
+fn default_settings() -> ServiceSettings {
+    ServiceSettings::default()
+}
+
+fn read_settings(layout: &StoreLayout) -> ServiceSettings {
+    read_with_fallback(&layout.service_settings())
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_else(default_settings)
+}

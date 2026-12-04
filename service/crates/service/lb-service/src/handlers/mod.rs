@@ -1,0 +1,19 @@
+//! Handlers of `lba/1`, one module per group, one file per method. A method without a handler here is answered
+//! `method_not_found` and is not listed by `session.hello`.
+
+mod profiles;
+mod proxies;
+mod service;
+
+use std::sync::Arc;
+
+use lb_server::MethodTable;
+
+use crate::service::Service;
+
+/// Registers every implemented handler.
+pub fn register_all(table: &mut MethodTable, service: &Arc<Service>) {
+    service::register(table, service);
+    profiles::register(table, service);
+    proxies::register(table, service);
+}

@@ -37,6 +37,21 @@ pub struct ServiceSettings {
     pub idle_exit_minutes: u32,
 }
 
+impl Default for ServiceSettings {
+    fn default() -> Self {
+        ServiceSettings {
+            host_mode: HostMode::default(),
+            pool_size: default_pool_size(),
+            engine_updates: UpdatePolicy::default(),
+            default_engine: EngineChoice::default(),
+            remote_access: RemoteAccess::default(),
+            ip_check_services: Vec::new(),
+            geoip_database: None,
+            idle_exit_minutes: default_idle_exit(),
+        }
+    }
+}
+
 fn default_pool_size() -> u8 {
     8
 }

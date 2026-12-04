@@ -1,0 +1,70 @@
+//! `profiles.create`.
+
+use std::sync::Arc;
+
+use lb_api::events::profile::ProfileAdded;
+use lb_api::methods::profiles::create::ProfilesCreate;
+use lb_api::methods::profiles::create::{DeviceSource, ProfileCreateParams};
+use lb_api::methods::profiles::info::ProfileInfo;
+use lb_profile_schema::profile::ProfileFormat;
+use lb_profile_schema::{Profile, ProfileId};
+use lb_server::{CallContext, MethodTable};
+
+use crate::convert::{profile_info, summary_of};
+use crate::device_defaults::{noise, windows_desktop};
+use crate::errors::from_store;
+
+use crate::errors::ApiResult;
+use crate::service::Service;
+
+pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
+    let service = service.clone();
+    table.register::<ProfilesCreate, _, _>(move |context, params| {
+        let service = service.clone();
+        async move { handle(&service, &context, params) }
+    });
+}
+
+fn handle(
+    service: &Service,
+    context: &CallContext,
+    params: ProfileCreateParams,
+) -> ApiResult<ProfileInfo> {
+    let (device, seed) = match params.device {
+        DeviceSource::Model(device) => (*device, None),
+        DeviceSource::Generate(request) => (windows_desktop()?, request.seed),
+    };
+    let mut network = params.network;
+    if let Some(url) = &params.proxy_url {
+        network.proxy = Some(crate::handlers::proxies::add_url(service, url, None, Vec::new())?.id);
+    }
+    let profile = Profile {
+        schema: ProfileFormat::Lbp1,
+        id: ProfileId(uuid::Uuid::new_v4()),
+        name: params.meta.name,
+        labels: params.meta.labels,
+        folder: params.meta.folder,
+        tags: params.meta.tags,
+        color: params.meta.color,
+        notes: params.meta.notes,
+        revision: 1,
+        device,
+        locale: params.locale,
+        network,
+        noise: noise(seed)?,
+        behavior: params.behavior,
+        start: params.start,
+        automation: params.automation,
+        diagnostics: Default::default(),
+    };
+    let state = service.profiles.create(&profile).map_err(from_store)?;
+    service
+        .registry
+        .set_creator(&profile.id, Some(&context.client))
+        .map_err(from_store)?;
+    service.events.publish(&ProfileAdded {
+        profile: summary_of(service, &profile),
+        by: Some(context.client.clone()),
+    });
+    Ok(profile_info(service, profile, state))
+}

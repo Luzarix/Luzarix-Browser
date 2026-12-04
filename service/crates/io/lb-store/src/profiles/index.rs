@@ -6,6 +6,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::network::ProxyId;
+use lb_profile_schema::profile::ProfileColor;
 use lb_profile_schema::{Profile, ProfileId};
 
 /// What the index keeps of a profile.
@@ -23,6 +24,8 @@ pub struct ProfileRow {
     pub labels: BTreeMap<String, String>,
     /// Notes (searched, not shown in lists).
     pub notes: String,
+    /// Colour mark.
+    pub color: Option<ProfileColor>,
     /// OS of the model.
     pub os: OsName,
     /// Proxy.
@@ -45,6 +48,7 @@ impl ProfileRow {
                 .map(|(k, v)| (k.0.clone(), v.0.clone()))
                 .collect(),
             notes: profile.notes.clone(),
+            color: profile.color,
             os: profile.device.os.name,
             proxy: profile.network.proxy,
             revision: profile.revision,
@@ -123,6 +127,20 @@ impl ProfileIndex {
             .range((key.clone(), ProfileId(uuid::Uuid::nil()))..)
             .next()?;
         (*found == key).then_some(*id)
+    }
+
+    /// Every id, in list order.
+    pub fn ids(&self) -> Vec<ProfileId> {
+        self.order.iter().map(|key| key.1).collect()
+    }
+
+    /// Profiles whose network uses `proxy`.
+    pub fn using_proxy(&self, proxy: &ProxyId) -> Vec<ProfileId> {
+        self.rows
+            .values()
+            .filter(|row| row.proxy.as_ref() == Some(proxy))
+            .map(|row| row.id)
+            .collect()
     }
 
     /// Number of rows.
