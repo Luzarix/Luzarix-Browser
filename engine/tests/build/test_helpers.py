@@ -66,3 +66,20 @@ def test_missing_prerequisites_names_each_component(tmp_path):
     (kits / "Include" / SDK_VERSION / "um" / "windows.h").write_text("", encoding="utf-8")
     missing = missing_prerequisites(install, kits)
     assert len(missing) == 1 and "Debugging Tools" in missing[0]
+
+
+def test_tools_are_placed_where_build_actions_look(tmp_path):
+    layout = Layout(tmp_path, "158.0.8127.107")
+    llvm = layout.src / "third_party" / "llvm-build" / "Release+Asserts" / "bin"
+    llvm.mkdir(parents=True)
+    (llvm / "clang-format.exe").write_bytes(b"format")
+    gn = tmp_path / "gn.exe"
+    gn.write_bytes(b"gn")
+    (layout.src / "buildtools").mkdir(parents=True)
+    (layout.src / "buildtools" / "win").write_bytes(b"stray format")
+    configure.place_tools(layout, gn)
+    folder = layout.src / "buildtools" / "win"
+    assert (folder / "gn.exe").read_bytes() == b"gn"
+    assert (folder / "clang-format.exe").read_bytes() == b"stray format"
+    configure.place_tools(layout, gn)
+    assert sorted(p.name for p in folder.iterdir()) == ["clang-format.exe", "gn.exe"]

@@ -74,6 +74,24 @@ def build_rust_helpers(layout: Layout, env: dict) -> None:
         shutil.copy2(dll, exe.parent / dll.name)
 
 
+def place_tools(layout: Layout, gn: Path) -> None:
+    """Puts gn and clang-format where a gclient checkout has them (`buildtools/win/`): build actions look there (V8
+    metagen runs `gn desc`, Blink's binding generator formats with clang-format). A stray file in place of the folder
+    (a tool copied there while the folder was missing) is moved into it."""
+    folder = layout.src / "buildtools" / "win"
+    if folder.is_file():
+        stray = folder.with_name("win.stray")
+        folder.replace(stray)
+        folder.mkdir()
+        stray.replace(folder / "clang-format.exe")
+    folder.mkdir(parents=True, exist_ok=True)
+    clang_format = layout.src / "third_party" / "llvm-build" / "Release+Asserts" / "bin" / "clang-format.exe"
+    for source, name in [(gn, "gn.exe"), (clang_format, "clang-format.exe")]:
+        target = folder / name
+        if source.is_file() and not target.exists():
+            shutil.copy2(source, target)
+
+
 def configure(layout: Layout, config: str) -> None:
     missing = missing_prerequisites(visual_studio())
     if missing:
@@ -87,6 +105,7 @@ def configure(layout: Layout, config: str) -> None:
     if not gn.exists():
         run([sys.executable, "tools/gn/bootstrap/bootstrap.py", "-o", gn, "--skip-generate-buildfiles"],
             cwd=layout.src, env=env)
+    place_tools(layout, gn)
     if changed or not (out / "build.ninja").exists():
         run([gn, "gen", out, "--fail-on-unused-args", f"--script-executable={sys.executable}"], cwd=layout.src, env=env)
     build_rust_helpers(layout, env)
