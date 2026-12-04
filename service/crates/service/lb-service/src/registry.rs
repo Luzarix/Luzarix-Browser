@@ -72,13 +72,26 @@ impl Registry {
         }
     }
 
-    /// Profiles whose status is not `stopped`.
+    /// Profiles that are starting, running or stopping.
     pub fn active(&self) -> Vec<ProfileId> {
         self.status
             .lock()
             .map(|s| {
                 s.iter()
-                    .filter(|(_, v)| **v != RunStatus::Stopped)
+                    .filter(|(_, v)| crate::convert::is_active(**v))
+                    .map(|(k, _)| *k)
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// Profiles whose recorded status is `status` (profiles never started are not recorded: they are stopped).
+    pub fn with_status(&self, status: RunStatus) -> Vec<ProfileId> {
+        self.status
+            .lock()
+            .map(|s| {
+                s.iter()
+                    .filter(|(_, v)| **v == status)
                     .map(|(k, _)| *k)
                     .collect()
             })

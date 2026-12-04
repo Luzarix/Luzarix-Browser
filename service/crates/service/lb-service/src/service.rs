@@ -17,6 +17,8 @@ use tokio::sync::watch;
 
 use crate::errors::{ApiResult, from_store};
 use crate::registry::Registry;
+use crate::runtime::Runtime;
+use crate::runtime::pid_files::cleanup_orphans;
 
 /// Version of the service.
 pub const SERVICE_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -34,6 +36,8 @@ pub struct Service {
     pub secrets: SecretStore,
     /// Creators, run status and clients.
     pub registry: Registry,
+    /// Running profiles.
+    pub runtime: Runtime,
     /// Events to clients.
     pub events: Arc<EventHub>,
     settings: Mutex<ServiceSettings>,
@@ -46,9 +50,16 @@ impl Service {
         layout: StoreLayout,
         events: Arc<EventHub>,
     ) -> ApiResult<(Arc<Service>, Vec<String>)> {
-        let (profiles, problems) = ProfileStore::open(layout.clone()).map_err(from_store)?;
+        let (profiles, mut problems) = ProfileStore::open(layout.clone()).map_err(from_store)?;
+        let orphans = cleanup_orphans(&layout);
+        if orphans > 0 {
+            problems.push(format!(
+                "ended {orphans} engine hosts left by an earlier run"
+            ));
+        }
         let registry = Registry::open(layout.root().join("owners.json")).map_err(from_store)?;
         let settings = read_settings(&layout);
+        let engines = layout.engines();
         let (shutdown, _) = watch::channel(false);
         let service = Service {
             proxies: ProxyStore::new(layout.clone()),
@@ -56,6 +67,7 @@ impl Service {
             layout,
             profiles,
             registry,
+            runtime: Runtime::new(lb_engine_store::EngineStore::new(engines)),
             events,
             settings: Mutex::new(settings),
             shutdown,
@@ -95,19 +107,22 @@ impl Service {
 
     /// Profiles with a run status.
     pub fn profiles_with_status(&self, status: RunStatus) -> BTreeSet<ProfileId> {
-        if status == RunStatus::Stopped {
-            let active = self.registry.active();
-            return self
-                .profiles
-                .ids()
-                .into_iter()
-                .filter(|id| !active.contains(id))
-                .collect();
+        if status != RunStatus::Stopped {
+            return self.registry.with_status(status).into_iter().collect();
         }
-        self.registry
-            .active()
+        let elsewhere: BTreeSet<ProfileId> = [
+            RunStatus::Starting,
+            RunStatus::Running,
+            RunStatus::Stopping,
+            RunStatus::Crashed,
+        ]
+        .into_iter()
+        .flat_map(|other| self.registry.with_status(other))
+        .collect();
+        self.profiles
+            .ids()
             .into_iter()
-            .filter(|id| self.registry.status(id) == status)
+            .filter(|id| !elsewhere.contains(id))
             .collect()
     }
 

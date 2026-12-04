@@ -1,0 +1,158 @@
+//! Running profiles: one engine host per profile (the isolated mode), its background task, stop and kill.
+
+mod host_task;
+mod model;
+pub mod pid_files;
+
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+
+use lb_api::ErrorKind;
+use lb_api::methods::engines::choice::EngineChoice;
+use lb_engine_link::EngineLink;
+use lb_engine_store::EngineStore;
+use lb_platform::process_group::ProcessGroup;
+use lb_profile_schema::start::WindowMode;
+use lb_profile_schema::{EngineVersion, ProfileId};
+use lb_supervisor::RestartPolicy;
+use tokio::sync::watch;
+
+use crate::errors::{ApiResult, error};
+use crate::service::Service;
+
+/// A profile whose host is starting or running.
+#[derive(Debug)]
+pub(crate) struct RunningHost {
+    pub(crate) link: Option<EngineLink>,
+    pub(crate) group: Option<ProcessGroup>,
+    pub(crate) stopping: Arc<AtomicBool>,
+    pub(crate) exited: watch::Receiver<bool>,
+    pub(crate) engine: Option<EngineVersion>,
+    pub(crate) started_by: String,
+}
+
+/// How a start was asked for.
+#[derive(Debug, Clone)]
+pub struct StartRequest {
+    /// Window mode of the run.
+    pub window_mode: Option<WindowMode>,
+    /// Engine of the run.
+    pub engine: EngineChoice,
+    /// Client that asked.
+    pub client: String,
+}
+
+/// The running profiles of the service.
+#[derive(Debug)]
+pub struct Runtime {
+    pub(crate) hosts: Mutex<HashMap<ProfileId, RunningHost>>,
+    pub(crate) policies: Mutex<HashMap<ProfileId, RestartPolicy>>,
+    pub(crate) engines: EngineStore,
+}
+
+impl Runtime {
+    /// The runtime of a data folder's engines.
+    pub fn new(engines: EngineStore) -> Runtime {
+        Runtime {
+            hosts: Mutex::default(),
+            policies: Mutex::default(),
+            engines,
+        }
+    }
+
+    fn hosts(&self) -> std::sync::MutexGuard<'_, HashMap<ProfileId, RunningHost>> {
+        self.hosts
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// The link of a running profile, for calls passed through to its engine.
+    pub fn link(&self, id: &ProfileId) -> ApiResult<EngineLink> {
+        self.hosts()
+            .get(id)
+            .and_then(|h| h.link.clone())
+            .ok_or_else(|| error(ErrorKind::InvalidState, "the profile is not running"))
+    }
+
+    /// Engine version and starter of a running profile.
+    pub fn describe(&self, id: &ProfileId) -> (Option<EngineVersion>, Option<String>) {
+        self.hosts().get(id).map_or((None, None), |h| {
+            (h.engine.clone(), Some(h.started_by.clone()))
+        })
+    }
+
+    /// Ends the host of a profile at once (its process group).
+    pub fn kill(&self, id: &ProfileId) -> Option<watch::Receiver<bool>> {
+        let mut hosts = self.hosts();
+        let host = hosts.get_mut(id)?;
+        host.stopping.store(true, Ordering::SeqCst);
+        drop(host.group.take());
+        Some(host.exited.clone())
+    }
+
+    /// Asks the host of a profile to close the context and exit; returns a receiver that turns `true` on exit.
+    pub fn request_stop(
+        &self,
+        id: &ProfileId,
+    ) -> Option<(Option<EngineLink>, watch::Receiver<bool>)> {
+        let hosts = self.hosts();
+        let host = hosts.get(id)?;
+        host.stopping.store(true, Ordering::SeqCst);
+        Some((host.link.clone(), host.exited.clone()))
+    }
+}
+
+/// Starts a profile: checks, marks it `starting` and hands the rest to a background task.
+pub fn start(service: &Arc<Service>, id: ProfileId, request: StartRequest) -> ApiResult<()> {
+    let (_, state) = service
+        .profiles
+        .get(&id)
+        .map_err(crate::errors::from_store)?;
+    if state.transferred.is_some() {
+        return Err(error(
+            ErrorKind::InvalidState,
+            "the profile was handed over; reclaim it first",
+        ));
+    }
+    let install = service
+        .runtime
+        .engines
+        .resolve(&request.engine)
+        .map_err(|problem| error(ErrorKind::EngineUnavailable, problem.0))?;
+    {
+        let mut hosts = service.runtime.hosts();
+        if hosts.contains_key(&id) {
+            return Err(error(
+                ErrorKind::InvalidState,
+                "the profile is already running",
+            ));
+        }
+        let (sender, exited) = watch::channel(false);
+        hosts.insert(
+            id,
+            RunningHost {
+                link: None,
+                group: None,
+                stopping: Arc::new(AtomicBool::new(false)),
+                exited,
+                engine: Some(install.version.clone()),
+                started_by: request.client.clone(),
+            },
+        );
+        tokio::spawn(host_task::run(
+            service.clone(),
+            id,
+            request,
+            install,
+            sender,
+        ));
+    }
+    host_task::set_status(
+        service,
+        &id,
+        lb_api::methods::profiles::info::RunStatus::Starting,
+        None,
+    );
+    Ok(())
+}

@@ -57,16 +57,21 @@ impl EventHub {
 
     /// Sends an event to every connection that listed it.
     pub fn publish<E: Event>(&self, payload: &E) {
+        self.publish_raw(E::NAME, serde_json::to_value(payload).unwrap_or_default());
+    }
+
+    /// Sends an event given by name and payload (events passed through from an engine).
+    pub fn publish_raw(&self, name: &str, params: serde_json::Value) {
         let message = Notification {
             jsonrpc: JsonRpcVersion::Spec20,
-            method: E::NAME.to_string(),
-            params: serde_json::to_value(payload).unwrap_or_default(),
+            method: name.to_string(),
+            params,
         };
         let line = encode(&message);
         let Ok(subscribers) = self.subscribers.lock() else {
             return;
         };
-        for subscriber in subscribers.values().filter(|s| wants(&s.filters, E::NAME)) {
+        for subscriber in subscribers.values().filter(|s| wants(&s.filters, name)) {
             if subscriber.sender.try_send(line.clone()).is_err() {
                 self.dropped.fetch_add(1, Ordering::Relaxed);
             }

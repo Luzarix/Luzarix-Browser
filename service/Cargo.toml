@@ -18,11 +18,16 @@ jsonschema = { version = "0.64.1", default-features = false }
 lb-api = { path = "crates/contracts/lb-api" }
 lb-control = { path = "crates/contracts/lb-control" }
 lb-diag = { path = "crates/platform/lb-diag" }
+lb-engine-link = { path = "crates/engine/lb-engine-link" }
+lb-engine-store = { path = "crates/engine/lb-engine-store" }
+lb-launcher = { path = "crates/engine/lb-launcher" }
 lb-platform = { path = "crates/platform/lb-platform" }
 lb-profile-schema = { path = "crates/contracts/lb-profile-schema" }
 lb-rpc = { path = "crates/contracts/lb-rpc" }
 lb-server = { path = "crates/service/lb-server" }
+lb-service = { path = "crates/service/lb-service" }
 lb-store = { path = "crates/io/lb-store" }
+lb-supervisor = { path = "crates/engine/lb-supervisor" }
 lb-tracer-model = { path = "crates/contracts/lb-tracer-model" }
 libc = "0.2"
 schemars = { version = "1.2.3", features = ["preserve_order", "uuid1"] }
@@ -34,7 +39,7 @@ tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["std", "fmt", "json", "env-filter", "registry"] }
 uuid = { version = "1.29.3", features = ["serde"] }
 zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_System_JobObjects", "Win32_System_Registry", "Win32_System_Threading"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Registry", "Win32_System_Threading"] }
 
 [workspace.lints.rust]
 missing_debug_implementations = "warn"

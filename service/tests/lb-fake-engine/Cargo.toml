@@ -27,3 +27,10 @@ tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-util", 
 
 [dev-dependencies]
 jsonschema.workspace = true
+lb-engine-link.workspace = true
+lb-engine-store.workspace = true
+lb-launcher.workspace = true
+lb-server.workspace = true
+lb-service.workspace = true
+lb-store.workspace = true
+lb-supervisor.workspace = true
