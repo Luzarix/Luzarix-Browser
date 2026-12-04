@@ -15,6 +15,14 @@ pub const FILES: &[(&str, &str)] = &[
         "font_sets/windows-11.json",
         include_str!("../data/font_sets/windows-11.json"),
     ),
+    (
+        "hardware/apify-fingerprint-suite.json",
+        include_str!("../data/hardware/apify-fingerprint-suite.json"),
+    ),
+    (
+        "screens/apify-fingerprint-suite.json",
+        include_str!("../data/screens/apify-fingerprint-suite.json"),
+    ),
 ];
 
 /// The built-in catalogue.

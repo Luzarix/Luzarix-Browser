@@ -1,0 +1,20 @@
+[package]
+name = "lb-generator"
+description = "Generator of plausible device models for Luzarix Browser profiles: statistics + catalogue, deterministic per seed"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lb-api.workspace = true
+lb-catalog.workspace = true
+lb-profile-schema.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+jsonschema.workspace = true

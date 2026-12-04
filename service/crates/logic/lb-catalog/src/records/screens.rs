@@ -16,6 +16,14 @@ pub struct ScreenShare {
     pub height: u32,
     /// Device pixel ratio.
     pub dpr: f64,
+    /// `availWidth`.
+    pub avail_width: u32,
+    /// `availHeight` (the height without the taskbar or the menu bar and the Dock).
+    pub avail_height: u32,
+    /// `availTop`.
+    pub avail_top: i32,
+    /// `colorDepth`.
+    pub color_depth: u8,
     /// Share among the devices of the source, 0–1.
     pub share: f64,
 }
@@ -24,7 +32,7 @@ pub struct ScreenShare {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ScreenSetRecord {
-    /// Id (`windows/desktop`).
+    /// Id (`windows/chrome`).
     pub id: SetId,
     /// Version of its values.
     pub version: u32,

@@ -21,11 +21,13 @@ getrandom = "0.4.3"
 jsonschema = { version = "0.64.1", default-features = false }
 lb-api = { path = "crates/contracts/lb-api" }
 lb-api-client = { path = "crates/clients/lb-api-client" }
+lb-catalog = { path = "crates/logic/lb-catalog" }
 lb-control = { path = "crates/contracts/lb-control" }
 lb-diag = { path = "crates/platform/lb-diag" }
 lb-engine-link = { path = "crates/engine/lb-engine-link" }
 lb-engine-store = { path = "crates/engine/lb-engine-store" }
 lb-formats = { path = "crates/contracts/lb-formats" }
+lb-generator = { path = "crates/logic/lb-generator" }
 lb-launcher = { path = "crates/engine/lb-launcher" }
 lb-platform = { path = "crates/platform/lb-platform" }
 lb-profile-schema = { path = "crates/contracts/lb-profile-schema" }
