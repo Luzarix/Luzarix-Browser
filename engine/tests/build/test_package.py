@@ -66,3 +66,11 @@ def test_unsigned_or_tampered_packages_are_refused(out_dir, tmp_path):
     zip_path.write_bytes(zip_path.read_bytes() + b"tampered")
     with pytest.raises(SystemExit, match="SHA-256"):
         fetch(str(signed), tmp_path / "c")
+
+
+def test_the_unsigned_placeholder_never_verifies():
+    from signing import UNSIGNED
+
+    for build in range(64):
+        manifest = {"format": "lbe/1", "version": "158.0.8127.107", "build": build, "signature": UNSIGNED}
+        assert not verify(manifest), build

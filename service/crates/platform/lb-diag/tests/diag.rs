@@ -10,7 +10,7 @@ use lb_diag::secret::{Secret, presence};
 
 const VALUE: &str = "hunter2-profile-key";
 
-fn temp_dir(name: &str) -> std::path::PathBuf {
+fn scratch_dir(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("lb-diag-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("temp dir");
@@ -29,7 +29,7 @@ fn a_secret_prints_as_a_placeholder() {
 
 #[test]
 fn logs_are_json_lines_without_secrets() {
-    let dir = temp_dir("logs");
+    let dir = scratch_dir("logs");
     let subscriber = json_subscriber(&dir, "lbd", "info").expect("subscriber");
     tracing::subscriber::with_default(subscriber, || {
         let span = tracing::info_span!("request", profile_id = "ef5c6bef", request_id = "start-1");
@@ -49,7 +49,7 @@ fn logs_are_json_lines_without_secrets() {
 
 #[test]
 fn files_rotate_by_size_and_keep_a_limit() {
-    let dir = temp_dir("rotate");
+    let dir = scratch_dir("rotate");
     let mut file = RotatingFile::open(&dir, "lbd", 100, 3).expect("open");
     for _ in 0..20 {
         file.write_all(&[b'x'; 40]).expect("write");
@@ -68,7 +68,7 @@ fn files_rotate_by_size_and_keep_a_limit() {
 
 #[test]
 fn bundles_are_redacted() {
-    let dir = temp_dir("bundle");
+    let dir = scratch_dir("bundle");
     std::fs::write(
         dir.join("lbd.log"),
         "{\"proxy\":\"socks5://ann:s3cr3t@203.0.113.5:1080\"}\n",
