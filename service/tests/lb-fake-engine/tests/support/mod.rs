@@ -18,12 +18,14 @@ use serde_json::{Value, json};
 
 /// A service on a fresh data folder named after the test, running the fake engine binary.
 pub fn service(name: &str) -> (Arc<Service>, Server) {
-    // SAFETY of the test process: set before any host starts; every test sets the same value.
+    // SAFETY of the test process: set before any host starts; every test sets the same values. Profiles start
+    // without geo lookups on the internet.
     unsafe {
         std::env::set_var(
             lb_engine_store::EXECUTABLE_OVERRIDE,
             env!("CARGO_BIN_EXE_lb-fake-engine"),
-        )
+        );
+        std::env::set_var(lb_service::runtime::geo::OFFLINE, "1");
     };
     let root = std::env::temp_dir().join(format!("lb-hosts-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);

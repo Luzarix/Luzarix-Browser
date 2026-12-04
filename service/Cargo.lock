@@ -1484,6 +1484,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "007d6e6b91097094791302ccc6cd0588e0700ddac5c6829035bcd71eff4dc433"
 
 [[package]]
+name = "ipnetwork"
+version = "0.21.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cf370abdafd54d13e54a620e8c3e1145f28e46cc9d704bc6d94414559df41763"
+
+[[package]]
 name = "is_terminal_polyfill"
 version = "1.70.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1702,6 +1708,7 @@ dependencies = [
  "lb-signing",
  "lb-store",
  "lb-supervisor",
+ "lb-test-proxies",
  "lb-tracer-model",
  "lb-transfer",
  "serde",
@@ -1759,6 +1766,23 @@ dependencies = [
  "lb-profile-schema",
  "lb-validator",
  "serde_json",
+]
+
+[[package]]
+name = "lb-geo"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "lb-generator",
+ "lb-profile-schema",
+ "lb-socks",
+ "lb-upstream",
+ "maxminddb",
+ "reqwest",
+ "serde",
+ "time",
+ "tokio",
+ "tokio-native-tls",
 ]
 
 [[package]]
@@ -1835,14 +1859,17 @@ dependencies = [
  "lb-formats",
  "lb-gateway",
  "lb-generator",
+ "lb-geo",
  "lb-launcher",
  "lb-platform",
  "lb-profile-schema",
  "lb-rpc",
  "lb-server",
+ "lb-socks",
  "lb-store",
  "lb-supervisor",
  "lb-transfer",
+ "lb-udp-relay",
  "lb-upstream",
  "lb-validator",
  "serde",
@@ -1894,6 +1921,7 @@ dependencies = [
  "base64",
  "lb-api",
  "lb-gateway",
+ "lb-geo",
  "lb-socks",
  "lb-udp-relay",
  "lb-upstream",
@@ -2053,6 +2081,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d1525a2a28c7f4fa0fc98bb91ae755d1e2d1505079e05539e35bc876b5d65ae9"
 dependencies = [
  "regex-automata",
+]
+
+[[package]]
+name = "maxminddb"
+version = "0.33.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "317d6b918ba3893345af072f52cb56bcfcb532a9d0ebcf861ab3c25b37a316ac"
+dependencies = [
+ "ipnetwork",
+ "memchr",
+ "serde",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

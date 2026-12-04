@@ -1,0 +1,28 @@
+[package]
+name = "lb-geo"
+description = "Geo values of a route from its exit IP: exit IP by majority vote, GeoIP database, languages, time zone, position"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+flate2.workspace = true
+lb-generator.workspace = true
+lb-profile-schema.workspace = true
+lb-socks.workspace = true
+lb-upstream.workspace = true
+maxminddb.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+time.workspace = true
+tokio = { workspace = true, features = ["net", "io-util", "time", "rt", "macros"] }
+tokio-native-tls.workspace = true
+
+[dev-dependencies]
+time = { workspace = true, features = ["macros"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

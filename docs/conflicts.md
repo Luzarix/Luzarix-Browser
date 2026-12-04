@@ -28,7 +28,7 @@ Owner and test: a work unit id (`WU-…`) of the implementation plan, and the pa
 | 17 | Data lost in a crash or an update | user data | atomic writes, previous `profile.json` kept, export | WU-B1-03 | `lb-store` atomic write tests (WU-B1-03) |
 | 18 | Hosting rules, reputation | repository blocked | factual positioning | WU-C-01 | public tree review (WU-C-01) |
 | 19 | Computers without a GPU (software rendering) | detectable | validator warning; cannot be hidden fully | WU-B2-03 | `lb-validator` rule tests (WU-B2-03) |
-| 20 | Inaccurate GeoIP database | time zone and position disagree | several IP services, database updates, manual override | WU-B3-06 | `lb-geo` tests (WU-B3-06) |
+| 20 | Inaccurate GeoIP database | time zone and position disagree | several IP services, database updates, manual override | WU-B3-06 | `lb-geo` tests `places.rs`, `update.rs`; majority vote in `tests/lb-test-proxies/tests/exit_ip.rs` |
 | 21 | Memory leaks in long runs | degradation | 24-hour gate, an owner for every resource | WU-B9-01 | long run (WU-B9-01) |
 | 22 | An agent changes the architecture inside a work unit | code and plan drift apart | ADRs, contracts with generated schemas, work unit format, code rules | WU-0-01 | `ci/check_code_rules.py`, schema drift tests of the contract crates |
 | 23 | Profiles of the current Workflow Builder engine | users lose profiles | migration tool; the old engine stays until the release candidate | WU-B8-07 | migration tests (WU-B8-07) |

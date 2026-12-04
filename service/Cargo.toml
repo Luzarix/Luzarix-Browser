@@ -17,6 +17,7 @@ base64 = "0.23.1"
 bech32 = "0.12.0"
 clap = { version = "4.6.10", features = ["derive"] }
 ed25519-dalek = "3.0.0"
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 getrandom = "0.4.3"
 jsonschema = { version = "0.64.1", default-features = false }
 lb-api = { path = "crates/contracts/lb-api" }
@@ -28,6 +29,7 @@ lb-engine-link = { path = "crates/engine/lb-engine-link" }
 lb-engine-store = { path = "crates/engine/lb-engine-store" }
 lb-formats = { path = "crates/contracts/lb-formats" }
 lb-gateway = { path = "crates/io/lb-gateway" }
+lb-geo = { path = "crates/io/lb-geo" }
 lb-generator = { path = "crates/logic/lb-generator" }
 lb-launcher = { path = "crates/engine/lb-launcher" }
 lb-platform = { path = "crates/platform/lb-platform" }
@@ -39,12 +41,14 @@ lb-socks = { path = "crates/logic/lb-socks" }
 lb-service = { path = "crates/service/lb-service" }
 lb-store = { path = "crates/io/lb-store" }
 lb-supervisor = { path = "crates/engine/lb-supervisor" }
+lb-test-proxies = { path = "tests/lb-test-proxies" }
 lb-transfer = { path = "crates/io/lb-transfer" }
 lb-udp-relay = { path = "crates/io/lb-udp-relay" }
 lb-upstream = { path = "crates/io/lb-upstream" }
 lb-validator = { path = "crates/logic/lb-validator" }
 lb-tracer-model = { path = "crates/contracts/lb-tracer-model" }
 libc = "0.2"
+maxminddb = "0.33.0"
 native-tls = "0.2.18"
 proptest = "1.12.0"
 reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "http2", "system-proxy"] }

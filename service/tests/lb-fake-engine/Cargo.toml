@@ -35,6 +35,7 @@ lb-service.workspace = true
 lb-signing.workspace = true
 lb-store.workspace = true
 lb-supervisor.workspace = true
+lb-test-proxies.workspace = true
 lb-transfer.workspace = true
 sha2.workspace = true
 zip.workspace = true
