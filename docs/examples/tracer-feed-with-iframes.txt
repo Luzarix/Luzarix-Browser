@@ -1,0 +1,12 @@
+page "Feed" https://social.example/feed rev 112
+f0:n3 button "Menu" expanded
+f0:n4 searchbox "Search"
+f0:n21 button "Like" selected
+f0:n22 button "Share" disabled
+f0:n60 button "Load more" covered
+frame f1 https://video.example/embed/42 cross-origin
+f1:n4 button "Play"
+f1:n5 slider "Volume" value="80"
+frame f2 https://ads.example/slot?id=7 cross-origin
+f2:n2 link "Ad: running shoes" offscreen
+truncated

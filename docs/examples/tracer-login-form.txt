@@ -1,0 +1,6 @@
+page "Sign in — Example" https://example.com/login rev 7
+f0:n5 textbox "Email" focused required value="ann@example.com"
+f0:n7 textbox "Password" required invalid
+f0:n8 checkbox "Remember me" unchecked
+f0:n10 button "Sign in"
+f0:n12 link "Forgot your \"password\"?"

@@ -308,6 +308,7 @@ dependencies = [
  "jsonschema",
  "lb-profile-schema",
  "lb-rpc",
+ "lb-tracer-model",
  "schemars",
  "serde",
  "serde_json",
@@ -344,6 +345,16 @@ dependencies = [
 name = "lb-rpc"
 version = "0.1.0"
 dependencies = [
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "lb-tracer-model"
+version = "0.1.0"
+dependencies = [
+ "jsonschema",
  "schemars",
  "serde",
  "serde_json",

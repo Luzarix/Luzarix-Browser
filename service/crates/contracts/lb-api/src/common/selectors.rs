@@ -3,6 +3,8 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+pub use lb_tracer_model::{NodeRef, Query};
+
 /// A profile by id or by exact name; an id is matched first.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(transparent)]
@@ -43,19 +45,14 @@ pub struct PageTarget {
     pub page: Option<PageId>,
 }
 
-/// Reference of a node in the page model (`f<frame>:n<node>`), stable while its document lives.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
-#[serde(transparent)]
-pub struct NodeRef(#[schemars(regex(pattern = r"^f[0-9]+:n[0-9]+$"))] pub String);
-
 /// How a call finds an element.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum ElementLocator {
     /// A node reference from the page model.
     Ref(NodeRef),
-    /// A selector of the page model's query language (`css:`, `xpath:`, `text:`, `role:`).
-    Selector(#[schemars(length(min = 1, max = 4096))] String),
+    /// The first node a page model query finds (CSS, XPath, text, or role and name).
+    Query(Query),
 }
 
 /// Params that name an element of a page.

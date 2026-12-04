@@ -4814,7 +4814,7 @@
         "width",
         "height"
       ],
-      "description": "A rectangle."
+      "description": "A rectangle in CSS pixels."
     },
     "ImageFormat": {
       "oneOf": [
@@ -5980,7 +5980,7 @@
     "NodeRef": {
       "type": "string",
       "pattern": "^f[0-9]+:n[0-9]+$",
-      "description": "Reference of a node in the page model (`f<frame>:n<node>`), stable while its document lives."
+      "description": "Reference of a node: `f<frame>:n<node>`, stable while its document lives."
     },
     "SnapshotFormat": {
       "oneOf": [
@@ -6043,7 +6043,449 @@
       "description": "Result of `tracer.snapshot`."
     },
     "PageModel": {
-      "description": "A page model document of `lbt/1`."
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "$ref": "#/$defs/TracerFormat",
+          "description": "Format tag, always `\"lbt/1\"`."
+        },
+        "url": {
+          "type": "string",
+          "description": "URL of the main frame."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title."
+        },
+        "revision": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Revision; grows with every change of the model; `tracer.diff` continues from it."
+        },
+        "viewport": {
+          "$ref": "#/$defs/Viewport",
+          "description": "The viewport."
+        },
+        "scroll": {
+          "$ref": "#/$defs/Scroll",
+          "description": "Scroll position and document size of the main frame."
+        },
+        "frames": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Frame"
+          },
+          "description": "Frames in document order; the first is the main frame (`0`)."
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "description": "Nodes in document order, frame by frame."
+        },
+        "truncated": {
+          "type": "boolean",
+          "description": "The model was cut at `max_nodes` or by the time budget; ask again with a `root` for the rest.",
+          "default": false
+        }
+      },
+      "required": [
+        "schema",
+        "url",
+        "title",
+        "revision",
+        "viewport",
+        "scroll",
+        "frames",
+        "nodes"
+      ],
+      "description": "The model of a page at one revision."
+    },
+    "TracerFormat": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "lbt/1",
+          "description": "`lbt/1`."
+        }
+      ],
+      "description": "Format tag of a page model."
+    },
+    "Viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "number",
+          "format": "double",
+          "description": "Width."
+        },
+        "height": {
+          "type": "number",
+          "format": "double",
+          "description": "Height."
+        },
+        "dpr": {
+          "type": "number",
+          "format": "double",
+          "description": "Device pixel ratio."
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "dpr"
+      ],
+      "description": "The viewport in CSS pixels."
+    },
+    "Scroll": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number",
+          "format": "double",
+          "description": "Horizontal scroll."
+        },
+        "y": {
+          "type": "number",
+          "format": "double",
+          "description": "Vertical scroll."
+        },
+        "width": {
+          "type": "number",
+          "format": "double",
+          "description": "Document width."
+        },
+        "height": {
+          "type": "number",
+          "format": "double",
+          "description": "Document height."
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "description": "Scroll position and document size in CSS pixels."
+    },
+    "Frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Index in the page model: the `f<index>` of its node references; 0 is the main frame."
+        },
+        "parent": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Index of the parent frame; absent for the main frame."
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The `<iframe>` element that holds it, in the parent frame."
+        },
+        "url": {
+          "type": "string",
+          "description": "URL."
+        },
+        "origin": {
+          "type": "string",
+          "description": "Origin (`https://ads.example`)."
+        },
+        "cross_origin": {
+          "type": "boolean",
+          "description": "Its origin differs from the main frame's.",
+          "default": false
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Frame name, when it has one."
+        }
+      },
+      "required": [
+        "index",
+        "url",
+        "origin"
+      ],
+      "description": "A frame (the main frame or an iframe, cross-origin ones included)."
+    },
+    "Node": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/NodeRef",
+          "description": "Reference."
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Parent node; absent for the root of a frame."
+        },
+        "role": {
+          "type": "string",
+          "description": "ARIA role (`button`, `link`, `textbox`, …), `generic` for an element without one, `text` for a text run."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Accessible name."
+        },
+        "tag": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Lowercase tag name; absent for a text run."
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Own text, whitespace collapsed, at most 1000 characters."
+        },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "A subset of attributes: `id`, `name`, `type`, `href`, `src`, `alt`, `placeholder`, `title`, `for`, `role`,\n`data-testid`, `aria-*`.",
+          "propertyNames": {
+            "pattern": "^(id|name|type|href|src|alt|placeholder|title|for|role|data-testid|aria-[a-z]+)$"
+          }
+        },
+        "state": {
+          "$ref": "#/$defs/NodeState",
+          "description": "State of a form control or a widget."
+        },
+        "geometry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeGeometry"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Geometry; absent for a node without a box."
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Action"
+          },
+          "description": "What can be done with it."
+        },
+        "shadow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShadowKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Inside a shadow tree of this kind."
+        },
+        "selectors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Selector"
+          },
+          "description": "Selectors that find it, best first."
+        }
+      },
+      "required": [
+        "ref",
+        "role"
+      ],
+      "description": "An element or a text run of a page."
+    },
+    "NodeState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Current value of a form control (passwords are never reported: `\"••••\"` when not empty)."
+        },
+        "checked": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Checked"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Checked state of a checkbox, radio button or switch."
+        },
+        "selected": {
+          "type": "boolean",
+          "description": "Selected (an option, a tab)."
+        },
+        "expanded": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Expanded (`true`) or collapsed (`false`) for an expandable widget."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Disabled."
+        },
+        "focused": {
+          "type": "boolean",
+          "description": "Has keyboard focus."
+        },
+        "editable": {
+          "type": "boolean",
+          "description": "Accepts typing."
+        },
+        "readonly": {
+          "type": "boolean",
+          "description": "Read only."
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Required."
+        },
+        "invalid": {
+          "type": "boolean",
+          "description": "Fails its validation."
+        }
+      },
+      "description": "State of a node."
+    },
+    "Checked": {
+      "type": "string",
+      "enum": [
+        "true",
+        "false",
+        "mixed"
+      ],
+      "description": "Checked state."
+    },
+    "NodeGeometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "viewport": {
+          "$ref": "#/$defs/Rect",
+          "description": "Its box relative to the viewport of the main frame."
+        },
+        "page": {
+          "$ref": "#/$defs/Rect",
+          "description": "Its box relative to the main document."
+        },
+        "visible_ratio": {
+          "type": "number",
+          "format": "double",
+          "description": "Share of the box inside the viewport, 0–1.",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "occluded": {
+          "type": "boolean",
+          "description": "Hit testing at its centre finds another element on top of it.",
+          "default": false
+        }
+      },
+      "required": [
+        "viewport",
+        "page",
+        "visible_ratio"
+      ],
+      "description": "Where a node is and how much of it can be seen."
+    },
+    "Action": {
+      "type": "string",
+      "enum": [
+        "click",
+        "type",
+        "select",
+        "hover",
+        "focus",
+        "scroll",
+        "upload"
+      ],
+      "description": "An action the element accepts (through native input)."
+    },
+    "ShadowKind": {
+      "type": "string",
+      "enum": [
+        "open",
+        "closed"
+      ],
+      "description": "Kind of shadow tree."
+    },
+    "Selector": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/SelectorKind",
+          "description": "Language."
+        },
+        "value": {
+          "type": "string",
+          "description": "The selector, relative to its frame's document (and shadow root)."
+        },
+        "unique": {
+          "type": "boolean",
+          "description": "It matches only this node."
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "unique"
+      ],
+      "description": "A selector of a node. Several are given, best first: unique ones before others, stable attributes (`id`,\n`data-testid`, `name`) before positions."
+    },
+    "SelectorKind": {
+      "type": "string",
+      "enum": [
+        "css",
+        "xpath"
+      ],
+      "description": "Selector language."
     },
     "AtPointParams": {
       "type": "object",
@@ -6089,7 +6531,7 @@
         "node": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ModelNode"
+              "$ref": "#/$defs/Node"
             },
             {
               "type": "null"
@@ -6099,9 +6541,6 @@
         }
       },
       "description": "Result of `tracer.at_point`."
-    },
-    "ModelNode": {
-      "description": "A node of the page model (`lbt/1`)."
     },
     "QueryParams": {
       "type": "object",
@@ -6123,7 +6562,7 @@
           "description": "The page; absent means the active page."
         },
         "query": {
-          "$ref": "#/$defs/ModelQuery",
+          "$ref": "#/$defs/Query",
           "description": "The query."
         },
         "limit": {
@@ -6143,8 +6582,108 @@
       ],
       "description": "Params of `tracer.query`."
     },
-    "ModelQuery": {
-      "description": "A query of the page model (`lbt/1`): CSS, XPath, text, or role and name."
+    "Query": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "css": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "css"
+          ],
+          "additionalProperties": false,
+          "description": "A CSS selector (applied in every frame and open or closed shadow tree)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "xpath": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "xpath"
+          ],
+          "additionalProperties": false,
+          "description": "An XPath expression (applied in every frame)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "text": {
+              "$ref": "#/$defs/TextQuery"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false,
+          "description": "Nodes whose text or accessible name contains (or, `exact`, equals) the text, ignoring case and extra spaces."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "role": {
+              "$ref": "#/$defs/RoleQuery"
+            }
+          },
+          "required": [
+            "role"
+          ],
+          "additionalProperties": false,
+          "description": "Nodes of a role, optionally with an accessible name."
+        }
+      ],
+      "description": "What `tracer.query` and element locators look for; every frame and shadow tree is searched."
+    },
+    "TextQuery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "exact": {
+          "type": "boolean",
+          "description": "Equal instead of contained.",
+          "default": false
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "description": "A text query."
+    },
+    "RoleQuery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "ARIA role."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Accessible name (contained, ignoring case)."
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "description": "A role query."
     },
     "QueryResult": {
       "type": "object",
@@ -6153,7 +6692,7 @@
         "nodes": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/ModelNode"
+            "$ref": "#/$defs/Node"
           },
           "description": "Matching nodes."
         }
@@ -6217,7 +6756,83 @@
       "description": "Result of `tracer.diff`."
     },
     "ModelDiff": {
-      "description": "Changes of the page model since a revision (`lbt/1`)."
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Revision the changes start from."
+        },
+        "to": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Revision they lead to."
+        },
+        "reset": {
+          "type": "boolean",
+          "description": "Too many changes, or a new document: take a new snapshot instead.",
+          "default": false
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "New URL of the main frame."
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "New title."
+        },
+        "frames_added": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Frame"
+          },
+          "description": "New frames."
+        },
+        "frames_removed": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "description": "Removed frames (with all their nodes)."
+        },
+        "added": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "description": "New nodes, in document order."
+        },
+        "changed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "description": "Changed nodes, each in full."
+        },
+        "removed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeRef"
+          },
+          "description": "Removed nodes."
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "description": "Changes from revision `from` to revision `to`."
     },
     "WatchParams": {
       "type": "object",
@@ -6371,17 +6986,15 @@
         {
           "type": "object",
           "properties": {
-            "selector": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 4096
+            "query": {
+              "$ref": "#/$defs/Query"
             }
           },
           "required": [
-            "selector"
+            "query"
           ],
           "additionalProperties": false,
-          "description": "A selector of the page model's query language (`css:`, `xpath:`, `text:`, `role:`)."
+          "description": "The first node a page model query finds (CSS, XPath, text, or role and name)."
         }
       ],
       "description": "How a call finds an element."

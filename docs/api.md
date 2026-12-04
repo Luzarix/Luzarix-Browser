@@ -93,7 +93,8 @@ request ids for 10 minutes).
 - A **page** is a tab of a running profile (`p1`, …); methods that take `page` use the active page when it is left
   out.
 - An **element** is `{"ref": "f0:n12"}` (a node reference from the page model, stable while its document lives) or
-  `{"selector": "<lbt/1 query>"}`. Element actions go through native input: the element is scrolled into view, the
+  `{"query": {...}}` (the first node a page-model query finds: `{"css": "…"}`, `{"xpath": "…"}`,
+  `{"text": {"text": "…", "exact": false}}`, `{"role": {"role": "button", "name": "Sign in"}}`). Element actions go through native input: the element is scrolled into view, the
   pointer moves to it, the click is trusted.
 - **Ownership.** `profiles.update`, `profiles.delete`, `profiles.stop`, `profiles.kill` and `profiles.reclaim` on a
   profile whose creator is another client fail with `force_required` unless the call has `force: true`; the other
