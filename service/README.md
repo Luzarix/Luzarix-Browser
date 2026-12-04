@@ -14,6 +14,10 @@ target/debug/lbctl profiles stop Shop-EU-014
 target/debug/lbctl --json service info
 target/debug/lbctl engines install --dev-path a local folder
 target/debug/lbctl engines list
+target/debug/lbctl transfer identity                       # my recipient code lbr1…
+target/debug/lbctl profiles export Shop-EU-014 --for lbr1… -o shop.lbprofile
+target/debug/lbctl profiles import-preview shop.lbprofile
+target/debug/lbctl profiles import shop.lbprofile
 ```
 
 `lbctl` starts `lbd` when no service answers (and waits up to 10 s for it). One `lbd` runs per user: a second copy

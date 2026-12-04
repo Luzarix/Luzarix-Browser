@@ -2,9 +2,13 @@
 
 mod create;
 mod delete;
+mod export;
 mod get;
+mod import;
+mod import_preview;
 mod kill;
 mod list;
+mod reclaim;
 mod start;
 mod stop;
 
@@ -28,6 +32,14 @@ pub(crate) enum ProfileCommand {
     Kill(kill::KillArgs),
     /// Delete a profile and its data.
     Delete(delete::DeleteArgs),
+    /// Write stopped profiles to one encrypted, signed `.lbprofile` file.
+    Export(export::ExportArgs),
+    /// Open and check a `.lbprofile` file without importing it.
+    ImportPreview(import_preview::ImportPreviewArgs),
+    /// Import a `.lbprofile` file.
+    Import(import::ImportArgs),
+    /// Take back a profile handed over to another user.
+    Reclaim(reclaim::ReclaimArgs),
 }
 
 impl ProfileCommand {
@@ -41,6 +53,10 @@ impl ProfileCommand {
             ProfileCommand::Stop(args) => args.request(),
             ProfileCommand::Kill(args) => args.request(),
             ProfileCommand::Delete(args) => args.request(),
+            ProfileCommand::Export(args) => args.request(),
+            ProfileCommand::ImportPreview(args) => args.request(),
+            ProfileCommand::Import(args) => args.request(),
+            ProfileCommand::Reclaim(args) => args.request(),
         }
     }
 }

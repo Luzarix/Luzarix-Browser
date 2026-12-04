@@ -1,11 +1,15 @@
-//! `profiles.*` (starting and stopping come with the engine hosts, transfer with `lb-transfer`).
+//! `profiles.*` (starting and stopping come with the engine hosts, transfer through `lb-transfer`).
 
 mod clone;
 mod create;
 mod delete;
+mod export;
 mod get;
+mod import;
+mod import_preview;
 mod kill;
 mod list;
+mod reclaim;
 mod start;
 mod stop;
 mod update;
@@ -26,4 +30,8 @@ pub(super) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     start::register(table, service);
     stop::register(table, service);
     kill::register(table, service);
+    export::register(table, service);
+    import_preview::register(table, service);
+    import::register(table, service);
+    reclaim::register(table, service);
 }

@@ -76,6 +76,7 @@ impl Service {
             settings: Mutex::new(settings),
             shutdown,
         };
+        crate::transfer::clean_scratch(&service);
         Ok((Arc::new(service), problems))
     }
 
