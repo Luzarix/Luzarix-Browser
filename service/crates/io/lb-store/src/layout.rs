@@ -1,0 +1,78 @@
+//! The data folder of the service.
+
+use std::path::{Path, PathBuf};
+
+use lb_profile_schema::ProfileId;
+
+/// Paths inside the data folder.
+#[derive(Debug, Clone)]
+pub struct StoreLayout {
+    root: PathBuf,
+}
+
+impl StoreLayout {
+    /// The layout of the data folder `root`.
+    pub fn new(root: impl Into<PathBuf>) -> StoreLayout {
+        StoreLayout { root: root.into() }
+    }
+
+    /// The data folder.
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    /// Settings of the service.
+    pub fn service_settings(&self) -> PathBuf {
+        self.root.join("service.json")
+    }
+
+    /// Folder of all profiles.
+    pub fn profiles(&self) -> PathBuf {
+        self.root.join("profiles")
+    }
+
+    /// Folder of one profile.
+    pub fn profile(&self, id: &ProfileId) -> PathBuf {
+        self.profiles().join(id.0.to_string())
+    }
+
+    /// `profile.json` of a profile.
+    pub fn profile_file(&self, id: &ProfileId) -> PathBuf {
+        self.profile(id).join("profile.json")
+    }
+
+    /// `state.json` of a profile.
+    pub fn state_file(&self, id: &ProfileId) -> PathBuf {
+        self.profile(id).join("state.json")
+    }
+
+    /// The engine's profile directory of a profile.
+    pub fn user_data(&self, id: &ProfileId) -> PathBuf {
+        self.profile(id).join("user-data")
+    }
+
+    /// The proxy list.
+    pub fn proxies(&self) -> PathBuf {
+        self.root.join("proxies.json")
+    }
+
+    /// The protected secrets.
+    pub fn secrets(&self) -> PathBuf {
+        self.root.join("secrets.bin")
+    }
+
+    /// Installed engines.
+    pub fn engines(&self) -> PathBuf {
+        self.root.join("engines")
+    }
+
+    /// The device catalogue and the GeoIP database.
+    pub fn catalog(&self) -> PathBuf {
+        self.root.join("catalog")
+    }
+
+    /// Logs.
+    pub fn logs(&self) -> PathBuf {
+        self.root.join("logs")
+    }
+}
