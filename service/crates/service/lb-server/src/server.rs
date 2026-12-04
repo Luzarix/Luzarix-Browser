@@ -20,6 +20,8 @@ pub struct Shared {
     pub events: Arc<EventHub>,
     /// Answers by request id.
     pub request_ids: RequestCache,
+    /// Open connections.
+    pub connections: std::sync::atomic::AtomicUsize,
 }
 
 impl Shared {
@@ -51,6 +53,7 @@ impl Server {
             methods,
             events,
             request_ids: RequestCache::default(),
+            connections: Default::default(),
         };
         Server {
             shared: Arc::new(shared),
@@ -63,6 +66,13 @@ impl Server {
         S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Send + 'static,
     {
         crate::connection::serve(stream, self.shared.clone()).await;
+    }
+
+    /// Number of open connections.
+    pub fn connections(&self) -> usize {
+        self.shared
+            .connections
+            .load(std::sync::atomic::Ordering::Relaxed)
     }
 
     /// Accepts clients on `endpoint` forever, one task per connection.

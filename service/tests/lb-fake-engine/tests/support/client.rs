@@ -43,10 +43,15 @@ impl Client {
 
     /// Receives one message (fails the test after 5 s).
     pub async fn receive(&mut self) -> Value {
+        self.receive_within(Duration::from_secs(5)).await
+    }
+
+    /// Receives one message (fails the test after `limit`).
+    pub async fn receive_within(&mut self, limit: Duration) -> Value {
         let mut line = String::new();
-        tokio::time::timeout(Duration::from_secs(5), self.reader.read_line(&mut line))
+        tokio::time::timeout(limit, self.reader.read_line(&mut line))
             .await
-            .expect("a message within 5 s")
+            .unwrap_or_else(|_| panic!("a message within {limit:?}"))
             .expect("read");
         serde_json::from_str(&line).expect("json line")
     }

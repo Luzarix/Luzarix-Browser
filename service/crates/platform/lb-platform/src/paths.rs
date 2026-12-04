@@ -37,8 +37,14 @@ fn os_base() -> io::Result<PathBuf> {
 /// The endpoint of the service API `lba/1` for the current user: a named pipe on Windows, a socket in the data
 /// folder on macOS.
 pub fn api_endpoint() -> io::Result<String> {
+    if let Ok(explicit) = std::env::var(API_ENDPOINT_VARIABLE) {
+        return Ok(explicit);
+    }
     endpoint("luzarix-browser")
 }
+
+/// Environment variable that names another API endpoint (tests, a second service for development).
+pub const API_ENDPOINT_VARIABLE: &str = "LB_API_ENDPOINT";
 
 /// The control endpoint of one engine host (`lbc/1`).
 pub fn host_endpoint(host_id: &str) -> io::Result<String> {

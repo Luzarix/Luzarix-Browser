@@ -1,0 +1,39 @@
+# service
+
+The Rust workspace: the per-user service `lbd`, the command line `lbctl`, the client library and the crates under
+them. Ranks and code rules: `code-rules.toml` (checked by `ci/check_code_rules.py`).
+
+## Run
+
+```
+cargo build --workspace
+target/debug/lbctl profiles create "Shop-EU-014" --tag eu
+target/debug/lbctl profiles list
+target/debug/lbctl profiles start Shop-EU-014
+target/debug/lbctl profiles stop Shop-EU-014
+target/debug/lbctl --json service info
+```
+
+`lbctl` starts `lbd` when no service answers (and waits up to 10 s for it). One `lbd` runs per user: a second copy
+exits at once. `lbd` exits on `service.shutdown`, or after the quiet period of the `idle_exit_minutes` setting
+(0 = never) with no client connected and no profile running. Every `lbctl` command is one API call; `--json` prints
+the answer as it is (`docs/api.md`).
+
+## Environment
+
+| Variable | Effect |
+|---|---|
+| `LB_DATA_DIR` | The data folder (default `%LOCALAPPDATA%\Luzarix Browser`, `~/Library/Application Support/Luzarix Browser`). |
+| `LB_API_ENDPOINT` | Another API endpoint (a second service for development, tests). |
+| `LB_LBD` | The `lbd` executable a client starts (default: `lbd` next to the client). |
+| `LB_ENGINE_EXECUTABLE` | One engine executable for every profile (development: the local build or `lb-fake-engine`). |
+| `LB_QUIET_SECONDS` | The quiet period in seconds (overrides the setting; tests). |
+| `LB_LOG` | Log filter (`info`, `lb_service=debug`, ...). |
+
+The data folder also holds `lbd.lock` (the single-instance lock), `lbd.pid` (the process id of the running copy) and
+`logs/`.
+
+## Tests
+
+`cargo test --workspace` after `cargo build --workspace`: the command-line tests in
+`tests/lb-fake-engine/tests/command_line.rs` run the built `lbd` and `lbctl` against fake-engine hosts.

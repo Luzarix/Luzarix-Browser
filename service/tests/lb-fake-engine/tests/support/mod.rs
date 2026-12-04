@@ -53,11 +53,12 @@ pub async fn wait_states(
     let mut seen = Vec::new();
     let mut matching = 0;
     while matching < count {
+        let left = deadline.saturating_duration_since(tokio::time::Instant::now());
         assert!(
-            tokio::time::Instant::now() < deadline,
+            !left.is_zero(),
             "only {matching} of {count} profiles reached {status}"
         );
-        let message = client.receive().await;
+        let message = client.receive_within(left).await;
         if message["method"] == "profile.state" && message["params"]["status"] == status {
             matching += 1;
         }
