@@ -30,6 +30,7 @@ pub(crate) fn facts() -> HostFacts {
         .map(|b| if b >= 22000 { "11" } else { "10" }.to_string());
     HostFacts {
         os: "windows",
+        arch: "",
         os_version: version,
         os_build: build,
         cores: 0,

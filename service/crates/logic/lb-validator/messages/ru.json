@@ -12,5 +12,6 @@
  "validator.window.fits_screen": "Окно не помещается на экран или с рамкой другой системы.",
  "validator.network.webrtc_needs_udp": "Выбран WebRTC через UDP, но прокси не передаёт UDP.",
  "validator.os.foreign_os": "Профиль изображает {os} на компьютере с {host}; часть признаков останется другой: {signals}.",
- "validator.device.battery_matches_screen": "Батарея и встроенный экран бывают вместе (ноутбук) — здесь батарея: {battery}, встроенный экран: {internal_screen}."
+ "validator.device.battery_matches_screen": "Батарея и встроенный экран бывают вместе (ноутбук) — здесь батарея: {battery}, встроенный экран: {internal_screen}.",
+ "validator.hardware.within_host": "Профиль заявляет больше или другое железо, чем есть у этого компьютера; страница может измерить настоящее."
 }

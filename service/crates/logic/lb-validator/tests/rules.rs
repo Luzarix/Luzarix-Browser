@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use lb_catalog::{Catalog, builtin};
+use lb_platform::host::HostFacts;
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::{Profile, ProfileState};
 use lb_validator::{Context, rules, validate};
@@ -46,6 +47,17 @@ struct Case {
     profile: Value,
     state: Value,
     host: Option<OsName>,
+    facts: HostFacts,
+}
+
+fn windows_pc() -> HostFacts {
+    HostFacts {
+        os: "windows",
+        arch: "x86_64",
+        cores: 8,
+        gpus: vec!["NVIDIA GeForce RTX 3060".into()],
+        ..Default::default()
+    }
 }
 
 fn case() -> Case {
@@ -53,6 +65,7 @@ fn case() -> Case {
         profile: profile(),
         state: read("profile-state-windows11-desktop.json"),
         host: None,
+        facts: windows_pc(),
     }
 }
 
@@ -64,6 +77,7 @@ fn findings_of(case: &Case, catalog: &Catalog, rule: &str) -> usize {
         state: Some(&state),
         catalog,
         host_os: case.host,
+        host: Some(&case.facts),
     };
     validate(&context)
         .findings
@@ -129,6 +143,9 @@ fn broken() -> Vec<(&'static str, Breaker)> {
             c.state["resolved"]["exit"]["udp"] = json!(false);
         }),
         ("os.foreign_os", |c| c.host = Some(OsName::Macos)),
+        ("hardware.within_host", |c| {
+            c.profile["device"]["cpu"]["cores"] = json!(12)
+        }),
         ("device.battery_matches_screen", |c| {
             c.profile["device"]["battery"] = json!({"level_percent": 80, "charging": true})
         }),
@@ -167,6 +184,13 @@ fn a_coherent_mac_passes_every_rule() {
     let mut mac_case = case();
     mac(&mut mac_case.profile);
     mac_case.host = Some(OsName::Macos);
+    mac_case.facts = HostFacts {
+        os: "macos",
+        arch: "arm64",
+        cores: 10,
+        gpus: vec!["Apple M3".into()],
+        ..Default::default()
+    };
     for rule in rules::all() {
         assert_eq!(
             findings_of(&mac_case, &catalog, &rule.rule().id.0),
@@ -183,33 +207,31 @@ fn the_report_scores_and_orders_findings() {
     let mut bad = case();
     bad.profile["device"]["gpu"]["set"] = json!("no-such-gpu");
     bad.profile["device"]["screens"][0]["dpr"] = json!(1.33);
-    let profile: Profile = serde_json::from_value(bad.profile).expect("profile");
+    let broken: Profile = serde_json::from_value(bad.profile).expect("profile");
     let report = validate(&Context {
-        profile: &profile,
+        profile: &broken,
         state: None,
         catalog: &catalog,
         host_os: None,
+        host: None,
     });
     assert_eq!(report.score, 100 - 25 - 8);
     assert_eq!(
         report.findings[0].rule.0, "catalog.references_exist",
         "errors first"
     );
-    let clean: Profile = serde_json::from_value(profile_value_clean()).expect("profile");
+    let clean: Profile = serde_json::from_value(profile()).expect("profile");
     assert_eq!(
         validate(&Context {
             profile: &clean,
             state: None,
             catalog: &catalog,
-            host_os: None
+            host_os: None,
+            host: None,
         })
         .score,
         100
     );
-}
-
-fn profile_value_clean() -> Value {
-    profile()
 }
 
 #[test]
