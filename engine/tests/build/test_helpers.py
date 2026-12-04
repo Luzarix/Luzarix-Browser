@@ -32,13 +32,13 @@ def test_pins_are_read_from_the_repository():
 def test_dev_args_come_last(tmp_path, monkeypatch):
     layout = Layout(tmp_path, "158.0.8127.107")
     for path, text in [(layout.ungoogled / "flags.gn", "is_official_build=true\n"),
-                       (layout.ungoogled_windows / "flags.windows.gn", "is_component_build=false\n")]:
+                       (layout.ungoogled_windows / "flags.windows.gn", "is_component_build=true\n")]:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
     monkeypatch.setattr(configure, "libclang_lines", lambda _: 'v8_metagen_libclang_so="x"\n')
     text = configure.compose_args(layout, "dev")
     assert text.index("is_official_build=true") < text.index("is_official_build = false")
-    assert text.index("is_component_build=false") < text.index("is_component_build = true")
+    assert text.index("is_component_build=true") < text.index("is_component_build = false")
     assert text.rstrip().endswith('v8_metagen_libclang_so="x"')
 
 
