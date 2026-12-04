@@ -1,0 +1,59 @@
+//! The device model as the engine receives it: the profile's model with every `"auto"` resolved and every catalogue
+//! set expanded. The engine computes every surface from this and from nothing else.
+
+use std::net::IpAddr;
+
+use lb_profile_schema::Device;
+use lb_profile_schema::behavior::Behavior;
+use lb_profile_schema::device::fonts::FontFamily;
+use lb_profile_schema::device::keyboard::KeyboardLayout;
+use lb_profile_schema::diagnostics::Surface;
+use lb_profile_schema::geolocation::Coordinates;
+use lb_profile_schema::locale::{LanguageList, TimeZoneName};
+use lb_profile_schema::noise::Noise;
+use lb_profile_schema::resolved::WebRtcEffective;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+/// The resolved device model of a context.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EngineModel {
+    /// The device section of the profile (`lbp/1`).
+    pub device: Device,
+    /// The GPU set of `device.gpu`, expanded: a document of the device catalogue.
+    pub gpu: CatalogDocument,
+    /// Font families: the font set of `device.fonts` plus `device.user_fonts`.
+    pub fonts: Vec<FontFamily>,
+    /// The voice set of `device.voices`, expanded: a document of the device catalogue.
+    pub voices: CatalogDocument,
+    /// Languages in effect.
+    pub languages: LanguageList,
+    /// Time zone in effect.
+    pub timezone: TimeZoneName,
+    /// Position in effect; absent when geolocation is blocked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub geolocation: Option<Coordinates>,
+    /// Keyboard layout in effect.
+    pub keyboard: KeyboardLayout,
+    /// Seed and noise switches.
+    pub noise: Noise,
+    /// Input behaviour.
+    pub behavior: Behavior,
+    /// WebRTC mode in effect.
+    pub webrtc: WebRtcEffective,
+    /// Public IPs WebRTC reports (the proxy's exit).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub public_ips: Vec<IpAddr>,
+    /// QUIC on.
+    pub quic: bool,
+    /// Surfaces left native (diagnostics only).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub disabled_surfaces: Vec<Surface>,
+}
+
+/// A document of the device catalogue (a GPU or voice set). Its format belongs to the catalogue; `lbc/1` carries
+/// it unchanged.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(transparent)]
+pub struct CatalogDocument(pub serde_json::Value);
