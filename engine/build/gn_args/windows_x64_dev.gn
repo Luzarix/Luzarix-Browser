@@ -1,9 +1,11 @@
-# Development build of the engine (Windows x64): fast linking and rebuilds, DCHECKs on, no symbols.
+# Development build of the engine (Windows x64): DCHECKs on, no symbols, fast rebuilds.
+# Not a component build: on Chromium 158 with clang 23 the component `absl.dll` fails to link (inline member
+# templates of an exported class, `CordRepBtree::AddEdge`); a static build relinks chrome.dll in minutes.
 # Appended after the ungoogled-chromium flags; later assignments win.
 
 is_debug = false
 is_official_build = false
-is_component_build = true
+is_component_build = false
 dcheck_always_on = true
 symbol_level = 0
 blink_symbol_level = 0
