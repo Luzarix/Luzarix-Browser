@@ -50,6 +50,28 @@
   "title": "lbe/1 — Luzarix Browser engine release manifest",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "EngineChannelIndex": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "#/$defs/EngineManifestFormat",
+          "description": "Always `\"lbe/1\"`."
+        },
+        "manifests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Manifest URLs, newest first by convention (the service sorts them itself)."
+        }
+      },
+      "required": [
+        "format",
+        "manifests"
+      ],
+      "description": "The list of releases of a channel (`channel.json`): manifest URLs, relative to the list or absolute. The list is\nnot signed: every manifest carries its own signature."
+    },
     "EngineManifestFormat": {
       "oneOf": [
         {

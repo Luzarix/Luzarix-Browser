@@ -4,13 +4,13 @@ The service installs, updates and removes engine builds by itself (`engines.*`, 
 is described by a signed manifest; the service trusts nothing that the release key did not sign.
 
 - Schema: [`engines.schema.json`](engines.schema.json) — generated from the Rust crate `lb-formats`.
-- Example: [`engines-manifest.json`](examples/engines-manifest.json).
+- Examples: [`engines-manifest.json`](examples/engines-manifest.json), [`engines-channel.json`](examples/engines-channel.json).
 
 ## Version
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0 | 2026-12-04 | First version. |
+| 1.0 | 2026-12-04 | First version; channel list `channel.json`. |
 
 ## Versions of an engine
 
@@ -30,22 +30,48 @@ libraries) has its own semver version; `min_service` names the oldest service th
 | `signature` | Ed25519 signature of the release key, over the canonical JSON without `signature` (as in [`transfer.md`](transfer.md)) |
 
 The release key lives only in the project's secret store and in the release pipeline; its public half is built into
-the service.
+the service (`lb-engine-store/src/release_keys.rs`). The service checks signatures strictly (RFC 8032 with
+`verify_strict`: no small-order keys, canonical `S`); the all-zero placeholder key of unsigned development manifests
+is never a signer. Until the first release key exists, the built-in list is empty and every release is refused.
+
+## Channel
+
+A channel is a folder of files on any HTTPS server: `channel.json` lists the manifests, the manifests name their
+assets by absolute URL.
+
+| Member | Meaning |
+|---|---|
+| `format` | `"lbe/1"` |
+| `manifests` | Manifest URLs, relative to `channel.json` or absolute |
+
+The list is not signed: every manifest carries its own signature, and a manifest that fails its check is skipped
+(its URL and reason are reported). At most 64 manifests are read; a list or manifest larger than 1 MiB is refused.
+`LB_ENGINE_CHANNEL` names another channel (a mirror); its manifests still need a built-in release key. Downloads use
+the TLS of the OS (SChannel, Security.framework) with the system proxy settings: integrity comes from the signed
+manifest, not from the connection.
 
 ## Installation and updates
 
 1. The service fetches the channel's list of manifests, checks each signature, and picks the newest engine for its
    OS and architecture that its own version may install.
-2. It downloads the `engine` asset, checks size and SHA-256, and unpacks it next to the installed versions
-   (`engines/<version>/`), never over them.
-3. New starts use the new version; running profiles stay on theirs until they restart; the previous version is kept
-   for a rollback.
-4. A profile never runs on an engine older than the highest one it has used (`state.json`, `highest_engine`):
-   sites must not see the browser get younger.
-5. Automatic updates are on by default (`service.settings`: `engine_updates` `auto`, `notify` or `off`).
+2. It downloads the `engine` asset into `engines/.downloads/<name>.part` (never more bytes than the manifest's
+   `size`), checks size and SHA-256, and unpacks it into a staging folder, which is renamed to
+   `engines/release-<version>-lb<build>/` — next to the installed versions, never over them. Every archive entry must
+   stay inside the folder (no `..`, no absolute names); at most 50 000 entries and 16 GiB.
+3. New starts use the new version; running profiles stay on theirs until they restart. The two newest releases are
+   kept (the previous one for a rollback: `engines.remove` of the newest makes `latest` the previous one again);
+   older releases are removed once no running profile uses them. `engines.remove` answers `conflict` while profiles
+   run on the engine.
+4. A profile never runs on an engine release older than the highest one it has used (`state.json`,
+   `highest_engine`): sites must not see the browser get younger. Such a start answers `incompatible`.
+5. Automatic updates are on by default (`service.settings`: `engine_updates` `auto`, `notify` or `off`). The service
+   asks the channel a minute after it starts and then every six hours; `notify` sends `engine.update_available` once
+   per version. Installs run one at a time and report `engine.install_progress`.
 
-A local development build is installed as the channel `dev` (`engines.install {dev_path}`); it is never signed and
-never offered to other users.
+A local development build is installed as the channel `dev` (`engines.install {dev_path}`, `lbctl engines install
+--dev-path out/Default`); it is never signed and never offered to other users. The service registers the build where
+it was built (nothing is copied) and reads its version from the `<version>.manifest` file a Windows build writes next
+to `chrome.exe`; removing it removes only the registration.
 
 ## Symbols
 

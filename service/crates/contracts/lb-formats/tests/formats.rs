@@ -76,6 +76,15 @@ fn examples_validate_and_parse() {
     let engines = read_json(&examples.join("engines-manifest.json"));
     validate(&engines_schema(), None, &engines, "engine manifest");
     serde_json::from_value::<EngineManifest>(engines).expect("an engine manifest");
+    let channel = read_json(&examples.join("engines-channel.json"));
+    validate(
+        &engines_schema(),
+        Some("EngineChannelIndex"),
+        &channel,
+        "channel list",
+    );
+    serde_json::from_value::<lb_formats::engine_manifest::EngineChannelIndex>(channel)
+        .expect("a channel list");
 }
 
 fn file_map() -> FileMap {

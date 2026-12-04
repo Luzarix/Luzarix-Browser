@@ -1,5 +1,6 @@
 //! The core of the service: shared state ([`Service`]), registries ([`registry`]), ownership rules ([`ownership`]) and
-//! one handler file per `lba/1` method ([`handlers`]), registered in a [`lb_server::MethodTable`].
+//! one handler file per `lba/1` method ([`handlers`]), registered in a [`lb_server::MethodTable`]; engine versions and
+//! updates ([`updates`]).
 
 #![forbid(unsafe_code)]
 
@@ -12,5 +13,6 @@ pub mod proxy_url;
 pub mod registry;
 pub mod runtime;
 pub mod service;
+pub mod updates;
 
 pub use service::Service;

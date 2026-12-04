@@ -10,8 +10,9 @@ use std::sync::{Arc, Mutex};
 
 use lb_api::ErrorKind;
 use lb_api::methods::engines::choice::EngineChoice;
+use lb_api::methods::engines::info::EngineChannel;
 use lb_engine_link::EngineLink;
-use lb_engine_store::EngineStore;
+use lb_engine_store::{EngineInstall, EngineStore};
 use lb_platform::process_group::ProcessGroup;
 use lb_profile_schema::start::WindowMode;
 use lb_profile_schema::{EngineVersion, ProfileId};
@@ -67,6 +68,14 @@ impl Runtime {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
+    /// Engine versions of the running profiles (one entry per profile).
+    pub fn engines_in_use(&self) -> Vec<EngineVersion> {
+        self.hosts()
+            .values()
+            .filter_map(|h| h.engine.clone())
+            .collect()
+    }
+
     /// The link of a running profile, for calls passed through to its engine.
     pub fn link(&self, id: &ProfileId) -> ApiResult<EngineLink> {
         self.hosts()
@@ -103,11 +112,15 @@ impl Runtime {
     }
 }
 
-/// Starts a profile: checks, marks it `starting` and hands the rest to a background task.
-pub fn start(service: &Arc<Service>, id: ProfileId, request: StartRequest) -> ApiResult<()> {
+/// The engine a profile may start on: not handed over, and never an engine older than one it already used.
+fn engine_for(
+    service: &Service,
+    id: &ProfileId,
+    choice: &EngineChoice,
+) -> ApiResult<EngineInstall> {
     let (_, state) = service
         .profiles
-        .get(&id)
+        .get(id)
         .map_err(crate::errors::from_store)?;
     if state.transferred.is_some() {
         return Err(error(
@@ -118,8 +131,26 @@ pub fn start(service: &Arc<Service>, id: ProfileId, request: StartRequest) -> Ap
     let install = service
         .runtime
         .engines
-        .resolve(&request.engine)
+        .resolve(choice)
         .map_err(|problem| error(ErrorKind::EngineUnavailable, problem.0))?;
+    if install.channel == EngineChannel::Release
+        && let Some(highest) = &state.highest_engine
+        && lb_engine_store::versions::older(&install.version, highest)
+    {
+        return Err(error(
+            ErrorKind::Incompatible,
+            format!(
+                "the profile ran on engine {}; it never runs on an older one ({})",
+                highest.0, install.version.0
+            ),
+        ));
+    }
+    Ok(install)
+}
+
+/// Starts a profile: checks, marks it `starting` and hands the rest to a background task.
+pub fn start(service: &Arc<Service>, id: ProfileId, request: StartRequest) -> ApiResult<()> {
+    let install = engine_for(service, &id, &request.engine)?;
     {
         let mut hosts = service.runtime.hosts();
         if hosts.contains_key(&id) {

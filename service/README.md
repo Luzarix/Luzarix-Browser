@@ -12,6 +12,8 @@ target/debug/lbctl profiles list
 target/debug/lbctl profiles start Shop-EU-014
 target/debug/lbctl profiles stop Shop-EU-014
 target/debug/lbctl --json service info
+target/debug/lbctl engines install --dev-path a local folder
+target/debug/lbctl engines list
 ```
 
 `lbctl` starts `lbd` when no service answers (and waits up to 10 s for it). One `lbd` runs per user: a second copy
@@ -27,6 +29,7 @@ the answer as it is (`docs/api.md`).
 | `LB_API_ENDPOINT` | Another API endpoint (a second service for development, tests). |
 | `LB_LBD` | The `lbd` executable a client starts (default: `lbd` next to the client). |
 | `LB_ENGINE_EXECUTABLE` | One engine executable for every profile (development: the local build or `lb-fake-engine`). |
+| `LB_ENGINE_CHANNEL` | Another release channel URL (`channel.json`); manifests still need a built-in release key. |
 | `LB_QUIET_SECONDS` | The quiet period in seconds (overrides the setting; tests). |
 | `LB_LOG` | Log filter (`info`, `lb_service=debug`, ...). |
 
