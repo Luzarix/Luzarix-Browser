@@ -21,6 +21,8 @@ lb-diag = { path = "crates/platform/lb-diag" }
 lb-platform = { path = "crates/platform/lb-platform" }
 lb-profile-schema = { path = "crates/contracts/lb-profile-schema" }
 lb-rpc = { path = "crates/contracts/lb-rpc" }
+lb-server = { path = "crates/service/lb-server" }
+lb-store = { path = "crates/io/lb-store" }
 lb-tracer-model = { path = "crates/contracts/lb-tracer-model" }
 libc = "0.2"
 schemars = { version = "1.2.3", features = ["preserve_order", "uuid1"] }

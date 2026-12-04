@@ -1,0 +1,98 @@
+//! Proxy addresses: `protocol://[user[:password]@]host:port` and the list form `host:port[:user:password]`.
+
+use lb_api::methods::proxies::info::ProxyProtocol;
+
+/// A parsed proxy address.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProxyAddress {
+    /// Protocol.
+    pub protocol: ProxyProtocol,
+    /// Host name or address (IPv6 without brackets).
+    pub host: String,
+    /// Port.
+    pub port: u16,
+    /// User name.
+    pub username: Option<String>,
+    /// Password.
+    pub password: Option<String>,
+}
+
+/// The protocol of a scheme name.
+pub fn protocol(name: &str) -> Option<ProxyProtocol> {
+    Some(match name.to_ascii_lowercase().as_str() {
+        "http" => ProxyProtocol::Http,
+        "https" => ProxyProtocol::Https,
+        "socks4" => ProxyProtocol::Socks4,
+        "socks4a" => ProxyProtocol::Socks4a,
+        "socks5" | "socks5h" => ProxyProtocol::Socks5,
+        _ => return None,
+    })
+}
+
+/// The scheme name of a protocol.
+pub fn scheme(protocol: ProxyProtocol) -> &'static str {
+    match protocol {
+        ProxyProtocol::Http => "http",
+        ProxyProtocol::Https => "https",
+        ProxyProtocol::Socks4 => "socks4",
+        ProxyProtocol::Socks4a => "socks4a",
+        ProxyProtocol::Socks5 => "socks5",
+    }
+}
+
+fn host_port(text: &str) -> Option<(String, u16)> {
+    let (host, port) = if let Some(rest) = text.strip_prefix('[') {
+        let (host, tail) = rest.split_once(']')?;
+        (host, tail.strip_prefix(':')?)
+    } else {
+        text.rsplit_once(':')?
+    };
+    let port: u16 = port.parse().ok().filter(|p| *p != 0)?;
+    (!host.is_empty()).then(|| (host.to_string(), port))
+}
+
+/// Parses `protocol://[user[:password]@]host:port`.
+pub fn parse_url(url: &str) -> Option<ProxyAddress> {
+    let (scheme_name, rest) = url.trim().split_once("://")?;
+    let (credentials, location) = match rest.rsplit_once('@') {
+        Some((credentials, location)) => (Some(credentials), location),
+        None => (None, rest),
+    };
+    let (host, port) = host_port(location.trim_end_matches('/'))?;
+    let (username, password) = match credentials {
+        Some(text) => match text.split_once(':') {
+            Some((user, pass)) => (Some(user.to_string()), Some(pass.to_string())),
+            None => (Some(text.to_string()), None),
+        },
+        None => (None, None),
+    };
+    Some(ProxyAddress {
+        protocol: protocol(scheme_name)?,
+        host,
+        port,
+        username,
+        password,
+    })
+}
+
+/// Parses one line of a list: a URL, or `host:port[:user:password]` with `default` as protocol.
+pub fn parse_line(line: &str, default: ProxyProtocol) -> Option<ProxyAddress> {
+    let line = line.trim();
+    if line.contains("://") {
+        return parse_url(line);
+    }
+    let parts: Vec<&str> = line.split(':').collect();
+    let port: u16 = parts.get(1)?.parse().ok().filter(|p| *p != 0)?;
+    let (username, password) = match parts.len() {
+        2 => (None, None),
+        4 => (Some(parts[2].to_string()), Some(parts[3].to_string())),
+        _ => return None,
+    };
+    (!parts[0].is_empty()).then(|| ProxyAddress {
+        protocol: default,
+        host: parts[0].to_string(),
+        port,
+        username,
+        password,
+    })
+}

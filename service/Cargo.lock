@@ -443,6 +443,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "lb-service"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.4.3",
+ "lb-api",
+ "lb-diag",
+ "lb-platform",
+ "lb-profile-schema",
+ "lb-rpc",
+ "lb-server",
+ "lb-store",
+ "serde",
+ "serde_json",
+ "time",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "lb-store"
 version = "0.1.0"
 dependencies = [

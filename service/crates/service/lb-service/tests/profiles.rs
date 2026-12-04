@@ -1,0 +1,119 @@
+//! Profiles over the API: create, list, get, update, revisions, names, ownership, delete, clone.
+
+mod support;
+
+use serde_json::json;
+use support::{create_params, setup};
+
+#[tokio::test]
+async fn create_list_get_update() {
+    let setup = setup("crud");
+    let mut client = setup.client("lbctl", &[]).await;
+    let created = client
+        .call(1, "profiles.create", create_params("Shop-EU-014"))
+        .await;
+    let profile = &created["result"]["profile"];
+    assert_eq!(profile["name"], "Shop-EU-014");
+    assert_eq!(profile["device"]["os"]["name"], "windows");
+    assert_eq!(created["result"]["creator"], "lbctl/1.0");
+    let taken = client
+        .call(2, "profiles.create", create_params("shop-eu-014"))
+        .await;
+    assert_eq!(taken["error"]["data"]["kind"], "conflict");
+    let listed = client
+        .call(3, "profiles.list", json!({"tags": ["test"]}))
+        .await;
+    assert_eq!(listed["result"]["total"], 1);
+    assert_eq!(listed["result"]["profiles"][0]["status"], "stopped");
+    let fetched = client
+        .call(4, "profiles.get", json!({"profile": "SHOP-EU-014"}))
+        .await;
+    assert_eq!(fetched["result"]["profile"]["id"], profile["id"]);
+    let update = json!({"profile": "Shop-EU-014", "if_revision": 1,
+        "meta": {"name": "Shop-EU-014", "notes": "warm-up", "tags": ["test", "eu"]}});
+    let updated = client.call(5, "profiles.update", update.clone()).await;
+    assert_eq!(updated["result"]["profile"]["revision"], 2);
+    assert_eq!(updated["result"]["profile"]["notes"], "warm-up");
+    let stale = client.call(6, "profiles.update", update).await;
+    assert_eq!(stale["error"]["data"]["kind"], "conflict");
+}
+
+#[tokio::test]
+async fn another_clients_profile_needs_force() {
+    let setup = setup("force");
+    let mut owner = setup.client("manager", &["profile.*"]).await;
+    let mut other = setup.client("workflow-builder", &[]).await;
+    owner
+        .send(json!({"jsonrpc": "2.0", "id": 1, "method": "profiles.create", "params": create_params("Owned")}))
+        .await;
+    let messages = [owner.receive().await, owner.receive().await];
+    assert!(
+        messages.iter().any(|m| m["method"] == "profile.added"),
+        "{messages:?}"
+    );
+    assert!(
+        messages
+            .iter()
+            .any(|m| m["id"] == 1 && m.get("result").is_some()),
+        "{messages:?}"
+    );
+    let refused = other
+        .call(1, "profiles.delete", json!({"profile": "Owned"}))
+        .await;
+    assert_eq!(refused["error"]["data"]["kind"], "force_required");
+    assert_eq!(refused["error"]["data"]["detail"], "manager/1.0");
+    let forced = other
+        .call(
+            2,
+            "profiles.delete",
+            json!({"profile": "Owned", "force": true}),
+        )
+        .await;
+    assert_eq!(forced["result"], json!({}));
+    let removed = owner.receive().await;
+    assert_eq!(removed["method"], "profile.removed");
+    assert_eq!(removed["params"]["by"], "workflow-builder/1.0");
+    let gone = owner
+        .call(2, "profiles.get", json!({"profile": "Owned"}))
+        .await;
+    assert_eq!(gone["error"]["data"]["kind"], "not_found");
+}
+
+#[tokio::test]
+async fn clones_get_their_own_id_and_optionally_a_fresh_seed() {
+    let setup = setup("clone");
+    let mut client = setup.client("lbctl", &[]).await;
+    let source = client
+        .call(1, "profiles.create", create_params("Source"))
+        .await;
+    let same = client
+        .call(
+            2,
+            "profiles.clone",
+            json!({"profile": "Source", "name": "Copy"}),
+        )
+        .await;
+    let fresh = client
+        .call(
+            3,
+            "profiles.clone",
+            json!({"profile": "Source", "name": "Fresh", "fresh_fingerprint": true}),
+        )
+        .await;
+    let seed = &source["result"]["profile"]["noise"]["seed"];
+    assert_ne!(
+        same["result"]["profile"]["id"],
+        source["result"]["profile"]["id"]
+    );
+    assert_eq!(&same["result"]["profile"]["noise"]["seed"], seed);
+    assert_ne!(&fresh["result"]["profile"]["noise"]["seed"], seed);
+    let listed = client
+        .call(4, "profiles.list", json!({"search": "o"}))
+        .await;
+    assert_eq!(
+        listed["result"]["total"], 2,
+        "Source and Copy contain an o: {listed}"
+    );
+    let all = client.call(5, "profiles.list", json!({})).await;
+    assert_eq!(all["result"]["total"], 3);
+}
