@@ -51,6 +51,16 @@ fn the_same_seed_gives_the_same_model() {
     assert_eq!(a.device.fonts.set.0, "windows-11/de-DE");
 }
 
+/// A profile around a generated device (the example profile's other parts).
+fn profile_of(device: &lb_profile_schema::Device) -> lb_profile_schema::Profile {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../../docs/examples/profile-windows11-desktop.json");
+    let mut value: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(path).expect("example")).expect("json");
+    value["device"] = serde_json::to_value(device).expect("device");
+    serde_json::from_value(value).expect("profile")
+}
+
 #[test]
 fn every_model_is_valid_and_resolves() {
     let catalog = catalogue();
@@ -72,6 +82,19 @@ fn every_model_is_valid_and_resolves() {
         assert!(catalog.gpu(&model.device.gpu).is_some());
         assert!(catalog.font_families(&model.device.fonts).is_some());
         assert!(catalog.voices(&model.device.voices).is_some());
+        let profile = profile_of(&model.device);
+        let report = lb_validator::validate(&lb_validator::Context {
+            profile: &profile,
+            state: None,
+            catalog: &catalog,
+            host_os: None,
+        });
+        let errors: Vec<_> = report
+            .findings
+            .iter()
+            .filter(|f| f.level == lb_profile_schema::validation::Level::Error)
+            .collect();
+        assert!(errors.is_empty(), "seed {n}: validator errors {errors:?}");
         let screen = &model.device.screens[0];
         assert!(screen.avail_height <= screen.height && screen.avail_width <= screen.width);
     }

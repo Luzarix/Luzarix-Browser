@@ -1,0 +1,46 @@
+//! The rules: one file per rule in `rules/<area>/`; [`all`] lists every one.
+
+pub mod catalog;
+pub mod cpu;
+pub mod device;
+pub mod fonts;
+pub mod gpu;
+pub mod locale;
+pub mod memory;
+pub mod network;
+pub mod os;
+pub mod screen;
+pub mod voices;
+pub mod window;
+
+use lb_profile_schema::validation::{Finding, Rule};
+
+use crate::context::Context;
+
+/// A rule: its description and its check.
+pub trait Check: Sync + std::fmt::Debug {
+    /// The description (id, level, message key, fields read).
+    fn rule(&self) -> Rule;
+    /// The findings for a profile.
+    fn check(&self, context: &Context<'_>) -> Vec<Finding>;
+}
+
+/// Every rule.
+pub fn all() -> &'static [&'static dyn Check] {
+    &[
+        &catalog::references_exist::This,
+        &cpu::apple_core_counts::This,
+        &device::battery_matches_screen::This,
+        &fonts::set_matches_os::This,
+        &gpu::angle_backend_matches_os::This,
+        &gpu::set_matches_os::This,
+        &locale::matches_exit_country::This,
+        &memory::plausible_for_cores::This,
+        &network::webrtc_needs_udp::This,
+        &os::build_matches_version::This,
+        &os::foreign_os::This,
+        &screen::dpr_typical_for_os::This,
+        &voices::set_matches_os::This,
+        &window::fits_screen::This,
+    ]
+}

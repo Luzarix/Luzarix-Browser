@@ -1,0 +1,16 @@
+{
+ "validator.catalog.references_exist": "Набора {set} нет в каталоге устройств: профиль не собрать.",
+ "validator.gpu.set_matches_os": "Видеокарта снята в {set_os}, а профиль изображает {os}.",
+ "validator.gpu.angle_backend_matches_os": "Строка видеокарты «{renderer}» не похожа на графику этой ОС.",
+ "validator.cpu.apple_core_counts": "У чипов Apple не бывает {cores} ядер.",
+ "validator.memory.plausible_for_cores": "{memory_gb} ГБ памяти — необычно для {cores} ядер.",
+ "validator.screen.dpr_typical_for_os": "Масштаб экрана {dpr} необычен для этой ОС.",
+ "validator.os.build_matches_version": "Сборка {build} не относится к версии {version}.",
+ "validator.fonts.set_matches_os": "Набор шрифтов {set} не из {os}.",
+ "validator.voices.set_matches_os": "Набор голосов {set} не из {os}.",
+ "validator.locale.matches_exit_country": "Язык {language} не подходит к стране прокси {country}.",
+ "validator.window.fits_screen": "Окно не помещается на экран или с рамкой другой системы.",
+ "validator.network.webrtc_needs_udp": "Выбран WebRTC через UDP, но прокси не передаёт UDP.",
+ "validator.os.foreign_os": "Профиль изображает {os} на компьютере с {host}; часть признаков останется другой: {signals}.",
+ "validator.device.battery_matches_screen": "Батарея и встроенный экран бывают вместе (ноутбук) — здесь батарея: {battery}, встроенный экран: {internal_screen}."
+}

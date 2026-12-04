@@ -1,0 +1,16 @@
+[package]
+name = "lb-validator"
+description = "Consistency validator of Luzarix Browser device models: one rule per file, score and report"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lb-catalog.workspace = true
+lb-profile-schema.workspace = true
+serde_json.workspace = true
