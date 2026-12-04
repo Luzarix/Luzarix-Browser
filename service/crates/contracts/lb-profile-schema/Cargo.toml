@@ -1,0 +1,22 @@
+[package]
+name = "lb-profile-schema"
+description = "lbp/1: the profile and device model contract of Luzarix Browser"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+base64.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+time.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+jsonschema.workspace = true

@@ -1,0 +1,32 @@
+{
+  "score": 62,
+  "findings": [
+    {
+      "rule": "gpu.angle_backend_matches_os",
+      "level": "error",
+      "message_key": "validator.gpu.angle_backend_matches_os",
+      "field": "device.gpu",
+      "args": { "os": "macos", "backend": "d3d11" }
+    },
+    {
+      "rule": "screens.dpr_typical_for_os",
+      "level": "warning",
+      "message_key": "validator.screens.dpr_typical_for_os",
+      "field": "device.screens[0].dpr",
+      "args": { "dpr": "1.25", "os": "macos" }
+    },
+    {
+      "rule": "host.foreign_os",
+      "level": "warning",
+      "message_key": "validator.host.foreign_os",
+      "field": "device.os.name"
+    },
+    {
+      "rule": "locale.timezone_matches_exit_country",
+      "level": "info",
+      "message_key": "validator.locale.timezone_matches_exit_country",
+      "field": "locale.timezone",
+      "args": { "timezone": "America/New_York", "country": "DE" }
+    }
+  ]
+}
