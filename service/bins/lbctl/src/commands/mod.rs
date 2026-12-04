@@ -1,5 +1,6 @@
 //! Commands: `commands/<group>/<command>.rs`, each building one API request.
 
+mod engines;
 mod profiles;
 mod proxies;
 mod service;
@@ -10,6 +11,9 @@ use serde_json::Value;
 /// A command group.
 #[derive(Debug, Subcommand)]
 pub(crate) enum Command {
+    /// Engine commands.
+    #[command(subcommand)]
+    Engines(engines::EngineCommand),
     /// Profile commands.
     #[command(subcommand)]
     Profiles(profiles::ProfileCommand),
@@ -25,6 +29,7 @@ impl Command {
     /// The API method and params of the command.
     pub(crate) fn request(&self) -> (&'static str, Value) {
         match self {
+            Command::Engines(command) => command.request(),
             Command::Profiles(command) => command.request(),
             Command::Proxies(command) => command.request(),
             Command::Service(command) => command.request(),

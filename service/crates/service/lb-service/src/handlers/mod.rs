@@ -1,6 +1,7 @@
 //! Handlers of `lba/1`, one module per group, one file per method. A method without a handler here is answered
 //! `method_not_found` and is not listed by `session.hello`.
 
+mod engines;
 mod profiles;
 mod proxies;
 mod service;
@@ -16,4 +17,5 @@ pub fn register_all(table: &mut MethodTable, service: &Arc<Service>) {
     service::register(table, service);
     profiles::register(table, service);
     proxies::register(table, service);
+    engines::register(table, service);
 }

@@ -19,6 +19,7 @@ use crate::errors::{ApiResult, from_store};
 use crate::registry::Registry;
 use crate::runtime::Runtime;
 use crate::runtime::pid_files::cleanup_orphans;
+use crate::updates::Updates;
 
 /// Version of the service.
 pub const SERVICE_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -38,6 +39,8 @@ pub struct Service {
     pub registry: Registry,
     /// Running profiles.
     pub runtime: Runtime,
+    /// Engine versions and updates.
+    pub updates: Updates,
     /// Events to clients.
     pub events: Arc<EventHub>,
     settings: Mutex<ServiceSettings>,
@@ -68,6 +71,7 @@ impl Service {
             profiles,
             registry,
             runtime: Runtime::new(lb_engine_store::EngineStore::new(engines)),
+            updates: Updates::from_build(),
             events,
             settings: Mutex::new(settings),
             shutdown,

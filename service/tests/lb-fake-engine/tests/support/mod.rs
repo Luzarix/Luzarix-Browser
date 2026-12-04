@@ -3,6 +3,9 @@
 #![allow(dead_code, unreachable_pub)]
 
 mod client;
+pub mod engine_bench;
+pub mod releases;
+pub mod update_server;
 
 use std::sync::Arc;
 use std::time::Duration;

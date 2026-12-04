@@ -30,6 +30,17 @@ pub struct EngineManifest {
     pub signature: Signature,
 }
 
+/// The list of releases of a channel (`channel.json`): manifest URLs, relative to the list or absolute. The list is
+/// not signed: every manifest carries its own signature.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EngineChannelIndex {
+    /// Always `"lbe/1"`.
+    pub format: EngineManifestFormat,
+    /// Manifest URLs, newest first by convention (the service sorts them itself).
+    pub manifests: Vec<String>,
+}
+
 /// Format tag of an engine manifest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 pub enum EngineManifestFormat {

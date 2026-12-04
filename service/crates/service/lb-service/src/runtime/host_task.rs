@@ -171,6 +171,14 @@ fn record_start(service: &Service, id: &ProfileId) {
     if let Ok((_, mut state)) = service.profiles.get(id) {
         state.counters.starts += 1;
         state.counters.last_started_at = Some(now());
+        if let Some(engine) = service.runtime.describe(id).0
+            && state
+                .highest_engine
+                .as_ref()
+                .is_none_or(|h| lb_engine_store::versions::older(h, &engine))
+        {
+            state.highest_engine = Some(engine);
+        }
         let _ = service.profiles.write_state(&mut state);
     }
 }

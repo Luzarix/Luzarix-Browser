@@ -15,13 +15,14 @@ use crate::service::Service;
 pub fn profile_info(service: &Service, profile: Profile, state: ProfileState) -> ProfileInfo {
     let status = service.registry.status(&profile.id);
     let creator = service.registry.creator(&profile.id);
+    let (engine, started_by) = service.runtime.describe(&profile.id);
     ProfileInfo {
         profile,
         state,
         status,
         creator,
-        engine: None,
-        started_by: None,
+        engine,
+        started_by,
         error: None,
         cdp_url: None,
     }

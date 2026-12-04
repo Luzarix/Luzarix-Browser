@@ -2,6 +2,10 @@
 
 use serde_json::Value;
 
+fn text(value: &Value) -> &str {
+    value.as_str().unwrap_or_default()
+}
+
 /// Prints the result of `method`.
 pub(crate) fn print(method: &str, result: &Value, json: bool) {
     if json {
@@ -12,39 +16,56 @@ pub(crate) fn print(method: &str, result: &Value, json: bool) {
         return;
     }
     match method {
-        "profiles.list" => {
-            for profile in result["profiles"].as_array().into_iter().flatten() {
-                println!(
-                    "{}  {:<8}  {}",
-                    profile["id"].as_str().unwrap_or_default(),
-                    profile["status"].as_str().unwrap_or_default(),
-                    profile["name"].as_str().unwrap_or_default()
-                );
-            }
-            println!("{} profiles", result["total"]);
-        }
-        "proxies.list" => {
-            for proxy in result["proxies"].as_array().into_iter().flatten() {
-                println!(
-                    "{}  {}://{}:{}",
-                    proxy["id"].as_str().unwrap_or_default(),
-                    proxy["protocol"].as_str().unwrap_or_default(),
-                    proxy["host"].as_str().unwrap_or_default(),
-                    proxy["port"]
-                );
-            }
-        }
+        "profiles.list" => profiles(result),
+        "proxies.list" => proxies(result),
+        "engines.list" => engines(result),
         _ if result.get("profile").is_some() => {
+            let profile = &result["profile"];
             println!(
                 "{}  {}  {}",
-                result["profile"]["id"].as_str().unwrap_or_default(),
-                result["status"].as_str().unwrap_or_default(),
-                result["profile"]["name"].as_str().unwrap_or_default()
+                text(&profile["id"]),
+                text(&result["status"]),
+                text(&profile["name"])
             );
         }
         _ => println!(
             "{}",
             serde_json::to_string_pretty(result).unwrap_or_default()
         ),
+    }
+}
+
+fn profiles(result: &Value) {
+    for profile in result["profiles"].as_array().into_iter().flatten() {
+        println!(
+            "{}  {:<8}  {}",
+            text(&profile["id"]),
+            text(&profile["status"]),
+            text(&profile["name"])
+        );
+    }
+    println!("{} profiles", result["total"]);
+}
+
+fn proxies(result: &Value) {
+    for proxy in result["proxies"].as_array().into_iter().flatten() {
+        let address = format!(
+            "{}://{}:{}",
+            text(&proxy["protocol"]),
+            text(&proxy["host"]),
+            proxy["port"]
+        );
+        println!("{}  {address}", text(&proxy["id"]));
+    }
+}
+
+fn engines(result: &Value) {
+    for engine in result["engines"].as_array().into_iter().flatten() {
+        let running = &engine["running_profiles"];
+        println!(
+            "{}  {:<7}  {running} running",
+            text(&engine["version"]),
+            text(&engine["channel"])
+        );
     }
 }

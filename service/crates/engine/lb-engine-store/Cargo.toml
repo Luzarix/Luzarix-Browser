@@ -1,6 +1,6 @@
 [package]
 name = "lb-engine-store"
-description = "Installed engine builds of the Luzarix Browser service"
+description = "Engine builds of the Luzarix Browser service: installed versions, the signed release channel, downloads"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,8 +12,13 @@ workspace = true
 
 [dependencies]
 lb-api.workspace = true
+lb-formats.workspace = true
 lb-profile-schema.workspace = true
+lb-signing.workspace = true
+reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 time.workspace = true
-
+tokio = { workspace = true, features = ["fs", "io-util", "rt"] }
+zip.workspace = true

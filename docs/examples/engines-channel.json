@@ -1,0 +1,7 @@
+{
+  "format": "lbe/1",
+  "manifests": [
+    "engine-158.0.8127.107-lb1.json",
+    "https://example.invalid/releases/engine-157.0.8098.88-lb2.json"
+  ]
+}

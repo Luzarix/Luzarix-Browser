@@ -1,0 +1,200 @@
+//! Putting a build in place: a release unpacked into a staging folder and renamed, a development build registered
+//! where it was built; removing builds and keeping the previous release for a rollback.
+
+use std::collections::HashSet;
+use std::path::Path;
+
+use lb_api::methods::engines::info::EngineChannel;
+use lb_formats::engine_manifest::EngineManifest;
+use lb_profile_schema::{EngineVersion, Timestamp};
+
+use crate::channel::{ReleaseChannel, engine_asset};
+use crate::download::download;
+use crate::error::{UpdateError, UpdateProblem};
+use crate::store::{ENGINE_EXECUTABLE, EngineInstall, EngineStore};
+
+/// Releases kept: the newest and the one before it (for a rollback), plus any in use.
+pub const KEPT_RELEASES: usize = 2;
+
+fn now() -> Timestamp {
+    Timestamp(
+        time::OffsetDateTime::now_utc()
+            .replace_nanosecond(0)
+            .unwrap_or(time::OffsetDateTime::UNIX_EPOCH),
+    )
+}
+
+impl EngineStore {
+    /// Downloads, checks and installs the release of `manifest`; an installed build is returned as it is.
+    pub async fn install_release(
+        &self,
+        channel: &ReleaseChannel,
+        manifest: &EngineManifest,
+        progress: impl FnMut(u64, Option<u64>),
+    ) -> Result<EngineInstall, UpdateError> {
+        let folder = self.folder_for(
+            EngineChannel::Release,
+            &manifest.version,
+            Some(manifest.build),
+        );
+        if let Some(installed) = self.installs().into_iter().find(|i| i.folder == folder) {
+            return Ok(installed);
+        }
+        let asset = engine_asset(manifest).ok_or_else(|| {
+            UpdateError::new(
+                UpdateProblem::NotFound,
+                "the release has no engine for this computer",
+            )
+        })?;
+        let downloads = self.root().join(".downloads");
+        let archive = download(channel, asset, &downloads, progress).await?;
+        let staging = self.root().join(format!(
+            ".staging-{}-lb{}",
+            manifest.version.0, manifest.build
+        ));
+        let _ = std::fs::remove_dir_all(&staging);
+        let unpacked = {
+            let (archive, staging) = (archive.clone(), staging.clone());
+            tokio::task::spawn_blocking(move || crate::unpack::unpack(&archive, &staging))
+                .await
+                .map_err(|e| UpdateError::new(UpdateProblem::Io, e.to_string()))?
+        };
+        let _ = std::fs::remove_file(&archive);
+        if let Err(error) = unpacked.and_then(|_| self.finish(manifest, &staging, &folder)) {
+            let _ = std::fs::remove_dir_all(&staging);
+            return Err(error);
+        }
+        self.installs()
+            .into_iter()
+            .find(|i| i.folder == folder)
+            .ok_or_else(|| UpdateError::new(UpdateProblem::Io, "the install vanished"))
+    }
+
+    fn finish(
+        &self,
+        manifest: &EngineManifest,
+        staging: &Path,
+        folder: &Path,
+    ) -> Result<(), UpdateError> {
+        if !staging.join(ENGINE_EXECUTABLE).is_file() {
+            return Err(UpdateError::new(
+                UpdateProblem::Archive,
+                format!("the archive has no {ENGINE_EXECUTABLE}"),
+            ));
+        }
+        let install = EngineInstall {
+            version: manifest.version.clone(),
+            channel: EngineChannel::Release,
+            executable: ENGINE_EXECUTABLE.into(),
+            build: Some(manifest.build),
+            installed_at: Some(now()),
+            folder: folder.to_path_buf(),
+        };
+        self.register(staging, &install)
+            .map_err(|e| UpdateError::io("install.json", &e))?;
+        std::fs::rename(staging, folder).map_err(|e| UpdateError::io("the engine folder", &e))
+    }
+
+    /// Registers the development build in `build_dir` (replacing the previous one); its version comes from the
+    /// `<version>.manifest` file a Windows build writes next to the executable.
+    pub fn install_dev(&self, build_dir: &Path) -> Result<EngineInstall, UpdateError> {
+        let executable = build_dir.join(ENGINE_EXECUTABLE);
+        if !executable.is_file() {
+            return Err(UpdateError::new(
+                UpdateProblem::NotFound,
+                format!("{} has no {ENGINE_EXECUTABLE}", build_dir.display()),
+            ));
+        }
+        let version = dev_version(build_dir).ok_or_else(|| {
+            UpdateError::new(
+                UpdateProblem::NotFound,
+                "the build folder has no <version>.manifest",
+            )
+        })?;
+        let install = EngineInstall {
+            version,
+            channel: EngineChannel::Dev,
+            executable,
+            build: None,
+            installed_at: Some(now()),
+            folder: self.folder_for(EngineChannel::Dev, &EngineVersion(String::new()), None),
+        };
+        self.register(&install.folder, &install)
+            .map_err(|e| UpdateError::io("install.json", &e))?;
+        Ok(install)
+    }
+
+    /// Removes the installs of `version` in `channel`; returns how many.
+    pub fn remove(
+        &self,
+        version: &EngineVersion,
+        channel: EngineChannel,
+    ) -> Result<usize, UpdateError> {
+        let doomed: Vec<EngineInstall> = self
+            .installs()
+            .into_iter()
+            .filter(|i| i.version == *version && i.channel == channel)
+            .collect();
+        if doomed.is_empty() {
+            return Err(UpdateError::new(
+                UpdateProblem::NotFound,
+                format!("engine {} is not installed", version.0),
+            ));
+        }
+        for install in &doomed {
+            remove_folder(self.root(), install)?;
+        }
+        Ok(doomed.len())
+    }
+
+    /// Removes releases beyond the newest [`KEPT_RELEASES`] that no running profile uses; returns the removed ones.
+    pub fn prune(&self, in_use: &HashSet<EngineVersion>) -> Vec<EngineVersion> {
+        let releases = self
+            .installs()
+            .into_iter()
+            .filter(|i| i.channel == EngineChannel::Release);
+        let mut removed = Vec::new();
+        for install in releases.skip(KEPT_RELEASES) {
+            if !in_use.contains(&install.version) && remove_folder(self.root(), &install).is_ok() {
+                removed.push(install.version);
+            }
+        }
+        removed
+    }
+}
+
+fn remove_folder(root: &Path, install: &EngineInstall) -> Result<(), UpdateError> {
+    if install.channel == EngineChannel::Dev {
+        // The build stays where it was built; only the registration goes.
+        return std::fs::remove_file(install.folder.join("install.json"))
+            .map_err(|e| UpdateError::io("install.json", &e));
+    }
+    let trash = root.join(format!(
+        ".removed-{}",
+        install
+            .folder
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+    ));
+    let _ = std::fs::remove_dir_all(&trash);
+    std::fs::rename(&install.folder, &trash)
+        .map_err(|e| UpdateError::io("the engine folder", &e))?;
+    std::fs::remove_dir_all(&trash).map_err(|e| UpdateError::io("the engine folder", &e))
+}
+
+fn dev_version(build_dir: &Path) -> Option<EngineVersion> {
+    std::fs::read_dir(build_dir)
+        .ok()?
+        .filter_map(Result::ok)
+        .find_map(|entry| {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let version = name.strip_suffix(".manifest")?;
+            let parts: Vec<&str> = version.split('.').collect();
+            let numeric = parts.len() == 4
+                && parts
+                    .iter()
+                    .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()));
+            numeric.then(|| EngineVersion(version.to_string()))
+        })
+}

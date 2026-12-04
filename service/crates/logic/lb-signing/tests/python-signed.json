@@ -1,0 +1,42 @@
+{
+  "format": "lbe/1",
+  "version": "158.0.8127.107",
+  "build": 1,
+  "released_at": "2026-12-20T12:00:00Z",
+  "min_service": "0.2.0",
+  "assets": [
+    {
+      "name": "luzarix-browser-engine-158.0.8127.107-lb1-windows-x86_64.zip",
+      "kind": "engine",
+      "os": "windows",
+      "arch": "x86_64",
+      "size": 231735296,
+      "sha256": "ed9f6f25068608efd412958da4dfc19328ca3511251fa6d5f9c42baf230e32f8",
+      "url": "https://example.invalid/releases/luzarix-browser-engine-158.0.8127.107-lb1-windows-x86_64.zip"
+    },
+    {
+      "name": "luzarix-browser-engine-158.0.8127.107-lb1-windows-x86_64-symbols.zip",
+      "kind": "symbols",
+      "os": "windows",
+      "arch": "x86_64",
+      "size": 1932735283,
+      "sha256": "1ea50a8caf6085042452db60307ec62662e096120714ddac4fbc471c9456b411",
+      "url": "https://example.invalid/releases/luzarix-browser-engine-158.0.8127.107-lb1-windows-x86_64-symbols.zip"
+    },
+    {
+      "name": "profile-files-158.json",
+      "kind": "file_map",
+      "os": "windows",
+      "arch": "x86_64",
+      "size": 9841,
+      "sha256": "60be9861750facbfad8758254a2f76c0cfe78d54459a3bc187d49b1401fcd8e8",
+      "url": "https://example.invalid/releases/profile-files-158.json"
+    }
+  ],
+  "signature": {
+    "algorithm": "ed25519",
+    "public_key": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+    "value": "22KTMTUpzt0PbDYfVeNnBIkpJVpvoH6BOuYNpRRgTRUP/gG0AlucuPmv52opOVnG/HFsSEYr668zF/pZb4AnAg=="
+  },
+  "note": "Профиль \"1\"\n\u0001 — test"
+}
