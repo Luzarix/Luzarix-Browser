@@ -1,0 +1,120 @@
+//! Generation is deterministic, every model is a valid `lbp/1` device whose catalogue references resolve, and
+//! drawn values follow the statistics.
+
+use std::collections::BTreeMap;
+
+use lb_api::methods::fingerprint::generate::{DeviceClass, FingerprintRequest};
+use lb_catalog::{Catalog, builtin};
+use lb_generator::generate;
+use lb_profile_schema::Seed;
+use lb_profile_schema::device::os::OsName;
+use lb_profile_schema::locale::CountryCode;
+
+fn catalogue() -> Catalog {
+    let mut files: Vec<(&str, &str)> = builtin::FILES.to_vec();
+    files.push((
+        "test/gpu.json",
+        include_str!("fixtures/test-catalogue.json"),
+    ));
+    files.push((
+        "test/voices.json",
+        include_str!("fixtures/test-voices.json"),
+    ));
+    Catalog::from_files(files).expect("catalogue")
+}
+
+fn seed(n: u32) -> Seed {
+    let mut bytes = [0u8; 32];
+    bytes[..4].copy_from_slice(&n.to_le_bytes());
+    Seed::from_bytes(bytes)
+}
+
+fn device_schema() -> jsonschema::Validator {
+    let schema = lb_profile_schema::schema::profile_schema();
+    let device = serde_json::json!({"$defs": schema["$defs"].clone(), "$ref": "#/$defs/Device"});
+    jsonschema::validator_for(&device).expect("schema")
+}
+
+#[test]
+fn the_same_seed_gives_the_same_model() {
+    let catalog = catalogue();
+    let request = FingerprintRequest {
+        country: Some(CountryCode("DE".into())),
+        ..Default::default()
+    };
+    let a = generate(&request, &seed(7), &catalog, true).expect("model");
+    let b = generate(&request, &seed(7), &catalog, true).expect("model");
+    assert_eq!(a, b);
+    let c = generate(&request, &seed(8), &catalog, true).expect("model");
+    assert_ne!(a.noise, c.noise);
+    assert_eq!(a.language, "de-DE");
+    assert_eq!(a.device.fonts.set.0, "windows-11/de-DE");
+}
+
+#[test]
+fn every_model_is_valid_and_resolves() {
+    let catalog = catalogue();
+    let schema = device_schema();
+    for n in 0..300 {
+        let class = if n % 2 == 0 {
+            DeviceClass::Laptop
+        } else {
+            DeviceClass::Desktop
+        };
+        let request = FingerprintRequest {
+            class: Some(class),
+            ..Default::default()
+        };
+        let model = generate(&request, &seed(n), &catalog, true).expect("model");
+        let value = serde_json::to_value(&model.device).expect("json");
+        let errors: Vec<String> = schema.iter_errors(&value).map(|e| e.to_string()).collect();
+        assert!(errors.is_empty(), "seed {n}: {errors:?}");
+        assert!(catalog.gpu(&model.device.gpu).is_some());
+        assert!(catalog.font_families(&model.device.fonts).is_some());
+        assert!(catalog.voices(&model.device.voices).is_some());
+        let screen = &model.device.screens[0];
+        assert!(screen.avail_height <= screen.height && screen.avail_width <= screen.width);
+    }
+}
+
+#[test]
+fn core_counts_follow_the_statistics() {
+    let catalog = catalogue();
+    let stats = catalog
+        .hardware
+        .iter()
+        .find(|h| h.os == OsName::Windows)
+        .expect("stats");
+    let mut counts: BTreeMap<u16, u32> = BTreeMap::new();
+    let runs = 4000;
+    for n in 0..runs {
+        let model =
+            generate(&FingerprintRequest::default(), &seed(n), &catalog, true).expect("model");
+        *counts.entry(model.device.cpu.cores).or_default() += 1;
+    }
+    for share in stats.cores.iter().filter(|s| s.share > 0.05) {
+        let seen = f64::from(*counts.get(&share.value).unwrap_or(&0)) / f64::from(runs);
+        assert!(
+            (seen - share.share).abs() < 0.03,
+            "{} cores: {seen:.3} vs {:.3}",
+            share.value,
+            share.share
+        );
+    }
+}
+
+#[test]
+fn missing_data_is_a_clear_error() {
+    let catalog = builtin::catalog().expect("catalogue");
+    let error = generate(&FingerprintRequest::default(), &seed(1), catalog, false)
+        .expect_err("no GPU sets yet");
+    assert!(error.0.contains("GPU set"), "{error}");
+    let mac = FingerprintRequest {
+        os: Some(OsName::Macos),
+        ..Default::default()
+    };
+    assert!(
+        generate(&mac, &seed(1), &catalogue(), true).is_err(),
+        "no macOS data yet"
+    );
+}

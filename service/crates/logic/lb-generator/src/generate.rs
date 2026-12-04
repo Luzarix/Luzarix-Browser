@@ -1,0 +1,83 @@
+//! The whole generation: request + seed → device model and noise.
+
+use lb_api::methods::fingerprint::generate::{DeviceClass, FingerprintRequest};
+use lb_catalog::Catalog;
+use lb_profile_schema::device::os::OsName;
+use lb_profile_schema::noise::Noise;
+use lb_profile_schema::{Device, Seed};
+use serde_json::json;
+
+use crate::error::{GenerateError, GenerateResult};
+use crate::random::Draws;
+use crate::steps;
+
+/// A generated model.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Generated {
+    /// The device model.
+    pub device: Device,
+    /// Noise settings (the request's seed).
+    pub noise: Noise,
+    /// The display language the sets were chosen for.
+    pub language: String,
+}
+
+/// Generates a model for `request` with `seed` (the request's own seed is ignored here: the caller resolves it).
+/// `test_data` lets records of origin `test` be chosen (tests only).
+pub fn generate(
+    request: &FingerprintRequest,
+    seed: &Seed,
+    catalog: &Catalog,
+    test_data: bool,
+) -> GenerateResult<Generated> {
+    let os = request.os.unwrap_or(OsName::Windows);
+    let draws = |step: &str| Draws::new(seed, step);
+    let class = match request.class {
+        Some(class) => class,
+        None => {
+            if draws("class").chance(0.5) {
+                DeviceClass::Laptop
+            } else {
+                DeviceClass::Desktop
+            }
+        }
+    };
+    let hardware =
+        steps::hardware::hardware(catalog, os, &request.constraints, &mut draws("hardware"))?;
+    let gpu = steps::gpu::gpu(catalog, os, class, test_data, &mut draws("gpu"))?;
+    let screen = steps::screen::screen(
+        catalog,
+        os,
+        Some(class),
+        request.constraints.screen.as_ref(),
+        &mut draws("screen"),
+    )?;
+    let (screens, window) = steps::screen::parts(os, screen, class);
+    let language = steps::locale::language(request.country.as_ref());
+    let mut device = json!({
+        "os": steps::os::os(os),
+        "browser": {"brand": "chrome", "version": "engine"},
+        "cpu": {"cores": hardware.cores},
+        "memory_gb": hardware.memory_gb,
+        "gpu": {"set": gpu.id.0, "version": gpu.version},
+        "screens": screens,
+        "window": window,
+        "fonts": steps::sets::fonts(catalog, os, language)?,
+        "voices": steps::sets::voices(catalog, os, language)?,
+        "keyboard": "auto",
+    });
+    if let (Some(object), Some(rest)) = (
+        device.as_object_mut(),
+        steps::media::parts(class, &mut draws("media")).as_object(),
+    ) {
+        object.extend(rest.clone());
+    }
+    let device: Device = serde_json::from_value(device)
+        .map_err(|e| GenerateError(format!("the generated model is invalid: {e}")))?;
+    let noise = steps::seeds::noise(seed);
+    Ok(Generated {
+        device,
+        noise,
+        language: language.to_string(),
+    })
+}

@@ -3,6 +3,7 @@
 pub mod codecs;
 pub mod fonts;
 pub mod gpu;
+pub mod hardware;
 pub mod keyboard;
 pub mod screens;
 pub mod voices;

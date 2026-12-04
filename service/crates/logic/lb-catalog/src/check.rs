@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::load::CatalogError;
 use crate::records::Record;
 use crate::records::fonts::FontSetRecord;
+use crate::records::hardware::HardwareStatsRecord;
+use crate::records::screens::ScreenSetRecord;
 
 fn error(place: String, problem: impl Into<String>) -> CatalogError {
     CatalogError {
@@ -107,6 +109,46 @@ pub fn font_sets(sets: &[FontSetRecord]) -> Result<(), CatalogError> {
         if set.families.is_empty() && set.includes.is_empty() {
             return Err(error(place, "an empty set"));
         }
+    }
+    Ok(())
+}
+
+fn sums_to_one(place: String, shares: impl Iterator<Item = f64>) -> Result<(), CatalogError> {
+    let mut total = 0.0;
+    for share in shares {
+        if !(0.0..=1.0).contains(&share) {
+            return Err(error(place, "a share outside 0–1"));
+        }
+        total += share;
+    }
+    if (total - 1.0).abs() > 0.01 {
+        return Err(error(place, format!("shares add up to {total:.3}, not 1")));
+    }
+    Ok(())
+}
+
+/// Shares of every distribution add up to 1.
+pub fn shares(
+    screens: &[ScreenSetRecord],
+    hardware: &[HardwareStatsRecord],
+) -> Result<(), CatalogError> {
+    for set in screens {
+        sums_to_one(
+            format!("screens/{}", set.id.0),
+            set.screens.iter().map(|s| s.share),
+        )?;
+    }
+    for stats in hardware {
+        let place = |what: &str| format!("hardware/{}/{what}", stats.id.0);
+        sums_to_one(place("cores"), stats.cores.iter().map(|s| s.share))?;
+        sums_to_one(
+            place("device_memory"),
+            stats.device_memory.iter().map(|s| s.share),
+        )?;
+        sums_to_one(
+            place("gpu_renderers"),
+            stats.gpu_renderers.iter().map(|s| s.share),
+        )?;
     }
     Ok(())
 }

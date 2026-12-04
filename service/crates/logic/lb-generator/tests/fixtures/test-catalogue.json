@@ -1,0 +1,24 @@
+{
+ "format": "lb-catalog/1",
+ "kind": "gpu_sets",
+ "records": [
+  {
+   "id": "test-intel-iris-xe-d3d11", "version": 1,
+   "source": {"origin": "test", "reference": "generator tests", "collected_at": "2026-12-04"},
+   "os": "windows", "backend": "d3d11", "classes": ["laptop", "desktop"],
+   "unmasked_vendor": "Google Inc. (Intel)",
+   "unmasked_renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "webgl": {"parameters": {"MAX_TEXTURE_SIZE": 16384}, "extensions": ["ANGLE_instanced_arrays"], "shader_precision": {"VERTEX/HIGH_FLOAT": [127, 127, 23]}},
+   "webgl2": {"parameters": {"MAX_TEXTURE_SIZE": 16384}, "extensions": ["EXT_color_buffer_float"], "shader_precision": {"VERTEX/HIGH_FLOAT": [127, 127, 23]}}
+  },
+  {
+   "id": "test-unlisted-gpu-d3d11", "version": 1,
+   "source": {"origin": "test", "reference": "generator tests", "collected_at": "2026-12-04"},
+   "os": "windows", "backend": "d3d11", "classes": ["desktop"],
+   "unmasked_vendor": "Google Inc. (Test)",
+   "unmasked_renderer": "ANGLE (Test, Test GPU Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "webgl": {"parameters": {}, "extensions": [], "shader_precision": {}},
+   "webgl2": {"parameters": {}, "extensions": [], "shader_precision": {}}
+  }
+ ]
+}

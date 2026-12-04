@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::records::codecs::CodecSetRecord;
 use crate::records::fonts::FontSetRecord;
 use crate::records::gpu::GpuSetRecord;
+use crate::records::hardware::HardwareStatsRecord;
 use crate::records::keyboard::KeyboardLayoutRecord;
 use crate::records::screens::ScreenSetRecord;
 use crate::records::voices::VoiceSetRecord;
@@ -28,6 +29,8 @@ pub enum CatalogFile {
     Codecs(Vec<CodecSetRecord>),
     /// `data/keyboard_layouts/`.
     KeyboardLayouts(Vec<KeyboardLayoutRecord>),
+    /// `data/hardware/`.
+    Hardware(Vec<HardwareStatsRecord>),
 }
 
 /// Why the catalogue cannot be used.

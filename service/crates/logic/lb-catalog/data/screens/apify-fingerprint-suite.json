@@ -1,0 +1,1040 @@
+{
+ "format": "lb-catalog/1",
+ "kind": "screens",
+ "records": [
+  {
+   "id": "windows/chrome",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "collected_at": "2026-12-04",
+    "reference": "https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0)"
+   },
+   "os": "windows",
+   "screens": [
+    {
+     "width": 1920,
+     "height": 1080,
+     "dpr": 1,
+     "avail_width": 1920,
+     "avail_height": 1032,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.22174
+    },
+    {
+     "width": 1536,
+     "height": 864,
+     "dpr": 1.25,
+     "avail_width": 1536,
+     "avail_height": 816,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.19944
+    },
+    {
+     "width": 1280,
+     "height": 720,
+     "dpr": 1.5,
+     "avail_width": 1280,
+     "avail_height": 672,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.09173
+    },
+    {
+     "width": 1920,
+     "height": 1080,
+     "dpr": 1,
+     "avail_width": 1920,
+     "avail_height": 1040,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.06199
+    },
+    {
+     "width": 1366,
+     "height": 768,
+     "dpr": 1,
+     "avail_width": 1366,
+     "avail_height": 728,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.04993
+    },
+    {
+     "width": 1366,
+     "height": 768,
+     "dpr": 1,
+     "avail_width": 1366,
+     "avail_height": 720,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.04194
+    },
+    {
+     "width": 1536,
+     "height": 960,
+     "dpr": 1.25,
+     "avail_width": 1536,
+     "avail_height": 912,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.03576
+    },
+    {
+     "width": 2560,
+     "height": 1440,
+     "dpr": 1,
+     "avail_width": 2560,
+     "avail_height": 1392,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.03408
+    },
+    {
+     "width": 1280,
+     "height": 800,
+     "dpr": 1.5,
+     "avail_width": 1280,
+     "avail_height": 752,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.03015
+    },
+    {
+     "width": 1536,
+     "height": 864,
+     "dpr": 1.25,
+     "avail_width": 1536,
+     "avail_height": 824,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.02679
+    },
+    {
+     "width": 1707,
+     "height": 1067,
+     "dpr": 1.5,
+     "avail_width": 1707,
+     "avail_height": 1019,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.01865
+    },
+    {
+     "width": 1920,
+     "height": 1080,
+     "dpr": 1,
+     "avail_width": 1920,
+     "avail_height": 1080,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.01655
+    },
+    {
+     "width": 1280,
+     "height": 720,
+     "dpr": 1.5,
+     "avail_width": 1280,
+     "avail_height": 680,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.01529
+    },
+    {
+     "width": 800,
+     "height": 600,
+     "dpr": 1,
+     "avail_width": 800,
+     "avail_height": 600,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.01346
+    },
+    {
+     "width": 1536,
+     "height": 864,
+     "dpr": 1.25,
+     "avail_width": 1536,
+     "avail_height": 864,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.0122
+    },
+    {
+     "width": 2560,
+     "height": 1440,
+     "dpr": 1.5,
+     "avail_width": 2560,
+     "avail_height": 1392,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.0115
+    },
+    {
+     "width": 1440,
+     "height": 900,
+     "dpr": 2,
+     "avail_width": 1440,
+     "avail_height": 852,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00968
+    },
+    {
+     "width": 3440,
+     "height": 1440,
+     "dpr": 1,
+     "avail_width": 3440,
+     "avail_height": 1392,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00926
+    },
+    {
+     "width": 1366,
+     "height": 768,
+     "dpr": 1,
+     "avail_width": 1366,
+     "avail_height": 768,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00842
+    },
+    {
+     "width": 1600,
+     "height": 900,
+     "dpr": 1,
+     "avail_width": 1600,
+     "avail_height": 860,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00827
+    },
+    {
+     "width": 2048,
+     "height": 1152,
+     "dpr": 1.25,
+     "avail_width": 2048,
+     "avail_height": 1104,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00813
+    },
+    {
+     "width": 1920,
+     "height": 1200,
+     "dpr": 1,
+     "avail_width": 1920,
+     "avail_height": 1152,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00771
+    },
+    {
+     "width": 2560,
+     "height": 1440,
+     "dpr": 1,
+     "avail_width": 2560,
+     "avail_height": 1400,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00743
+    },
+    {
+     "width": 1280,
+     "height": 720,
+     "dpr": 1.5,
+     "avail_width": 1280,
+     "avail_height": 720,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00617
+    },
+    {
+     "width": 1600,
+     "height": 900,
+     "dpr": 1,
+     "avail_width": 1600,
+     "avail_height": 852,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00617
+    },
+    {
+     "width": 1920,
+     "height": 1080,
+     "dpr": 1,
+     "avail_width": 1920,
+     "avail_height": 1050,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00421
+    },
+    {
+     "width": 2560,
+     "height": 1080,
+     "dpr": 1,
+     "avail_width": 2560,
+     "avail_height": 1032,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00407
+    },
+    {
+     "width": 1280,
+     "height": 854,
+     "dpr": 1.5,
+     "avail_width": 1280,
+     "avail_height": 814,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00393
+    },
+    {
+     "width": 1280,
+     "height": 800,
+     "dpr": 2,
+     "avail_width": 1280,
+     "avail_height": 752,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00351
+    },
+    {
+     "width": 2560,
+     "height": 1440,
+     "dpr": 1,
+     "avail_width": 2560,
+     "avail_height": 1440,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00351
+    },
+    {
+     "width": 1920,
+     "height": 1200,
+     "dpr": 1,
+     "avail_width": 1920,
+     "avail_height": 1160,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00295
+    },
+    {
+     "width": 1280,
+     "height": 1024,
+     "dpr": 1,
+     "avail_width": 1280,
+     "avail_height": 984,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00281
+    },
+    {
+     "width": 2560,
+     "height": 1440,
+     "dpr": 1,
+     "avail_width": 2560,
+     "avail_height": 1392,
+     "avail_top": 0,
+     "color_depth": 30,
+     "share": 0.00266
+    },
+    {
+     "width": 1440,
+     "height": 900,
+     "dpr": 1,
+     "avail_width": 1440,
+     "avail_height": 860,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00266
+    },
+    {
+     "width": 2560,
+     "height": 1440,
+     "dpr": 1.5,
+     "avail_width": 2560,
+     "avail_height": 1400,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00266
+    },
+    {
+     "width": 1707,
+     "height": 960,
+     "dpr": 1.5,
+     "avail_width": 1707,
+     "avail_height": 912,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00252
+    },
+    {
+     "width": 1440,
+     "height": 900,
+     "dpr": 2,
+     "avail_width": 1440,
+     "avail_height": 900,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00252
+    },
+    {
+     "width": 1920,
+     "height": 1080,
+     "dpr": 1,
+     "avail_width": 1920,
+     "avail_height": 1032,
+     "avail_top": 0,
+     "color_depth": 30,
+     "share": 0.00238
+    },
+    {
+     "width": 1366,
+     "height": 768,
+     "dpr": 1,
+     "avail_width": 1366,
+     "avail_height": 738,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00238
+    },
+    {
+     "width": 1440,
+     "height": 960,
+     "dpr": 2,
+     "avail_width": 1440,
+     "avail_height": 912,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00238
+    },
+    {
+     "width": 1280,
+     "height": 800,
+     "dpr": 1.5,
+     "avail_width": 1280,
+     "avail_height": 800,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00238
+    }
+   ]
+  },
+  {
+   "id": "macos/chrome",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "collected_at": "2026-12-04",
+    "reference": "https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0)"
+   },
+   "os": "macos",
+   "screens": [
+    {
+     "width": 1512,
+     "height": 982,
+     "dpr": 2,
+     "avail_width": 1512,
+     "avail_height": 949,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.13844
+    },
+    {
+     "width": 1470,
+     "height": 956,
+     "dpr": 2,
+     "avail_width": 1470,
+     "avail_height": 923,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.11741
+    },
+    {
+     "width": 1728,
+     "height": 1117,
+     "dpr": 2,
+     "avail_width": 1728,
+     "avail_height": 1084,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.06902
+    },
+    {
+     "width": 1920,
+     "height": 1080,
+     "dpr": 1,
+     "avail_width": 1920,
+     "avail_height": 1050,
+     "avail_top": 30,
+     "color_depth": 24,
+     "share": 0.06029
+    },
+    {
+     "width": 1440,
+     "height": 900,
+     "dpr": 2,
+     "avail_width": 1440,
+     "avail_height": 870,
+     "avail_top": 30,
+     "color_depth": 30,
+     "share": 0.05474
+    },
+    {
+     "width": 1440,
+     "height": 900,
+     "dpr": 2,
+     "avail_width": 1440,
+     "avail_height": 900,
+     "avail_top": 0,
+     "color_depth": 30,
+     "share": 0.04046
+    },
+    {
+     "width": 1470,
+     "height": 956,
+     "dpr": 2,
+     "avail_width": 1470,
+     "avail_height": 924,
+     "avail_top": 32,
+     "color_depth": 30,
+     "share": 0.03411
+    },
+    {
+     "width": 1710,
+     "height": 1107,
+     "dpr": 2,
+     "avail_width": 1710,
+     "avail_height": 1073,
+     "avail_top": 34,
+     "color_depth": 30,
+     "share": 0.02737
+    },
+    {
+     "width": 2560,
+     "height": 1440,
+     "dpr": 1,
+     "avail_width": 2560,
+     "avail_height": 1410,
+     "avail_top": 30,
+     "color_depth": 24,
+     "share": 0.02459
+    },
+    {
+     "width": 1512,
+     "height": 982,
+     "dpr": 2,
+     "avail_width": 1512,
+     "avail_height": 950,
+     "avail_top": 32,
+     "color_depth": 30,
+     "share": 0.02182
+    },
+    {
+     "width": 3440,
+     "height": 1440,
+     "dpr": 1,
+     "avail_width": 3440,
+     "avail_height": 1410,
+     "avail_top": 30,
+     "color_depth": 24,
+     "share": 0.02063
+    },
+    {
+     "width": 1920,
+     "height": 1080,
+     "dpr": 2,
+     "avail_width": 1920,
+     "avail_height": 1050,
+     "avail_top": 30,
+     "color_depth": 24,
+     "share": 0.01983
+    },
+    {
+     "width": 1440,
+     "height": 900,
+     "dpr": 2,
+     "avail_width": 1440,
+     "avail_height": 869,
+     "avail_top": 31,
+     "color_depth": 30,
+     "share": 0.01547
+    },
+    {
+     "width": 1680,
+     "height": 1050,
+     "dpr": 2,
+     "avail_width": 1680,
+     "avail_height": 1020,
+     "avail_top": 30,
+     "color_depth": 30,
+     "share": 0.01349
+    },
+    {
+     "width": 2560,
+     "height": 1440,
+     "dpr": 2,
+     "avail_width": 2560,
+     "avail_height": 1410,
+     "avail_top": 30,
+     "color_depth": 24,
+     "share": 0.01309
+    },
+    {
+     "width": 1440,
+     "height": 900,
+     "dpr": 2,
+     "avail_width": 1440,
+     "avail_height": 875,
+     "avail_top": 25,
+     "color_depth": 30,
+     "share": 0.01309
+    },
+    {
+     "width": 1920,
+     "height": 1080,
+     "dpr": 1,
+     "avail_width": 1920,
+     "avail_height": 1080,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.01269
+    },
+    {
+     "width": 1440,
+     "height": 900,
+     "dpr": 2,
+     "avail_width": 1440,
+     "avail_height": 900,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.0123
+    },
+    {
+     "width": 1512,
+     "height": 982,
+     "dpr": 2,
+     "avail_width": 1512,
+     "avail_height": 944,
+     "avail_top": 38,
+     "color_depth": 30,
+     "share": 0.0119
+    },
+    {
+     "width": 1800,
+     "height": 1169,
+     "dpr": 2,
+     "avail_width": 1800,
+     "avail_height": 1130,
+     "avail_top": 39,
+     "color_depth": 30,
+     "share": 0.01111
+    },
+    {
+     "width": 1728,
+     "height": 1117,
+     "dpr": 2,
+     "avail_width": 1728,
+     "avail_height": 1085,
+     "avail_top": 32,
+     "color_depth": 30,
+     "share": 0.01071
+    },
+    {
+     "width": 1728,
+     "height": 1117,
+     "dpr": 2,
+     "avail_width": 1728,
+     "avail_height": 1079,
+     "avail_top": 38,
+     "color_depth": 30,
+     "share": 0.01031
+    },
+    {
+     "width": 1680,
+     "height": 1050,
+     "dpr": 2,
+     "avail_width": 1680,
+     "avail_height": 1050,
+     "avail_top": 0,
+     "color_depth": 30,
+     "share": 0.01031
+    },
+    {
+     "width": 1792,
+     "height": 1120,
+     "dpr": 2,
+     "avail_width": 1792,
+     "avail_height": 1090,
+     "avail_top": 30,
+     "color_depth": 24,
+     "share": 0.00952
+    },
+    {
+     "width": 1470,
+     "height": 956,
+     "dpr": 2,
+     "avail_width": 1470,
+     "avail_height": 833,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.00952
+    },
+    {
+     "width": 1920,
+     "height": 1080,
+     "dpr": 1,
+     "avail_width": 1920,
+     "avail_height": 1055,
+     "avail_top": 25,
+     "color_depth": 24,
+     "share": 0.00873
+    },
+    {
+     "width": 1920,
+     "height": 1080,
+     "dpr": 2,
+     "avail_width": 1920,
+     "avail_height": 1055,
+     "avail_top": 25,
+     "color_depth": 24,
+     "share": 0.00833
+    },
+    {
+     "width": 1710,
+     "height": 1107,
+     "dpr": 2,
+     "avail_width": 1710,
+     "avail_height": 1074,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.00793
+    },
+    {
+     "width": 1710,
+     "height": 1112,
+     "dpr": 2,
+     "avail_width": 1710,
+     "avail_height": 1073,
+     "avail_top": 39,
+     "color_depth": 30,
+     "share": 0.00793
+    },
+    {
+     "width": 1680,
+     "height": 1050,
+     "dpr": 2,
+     "avail_width": 1680,
+     "avail_height": 1050,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00793
+    },
+    {
+     "width": 2056,
+     "height": 1329,
+     "dpr": 2,
+     "avail_width": 2056,
+     "avail_height": 1290,
+     "avail_top": 39,
+     "color_depth": 30,
+     "share": 0.00793
+    },
+    {
+     "width": 1470,
+     "height": 956,
+     "dpr": 2,
+     "avail_width": 1470,
+     "avail_height": 859,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.00754
+    },
+    {
+     "width": 1710,
+     "height": 1112,
+     "dpr": 2,
+     "avail_width": 1710,
+     "avail_height": 1074,
+     "avail_top": 38,
+     "color_depth": 30,
+     "share": 0.00754
+    },
+    {
+     "width": 1470,
+     "height": 956,
+     "dpr": 2,
+     "avail_width": 1470,
+     "avail_height": 862,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.00714
+    },
+    {
+     "width": 1470,
+     "height": 956,
+     "dpr": 2,
+     "avail_width": 1470,
+     "avail_height": 841,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.00714
+    },
+    {
+     "width": 1512,
+     "height": 982,
+     "dpr": 2,
+     "avail_width": 1512,
+     "avail_height": 948,
+     "avail_top": 34,
+     "color_depth": 30,
+     "share": 0.00714
+    },
+    {
+     "width": 3440,
+     "height": 1440,
+     "dpr": 1,
+     "avail_width": 3440,
+     "avail_height": 1320,
+     "avail_top": 30,
+     "color_depth": 24,
+     "share": 0.00635
+    },
+    {
+     "width": 1920,
+     "height": 1080,
+     "dpr": 1,
+     "avail_width": 1920,
+     "avail_height": 1049,
+     "avail_top": 31,
+     "color_depth": 24,
+     "share": 0.00635
+    },
+    {
+     "width": 1728,
+     "height": 1117,
+     "dpr": 2,
+     "avail_width": 1728,
+     "avail_height": 994,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.00635
+    },
+    {
+     "width": 3008,
+     "height": 1692,
+     "dpr": 2,
+     "avail_width": 3008,
+     "avail_height": 1662,
+     "avail_top": 30,
+     "color_depth": 24,
+     "share": 0.00635
+    },
+    {
+     "width": 2560,
+     "height": 1440,
+     "dpr": 2,
+     "avail_width": 2560,
+     "avail_height": 1415,
+     "avail_top": 25,
+     "color_depth": 24,
+     "share": 0.00635
+    },
+    {
+     "width": 2560,
+     "height": 1440,
+     "dpr": 2,
+     "avail_width": 2560,
+     "avail_height": 1410,
+     "avail_top": 30,
+     "color_depth": 30,
+     "share": 0.00595
+    },
+    {
+     "width": 1512,
+     "height": 982,
+     "dpr": 2,
+     "avail_width": 1512,
+     "avail_height": 868,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.00595
+    },
+    {
+     "width": 1470,
+     "height": 956,
+     "dpr": 2,
+     "avail_width": 1470,
+     "avail_height": 860,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.00555
+    },
+    {
+     "width": 1470,
+     "height": 956,
+     "dpr": 2,
+     "avail_width": 1470,
+     "avail_height": 865,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.00555
+    },
+    {
+     "width": 1470,
+     "height": 956,
+     "dpr": 2,
+     "avail_width": 1470,
+     "avail_height": 864,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.00555
+    },
+    {
+     "width": 1920,
+     "height": 1080,
+     "dpr": 2,
+     "avail_width": 1920,
+     "avail_height": 1080,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00555
+    },
+    {
+     "width": 1470,
+     "height": 956,
+     "dpr": 2,
+     "avail_width": 1470,
+     "avail_height": 851,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.00555
+    },
+    {
+     "width": 1408,
+     "height": 881,
+     "dpr": 2,
+     "avail_width": 1408,
+     "avail_height": 851,
+     "avail_top": 30,
+     "color_depth": 30,
+     "share": 0.00555
+    },
+    {
+     "width": 800,
+     "height": 600,
+     "dpr": 1,
+     "avail_width": 800,
+     "avail_height": 600,
+     "avail_top": 0,
+     "color_depth": 24,
+     "share": 0.00555
+    },
+    {
+     "width": 1512,
+     "height": 982,
+     "dpr": 2,
+     "avail_width": 1512,
+     "avail_height": 894,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.00516
+    },
+    {
+     "width": 1710,
+     "height": 1107,
+     "dpr": 2,
+     "avail_width": 1710,
+     "avail_height": 1068,
+     "avail_top": 39,
+     "color_depth": 30,
+     "share": 0.00516
+    },
+    {
+     "width": 1440,
+     "height": 900,
+     "dpr": 2,
+     "avail_width": 1440,
+     "avail_height": 811,
+     "avail_top": 25,
+     "color_depth": 30,
+     "share": 0.00516
+    },
+    {
+     "width": 1440,
+     "height": 932,
+     "dpr": 2,
+     "avail_width": 1440,
+     "avail_height": 903,
+     "avail_top": 29,
+     "color_depth": 30,
+     "share": 0.00516
+    },
+    {
+     "width": 1512,
+     "height": 982,
+     "dpr": 2,
+     "avail_width": 1512,
+     "avail_height": 887,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.00516
+    },
+    {
+     "width": 1920,
+     "height": 1243,
+     "dpr": 2,
+     "avail_width": 1920,
+     "avail_height": 1205,
+     "avail_top": 38,
+     "color_depth": 30,
+     "share": 0.00516
+    },
+    {
+     "width": 1728,
+     "height": 1117,
+     "dpr": 2,
+     "avail_width": 1728,
+     "avail_height": 1010,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.00476
+    },
+    {
+     "width": 1470,
+     "height": 956,
+     "dpr": 2,
+     "avail_width": 1470,
+     "avail_height": 858,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.00476
+    },
+    {
+     "width": 1512,
+     "height": 982,
+     "dpr": 2,
+     "avail_width": 1512,
+     "avail_height": 884,
+     "avail_top": 33,
+     "color_depth": 30,
+     "share": 0.00476
+    },
+    {
+     "width": 2560,
+     "height": 1440,
+     "dpr": 1,
+     "avail_width": 2560,
+     "avail_height": 1320,
+     "avail_top": 30,
+     "color_depth": 24,
+     "share": 0.00476
+    }
+   ]
+  }
+ ]
+}

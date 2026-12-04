@@ -5,3 +5,10 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 Patches to Chromium in engine/patches/ are licensed under the BSD 3-Clause License, the licence of Chromium.
 
 Third-party components are listed below as they are added, each with its licence and source.
+
+- Device statistics in service/crates/logic/lb-catalog/data/hardware/ and data/screens/apify-fingerprint-suite.json
+  are derived from the fingerprint network of Apify fingerprint-suite
+  (https://github.com/apify/fingerprint-suite, commit c4b0abb502cd18bfbe04d400a31f67135e332953),
+  Copyright Apify Technologies s.r.o., licensed under the Apache License, Version 2.0.
+- Font family lists in service/crates/logic/lb-catalog/data/font_sets/ are taken from Microsoft's public
+  "Windows 10 font list" and "Windows 11 font list" pages (learn.microsoft.com); names only, no font files.

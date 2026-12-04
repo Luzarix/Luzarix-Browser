@@ -8,6 +8,7 @@ use crate::records::Record;
 use crate::records::codecs::CodecSetRecord;
 use crate::records::fonts::FontSetRecord;
 use crate::records::gpu::GpuSetRecord;
+use crate::records::hardware::HardwareStatsRecord;
 use crate::records::keyboard::KeyboardLayoutRecord;
 use crate::records::screens::ScreenSetRecord;
 use crate::records::voices::VoiceSetRecord;
@@ -27,6 +28,8 @@ pub struct Catalog {
     pub codecs: Vec<CodecSetRecord>,
     /// Keyboard layouts.
     pub keyboard_layouts: Vec<KeyboardLayoutRecord>,
+    /// Hardware statistics.
+    pub hardware: Vec<HardwareStatsRecord>,
 }
 
 fn find<'a, R: Record>(records: &'a [R], reference: &CatalogRef) -> Option<&'a R> {
@@ -49,6 +52,7 @@ impl Catalog {
                 CatalogFile::Screens(records) => catalog.screens.extend(records),
                 CatalogFile::Codecs(records) => catalog.codecs.extend(records),
                 CatalogFile::KeyboardLayouts(records) => catalog.keyboard_layouts.extend(records),
+                CatalogFile::Hardware(records) => catalog.hardware.extend(records),
             }
         }
         catalog.check()?;
@@ -62,6 +66,8 @@ impl Catalog {
         check::records("screens", &self.screens)?;
         check::records("codecs", &self.codecs)?;
         check::records("keyboard_layouts", &self.keyboard_layouts)?;
+        check::records("hardware", &self.hardware)?;
+        check::shares(&self.screens, &self.hardware)?;
         check::font_sets(&self.font_sets)?;
         for set in &self.gpu_sets {
             check::names(&format!("gpu_sets/{}", set.id.0), &set.webgl.extensions)?;
