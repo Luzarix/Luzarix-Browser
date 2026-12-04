@@ -1,0 +1,250 @@
+[
+  {
+    "from": "engine",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "host.hello",
+      "params": {
+        "token": "k3T9-one-time-token",
+        "engine_version": "158.0.8127.107",
+        "versions": [
+          "1.0"
+        ],
+        "pid": 14412,
+        "capabilities": [
+          "offscreen_window",
+          "ring_frames",
+          "gpu_texture",
+          "tracer",
+          "input_schedule",
+          "profile_data_key"
+        ]
+      }
+    }
+  },
+  {
+    "from": "service",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "version": "1.0",
+        "log_levels": {
+          "*": "warning",
+          "network": "info"
+        }
+      }
+    }
+  },
+  {
+    "from": "engine",
+    "message": {
+      "jsonrpc": "2.0",
+      "method": "host.ready",
+      "params": {}
+    }
+  },
+  {
+    "from": "service",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "contexts.open",
+      "params": {
+        "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+        "model": {
+          "device": {
+            "os": {
+              "name": "windows",
+              "version": "11",
+              "build": "26100",
+              "arch": "x86_64",
+              "bitness": 64
+            },
+            "browser": {
+              "brand": "chrome",
+              "version": "engine"
+            },
+            "cpu": {
+              "cores": 8
+            },
+            "memory_gb": 16,
+            "gpu": {
+              "set": "nvidia-rtx-3060-d3d11-win11",
+              "version": 1
+            },
+            "screens": [
+              {
+                "width": 1920,
+                "height": 1080,
+                "avail_width": 1920,
+                "avail_height": 1032,
+                "dpr": 1,
+                "color_depth": 24,
+                "refresh_hz": 60,
+                "gamut": "srgb"
+              }
+            ],
+            "window": {
+              "width": 1600,
+              "height": 900,
+              "x": 160,
+              "y": 60,
+              "frame": "windows-11"
+            },
+            "audio": {
+              "sample_rate": 48000,
+              "max_channel_count": 2
+            },
+            "media_devices": {
+              "cameras": 1,
+              "microphones": 1,
+              "speakers": 1
+            },
+            "fonts": {
+              "set": "windows-11/en",
+              "version": 1
+            },
+            "voices": {
+              "set": "windows-11/en-US",
+              "version": 1
+            },
+            "keyboard": "en-US",
+            "touch_points": 0,
+            "battery": "none",
+            "storage_gb": 512,
+            "theme": {
+              "color_scheme": "light",
+              "reduced_motion": false
+            }
+          },
+          "gpu": {
+            "vendor": "Google Inc. (NVIDIA)",
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+          },
+          "fonts": [
+            "Arial",
+            "Calibri",
+            "Cambria",
+            "Consolas",
+            "Segoe UI",
+            "Times New Roman"
+          ],
+          "voices": {
+            "voices": [
+              {
+                "name": "Microsoft David - English (United States)",
+                "lang": "en-US"
+              }
+            ]
+          },
+          "languages": [
+            "de-DE",
+            "de",
+            "en-US",
+            "en"
+          ],
+          "timezone": "Europe/Berlin",
+          "geolocation": {
+            "latitude": 50.1129,
+            "longitude": 8.6847,
+            "accuracy_m": 120
+          },
+          "keyboard": "de-DE",
+          "noise": {
+            "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0=",
+            "canvas": true,
+            "webgl": true,
+            "audio": true,
+            "client_rects": false
+          },
+          "behavior": {
+            "input": "natural"
+          },
+          "webrtc": "proxy_udp",
+          "public_ips": [
+            "203.0.113.24"
+          ],
+          "quic": true
+        },
+        "network": {
+          "gateway": "127.0.0.1:50817",
+          "token": "route-ef5c6bef"
+        },
+        "data_key": "BwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSY=",
+        "paths": {
+          "user_data": "C:/Users/me/AppData/Local/Luzarix Browser/profiles/ef5c6bef-9be9-4a36-9a1d-515c8856ac5e/user-data",
+          "downloads": "C:/Users/me/Downloads"
+        },
+        "settings": {
+          "window_mode": "offscreen",
+          "restore_session": true
+        }
+      }
+    }
+  },
+  {
+    "from": "engine",
+    "message": {
+      "jsonrpc": "2.0",
+      "method": "page.created",
+      "params": {
+        "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+        "page": {
+          "id": "p1",
+          "url": "about:blank",
+          "title": "",
+          "active": true,
+          "loading": false
+        }
+      }
+    }
+  },
+  {
+    "from": "engine",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {}
+    }
+  },
+  {
+    "from": "service",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "host.stats"
+    }
+  },
+  {
+    "from": "engine",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "processes": [
+          {
+            "pid": 14412,
+            "kind": "browser",
+            "memory_bytes": 84000000,
+            "cpu_percent": 1.5
+          },
+          {
+            "pid": 14530,
+            "kind": "gpu",
+            "memory_bytes": 61000000,
+            "cpu_percent": 0.4
+          },
+          {
+            "pid": 14588,
+            "kind": "renderer",
+            "memory_bytes": 38000000,
+            "cpu_percent": 0.0,
+            "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e"
+          }
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,76 @@
+//! Method and event tables of `lbc/1` and its JSON Schema, checked in as `docs/control.schema.json`.
+//!
+//! `x-lbc-methods`: what the service calls on the engine. `x-lbc-engine-methods`: what the engine calls on the
+//! service. `x-lbc-events`: what the engine sends.
+
+use lb_rpc::{CatalogEntry, catalog_table};
+use schemars::generate::SchemaSettings;
+use serde_json::{Value, json};
+
+use crate::contexts::{
+    ContextsClose, ContextsCompact, ContextsDigest, ContextsFlush, ContextsOpen,
+};
+use crate::host::{
+    HostChildCrashed, HostHello, HostLogLevel, HostReady, HostShutdown, HostStats, HostWarning,
+};
+use crate::{CONTROL_VERSION, passthrough};
+
+/// The service's own calls on the engine; the passed-through groups follow them.
+pub const SERVICE_METHODS: &[CatalogEntry] = &[
+    CatalogEntry::method::<HostStats>(),
+    CatalogEntry::method::<HostLogLevel>(),
+    CatalogEntry::method::<HostShutdown>(),
+    CatalogEntry::method::<ContextsOpen>(),
+    CatalogEntry::method::<ContextsClose>(),
+    CatalogEntry::method::<ContextsFlush>(),
+    CatalogEntry::method::<ContextsCompact>(),
+    CatalogEntry::method::<ContextsDigest>(),
+];
+
+/// The engine's calls on the service.
+pub const ENGINE_METHODS: &[CatalogEntry] = &[CatalogEntry::method::<HostHello>()];
+
+/// The host's own events; the passed-through events follow them.
+pub const HOST_EVENTS: &[CatalogEntry] = &[
+    CatalogEntry::event::<HostReady>(),
+    CatalogEntry::event::<HostChildCrashed>(),
+    CatalogEntry::event::<HostWarning>(),
+];
+
+/// `$id` of the schema.
+pub const SCHEMA_ID: &str = "urn:luzarix-browser:lbc:1";
+
+/// Message of an `lbc/1` channel (errors use the `lba/1` error object).
+pub type Message = lb_api::Message;
+
+/// The schema as a JSON value.
+pub fn control_schema() -> Value {
+    let mut generator = SchemaSettings::draft2020_12().into_generator();
+    let service = SERVICE_METHODS.iter().chain(passthrough::methods());
+    let methods = catalog_table(&mut generator, service);
+    let engine = catalog_table(&mut generator, ENGINE_METHODS);
+    let events = catalog_table(
+        &mut generator,
+        HOST_EVENTS.iter().chain(passthrough::EVENTS),
+    );
+    let mut root = generator.into_root_schema_for::<Message>().to_value();
+    if let Some(object) = root.as_object_mut() {
+        object.insert("$id".into(), json!(SCHEMA_ID));
+        object.insert(
+            "title".into(),
+            json!(format!("lbc/1 {CONTROL_VERSION} message")),
+        );
+        object.insert("x-lbc-version".into(), json!(CONTROL_VERSION));
+        object.insert("x-lbc-methods".into(), methods);
+        object.insert("x-lbc-engine-methods".into(), engine);
+        object.insert("x-lbc-events".into(), events);
+    }
+    root
+}
+
+/// The schema as checked in: pretty JSON with a final newline.
+pub fn control_schema_text() -> String {
+    let mut text = serde_json::to_string_pretty(&control_schema()).unwrap_or_default();
+    text.push('\n');
+    text
+}

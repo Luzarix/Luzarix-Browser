@@ -314,6 +314,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "lb-control"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "jsonschema",
+ "lb-api",
+ "lb-profile-schema",
+ "lb-rpc",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "lb-profile-schema"
 version = "0.1.0"
 dependencies = [

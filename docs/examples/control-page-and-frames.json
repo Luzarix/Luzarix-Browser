@@ -1,0 +1,158 @@
+[
+  {
+    "from": "service",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 7,
+      "method": "pages.open",
+      "params": {
+        "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+        "url": "https://example.com/",
+        "wait": "load"
+      }
+    }
+  },
+  {
+    "from": "engine",
+    "message": {
+      "jsonrpc": "2.0",
+      "method": "page.loaded",
+      "params": {
+        "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+        "page": "p2",
+        "url": "https://example.com/"
+      }
+    }
+  },
+  {
+    "from": "engine",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 7,
+      "result": {
+        "id": "p2",
+        "url": "https://example.com/",
+        "title": "Example Domain",
+        "active": true,
+        "loading": false,
+        "opener": "p1"
+      }
+    }
+  },
+  {
+    "from": "service",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 8,
+      "method": "frames.open",
+      "params": {
+        "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+        "page": "p2",
+        "kind": "ring",
+        "max_fps": 30
+      }
+    }
+  },
+  {
+    "from": "engine",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 8,
+      "result": {
+        "frames": "fr-1",
+        "kind": "ring",
+        "name": "Local\\luzarix-browser-frames-7c1e",
+        "size_bytes": 33181696,
+        "layout": "lfr/1",
+        "width": 1600,
+        "height": 900
+      }
+    }
+  },
+  {
+    "from": "engine",
+    "message": {
+      "jsonrpc": "2.0",
+      "method": "frames.stats",
+      "params": {
+        "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+        "frames": "fr-1",
+        "fps": 29.7,
+        "dropped": 0,
+        "latency_ms": 6.5
+      }
+    }
+  },
+  {
+    "from": "service",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 9,
+      "method": "input.schedule",
+      "params": {
+        "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+        "page": "p2",
+        "events": [
+          {
+            "at_ms": 0,
+            "event": {
+              "kind": "mouse",
+              "action": "move",
+              "x": 400,
+              "y": 300
+            }
+          },
+          {
+            "at_ms": 16,
+            "event": {
+              "kind": "mouse",
+              "action": "move",
+              "x": 412,
+              "y": 306
+            }
+          },
+          {
+            "at_ms": 120,
+            "event": {
+              "kind": "mouse",
+              "action": "click",
+              "x": 415,
+              "y": 308
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "from": "engine",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 9,
+      "result": {
+        "played": 3,
+        "duration_ms": 214
+      }
+    }
+  },
+  {
+    "from": "service",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 10,
+      "method": "frames.close",
+      "params": {
+        "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+        "frames": "fr-1"
+      }
+    }
+  },
+  {
+    "from": "engine",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 10,
+      "result": {}
+    }
+  }
+]

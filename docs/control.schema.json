@@ -1,0 +1,6476 @@
+{
+  "anyOf": [
+    {
+      "$ref": "#/$defs/Request",
+      "description": "A method call."
+    },
+    {
+      "$ref": "#/$defs/Response",
+      "description": "The answer to a call."
+    },
+    {
+      "$ref": "#/$defs/Notification",
+      "description": "An event."
+    }
+  ],
+  "description": "Any message on a connection.",
+  "title": "lbc/1 1.0 message",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Empty": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "`{}`: params of a method that takes none (the member may also be left out), or the result of a method that\nreturns nothing."
+    },
+    "HostStatsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "processes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProcessStats"
+          },
+          "description": "Every process of the host."
+        }
+      },
+      "required": [
+        "processes"
+      ],
+      "description": "Result of `host.stats`."
+    },
+    "ProcessStats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pid": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Process id."
+        },
+        "kind": {
+          "$ref": "#/$defs/ProcessKind",
+          "description": "Kind."
+        },
+        "memory_bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Private memory in bytes."
+        },
+        "cpu_percent": {
+          "type": "number",
+          "format": "double",
+          "description": "CPU use over the last second, 100 = one core."
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProfileId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Profile a renderer belongs to."
+        }
+      },
+      "required": [
+        "pid",
+        "kind",
+        "memory_bytes",
+        "cpu_percent"
+      ],
+      "description": "One process of a host."
+    },
+    "ProcessKind": {
+      "type": "string",
+      "enum": [
+        "browser",
+        "gpu",
+        "network",
+        "renderer",
+        "utility",
+        "other"
+      ],
+      "description": "Kind of process."
+    },
+    "ProfileId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Identifier of a profile (UUID)."
+    },
+    "LogLevelParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "type": "string",
+          "description": "Category (`fingerprint.webgl`, `network`, `capture`, …) or `*` for all."
+        },
+        "level": {
+          "$ref": "#/$defs/LogLevel",
+          "description": "New level."
+        }
+      },
+      "required": [
+        "category",
+        "level"
+      ],
+      "description": "Params of `host.log_level`."
+    },
+    "LogLevel": {
+      "type": "string",
+      "enum": [
+        "off",
+        "error",
+        "warning",
+        "info",
+        "debug",
+        "trace"
+      ],
+      "description": "Verbosity of a log category."
+    },
+    "ShutdownParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "timeout_ms": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1000,
+          "description": "Time the service waits before it ends the job.",
+          "maximum": 600000
+        }
+      },
+      "required": [
+        "timeout_ms"
+      ],
+      "description": "Params of `host.shutdown`."
+    },
+    "ContextOpenParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile; every later call names it by this id."
+        },
+        "model": {
+          "$ref": "#/$defs/EngineModel",
+          "description": "The resolved device model."
+        },
+        "network": {
+          "$ref": "#/$defs/NetworkRoute",
+          "description": "Network route through the gateway."
+        },
+        "data_key": {
+          "$ref": "#/$defs/DataKey",
+          "description": "The profile's data key."
+        },
+        "paths": {
+          "$ref": "#/$defs/ContextPaths",
+          "description": "Folders."
+        },
+        "settings": {
+          "$ref": "#/$defs/ContextSettings",
+          "description": "Start settings."
+        }
+      },
+      "required": [
+        "profile",
+        "model",
+        "network",
+        "data_key",
+        "paths",
+        "settings"
+      ],
+      "description": "Params of `contexts.open`."
+    },
+    "EngineModel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "device": {
+          "$ref": "#/$defs/Device",
+          "description": "The device section of the profile (`lbp/1`)."
+        },
+        "gpu": {
+          "$ref": "#/$defs/CatalogDocument",
+          "description": "The GPU set of `device.gpu`, expanded: a document of the device catalogue."
+        },
+        "fonts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FontFamily"
+          },
+          "description": "Font families: the font set of `device.fonts` plus `device.user_fonts`."
+        },
+        "voices": {
+          "$ref": "#/$defs/CatalogDocument",
+          "description": "The voice set of `device.voices`, expanded: a document of the device catalogue."
+        },
+        "languages": {
+          "$ref": "#/$defs/LanguageList",
+          "description": "Languages in effect."
+        },
+        "timezone": {
+          "$ref": "#/$defs/TimeZoneName",
+          "description": "Time zone in effect."
+        },
+        "geolocation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Coordinates"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Position in effect; absent when geolocation is blocked."
+        },
+        "keyboard": {
+          "$ref": "#/$defs/KeyboardLayout",
+          "description": "Keyboard layout in effect."
+        },
+        "noise": {
+          "$ref": "#/$defs/Noise",
+          "description": "Seed and noise switches."
+        },
+        "behavior": {
+          "$ref": "#/$defs/Behavior",
+          "description": "Input behaviour."
+        },
+        "webrtc": {
+          "$ref": "#/$defs/WebRtcEffective",
+          "description": "WebRTC mode in effect."
+        },
+        "public_ips": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "ip"
+          },
+          "description": "Public IPs WebRTC reports (the proxy's exit)."
+        },
+        "quic": {
+          "type": "boolean",
+          "description": "QUIC on."
+        },
+        "disabled_surfaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Surface"
+          },
+          "description": "Surfaces left native (diagnostics only)."
+        }
+      },
+      "required": [
+        "device",
+        "gpu",
+        "fonts",
+        "voices",
+        "languages",
+        "timezone",
+        "keyboard",
+        "noise",
+        "behavior",
+        "webrtc",
+        "quic"
+      ],
+      "description": "The resolved device model of a context."
+    },
+    "Device": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "os": {
+          "$ref": "#/$defs/Os",
+          "description": "Operating system."
+        },
+        "browser": {
+          "$ref": "#/$defs/Browser",
+          "description": "Browser brand and version.",
+          "default": {
+            "brand": "chrome",
+            "version": "engine"
+          }
+        },
+        "cpu": {
+          "$ref": "#/$defs/Cpu",
+          "description": "Processor."
+        },
+        "memory_gb": {
+          "$ref": "#/$defs/MemoryGb",
+          "description": "Installed memory in GB (the engine rounds it the way `navigator.deviceMemory` does)."
+        },
+        "gpu": {
+          "$ref": "#/$defs/CatalogRef",
+          "description": "Graphics adapter: a catalogue set with every WebGL and WebGPU value."
+        },
+        "screens": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Screen"
+          },
+          "description": "Displays; the first one is the primary display.",
+          "minItems": 1,
+          "maxItems": 4
+        },
+        "window": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Window"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Browser window; absent means \"fill the available area of the primary display\"."
+        },
+        "audio": {
+          "$ref": "#/$defs/Audio",
+          "description": "Audio output.",
+          "default": {
+            "sample_rate": 48000,
+            "max_channel_count": 2
+          }
+        },
+        "media_devices": {
+          "$ref": "#/$defs/MediaDevices",
+          "description": "Number of media devices of each kind.",
+          "default": {
+            "cameras": 1,
+            "microphones": 1,
+            "speakers": 1
+          }
+        },
+        "fonts": {
+          "$ref": "#/$defs/CatalogRef",
+          "description": "Installed fonts: a catalogue set of the OS and its language packs."
+        },
+        "user_fonts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FontFamily"
+          },
+          "description": "Font families the user imported from their own licensed system, added to the set.",
+          "maxItems": 256
+        },
+        "voices": {
+          "$ref": "#/$defs/CatalogRef",
+          "description": "Speech synthesis voices: a catalogue set of the OS and language."
+        },
+        "keyboard": {
+          "$ref": "#/$defs/AutoOr_KeyboardLayout",
+          "description": "Keyboard layout; `\"auto\"` follows the first language.",
+          "default": "auto"
+        },
+        "touch_points": {
+          "$ref": "#/$defs/TouchPoints",
+          "description": "Touch points (`navigator.maxTouchPoints`); 0 for a device without a touch screen.",
+          "default": 0
+        },
+        "battery": {
+          "$ref": "#/$defs/Battery",
+          "description": "Battery; `\"none\"` for a desktop computer.",
+          "default": "none"
+        },
+        "storage_gb": {
+          "$ref": "#/$defs/StorageGb",
+          "description": "Disk size in GB (the storage quota follows from it)."
+        },
+        "theme": {
+          "$ref": "#/$defs/Theme",
+          "description": "Colour scheme and accessibility preferences.",
+          "default": {
+            "color_scheme": "light",
+            "reduced_motion": false,
+            "contrast": "no-preference",
+            "forced_colors": false,
+            "inverted_colors": false
+          }
+        }
+      },
+      "required": [
+        "os",
+        "cpu",
+        "memory_gb",
+        "gpu",
+        "screens",
+        "fonts",
+        "voices",
+        "storage_gb"
+      ],
+      "description": "The device a profile presents to sites."
+    },
+    "Os": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/OsName",
+          "description": "OS family."
+        },
+        "version": {
+          "$ref": "#/$defs/OsVersion",
+          "description": "Marketing version: `10` or `11` for Windows, the major version (`14`, `15`, `26`) for macOS."
+        },
+        "build": {
+          "$ref": "#/$defs/OsBuild",
+          "description": "Build: the Windows build number (`26100`) or the full macOS version (`15.5.0`)."
+        },
+        "arch": {
+          "$ref": "#/$defs/CpuArch",
+          "description": "Processor architecture."
+        },
+        "bitness": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Bitness of the browser build; 64 unless a 32-bit browser on 64-bit Windows is modelled.",
+          "default": 64,
+          "enum": [
+            32,
+            64
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "build",
+        "arch"
+      ],
+      "description": "The operating system the profile presents."
+    },
+    "OsName": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "windows",
+          "description": "Microsoft Windows."
+        },
+        {
+          "type": "string",
+          "const": "macos",
+          "description": "Apple macOS."
+        }
+      ],
+      "description": "OS family."
+    },
+    "OsVersion": {
+      "type": "string",
+      "pattern": "^[0-9]{1,2}(\\.[0-9]{1,2})?$",
+      "description": "Marketing version of the OS: one or two numbers."
+    },
+    "OsBuild": {
+      "type": "string",
+      "pattern": "^[0-9]{1,6}(\\.[0-9]{1,6}){0,3}$",
+      "description": "Build of the OS: one to four dot-separated numbers."
+    },
+    "CpuArch": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "x86_64",
+          "description": "x86-64."
+        },
+        {
+          "type": "string",
+          "const": "arm64",
+          "description": "ARM64 (Apple Silicon, Windows on ARM)."
+        }
+      ],
+      "description": "Processor architecture."
+    },
+    "Browser": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "brand": {
+          "$ref": "#/$defs/BrowserBrand",
+          "description": "Brand in the user agent and Client Hints.",
+          "default": "chrome"
+        },
+        "version": {
+          "$ref": "#/$defs/BrowserVersion",
+          "description": "Claimed version.",
+          "default": "engine"
+        }
+      },
+      "description": "The browser the profile presents."
+    },
+    "BrowserBrand": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "chrome",
+          "description": "Google Chrome."
+        }
+      ],
+      "description": "Browser brand."
+    },
+    "BrowserVersion": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "engine",
+          "description": "Always the version of the engine that runs the profile."
+        }
+      ],
+      "description": "Claimed browser version."
+    },
+    "Cpu": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cores": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 1,
+          "maximum": 256,
+          "description": "Logical cores (`navigator.hardwareConcurrency`)."
+        }
+      },
+      "required": [
+        "cores"
+      ],
+      "description": "The processor the profile presents."
+    },
+    "MemoryGb": {
+      "type": "integer",
+      "format": "uint16",
+      "minimum": 1,
+      "maximum": 2048,
+      "description": "Installed memory in GB; `navigator.deviceMemory` and its header are derived from it the way Chrome rounds them."
+    },
+    "CatalogRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "set": {
+          "$ref": "#/$defs/SetId",
+          "description": "Identifier of the set, for example `nvidia-rtx-3060-d3d11-win11` or `windows-11/en-US`."
+        },
+        "version": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "description": "Version of the set's values, from 1."
+        }
+      },
+      "required": [
+        "set",
+        "version"
+      ],
+      "description": "A catalogue set (GPU, fonts, voices) pinned by version, so a catalogue update never changes the fingerprint of an\nexisting profile."
+    },
+    "SetId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][A-Za-z0-9._-]{0,63}(/[A-Za-z0-9][A-Za-z0-9._-]{0,63}){0,3}$",
+      "description": "Identifier of a catalogue set: up to four `/`-separated parts of letters, digits, `.`, `_` and `-`."
+    },
+    "Screen": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 320,
+          "description": "Width (`screen.width`).",
+          "maximum": 16384
+        },
+        "height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 240,
+          "description": "Height (`screen.height`).",
+          "maximum": 16384
+        },
+        "left": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Left edge in the virtual desktop; 0 for the primary display.",
+          "default": 0
+        },
+        "top": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Top edge in the virtual desktop; 0 for the primary display.",
+          "default": 0
+        },
+        "avail_width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 320,
+          "description": "Available width without the task bar or dock (`screen.availWidth`).",
+          "maximum": 16384
+        },
+        "avail_height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 240,
+          "description": "Available height without the task bar, menu bar or dock (`screen.availHeight`).",
+          "maximum": 16384
+        },
+        "avail_left": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Offset of the available area from the left edge (`screen.availLeft`, relative to `left`).",
+          "default": 0
+        },
+        "avail_top": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Offset of the available area from the top edge (`screen.availTop`, relative to `top`).",
+          "default": 0
+        },
+        "dpr": {
+          "type": "number",
+          "format": "double",
+          "description": "Device pixel ratio (`window.devicePixelRatio`).",
+          "minimum": 0.5,
+          "maximum": 4.0
+        },
+        "color_depth": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Colour depth in bits (`screen.colorDepth`).",
+          "default": 24,
+          "enum": [
+            24,
+            30,
+            48
+          ]
+        },
+        "refresh_hz": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 24,
+          "maximum": 500,
+          "description": "Refresh rate in Hz.",
+          "default": 60
+        },
+        "gamut": {
+          "$ref": "#/$defs/ColorGamut",
+          "description": "Colour gamut (`color-gamut` media feature).",
+          "default": "srgb"
+        },
+        "hdr": {
+          "type": "boolean",
+          "description": "High dynamic range (`dynamic-range: high`).",
+          "default": false
+        },
+        "internal": {
+          "type": "boolean",
+          "description": "Built-in display of a laptop (Window Management API `isInternal`).",
+          "default": false
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "avail_width",
+        "avail_height",
+        "dpr"
+      ],
+      "description": "One display. Sizes and positions are CSS pixels, the values `screen.*` reports (device pixels / `dpr`)."
+    },
+    "ColorGamut": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "srgb",
+          "description": "sRGB."
+        },
+        {
+          "type": "string",
+          "const": "p3",
+          "description": "Display P3."
+        },
+        {
+          "type": "string",
+          "const": "rec2020",
+          "description": "Rec. 2020."
+        }
+      ],
+      "description": "Colour gamut of a display."
+    },
+    "Window": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 320,
+          "description": "Outer width.",
+          "maximum": 16384
+        },
+        "height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 240,
+          "description": "Outer height.",
+          "maximum": 16384
+        },
+        "x": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Left edge in the virtual desktop.",
+          "default": 0
+        },
+        "y": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Top edge in the virtual desktop.",
+          "default": 0
+        },
+        "frame": {
+          "$ref": "#/$defs/WindowFrame",
+          "description": "Window frame style, which decides the difference between outer and inner sizes."
+        },
+        "maximized": {
+          "type": "boolean",
+          "description": "Maximised window: fills the available area of its display.",
+          "default": false
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "frame"
+      ],
+      "description": "The browser window: outer size and position in CSS pixels (`outerWidth`, `outerHeight`, `screenX`, `screenY`)."
+    },
+    "WindowFrame": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "windows-10",
+          "description": "Windows 10."
+        },
+        {
+          "type": "string",
+          "const": "windows-11",
+          "description": "Windows 11."
+        },
+        {
+          "type": "string",
+          "const": "macos",
+          "description": "macOS."
+        }
+      ],
+      "description": "Window frame style."
+    },
+    "Audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sample_rate": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Sample rate in Hz (`AudioContext.sampleRate`).",
+          "default": 48000,
+          "enum": [
+            44100,
+            48000,
+            88200,
+            96000,
+            192000
+          ]
+        },
+        "max_channel_count": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 32,
+          "description": "Channels of the output (`destination.maxChannelCount`).",
+          "default": 2
+        }
+      },
+      "description": "The default audio output; latencies follow from the OS and the sample rate."
+    },
+    "MediaDevices": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cameras": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 8,
+          "description": "Video inputs.",
+          "default": 1
+        },
+        "microphones": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 8,
+          "description": "Audio inputs.",
+          "default": 1
+        },
+        "speakers": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 8,
+          "description": "Audio outputs.",
+          "default": 1
+        }
+      },
+      "description": "How many devices of each kind `enumerateDevices()` lists; ids are salted per profile and site."
+    },
+    "FontFamily": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[^\\r\\n\\t]+$",
+      "description": "A font family name, 1–128 characters."
+    },
+    "AutoOr_KeyboardLayout": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Auto",
+          "description": "Resolved by the service."
+        },
+        {
+          "$ref": "#/$defs/KeyboardLayout",
+          "description": "Pinned by the user."
+        }
+      ],
+      "description": "A setting that is either `\"auto\"` (resolved by the service) or a value pinned by the user."
+    },
+    "Auto": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "auto",
+          "description": "Resolved by the service."
+        }
+      ],
+      "description": "The literal `\"auto\"`: the service resolves the value when the profile starts and pins it in `state.json`."
+    },
+    "KeyboardLayout": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}-[A-Z]{2}(-[a-z0-9]{2,16})?$",
+      "description": "A keyboard layout: a language and region (`en-US`, `ru-RU`), optionally a variant (`en-US-dvorak`).\n\nIt drives `navigator.keyboard.getLayoutMap()` and the `code` / `key` pairs of input events."
+    },
+    "TouchPoints": {
+      "type": "integer",
+      "format": "uint8",
+      "minimum": 0,
+      "maximum": 20,
+      "description": "Touch points (`navigator.maxTouchPoints`); the `pointer` and `hover` media features and touch events follow."
+    },
+    "Battery": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NoBattery",
+          "description": "No battery: a desktop computer, reported as charging and full the way Chrome reports it."
+        },
+        {
+          "$ref": "#/$defs/BatteryState",
+          "description": "A laptop battery; the engine moves the level slowly from this start value, deterministically from the seed."
+        }
+      ],
+      "description": "The battery `navigator.getBattery()` reports."
+    },
+    "NoBattery": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "none",
+          "description": "No battery."
+        }
+      ],
+      "description": "The literal `\"none\"`."
+    },
+    "BatteryState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "level_percent": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Charge level in percent."
+        },
+        "charging": {
+          "type": "boolean",
+          "description": "Connected to power."
+        }
+      },
+      "required": [
+        "level_percent",
+        "charging"
+      ],
+      "description": "A battery's level and charging state when the profile starts."
+    },
+    "StorageGb": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 16,
+      "maximum": 65536,
+      "description": "Disk size in GB; the storage quota (`navigator.storage.estimate()`) follows from it."
+    },
+    "Theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "color_scheme": {
+          "$ref": "#/$defs/ColorScheme",
+          "description": "`prefers-color-scheme`.",
+          "default": "light"
+        },
+        "reduced_motion": {
+          "type": "boolean",
+          "description": "`prefers-reduced-motion: reduce`.",
+          "default": false
+        },
+        "contrast": {
+          "$ref": "#/$defs/Contrast",
+          "description": "`prefers-contrast`.",
+          "default": "no-preference"
+        },
+        "forced_colors": {
+          "type": "boolean",
+          "description": "`forced-colors: active`.",
+          "default": false
+        },
+        "inverted_colors": {
+          "type": "boolean",
+          "description": "`inverted-colors: inverted`.",
+          "default": false
+        }
+      },
+      "description": "The preferences the media queries `prefers-*`, `forced-colors` and `inverted-colors` report."
+    },
+    "ColorScheme": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "light",
+          "description": "Light."
+        },
+        {
+          "type": "string",
+          "const": "dark",
+          "description": "Dark."
+        }
+      ],
+      "description": "Colour scheme."
+    },
+    "Contrast": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "no-preference",
+          "description": "`no-preference`."
+        },
+        {
+          "type": "string",
+          "const": "more",
+          "description": "`more`."
+        },
+        {
+          "type": "string",
+          "const": "less",
+          "description": "`less`."
+        }
+      ],
+      "description": "Contrast preference."
+    },
+    "CatalogDocument": {
+      "description": "A document of the device catalogue (a GPU or voice set). Its format belongs to the catalogue; `lbc/1` carries\nit unchanged."
+    },
+    "LanguageList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/LanguageTag"
+      },
+      "minItems": 1,
+      "maxItems": 10,
+      "description": "An ordered list of 1–10 languages, most preferred first."
+    },
+    "LanguageTag": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$",
+      "description": "A BCP 47 language tag of the forms Chrome uses: `en`, `en-US`, `zh-Hant-TW`, `es-419`."
+    },
+    "TimeZoneName": {
+      "type": "string",
+      "pattern": "^(UTC|[A-Z][A-Za-z_-]+(/[A-Z0-9][A-Za-z0-9_+-]*){1,2})$",
+      "description": "An IANA time zone name (`Europe/Berlin`, `America/Argentina/Buenos_Aires`) or `UTC`."
+    },
+    "Coordinates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "format": "double",
+          "description": "Latitude in degrees.",
+          "minimum": -90.0,
+          "maximum": 90.0
+        },
+        "longitude": {
+          "type": "number",
+          "format": "double",
+          "description": "Longitude in degrees.",
+          "minimum": -180.0,
+          "maximum": 180.0
+        },
+        "accuracy_m": {
+          "type": "number",
+          "format": "double",
+          "description": "Accuracy radius in metres.",
+          "minimum": 1.0,
+          "maximum": 100000.0
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude",
+        "accuracy_m"
+      ],
+      "description": "A geographic position."
+    },
+    "Noise": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "seed": {
+          "$ref": "#/$defs/Seed",
+          "description": "Root of every noise stream and identifier salt of the profile."
+        },
+        "canvas": {
+          "type": "boolean",
+          "description": "Canvas 2D and OffscreenCanvas readback (`getImageData`, `toDataURL`, `toBlob`, `convertToBlob`).",
+          "default": true
+        },
+        "webgl": {
+          "type": "boolean",
+          "description": "WebGL `readPixels`.",
+          "default": true
+        },
+        "audio": {
+          "type": "boolean",
+          "description": "`OfflineAudioContext` results and `AnalyserNode` data.",
+          "default": true
+        },
+        "client_rects": {
+          "type": "boolean",
+          "description": "Rectangles returned by `getBoundingClientRect` and `getClientRects` (never the layout itself).",
+          "default": false
+        }
+      },
+      "required": [
+        "seed"
+      ],
+      "description": "The seed and the switches of the noise. Noise is deterministic: the same seed, page and input give the same\noutput, in every frame and worker, on every computer."
+    },
+    "Seed": {
+      "description": "32 random bytes, base64 (standard alphabet, padded).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{43}=$"
+    },
+    "Behavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": {
+          "$ref": "#/$defs/InputMode",
+          "description": "How pointer and keyboard actions of the API become input events.",
+          "default": "natural"
+        }
+      },
+      "description": "Input behaviour of a profile."
+    },
+    "InputMode": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "natural",
+          "description": "Human-like paths, timings and typing rhythm, deterministic from the seed."
+        },
+        {
+          "type": "string",
+          "const": "direct",
+          "description": "Events exactly as requested, without added movement or delays."
+        }
+      ],
+      "description": "How actions become input events."
+    },
+    "WebRtcEffective": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "proxy_udp",
+          "description": "Real UDP through the proxy."
+        },
+        {
+          "type": "string",
+          "const": "tcp_only",
+          "description": "TCP only."
+        },
+        {
+          "type": "string",
+          "const": "disabled",
+          "description": "No candidates."
+        },
+        {
+          "type": "string",
+          "const": "direct",
+          "description": "Plain WebRTC without a proxy."
+        }
+      ],
+      "description": "WebRTC mode in effect after `\"auto\"` is resolved."
+    },
+    "Surface": {
+      "type": "string",
+      "enum": [
+        "user_agent",
+        "client_hints",
+        "hardware",
+        "screen",
+        "timezone",
+        "locale",
+        "geolocation",
+        "webgl",
+        "webgpu",
+        "canvas",
+        "audio",
+        "fonts",
+        "client_rects",
+        "voices",
+        "media_devices",
+        "media_capabilities",
+        "eme",
+        "webrtc",
+        "network_information",
+        "storage_quota",
+        "battery",
+        "keyboard",
+        "touch",
+        "media_queries",
+        "native_theme",
+        "permissions",
+        "plugins",
+        "automation_signals",
+        "tls",
+        "clipboard",
+        "timers"
+      ],
+      "description": "A fingerprint surface of the surface register (`docs/surfaces.md`, same order)."
+    },
+    "NetworkRoute": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "gateway": {
+          "type": "string",
+          "description": "Gateway endpoint on 127.0.0.1 (SOCKS5, TCP and UDP ASSOCIATE)."
+        },
+        "token": {
+          "type": "string",
+          "description": "SOCKS5 user name that names the profile's route."
+        }
+      },
+      "required": [
+        "gateway",
+        "token"
+      ],
+      "description": "The profile's route through the service's gateway. The engine opens sockets to this address only."
+    },
+    "DataKey": {
+      "description": "32 bytes, base64 (standard alphabet, padded). A secret.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{43}=$"
+    },
+    "ContextPaths": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "user_data": {
+          "type": "string",
+          "description": "The profile's `user-data` folder."
+        },
+        "downloads": {
+          "type": "string",
+          "description": "Folder for downloads saved without asking."
+        }
+      },
+      "required": [
+        "user_data",
+        "downloads"
+      ],
+      "description": "Folders of a context."
+    },
+    "ContextSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "window_mode": {
+          "$ref": "#/$defs/WindowMode",
+          "description": "Window mode of this run."
+        },
+        "restore_session": {
+          "type": "boolean",
+          "description": "Restore tabs and keep session cookies across stops."
+        },
+        "urls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StartUrl"
+          },
+          "description": "Pages to open after the restored tabs."
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExtensionId"
+          },
+          "description": "Extensions to enable."
+        },
+        "blocking": {
+          "$ref": "#/$defs/ContentBlocking",
+          "description": "Content the engine does not load.",
+          "default": {
+            "images": false,
+            "media": false,
+            "fonts": false
+          }
+        },
+        "system_clipboard": {
+          "type": "boolean",
+          "description": "The profile's own clipboard (offscreen) or the system one (visible, when the user chose it).",
+          "default": false
+        }
+      },
+      "required": [
+        "window_mode",
+        "restore_session"
+      ],
+      "description": "Start settings of a context."
+    },
+    "WindowMode": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "offscreen",
+          "description": "The same window code without a window on the desktop; frames go to API clients only."
+        },
+        {
+          "type": "string",
+          "const": "visible",
+          "description": "A normal window on the desktop."
+        }
+      ],
+      "description": "Where the browser window lives. There is no headless mode."
+    },
+    "StartUrl": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^https?://[^\\s]+$",
+      "description": "An `http` or `https` URL, up to 2048 characters."
+    },
+    "ExtensionId": {
+      "type": "string",
+      "pattern": "^[a-p]{32}$",
+      "description": "A Chrome extension id: 32 letters `a`–`p`."
+    },
+    "ContentBlocking": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "images": {
+          "type": "boolean",
+          "description": "Images.",
+          "default": false
+        },
+        "media": {
+          "type": "boolean",
+          "description": "Audio and video.",
+          "default": false
+        },
+        "fonts": {
+          "type": "boolean",
+          "description": "Web fonts.",
+          "default": false
+        }
+      },
+      "description": "Content the engine does not load."
+    },
+    "ContextCloseParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "flush": {
+          "type": "boolean",
+          "description": "Write data and the session first.",
+          "default": true
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "Params of `contexts.close`."
+    },
+    "ContextTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "Params that name a context."
+    },
+    "CompactResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "before_bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Size of the profile's data before."
+        },
+        "after_bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Size after."
+        }
+      },
+      "required": [
+        "before_bytes",
+        "after_bytes"
+      ],
+      "description": "Result of `contexts.compact`."
+    },
+    "ContinuityDigest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "$ref": "#/$defs/EngineVersion",
+          "description": "Engine that took it."
+        },
+        "surfaces": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Sha256Hex"
+          },
+          "description": "Hash of each signal group of the parity set (`navigator`, `screen`, `webgl`, `audio`, …)."
+        },
+        "cookies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CookieShape"
+          },
+          "description": "Every cookie, without its value."
+        },
+        "storage": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/StorageShape"
+          },
+          "description": "Stored data per origin."
+        },
+        "site_settings": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "Hash of the site settings (permissions, remembered Client Hints, HSTS, Alt-Svc)."
+        },
+        "catalog": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CatalogRef"
+          },
+          "description": "Catalogue sets of the model."
+        }
+      },
+      "required": [
+        "engine",
+        "surfaces",
+        "cookies",
+        "storage",
+        "site_settings",
+        "catalog"
+      ],
+      "description": "The continuity digest of a profile."
+    },
+    "EngineVersion": {
+      "type": "string",
+      "pattern": "^[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,6}\\.[0-9]{1,6}$",
+      "description": "Version of an engine build: the four numbers of its Chromium version (`158.0.8127.107`). The claimed browser\nversion of a profile always equals it."
+    },
+    "Sha256Hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256, 64 lowercase hex digits."
+    },
+    "CookieShape": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "domain": {
+          "type": "string",
+          "description": "Domain."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name."
+        },
+        "path": {
+          "type": "string",
+          "description": "Path."
+        },
+        "partition_key": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Partition (CHIPS)."
+        },
+        "session": {
+          "type": "boolean",
+          "description": "A session cookie (no expiry)."
+        },
+        "expires_minute": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "description": "Expiry, seconds since 1970, rounded down to the minute."
+        },
+        "created": {
+          "type": "integer",
+          "format": "int64",
+          "description": "Creation, seconds since 1970."
+        },
+        "http_only": {
+          "type": "boolean",
+          "description": "`HttpOnly`."
+        },
+        "secure": {
+          "type": "boolean",
+          "description": "`Secure`."
+        },
+        "same_site": {
+          "$ref": "#/$defs/SameSite",
+          "description": "`SameSite`."
+        },
+        "priority": {
+          "$ref": "#/$defs/CookiePriority",
+          "description": "Priority."
+        }
+      },
+      "required": [
+        "domain",
+        "name",
+        "path",
+        "session",
+        "created",
+        "http_only",
+        "secure",
+        "same_site",
+        "priority"
+      ],
+      "description": "A cookie without its value."
+    },
+    "SameSite": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "unspecified",
+          "description": "Not set."
+        },
+        {
+          "type": "string",
+          "const": "no_restriction",
+          "description": "`None`."
+        },
+        {
+          "type": "string",
+          "const": "lax",
+          "description": "`Lax`."
+        },
+        {
+          "type": "string",
+          "const": "strict",
+          "description": "`Strict`."
+        }
+      ],
+      "description": "`SameSite` attribute."
+    },
+    "CookiePriority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "description": "Cookie priority."
+    },
+    "StorageShape": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kinds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StorageType"
+          },
+          "description": "Kinds of storage present."
+        },
+        "keys": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "Hash of the sorted keys of every storage of the origin (not of the values)."
+        }
+      },
+      "required": [
+        "kinds",
+        "keys"
+      ],
+      "description": "Stored data of one origin."
+    },
+    "StorageType": {
+      "type": "string",
+      "enum": [
+        "cookies",
+        "local_storage",
+        "session_storage",
+        "indexed_db",
+        "cache_storage",
+        "service_workers",
+        "file_systems",
+        "http_cache",
+        "history"
+      ],
+      "description": "A kind of site data."
+    },
+    "ProfileTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "Params that name one profile."
+    },
+    "ProfileSelector": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "A profile by id or by exact name; an id is matched first."
+    },
+    "PageList": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PageInfo"
+          },
+          "description": "The pages."
+        }
+      },
+      "required": [
+        "pages"
+      ],
+      "description": "Result of `pages.list`."
+    },
+    "PageInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/PageId",
+          "description": "Id."
+        },
+        "url": {
+          "type": "string",
+          "description": "Current URL."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "The active tab of its window."
+        },
+        "loading": {
+          "type": "boolean",
+          "description": "Loading now."
+        },
+        "opener": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page that opened it."
+        }
+      },
+      "required": [
+        "id",
+        "url",
+        "title",
+        "active",
+        "loading"
+      ],
+      "description": "A page (tab)."
+    },
+    "PageId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "description": "Id of a page (tab) of a running profile, unique within the profile while it runs."
+    },
+    "PageOpenParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "URL to load; a blank tab without it."
+        },
+        "background": {
+          "type": "boolean",
+          "description": "Open without making it active.",
+          "default": false
+        },
+        "wait": {
+          "$ref": "#/$defs/WaitUntil",
+          "description": "When the load counts as done.",
+          "default": "load"
+        },
+        "timeout_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Time limit (30 s by default)."
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "Params of `pages.open`."
+    },
+    "WaitUntil": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "commit",
+          "description": "The response started to arrive and the document was committed."
+        },
+        {
+          "type": "string",
+          "const": "dom_content_loaded",
+          "description": "`DOMContentLoaded`."
+        },
+        {
+          "type": "string",
+          "const": "load",
+          "description": "`load`."
+        },
+        {
+          "type": "string",
+          "const": "network_idle",
+          "description": "`load` and no network request for 500 ms."
+        }
+      ],
+      "description": "When a navigation counts as done."
+    },
+    "PageRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "$ref": "#/$defs/PageId",
+          "description": "The page."
+        }
+      },
+      "required": [
+        "profile",
+        "page"
+      ],
+      "description": "Params that name one page explicitly."
+    },
+    "NavigateParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "url": {
+          "type": "string",
+          "description": "URL.",
+          "minLength": 1,
+          "maxLength": 65536
+        },
+        "referrer": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Referrer to send."
+        },
+        "wait": {
+          "$ref": "#/$defs/WaitUntil",
+          "description": "When the navigation counts as done.",
+          "default": "load"
+        },
+        "timeout_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Time limit (30 s by default)."
+        }
+      },
+      "required": [
+        "profile",
+        "url"
+      ],
+      "description": "Params of `pages.navigate`."
+    },
+    "NavigationResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "page": {
+          "$ref": "#/$defs/PageInfo",
+          "description": "The page after the navigation."
+        },
+        "status": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535,
+          "description": "HTTP status of the main document, when there was a response."
+        }
+      },
+      "required": [
+        "page"
+      ],
+      "description": "Result of a navigation."
+    },
+    "ReloadParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "ignore_cache": {
+          "type": "boolean",
+          "description": "Bypass the cache.",
+          "default": false
+        },
+        "wait": {
+          "$ref": "#/$defs/WaitUntil",
+          "description": "When the load counts as done.",
+          "default": "load"
+        },
+        "timeout_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Time limit (30 s by default)."
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "Params of `pages.reload`."
+    },
+    "HistoryParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "wait": {
+          "$ref": "#/$defs/WaitUntil",
+          "description": "When the navigation counts as done.",
+          "default": "load"
+        },
+        "timeout_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Time limit (30 s by default)."
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "Params of `pages.back` and `pages.forward`."
+    },
+    "ResizeParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 320,
+          "description": "Outer width in CSS pixels.",
+          "maximum": 16384
+        },
+        "height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 240,
+          "description": "Outer height in CSS pixels.",
+          "maximum": 16384
+        }
+      },
+      "required": [
+        "profile",
+        "width",
+        "height"
+      ],
+      "description": "Params of `pages.resize`."
+    },
+    "WindowBounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Outer width."
+        },
+        "height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Outer height."
+        },
+        "inner_width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Viewport width."
+        },
+        "inner_height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Viewport height."
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "inner_width",
+        "inner_height"
+      ],
+      "description": "Sizes of a window after a resize."
+    },
+    "ScreenshotParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "full_page": {
+          "type": "boolean",
+          "description": "The whole page instead of the viewport.",
+          "default": false
+        },
+        "clip": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rect"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only this part of the viewport."
+        },
+        "format": {
+          "$ref": "#/$defs/ImageFormat",
+          "description": "Format.",
+          "default": "png"
+        },
+        "quality": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "JPEG or WebP quality."
+        },
+        "to": {
+          "$ref": "#/$defs/Delivery",
+          "description": "Inline or to a file.",
+          "default": "inline"
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "Params of `pages.screenshot`."
+    },
+    "Rect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number",
+          "format": "double",
+          "description": "Left edge."
+        },
+        "y": {
+          "type": "number",
+          "format": "double",
+          "description": "Top edge."
+        },
+        "width": {
+          "type": "number",
+          "format": "double",
+          "description": "Width."
+        },
+        "height": {
+          "type": "number",
+          "format": "double",
+          "description": "Height."
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "description": "A rectangle."
+    },
+    "ImageFormat": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "png",
+          "description": "PNG."
+        },
+        {
+          "type": "string",
+          "const": "jpeg",
+          "description": "JPEG."
+        },
+        {
+          "type": "string",
+          "const": "webp",
+          "description": "WebP."
+        }
+      ],
+      "description": "Image format."
+    },
+    "Delivery": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "inline",
+          "description": "In the response, base64 (`resource` when it would exceed the 4 MiB message limit)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "file": {
+              "$ref": "#/$defs/FilePath"
+            }
+          },
+          "required": [
+            "file"
+          ],
+          "additionalProperties": false,
+          "description": "Written to this file; the response carries the path."
+        }
+      ],
+      "description": "Where a binary result goes."
+    },
+    "FilePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "description": "An absolute path on the computer of the service."
+    },
+    "ImageResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "#/$defs/ImageFormat",
+          "description": "Format."
+        },
+        "width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Width in device pixels."
+        },
+        "height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Height in device pixels."
+        },
+        "data": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Base64 data when delivered inline."
+        },
+        "path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FilePath"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file when delivered to a file."
+        }
+      },
+      "required": [
+        "format",
+        "width",
+        "height"
+      ],
+      "description": "An image result."
+    },
+    "PdfParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "landscape": {
+          "type": "boolean",
+          "description": "Landscape orientation.",
+          "default": false
+        },
+        "print_background": {
+          "type": "boolean",
+          "description": "Print backgrounds.",
+          "default": false
+        },
+        "scale": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "Scale 0.1–2.",
+          "minimum": 0.1,
+          "maximum": 2.0
+        },
+        "paper_width_in": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "Paper width in inches (8.5 by default)."
+        },
+        "paper_height_in": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "Paper height in inches (11 by default)."
+        },
+        "to": {
+          "$ref": "#/$defs/Delivery",
+          "description": "Inline or to a file.",
+          "default": "inline"
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "Params of `pages.pdf`."
+    },
+    "BlobResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size_bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Size in bytes."
+        },
+        "data": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Base64 data (or plain text for text formats) when delivered inline."
+        },
+        "path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FilePath"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file when delivered to a file."
+        }
+      },
+      "required": [
+        "size_bytes"
+      ],
+      "description": "A file or text result (PDF, cookie export)."
+    },
+    "MouseParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "event": {
+          "$ref": "#/$defs/MouseEvent",
+          "description": "The event."
+        },
+        "raw": {
+          "type": "boolean",
+          "description": "No movement before a press.",
+          "default": false
+        }
+      },
+      "required": [
+        "profile",
+        "event"
+      ],
+      "description": "Params of `input.mouse`."
+    },
+    "MouseEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/MouseAction",
+          "description": "What it does."
+        },
+        "x": {
+          "type": "number",
+          "format": "double",
+          "description": "Viewport x in CSS pixels."
+        },
+        "y": {
+          "type": "number",
+          "format": "double",
+          "description": "Viewport y in CSS pixels."
+        },
+        "button": {
+          "$ref": "#/$defs/MouseButton",
+          "description": "Button of `down`, `up` and `click`.",
+          "default": "left"
+        },
+        "click_count": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 3,
+          "description": "2 for a double click.",
+          "default": 1
+        },
+        "modifiers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Modifier"
+          },
+          "description": "Held modifiers."
+        }
+      },
+      "required": [
+        "action",
+        "x",
+        "y"
+      ],
+      "description": "A mouse event."
+    },
+    "MouseAction": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "move",
+          "description": "Move to the point."
+        },
+        {
+          "type": "string",
+          "const": "down",
+          "description": "Press the button."
+        },
+        {
+          "type": "string",
+          "const": "up",
+          "description": "Release the button."
+        },
+        {
+          "type": "string",
+          "const": "click",
+          "description": "Move, press and release (`click_count` times)."
+        }
+      ],
+      "description": "What a mouse event does."
+    },
+    "MouseButton": {
+      "type": "string",
+      "enum": [
+        "left",
+        "right",
+        "middle",
+        "back",
+        "forward"
+      ],
+      "description": "A mouse button."
+    },
+    "Modifier": {
+      "type": "string",
+      "enum": [
+        "alt",
+        "control",
+        "meta",
+        "shift"
+      ],
+      "description": "A modifier key held during an event."
+    },
+    "KeyParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "event": {
+          "$ref": "#/$defs/KeyEvent",
+          "description": "The event."
+        }
+      },
+      "required": [
+        "profile",
+        "event"
+      ],
+      "description": "Params of `input.key`."
+    },
+    "KeyEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/KeyAction",
+          "description": "What it does."
+        },
+        "code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Physical key (`KeyA`, `Enter`, `ArrowLeft`)."
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Key value (`a`, `Enter`)."
+        },
+        "modifiers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Modifier"
+          },
+          "description": "Held modifiers."
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "description": "A key event. With `code` the profile's keyboard layout decides `key`; with `key` only, the layout finds the code."
+    },
+    "KeyAction": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "down",
+          "description": "Press."
+        },
+        {
+          "type": "string",
+          "const": "up",
+          "description": "Release."
+        },
+        {
+          "type": "string",
+          "const": "press",
+          "description": "Press and release."
+        }
+      ],
+      "description": "What a key event does."
+    },
+    "TextParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "minLength": 1,
+          "maxLength": 65536
+        },
+        "humanize": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Key by key with natural timing; the profile's behaviour by default."
+        }
+      },
+      "required": [
+        "profile",
+        "text"
+      ],
+      "description": "Params of `input.text`."
+    },
+    "WheelParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "event": {
+          "$ref": "#/$defs/WheelEvent",
+          "description": "The event."
+        }
+      },
+      "required": [
+        "profile",
+        "event"
+      ],
+      "description": "Params of `input.wheel`."
+    },
+    "WheelEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number",
+          "format": "double",
+          "description": "Viewport x."
+        },
+        "y": {
+          "type": "number",
+          "format": "double",
+          "description": "Viewport y."
+        },
+        "delta_x": {
+          "type": "number",
+          "format": "double",
+          "description": "Horizontal delta.",
+          "default": 0.0
+        },
+        "delta_y": {
+          "type": "number",
+          "format": "double",
+          "description": "Vertical delta.",
+          "default": 0.0
+        },
+        "delta_mode": {
+          "$ref": "#/$defs/DeltaMode",
+          "description": "Unit of the deltas.",
+          "default": "pixel"
+        },
+        "modifiers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Modifier"
+          },
+          "description": "Held modifiers."
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "description": "A wheel event."
+    },
+    "DeltaMode": {
+      "type": "string",
+      "enum": [
+        "pixel",
+        "line",
+        "page"
+      ],
+      "description": "Unit of wheel deltas."
+    },
+    "TouchParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "event": {
+          "$ref": "#/$defs/TouchEvent",
+          "description": "The event."
+        }
+      },
+      "required": [
+        "profile",
+        "event"
+      ],
+      "description": "Params of `input.touch`."
+    },
+    "TouchEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/TouchAction",
+          "description": "What it does."
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TouchPoint"
+          },
+          "description": "Contacts of the event.",
+          "minItems": 1,
+          "maxItems": 10
+        }
+      },
+      "required": [
+        "action",
+        "points"
+      ],
+      "description": "A touch event."
+    },
+    "TouchAction": {
+      "type": "string",
+      "enum": [
+        "start",
+        "move",
+        "end",
+        "cancel"
+      ],
+      "description": "What a touch event does."
+    },
+    "TouchPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Identifier of the contact while it lasts."
+        },
+        "x": {
+          "type": "number",
+          "format": "double",
+          "description": "Viewport x."
+        },
+        "y": {
+          "type": "number",
+          "format": "double",
+          "description": "Viewport y."
+        },
+        "radius": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "Contact radius in CSS pixels."
+        },
+        "force": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "Pressure 0–1.",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "tilt": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Pen tilt in degrees (x, y); a contact with tilt is a pen."
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y"
+      ],
+      "description": "One touch point or pen contact."
+    },
+    "MoveToParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "x": {
+          "type": "number",
+          "format": "double",
+          "description": "Viewport x."
+        },
+        "y": {
+          "type": "number",
+          "format": "double",
+          "description": "Viewport y."
+        },
+        "humanize": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Natural path; the profile's behaviour by default."
+        }
+      },
+      "required": [
+        "profile",
+        "x",
+        "y"
+      ],
+      "description": "Params of `input.move_to`."
+    },
+    "ScheduleParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScheduledEvent"
+          },
+          "description": "The events, ordered by time.",
+          "minItems": 1,
+          "maxItems": 10000
+        }
+      },
+      "required": [
+        "profile",
+        "events"
+      ],
+      "description": "Params of `input.schedule`."
+    },
+    "ScheduledEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "at_ms": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Milliseconds from the start of the schedule."
+        },
+        "event": {
+          "$ref": "#/$defs/InputEvent",
+          "description": "The event."
+        }
+      },
+      "required": [
+        "at_ms",
+        "event"
+      ],
+      "description": "An event and its time."
+    },
+    "InputEvent": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "mouse"
+            },
+            "action": {
+              "$ref": "#/$defs/MouseAction",
+              "description": "What it does."
+            },
+            "x": {
+              "type": "number",
+              "format": "double",
+              "description": "Viewport x in CSS pixels."
+            },
+            "y": {
+              "type": "number",
+              "format": "double",
+              "description": "Viewport y in CSS pixels."
+            },
+            "button": {
+              "$ref": "#/$defs/MouseButton",
+              "description": "Button of `down`, `up` and `click`.",
+              "default": "left"
+            },
+            "click_count": {
+              "type": "integer",
+              "format": "uint8",
+              "minimum": 1,
+              "maximum": 3,
+              "description": "2 for a double click.",
+              "default": 1
+            },
+            "modifiers": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Modifier"
+              },
+              "description": "Held modifiers."
+            }
+          },
+          "required": [
+            "kind",
+            "action",
+            "x",
+            "y"
+          ],
+          "description": "A mouse event."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "key"
+            },
+            "action": {
+              "$ref": "#/$defs/KeyAction",
+              "description": "What it does."
+            },
+            "code": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Physical key (`KeyA`, `Enter`, `ArrowLeft`)."
+            },
+            "key": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Key value (`a`, `Enter`)."
+            },
+            "modifiers": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Modifier"
+              },
+              "description": "Held modifiers."
+            }
+          },
+          "required": [
+            "kind",
+            "action"
+          ],
+          "description": "A key event. With `code` the profile's keyboard layout decides `key`; with `key` only, the layout finds the code."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "wheel"
+            },
+            "x": {
+              "type": "number",
+              "format": "double",
+              "description": "Viewport x."
+            },
+            "y": {
+              "type": "number",
+              "format": "double",
+              "description": "Viewport y."
+            },
+            "delta_x": {
+              "type": "number",
+              "format": "double",
+              "description": "Horizontal delta.",
+              "default": 0.0
+            },
+            "delta_y": {
+              "type": "number",
+              "format": "double",
+              "description": "Vertical delta.",
+              "default": 0.0
+            },
+            "delta_mode": {
+              "$ref": "#/$defs/DeltaMode",
+              "description": "Unit of the deltas.",
+              "default": "pixel"
+            },
+            "modifiers": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Modifier"
+              },
+              "description": "Held modifiers."
+            }
+          },
+          "required": [
+            "kind",
+            "x",
+            "y"
+          ],
+          "description": "A wheel event."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "touch"
+            },
+            "action": {
+              "$ref": "#/$defs/TouchAction",
+              "description": "What it does."
+            },
+            "points": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/TouchPoint"
+              },
+              "description": "Contacts of the event.",
+              "minItems": 1,
+              "maxItems": 10
+            }
+          },
+          "required": [
+            "kind",
+            "action",
+            "points"
+          ],
+          "description": "A touch event."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "text"
+            },
+            "text": {
+              "type": "string",
+              "description": "The text.",
+              "minLength": 1,
+              "maxLength": 65536
+            }
+          },
+          "required": [
+            "kind",
+            "text"
+          ],
+          "description": "Committed text (IME commit: any language)."
+        }
+      ],
+      "description": "Any input event of a schedule."
+    },
+    "ScheduleResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "played": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Events played."
+        },
+        "duration_ms": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Real duration."
+        }
+      },
+      "required": [
+        "played",
+        "duration_ms"
+      ],
+      "description": "Result of `input.schedule`, returned when the schedule has been played."
+    },
+    "DragParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "from": {
+          "$ref": "#/$defs/Point",
+          "description": "Start point; ignored when dropping files."
+        },
+        "to": {
+          "$ref": "#/$defs/Point",
+          "description": "End point."
+        },
+        "button": {
+          "$ref": "#/$defs/MouseButton",
+          "description": "Button held.",
+          "default": "left"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FilePath"
+          },
+          "description": "Files dropped at `to` instead of dragging from `from`."
+        },
+        "humanize": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Natural path; the profile's behaviour by default."
+        }
+      },
+      "required": [
+        "profile",
+        "from",
+        "to"
+      ],
+      "description": "Params of `input.drag`."
+    },
+    "Point": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number",
+          "format": "double",
+          "description": "Distance from the left edge."
+        },
+        "y": {
+          "type": "number",
+          "format": "double",
+          "description": "Distance from the top edge."
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "description": "A point in the viewport."
+    },
+    "ClipboardContent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Plain text."
+        },
+        "html": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "HTML."
+        }
+      },
+      "description": "What the clipboard holds."
+    },
+    "ClipboardSetParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "content": {
+          "$ref": "#/$defs/ClipboardContent",
+          "description": "New content."
+        }
+      },
+      "required": [
+        "profile",
+        "content"
+      ],
+      "description": "Params of `clipboard.set`."
+    },
+    "SnapshotParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "scope": {
+          "$ref": "#/$defs/SnapshotScope",
+          "description": "What the model contains.",
+          "default": "interactive"
+        },
+        "root": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only the subtree of this node."
+        },
+        "format": {
+          "$ref": "#/$defs/SnapshotFormat",
+          "description": "JSON model or compact text.",
+          "default": "json"
+        },
+        "marks": {
+          "type": "boolean",
+          "description": "Also a screenshot with numbered boxes around the actionable elements.",
+          "default": false
+        },
+        "max_nodes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Largest number of nodes."
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "Params of `tracer.snapshot`."
+    },
+    "SnapshotScope": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "interactive",
+          "description": "Actionable elements and their context."
+        },
+        {
+          "type": "string",
+          "const": "full",
+          "description": "Every node."
+        },
+        {
+          "type": "string",
+          "const": "text",
+          "description": "Readable text only."
+        }
+      ],
+      "description": "What a snapshot contains."
+    },
+    "NodeRef": {
+      "type": "string",
+      "pattern": "^f[0-9]+:n[0-9]+$",
+      "description": "Reference of a node in the page model (`f<frame>:n<node>`), stable while its document lives."
+    },
+    "SnapshotFormat": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "json",
+          "description": "The `lbt/1` document."
+        },
+        {
+          "type": "string",
+          "const": "text",
+          "description": "Compact text: one line per actionable element (ref, role, name, state)."
+        }
+      ],
+      "description": "Form of a snapshot."
+    },
+    "SnapshotResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Revision of the model; `tracer.diff` continues from it."
+        },
+        "model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageModel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The model (format `json`)."
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The text form (format `text`)."
+        },
+        "marks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ImageResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Screenshot with numbered boxes (`marks`)."
+        }
+      },
+      "required": [
+        "revision"
+      ],
+      "description": "Result of `tracer.snapshot`."
+    },
+    "PageModel": {
+      "description": "A page model document of `lbt/1`."
+    },
+    "AtPointParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "x": {
+          "type": "number",
+          "format": "double",
+          "description": "Viewport x."
+        },
+        "y": {
+          "type": "number",
+          "format": "double",
+          "description": "Viewport y."
+        }
+      },
+      "required": [
+        "profile",
+        "x",
+        "y"
+      ],
+      "description": "Params of `tracer.at_point`."
+    },
+    "NodeAtPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "node": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelNode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The node; absent outside the page."
+        }
+      },
+      "description": "Result of `tracer.at_point`."
+    },
+    "ModelNode": {
+      "description": "A node of the page model (`lbt/1`)."
+    },
+    "QueryParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "query": {
+          "$ref": "#/$defs/ModelQuery",
+          "description": "The query."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 1,
+          "description": "Largest number of nodes (100 by default).",
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "profile",
+        "query"
+      ],
+      "description": "Params of `tracer.query`."
+    },
+    "ModelQuery": {
+      "description": "A query of the page model (`lbt/1`): CSS, XPath, text, or role and name."
+    },
+    "QueryResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ModelNode"
+          },
+          "description": "Matching nodes."
+        }
+      },
+      "required": [
+        "nodes"
+      ],
+      "description": "Result of `tracer.query`."
+    },
+    "DiffParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "since": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Revision of an earlier snapshot or diff."
+        }
+      },
+      "required": [
+        "profile",
+        "since"
+      ],
+      "description": "Params of `tracer.diff`."
+    },
+    "DiffResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Current revision."
+        },
+        "diff": {
+          "$ref": "#/$defs/ModelDiff",
+          "description": "The changes."
+        }
+      },
+      "required": [
+        "revision",
+        "diff"
+      ],
+      "description": "Result of `tracer.diff`."
+    },
+    "ModelDiff": {
+      "description": "Changes of the page model since a revision (`lbt/1`)."
+    },
+    "WatchParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "min_interval_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 50,
+          "description": "Smallest interval between two events (250 ms by default).",
+          "maximum": 60000
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "Params of `tracer.watch`."
+    },
+    "WatchResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "watch": {
+          "$ref": "#/$defs/WatchId",
+          "description": "Id of the watch, for `tracer.unwatch` and in the events."
+        }
+      },
+      "required": [
+        "watch"
+      ],
+      "description": "Result of `tracer.watch`."
+    },
+    "WatchId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "description": "Id of a watch."
+    },
+    "UnwatchParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "watch": {
+          "$ref": "#/$defs/WatchId",
+          "description": "The watch."
+        }
+      },
+      "required": [
+        "profile",
+        "watch"
+      ],
+      "description": "Params of `tracer.unwatch`."
+    },
+    "ClickParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "element": {
+          "$ref": "#/$defs/ElementLocator",
+          "description": "The element."
+        },
+        "button": {
+          "$ref": "#/$defs/MouseButton",
+          "description": "Button.",
+          "default": "left"
+        },
+        "click_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint8",
+          "minimum": 1,
+          "maximum": 3,
+          "description": "2 for a double click."
+        },
+        "modifiers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Modifier"
+          },
+          "description": "Held modifiers."
+        },
+        "timeout_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Time to wait for the element to become actionable (5 s by default)."
+        }
+      },
+      "required": [
+        "profile",
+        "element"
+      ],
+      "description": "Params of `element.click`."
+    },
+    "ElementLocator": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "$ref": "#/$defs/NodeRef"
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "additionalProperties": false,
+          "description": "A node reference from the page model."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "selector": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "selector"
+          ],
+          "additionalProperties": false,
+          "description": "A selector of the page model's query language (`css:`, `xpath:`, `text:`, `role:`)."
+        }
+      ],
+      "description": "How a call finds an element."
+    },
+    "TypeParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "element": {
+          "$ref": "#/$defs/ElementLocator",
+          "description": "The element."
+        },
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "maxLength": 65536
+        },
+        "clear": {
+          "type": "boolean",
+          "description": "Select and delete the current value first.",
+          "default": false
+        },
+        "humanize": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Key by key with natural timing; the profile's behaviour by default."
+        },
+        "timeout_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Time to wait for the element to become actionable (5 s by default)."
+        }
+      },
+      "required": [
+        "profile",
+        "element",
+        "text"
+      ],
+      "description": "Params of `element.type`."
+    },
+    "SelectParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "element": {
+          "$ref": "#/$defs/ElementLocator",
+          "description": "The element."
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Values or labels of the options.",
+          "minItems": 1
+        },
+        "timeout_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Time to wait for the element to become actionable (5 s by default)."
+        }
+      },
+      "required": [
+        "profile",
+        "element",
+        "values"
+      ],
+      "description": "Params of `element.select`."
+    },
+    "SelectResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "selected": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Values of the selected options."
+        }
+      },
+      "required": [
+        "selected"
+      ],
+      "description": "Result of `element.select`."
+    },
+    "ElementTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "element": {
+          "$ref": "#/$defs/ElementLocator",
+          "description": "The element."
+        }
+      },
+      "required": [
+        "profile",
+        "element"
+      ],
+      "description": "Params that name an element of a page."
+    },
+    "ElementBox": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rect": {
+          "$ref": "#/$defs/Rect",
+          "description": "Its rectangle in the viewport."
+        }
+      },
+      "required": [
+        "rect"
+      ],
+      "description": "Where an element is."
+    },
+    "UploadParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "element": {
+          "$ref": "#/$defs/ElementLocator",
+          "description": "The element."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FilePath"
+          },
+          "description": "Files on the computer of the service.",
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "profile",
+        "element",
+        "files"
+      ],
+      "description": "Params of `element.upload`."
+    },
+    "ElementScreenshotParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "element": {
+          "$ref": "#/$defs/ElementLocator",
+          "description": "The element."
+        },
+        "format": {
+          "$ref": "#/$defs/ImageFormat",
+          "description": "Format.",
+          "default": "png"
+        },
+        "to": {
+          "$ref": "#/$defs/Delivery",
+          "description": "Inline or to a file.",
+          "default": "inline"
+        }
+      },
+      "required": [
+        "profile",
+        "element"
+      ],
+      "description": "Params of `element.screenshot`."
+    },
+    "FramesOpenParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "kind": {
+          "$ref": "#/$defs/FramesKind",
+          "description": "Ring or texture."
+        },
+        "max_fps": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint16",
+          "minimum": 1,
+          "maximum": 240,
+          "description": "Frames per second at most (60 by default)."
+        },
+        "max_size": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Size"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Scale the frames down to fit this size."
+        },
+        "consumer_pid": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Process id of the consumer that receives the texture handle (`texture` only)."
+        }
+      },
+      "required": [
+        "profile",
+        "kind"
+      ],
+      "description": "Params of `frames.open`."
+    },
+    "FramesKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "ring",
+          "description": "Shared memory ring, BGRA, readable from any language."
+        },
+        {
+          "type": "string",
+          "const": "texture",
+          "description": "Shared GPU texture (D3D11 on Windows), zero copy."
+        }
+      ],
+      "description": "How frames are delivered."
+    },
+    "Size": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "description": "Width.",
+          "maximum": 16384
+        },
+        "height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "description": "Height.",
+          "maximum": 16384
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "description": "A size in whole pixels."
+    },
+    "FramesHandle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frames": {
+          "$ref": "#/$defs/FramesId",
+          "description": "Id for `frames.close` and `frames.stats`."
+        },
+        "kind": {
+          "$ref": "#/$defs/FramesKind",
+          "description": "Ring or texture."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the shared memory section of the ring, or of the texture's shared handle."
+        },
+        "size_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Size of the ring in bytes (`ring` only)."
+        },
+        "layout": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Layout tag of the ring (`lfr/1`)."
+        },
+        "width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Current frame size in device pixels."
+        },
+        "height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Current frame size in device pixels."
+        }
+      },
+      "required": [
+        "frames",
+        "kind",
+        "name",
+        "width",
+        "height"
+      ],
+      "description": "Result of `frames.open`."
+    },
+    "FramesId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "description": "Id of a frame delivery."
+    },
+    "FramesCloseParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "frames": {
+          "$ref": "#/$defs/FramesId",
+          "description": "The delivery."
+        }
+      },
+      "required": [
+        "profile",
+        "frames"
+      ],
+      "description": "Params of `frames.close`."
+    },
+    "StreamStartParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "codec": {
+          "$ref": "#/$defs/VideoCodec",
+          "description": "Codec.",
+          "default": "h264"
+        },
+        "fps": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 1,
+          "maximum": 120,
+          "description": "Frames per second.",
+          "default": 30
+        },
+        "max_size": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Size"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Scale the video down to fit this size."
+        },
+        "to": {
+          "$ref": "#/$defs/StreamTarget",
+          "description": "Where the stream goes.",
+          "default": "websocket"
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "Params of `stream.start`."
+    },
+    "VideoCodec": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "h264",
+          "description": "H.264."
+        },
+        {
+          "type": "string",
+          "const": "hevc",
+          "description": "HEVC."
+        },
+        {
+          "type": "string",
+          "const": "av1",
+          "description": "AV1."
+        }
+      ],
+      "description": "Video codec."
+    },
+    "StreamTarget": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "websocket",
+          "description": "A WebSocket URL of the service, returned in the result."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "file": {
+              "$ref": "#/$defs/FilePath"
+            }
+          },
+          "required": [
+            "file"
+          ],
+          "additionalProperties": false,
+          "description": "A file."
+        }
+      ],
+      "description": "Where a stream goes."
+    },
+    "StreamHandle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stream": {
+          "type": "string",
+          "description": "Id for `stream.stop`."
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "WebSocket URL with its token (`websocket` target)."
+        }
+      },
+      "required": [
+        "stream"
+      ],
+      "description": "Result of `stream.start`."
+    },
+    "StreamStopParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "stream": {
+          "type": "string",
+          "description": "The stream."
+        }
+      },
+      "required": [
+        "profile",
+        "stream"
+      ],
+      "description": "Params of `stream.stop`."
+    },
+    "StreamTotals": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frames": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Frames sent."
+        },
+        "bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Bytes sent."
+        }
+      },
+      "required": [
+        "frames",
+        "bytes"
+      ],
+      "description": "Totals of a stream."
+    },
+    "CookiesGetParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "urls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Only cookies sent to these URLs."
+        },
+        "domain": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Only cookies of this domain and its subdomains."
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "Params of `cookies.get`."
+    },
+    "CookieList": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cookies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Cookie"
+          },
+          "description": "The cookies."
+        }
+      },
+      "required": [
+        "cookies"
+      ],
+      "description": "A list of cookies."
+    },
+    "Cookie": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name."
+        },
+        "value": {
+          "type": "string",
+          "description": "Value."
+        },
+        "domain": {
+          "type": "string",
+          "description": "Domain (a leading dot for a domain cookie)."
+        },
+        "path": {
+          "type": "string",
+          "description": "Path.",
+          "default": "/"
+        },
+        "expires": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "Expiry in seconds since 1970; absent for a session cookie."
+        },
+        "http_only": {
+          "type": "boolean",
+          "description": "`HttpOnly`.",
+          "default": false
+        },
+        "secure": {
+          "type": "boolean",
+          "description": "`Secure`.",
+          "default": false
+        },
+        "same_site": {
+          "$ref": "#/$defs/SameSite",
+          "description": "`SameSite`.",
+          "default": "unspecified"
+        },
+        "priority": {
+          "$ref": "#/$defs/CookiePriority",
+          "description": "Priority.",
+          "default": "medium"
+        },
+        "partition_key": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Top-level site of a partitioned cookie (CHIPS)."
+        },
+        "created": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "Creation time in seconds since 1970 (kept on import: a cookie's age is a signal)."
+        },
+        "last_access": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "Last access in seconds since 1970."
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "domain"
+      ],
+      "description": "A cookie."
+    },
+    "CookiesSetParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "cookies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Cookie"
+          },
+          "description": "The cookies.",
+          "minItems": 1
+        }
+      },
+      "required": [
+        "profile",
+        "cookies"
+      ],
+      "description": "Params of `cookies.set`."
+    },
+    "Count": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Number of items."
+        }
+      },
+      "required": [
+        "count"
+      ],
+      "description": "How many items a method touched."
+    },
+    "CookiesDeleteParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Name."
+        },
+        "domain": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Domain and its subdomains."
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Path."
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "Params of `cookies.delete`."
+    },
+    "CookiesImportParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "format": {
+          "$ref": "#/$defs/CookieFormat",
+          "description": "Format of the text.",
+          "default": "json"
+        },
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "minLength": 1,
+          "maxLength": 4194304
+        }
+      },
+      "required": [
+        "profile",
+        "text"
+      ],
+      "description": "Params of `cookies.import`."
+    },
+    "CookieFormat": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "json",
+          "description": "A JSON array of cookies (the format of common browser extensions)."
+        },
+        {
+          "type": "string",
+          "const": "netscape",
+          "description": "The Netscape `cookies.txt` format."
+        }
+      ],
+      "description": "Text formats of cookie files."
+    },
+    "CookiesExportParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "format": {
+          "$ref": "#/$defs/CookieFormat",
+          "description": "Format.",
+          "default": "json"
+        },
+        "to": {
+          "$ref": "#/$defs/Delivery",
+          "description": "Inline (plain text in `data`) or to a file.",
+          "default": "inline"
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "Params of `cookies.export`."
+    },
+    "StorageClearParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StorageType"
+          },
+          "description": "Kinds of data.",
+          "minItems": 1
+        },
+        "origins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Only these origins (`https://example.com`)."
+        }
+      },
+      "required": [
+        "profile",
+        "types"
+      ],
+      "description": "Params of `storage.clear`."
+    },
+    "DownloadList": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "downloads": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DownloadInfo"
+          },
+          "description": "The downloads, newest first."
+        }
+      },
+      "required": [
+        "downloads"
+      ],
+      "description": "Result of `downloads.list`."
+    },
+    "DownloadInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/DownloadId",
+          "description": "Id."
+        },
+        "url": {
+          "type": "string",
+          "description": "Source URL."
+        },
+        "path": {
+          "$ref": "#/$defs/FilePath",
+          "description": "Target file."
+        },
+        "state": {
+          "$ref": "#/$defs/DownloadState",
+          "description": "State."
+        },
+        "received_bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Bytes received."
+        },
+        "total_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Total size, when known."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Page that started it."
+        }
+      },
+      "required": [
+        "id",
+        "url",
+        "path",
+        "state",
+        "received_bytes"
+      ],
+      "description": "A download."
+    },
+    "DownloadId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "description": "Id of a download."
+    },
+    "DownloadState": {
+      "type": "string",
+      "enum": [
+        "in_progress",
+        "completed",
+        "cancelled",
+        "failed"
+      ],
+      "description": "State of a download."
+    },
+    "SetDirParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "path": {
+          "$ref": "#/$defs/FilePath",
+          "description": "The folder."
+        }
+      },
+      "required": [
+        "profile",
+        "path"
+      ],
+      "description": "Params of `downloads.set_dir`."
+    },
+    "CancelParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "download": {
+          "$ref": "#/$defs/DownloadId",
+          "description": "The download."
+        }
+      },
+      "required": [
+        "profile",
+        "download"
+      ],
+      "description": "Params of `downloads.cancel`."
+    },
+    "AnswerParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "accept": {
+          "type": "boolean",
+          "description": "OK (true) or Cancel (false)."
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Text entered into a `prompt`."
+        }
+      },
+      "required": [
+        "profile",
+        "accept"
+      ],
+      "description": "Params of `dialogs.answer`."
+    },
+    "PermissionSetParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "origin": {
+          "type": "string",
+          "description": "Origin (`https://example.com`)."
+        },
+        "name": {
+          "$ref": "#/$defs/PermissionName",
+          "description": "Permission."
+        },
+        "state": {
+          "$ref": "#/$defs/PermissionState",
+          "description": "State."
+        }
+      },
+      "required": [
+        "profile",
+        "origin",
+        "name",
+        "state"
+      ],
+      "description": "Params of `permissions.set`."
+    },
+    "PermissionName": {
+      "type": "string",
+      "enum": [
+        "geolocation",
+        "notifications",
+        "camera",
+        "microphone",
+        "clipboard_read",
+        "clipboard_write",
+        "midi",
+        "background_sync",
+        "local_fonts",
+        "window_management",
+        "storage_access"
+      ],
+      "description": "A permission."
+    },
+    "PermissionState": {
+      "type": "string",
+      "enum": [
+        "granted",
+        "denied",
+        "prompt"
+      ],
+      "description": "State of a permission."
+    },
+    "LogSubscribeParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "On or off."
+        },
+        "url_contains": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Only URLs containing this text."
+        }
+      },
+      "required": [
+        "profile",
+        "enabled"
+      ],
+      "description": "Params of `network.log.subscribe`."
+    },
+    "RulesSetParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NetworkRule"
+          },
+          "description": "The rules, first match wins; empty removes all."
+        }
+      },
+      "required": [
+        "profile",
+        "rules"
+      ],
+      "description": "Params of `network.rules.set`."
+    },
+    "NetworkRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url_pattern": {
+          "type": "string",
+          "description": "URL pattern (`*` matches any text)."
+        },
+        "action": {
+          "$ref": "#/$defs/RuleAction",
+          "description": "What to do."
+        }
+      },
+      "required": [
+        "url_pattern",
+        "action"
+      ],
+      "description": "A request rule."
+    },
+    "RuleAction": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "block",
+          "description": "The request fails."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "set_headers": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "set_headers"
+          ],
+          "additionalProperties": false,
+          "description": "Request headers to set (or remove, with an empty value)."
+        }
+      ],
+      "description": "What a rule does."
+    },
+    "EvaluateParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "expression": {
+          "type": "string",
+          "description": "The expression.",
+          "minLength": 1,
+          "maxLength": 1048576
+        },
+        "world": {
+          "$ref": "#/$defs/ScriptWorld",
+          "description": "Isolated world (default) or the page's main world (careless code there is visible to the page).",
+          "default": "isolated"
+        },
+        "await_promise": {
+          "type": "boolean",
+          "description": "Wait for a returned promise.",
+          "default": true
+        },
+        "timeout_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Time limit (30 s by default)."
+        }
+      },
+      "required": [
+        "profile",
+        "expression"
+      ],
+      "description": "Params of `script.evaluate`."
+    },
+    "ScriptWorld": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "isolated",
+          "description": "An isolated world with an unrecognisable name."
+        },
+        {
+          "type": "string",
+          "const": "main",
+          "description": "The page's own world."
+        }
+      ],
+      "description": "JavaScript world."
+    },
+    "EvaluateResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "description": "The value as JSON (`null` for values JSON cannot hold)."
+        },
+        "type": {
+          "type": "string",
+          "description": "`typeof` of the value."
+        },
+        "exception": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The exception, when one was thrown."
+        }
+      },
+      "required": [
+        "value",
+        "type"
+      ],
+      "description": "Result of `script.evaluate`."
+    },
+    "CdpEndpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ws_url": {
+          "type": "string",
+          "description": "WebSocket URL for Playwright, Puppeteer and the like."
+        }
+      },
+      "required": [
+        "ws_url"
+      ],
+      "description": "Result of `automation.cdp.enable`."
+    },
+    "HostHelloParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "token": {
+          "type": "string",
+          "description": "The one-time token from the environment."
+        },
+        "engine_version": {
+          "$ref": "#/$defs/EngineVersion",
+          "description": "Version of the engine build."
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ApiVersion"
+          },
+          "description": "`lbc` versions the engine speaks.",
+          "minItems": 1
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Capability"
+          },
+          "description": "What this build can do."
+        },
+        "pid": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Process id of the browser process."
+        }
+      },
+      "required": [
+        "token",
+        "engine_version",
+        "versions",
+        "capabilities",
+        "pid"
+      ],
+      "description": "Params of `host.hello`."
+    },
+    "ApiVersion": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*\\.(0|[1-9][0-9]*)$",
+      "description": "An API version `major.minor` (`1.0`)."
+    },
+    "Capability": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "pooled_contexts",
+          "description": "Several profiles in one host (the pooled mode)."
+        },
+        {
+          "type": "string",
+          "const": "offscreen_window",
+          "description": "The offscreen window host."
+        },
+        {
+          "type": "string",
+          "const": "ring_frames",
+          "description": "Frames into a shared-memory ring."
+        },
+        {
+          "type": "string",
+          "const": "gpu_texture",
+          "description": "Frames as a shared GPU texture."
+        },
+        {
+          "type": "string",
+          "const": "video_encode",
+          "description": "Hardware video encoding of the window."
+        },
+        {
+          "type": "string",
+          "const": "tracer",
+          "description": "The page model."
+        },
+        {
+          "type": "string",
+          "const": "input_schedule",
+          "description": "Timed input schedules played by the engine."
+        },
+        {
+          "type": "string",
+          "const": "profile_data_key",
+          "description": "Profile data encrypted with the profile's own key."
+        },
+        {
+          "type": "string",
+          "const": "software_session_keys",
+          "description": "Device-bound session keys kept in software, inside the profile."
+        },
+        {
+          "type": "string",
+          "const": "portable_preferences",
+          "description": "Secure preferences signed with the profile's key instead of the computer's."
+        },
+        {
+          "type": "string",
+          "const": "cdp",
+          "description": "The hardened CDP endpoint."
+        }
+      ],
+      "description": "Something an engine build can do; the service enables features by capability, never by version."
+    },
+    "HostHelloResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/ApiVersion",
+          "description": "The version chosen for the channel."
+        },
+        "log_levels": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/LogLevel"
+          },
+          "description": "Initial log level per category."
+        }
+      },
+      "required": [
+        "version"
+      ],
+      "description": "Result of `host.hello`."
+    },
+    "HostReady": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "`host.ready`: the browser process is up and accepts `contexts.open`."
+    },
+    "HostChildCrashed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pid": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Process id."
+        },
+        "kind": {
+          "$ref": "#/$defs/ProcessKind",
+          "description": "Kind."
+        },
+        "exit_code": {
+          "type": "integer",
+          "format": "int64",
+          "description": "Exit code."
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProfileId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Profile of a crashed renderer."
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PageId"
+          },
+          "description": "Pages that crashed with it."
+        },
+        "dump": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Local crash dump, when one was written."
+        }
+      },
+      "required": [
+        "pid",
+        "kind",
+        "exit_code"
+      ],
+      "description": "`host.child_crashed`: a child process ended unexpectedly (a renderer crash is a crashed tab)."
+    },
+    "HostWarning": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "type": "string",
+          "description": "Log category."
+        },
+        "message": {
+          "type": "string",
+          "description": "English text; never secrets or cookie values."
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProfileId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Profile it concerns."
+        }
+      },
+      "required": [
+        "category",
+        "message"
+      ],
+      "description": "`host.warning`: something the service should log or show (a refused socket, an unavailable feature)."
+    },
+    "PageCreated": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "page": {
+          "$ref": "#/$defs/PageInfo",
+          "description": "The page."
+        }
+      },
+      "required": [
+        "profile",
+        "page"
+      ],
+      "description": "`page.created`: a tab was opened (by a call, a link or a script)."
+    },
+    "PageClosed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "page": {
+          "$ref": "#/$defs/PageId",
+          "description": "The page."
+        }
+      },
+      "required": [
+        "profile",
+        "page"
+      ],
+      "description": "`page.closed`: a tab was closed."
+    },
+    "PageNavigated": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "page": {
+          "$ref": "#/$defs/PageId",
+          "description": "The page."
+        },
+        "url": {
+          "type": "string",
+          "description": "New URL."
+        }
+      },
+      "required": [
+        "profile",
+        "page",
+        "url"
+      ],
+      "description": "`page.navigated`: the main document of a page changed."
+    },
+    "PageLoaded": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "page": {
+          "$ref": "#/$defs/PageId",
+          "description": "The page."
+        },
+        "url": {
+          "type": "string",
+          "description": "URL."
+        }
+      },
+      "required": [
+        "profile",
+        "page",
+        "url"
+      ],
+      "description": "`page.loaded`: a page fired `load`."
+    },
+    "PageTitle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "page": {
+          "$ref": "#/$defs/PageId",
+          "description": "The page."
+        },
+        "title": {
+          "type": "string",
+          "description": "New title."
+        }
+      },
+      "required": [
+        "profile",
+        "page",
+        "title"
+      ],
+      "description": "`page.title`: the title of a page changed."
+    },
+    "PageCursor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "page": {
+          "$ref": "#/$defs/PageId",
+          "description": "The page."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "CSS cursor name (`pointer`, `text`, `default`)."
+        }
+      },
+      "required": [
+        "profile",
+        "page",
+        "cursor"
+      ],
+      "description": "`page.cursor`: the pointer's cursor over a page changed (an embedding application draws its own cursor)."
+    },
+    "DialogOpened": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "page": {
+          "$ref": "#/$defs/PageId",
+          "description": "The page."
+        },
+        "kind": {
+          "$ref": "#/$defs/DialogKind",
+          "description": "Kind."
+        },
+        "message": {
+          "type": "string",
+          "description": "Its message."
+        },
+        "default_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Default text of a `prompt`."
+        }
+      },
+      "required": [
+        "profile",
+        "page",
+        "kind",
+        "message"
+      ],
+      "description": "`dialog.opened`: a page opened a dialog; answer it with `dialogs.answer`."
+    },
+    "DialogKind": {
+      "type": "string",
+      "enum": [
+        "alert",
+        "confirm",
+        "prompt",
+        "beforeunload"
+      ],
+      "description": "Kind of dialog."
+    },
+    "DownloadStarted": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "download": {
+          "$ref": "#/$defs/DownloadInfo",
+          "description": "The download."
+        }
+      },
+      "required": [
+        "profile",
+        "download"
+      ],
+      "description": "`download.started`."
+    },
+    "DownloadProgress": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "id": {
+          "$ref": "#/$defs/DownloadId",
+          "description": "The download."
+        },
+        "received_bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Bytes received."
+        },
+        "total_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Total size, when known."
+        }
+      },
+      "required": [
+        "profile",
+        "id",
+        "received_bytes"
+      ],
+      "description": "`download.progress`, at most once a second per download."
+    },
+    "DownloadFinished": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "download": {
+          "$ref": "#/$defs/DownloadInfo",
+          "description": "The download in its final state."
+        }
+      },
+      "required": [
+        "profile",
+        "download"
+      ],
+      "description": "`download.finished`: completed, cancelled or failed."
+    },
+    "TracerChanged": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "page": {
+          "$ref": "#/$defs/PageId",
+          "description": "The page."
+        },
+        "watch": {
+          "$ref": "#/$defs/WatchId",
+          "description": "The watch."
+        },
+        "revision": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "New revision."
+        }
+      },
+      "required": [
+        "profile",
+        "page",
+        "watch",
+        "revision"
+      ],
+      "description": "`tracer.changed`: the model of a watched page changed; `tracer.diff` from the last revision gets the changes."
+    },
+    "FramesStats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "frames": {
+          "$ref": "#/$defs/FramesId",
+          "description": "The delivery."
+        },
+        "fps": {
+          "type": "number",
+          "format": "double",
+          "description": "Frames delivered in the last second."
+        },
+        "dropped": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Frames dropped since it opened (the reader was slower)."
+        },
+        "latency_ms": {
+          "type": "number",
+          "format": "double",
+          "description": "Capture-to-delivery latency in milliseconds."
+        }
+      },
+      "required": [
+        "profile",
+        "frames",
+        "fps",
+        "dropped",
+        "latency_ms"
+      ],
+      "description": "`frames.stats`: once a second per open delivery."
+    },
+    "NetworkRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page, when the request belongs to one."
+        },
+        "url": {
+          "type": "string",
+          "description": "URL."
+        },
+        "method": {
+          "type": "string",
+          "description": "Method."
+        },
+        "status": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535,
+          "description": "HTTP status; absent when the request failed."
+        },
+        "resource_type": {
+          "type": "string",
+          "description": "Resource type (`document`, `script`, `xhr`, …)."
+        },
+        "started_at": {
+          "$ref": "#/$defs/Timestamp",
+          "description": "Start."
+        },
+        "duration_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Duration."
+        },
+        "from_cache": {
+          "type": "boolean",
+          "description": "Served from the cache.",
+          "default": false
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Network error of a failed request."
+        }
+      },
+      "required": [
+        "profile",
+        "url",
+        "method",
+        "resource_type",
+        "started_at"
+      ],
+      "description": "`network.request`: a finished request of a profile. Never bodies, never cookie values."
+    },
+    "Timestamp": {
+      "description": "A point in time, RFC 3339.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "jsonrpc": {
+          "$ref": "#/$defs/JsonRpcVersion",
+          "description": "`\"2.0\"`."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Chosen by the caller; echoed in the response."
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequestId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Correlation id of the operation; a retry with the same id is answered once."
+        },
+        "method": {
+          "type": "string",
+          "description": "Wire name of the method (`profiles.start`)."
+        },
+        "params": {
+          "description": "Params of the method; may be left out when the method takes none."
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "id",
+        "method"
+      ],
+      "description": "A method call. `params` is checked against the method's params schema (the protocol's methods table)."
+    },
+    "JsonRpcVersion": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "2.0",
+          "description": "JSON-RPC 2.0."
+        }
+      ],
+      "description": "The `jsonrpc` member, always `\"2.0\"`."
+    },
+    "Id": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "format": "int64",
+          "description": "A number."
+        },
+        {
+          "type": "string",
+          "maxLength": 128,
+          "description": "A string of up to 128 characters."
+        }
+      ],
+      "description": "Id of a request, chosen by the caller and echoed in the response."
+    },
+    "RequestId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,64}$",
+      "description": "Correlation id of one operation across the client, the service, the engine and their logs. With it a retry of the\nsame operation is answered once."
+    },
+    "Response": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "$ref": "#/$defs/JsonRpcVersion",
+          "description": "`\"2.0\"`."
+        },
+        "id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Id of the request; `null` only when the request could not be read."
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequestId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Echo of the request's `request_id`."
+        }
+      },
+      "required": [
+        "jsonrpc"
+      ],
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "result": true
+          },
+          "required": [
+            "result"
+          ],
+          "description": "Result of the method; its schema is named by the protocol's methods table."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "error": {
+              "$ref": "#/$defs/ErrorObject"
+            }
+          },
+          "required": [
+            "error"
+          ],
+          "description": "The method failed."
+        }
+      ],
+      "description": "The answer to one request. `E` is the protocol's error object."
+    },
+    "ErrorObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32",
+          "description": "JSON-RPC code of `data.kind`."
+        },
+        "message": {
+          "type": "string",
+          "description": "Human-readable English text; may change between versions."
+        },
+        "data": {
+          "$ref": "#/$defs/ErrorData",
+          "description": "Machine-readable details."
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "data"
+      ],
+      "description": "The `error` member of a failed response."
+    },
+    "ErrorData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ErrorKind",
+          "description": "Stable name of the error."
+        },
+        "retryable": {
+          "type": "boolean",
+          "description": "Whether the same request may succeed when sent again."
+        },
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Machine-oriented detail: a member path, the other client's name, a network error."
+        }
+      },
+      "required": [
+        "kind",
+        "retryable"
+      ],
+      "description": "Details of an error."
+    },
+    "ErrorKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "parse_error",
+          "description": "The message is not valid JSON."
+        },
+        {
+          "type": "string",
+          "const": "invalid_request",
+          "description": "Not a valid request, or the first request of the connection is not `session.hello`."
+        },
+        {
+          "type": "string",
+          "const": "method_not_found",
+          "description": "The service has no such method (`session.hello` lists the methods it has)."
+        },
+        {
+          "type": "string",
+          "const": "invalid_params",
+          "description": "The params do not match the method's schema or break a rule outside it."
+        },
+        {
+          "type": "string",
+          "const": "internal_error",
+          "description": "A fault of the service; its log has the details."
+        },
+        {
+          "type": "string",
+          "const": "invalid_state",
+          "description": "The profile's state does not allow it: not running, running, or handed over to another user."
+        },
+        {
+          "type": "string",
+          "const": "not_supported",
+          "description": "This service, engine or computer cannot do it (yet)."
+        },
+        {
+          "type": "string",
+          "const": "busy",
+          "description": "Another operation holds the profile; retry later."
+        },
+        {
+          "type": "string",
+          "const": "not_found",
+          "description": "No such profile, page, element, proxy, engine, download or contact."
+        },
+        {
+          "type": "string",
+          "const": "engine_unavailable",
+          "description": "No engine can run the profile, or the engine stopped answering."
+        },
+        {
+          "type": "string",
+          "const": "timeout",
+          "description": "The operation did not finish in time."
+        },
+        {
+          "type": "string",
+          "const": "resource",
+          "description": "Not enough disk space, memory or handles."
+        },
+        {
+          "type": "string",
+          "const": "incompatible",
+          "description": "Versions do not match: API versions, or an engine older than the profile has already used."
+        },
+        {
+          "type": "string",
+          "const": "conflict",
+          "description": "A name is taken, a revision is stale, or the object is in use (`detail` says by what)."
+        },
+        {
+          "type": "string",
+          "const": "force_required",
+          "description": "The profile was created by another client (`detail` names it): repeat with `force`."
+        },
+        {
+          "type": "string",
+          "const": "proxy_failed",
+          "description": "The proxy cannot be reached or refused the connection; the engine never falls back to a direct connection."
+        },
+        {
+          "type": "string",
+          "const": "validation_failed",
+          "description": "The validator found errors in the profile: repeat with `confirm_errors` to start it anyway."
+        },
+        {
+          "type": "string",
+          "const": "transfer_rejected",
+          "description": "A transfer file failed its checks: decryption, signature, hashes, limits or paths."
+        },
+        {
+          "type": "string",
+          "const": "navigation_failed",
+          "description": "The page could not be loaded (`detail` carries the network error)."
+        },
+        {
+          "type": "string",
+          "const": "not_actionable",
+          "description": "The element is hidden, covered, disabled or detached."
+        },
+        {
+          "type": "string",
+          "const": "unauthorized",
+          "description": "The connection is not allowed (remote access without a valid token)."
+        }
+      ],
+      "description": "Stable name of an error."
+    },
+    "Notification": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "jsonrpc": {
+          "$ref": "#/$defs/JsonRpcVersion",
+          "description": "`\"2.0\"`."
+        },
+        "method": {
+          "type": "string",
+          "description": "Wire name of the event (`profile.state`)."
+        },
+        "params": {
+          "description": "Payload of the event."
+        }
+      },
+      "required": [
+        "jsonrpc",
+        "method",
+        "params"
+      ],
+      "description": "An event: no id, no answer. `params` is checked against the event's payload schema (the events table)."
+    }
+  },
+  "$id": "urn:luzarix-browser:lbc:1",
+  "x-lbc-version": "1.0",
+  "x-lbc-methods": {
+    "host.stats": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/HostStatsResult"
+      }
+    },
+    "host.log_level": {
+      "params": {
+        "$ref": "#/$defs/LogLevelParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "host.shutdown": {
+      "params": {
+        "$ref": "#/$defs/ShutdownParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "contexts.open": {
+      "params": {
+        "$ref": "#/$defs/ContextOpenParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "contexts.close": {
+      "params": {
+        "$ref": "#/$defs/ContextCloseParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "contexts.flush": {
+      "params": {
+        "$ref": "#/$defs/ContextTarget"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "contexts.compact": {
+      "params": {
+        "$ref": "#/$defs/ContextTarget"
+      },
+      "result": {
+        "$ref": "#/$defs/CompactResult"
+      }
+    },
+    "contexts.digest": {
+      "params": {
+        "$ref": "#/$defs/ContextTarget"
+      },
+      "result": {
+        "$ref": "#/$defs/ContinuityDigest"
+      }
+    },
+    "pages.list": {
+      "params": {
+        "$ref": "#/$defs/ProfileTarget"
+      },
+      "result": {
+        "$ref": "#/$defs/PageList"
+      }
+    },
+    "pages.open": {
+      "params": {
+        "$ref": "#/$defs/PageOpenParams"
+      },
+      "result": {
+        "$ref": "#/$defs/PageInfo"
+      }
+    },
+    "pages.close": {
+      "params": {
+        "$ref": "#/$defs/PageRef"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "pages.activate": {
+      "params": {
+        "$ref": "#/$defs/PageRef"
+      },
+      "result": {
+        "$ref": "#/$defs/PageInfo"
+      }
+    },
+    "pages.navigate": {
+      "params": {
+        "$ref": "#/$defs/NavigateParams"
+      },
+      "result": {
+        "$ref": "#/$defs/NavigationResult"
+      }
+    },
+    "pages.reload": {
+      "params": {
+        "$ref": "#/$defs/ReloadParams"
+      },
+      "result": {
+        "$ref": "#/$defs/NavigationResult"
+      }
+    },
+    "pages.back": {
+      "params": {
+        "$ref": "#/$defs/HistoryParams"
+      },
+      "result": {
+        "$ref": "#/$defs/NavigationResult"
+      }
+    },
+    "pages.forward": {
+      "params": {
+        "$ref": "#/$defs/HistoryParams"
+      },
+      "result": {
+        "$ref": "#/$defs/NavigationResult"
+      }
+    },
+    "pages.resize": {
+      "params": {
+        "$ref": "#/$defs/ResizeParams"
+      },
+      "result": {
+        "$ref": "#/$defs/WindowBounds"
+      }
+    },
+    "pages.screenshot": {
+      "params": {
+        "$ref": "#/$defs/ScreenshotParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ImageResult"
+      }
+    },
+    "pages.pdf": {
+      "params": {
+        "$ref": "#/$defs/PdfParams"
+      },
+      "result": {
+        "$ref": "#/$defs/BlobResult"
+      }
+    },
+    "input.mouse": {
+      "params": {
+        "$ref": "#/$defs/MouseParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "input.key": {
+      "params": {
+        "$ref": "#/$defs/KeyParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "input.text": {
+      "params": {
+        "$ref": "#/$defs/TextParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "input.wheel": {
+      "params": {
+        "$ref": "#/$defs/WheelParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "input.touch": {
+      "params": {
+        "$ref": "#/$defs/TouchParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "input.move_to": {
+      "params": {
+        "$ref": "#/$defs/MoveToParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "input.schedule": {
+      "params": {
+        "$ref": "#/$defs/ScheduleParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ScheduleResult"
+      }
+    },
+    "input.drag": {
+      "params": {
+        "$ref": "#/$defs/DragParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "clipboard.get": {
+      "params": {
+        "$ref": "#/$defs/ProfileTarget"
+      },
+      "result": {
+        "$ref": "#/$defs/ClipboardContent"
+      }
+    },
+    "clipboard.set": {
+      "params": {
+        "$ref": "#/$defs/ClipboardSetParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "tracer.snapshot": {
+      "params": {
+        "$ref": "#/$defs/SnapshotParams"
+      },
+      "result": {
+        "$ref": "#/$defs/SnapshotResult"
+      }
+    },
+    "tracer.at_point": {
+      "params": {
+        "$ref": "#/$defs/AtPointParams"
+      },
+      "result": {
+        "$ref": "#/$defs/NodeAtPoint"
+      }
+    },
+    "tracer.query": {
+      "params": {
+        "$ref": "#/$defs/QueryParams"
+      },
+      "result": {
+        "$ref": "#/$defs/QueryResult"
+      }
+    },
+    "tracer.diff": {
+      "params": {
+        "$ref": "#/$defs/DiffParams"
+      },
+      "result": {
+        "$ref": "#/$defs/DiffResult"
+      }
+    },
+    "tracer.watch": {
+      "params": {
+        "$ref": "#/$defs/WatchParams"
+      },
+      "result": {
+        "$ref": "#/$defs/WatchResult"
+      }
+    },
+    "tracer.unwatch": {
+      "params": {
+        "$ref": "#/$defs/UnwatchParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "element.click": {
+      "params": {
+        "$ref": "#/$defs/ClickParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "element.type": {
+      "params": {
+        "$ref": "#/$defs/TypeParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "element.select": {
+      "params": {
+        "$ref": "#/$defs/SelectParams"
+      },
+      "result": {
+        "$ref": "#/$defs/SelectResult"
+      }
+    },
+    "element.hover": {
+      "params": {
+        "$ref": "#/$defs/ElementTarget"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "element.focus": {
+      "params": {
+        "$ref": "#/$defs/ElementTarget"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "element.scroll_into_view": {
+      "params": {
+        "$ref": "#/$defs/ElementTarget"
+      },
+      "result": {
+        "$ref": "#/$defs/ElementBox"
+      }
+    },
+    "element.upload": {
+      "params": {
+        "$ref": "#/$defs/UploadParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "element.screenshot": {
+      "params": {
+        "$ref": "#/$defs/ElementScreenshotParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ImageResult"
+      }
+    },
+    "frames.open": {
+      "params": {
+        "$ref": "#/$defs/FramesOpenParams"
+      },
+      "result": {
+        "$ref": "#/$defs/FramesHandle"
+      }
+    },
+    "frames.close": {
+      "params": {
+        "$ref": "#/$defs/FramesCloseParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "stream.start": {
+      "params": {
+        "$ref": "#/$defs/StreamStartParams"
+      },
+      "result": {
+        "$ref": "#/$defs/StreamHandle"
+      }
+    },
+    "stream.stop": {
+      "params": {
+        "$ref": "#/$defs/StreamStopParams"
+      },
+      "result": {
+        "$ref": "#/$defs/StreamTotals"
+      }
+    },
+    "cookies.get": {
+      "params": {
+        "$ref": "#/$defs/CookiesGetParams"
+      },
+      "result": {
+        "$ref": "#/$defs/CookieList"
+      }
+    },
+    "cookies.set": {
+      "params": {
+        "$ref": "#/$defs/CookiesSetParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Count"
+      }
+    },
+    "cookies.delete": {
+      "params": {
+        "$ref": "#/$defs/CookiesDeleteParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Count"
+      }
+    },
+    "cookies.import": {
+      "params": {
+        "$ref": "#/$defs/CookiesImportParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Count"
+      }
+    },
+    "cookies.export": {
+      "params": {
+        "$ref": "#/$defs/CookiesExportParams"
+      },
+      "result": {
+        "$ref": "#/$defs/BlobResult"
+      }
+    },
+    "storage.clear": {
+      "params": {
+        "$ref": "#/$defs/StorageClearParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Count"
+      }
+    },
+    "downloads.list": {
+      "params": {
+        "$ref": "#/$defs/ProfileTarget"
+      },
+      "result": {
+        "$ref": "#/$defs/DownloadList"
+      }
+    },
+    "downloads.set_dir": {
+      "params": {
+        "$ref": "#/$defs/SetDirParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "downloads.cancel": {
+      "params": {
+        "$ref": "#/$defs/CancelParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "dialogs.answer": {
+      "params": {
+        "$ref": "#/$defs/AnswerParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "permissions.set": {
+      "params": {
+        "$ref": "#/$defs/PermissionSetParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "network.log.subscribe": {
+      "params": {
+        "$ref": "#/$defs/LogSubscribeParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "network.rules.set": {
+      "params": {
+        "$ref": "#/$defs/RulesSetParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Count"
+      }
+    },
+    "script.evaluate": {
+      "params": {
+        "$ref": "#/$defs/EvaluateParams"
+      },
+      "result": {
+        "$ref": "#/$defs/EvaluateResult"
+      }
+    },
+    "automation.cdp.enable": {
+      "params": {
+        "$ref": "#/$defs/ProfileTarget"
+      },
+      "result": {
+        "$ref": "#/$defs/CdpEndpoint"
+      }
+    },
+    "automation.cdp.disable": {
+      "params": {
+        "$ref": "#/$defs/ProfileTarget"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    }
+  },
+  "x-lbc-engine-methods": {
+    "host.hello": {
+      "params": {
+        "$ref": "#/$defs/HostHelloParams"
+      },
+      "result": {
+        "$ref": "#/$defs/HostHelloResult"
+      }
+    }
+  },
+  "x-lbc-events": {
+    "host.ready": {
+      "params": {
+        "$ref": "#/$defs/HostReady"
+      }
+    },
+    "host.child_crashed": {
+      "params": {
+        "$ref": "#/$defs/HostChildCrashed"
+      }
+    },
+    "host.warning": {
+      "params": {
+        "$ref": "#/$defs/HostWarning"
+      }
+    },
+    "page.created": {
+      "params": {
+        "$ref": "#/$defs/PageCreated"
+      }
+    },
+    "page.closed": {
+      "params": {
+        "$ref": "#/$defs/PageClosed"
+      }
+    },
+    "page.navigated": {
+      "params": {
+        "$ref": "#/$defs/PageNavigated"
+      }
+    },
+    "page.loaded": {
+      "params": {
+        "$ref": "#/$defs/PageLoaded"
+      }
+    },
+    "page.title": {
+      "params": {
+        "$ref": "#/$defs/PageTitle"
+      }
+    },
+    "page.cursor": {
+      "params": {
+        "$ref": "#/$defs/PageCursor"
+      }
+    },
+    "dialog.opened": {
+      "params": {
+        "$ref": "#/$defs/DialogOpened"
+      }
+    },
+    "download.started": {
+      "params": {
+        "$ref": "#/$defs/DownloadStarted"
+      }
+    },
+    "download.progress": {
+      "params": {
+        "$ref": "#/$defs/DownloadProgress"
+      }
+    },
+    "download.finished": {
+      "params": {
+        "$ref": "#/$defs/DownloadFinished"
+      }
+    },
+    "tracer.changed": {
+      "params": {
+        "$ref": "#/$defs/TracerChanged"
+      }
+    },
+    "frames.stats": {
+      "params": {
+        "$ref": "#/$defs/FramesStats"
+      }
+    },
+    "network.request": {
+      "params": {
+        "$ref": "#/$defs/NetworkRequest"
+      }
+    }
+  }
+}

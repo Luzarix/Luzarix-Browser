@@ -1,0 +1,154 @@
+[
+  {
+    "from": "service",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 20,
+      "method": "contexts.flush",
+      "params": {
+        "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e"
+      }
+    }
+  },
+  {
+    "from": "engine",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 20,
+      "result": {}
+    }
+  },
+  {
+    "from": "service",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 21,
+      "method": "contexts.compact",
+      "params": {
+        "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e"
+      }
+    }
+  },
+  {
+    "from": "engine",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 21,
+      "result": {
+        "before_bytes": 48200000,
+        "after_bytes": 3100000
+      }
+    }
+  },
+  {
+    "from": "service",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 22,
+      "method": "contexts.digest",
+      "params": {
+        "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e"
+      }
+    }
+  },
+  {
+    "from": "engine",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 22,
+      "result": {
+        "engine": "158.0.8127.107",
+        "surfaces": {
+          "navigator": "ff91b0e656e87e458784ebc0b732fd784acf6e0ea6517432ad9f70404a4f0b2b",
+          "screen": "ff91b0e656e87e458784ebc0b732fd784acf6e0ea6517432ad9f70404a4f0b2b",
+          "webgl": "ff91b0e656e87e458784ebc0b732fd784acf6e0ea6517432ad9f70404a4f0b2b",
+          "audio": "ff91b0e656e87e458784ebc0b732fd784acf6e0ea6517432ad9f70404a4f0b2b",
+          "canvas": "ff91b0e656e87e458784ebc0b732fd784acf6e0ea6517432ad9f70404a4f0b2b",
+          "fonts": "ff91b0e656e87e458784ebc0b732fd784acf6e0ea6517432ad9f70404a4f0b2b"
+        },
+        "cookies": [
+          {
+            "domain": ".example.com",
+            "name": "sid",
+            "path": "/",
+            "session": true,
+            "created": 1796372640,
+            "http_only": true,
+            "secure": true,
+            "same_site": "lax",
+            "priority": "medium"
+          },
+          {
+            "domain": "shop.example",
+            "name": "prefs",
+            "path": "/",
+            "session": false,
+            "expires_minute": 1827908640,
+            "created": 1795001220,
+            "http_only": false,
+            "secure": true,
+            "same_site": "no_restriction",
+            "priority": "medium",
+            "partition_key": "https://example.com"
+          }
+        ],
+        "storage": {
+          "https://example.com": {
+            "kinds": [
+              "local_storage",
+              "indexed_db"
+            ],
+            "keys": "ff91b0e656e87e458784ebc0b732fd784acf6e0ea6517432ad9f70404a4f0b2b"
+          }
+        },
+        "site_settings": "ff91b0e656e87e458784ebc0b732fd784acf6e0ea6517432ad9f70404a4f0b2b",
+        "catalog": [
+          {
+            "set": "nvidia-rtx-3060-d3d11-win11",
+            "version": 1
+          },
+          {
+            "set": "windows-11/en",
+            "version": 1
+          },
+          {
+            "set": "windows-11/en-US",
+            "version": 1
+          }
+        ]
+      }
+    }
+  },
+  {
+    "from": "service",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 23,
+      "method": "contexts.close",
+      "params": {
+        "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e",
+        "flush": true
+      }
+    }
+  },
+  {
+    "from": "engine",
+    "message": {
+      "jsonrpc": "2.0",
+      "id": 23,
+      "result": {}
+    }
+  },
+  {
+    "from": "engine",
+    "message": {
+      "jsonrpc": "2.0",
+      "method": "host.warning",
+      "params": {
+        "category": "network",
+        "message": "refused a socket to 192.0.2.7:443 outside the gateway",
+        "profile": "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e"
+      }
+    }
+  }
+]

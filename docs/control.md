@@ -1,0 +1,110 @@
+# Engine control `lbc/1`
+
+`lbc/1` is the channel between the service `lbd` and each **engine host** — one `luzarix-browser` process tree that
+runs one profile (`isolated`) or several (`pooled`). The service is the engine's only client: API clients talk to the
+service ([`api.md`](api.md)), never to an engine. The service owns identifiers, client rights, parameter checks, the
+device model and the network; the engine executes.
+
+- Schema: [`control.schema.json`](control.schema.json) — generated from the Rust crate `lb-control`.
+  Regenerate: `LB_WRITE_SCHEMAS=1 cargo test -p lb-control --test schema` (in `service/`).
+- Tables: `x-lbc-methods` (the service calls the engine), `x-lbc-engine-methods` (the engine calls the service),
+  `x-lbc-events` (the engine notifies the service).
+- Examples — arrays of `{"from": "service" | "engine", "message"}`, checked message by message:
+  [`control-host-start.json`](examples/control-host-start.json),
+  [`control-page-and-frames.json`](examples/control-page-and-frames.json),
+  [`control-digest.json`](examples/control-digest.json).
+
+## Version
+
+`major.minor`, currently **1.0**. The engine lists the versions it speaks in `host.hello`; a service and an engine of
+one release speak the same major version. On a mismatch the service answers `incompatible` and offers an engine
+update. Features are enabled by the engine's **capabilities**, never by its version number.
+
+## Transport and token handover
+
+| OS | Channel | Access |
+|---|---|---|
+| Windows | named pipe `\\.\pipe\luzarix-browser-host-<host uuid>`, created by the service per host | the access list grants the user only |
+| macOS | Unix socket in the service's runtime folder, created per host | mode `0600` |
+
+1. The service creates the channel and a random one-time token, then starts the engine with two environment
+   variables (never on the command line): `LUZARIX_BROWSER_CONTROL_CHANNEL` (the channel's name) and
+   `LUZARIX_BROWSER_CONTROL_TOKEN` (the token). The process tree runs in a job object that ends it when the service
+   closes the job.
+2. The engine reads both variables and removes them from its environment before it starts any child process.
+3. The engine connects and sends `host.hello` `{token, engine_version, versions, capabilities, pid}`. A wrong token
+   closes the channel; the token is accepted once.
+4. The service answers with the chosen version and the initial log levels; the engine sends `host.ready` once the
+   browser process accepts contexts.
+
+Framing is that of `lba/1`: JSON-RPC 2.0, one UTF-8 message per line, at most 4 MiB, pipelined, matched by `id`. Both
+sides send requests (each numbers its own ids). Binary data never travels in messages: frames go through rings and
+textures ([`frames.md`](frames.md)), screenshots through files or shared memory. Errors use the `lba/1` error object
+and kinds; the service passes the engine's errors of passed-through calls to the client unchanged.
+
+## Host
+
+| Method / event | Direction | Params → result | Notes |
+|---|---|---|---|
+| `host.hello` | engine → service | `{token, engine_version, versions, capabilities, pid}` → `{version, log_levels}` | First message |
+| `host.ready` | event | `{}` | Contexts may be opened |
+| `host.stats` | service → engine | — → `{processes: [{pid, kind, memory_bytes, cpu_percent, profile?}]}` | `kind`: `browser`, `gpu`, `network`, `renderer`, `utility`, `other` |
+| `host.log_level` | service → engine | `{category, level}` → `{}` | Turns engine log categories up or down while it runs; `*` for all |
+| `host.shutdown` | service → engine | `{timeout_ms}` → `{}` | Closes every context with a flush and exits; the service ends the job after the timeout |
+| `host.child_crashed` | event | `{pid, kind, exit_code, profile?, pages?, dump?}` | A renderer crash is a crashed tab; the host itself crashing is seen by the service as a closed channel |
+| `host.warning` | event | `{category, message, profile?}` | Never secrets or cookie values |
+
+Capabilities: `pooled_contexts`, `offscreen_window`, `ring_frames`, `gpu_texture`, `video_encode`, `tracer`,
+`input_schedule`, `profile_data_key`, `software_session_keys`, `portable_preferences`, `cdp`.
+
+## Contexts
+
+One browser context per profile, named by the **profile's id** in every later call.
+
+| Method | Params → result | Notes |
+|---|---|---|
+| `contexts.open` | `{profile, model, network, data_key, paths, settings}` → `{}` | Opens restored tabs and start pages |
+| `contexts.close` | `{profile, flush?}` → `{}` | `flush` (default) writes cookies, storage and the session first |
+| `contexts.flush` | `{profile}` → `{}` | Writes cookies, storage and the session now |
+| `contexts.compact` | `{profile}` → `{before_bytes, after_bytes}` | Compacts databases without dropping records, before a transfer |
+| `contexts.digest` | `{profile}` → `ContinuityDigest` | See below |
+
+- **`model`** — the resolved device model: the profile's `device` section ([`profile.md`](profile.md)) with every
+  `"auto"` resolved (`languages`, `timezone`, `geolocation` — absent when blocked, `keyboard`, `webrtc` in effect,
+  `public_ips`, `quic`), the catalogue sets expanded (`gpu` and `voices` as catalogue documents, `fonts` as the full
+  family list including the user's own fonts), `noise`, `behavior` and `disabled_surfaces`. The engine computes every
+  surface from this and from nothing else.
+- **`network`** — `{gateway, token}`: the gateway's `127.0.0.1:<port>` and the SOCKS5 user name of the profile's
+  route. The engine opens TCP and UDP sockets to this address only and never resolves names itself.
+- **`data_key`** — the profile's 32-byte data key (base64): the engine encrypts cookies, passwords and the other
+  encrypted fields with it, so a profile moves to another computer without re-encryption. It is a secret: the types
+  never print it, the engine never logs it.
+- **`paths`** — `user_data` (the profile's `user-data` folder), `downloads`.
+- **`settings`** — `window_mode`, `restore_session`, `urls`, `extensions`, `blocking`, `system_clipboard`.
+
+### Continuity digest
+
+What a site can recognise a profile by, without any value: per signal group of the parity set a SHA-256
+(`surfaces`); every cookie's shape (`domain`, `name`, `path`, `partition_key`, `session`, `expires_minute`, `created`,
+`http_only`, `secure`, `same_site`, `priority`); per origin the storage kinds present and a hash of their keys; a hash
+of the site settings (permissions, remembered Client Hints, HSTS, Alt-Svc); the catalogue sets; the engine version.
+The service writes it into a transfer file and compares it with a digest taken at the recipient's first start
+([`transfer.md`](transfer.md)).
+
+## Page-level groups
+
+The engine serves these groups of `lba/1` with **the same method names, params and results**: `pages`, `input`,
+`clipboard`, `tracer`, `element`, `frames`, `stream`, `cookies`, `storage`, `downloads`, `dialogs`, `permissions`,
+`network`, `script`, `automation`. In `lbc/1` their `profile` member always holds the profile's id (the service has
+resolved the client's selector) and `page` holds the host's page id. The engine sends the matching events unchanged:
+`page.*`, `dialog.opened`, `download.*`, `tracer.changed`, `frames.stats`, `network.request`.
+
+A handler of `lba/1` in the service is therefore: check the call → resolve the profile to its host → pass the call on
+`lbc/1` → return the answer. Methods about profiles, proxies, engines, fingerprints, transfer and the service itself
+never reach an engine.
+
+## Fake engine
+
+`lb-fake-engine` (a test harness of the service) implements the whole of `lbc/1`: test frames into a ring, echoed
+input, a page model from recorded pages, cookies in memory. The service, the manager and the clients are tested
+against it without a Chromium build.
