@@ -7,12 +7,14 @@
 //! - [`file_map`]: which files of a profile are data, cache or local;
 //! - [`export`]: stopped profiles → one file; [`import`]: a file from someone else's hands, checked before anything is
 //!   written ([`limits`], paths, sizes, hashes) and unpacked into a staging folder;
+//! - [`continuity`]: the digest of a transferred profile compared at the recipient's first start;
 //! - [`template`]: the fingerprint template string `lbm1:`.
 
 #![forbid(unsafe_code)]
 
 pub mod compact;
 pub mod compress;
+pub mod continuity;
 pub mod crypto;
 pub mod error;
 pub mod export;

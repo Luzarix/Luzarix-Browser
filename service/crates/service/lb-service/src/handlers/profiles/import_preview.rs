@@ -74,6 +74,14 @@ async fn handle(
             &[("fingerprint", sender.key_fingerprint.clone())],
         ));
     }
+    if super::import::needs_engine(service, &opened.manifest.min_engine) {
+        let version = opened.manifest.min_engine.0.clone();
+        warnings.push(warning(
+            None,
+            "import.engine_update",
+            &[("version", version)],
+        ));
+    }
     let listed = opened
         .manifest
         .profiles
@@ -109,6 +117,7 @@ fn listed(
             &[("revision", entry.revision.to_string())],
         ));
     }
+    network_warnings(service, entry.id, &profile, warnings);
     if !profile.extensions.is_empty() {
         warnings.push(warning(
             Some(entry.id),
@@ -125,5 +134,45 @@ fn listed(
         parts: profile.parts,
         sites: profile.sites,
         extensions: profile.extensions.into_iter().map(ExtensionId).collect(),
+    }
+}
+
+fn exit_country(state: &lb_profile_schema::ProfileState) -> Option<String> {
+    state
+        .resolved
+        .exit
+        .as_ref()
+        .map(|exit| exit.country.0.clone())
+}
+
+/// The proxy left out of the file, or a profile here that exits in another country.
+fn network_warnings(
+    service: &Service,
+    id: ProfileId,
+    profile: &lb_transfer::import::PreviewProfile,
+    warnings: &mut Vec<ImportWarning>,
+) {
+    let file_country = exit_country(&profile.state);
+    if profile.profile.network.proxy.is_some() && !profile.has_proxy {
+        let country = file_country.clone().unwrap_or_default();
+        warnings.push(warning(
+            Some(id),
+            "import.proxy_not_included",
+            &[("country", country)],
+        ));
+    }
+    let here = service
+        .profiles
+        .get(&id)
+        .ok()
+        .and_then(|(_, state)| exit_country(&state));
+    if let (Some(file), Some(here)) = (file_country, here)
+        && file != here
+    {
+        warnings.push(warning(
+            Some(id),
+            "import.proxy_country_differs",
+            &[("file", file), ("here", here)],
+        ));
     }
 }

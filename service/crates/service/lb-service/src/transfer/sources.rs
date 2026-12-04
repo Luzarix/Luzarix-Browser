@@ -46,6 +46,7 @@ pub fn source(
         key: service.secrets.profile_key(id).map_err(from_store)?,
         proxy_json,
         user_data: service.layout.user_data(id),
+        digest: super::continuity::saved_digest(service, id),
     })
 }
 

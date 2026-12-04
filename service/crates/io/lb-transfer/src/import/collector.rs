@@ -6,7 +6,7 @@ use std::io::Write;
 use std::path::PathBuf;
 
 use lb_formats::transfer_manifest::ContentEntry;
-use lb_profile_schema::{Profile, ProfileId};
+use lb_profile_schema::{Profile, ProfileId, ProfileState};
 
 use super::stream;
 use crate::error::{TransferError, TransferResult};
@@ -40,10 +40,7 @@ impl stream::EntrySink for Collector {
     fn open(&mut self, content: &ContentEntry) -> TransferResult<Box<dyn Write + '_>> {
         let (id, kind) = parse(&content.path).ok_or_else(|| TransferError::rejected("bad path"))?;
         self.buffer.clear();
-        if matches!(
-            kind,
-            EntryKind::Passport | EntryKind::Key | EntryKind::Proxy
-        ) {
+        if !matches!(kind, EntryKind::Data(_)) {
             return Ok(Box::new(&mut self.buffer));
         }
         let Some(path) = self.target(&id, &kind) else {
@@ -60,33 +57,44 @@ impl stream::EntrySink for Collector {
 
     fn done(&mut self, content: &ContentEntry) -> TransferResult<()> {
         let (id, kind) = parse(&content.path).ok_or_else(|| TransferError::rejected("bad path"))?;
-        if matches!(
-            kind,
-            EntryKind::Passport | EntryKind::Key | EntryKind::Proxy
-        ) {
-            let name = content
-                .path
-                .rsplit('/')
-                .next()
-                .unwrap_or_default()
-                .to_string();
-            self.documents
-                .insert((id, name), std::mem::take(&mut self.buffer));
+        if matches!(kind, EntryKind::Data(_)) {
+            return Ok(());
         }
-        if let (EntryKind::Passport, Some(path)) = (&kind, self.target(&id, &kind)) {
-            let bytes = &self.documents[&(id, "profile.json".to_string())];
+        let name = content
+            .path
+            .rsplit('/')
+            .next()
+            .unwrap_or_default()
+            .to_string();
+        let bytes = std::mem::take(&mut self.buffer);
+        if let Some(path) = self.target(&id, &kind) {
             if let Some(parent) = path.parent() {
                 std::fs::create_dir_all(parent)
                     .map_err(|e| TransferError::io("the staging folder", &e))?;
             }
-            std::fs::write(&path, bytes)
+            std::fs::write(&path, &bytes)
                 .map_err(|e| TransferError::io("the staging folder", &e))?;
         }
+        self.documents.insert((id, name), bytes);
         Ok(())
     }
 }
 
 impl Collector {
+    /// The state of a profile in the file.
+    pub(super) fn state(&self, id: &ProfileId) -> TransferResult<ProfileState> {
+        let bytes = self
+            .documents
+            .get(&(*id, "state.json".to_string()))
+            .ok_or_else(|| TransferError::rejected("no state.json"))?;
+        serde_json::from_slice(bytes).map_err(|e| {
+            TransferError::rejected(format!(
+                "state.json of {} does not match lbp-state/1: {e}",
+                id.0
+            ))
+        })
+    }
+
     pub(super) fn passport(&self, id: &ProfileId) -> TransferResult<Profile> {
         let bytes = self
             .documents

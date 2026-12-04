@@ -158,3 +158,29 @@ fn the_fingerprint_template_round_trips() {
     );
     assert!(lb_transfer::template::decode("lbm1:!!").is_err());
 }
+
+#[test]
+fn an_exact_copy_carries_the_caches() {
+    let root = scratch("exact");
+    let source = sender_profile(&root.join("sender"));
+    let (sender, recipient) = (identity(1), identity(2));
+    let file = root.join("exact.lbprofile");
+    let protect = Protect::Recipients(vec![recipient.recipient_code()]);
+    let mut exact = request(&file, protect, &root.join("scratch"));
+    exact.include.caches = true;
+    lb_transfer::export::export(&exact, &[source], &sender, |_, _| {}).expect("export");
+    let staging = root.join("recipient/profiles/.import-1");
+    let (_, staged) =
+        lb_transfer::import::unpack(&file, &recipient, None, &staging).expect("unpack");
+    let cache = staged[0]
+        .folder
+        .join("user-data/Default/Cache/Cache_Data/f_000001");
+    assert_eq!(
+        std::fs::read(cache).expect("cache travels"),
+        b"http cache entry\n"
+    );
+    assert!(
+        !staged[0].folder.join("user-data/lockfile").exists(),
+        "local files never travel"
+    );
+}
