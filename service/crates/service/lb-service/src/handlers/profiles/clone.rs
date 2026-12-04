@@ -11,7 +11,6 @@ use lb_profile_schema::ProfileId;
 use lb_server::{CallContext, MethodTable};
 
 use crate::convert::{is_active, profile_info, summary_of};
-use crate::device_defaults::{noise, windows_desktop};
 use crate::errors::{error, from_store};
 
 use crate::errors::ApiResult;
@@ -45,8 +44,13 @@ fn handle(
     profile.name = params.name;
     profile.revision = 1;
     if params.fresh_fingerprint {
-        profile.device = windows_desktop()?;
-        profile.noise = noise(None)?;
+        let request = lb_api::methods::fingerprint::generate::FingerprintRequest {
+            os: Some(profile.device.os.name),
+            ..Default::default()
+        };
+        let generated = crate::fingerprint::generate(&request)?;
+        profile.device = generated.device;
+        profile.noise = generated.noise;
     }
     let state = service.profiles.create(&profile).map_err(from_store)?;
     if params.copy_data {

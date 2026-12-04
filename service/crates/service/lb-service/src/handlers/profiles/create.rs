@@ -11,7 +11,6 @@ use lb_profile_schema::{Profile, ProfileId};
 use lb_server::{CallContext, MethodTable};
 
 use crate::convert::{profile_info, summary_of};
-use crate::device_defaults::{noise, windows_desktop};
 use crate::errors::from_store;
 
 use crate::errors::ApiResult;
@@ -30,9 +29,15 @@ fn handle(
     context: &CallContext,
     params: ProfileCreateParams,
 ) -> ApiResult<ProfileInfo> {
-    let (device, seed) = match params.device {
-        DeviceSource::Model(device) => (*device, None),
-        DeviceSource::Generate(request) => (windows_desktop()?, request.seed),
+    let (device, noise) = match params.device {
+        DeviceSource::Model(device) => {
+            let seed = crate::fingerprint::seed(&Default::default())?;
+            (*device, lb_generator::steps::seeds::noise(&seed))
+        }
+        DeviceSource::Generate(request) => {
+            let generated = crate::fingerprint::generate(&request)?;
+            (generated.device, generated.noise)
+        }
     };
     let mut network = params.network;
     if let Some(url) = &params.proxy_url {
@@ -51,7 +56,7 @@ fn handle(
         device,
         locale: params.locale,
         network,
-        noise: noise(seed)?,
+        noise,
         behavior: params.behavior,
         start: params.start,
         automation: params.automation,

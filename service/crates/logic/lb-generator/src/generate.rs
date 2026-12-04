@@ -22,6 +22,23 @@ pub struct Generated {
     pub language: String,
 }
 
+/// A desktop or a laptop, among the classes the catalogue has GPU sets for.
+fn choose_class(
+    catalog: &Catalog,
+    os: OsName,
+    test_data: bool,
+    draws: &mut Draws,
+) -> GenerateResult<DeviceClass> {
+    let classes: Vec<DeviceClass> = [DeviceClass::Desktop, DeviceClass::Laptop]
+        .into_iter()
+        .filter(|class| steps::gpu::available(catalog, os, *class, test_data))
+        .collect();
+    let index = draws
+        .weighted(&vec![1.0; classes.len()])
+        .ok_or_else(|| crate::error::missing("GPU set", steps::os::key(os)))?;
+    Ok(classes[index])
+}
+
 /// Generates a model for `request` with `seed` (the request's own seed is ignored here: the caller resolves it).
 /// `test_data` lets records of origin `test` be chosen (tests only).
 pub fn generate(
@@ -34,13 +51,7 @@ pub fn generate(
     let draws = |step: &str| Draws::new(seed, step);
     let class = match request.class {
         Some(class) => class,
-        None => {
-            if draws("class").chance(0.5) {
-                DeviceClass::Laptop
-            } else {
-                DeviceClass::Desktop
-            }
-        }
+        None => choose_class(catalog, os, test_data, &mut draws("class"))?,
     };
     let hardware =
         steps::hardware::hardware(catalog, os, &request.constraints, &mut draws("hardware"))?;

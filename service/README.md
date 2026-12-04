@@ -7,7 +7,9 @@ them. Ranks and code rules: `code-rules.toml` (checked by `ci/check_code_rules.p
 
 ```
 cargo build --workspace
-target/debug/lbctl profiles create "Shop-EU-014" --tag eu
+target/debug/lbctl profiles create "Shop-EU-014" --tag eu --country DE   # generated model for Germany
+target/debug/lbctl fingerprint generate --like-host                   # this computer's model
+target/debug/lbctl fingerprint catalog --kind gpu
 target/debug/lbctl profiles list
 target/debug/lbctl profiles start Shop-EU-014
 target/debug/lbctl profiles stop Shop-EU-014
