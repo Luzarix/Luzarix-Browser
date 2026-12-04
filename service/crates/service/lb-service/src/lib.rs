@@ -10,6 +10,7 @@ pub mod handlers;
 pub mod ownership;
 pub mod proxy_url;
 pub mod registry;
+pub mod runtime;
 pub mod service;
 
 pub use service::Service;

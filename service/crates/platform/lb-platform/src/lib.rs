@@ -12,6 +12,7 @@
 pub mod capabilities;
 pub mod paths;
 pub mod pipe;
+pub mod process_check;
 pub mod process_group;
 pub mod protect;
 pub mod single_instance;

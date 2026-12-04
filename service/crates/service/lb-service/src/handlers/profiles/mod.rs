@@ -4,7 +4,10 @@ mod clone;
 mod create;
 mod delete;
 mod get;
+mod kill;
 mod list;
+mod start;
+mod stop;
 mod update;
 
 use std::sync::Arc;
@@ -20,4 +23,7 @@ pub(super) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     update::register(table, service);
     delete::register(table, service);
     clone::register(table, service);
+    start::register(table, service);
+    stop::register(table, service);
+    kill::register(table, service);
 }

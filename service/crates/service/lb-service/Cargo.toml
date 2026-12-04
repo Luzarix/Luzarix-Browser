@@ -13,16 +13,21 @@ workspace = true
 [dependencies]
 getrandom.workspace = true
 lb-api.workspace = true
+lb-control.workspace = true
 lb-diag.workspace = true
+lb-engine-link.workspace = true
+lb-engine-store.workspace = true
+lb-launcher.workspace = true
 lb-platform.workspace = true
 lb-profile-schema.workspace = true
 lb-rpc.workspace = true
 lb-server.workspace = true
 lb-store.workspace = true
+lb-supervisor.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 time.workspace = true
-tokio = { workspace = true, features = ["sync"] }
+tokio = { workspace = true, features = ["sync", "time", "rt", "process"] }
 uuid = { workspace = true, features = ["v4"] }
 
 [dev-dependencies]
