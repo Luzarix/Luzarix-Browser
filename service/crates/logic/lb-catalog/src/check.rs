@@ -1,0 +1,112 @@
+//! What every record must satisfy: a valid id, version from 1, a dated origin, unique (id, version) per kind,
+//! font includes that exist and do not loop, and non-empty, unique values.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::load::CatalogError;
+use crate::records::Record;
+use crate::records::fonts::FontSetRecord;
+
+fn error(place: String, problem: impl Into<String>) -> CatalogError {
+    CatalogError {
+        place,
+        problem: problem.into(),
+    }
+}
+
+fn valid_date(text: &str) -> bool {
+    let parts: Vec<&str> = text.split('-').collect();
+    parts.len() == 3
+        && parts
+            .iter()
+            .zip([4, 2, 2])
+            .all(|(p, n)| p.len() == n && p.bytes().all(|b| b.is_ascii_digit()))
+}
+
+fn valid_id(id: &str) -> bool {
+    let parts: Vec<&str> = id.split('/').collect();
+    let part_ok = |p: &&str| {
+        !p.is_empty()
+            && p.len() <= 64
+            && p.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+    };
+    (1..=4).contains(&parts.len())
+        && parts.iter().all(part_ok)
+        && id.as_bytes()[0].is_ascii_lowercase() | id.as_bytes()[0].is_ascii_digit()
+}
+
+/// Checks the common part of records of one kind.
+pub fn records<R: Record>(kind: &str, records: &[R]) -> Result<(), CatalogError> {
+    let mut seen = BTreeSet::new();
+    for record in records {
+        let place = format!("{kind}/{}@{}", record.id().0, record.version());
+        if !valid_id(&record.id().0) {
+            return Err(error(place, "the id is not a set id"));
+        }
+        if record.version() == 0 {
+            return Err(error(place, "versions start at 1"));
+        }
+        let source = record.source();
+        if source.reference.trim().is_empty() || !valid_date(&source.collected_at) {
+            return Err(error(
+                place,
+                "the origin needs a reference and a YYYY-MM-DD date",
+            ));
+        }
+        if !seen.insert((record.id().0.clone(), record.version())) {
+            return Err(error(place, "listed twice"));
+        }
+    }
+    Ok(())
+}
+
+/// Every name of a list non-empty, single-line and unique.
+pub fn names(place: &str, names: &[String]) -> Result<(), CatalogError> {
+    let mut seen = BTreeSet::new();
+    for name in names {
+        if name.trim().is_empty() || name.len() > 128 || name.chars().any(char::is_control) {
+            return Err(error(place.to_string(), format!("bad name {name:?}")));
+        }
+        if !seen.insert(name) {
+            return Err(error(place.to_string(), format!("{name:?} listed twice")));
+        }
+    }
+    Ok(())
+}
+
+/// Font sets: names, and includes that exist (same OS version) without loops.
+pub fn font_sets(sets: &[FontSetRecord]) -> Result<(), CatalogError> {
+    let by_id: BTreeMap<&str, &FontSetRecord> = sets.iter().map(|s| (s.id.0.as_str(), s)).collect();
+    for set in sets {
+        let place = format!("font_sets/{}", set.id.0);
+        names(&place, &set.families)?;
+        for include in &set.includes {
+            let Some(target) = by_id.get(include.0.as_str()) else {
+                return Err(error(
+                    place,
+                    format!("includes the unknown set {}", include.0),
+                ));
+            };
+            if target.os != set.os || target.os_version != set.os_version {
+                return Err(error(
+                    place,
+                    format!("includes {} of another OS version", include.0),
+                ));
+            }
+            if !target.includes.is_empty() {
+                return Err(error(
+                    place,
+                    format!(
+                        "includes {}, which includes others (one level only)",
+                        include.0
+                    ),
+                ));
+            }
+        }
+        if set.families.is_empty() && set.includes.is_empty() {
+            return Err(error(place, "an empty set"));
+        }
+    }
+    Ok(())
+}

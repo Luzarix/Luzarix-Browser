@@ -1,0 +1,19 @@
+//! The device catalogue: sets a device model refers to by id and version (`CatalogRef`), so a catalogue update never
+//! changes the fingerprint of an existing profile. Every record names its origin (a public source, one of the
+//! owner's devices, or a test) and the date it was collected; data lives in `data/<kind>/*.json`
+//! (`lb-catalog/1`) and is built into the crate ([`builtin`]).
+//!
+//! - [`records`]: the record types of each kind;
+//! - [`load`]: reading files; [`check`]: what every record must satisfy;
+//! - [`Catalog`]: lookups by reference, font sets resolved through their includes.
+
+#![forbid(unsafe_code)]
+
+pub mod builtin;
+pub mod catalog;
+pub mod check;
+pub mod load;
+pub mod records;
+
+pub use catalog::Catalog;
+pub use load::{CatalogError, CatalogFile};

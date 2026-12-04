@@ -1,0 +1,98 @@
+//! The loaded catalogue and its lookups.
+
+use lb_profile_schema::CatalogRef;
+
+use crate::check;
+use crate::load::{CatalogError, CatalogFile, parse};
+use crate::records::Record;
+use crate::records::codecs::CodecSetRecord;
+use crate::records::fonts::FontSetRecord;
+use crate::records::gpu::GpuSetRecord;
+use crate::records::keyboard::KeyboardLayoutRecord;
+use crate::records::screens::ScreenSetRecord;
+use crate::records::voices::VoiceSetRecord;
+
+/// Every record of the catalogue, checked.
+#[derive(Debug, Clone, Default)]
+pub struct Catalog {
+    /// GPU sets.
+    pub gpu_sets: Vec<GpuSetRecord>,
+    /// Font sets.
+    pub font_sets: Vec<FontSetRecord>,
+    /// Voice sets.
+    pub voice_sets: Vec<VoiceSetRecord>,
+    /// Screen sets.
+    pub screens: Vec<ScreenSetRecord>,
+    /// Codec sets.
+    pub codecs: Vec<CodecSetRecord>,
+    /// Keyboard layouts.
+    pub keyboard_layouts: Vec<KeyboardLayoutRecord>,
+}
+
+fn find<'a, R: Record>(records: &'a [R], reference: &CatalogRef) -> Option<&'a R> {
+    records
+        .iter()
+        .find(|r| r.id() == &reference.set && r.version() == reference.version)
+}
+
+impl Catalog {
+    /// Reads and checks named files (`name`, text).
+    pub fn from_files<'a>(
+        files: impl IntoIterator<Item = (&'a str, &'a str)>,
+    ) -> Result<Catalog, CatalogError> {
+        let mut catalog = Catalog::default();
+        for (name, text) in files {
+            match parse(name, text)? {
+                CatalogFile::GpuSets(records) => catalog.gpu_sets.extend(records),
+                CatalogFile::FontSets(records) => catalog.font_sets.extend(records),
+                CatalogFile::VoiceSets(records) => catalog.voice_sets.extend(records),
+                CatalogFile::Screens(records) => catalog.screens.extend(records),
+                CatalogFile::Codecs(records) => catalog.codecs.extend(records),
+                CatalogFile::KeyboardLayouts(records) => catalog.keyboard_layouts.extend(records),
+            }
+        }
+        catalog.check()?;
+        Ok(catalog)
+    }
+
+    fn check(&self) -> Result<(), CatalogError> {
+        check::records("gpu_sets", &self.gpu_sets)?;
+        check::records("font_sets", &self.font_sets)?;
+        check::records("voice_sets", &self.voice_sets)?;
+        check::records("screens", &self.screens)?;
+        check::records("codecs", &self.codecs)?;
+        check::records("keyboard_layouts", &self.keyboard_layouts)?;
+        check::font_sets(&self.font_sets)?;
+        for set in &self.gpu_sets {
+            check::names(&format!("gpu_sets/{}", set.id.0), &set.webgl.extensions)?;
+        }
+        Ok(())
+    }
+
+    /// A GPU set.
+    pub fn gpu(&self, reference: &CatalogRef) -> Option<&GpuSetRecord> {
+        find(&self.gpu_sets, reference)
+    }
+
+    /// A voice set.
+    pub fn voices(&self, reference: &CatalogRef) -> Option<&VoiceSetRecord> {
+        find(&self.voice_sets, reference)
+    }
+
+    /// The font families of a font set, its includes first, without duplicates.
+    pub fn font_families(&self, reference: &CatalogRef) -> Option<Vec<String>> {
+        let set = find(&self.font_sets, reference)?;
+        let mut families: Vec<String> = Vec::new();
+        for include in &set.includes {
+            let included = self
+                .font_sets
+                .iter()
+                .find(|s| &s.id == include && s.version == 1)?;
+            families.extend(included.families.iter().cloned());
+        }
+        families.extend(set.families.iter().cloned());
+        let mut seen = std::collections::BTreeSet::new();
+        families.retain(|f| seen.insert(f.clone()));
+        Some(families)
+    }
+}
