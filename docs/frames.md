@@ -9,6 +9,8 @@ Two kinds of delivery share one header layout:
 - **Ring** — frames in shared memory (BGRA), readable from any language;
 - **Texture** — frames in shared GPU textures (D3D11 on Windows), zero copy.
 
+A third, the **video stream** (`stream.start`, below), is H.264 the service encodes from a ring.
+
 The layout is the frame ring **`lfr/1`** of Luzarix Emulator with every offset unchanged, so one reader reads the
 frames of both products. Texture frames are those of the emulator's `lfr` 1.1 (ADR [0001](adr/0001-texture-frames-lfr-1-1.md));
 the browser also gives meaning to header bytes that both leave reserved (frame metadata) and writes `minor = 1`. An
@@ -113,6 +115,38 @@ into the texture after the newest one, signals the fence with the frame's `fence
   `fence_value` and copies the texture into its own at once (the writer reuses it after two more frames).
 - Which process creates the textures and the fence — the engine's GPU process, or the service on the engine's
   adapter — is settled by spike WU-A-02; readers do not see the difference. No handle is duplicated into consumers.
+
+## Video stream
+
+`stream.start` turns a page's frames into H.264 for clients that cannot read shared memory — a web page with
+WebCodecs, a client on another computer later. The service opens a ring of the page (`frames.open`, with the
+stream's `fps` and `max_size`, so the engine scales on the GPU), reads it at the stream's frame rate at most and
+encodes each new frame with the host's encoder (`lb-encoder`): Media Foundation on Windows — a hardware encoder
+(NVENC, AMF, Quick Sync) when there is one, else the software one (`LB_H264_ENCODER=software` forces it). H.264 Main
+profile, constant bit rate (0.1 bit per pixel and frame, 0.5–20 Mbit/s), low latency, a key frame every 4 seconds
+and whenever a viewer joins. A still page sends nothing; a stream without viewers reads and encodes nothing.
+HEVC and AV1 are refused for now (`unsupported`).
+
+**WebSocket** (`to: websocket`): `url` of the result is `ws://127.0.0.1:<port>/streams/<stream>?token=<token>`, on
+the loopback only; a wrong path or token is refused with 403. Several viewers may watch one stream. Messages:
+
+- **Text, `config`** — before the first frame, again on every size change, and first to each new viewer:
+  `{"type": "config", "codec": "avc1.4d4028", "width": 1920, "height": 1080, "fps": 30, "encoder": "…",
+  "hardware": true}`. `codec`, `width` and `height` go to `VideoDecoder.configure({codec, codedWidth,
+  codedHeight})` without a `description`: the units are Annex-B.
+- **Binary, one access unit** — a 16-byte header, then the Annex-B bytes (parameter sets before every key frame):
+
+| Offset | Size | Member | Meaning |
+|---|---|---|---|
+| 0 | 1 | `version` | 1 |
+| 1 | 1 | `flags` | bit 0: key frame (`EncodedVideoChunk` `type: "key"`) |
+| 2 | 2 | — | reserved, 0 |
+| 4 | 4 | `index` | Units of the stream before this one (a gap: the viewer fell behind and missed units) |
+| 8 | 8 | `time_us` | Presentation time, µs from the stream's first frame (`EncodedVideoChunk` `timestamp`) |
+| 16 | … | — | Annex-B access unit |
+
+A viewer that falls behind loses units and gets the next key frame. **File** (`to: {file: path}`): the Annex-B
+elementary stream (`.h264`), playable by common players.
 
 ## Versions
 

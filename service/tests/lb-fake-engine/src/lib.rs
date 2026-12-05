@@ -3,7 +3,8 @@
 //! It connects to the channel named by `LUZARIX_BROWSER_CONTROL_CHANNEL`, proves itself with
 //! `LUZARIX_BROWSER_CONTROL_TOKEN` in `host.hello`, sends `host.ready`, then answers the service. Pages load the
 //! recorded page models of `service/tests/fixtures/pages/` by URL. `script.evaluate` of `fake:inputs` returns the
-//! input events it received. `LB_FAKE_ENGINE_FAULT` injects failures ([`faults`]).
+//! input events it received. `frames.open` writes test frames into a real ring ([`frames`]). `LB_FAKE_ENGINE_FAULT`
+//! injects failures ([`faults`]).
 
 #![forbid(unsafe_code)]
 
@@ -11,6 +12,7 @@ pub mod channel;
 pub mod dispatch;
 pub mod faults;
 pub mod fixtures;
+pub mod frames;
 mod handlers;
 pub mod state;
 

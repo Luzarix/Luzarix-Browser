@@ -23,8 +23,10 @@ pub struct Context {
     pub clipboard: Option<String>,
     /// Input events received (for `fake:inputs`).
     pub inputs: Vec<Value>,
-    /// Open frame deliveries.
-    pub frames: Vec<String>,
+    /// Open frame deliveries, each writing its ring.
+    pub frames: Vec<crate::frames::FrameSource>,
+    /// Number for the next frame delivery id.
+    pub next_frames: u32,
 }
 
 /// The whole engine.
