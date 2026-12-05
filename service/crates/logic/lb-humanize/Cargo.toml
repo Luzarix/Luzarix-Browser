@@ -1,0 +1,16 @@
+[package]
+name = "lb-humanize"
+description = "Natural input for Luzarix Browser: pointer paths, click and typing rhythm, wheel and trackpad scrolling, as input.schedule events, deterministic per profile seed"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lb-api.workspace = true
+lb-generator.workspace = true
+lb-profile-schema.workspace = true
