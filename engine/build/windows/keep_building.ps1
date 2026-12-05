@@ -9,6 +9,9 @@
     the same build steps, the failure is real and the script stops so it can be looked at.
     Nothing in the system is changed: the computer is kept awake by this process's own request
     (SetThreadExecutionState), which ends with the process.
+    Each attempt runs at -Priority (BelowNormal by default), set on the attempt's process before it starts the build:
+    Start-Process gives a child Normal priority even under a BelowNormal parent, while ninja and the compilers inherit
+    the priority of the process that starts them.
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File engine/build/windows/keep_building.ps1 -WaitFor 23264
@@ -16,7 +19,8 @@
 param(
     [int]$WaitFor = 0,
     [int]$Attempts = 3,
-    [string]$Config = 'dev'
+    [string]$Config = 'dev',
+    [System.Diagnostics.ProcessPriorityClass]$Priority = 'BelowNormal'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -59,8 +63,10 @@ if ($WaitFor -gt 0) {
 $previous = $null
 for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
     Write-Step "attempt $attempt of $Attempts"
-    $process = Start-Process -FilePath powershell -PassThru -NoNewWindow -Wait -ArgumentList @(
+    $process = Start-Process -FilePath powershell -PassThru -NoNewWindow -ArgumentList @(
         '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$dev`"", '-Config', $Config, '-KeepGoing', '-NoRun')
+    $process.PriorityClass = $Priority
+    $process.WaitForExit()
     if ($process.ExitCode -eq 0) {
         Write-Step 'build complete'
         exit 0
