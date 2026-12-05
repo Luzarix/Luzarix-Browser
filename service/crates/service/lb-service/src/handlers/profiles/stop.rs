@@ -36,6 +36,7 @@ async fn handle(
         .map_err(from_store)?;
     check(context, &service.registry.creator(&id), params.force)?;
     let timeout_ms = params.timeout_ms.unwrap_or(30_000);
+    service.pointers.forget(&id);
     if let Some((link, mut exited)) = service.runtime.request_stop(&id) {
         if let Some(link) = link {
             crate::transfer::continuity::save_digest(service, &id, &link).await;

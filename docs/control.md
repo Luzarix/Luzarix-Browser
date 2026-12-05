@@ -101,7 +101,9 @@ resolved the client's selector) and `page` holds the host's page id. The engine 
 `page.*`, `dialog.opened`, `download.*`, `tracer.changed`, `frames.stats`, `network.request`.
 
 A handler of `lba/1` in the service is therefore: check the call → resolve the profile to its host → pass the call on
-`lbc/1` → return the answer. Methods about profiles, proxies, engines, fingerprints, transfer and the service itself
+`lbc/1` → return the answer. One exception: `input.move_to`, `input.mouse`, `input.text` and `input.wheel` of a profile
+with natural behaviour (`behavior.input`) reach the engine as an `input.schedule` the service builds from the
+profile's seed (`lb-humanize`, plan §8); the service keeps each profile's pointer position. Methods about profiles, proxies, engines, fingerprints, transfer and the service itself
 never reach an engine.
 
 ## Fake engine

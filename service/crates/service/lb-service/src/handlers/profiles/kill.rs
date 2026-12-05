@@ -31,6 +31,7 @@ async fn handle(
         .resolve(&params.profile.0)
         .map_err(from_store)?;
     check(context, &service.registry.creator(&id), params.force)?;
+    service.pointers.forget(&id);
     if let Some(mut exited) = service.runtime.kill(&id) {
         let _ = exited.wait_for(|done| *done).await;
     }

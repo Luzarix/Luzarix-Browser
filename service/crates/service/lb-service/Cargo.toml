@@ -24,6 +24,7 @@ lb-engine-store.workspace = true
 lb-generator.workspace = true
 lb-formats.workspace = true
 lb-gateway.workspace = true
+lb-humanize.workspace = true
 lb-geo.workspace = true
 lb-launcher.workspace = true
 lb-platform.workspace = true

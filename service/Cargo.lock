@@ -1911,6 +1911,7 @@ dependencies = [
  "lb-gateway",
  "lb-generator",
  "lb-geo",
+ "lb-humanize",
  "lb-launcher",
  "lb-platform",
  "lb-profile-schema",
