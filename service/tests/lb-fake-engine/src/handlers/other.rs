@@ -1,10 +1,14 @@
-//! `frames.*`, `script.evaluate`, `automation.*`, `network.*`; `stream.*` is not modelled.
+//! `frames.*` (rings with test frames), `script.evaluate`, `automation.*`, `network.*`.
 
 use lb_api::methods::frames::open::{FramesHandle, FramesId, FramesOpenParams};
+use lb_api::{ErrorKind, ErrorObject};
+use lb_formats::ring_layout::{HEADER_SIZE, WRITER_SLOTS};
+use lb_frames::layout::slot_size;
 use serde_json::{Value, json};
 
 use super::{parse, value};
 use crate::dispatch::{Outcome, not_found, unsupported};
+use crate::frames::FrameSource;
 use crate::state::Engine;
 
 pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome {
@@ -13,22 +17,29 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
         return Outcome::plain(Err(not_found("context")));
     };
     let result = match method {
-        "frames.open" => parse::<FramesOpenParams>(params).map(|p| {
-            let id = format!("fr-{}", context.frames.len() + 1);
-            context.frames.push(id.clone());
-            value(FramesHandle {
-                frames: FramesId(id.clone()),
+        "frames.open" => parse::<FramesOpenParams>(params).and_then(|p| {
+            context.next_frames += 1;
+            let id = format!("fr-{}", context.next_frames);
+            let max = p.max_size.as_ref().map(|size| (size.width, size.height));
+            let fps = u32::from(p.max_fps.unwrap_or(30));
+            let source = FrameSource::start(id.clone(), max, fps)
+                .map_err(|e| ErrorObject::new(ErrorKind::Resource, e))?;
+            let slots = WRITER_SLOTS as usize * slot_size(source.width * 4, source.height);
+            let handle = FramesHandle {
+                frames: FramesId(id),
                 kind: p.kind,
-                name: format!("Local\\luzarix-browser-fake-{id}"),
-                size_bytes: Some(4096),
+                name: source.name.clone(),
+                size_bytes: Some((HEADER_SIZE + slots) as u64),
                 layout: Some("lfr/1".into()),
-                width: 1600,
-                height: 900,
-            })
+                width: source.width,
+                height: source.height,
+            };
+            context.frames.push(source);
+            Ok(value(handle))
         }),
         "frames.close" => {
             let id = params["frames"].as_str().unwrap_or_default().to_string();
-            context.frames.retain(|f| *f != id);
+            context.frames.retain(|f| f.id != id);
             Ok(json!({}))
         }
         "script.evaluate" => {

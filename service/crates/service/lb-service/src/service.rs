@@ -47,6 +47,8 @@ pub struct Service {
     pub(crate) geoip: Mutex<Option<crate::runtime::geo::OpenDatabase>>,
     /// Engine versions and updates.
     pub updates: Updates,
+    /// Video streams of pages.
+    pub(crate) streams: crate::runtime::streams::Streams,
     /// Events to clients.
     pub events: Arc<EventHub>,
     settings: Mutex<ServiceSettings>,
@@ -81,6 +83,7 @@ impl Service {
             target_names: Mutex::new(None),
             geoip: Mutex::new(None),
             updates: Updates::from_build(),
+            streams: crate::runtime::streams::Streams::default(),
             events,
             settings: Mutex::new(settings),
             shutdown,

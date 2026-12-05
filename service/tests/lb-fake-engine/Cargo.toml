@@ -17,6 +17,8 @@ path = "src/main.rs"
 [dependencies]
 lb-api.workspace = true
 lb-control.workspace = true
+lb-formats.workspace = true
+lb-frames.workspace = true
 lb-platform.workspace = true
 lb-profile-schema.workspace = true
 lb-rpc.workspace = true
@@ -26,7 +28,9 @@ serde_json.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-util", "time", "sync"] }
 
 [dev-dependencies]
+futures-util.workspace = true
 jsonschema.workspace = true
+lb-encoder.workspace = true
 lb-engine-link.workspace = true
 lb-engine-store.workspace = true
 lb-launcher.workspace = true
@@ -38,4 +42,10 @@ lb-supervisor.workspace = true
 lb-test-proxies.workspace = true
 lb-transfer.workspace = true
 sha2.workspace = true
+tokio = { workspace = true, features = ["net"] }
+tokio-tungstenite = { workspace = true, features = ["connect"] }
 zip.workspace = true
+
+[target.'cfg(windows)'.dev-dependencies]
+# The crash report of the stream tests (an exception handler).
+windows-sys.workspace = true

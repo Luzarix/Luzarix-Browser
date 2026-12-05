@@ -6,6 +6,7 @@ mod fingerprint;
 mod profiles;
 mod proxies;
 mod service;
+mod stream;
 mod transfer;
 
 use std::sync::Arc;
@@ -22,4 +23,5 @@ pub fn register_all(table: &mut MethodTable, service: &Arc<Service>) {
     engines::register(table, service);
     fingerprint::register(table, service);
     transfer::register(table, service);
+    stream::register(table, service);
 }

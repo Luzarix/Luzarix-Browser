@@ -94,8 +94,9 @@ The service writes it into a transfer file and compares it with a digest taken a
 ## Page-level groups
 
 The engine serves these groups of `lba/1` with **the same method names, params and results**: `pages`, `input`,
-`clipboard`, `tracer`, `element`, `frames`, `stream`, `cookies`, `storage`, `downloads`, `dialogs`, `permissions`,
-`network`, `script`, `automation`. In `lbc/1` their `profile` member always holds the profile's id (the service has
+`clipboard`, `tracer`, `element`, `frames`, `cookies`, `storage`, `downloads`, `dialogs`, `permissions`,
+`network`, `script`, `automation`. `stream` is the service's own: it opens a ring with `frames.open` and encodes it
+([`frames.md`](frames.md), "Video stream"). In `lbc/1` their `profile` member always holds the profile's id (the service has
 resolved the client's selector) and `page` holds the host's page id. The engine sends the matching events unchanged:
 `page.*`, `dialog.opened`, `download.*`, `tracer.changed`, `frames.stats`, `network.request`.
 

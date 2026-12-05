@@ -3,9 +3,13 @@
 #![allow(dead_code, unreachable_pub)]
 
 mod client;
+#[cfg(windows)]
+pub mod crash_report;
 pub mod engine_bench;
 pub mod releases;
 pub mod update_server;
+#[cfg(windows)]
+pub mod webcodecs;
 
 use std::sync::Arc;
 use std::time::Duration;

@@ -12,11 +12,13 @@ workspace = true
 
 [dependencies]
 base64.workspace = true
+futures-util.workspace = true
 getrandom.workspace = true
 lb-api.workspace = true
 lb-control.workspace = true
 lb-catalog.workspace = true
 lb-diag.workspace = true
+lb-encoder.workspace = true
 lb-engine-link.workspace = true
 lb-engine-store.workspace = true
 lb-generator.workspace = true
@@ -39,7 +41,8 @@ lb-validator.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 time.workspace = true
-tokio = { workspace = true, features = ["sync", "time", "rt", "process"] }
+tokio = { workspace = true, features = ["sync", "time", "rt", "process", "net", "macros"] }
+tokio-tungstenite.workspace = true
 tracing.workspace = true
 uuid = { workspace = true, features = ["v4"] }
 
