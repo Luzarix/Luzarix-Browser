@@ -1,6 +1,6 @@
 //! Byte offsets of the frame ring (`docs/frames.md`). Header and slot table are those of the emulator's `lfr/1`, so
-//! one reader reads both; the browser adds frame metadata and texture handles in header bytes `lfr/1` leaves
-//! reserved (minor version 1).
+//! one reader reads both; texture frames follow the emulator's `lfr` 1.1 (ADR 0001), and the browser adds frame
+//! metadata in header bytes both leave reserved (minor version 1).
 
 /// `LFR1`.
 pub const MAGIC: u32 = u32::from_le_bytes(*b"LFR1");
@@ -78,20 +78,52 @@ pub const MAX_DAMAGE: usize = 8;
 /// Size of one rectangle.
 pub const RECT_SIZE: usize = 16;
 
-/// Texture ring: shared handles of the slot textures in the consumer's process (4 × u64).
-pub const AT_TEXTURES: usize = 1536;
-/// Texture ring: LUID of the GPU adapter that holds the textures (u64).
-pub const AT_ADAPTER_LUID: usize = 1568;
-/// End of the bytes the browser uses; the rest of the header is reserved (0).
-pub const USED_END: usize = 1576;
+/// End of the bytes the browser's metadata uses; the rest of the header is reserved (0).
+pub const USED_END: usize = AT_META + MAX_SLOTS * META_ENTRY;
+
+/// `state` values.
+pub const STATE_OPEN: u32 = 1;
+/// The writer closed the ring; a ring of the same name follows on a size change.
+pub const STATE_CLOSED: u32 = 2;
+/// Fewest slots a reader accepts.
+pub const MIN_SLOTS: u32 = 2;
+
+/// `lfr` 1.1 (emulator ADR 0017, ADR 0001 here): `features` (u32, atomic).
+pub const AT_FEATURES: usize = 52;
+/// `features` bit: the writer publishes texture frames.
+pub const FEATURE_TEXTURES: u32 = 1;
+/// `lfr` 1.1 texture block (64 bytes), valid with [`FEATURE_TEXTURES`].
+pub const AT_TEXTURE_BLOCK: usize = 384;
+/// Texture block: LUID of the DXGI adapter that holds the textures (u64).
+pub const TEX_ADAPTER_LUID: usize = 0;
+/// Texture block: DXGI format of the textures (u32).
+pub const TEX_DXGI_FORMAT: usize = 8;
+/// Texture block: number of textures (u32, = `slot_count`).
+pub const TEX_COUNT: usize = 12;
+/// Texture block: width (u32).
+pub const TEX_WIDTH: usize = 16;
+/// Texture block: height (u32).
+pub const TEX_HEIGHT: usize = 20;
+/// Size of the texture block.
+pub const TEXTURE_BLOCK: usize = 64;
+/// Slot entry, 1.1: `texture` (u32), 1 + the shared texture holding the frame, 0 = none.
+pub const SLOT_TEXTURE: usize = 40;
+/// Slot entry, 1.1: `fence_value` (u64), the frame is complete in its texture at this fence value.
+pub const SLOT_FENCE_VALUE: usize = 48;
+/// Consumer entry bit (1.1): a texture consumer, which needs no pixels.
+pub const CONSUMER_TEXTURES: u64 = 1 << 32;
+/// Consumer entry: the pid bits.
+pub const CONSUMER_PID: u64 = 0xffff_ffff;
 
 /// DRM fourcc `XR24`: bytes B, G, R, X (BGRA with the alpha ignored) — the pixel format of browser frames.
 pub const FORMAT_XR24: u32 = u32::from_le_bytes(*b"XR24");
 
-// The browser's members stay inside bytes lfr/1 leaves reserved; checked when the crate compiles.
-const _: () = assert!(AT_SLOTS + MAX_SLOTS * SLOT_ENTRY <= AT_META);
-const _: () = assert!(AT_META + MAX_SLOTS * META_ENTRY <= AT_TEXTURES);
+// The browser's members and those of lfr 1.1 stay inside bytes lfr/1 leaves reserved and never overlap; checked
+// when the crate compiles.
+const _: () = assert!(AT_SLOTS + MAX_SLOTS * SLOT_ENTRY <= AT_TEXTURE_BLOCK);
+const _: () = assert!(AT_TEXTURE_BLOCK + TEXTURE_BLOCK <= AT_META);
 const _: () = assert!(META_CONTENT + RECT_SIZE <= META_DAMAGE);
 const _: () = assert!(META_DAMAGE + MAX_DAMAGE * RECT_SIZE <= META_ENTRY);
-const _: () = assert!(AT_TEXTURES + MAX_SLOTS * 8 <= AT_ADAPTER_LUID);
-const _: () = assert!(AT_ADAPTER_LUID + 8 <= USED_END && USED_END <= HEADER_SIZE);
+const _: () = assert!(USED_END <= HEADER_SIZE);
+const _: () = assert!(SLOT_FORMAT + 4 <= SLOT_TEXTURE && SLOT_FENCE_VALUE + 8 <= SLOT_ENTRY);
+const _: () = assert!(AT_LATEST + 4 <= AT_FEATURES && AT_FEATURES + 4 <= AT_CONSUMERS);

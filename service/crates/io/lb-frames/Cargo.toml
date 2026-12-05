@@ -1,0 +1,15 @@
+[package]
+name = "lb-frames"
+description = "Frame rings (lfr/1, browser minor 1): writer and reader of page frames in shared memory, consumers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lb-formats.workspace = true
+lb-platform.workspace = true

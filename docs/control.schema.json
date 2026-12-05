@@ -4550,15 +4550,6 @@
             }
           ],
           "description": "Scale the frames down to fit this size."
-        },
-        "consumer_pid": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 0,
-          "description": "Process id of the consumer that receives the texture handle (`texture` only)."
         }
       },
       "required": [
@@ -4577,7 +4568,7 @@
         {
           "type": "string",
           "const": "texture",
-          "description": "Shared GPU texture (D3D11 on Windows), zero copy."
+          "description": "Shared GPU textures (D3D11 on Windows, `lfr` 1.1), zero copy; opened by names that follow from the ring's."
         }
       ],
       "description": "How frames are delivered."
@@ -4621,7 +4612,7 @@
         },
         "name": {
           "type": "string",
-          "description": "Name of the shared memory section of the ring, or of the texture's shared handle."
+          "description": "Name of the ring's shared memory section; texture frames name their textures and fence after it."
         },
         "size_bytes": {
           "type": [
@@ -4630,7 +4621,7 @@
           ],
           "format": "uint64",
           "minimum": 0,
-          "description": "Size of the ring in bytes (`ring` only)."
+          "description": "Size of the ring in bytes."
         },
         "layout": {
           "type": [

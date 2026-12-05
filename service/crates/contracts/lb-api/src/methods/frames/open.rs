@@ -30,9 +30,6 @@ pub struct FramesOpenParams {
     /// Scale the frames down to fit this size.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_size: Option<Size>,
-    /// Process id of the consumer that receives the texture handle (`texture` only).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub consumer_pid: Option<u32>,
 }
 
 /// How frames are delivered.
@@ -41,7 +38,7 @@ pub struct FramesOpenParams {
 pub enum FramesKind {
     /// Shared memory ring, BGRA, readable from any language.
     Ring,
-    /// Shared GPU texture (D3D11 on Windows), zero copy.
+    /// Shared GPU textures (D3D11 on Windows, `lfr` 1.1), zero copy; opened by names that follow from the ring's.
     Texture,
 }
 
@@ -53,9 +50,9 @@ pub struct FramesHandle {
     pub frames: FramesId,
     /// Ring or texture.
     pub kind: FramesKind,
-    /// Name of the shared memory section of the ring, or of the texture's shared handle.
+    /// Name of the ring's shared memory section; texture frames name their textures and fence after it.
     pub name: String,
-    /// Size of the ring in bytes (`ring` only).
+    /// Size of the ring in bytes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size_bytes: Option<u64>,
     /// Layout tag of the ring (`lfr/1`).

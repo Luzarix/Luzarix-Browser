@@ -28,6 +28,7 @@ lb-diag = { path = "crates/platform/lb-diag" }
 lb-engine-link = { path = "crates/engine/lb-engine-link" }
 lb-engine-store = { path = "crates/engine/lb-engine-store" }
 lb-formats = { path = "crates/contracts/lb-formats" }
+lb-frames = { path = "crates/io/lb-frames" }
 lb-gateway = { path = "crates/io/lb-gateway" }
 lb-geo = { path = "crates/io/lb-geo" }
 lb-generator = { path = "crates/logic/lb-generator" }
@@ -74,7 +75,7 @@ tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["std", "fmt", "json", "env-filter", "registry"] }
 uuid = { version = "1.29.3", features = ["serde"] }
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_HiDpi"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_System_JobObjects", "Win32_System_Memory", "Win32_System_Performance", "Win32_System_Pipes", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_HiDpi"] }
 zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 zstd = { version = "0.14.5", default-features = false, features = ["zstdmt"] }
 

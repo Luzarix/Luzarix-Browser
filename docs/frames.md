@@ -10,9 +10,10 @@ Two kinds of delivery share one header layout:
 - **Texture** — frames in shared GPU textures (D3D11 on Windows), zero copy.
 
 The layout is the frame ring **`lfr/1`** of Luzarix Emulator with every offset unchanged, so one reader reads the
-frames of both products. The browser gives meaning to header bytes that `lfr/1` keeps reserved and writes
-`minor = 1`; an `lfr/1` reader that does not know them simply ignores them. Byte offsets in Rust:
-`lb-formats/src/ring_layout.rs` (a test keeps them equal to the table below).
+frames of both products. Texture frames are those of the emulator's `lfr` 1.1 (ADR [0001](adr/0001-texture-frames-lfr-1-1.md));
+the browser also gives meaning to header bytes that both leave reserved (frame metadata) and writes `minor = 1`. An
+`lfr/1` reader that does not know these members simply ignores them. Byte offsets in Rust:
+`lb-formats/src/ring_layout.rs` (a test keeps them equal to the tables below); writer and reader: `lb-frames`.
 
 ## Names
 
@@ -20,11 +21,13 @@ frames of both products. The browser gives meaning to header bytes that `lfr/1` 
 |---|---|
 | Ring | the `name` returned by `frames.open` (`Local\luzarix-browser-frames-<id>`, a file mapping) |
 | Event of consumer `k` | `<ring name>-c<k>` (auto-reset event, created by the consumer) |
+| Texture `i` (texture frames) | `<ring name>-t<i>` (D3D11 texture, named shared NT handle) |
+| Fence (texture frames) | `<ring name>-f` (shared `ID3D11Fence`) |
 
 Objects get the default security of the creating process: only the user (and the system) can open them. macOS
 (later): a POSIX shared memory object of the same name without `Local\`; same layout.
 
-## Header (offset 0, 4096 bytes) — as `lfr/1`
+## Header (offset 0, 4096 bytes) — as `lfr` 1.1
 
 All integers little-endian, naturally aligned; "atomic" members are read and written with atomic operations.
 
@@ -35,22 +38,22 @@ All integers little-endian, naturally aligned; "atomic" members are read and wri
 | 6 | 2 | `minor` | 1 (browser) |
 | 8 | 4 | `header_size` | 4096 |
 | 12 | 4 | `slot_count` | 2–4 (writers use 3) |
-| 16 | 8 | `slot_size` | Bytes of one slot (multiple of 4096); **0 for a texture ring** |
+| 16 | 8 | `slot_size` | Bytes of one slot (multiple of 4096) |
 | 24 | 8 | `slot_offset` | Offset of slot 0 (= `header_size`) |
 | 32 | 4 | `writer_pid` | Writer process |
 | 36 | 4 | `state` | atomic: 1 open, 2 closed (reopen by name) |
 | 40 | 8 | `published` | atomic: frames published so far |
 | 48 | 4 | `latest` | atomic: slot of the newest complete frame |
-| 52 | 12 | — | reserved, 0 |
-| 64 | 64 | `consumers` | 8 × u64 atomic: consumer pid in the low 32 bits, 0 = free |
+| 52 | 4 | `features` | atomic, `lfr` 1.1: bit 0 = the writer publishes texture frames |
+| 56 | 8 | — | reserved, 0 |
+| 64 | 64 | `consumers` | 8 × u64 atomic: consumer pid in the low 32 bits, bit 32 = texture consumer (1.1), 0 = free |
 | 128 | 256 | `slots` | 4 slot entries of 64 bytes (below) |
-| 384 | 128 | — | reserved, 0 |
+| 384 | 64 | `textures` | `lfr` 1.1, valid with `features` bit 0: `adapter_luid` (u64), `dxgi_format` (u32 at 8), `texture_count` (u32 at 12), `width`, `height` (u32 at 16, 20), rest reserved |
+| 448 | 64 | — | reserved, 0 |
 | 512 | 1024 | `meta` | **browser**: 4 frame metadata entries of 256 bytes, entry `i` for slot `i` |
-| 1536 | 32 | `textures` | **browser, texture ring**: 4 × u64 shared handles of the slot textures, valid in the consumer's process |
-| 1568 | 8 | `adapter_luid` | **browser, texture ring**: LUID of the GPU adapter that holds the textures |
-| 1576 | 2520 | — | reserved, 0 |
+| 1536 | 2560 | — | reserved, 0 |
 
-Slot entry (64 bytes) — as `lfr/1`:
+Slot entry (64 bytes) — as `lfr` 1.1:
 
 | Offset | Size | Member | Meaning |
 |---|---|---|---|
@@ -59,9 +62,12 @@ Slot entry (64 bytes) — as `lfr/1`:
 | 16 | 8 | `time_us` | Capture time, host monotonic clock in µs (Windows: `QueryPerformanceCounter`) |
 | 24 | 4 | `width` | Pixels |
 | 28 | 4 | `height` | Pixels |
-| 32 | 4 | `stride` | Bytes per row; 0 for a texture slot |
+| 32 | 4 | `stride` | Bytes per row; 0 = the slot carries no pixels, only a texture (1.1) |
 | 36 | 4 | `format` | DRM fourcc; browser frames are `XR24` (bytes B, G, R, X) |
-| 40 | 24 | — | reserved, 0 |
+| 40 | 4 | `texture` | 1.1: 1 + the shared texture holding the frame, 0 = none |
+| 44 | 4 | — | reserved, 0 |
+| 48 | 8 | `fence_value` | 1.1: the frame is complete in its texture once the ring's fence reaches this value |
+| 56 | 8 | — | reserved, 0 |
 
 Frame metadata entry (256 bytes, browser):
 
@@ -86,24 +92,30 @@ Writer and reader follow `lfr/1` exactly:
   `latest` and `published + 1` (release), and sets the event of every registered consumer. On a size change it
   stores `state` = 2 and a ring of the same name follows.
 - **Reader**: opens by name, checks `magic` and `major`; registers by creating its event `<ring>-c<k>` and storing
-  its pid into a free `consumers[k]` (compare-exchange from 0), or polls `published`; on a wake reads `latest`, reads
-  `seq` (acquire), copies pixels and metadata, re-reads `seq` — a changed or odd value means the frame was being
+  its pid (with bit 32 for a texture consumer) into a free `consumers[k]` with a compare-exchange from 0 — the entry
+  of a process that has ended may be taken over —, or polls `published`; on a wake reads `latest`, reads `seq`
+  (acquire), copies pixels and metadata, re-reads `seq` — a changed or odd value means the frame was being
   overwritten: skip it. At the end it clears its entry; `state` = 2 means reopen by name.
 
 With three slots a reader has two frame periods to copy the newest frame.
 
-## Texture
+## Texture (`lfr` 1.1)
 
-For `kind: texture` the mapping holds only the header (`slot_size` = 0, `stride` = 0). Each slot is a D3D11
-texture (B8G8R8A8, the frame's size) created with a shared NT handle and a keyed mutex. The engine hands the
-handles to the service, which duplicates them into the consumer process (`consumer_pid` of `frames.open`) and
-writes the duplicated values into `textures`; the consumer opens them on the adapter named by `adapter_luid`.
+With `kind: texture` the frame stays on the GPU, exactly as in the emulator's `lfr` 1.1. The writer creates
+`texture_count` D3D11 textures (B8G8R8A8, the frame's size) shared with named NT handles `<ring>-t<i>` and one shared
+`ID3D11Fence` `<ring>-f`, all on the adapter `adapter_luid`, and sets `features` bit 0. Per frame it renders or copies
+into the texture after the newest one, signals the fence with the frame's `fence_value` and fills the slot entry
+(`texture`, `fence_value`) under the slot's sequence lock as above.
 
-- Writer: acquires key 0 of the slot's texture, renders, releases key 1, then publishes the slot as above.
-- Reader: on a new `latest`, acquires key 1 with a zero timeout (busy → skip the frame), copies or draws the
-  texture, releases key 0.
+- The writer reads pixels back into the slot only while a consumer without bit 32 is registered; otherwise the slot
+  holds no pixels (`stride` = 0).
+- A texture consumer opens the textures and the fence by name on the adapter `adapter_luid`, queues a GPU wait for
+  `fence_value` and copies the texture into its own at once (the writer reuses it after two more frames).
+- Which process creates the textures and the fence — the engine's GPU process, or the service on the engine's
+  adapter — is settled by spike WU-A-02; readers do not see the difference. No handle is duplicated into consumers.
 
 ## Versions
 
 `minor` grows when reserved bytes get a meaning (readers ignore what they do not know); anything else is a new
-`major` and an ADR. `lfr/1` minor 0 readers read browser rings unchanged.
+`major` and an ADR. `lfr/1` minor 0 readers read browser pixel rings unchanged; the browser's metadata is told
+apart from other uses of those bytes by its `frame`, equal to the slot's.

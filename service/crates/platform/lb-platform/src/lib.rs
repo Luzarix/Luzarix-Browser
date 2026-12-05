@@ -19,6 +19,7 @@ pub mod pipe;
 pub mod process_check;
 pub mod process_group;
 pub mod protect;
+pub mod shared;
 pub mod single_instance;
 
 #[cfg(windows)]
