@@ -49,6 +49,8 @@ pub struct Service {
     pub updates: Updates,
     /// Video streams of pages.
     pub(crate) streams: crate::runtime::streams::Streams,
+    /// Pointers of the running profiles (natural input).
+    pub(crate) pointers: crate::runtime::pointers::Pointers,
     /// Events to clients.
     pub events: Arc<EventHub>,
     settings: Mutex<ServiceSettings>,
@@ -84,6 +86,7 @@ impl Service {
             geoip: Mutex::new(None),
             updates: Updates::from_build(),
             streams: crate::runtime::streams::Streams::default(),
+            pointers: crate::runtime::pointers::Pointers::default(),
             events,
             settings: Mutex::new(settings),
             shutdown,

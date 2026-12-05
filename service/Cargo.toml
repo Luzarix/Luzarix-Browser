@@ -32,6 +32,7 @@ lb-encoder = { path = "crates/io/lb-encoder" }
 lb-formats = { path = "crates/contracts/lb-formats" }
 lb-frames = { path = "crates/io/lb-frames" }
 lb-gateway = { path = "crates/io/lb-gateway" }
+lb-humanize = { path = "crates/logic/lb-humanize" }
 lb-geo = { path = "crates/io/lb-geo" }
 lb-generator = { path = "crates/logic/lb-generator" }
 lb-launcher = { path = "crates/engine/lb-launcher" }

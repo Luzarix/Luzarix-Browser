@@ -1,4 +1,4 @@
-//! `pages.*`.
+//! `pages.*` (resize, screenshot and PDF in [`super::page_output`]).
 
 use lb_api::common::selectors::{PageId, PageTarget};
 use lb_api::methods::pages::info::{PageInfo, PageRef};
@@ -58,6 +58,12 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
                 status: Some(200),
             }))
         }),
+        "pages.resize" | "pages.screenshot" | "pages.pdf" => {
+            let request = params.clone();
+            target_page(engine, params, move |_| {
+                super::page_output::call(method, request)
+            })
+        }
         _ => unsupported(method),
     }
 }

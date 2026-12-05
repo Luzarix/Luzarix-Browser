@@ -1,0 +1,48 @@
+//! The page-level methods of `pages`, `input`, `clipboard`, `frames`, `dialogs`, `downloads`, `permissions` and
+//! `script.evaluate`: passed on to the profile's engine ([`forward`]), except pointer, text and wheel input of
+//! profiles with natural behaviour, which become an `input.schedule` played by the engine ([`natural`]).
+
+mod forward;
+mod natural;
+
+use std::sync::Arc;
+
+use lb_api::methods::{clipboard, dialogs, downloads, frames, input, pages, permissions, script};
+use lb_server::MethodTable;
+
+use crate::service::Service;
+use forward::forward;
+
+pub(super) fn register(table: &mut MethodTable, service: &Arc<Service>) {
+    register_pages(table, service);
+    forward::<input::key::InputKey>(table, service);
+    forward::<input::touch::InputTouch>(table, service);
+    forward::<input::drag::InputDrag>(table, service);
+    forward::<input::schedule::InputSchedule>(table, service);
+    natural::register(table, service);
+    forward::<clipboard::get::ClipboardGet>(table, service);
+    forward::<clipboard::set::ClipboardSet>(table, service);
+    forward::<frames::open::FramesOpen>(table, service);
+    forward::<frames::close::FramesClose>(table, service);
+    forward::<dialogs::answer::DialogsAnswer>(table, service);
+    forward::<downloads::list::DownloadsList>(table, service);
+    forward::<downloads::set_dir::DownloadsSetDir>(table, service);
+    forward::<downloads::cancel::DownloadsCancel>(table, service);
+    forward::<permissions::set::PermissionsSet>(table, service);
+    // Needed by the tracer work of B5 and by the tests reading the fake engine's input echo.
+    forward::<script::evaluate::ScriptEvaluate>(table, service);
+}
+
+fn register_pages(table: &mut MethodTable, service: &Arc<Service>) {
+    forward::<pages::list::PagesList>(table, service);
+    forward::<pages::open::PagesOpen>(table, service);
+    forward::<pages::close::PagesClose>(table, service);
+    forward::<pages::activate::PagesActivate>(table, service);
+    forward::<pages::navigate::PagesNavigate>(table, service);
+    forward::<pages::reload::PagesReload>(table, service);
+    forward::<pages::back::PagesBack>(table, service);
+    forward::<pages::forward::PagesForward>(table, service);
+    forward::<pages::resize::PagesResize>(table, service);
+    forward::<pages::screenshot::PagesScreenshot>(table, service);
+    forward::<pages::pdf::PagesPdf>(table, service);
+}

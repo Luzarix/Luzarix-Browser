@@ -4,6 +4,7 @@ pub(crate) mod data;
 pub(crate) mod input;
 pub(crate) mod lifecycle;
 pub(crate) mod other;
+pub(crate) mod page_output;
 pub(crate) mod pages;
 pub(crate) mod tracer;
 
