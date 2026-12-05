@@ -1732,6 +1732,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "lb-frames"
+version = "0.1.0"
+dependencies = [
+ "lb-formats",
+ "lb-platform",
+]
+
+[[package]]
 name = "lb-gateway"
 version = "0.1.0"
 dependencies = [

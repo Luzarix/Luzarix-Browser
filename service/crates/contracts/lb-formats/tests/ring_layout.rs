@@ -40,5 +40,25 @@ fn browser_members_are_minor_version_one() {
     // The placement of the members is checked at compile time in `ring_layout.rs`.
     assert_eq!(MINOR, 1);
     assert_eq!(FORMAT_XR24.to_le_bytes(), *b"XR24");
-    assert_eq!((AT_META, AT_TEXTURES, AT_ADAPTER_LUID), (512, 1536, 1568));
+    assert_eq!((AT_META, META_ENTRY, USED_END), (512, 256, 1536));
+}
+
+/// Offsets of `lfr` 1.1 (the emulator's ADR 0017), which browser texture rings follow (ADR 0001).
+#[test]
+fn lfr11_texture_members_are_the_emulators() {
+    assert_eq!((AT_FEATURES, FEATURE_TEXTURES), (52, 1));
+    assert_eq!((AT_TEXTURE_BLOCK, TEXTURE_BLOCK), (384, 64));
+    assert_eq!(
+        (
+            TEX_ADAPTER_LUID,
+            TEX_DXGI_FORMAT,
+            TEX_COUNT,
+            TEX_WIDTH,
+            TEX_HEIGHT
+        ),
+        (0, 8, 12, 16, 20)
+    );
+    assert_eq!((SLOT_TEXTURE, SLOT_FENCE_VALUE), (40, 48));
+    assert_eq!((CONSUMER_TEXTURES, CONSUMER_PID), (1 << 32, 0xffff_ffff));
+    assert_eq!((STATE_OPEN, STATE_CLOSED, MIN_SLOTS), (1, 2, 2));
 }

@@ -159,7 +159,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `diff` | `{profile, page?, since}` → `{revision, diff}` | |
 | | `watch`, `unwatch` | `{profile, page?, min_interval_ms?}` → `{watch}` / `{profile, watch}` → `{}` | `tracer.changed` events |
 | `element` | `click`, `type`, `select`, `hover`, `focus`, `scroll_into_view`, `upload`, `screenshot` | `{profile, page?, element, ...}` | Native input; `not_actionable` when hidden, covered or disabled; `timeout_ms` waits for actionability (5 s) |
-| `frames` | `open`, `close` | `{profile, page?, kind, max_fps?, max_size?, consumer_pid?}` → `FramesHandle` / `{profile, frames}` → `{}` | `kind`: `ring` (shared memory, `lfr/1` layout) or `texture` (D3D11 shared texture) |
+| `frames` | `open`, `close` | `{profile, page?, kind, max_fps?, max_size?}` → `FramesHandle` / `{profile, frames}` → `{}` | `kind`: `ring` (shared memory, `lfr/1` layout) or `texture` (D3D11 shared textures, `lfr` 1.1, [`frames.md`](frames.md)) |
 | `stream` | `start`, `stop` | `{profile, page?, codec?, fps?, max_size?, to?}` → `{stream, url?}` / `{profile, stream}` → `{frames, bytes}` | Hardware H.264 / HEVC / AV1 to a WebSocket or a file |
 | `cookies` | `get`, `set`, `delete`, `import`, `export` | see schema | Every attribute (partition, creation and access times); import / export as JSON or Netscape |
 | `storage` | `clear` | `{profile, types, origins?}` → `{count}` | |
