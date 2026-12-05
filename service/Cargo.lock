@@ -1811,6 +1811,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "lb-humanize"
+version = "0.1.0"
+dependencies = [
+ "lb-api",
+ "lb-generator",
+ "lb-profile-schema",
+]
+
+[[package]]
 name = "lb-launcher"
 version = "0.1.0"
 dependencies = [
