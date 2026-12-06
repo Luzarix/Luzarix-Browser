@@ -26,10 +26,17 @@ constexpr uint8_t kNoAuthentication = 0x00;
 constexpr uint8_t kUserPassword = 0x02;
 constexpr uint8_t kLoginVersion = 0x01;
 
+// LUZARIX_GATEWAY_MODE=transparent (ADR 0006): no proxy configuration, the
+// sockets go through the gateway; LUZARIX_GATEWAY_DNS: its DNS endpoint.
+constexpr char kModeVariable[] = "LUZARIX_GATEWAY_MODE";
+constexpr char kDnsVariable[] = "LUZARIX_GATEWAY_DNS";
+
 struct Gateway {
   std::string ip;
   uint16_t port = 0;
   std::string token;
+  bool transparent = false;
+  uint16_t dns_port = 0;
 };
 
 std::optional<Gateway> ReadGateway() {
@@ -52,6 +59,18 @@ std::optional<Gateway> ReadGateway() {
   gateway.ip = address->substr(0, colon);
   gateway.port = static_cast<uint16_t>(port);
   gateway.token = environment->GetVar(kTokenVariable).value_or("");
+  gateway.transparent =
+      environment->GetVar(kModeVariable).value_or("") == "transparent";
+  const std::string dns = environment->GetVar(kDnsVariable).value_or("");
+  const size_t dns_colon = dns.rfind(':');
+  unsigned dns_port = 0;
+  if (dns_colon != std::string::npos &&
+      dns.substr(0, dns_colon) == gateway.ip &&
+      base::StringToUint(std::string_view(dns).substr(dns_colon + 1),
+                         &dns_port) &&
+      dns_port > 0 && dns_port <= 0xffff) {
+    gateway.dns_port = static_cast<uint16_t>(dns_port);
+  }
   if (gateway.token.size() > 255) {
     gateway.token.clear();
   }
@@ -74,27 +93,35 @@ bool HasGateway() {
   return TheGateway().has_value();
 }
 
+bool IsTransparent() {
+  return HasGateway() && TheGateway()->transparent;
+}
+
+bool GatewayDnsEndpoint(std::string* ip, uint16_t* port) {
+  if (!HasGateway() || TheGateway()->dns_port == 0) {
+    return false;
+  }
+  *ip = TheGateway()->ip;
+  *port = TheGateway()->dns_port;
+  return true;
+}
+
 bool AllowsRemote(std::string_view ip, uint16_t port) {
-  if (!HasGateway() || (ip == TheGateway()->ip && port == TheGateway()->port)) {
+  if (!HasGateway() || (ip == TheGateway()->ip &&
+                        (port == TheGateway()->port ||
+                         (port != 0 && port == TheGateway()->dns_port)))) {
     return true;
   }
   LOG(ERROR) << "luzarix: refused a connection to " << ip << ":" << port;
   return false;
 }
 
-bool AllowsUdp() {
-  if (!HasGateway()) {
+bool AllowsUdpDestination(std::string_view ip, uint16_t port) {
+  // The relays' and the DNS endpoint's ports are on the gateway's address.
+  if (!HasGateway() || ip == TheGateway()->ip) {
     return true;
   }
-  LOG(ERROR) << "luzarix: refused a UDP socket";
-  return false;
-}
-
-bool AllowsUdpBind(std::string_view ip) {
-  if (!HasGateway() || ip == "127.0.0.1") {
-    return true;
-  }
-  LOG(ERROR) << "luzarix: refused a UDP socket on " << ip;
+  LOG(ERROR) << "luzarix: refused a UDP socket to " << ip << ":" << port;
   return false;
 }
 

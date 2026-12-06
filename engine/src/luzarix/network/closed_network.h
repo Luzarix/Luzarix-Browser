@@ -28,17 +28,23 @@ namespace luzarix::network {
 bool HasGateway();
 
 // Whether a socket may connect to |ip| (a literal, "127.0.0.1") and |port|:
-// any address without a gateway, only the gateway with one. Refusals are
-// logged ("luzarix: refused").
+// any address without a gateway, only the gateway's endpoints (SOCKS5, DNS)
+// with one. Refusals are logged ("luzarix: refused").
 bool AllowsRemote(std::string_view ip, uint16_t port);
 
-// Whether a UDP socket may connect (QUIC): not with a gateway — Chrome uses no
-// QUIC through a SOCKS5 proxy anyway. Refusals are logged.
-bool AllowsUdp();
+// Whether a UDP socket may send to |ip|:|port| (connected or not): any
+// address without a gateway, only the gateway's address (its relays and DNS
+// endpoint) with one. Binding sends nothing and is always allowed. Refusals
+// are logged.
+bool AllowsUdpDestination(std::string_view ip, uint16_t port);
 
-// Whether a UDP socket may bind to |ip|: with a gateway only the loopback
-// socket of a relay (RelayUdpSocket). Refusals are logged.
-bool AllowsUdpBind(std::string_view ip);
+// The transparent mode (ADR 0006): no proxy configuration in the engine; the
+// network process's sockets go through the gateway.
+bool IsTransparent();
+
+// The gateway's DNS endpoint (Chrome's name server in the transparent mode);
+// false without one.
+bool GatewayDnsEndpoint(std::string* ip, uint16_t* port);
 
 // The local network address the device model claims (WebRTC's default local
 // address, its host candidate): LUZARIX_LAN_ADDRESS until the control channel

@@ -5,7 +5,7 @@
 | Question | Can the engine's network process be closed so that every socket goes to the gateway only, no name is resolved on the computer, the SOCKS5 login carries the profile's route token, and UDP (QUIC, WebRTC) leaves only through the gateway's relay with the way out's address? |
 | Method | Local engine build (Chromium 158.0.8127.107), offscreen. A standalone gateway (`lb-gateway` example `gateway_direct`, one direct route) and the engine with the gateway and token (`LUZARIX_GATEWAY`, `LUZARIX_GATEWAY_TOKEN` until `lbc/1`) and `--proxy-server=socks5://<gateway>`. A page loads two other sites and gathers WebRTC candidates against a STUN server named by host name. During the run the socket table of every engine process is sampled (`Get-NetTCPConnection`, `Get-NetUDPEndpoint`); afterwards the engine log is searched for refusals and gateway resolutions (`engine/build/closed_network_check.py`). |
 | Date | 2026-12-06 |
-| Verdict | **go** for the closed network and WebRTC through the relay; **fallback** for QUIC: no HTTP/3 through the gateway for now (ADR [0005](../adr/0005-quic-through-the-gateway.md)). |
+| Verdict | **go** for the closed network and WebRTC through the relay; QUIC first fell back (ADR 0005), then **go** with the transparent mode (ADR [0006](../adr/0006-transparent-network-mode.md), section below). |
 
 ## What the engine does with a gateway (`30-network/closed-network.patch`, `//luzarix/network`)
 
@@ -62,3 +62,30 @@ Other sites (example.com, example.org) loaded through the gateway in every run.
 - Service: `lb-socks` (`Command::Resolve`), `lb-upstream` (`Upstream::resolve`, `UpstreamError::ResolveUnsupported`),
   `lb-gateway` (`RESOLVE` handler; example `gateway_direct`).
 - Checks: `engine/build/closed_network_check.py`; `lb-test-proxies/tests/gateway_resolve.rs`.
+
+## HTTP/3 like a real Chrome: the transparent mode (WU-A-05b, 2026-12-07)
+
+The owner requires HTTP/3 as a real Chrome uses it. ADR 0006 replaces the proxy configuration with a transparent
+mode (`LUZARIX_GATEWAY_MODE=transparent`, `--no-proxy-server`):
+
+| Piece | Where |
+|---|---|
+| Transport sockets: SOCKS5 CONNECT through the gateway to the destination's address; Chrome sees a direct connection | `luzarix::network::TransparentTcpSocket` (on Chrome's `SOCKS5ClientSocket` with the token login) |
+| Datagram sockets (QUIC): through the UDP relay, connected to one peer | `RelayDatagramClientSocket` (on `RelayUdpSocket`) |
+| The network process's socket factory wraps the real one | `TransparentSocketFactory`, hook in `NetworkContext` |
+| Chrome's DNS client keeps running; its only name server is the gateway's DNS endpoint | hook in `DnsClientImpl::BuildEffectiveConfig()` |
+| The gateway's DNS endpoint: UDP + TCP on `127.0.0.1`, queries forwarded unchanged over DNS over HTTPS through the route (A, AAAA, HTTPS records) | `lb-gateway` `dns.rs`, `Gateway::dns_endpoint()` |
+| Policy: TCP to the gateway's endpoints, UDP only to the gateway's address (relays, DNS) | `AllowsRemote()`, `AllowsUdpDestination()` |
+
+Result (`engine/build/http3_check.py`: two HTTP/3 origins fetched 4 times each, `nextHopProtocol`):
+
+| Run | Protocols | Sockets of the engine | System resolver |
+|---|---|---|---|
+| reference: this computer's network, no gateway | **h3** ×8 | — | — |
+| transparent, through the gateway | **h3** ×8, from the first request | TCP only to the gateway; UDP only on 127.0.0.1 (relays) | 0 calls, 0 refusals |
+
+`closed_network_check.py --mode transparent`: other sites load, one `srflx` WebRTC candidate (the way out's
+address), sockets only to the gateway and loopback; the proxy mode keeps passing as before.
+
+Left for B3-08: a pooled DoH connection (each query opens TLS now), the resolver per route (the exit's region),
+IPv6 reachability from the model (Chrome's probe is refused, so AAAA is not asked), and `RESOLVE` through proxies.

@@ -31,3 +31,21 @@ source_set("relay_udp") {
     "//base",
   ]
 }
+
+# The transparent mode's socket factory (ADR 0006); //services/network uses it.
+source_set("transparent") {
+  sources = [
+    "relay_datagram_client_socket.cc",
+    "relay_datagram_client_socket.h",
+    "transparent_socket_factory.cc",
+    "transparent_socket_factory.h",
+    "transparent_tcp_socket.cc",
+    "transparent_tcp_socket.h",
+  ]
+  public_deps = [ "//net" ]
+  deps = [
+    ":network",
+    ":relay_udp",
+    "//base",
+  ]
+}

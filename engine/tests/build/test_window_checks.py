@@ -71,3 +71,11 @@ def test_a_session_lists_the_windows_of_its_processes():
         assert not any(w.on_screen for w in windows)
     finally:
         child.kill()
+
+
+def test_the_http3_page_reads_the_protocol_of_every_fetch():
+    import http3_check
+
+    page = http3_check.PAGE.decode()
+    assert "nextHopProtocol" in page and "URLS" not in page and "ROUNDS" not in page
+    assert all(url in page for url in http3_check.URLS)

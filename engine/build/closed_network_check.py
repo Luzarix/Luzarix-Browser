@@ -4,7 +4,10 @@ A page loads resources of other sites; while it runs, the sockets of every engin
 gateway's address may appear); afterwards the engine's log is searched for refusals (system resolver, other
 addresses, UDP) and the gateway reports the route's traffic. A SOCKS5 client without the token must be refused.
 
-Usage: python engine/build/closed_network_check.py --out <folder> [--exe <chrome.exe>]
+Usage: python engine/build/closed_network_check.py --out <folder> [--exe <chrome.exe>] [--mode proxy|transparent]
+
+`proxy` configures the gateway as the engine's SOCKS5 proxy; `transparent` (ADR 0006) configures no proxy and gives
+the engine the gateway's DNS endpoint.
 """
 
 from __future__ import annotations
@@ -35,11 +38,12 @@ Promise.all(Object.values(tries)).then(([example, rtc]) => fetch("/report", {met
 </script>"""
 
 
-def start_gateway() -> tuple[subprocess.Popen, str, str]:
+def start_gateway() -> tuple[subprocess.Popen, str, str, str]:
+    """The gateway example: process, SOCKS5 address, route token, DNS endpoint."""
     process = subprocess.Popen(["cargo", "run", "-q", "-p", "lb-gateway", "--example", "gateway_direct", "--",
                                 str(GATEWAY_SECONDS)], cwd=REPO / "service", stdout=subprocess.PIPE, text=True)
     first = json.loads(process.stdout.readline())
-    return process, first["address"], first["token"]
+    return process, first["address"], first["token"], first["dns"]
 
 
 def sockets(pids: set[int]) -> list[dict]:
@@ -69,16 +73,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--exe", type=Path,
                         default=common.work_root(None) / common.Pins.read().chromium / "src/out/dev/chrome.exe")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--mode", choices=["proxy", "transparent"], default="proxy")
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
-    gateway, address, token = start_gateway()
+    gateway, address, token, dns = start_gateway()
     log = args.out / "engine.log"
     log.unlink(missing_ok=True)
     pages = Pages({"/": PAGE})
-    session = Session(args.exe, ["--luzarix-window=offscreen", "--window-size=1280,800", "--do-not-de-elevate",
-                                 "--screen-info={0,0 1920x1080 workAreaBottom=48}", f"--proxy-server=socks5://{address}",
-                                 "--proxy-bypass-list=<-loopback>", "--enable-logging", f"--log-file={log}"],
-                      env={"LUZARIX_GATEWAY": address, "LUZARIX_GATEWAY_TOKEN": token})
+    base = ["--luzarix-window=offscreen", "--window-size=1280,800", "--do-not-de-elevate",
+            "--screen-info={0,0 1920x1080 workAreaBottom=48}", "--enable-logging", f"--log-file={log}"]
+    env = {"LUZARIX_GATEWAY": address, "LUZARIX_GATEWAY_TOKEN": token}
+    if args.mode == "transparent":
+        base.append("--no-proxy-server")
+        env |= {"LUZARIX_GATEWAY_MODE": "transparent", "LUZARIX_GATEWAY_DNS": dns}
+    else:
+        base += [f"--proxy-server=socks5://{address}", "--proxy-bypass-list=<-loopback>"]
+    session = Session(args.exe, base, env=env)
     # ungoogled-chromium defaults WebRTC to disable_non_proxied_udp; Chrome's default lets it gather.
     (session.profile / "Default").mkdir(parents=True, exist_ok=True)
     (session.profile / "Default" / "Preferences").write_text(
