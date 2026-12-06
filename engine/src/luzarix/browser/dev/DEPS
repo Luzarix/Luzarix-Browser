@@ -1,0 +1,13 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Include rules of //luzarix/browser/dev.
+
+include_rules = [
+  "+components/viz/common/frame_sinks",
+  "+content/public/browser",
+  "+luzarix/browser/capture",
+  "+ui/aura",
+  "+ui/events",
+  "+ui/gfx",
+  "+ui/snapshot",
+]

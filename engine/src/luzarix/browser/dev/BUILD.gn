@@ -1,0 +1,25 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Development aids for engine checks before the control channel exists; inert
+# in official builds.
+
+source_set("dev") {
+  sources = [
+    "dev_driver.cc",
+    "dev_driver.h",
+    "native_input.cc",
+    "native_input.h",
+    "pictures.cc",
+    "pictures.h",
+  ]
+  deps = [
+    "//base",
+    "//components/viz/common",
+    "//content/public/browser",
+    "//luzarix/browser/capture",
+    "//ui/aura",
+    "//ui/events",
+    "//ui/gfx",
+    "//ui/snapshot",
+  ]
+}

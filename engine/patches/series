@@ -1,3 +1,5 @@
 # Luzarix patch series, applied in this order after the ungoogled-chromium series
 # (upstream/ is imported unchanged from ungoogled-chromium at UNGOOGLED_COMMIT).
-# One line per patch, relative to engine/patches/. Empty: the reference build is clean ungoogled-chromium.
+# One line per patch, relative to engine/patches/. Each folder's README lists its hooks.
+luzarix/00-component/browser-start-hook.patch
+luzarix/40-window/offscreen-window-host.patch

@@ -3,7 +3,15 @@
 # Include rules of //luzarix/browser/window.
 
 include_rules = [
+  "+components/viz/common",
+  "+content/public/browser",
   "+luzarix/core",
+  "+mojo/public/cpp/bindings",
+  "+services/viz/privileged/mojom/compositing",
   "+ui/aura",
+  "+ui/compositor",
+  "+ui/events",
+  "+ui/gfx",
+  "+ui/snapshot",
   "+ui/views",
 ]

@@ -6,6 +6,7 @@ import("//testing/test.gni")
 test("luzarix_core_unittests") {
   sources = [
     "device_model_unittest.cc",
+    "frames/ring_writer_unittest.cc",
     "keyboard/layout_tables_unittest.cc",
     "noise/seed_unittest.cc",
     "strings/angle_renderer_unittest.cc",

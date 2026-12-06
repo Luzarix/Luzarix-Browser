@@ -1,0 +1,41 @@
+diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -1437,6 +1437,7 @@ source_set("core") {
+     "//components/webui/chrome_urls",
+     "//device/base",
+     "//device/gamepad/public/cpp:switches",
++    "//luzarix/browser",
+     "//media/capture:capture_switches",
+     "//media/midi",
+     "//media/webrtc",
+diff --git a/chrome/browser/DEPS b/chrome/browser/DEPS
+--- a/chrome/browser/DEPS
++++ b/chrome/browser/DEPS
+@@ -463,6 +463,7 @@ include_rules = [
+   "+media/remoting/device_capability_checker.h",
+   "+media/capture",
+   "+media/gfx",
++  "+luzarix/browser/startup.h",
+   "+media/midi",  # For midi switches
+   "+media/mojo",  # For mojo media services.
+   "+media/renderers",
+diff --git a/chrome/browser/chrome_browser_main.cc b/chrome/browser/chrome_browser_main.cc
+--- a/chrome/browser/chrome_browser_main.cc
++++ b/chrome/browser/chrome_browser_main.cc
+@@ -130,6 +130,7 @@
+ #include "content/public/browser/web_ui_controller_factory.h"
+ #include "content/public/common/content_features.h"
+ #include "content/public/common/content_switches.h"
++#include "luzarix/browser/startup.h"
+ #include "media/audio/audio_manager.h"
+ #include "media/base/localized_strings.h"
+ #include "net/base/data_url.h"
+@@ -1732,6 +1733,7 @@ void ChromeBrowserMainParts::PostBrowserStart() {
+   for (auto& chrome_extra_part : chrome_extra_parts_) {
+     chrome_extra_part->PostBrowserStart();
+   }
++  luzarix::OnBrowserStarted();
+ 
+   browser_process_->browser_policy_connector()->OnBrowserStarted();
+ 

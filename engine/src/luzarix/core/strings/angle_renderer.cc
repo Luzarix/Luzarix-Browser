@@ -3,14 +3,20 @@
 
 #include "luzarix/core/strings/angle_renderer.h"
 
-#include <cstdio>
+#include <string>
+#include <string_view>
 
 namespace luzarix::core {
 
 std::string AngleRendererD3D11(std::string_view vendor,
-                               std::string_view device, uint16_t device_id) {
-  char id[16];
-  std::snprintf(id, sizeof(id), "0x%08X", static_cast<unsigned>(device_id));
+                               std::string_view device,
+                               uint16_t device_id) {
+  // "0x%08X" of the PCI device id.
+  std::string id = "0x0000";
+  constexpr char kHex[] = "0123456789ABCDEF";
+  for (int shift = 12; shift >= 0; shift -= 4) {
+    id.push_back(std::string_view(kHex)[(device_id >> shift) & 0xf]);
+  }
   return "ANGLE (" + std::string(vendor) + ", " + std::string(device) + " (" +
          id + ") Direct3D11 vs_5_0 ps_5_0, D3D11)";
 }

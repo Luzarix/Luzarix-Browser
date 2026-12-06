@@ -32,6 +32,7 @@ set(LUZARIX_TEST_DIR "${LUZARIX_SRC_ROOT}/luzarix/test/core")
 
 add_library(luzarix_core STATIC
   device_model.cc
+  frames/ring_writer.cc
   keyboard/layout_en_us.cc
   keyboard/layout_ru_ru.cc
   keyboard/layout_tables.cc
@@ -45,6 +46,7 @@ target_compile_options(luzarix_core PRIVATE ${LUZARIX_WARNINGS})
 
 add_executable(luzarix_core_unittests
   ${LUZARIX_TEST_DIR}/device_model_unittest.cc
+  ${LUZARIX_TEST_DIR}/frames/ring_writer_unittest.cc
   ${LUZARIX_TEST_DIR}/keyboard/layout_tables_unittest.cc
   ${LUZARIX_TEST_DIR}/noise/seed_unittest.cc
   ${LUZARIX_TEST_DIR}/strings/angle_renderer_unittest.cc

@@ -40,10 +40,17 @@
   await guard("focus", () => ({
     hasFocus: document.hasFocus(), visibilityState: document.visibilityState, hidden: document.hidden,
   }));
+  // Frames per second from the median frame interval over one second, after a warm-up: frames dropped by page
+  // startup would otherwise make two runs of the same browser differ.
   await guard("animationFrameRate", () => new Promise((done) => {
-    let frames = 0;
+    const stamps = [];
     const start = performance.now();
-    const tick = (now) => (now - start < 1000 ? (frames++, requestAnimationFrame(tick)) : done(frames));
+    const tick = (now) => {
+      if (now - start > 300) stamps.push(now);
+      if (now - start < 1300) return requestAnimationFrame(tick);
+      const gaps = stamps.slice(1).map((t, i) => t - stamps[i]).sort((a, b) => a - b);
+      done(gaps.length ? Math.round(1000 / gaps[gaps.length >> 1]) : 0);
+    };
     requestAnimationFrame(tick);
   }));
   await guard("timerDrift", async () => {

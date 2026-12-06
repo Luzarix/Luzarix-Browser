@@ -7,6 +7,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string_view>
 
 namespace luzarix::core {
@@ -36,7 +37,8 @@ class NoiseStream {
  public:
   // |domain| names the surface ("canvas", "audio", "media-device-id");
   // |context| the input (an origin, a hash of the canvas content).
-  NoiseStream(const Seed& seed, std::string_view domain,
+  NoiseStream(const Seed& seed,
+              std::string_view domain,
               std::string_view context);
 
   uint64_t Next();
@@ -52,8 +54,8 @@ class NoiseStream {
 };
 
 // SipHash-2-4 of |data| with a 128-bit key (two little-endian words).
-uint64_t SipHash24(const std::array<uint64_t, 2>& key, const uint8_t* data,
-                   size_t size);
+uint64_t SipHash24(const std::array<uint64_t, 2>& key,
+                   std::span<const uint8_t> data);
 
 }  // namespace luzarix::core
 

@@ -8,3 +8,4 @@ supersedes them.
 |---|---|
 | [0000](0000-principles.md) | Principles: Chromium fork, full emulation, one service, contracts first, closed network, lossless profile transfer, small modules, free builds |
 | [0001](0001-texture-frames-lfr-1-1.md) | Texture frames follow the emulator's `lfr` 1.1: features bit, texture block, named textures and fence, texture consumers; no handle duplication |
+| [0002](0002-offscreen-window-host.md) | Offscreen windows: the browser's own windows cloaked (headless window classes only), screens from the model, BeginFrames at the model's refresh rate |

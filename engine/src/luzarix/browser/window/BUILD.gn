@@ -2,6 +2,38 @@
 # SPDX-License-Identifier: Apache-2.0
 # The offscreen window host (win/, mac/).
 
-source_set("window") {
-  sources = []
+# The window mode alone (base only): //ui/aura and //ui/views depend on it, so
+# it must not depend on them.
+source_set("mode") {
+  sources = [
+    "window_mode.cc",
+    "window_mode.h",
+  ]
+  deps = [ "//base" ]
+}
+
+# The display clock of offscreen windows. //ui/views depends on it: it may use
+# //ui/compositor and viz, never //ui/views or //ui/aura.
+source_set("frames") {
+  sources = [
+    "frame_clock.cc",
+    "frame_clock.h",
+    "offscreen_begin_frames.cc",
+    "offscreen_begin_frames.h",
+  ]
+  public_deps = [
+    ":mode",
+    "//base",
+    "//components/viz/common",
+    "//mojo/public/cpp/bindings",
+    "//services/viz/privileged/mojom/compositing",
+    "//ui/compositor",
+  ]
+}
+
+group("window") {
+  public_deps = [
+    ":frames",
+    ":mode",
+  ]
 }

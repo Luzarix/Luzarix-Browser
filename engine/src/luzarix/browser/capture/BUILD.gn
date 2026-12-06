@@ -3,5 +3,26 @@
 # Frame capture, the frame ring writer, GPU texture export.
 
 source_set("capture") {
-  sources = []
+  sources = [
+    "page_capture.cc",
+    "page_capture.h",
+  ]
+  if (is_win) {
+    sources += [
+      "win/named_frame_ring.cc",
+      "win/named_frame_ring.h",
+    ]
+  }
+  public_deps = [
+    "//components/viz/host",
+    "//services/viz/privileged/mojom/compositing",
+  ]
+  deps = [
+    "//base",
+    "//content/public/browser",
+    "//luzarix/core",
+    "//media",
+    "//media/capture/mojom:video_capture_buffer",
+    "//mojo/public/cpp/bindings",
+  ]
 }
