@@ -33,6 +33,31 @@ diff --git a/net/dns/BUILD.gn b/net/dns/BUILD.gn
  
    public_deps = [
      ":dns_client",
+diff --git a/net/dns/host_resolver_manager.cc b/net/dns/host_resolver_manager.cc
+--- a/net/dns/host_resolver_manager.cc
++++ b/net/dns/host_resolver_manager.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "net/dns/host_resolver_manager.h"
+ 
++#include "luzarix/network/closed_network.h"
++
+ #include <algorithm>
+ #include <cmath>
+ #include <cstdint>
+@@ -1331,6 +1333,12 @@ void HostResolverManager::PushDnsTasks(const DnsClient& dns_client,
+                                        bool prioritize_local_lookups,
+                                        ResolveContext* resolve_context,
+                                        std::deque<TaskType>* out_tasks) {
++  // Luzarix: with a gateway, no DNS of Chromium's own (UDP to a DNS server or
++  // DoH): every name goes to the system task, which asks the gateway.
++  if (luzarix::network::HasGateway()) {
++    secure_dns_mode = SecureDnsMode::kOff;
++    insecure_dns_mode = InsecureDnsMode::kDisabled;
++  }
+ 
+   // If a catch-all DNS block has been set for unit tests, we shouldn't send
+   // DnsTasks. It is still necessary to call this method, however, so that the
 diff --git a/net/dns/host_resolver_system_task.cc b/net/dns/host_resolver_system_task.cc
 --- a/net/dns/host_resolver_system_task.cc
 +++ b/net/dns/host_resolver_system_task.cc
@@ -186,6 +211,36 @@ diff --git a/services/network/DEPS b/services/network/DEPS
    "+components/certificate_transparency",
    "+components/content_settings/core/common",
    "+components/cookie_config",
+diff --git a/services/network/p2p/socket_manager.cc b/services/network/p2p/socket_manager.cc
+--- a/services/network/p2p/socket_manager.cc
++++ b/services/network/p2p/socket_manager.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "services/network/p2p/socket_manager.h"
+ 
++#include "luzarix/network/closed_network.h"
++
+ #include <stddef.h>
+ 
+ #include <memory>
+@@ -331,6 +333,17 @@ void P2PSocketManager::MaybeFinishDoGetDefaultLocalAddresses(
+ void P2PSocketManager::GetDefaultLocalAddress(int family,
+                                               GetDefaultCallback callback) {
+   DCHECK(family == AF_INET || family == AF_INET6);
++  // Luzarix: with a gateway no UDP socket probes the routing table; the device
++  // model's local address answers (IPv4 only).
++  if (luzarix::network::HasGateway()) {
++    net::IPAddress model;
++    if (family != AF_INET ||
++        !model.AssignFromIPLiteral(luzarix::network::ModelLanAddress())) {
++      model = net::IPAddress();
++    }
++    std::move(callback).Run(model);
++    return;
++  }
+ 
+   auto socket = url_request_context_->GetNetworkSessionContext()
+                     ->client_socket_factory->CreateDatagramClientSocket(
 diff --git a/services/network/p2p/socket_udp.cc b/services/network/p2p/socket_udp.cc
 --- a/services/network/p2p/socket_udp.cc
 +++ b/services/network/p2p/socket_udp.cc

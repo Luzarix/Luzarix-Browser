@@ -11,3 +11,4 @@ supersedes them.
 | [0002](0002-offscreen-window-host.md) | Offscreen windows: the browser's own windows cloaked (headless window classes only), screens from the model, BeginFrames at the model's refresh rate |
 | [0003](0003-texture-creator.md) | The engine's browser process creates the shared textures and the fence of a frame ring; readers open them by name |
 | [0004](0004-process-model.md) | Process model: `isolated` by default, `pooled` (N ≤ 8) as an option after its prerequisites; engines start with `--do-not-de-elevate` |
+| [0005](0005-quic-through-the-gateway.md) | No QUIC through the gateway until a transparent mode exists; WebRTC UDP goes through the relay |

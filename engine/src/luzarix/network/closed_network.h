@@ -40,6 +40,11 @@ bool AllowsUdp();
 // socket of a relay (RelayUdpSocket). Refusals are logged.
 bool AllowsUdpBind(std::string_view ip);
 
+// The local network address the device model claims (WebRTC's default local
+// address, its host candidate): LUZARIX_LAN_ADDRESS until the control channel
+// delivers the model, else 192.168.1.64. Empty without a gateway.
+std::string ModelLanAddress();
+
 // The gateway's IP literal and port; false without a gateway.
 bool GatewayEndpoint(std::string* ip, uint16_t* port);
 

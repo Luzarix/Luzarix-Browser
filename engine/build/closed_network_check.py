@@ -77,9 +77,12 @@ def main(argv: list[str] | None = None) -> int:
     pages = Pages({"/": PAGE})
     session = Session(args.exe, ["--luzarix-window=offscreen", "--window-size=1280,800", "--do-not-de-elevate",
                                  "--screen-info={0,0 1920x1080 workAreaBottom=48}", f"--proxy-server=socks5://{address}",
-                                 "--proxy-bypass-list=<-loopback>", "--enable-logging", f"--log-file={log}",
-                                 "--disable-features=AsyncDns"],
+                                 "--proxy-bypass-list=<-loopback>", "--enable-logging", f"--log-file={log}"],
                       env={"LUZARIX_GATEWAY": address, "LUZARIX_GATEWAY_TOKEN": token})
+    # ungoogled-chromium defaults WebRTC to disable_non_proxied_udp; Chrome's default lets it gather.
+    (session.profile / "Default").mkdir(parents=True, exist_ok=True)
+    (session.profile / "Default" / "Preferences").write_text(
+        json.dumps({"webrtc": {"ip_handling_policy": "default"}}), encoding="utf-8")
     seen: list[dict] = []
     try:
         session.start(pages.url("/"))
