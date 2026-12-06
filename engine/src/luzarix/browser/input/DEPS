@@ -3,6 +3,10 @@
 # Include rules of //luzarix/browser/input.
 
 include_rules = [
+  "+content/public/browser",
   "+luzarix/core",
+  "+ui/aura",
+  "+ui/base/ime",
   "+ui/events",
+  "+ui/gfx",
 ]

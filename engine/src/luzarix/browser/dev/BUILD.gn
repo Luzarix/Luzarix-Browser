@@ -7,16 +7,19 @@ source_set("dev") {
   sources = [
     "dev_driver.cc",
     "dev_driver.h",
-    "native_input.cc",
-    "native_input.h",
+    "input_steps.cc",
+    "input_steps.h",
     "pictures.cc",
     "pictures.h",
+    "shown_page.cc",
+    "shown_page.h",
   ]
   deps = [
     "//base",
     "//components/viz/common",
     "//content/public/browser",
     "//luzarix/browser/capture",
+    "//luzarix/browser/input",
     "//ui/aura",
     "//ui/events",
     "//ui/gfx",

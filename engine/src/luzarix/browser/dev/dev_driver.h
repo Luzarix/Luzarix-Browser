@@ -12,8 +12,8 @@ namespace luzarix::dev {
 // receives pictures of the browser's own windows. Steps:
 //
 //   {"wait_ms": 500}
-//   {"click": [x, y], "button": "left" | "right"}  CSS pixels of the shown page
-//   {"key": "Escape" | "Enter" | "Down"}           to the focused window
+//   input steps (input_steps.h): click, mouse, wheel, key, compose, commit;
+//                         their hand-over times go to <folder>/injected.json
 //   {"snapshot": "name"}  every shown window: <name>-<n>.png and <name>.json
 //   {"frames": "Local\luzarix-browser-frames-x", "fps": 60}  the shown page
 //                         into a frame ring until the process ends;
