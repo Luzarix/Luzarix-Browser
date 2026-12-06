@@ -10,6 +10,8 @@
 #include "base/time/time.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "luzarix/browser/capture/win/named_frame_ring.h"
+#include "luzarix/browser/capture/win/shared_textures.h"
+#include "luzarix/core/frames/ring_layout.h"
 #include "luzarix/core/frames/ring_writer.h"
 #include "media/base/video_frame.h"
 #include "media/capture/mojom/video_capture_buffer.mojom.h"
@@ -30,9 +32,11 @@ core::frames::FrameRect ToFrameRect(const gfx::Rect& rect) {
 
 PageCapture::PageCapture(content::RenderWidgetHostView* view,
                          std::wstring ring_name,
-                         int max_fps)
+                         int max_fps,
+                         bool textures)
     : view_(view),
       ring_name_(std::move(ring_name)),
+      textures_wanted_(textures),
       capturer_(view->CreateVideoCapturer()) {
   capturer_->SetFormat(media::PIXEL_FORMAT_ARGB);
   capturer_->SetAutoThrottlingEnabled(false);
@@ -55,8 +59,17 @@ bool PageCapture::MatchSize(const gfx::Size& view_size) {
   }
   size_ = size;
   capturer_->SetResolutionConstraints(size, size, true);
+  textures_.reset();
   ring_.reset();
   ring_ = NamedFrameRing::Create(ring_name_, size.width(), size.height());
+  if (ring_ && textures_wanted_) {
+    textures_ = SharedTextures::Create(ring_name_, size.width(), size.height(),
+                                       core::frames::kWriterSlots);
+    if (textures_) {
+      ring_->EnableTextures(textures_->adapter_luid(),
+                            SharedTextures::kDxgiFormat, textures_->count());
+    }
+  }
   return false;
 }
 
@@ -104,6 +117,14 @@ void PageCapture::OnFrameCaptured(
   frame.content = {0, 0, static_cast<uint32_t>(content_rect.width()),
                    static_cast<uint32_t>(content_rect.height())};
   frame.damage = damage;
+  if (textures_) {
+    const uint32_t texture = next_texture_++ % textures_->count();
+    frame.fence_value = textures_->Upload(texture, pixels, frame.stride);
+    frame.texture = texture;
+    if (!ring_->HasPixelConsumer()) {
+      frame.pixels = {};
+    }
+  }
   // The frame's time: when viz began capturing the composited picture.
   const base::TimeTicks captured =
       info->metadata.capture_begin_time.value_or(base::TimeTicks::Now());

@@ -4,7 +4,7 @@
 //!
 //! [`pump`] reads a ring at the stream's frame rate and hands [`packetizer`] messages to a sink, [`convert`] turns
 //! the ring's BGRX into the encoder's NV12, [`annexb`] reads the encoder's output. `unsafe` is limited to the COM
-//! calls of `media_foundation`, each block with its reason.
+//! calls of `media_foundation` and `textures` (the ring's GPU textures, Windows), each block with its reason.
 
 pub mod annexb;
 pub mod convert;
@@ -15,6 +15,8 @@ mod media_foundation;
 pub mod packetizer;
 mod priority;
 pub mod pump;
+#[cfg(windows)]
+pub mod textures;
 #[cfg(not(windows))]
 mod unsupported;
 

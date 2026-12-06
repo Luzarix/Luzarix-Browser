@@ -6,16 +6,18 @@ use std::sync::atomic::{Ordering, fence};
 use std::time::Duration;
 
 use lb_formats::ring_layout::{
-    AT_LATEST, AT_MAGIC, AT_PUBLISHED, AT_SLOT_COUNT, AT_SLOT_SIZE, AT_STATE, AT_VERSION,
-    HEADER_SIZE, MAGIC, MAJOR, MAX_DAMAGE, MAX_SLOTS, META_CONTENT, META_DAMAGE, META_DAMAGE_COUNT,
-    META_DPR_MILLI, META_FRAME, MIN_SLOTS, RECT_SIZE, SLOT_FORMAT, SLOT_FRAME, SLOT_HEIGHT,
-    SLOT_SEQ, SLOT_STRIDE, SLOT_TIME_US, SLOT_WIDTH, STATE_CLOSED,
+    AT_FEATURES, AT_LATEST, AT_MAGIC, AT_PUBLISHED, AT_SLOT_COUNT, AT_SLOT_SIZE, AT_STATE,
+    AT_TEXTURE_BLOCK, AT_VERSION, FEATURE_TEXTURES, HEADER_SIZE, MAGIC, MAJOR, MAX_DAMAGE,
+    MAX_SLOTS, META_CONTENT, META_DAMAGE, META_DAMAGE_COUNT, META_DPR_MILLI, META_FRAME, MIN_SLOTS,
+    RECT_SIZE, SLOT_FENCE_VALUE, SLOT_FORMAT, SLOT_FRAME, SLOT_HEIGHT, SLOT_SEQ, SLOT_STRIDE,
+    SLOT_TEXTURE, SLOT_TIME_US, SLOT_WIDTH, STATE_CLOSED, TEX_ADAPTER_LUID, TEX_COUNT,
+    TEX_DXGI_FORMAT, TEX_HEIGHT, TEX_WIDTH,
 };
 use lb_platform::shared::SharedSection;
 
 use crate::consumers::{Registration, register, release};
 use crate::error::FrameError;
-use crate::layout::{Frame, Rect, meta_entry, slot_entry, slot_pixels};
+use crate::layout::{Frame, Rect, TextureBlock, meta_entry, slot_entry, slot_pixels};
 
 /// An open ring; dropping it gives its consumer entry back.
 pub struct FrameReader {
@@ -90,6 +92,40 @@ impl FrameReader {
         self.section.u32_at(AT_STATE).load(Ordering::Acquire) == STATE_CLOSED
     }
 
+    /// The ring's texture block when the writer publishes texture frames (`lfr` 1.1).
+    pub fn textures(&self) -> Option<TextureBlock> {
+        let header = &self.section;
+        if header.u32_at(AT_FEATURES).load(Ordering::Acquire) & FEATURE_TEXTURES == 0 {
+            return None;
+        }
+        let at = |member| AT_TEXTURE_BLOCK + member;
+        Some(TextureBlock {
+            adapter_luid: header.u64_at(at(TEX_ADAPTER_LUID)).load(Ordering::Relaxed),
+            dxgi_format: header.u32_at(at(TEX_DXGI_FORMAT)).load(Ordering::Relaxed),
+            count: header.u32_at(at(TEX_COUNT)).load(Ordering::Relaxed),
+            width: header.u32_at(at(TEX_WIDTH)).load(Ordering::Relaxed),
+            height: header.u32_at(at(TEX_HEIGHT)).load(Ordering::Relaxed),
+        })
+    }
+
+    /// The newest complete frame without its pixels (texture consumers): its entry, metadata, texture and fence
+    /// value; `None` before the first frame or when the slot was being overwritten.
+    pub fn read_entry(&self) -> Option<Frame> {
+        if self.published() == 0 {
+            return None;
+        }
+        let slot = self.section.u32_at(AT_LATEST).load(Ordering::Acquire) % self.slot_count;
+        let seq = self.section.u64_at(slot_entry(slot, SLOT_SEQ));
+        let before = seq.load(Ordering::Acquire);
+        if before % 2 == 1 {
+            return None;
+        }
+        let mut frame = self.entry(slot)?;
+        self.meta(slot, &mut frame);
+        fence(Ordering::Acquire);
+        (seq.load(Ordering::Relaxed) == before).then_some(frame)
+    }
+
     /// The newest complete frame, its pixels copied into `pixels`; `None` before the first frame, for a texture-only
     /// frame, or when the frame was overwritten while being copied.
     pub fn read(&self, pixels: &mut Vec<u8>) -> Option<Frame> {
@@ -127,6 +163,8 @@ impl FrameReader {
             dpr_milli: 0,
             content: Rect::default(),
             damage: Vec::new(),
+            texture: header.u32_at(at(SLOT_TEXTURE)).load(Ordering::Relaxed),
+            fence_value: header.u64_at(at(SLOT_FENCE_VALUE)).load(Ordering::Relaxed),
         })
     }
 

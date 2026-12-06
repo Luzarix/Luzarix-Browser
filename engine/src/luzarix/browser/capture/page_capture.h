@@ -20,6 +20,7 @@ class RenderWidgetHostView;
 namespace luzarix::capture {
 
 class NamedFrameRing;
+class SharedTextures;
 
 // Pictures of one page into a frame ring (docs/frames.md): viz's
 // FrameSinkVideoCapturer on the page's view, BGRA in shared memory, each frame
@@ -27,10 +28,13 @@ class NamedFrameRing;
 // when the picture changes, so an idle page costs nothing.
 class PageCapture : public viz::mojom::FrameSinkVideoConsumer {
  public:
-  // Starts capturing |view| into the ring |ring_name| at most |max_fps|.
+  // Starts capturing |view| into the ring |ring_name| at most |max_fps|; with
+  // |textures|, frames also go into the ring's shared GPU textures (lfr 1.1)
+  // and carry pixels only while a pixel consumer is registered.
   PageCapture(content::RenderWidgetHostView* view,
               std::wstring ring_name,
-              int max_fps);
+              int max_fps,
+              bool textures);
   PageCapture(const PageCapture&) = delete;
   PageCapture& operator=(const PageCapture&) = delete;
   ~PageCapture() override;
@@ -56,8 +60,11 @@ class PageCapture : public viz::mojom::FrameSinkVideoConsumer {
 
   const raw_ptr<content::RenderWidgetHostView> view_;
   const std::wstring ring_name_;
+  const bool textures_wanted_;
   std::unique_ptr<viz::ClientFrameSinkVideoCapturer> capturer_;
   std::unique_ptr<NamedFrameRing> ring_;
+  std::unique_ptr<SharedTextures> textures_;
+  uint32_t next_texture_ = 0;
   gfx::Size size_;
   uint64_t frames_ = 0;
 };

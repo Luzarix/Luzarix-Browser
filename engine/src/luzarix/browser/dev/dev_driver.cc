@@ -69,19 +69,20 @@ class DevDriver {
     } else if (const std::string* name = step.FindString("snapshot")) {
       TakePictures(output_, *name);
     } else if (const std::string* ring = step.FindString("frames")) {
-      StartFrames(*ring, step.FindInt("fps").value_or(60));
+      StartFrames(*ring, step.FindInt("fps").value_or(60),
+                  step.FindBool("textures").value_or(false));
     }
     return kStepPause;
   }
 
-  void StartFrames(const std::string& ring, int fps) {
+  void StartFrames(const std::string& ring, int fps, bool textures) {
     content::RenderWidgetHostView* view = ShownPageView();
     if (!view || fps <= 0) {
       LOG(ERROR) << "luzarix dev driver: no page to capture";
       return;
     }
     capture_ = std::make_unique<capture::PageCapture>(
-        view, base::UTF8ToWide(ring), fps);
+        view, base::UTF8ToWide(ring), fps, textures);
   }
 
   base::ListValue steps_;

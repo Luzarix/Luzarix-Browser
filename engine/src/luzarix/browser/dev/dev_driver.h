@@ -16,7 +16,8 @@ namespace luzarix::dev {
 //   {"key": "Escape" | "Enter" | "Down"}           to the focused window
 //   {"snapshot": "name"}  every shown window: <name>-<n>.png and <name>.json
 //   {"frames": "Local\luzarix-browser-frames-x", "fps": 60}  the shown page
-//                         into a frame ring until the process ends
+//                         into a frame ring until the process ends;
+//                         "textures": true adds the ring's GPU textures
 //
 // Input enters each window host's event sink, the way native input does.
 // Official builds ignore the switches.

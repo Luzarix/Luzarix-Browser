@@ -133,5 +133,42 @@ TEST(RingWriterTest, ClosingAndConsumers) {
   EXPECT_EQ(ring.U32(kAtState), kStateClosed);
 }
 
+TEST(RingWriterTest, TextureFramesFollowLfr11) {
+  Ring ring(10, 3);
+  RingWriter writer(ring.bytes(), 10, 3, 1);
+  writer.EnableTextures(0x1122334455667788ull, 87, 3);
+  EXPECT_EQ(ring.U32(kAtFeatures), kFeatureTextures);
+  EXPECT_EQ(ring.U64(kAtTextureBlock + kTexAdapterLuid), 0x1122334455667788ull);
+  EXPECT_EQ(ring.U32(kAtTextureBlock + kTexDxgiFormat), 87u);
+  EXPECT_EQ(ring.U32(kAtTextureBlock + kTexCount), 3u);
+  EXPECT_EQ(ring.U32(kAtTextureBlock + kTexWidth), 10u);
+  EXPECT_EQ(ring.U32(kAtTextureBlock + kTexHeight), 3u);
+
+  // Without a pixel consumer: a texture-only frame, stride 0.
+  FrameIn frame;
+  frame.texture = 2;
+  frame.fence_value = 41;
+  EXPECT_EQ(writer.Publish(frame, 5), 1u);
+  EXPECT_EQ(ring.U32(SlotEntry(1, kSlotStride)), 0u);
+  EXPECT_EQ(ring.U32(SlotEntry(1, kSlotTexture)), 3u);
+  EXPECT_EQ(ring.U64(SlotEntry(1, kSlotFenceValue)), 41u);
+
+  // With pixels too.
+  const std::vector<uint8_t> pixels = Pixels(10, 3, 40, 1);
+  frame.pixels = pixels;
+  frame.stride = 40;
+  frame.texture = 0;
+  frame.fence_value = 42;
+  EXPECT_EQ(writer.Publish(frame, 6), 2u);
+  EXPECT_EQ(ring.U32(SlotEntry(2, kSlotStride)), 40u);
+  EXPECT_EQ(ring.U32(SlotEntry(2, kSlotTexture)), 1u);
+
+  // A pixel frame after texture frames clears the slot's texture.
+  frame.texture.reset();
+  EXPECT_EQ(writer.Publish(frame, 7), 3u);
+  EXPECT_EQ(ring.U32(SlotEntry(0, kSlotTexture)), 0u);
+  EXPECT_EQ(ring.U64(SlotEntry(0, kSlotFenceValue)), 0u);
+}
+
 }  // namespace
 }  // namespace luzarix::core::frames

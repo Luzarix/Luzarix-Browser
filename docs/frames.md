@@ -113,8 +113,9 @@ into the texture after the newest one, signals the fence with the frame's `fence
   holds no pixels (`stride` = 0).
 - A texture consumer opens the textures and the fence by name on the adapter `adapter_luid`, queues a GPU wait for
   `fence_value` and copies the texture into its own at once (the writer reuses it after two more frames).
-- Which process creates the textures and the fence — the engine's GPU process, or the service on the engine's
-  adapter — is settled by spike WU-A-02; readers do not see the difference. No handle is duplicated into consumers.
+- The engine's browser process creates the textures and the fence (ADR [0003](adr/0003-texture-creator.md)); the
+  fence is opened by name with `D3DKMTOpenSyncObjectNtHandleFromName` (`lb_encoder::textures`). No handle is
+  duplicated into consumers.
 
 ## Video stream
 

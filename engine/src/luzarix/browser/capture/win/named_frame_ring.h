@@ -38,6 +38,13 @@ class NamedFrameRing {
   // the pixels do not fill the frame).
   uint64_t Publish(const core::frames::FrameIn& frame, uint64_t time_us);
 
+  // lfr 1.1: frames also come in |count| shared textures on |adapter_luid|.
+  void EnableTextures(uint64_t adapter_luid,
+                      uint32_t dxgi_format,
+                      uint32_t count) {
+    writer_->EnableTextures(adapter_luid, dxgi_format, count);
+  }
+
   // Whether a consumer that needs pixels is registered.
   bool HasPixelConsumer() const;
 

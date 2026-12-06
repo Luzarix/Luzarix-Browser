@@ -80,6 +80,25 @@ pub struct Frame {
     pub content: Rect,
     /// Changed rectangles since the previous frame; empty = the whole frame.
     pub damage: Vec<Rect>,
+    /// `lfr` 1.1: 1 + the shared texture holding the frame, 0 = none.
+    pub texture: u32,
+    /// `lfr` 1.1: the frame is complete in its texture once the ring's fence reaches this value.
+    pub fence_value: u64,
+}
+
+/// The texture block of a ring that publishes texture frames (`lfr` 1.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TextureBlock {
+    /// LUID of the adapter holding the textures (low part | high part << 32).
+    pub adapter_luid: u64,
+    /// DXGI format of the textures.
+    pub dxgi_format: u32,
+    /// Number of textures (`<ring>-t0` …).
+    pub count: u32,
+    /// Pixels.
+    pub width: u32,
+    /// Pixels.
+    pub height: u32,
 }
 
 /// Offset of `member` in the slot table entry of `slot`.

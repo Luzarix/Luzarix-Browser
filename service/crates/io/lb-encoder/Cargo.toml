@@ -16,7 +16,7 @@ serde.workspace = true
 serde_json.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-# COM of Media Foundation (the encoder MFTs).
+# COM of Media Foundation (the encoder MFTs) and Direct3D 11 (the ring's shared textures).
 windows.workspace = true
 
 [dev-dependencies]
