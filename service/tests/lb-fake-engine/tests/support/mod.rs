@@ -3,8 +3,7 @@
 #![allow(dead_code, unreachable_pub)]
 
 mod client;
-#[cfg(windows)]
-pub mod crash_report;
+pub mod command_line;
 pub mod engine_bench;
 pub mod releases;
 pub mod update_server;

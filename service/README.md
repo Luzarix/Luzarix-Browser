@@ -20,6 +20,11 @@ target/debug/lbctl transfer identity                       # my recipient code l
 target/debug/lbctl profiles export Shop-EU-014 --for lbr1… -o shop.lbprofile
 target/debug/lbctl profiles import-preview shop.lbprofile
 target/debug/lbctl profiles import shop.lbprofile
+target/debug/lbctl pages navigate Shop-EU-014 https://example.com --wait load
+target/debug/lbctl input click Shop-EU-014 640 360        # natural move, then the click
+target/debug/lbctl input text Shop-EU-014 "Hello"         # key by key with a typist's rhythm
+target/debug/lbctl pages screenshot Shop-EU-014 --file shot.png
+target/debug/lbctl stream start Shop-EU-014 --fps 30      # H.264 for WebCodecs at the printed ws:// URL
 ```
 
 `lbctl` starts `lbd` when no service answers (and waits up to 10 s for it). One `lbd` runs per user: a second copy
