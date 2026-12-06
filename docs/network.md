@@ -69,8 +69,8 @@ QUIC (quinn) through the gateway and a UDP-capable test proxy in `service/tests/
 
 ## QUIC and WebRTC
 
-- **QUIC / HTTP/3** is on when the route carries UDP; otherwise off — what Chrome does when UDP is unavailable
-  (`network.quic`: `auto` or `disabled`).
+- **QUIC / HTTP/3** is off through the gateway: Chrome uses no QUIC through a SOCKS5 proxy (ADR
+  [0005](adr/0005-quic-through-the-gateway.md)); a later transparent mode enables it on routes that carry UDP.
 - **WebRTC** modes (`network.webrtc`):
 
 | Mode | What a site sees | When |

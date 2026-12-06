@@ -98,6 +98,14 @@ bool AllowsUdpBind(std::string_view ip) {
   return false;
 }
 
+std::string ModelLanAddress() {
+  if (!HasGateway()) {
+    return std::string();
+  }
+  std::unique_ptr<base::Environment> environment = base::Environment::Create();
+  return environment->GetVar("LUZARIX_LAN_ADDRESS").value_or("192.168.1.64");
+}
+
 bool GatewayEndpoint(std::string* ip, uint16_t* port) {
   if (!HasGateway()) {
     return false;
