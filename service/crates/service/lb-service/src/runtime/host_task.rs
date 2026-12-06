@@ -45,13 +45,17 @@ pub(crate) fn set_status(
     });
 }
 
+/// Engine arguments every host gets. From an elevated service Chromium would relaunch itself de-elevated through the
+/// shell and lose the environment that carries the `lbc/1` channel (spike A-04, ADR 0004).
+const ENGINE_ARGS: &[&str] = &["--do-not-de-elevate"];
+
 fn spec(install: &EngineInstall) -> LaunchSpec {
     let env = std::env::vars()
         .filter(|(name, _)| name.starts_with(PASSED_PREFIX))
         .collect();
     LaunchSpec {
         executable: install.executable.clone(),
-        args: Vec::new(),
+        args: ENGINE_ARGS.iter().map(|arg| (*arg).to_string()).collect(),
         env,
         start_timeout: Duration::from_secs(60),
     }

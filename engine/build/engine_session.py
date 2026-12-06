@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ctypes
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -160,13 +161,16 @@ class Session:
     args: list[str]
     desktop: str | None = None
     profile: Path = field(default_factory=lambda: Path(tempfile.mkdtemp(prefix="lb-session-")))
+    # Extra environment variables of the engine (the caller's environment plus these).
+    env: dict[str, str] | None = None
     _desktop_handle: int = 0
 
     def start(self, url: str) -> None:
         command = [str(self.exe), "--no-first-run", "--no-default-browser-check",
                    f"--user-data-dir={self.profile}", *self.args, url]
         if self.desktop is None:
-            subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            environment = {**os.environ, **self.env} if self.env else None
+            subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=environment)
             return
         user32.CreateDesktopW.restype = wintypes.HANDLE
         self._desktop_handle = user32.CreateDesktopW(self.desktop, None, None, 0, GENERIC_ALL, None)
@@ -177,10 +181,11 @@ class Session:
     def pids(self) -> set[int]:
         return {p["ProcessId"] for p in processes(self.profile.name)}
 
-    def stop(self) -> None:
+    def stop(self, keep_profile: bool = False) -> None:
         end_processes(self.profile.name)
         if self._desktop_handle:
             time.sleep(0.5)
             user32.CloseDesktop(wintypes.HANDLE(self._desktop_handle))
             self._desktop_handle = 0
-        shutil.rmtree(self.profile, ignore_errors=True)
+        if not keep_profile:
+            shutil.rmtree(self.profile, ignore_errors=True)

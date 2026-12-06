@@ -1,7 +1,16 @@
 # Copyright 2026 The Luzarix Browser Authors
 # SPDX-License-Identifier: Apache-2.0
-# Delivery of the device model through the BrowserContext.
+# The profile's data key, later the delivery of the device model through the
+# BrowserContext.
 
 source_set("profile") {
-  sources = []
+  sources = [
+    "data_key_provider.cc",
+    "data_key_provider.h",
+  ]
+  public_deps = [ "//components/os_crypt/async/browser:key_provider_interface" ]
+  deps = [
+    "//base",
+    "//components/os_crypt/async/common",
+  ]
 }
