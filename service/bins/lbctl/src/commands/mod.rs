@@ -1,10 +1,18 @@
 //! Commands: `commands/<group>/<command>.rs`, each building one API request.
 
+mod clipboard;
+mod dialogs;
+mod downloads;
 mod engines;
 mod fingerprint;
+mod frames;
+mod input;
+mod pages;
+mod permissions;
 mod profiles;
 mod proxies;
 mod service;
+mod stream;
 mod transfer;
 
 use clap::Subcommand;
@@ -31,6 +39,30 @@ pub(crate) enum Command {
     /// Profile transfer: recipient code and contacts.
     #[command(subcommand)]
     Transfer(transfer::TransferCommand),
+    /// Pages of a running profile.
+    #[command(subcommand)]
+    Pages(pages::PageCommand),
+    /// Input to a page: click, key, text, wheel, move-to.
+    #[command(subcommand)]
+    Input(input::InputCommand),
+    /// The clipboard of a running profile.
+    #[command(subcommand)]
+    Clipboard(clipboard::ClipboardCommand),
+    /// Frame delivery of a page.
+    #[command(subcommand)]
+    Frames(frames::FramesCommand),
+    /// Video streams of a page.
+    #[command(subcommand)]
+    Stream(stream::StreamCommand),
+    /// JavaScript dialogs of a page.
+    #[command(subcommand)]
+    Dialogs(dialogs::DialogCommand),
+    /// Downloads of a running profile.
+    #[command(subcommand)]
+    Downloads(downloads::DownloadCommand),
+    /// Site permissions of a running profile.
+    #[command(subcommand)]
+    Permissions(permissions::PermissionCommand),
 }
 
 impl Command {
@@ -43,6 +75,14 @@ impl Command {
             Command::Proxies(command) => command.request(),
             Command::Service(command) => command.request(),
             Command::Transfer(command) => command.request(),
+            Command::Pages(command) => command.request(),
+            Command::Input(command) => command.request(),
+            Command::Clipboard(command) => command.request(),
+            Command::Frames(command) => command.request(),
+            Command::Stream(command) => command.request(),
+            Command::Dialogs(command) => command.request(),
+            Command::Downloads(command) => command.request(),
+            Command::Permissions(command) => command.request(),
         }
     }
 }
