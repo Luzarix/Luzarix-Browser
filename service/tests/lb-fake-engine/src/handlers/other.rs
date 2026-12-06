@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use super::{parse, value};
 use crate::dispatch::{Outcome, not_found, unsupported};
 use crate::frames::FrameSource;
-use crate::state::Engine;
+use crate::state::{Context, Engine};
 
 pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome {
     let profile = params["profile"].as_str().unwrap_or_default().to_string();
@@ -42,19 +42,29 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
             context.frames.retain(|f| f.id != id);
             Ok(json!({}))
         }
-        "script.evaluate" => {
-            let inputs = params["expression"] == "fake:inputs";
-            let result = if inputs {
-                Value::Array(context.inputs.clone())
-            } else {
-                Value::Null
-            };
-            Ok(json!({"value": result, "type": if inputs { "object" } else { "undefined" }}))
-        }
+        "script.evaluate" => Ok(evaluate(context, &params)),
         "automation.cdp.enable" => Ok(json!({"ws_url": "ws://127.0.0.1:9/devtools/browser/fake"})),
         "automation.cdp.disable" | "network.log.subscribe" => Ok(json!({})),
         "network.rules.set" => Ok(json!({"count": params["rules"].as_array().map_or(0, Vec::len)})),
         _ => return unsupported(method),
     };
     Outcome::plain(result)
+}
+
+/// `script.evaluate`: the input echo for `fake:inputs`, the parity signals for the parity collector, else nothing.
+fn evaluate(context: &Context, params: &Value) -> Value {
+    let expression = params["expression"].as_str().unwrap_or_default();
+    let result = if expression == "fake:inputs" {
+        Value::Array(context.inputs.clone())
+    } else if expression.contains(crate::parity::COLLECTOR_MARK) {
+        crate::parity::signals()
+    } else {
+        Value::Null
+    };
+    let kind = if result.is_null() {
+        "undefined"
+    } else {
+        "object"
+    };
+    json!({"value": result, "type": kind})
 }

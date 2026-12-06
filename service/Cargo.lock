@@ -1715,6 +1715,7 @@ dependencies = [
  "lb-formats",
  "lb-frames",
  "lb-launcher",
+ "lb-parity",
  "lb-platform",
  "lb-profile-schema",
  "lb-rpc",
@@ -1829,6 +1830,16 @@ dependencies = [
  "lb-platform",
  "tokio",
  "uuid",
+]
+
+[[package]]
+name = "lb-parity"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "lb-api-client",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]

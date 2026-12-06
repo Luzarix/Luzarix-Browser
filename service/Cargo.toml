@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 # Crates live in crates/<group>/<crate>/ and bins/<bin>/; the group decides the rank (code-rules.toml).
-members = ["benches/*", "bins/*", "crates/*/*", "tests/lb-fake-engine", "tests/lb-test-proxies"]
+members = ["benches/*", "bins/*", "crates/*/*", "tests/lb-fake-engine", "tests/lb-test-proxies", "tests/parity"]
 
 [workspace.package]
 version = "0.1.0"
@@ -33,6 +33,7 @@ lb-formats = { path = "crates/contracts/lb-formats" }
 lb-frames = { path = "crates/io/lb-frames" }
 lb-gateway = { path = "crates/io/lb-gateway" }
 lb-humanize = { path = "crates/logic/lb-humanize" }
+lb-parity = { path = "tests/parity" }
 lb-geo = { path = "crates/io/lb-geo" }
 lb-generator = { path = "crates/logic/lb-generator" }
 lb-launcher = { path = "crates/engine/lb-launcher" }

@@ -1,0 +1,21 @@
+[package]
+name = "lb-parity"
+description = "The parity tool of Luzarix Browser: signals a page can read, collected over lba/1 in an isolated world, and a comparison report (visible vs offscreen, profile vs real Chrome)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "lb-parity"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+lb-api-client.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }

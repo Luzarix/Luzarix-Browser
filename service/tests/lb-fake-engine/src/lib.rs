@@ -14,6 +14,7 @@ pub mod faults;
 pub mod fixtures;
 pub mod frames;
 mod handlers;
+mod parity;
 pub mod state;
 
 pub use channel::run;

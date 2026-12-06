@@ -25,6 +25,8 @@ target/debug/lbctl input click Shop-EU-014 640 360        # natural move, then t
 target/debug/lbctl input text Shop-EU-014 "Hello"         # key by key with a typist's rhythm
 target/debug/lbctl pages screenshot Shop-EU-014 --file shot.png
 target/debug/lbctl stream start Shop-EU-014 --fps 30      # H.264 for WebCodecs at the printed ws:// URL
+target/debug/lb-parity collect Shop-EU-014 --out offscreen.json    # plan §7.6: signals in an isolated world
+target/debug/lb-parity diff visible.json offscreen.json --markdown parity.md   # exit code 1 on a difference
 ```
 
 `lbctl` starts `lbd` when no service answers (and waits up to 10 s for it). One `lbd` runs per user: a second copy
