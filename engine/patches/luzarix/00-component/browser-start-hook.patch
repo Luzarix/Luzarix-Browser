@@ -16,7 +16,7 @@ diff --git a/chrome/browser/DEPS b/chrome/browser/DEPS
    "+media/remoting/device_capability_checker.h",
    "+media/capture",
    "+media/gfx",
-+  "+luzarix/browser/startup.h",
++  "+luzarix/browser",
    "+media/midi",  # For midi switches
    "+media/mojo",  # For mojo media services.
    "+media/renderers",

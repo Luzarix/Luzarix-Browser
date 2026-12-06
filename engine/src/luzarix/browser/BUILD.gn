@@ -7,5 +7,6 @@ source_set("browser") {
     "startup.cc",
     "startup.h",
   ]
+  public_deps = [ "//luzarix/browser/profile" ]
   deps = [ "//luzarix/browser/dev" ]
 }
