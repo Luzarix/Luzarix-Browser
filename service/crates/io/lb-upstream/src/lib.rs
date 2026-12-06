@@ -36,7 +36,7 @@ use tokio::io::{AsyncRead, AsyncWrite};
 
 pub use endpoint::{Credentials, Endpoint};
 pub use error::{UpstreamError, UpstreamResult};
-pub use names::{FixedNames, Resolve, SystemNames, Unresolvable};
+pub use names::{FixedNames, Resolve, Resolving, SystemNames, Unresolvable};
 pub use select::{Settings, direct, for_proxy};
 pub use timeouts::Timeouts;
 pub use udp::UdpAssociation;
@@ -66,4 +66,11 @@ pub trait Upstream: Send + Sync + fmt::Debug {
 
     /// Whether the protocol can carry UDP at all (whether a given proxy really relays it is probed by the relay).
     fn carries_udp(&self) -> bool;
+
+    /// The addresses of `host` as seen from this way out, for an engine that never resolves names itself (its UDP:
+    /// QUIC, WebRTC). [`UpstreamError::ResolveUnsupported`] unless the way out resolves names.
+    fn resolve<'a>(&'a self, host: &'a str) -> Resolving<'a> {
+        let _ = host;
+        Box::pin(async { Err(UpstreamError::ResolveUnsupported) })
+    }
 }

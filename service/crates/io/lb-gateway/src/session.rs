@@ -1,4 +1,4 @@
-//! One engine connection: SOCKS5 with the route token as user name, then CONNECT (or UDP ASSOCIATE) through the
+//! One engine connection: SOCKS5 with the route token as user name, then CONNECT, UDP ASSOCIATE or RESOLVE through the
 //! route's way. Unknown tokens, blocked routes and failing upstreams get a refusal; there is no other way out.
 
 use std::net::Ipv4Addr;
@@ -38,6 +38,7 @@ pub(crate) async fn serve(
             let ended = associate(engine, &route, &request.destination, &shared.limits).await;
             tracing::debug!(route = %route.label, "UDP association ended: {ended:?}");
         }
+        Command::Resolve => resolve(engine, &route, &request.destination).await,
         // BIND is not used by the engine.
         Command::Bind => {
             let _ = reply(&mut engine, ReplyCode::CommandNotSupported, nowhere()).await;
@@ -97,6 +98,38 @@ pub(crate) async fn reply(
         .map_err(|e| UpstreamError::Protocol(e.to_string()))?;
     engine.write_all(&bytes).await?;
     Ok(())
+}
+
+/// Tor's RESOLVE: the name resolved by the route's way out, the first address answered as the bound address.
+async fn resolve(mut engine: TcpStream, route: &Route, target: &Destination) {
+    let Address::Domain(host) = &target.address else {
+        let _ = reply(&mut engine, ReplyCode::Succeeded, target.clone()).await;
+        return;
+    };
+    let resolved = match route.way() {
+        Way::Upstream(upstream) => upstream.resolve(host).await,
+        Way::Blocked(why) => Err(UpstreamError::Refused(why)),
+    };
+    let answer = resolved.map(|addresses| addresses.into_iter().next());
+    match answer {
+        Ok(Some(address)) => {
+            let bound = Destination {
+                address: match address {
+                    std::net::IpAddr::V4(v4) => Address::V4(v4),
+                    std::net::IpAddr::V6(v6) => Address::V6(v6),
+                },
+                port: 0,
+            };
+            let _ = reply(&mut engine, ReplyCode::Succeeded, bound).await;
+        }
+        Ok(None) => {
+            let _ = reply(&mut engine, ReplyCode::HostUnreachable, nowhere()).await;
+        }
+        Err(e) => {
+            tracing::debug!(route = %route.label, "resolve {host}: {e}");
+            let _ = reply(&mut engine, reply_code(&e), nowhere()).await;
+        }
+    }
 }
 
 async fn connect(mut engine: TcpStream, route: &Route, target: &Destination, limits: &Limits) {

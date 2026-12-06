@@ -13,6 +13,9 @@ pub enum Command {
     Bind,
     /// A UDP association (3).
     UdpAssociate,
+    /// Tor's extension (0xF0): the proxy resolves the destination's name and answers its address as the bound
+    /// address. The engine resolves names this way, never on its own computer.
+    Resolve,
 }
 
 impl Command {
@@ -21,6 +24,7 @@ impl Command {
             1 => Ok(Command::Connect),
             2 => Ok(Command::Bind),
             3 => Ok(Command::UdpAssociate),
+            0xF0 => Ok(Command::Resolve),
             other => Err(SocksError::Command(other)),
         }
     }
@@ -30,6 +34,7 @@ impl Command {
             Command::Connect => 1,
             Command::Bind => 2,
             Command::UdpAssociate => 3,
+            Command::Resolve => 0xF0,
         }
     }
 }
