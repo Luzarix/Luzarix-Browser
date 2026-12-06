@@ -65,6 +65,8 @@ for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
     Write-Step "attempt $attempt of $Attempts"
     $process = Start-Process -FilePath powershell -PassThru -NoNewWindow -ArgumentList @(
         '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$dev`"", '-Config', $Config, '-KeepGoing', '-NoRun')
+    # Windows PowerShell 5.1 loses the exit code of a Start-Process child unless its handle is opened while it runs.
+    $null = $process.Handle
     $process.PriorityClass = $Priority
     $process.WaitForExit()
     if ($process.ExitCode -eq 0) {
