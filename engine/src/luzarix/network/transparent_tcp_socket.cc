@@ -1,0 +1,179 @@
+// Copyright 2026 The Luzarix Browser Authors
+// SPDX-License-Identifier: Apache-2.0
+
+#include "luzarix/network/transparent_tcp_socket.h"
+
+#include <utility>
+
+#include "base/functional/bind.h"
+#include "net/base/host_port_pair.h"
+#include "net/base/net_errors.h"
+#include "net/socket/socks5_client_socket.h"
+#include "net/traffic_annotation/network_traffic_annotation.h"
+
+namespace luzarix::network {
+
+namespace {
+
+constexpr net::NetworkTrafficAnnotationTag kAnnotation =
+    net::DefineNetworkTrafficAnnotation("luzarix_transparent_tcp", R"(
+      semantics {
+        sender: "Luzarix transparent network"
+        description: "A page's connection through the profile's gateway."
+        trigger: "Any connection of the profile."
+        data: "The SOCKS5 login and CONNECT request."
+        destination: LOCAL
+      }
+      policy {
+        cookies_allowed: NO
+        setting: "None."
+        policy_exception_justification: "The local gateway of the profile."
+      })");
+
+}  // namespace
+
+TransparentTcpSocket::TransparentTcpSocket(
+    std::unique_ptr<net::TransportClientSocket> to_gateway,
+    const net::IPEndPoint& destination)
+    : destination_(destination), to_gateway_(to_gateway.get()) {
+  // The destination as a literal: the gateway connects to that address.
+  tunnel_ = std::make_unique<net::SOCKS5ClientSocket>(
+      std::move(to_gateway), net::HostPortPair::FromIPEndPoint(destination),
+      kAnnotation);
+}
+
+TransparentTcpSocket::~TransparentTcpSocket() {
+  to_gateway_ = nullptr;
+}
+
+int TransparentTcpSocket::Connect(net::CompletionOnceCallback callback) {
+  const int result = to_gateway_->Connect(base::BindOnce(
+      &TransparentTcpSocket::OnGatewayConnected, weak_factory_.GetWeakPtr()));
+  if (result == net::ERR_IO_PENDING) {
+    connect_callback_ = std::move(callback);
+    return result;
+  }
+  if (result != net::OK) {
+    return result;
+  }
+  const int tunnel = tunnel_->Connect(base::BindOnce(
+      &TransparentTcpSocket::OnTunnelReady, weak_factory_.GetWeakPtr()));
+  if (tunnel == net::ERR_IO_PENDING) {
+    connect_callback_ = std::move(callback);
+    return tunnel;
+  }
+  connected_ = tunnel == net::OK;
+  return tunnel;
+}
+
+void TransparentTcpSocket::OnGatewayConnected(int result) {
+  if (result != net::OK) {
+    std::move(connect_callback_).Run(result);
+    return;
+  }
+  const int tunnel = tunnel_->Connect(base::BindOnce(
+      &TransparentTcpSocket::OnTunnelReady, weak_factory_.GetWeakPtr()));
+  if (tunnel != net::ERR_IO_PENDING) {
+    OnTunnelReady(tunnel);
+  }
+}
+
+void TransparentTcpSocket::OnTunnelReady(int result) {
+  connected_ = result == net::OK;
+  std::move(connect_callback_).Run(result);
+}
+
+void TransparentTcpSocket::Disconnect() {
+  connected_ = false;
+  tunnel_->Disconnect();
+}
+
+bool TransparentTcpSocket::IsConnected() const {
+  return connected_ && tunnel_->IsConnected();
+}
+
+bool TransparentTcpSocket::IsConnectedAndIdle() const {
+  return connected_ && tunnel_->IsConnectedAndIdle();
+}
+
+int TransparentTcpSocket::GetPeerAddress(net::IPEndPoint* address) const {
+  if (!IsConnected()) {
+    return net::ERR_SOCKET_NOT_CONNECTED;
+  }
+  *address = destination_;
+  return net::OK;
+}
+
+int TransparentTcpSocket::GetLocalAddress(net::IPEndPoint* address) const {
+  return to_gateway_->GetLocalAddress(address);
+}
+
+const net::NetLogWithSource& TransparentTcpSocket::NetLog() const {
+  return tunnel_->NetLog();
+}
+
+bool TransparentTcpSocket::WasEverUsed() const {
+  return tunnel_->WasEverUsed();
+}
+
+net::NextProto TransparentTcpSocket::GetNegotiatedProtocol() const {
+  return net::NextProto::kProtoUnknown;
+}
+
+bool TransparentTcpSocket::GetSSLInfo(net::SSLInfo* ssl_info) {
+  return false;
+}
+
+int64_t TransparentTcpSocket::GetTotalReceivedBytes() const {
+  return tunnel_->GetTotalReceivedBytes();
+}
+
+void TransparentTcpSocket::ApplySocketTag(const net::SocketTag& tag) {
+  tunnel_->ApplySocketTag(tag);
+}
+
+int TransparentTcpSocket::Bind(const net::IPEndPoint& local_addr) {
+  return to_gateway_->Bind(local_addr);
+}
+
+bool TransparentTcpSocket::SetNoDelay(bool no_delay) {
+  return to_gateway_->SetNoDelay(no_delay);
+}
+
+bool TransparentTcpSocket::SetKeepAlive(bool enable, int delay_secs) {
+  return to_gateway_->SetKeepAlive(enable, delay_secs);
+}
+
+int TransparentTcpSocket::Read(net::IOBuffer* buf,
+                               int buf_len,
+                               net::CompletionOnceCallback callback) {
+  return tunnel_->Read(buf, buf_len, std::move(callback));
+}
+
+int TransparentTcpSocket::ReadIfReady(net::IOBuffer* buf,
+                                      int buf_len,
+                                      net::CompletionOnceCallback callback) {
+  return tunnel_->ReadIfReady(buf, buf_len, std::move(callback));
+}
+
+int TransparentTcpSocket::CancelReadIfReady() {
+  return tunnel_->CancelReadIfReady();
+}
+
+int TransparentTcpSocket::Write(
+    net::IOBuffer* buf,
+    int buf_len,
+    net::CompletionOnceCallback callback,
+    const net::NetworkTrafficAnnotationTag& traffic_annotation) {
+  return tunnel_->Write(buf, buf_len, std::move(callback), traffic_annotation);
+}
+
+int TransparentTcpSocket::SetReceiveBufferSize(int32_t size) {
+  return to_gateway_->SetReceiveBufferSize(size);
+}
+
+int TransparentTcpSocket::SetSendBufferSize(int32_t size) {
+  return to_gateway_->SetSendBufferSize(size);
+}
+
+}  // namespace luzarix::network

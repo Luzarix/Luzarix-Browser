@@ -1,5 +1,5 @@
 //! A standalone gateway with one direct route, for engine checks without the service (spike A-05): prints its
-//! address and the route token as one JSON line, serves for the given seconds, then prints the route's traffic.
+//! address, the route token and its DNS endpoint as one JSON line, serves for the given seconds, then prints the route's traffic.
 //!
 //! ```text
 //! cargo run -p lb-gateway --example gateway_direct -- 60
@@ -24,10 +24,16 @@ async fn main() {
     let upstream = lb_upstream::direct(&settings);
     let token = gateway.routes().add("check", Way::Upstream(upstream));
     let listener = gateway.listen().await.expect("listen on 127.0.0.1");
+    let dns = gateway
+        .dns_endpoint(&token)
+        .await
+        .expect("DNS endpoint")
+        .expect("the route");
     println!(
-        "{{\"address\": \"{}\", \"token\": \"{}\"}}",
+        "{{\"address\": \"{}\", \"token\": \"{}\", \"dns\": \"{}\"}}",
         listener.address(),
-        token.as_str()
+        token.as_str(),
+        dns.address()
     );
     tokio::time::sleep(Duration::from_secs(seconds)).await;
     let traffic = gateway
@@ -40,5 +46,5 @@ async fn main() {
         "{{\"sent\": {}, \"received\": {}, \"opened\": {}, \"refused\": {}, \"udp_refused\": {}}}",
         traffic.sent, traffic.received, traffic.opened, traffic.refused, traffic.udp_refused
     );
-    drop(listener);
+    drop((listener, dns));
 }

@@ -33,6 +33,36 @@ diff --git a/net/dns/BUILD.gn b/net/dns/BUILD.gn
  
    public_deps = [
      ":dns_client",
+diff --git a/net/dns/dns_client.cc b/net/dns/dns_client.cc
+--- a/net/dns/dns_client.cc
++++ b/net/dns/dns_client.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "net/dns/dns_client.h"
+ 
++#include "luzarix/network/closed_network.h"
++
+ #include <algorithm>
+ #include <memory>
+ #include <optional>
+@@ -368,6 +370,17 @@ class DnsClientImpl : public DnsClient {
+           system_config_.value_or(DnsConfig()));
+     }
+ 
++    // Luzarix: in the transparent mode the gateway's DNS endpoint is the only
++    // name server (ADR 0006), before any upgrade to DoH is considered.
++    std::string gateway_ip;
++    uint16_t gateway_port = 0;
++    IPAddress gateway_address;
++    if (luzarix::network::GatewayDnsEndpoint(&gateway_ip, &gateway_port) &&
++        gateway_address.AssignFromIPLiteral(gateway_ip)) {
++      config.nameservers = {IPEndPoint(gateway_address, gateway_port)};
++      config.unhandled_options = false;
++    }
++
+     UpdateConfigForDohUpgrade(&config);
+ 
+     // TODO(ericorth): Consider keeping a separate DnsConfig for pure Chrome-
 diff --git a/net/dns/host_resolver_manager.cc b/net/dns/host_resolver_manager.cc
 --- a/net/dns/host_resolver_manager.cc
 +++ b/net/dns/host_resolver_manager.cc
@@ -45,13 +75,15 @@ diff --git a/net/dns/host_resolver_manager.cc b/net/dns/host_resolver_manager.cc
  #include <algorithm>
  #include <cmath>
  #include <cstdint>
-@@ -1331,6 +1333,12 @@ void HostResolverManager::PushDnsTasks(const DnsClient& dns_client,
+@@ -1331,6 +1333,14 @@ void HostResolverManager::PushDnsTasks(const DnsClient& dns_client,
                                         bool prioritize_local_lookups,
                                         ResolveContext* resolve_context,
                                         std::deque<TaskType>* out_tasks) {
-+  // Luzarix: with a gateway, no DNS of Chromium's own (UDP to a DNS server or
-+  // DoH): every name goes to the system task, which asks the gateway.
-+  if (luzarix::network::HasGateway()) {
++  // Luzarix: behind the gateway as a SOCKS5 proxy, no DNS of Chromium's own
++  // (UDP to a DNS server or DoH): every name goes to the system task, which
++  // asks the gateway. The transparent mode keeps Chrome's DNS client, whose
++  // name server is the gateway's DNS endpoint (ADR 0006).
++  if (luzarix::network::HasGateway() && !luzarix::network::IsTransparent()) {
 +    secure_dns_mode = SecureDnsMode::kOff;
 +    insecure_dns_mode = InsecureDnsMode::kDisabled;
 +  }
@@ -168,49 +200,89 @@ diff --git a/net/socket/udp_socket_win.cc b/net/socket/udp_socket_win.cc
  #include "net/traffic_annotation/network_traffic_annotation.h"
  
  namespace net {
-@@ -540,6 +541,10 @@ int UDPSocketWin::SendToOrWrite(IOBuffer* buf,
+@@ -506,6 +507,11 @@ int UDPSocketWin::SendTo(IOBuffer* buf,
+                          int buf_len,
+                          const IPEndPoint& address,
+                          CompletionOnceCallback callback) {
++  // Luzarix: with a gateway, UDP only to the gateway (relays, DNS).
++  if (!luzarix::network::AllowsUdpDestination(address.ToStringWithoutPort(),
++                                              address.port())) {
++    return ERR_ACCESS_DENIED;
++  }
+   if (dscp_manager_) {
+     // Alert DscpManager in case this is a new remote address.  Failure to
+     // apply Dscp code is never fatal.
+@@ -540,6 +546,11 @@ int UDPSocketWin::SendToOrWrite(IOBuffer* buf,
  
  int UDPSocketWin::Connect(const IPEndPoint& address) {
    DCHECK_NE(socket_, INVALID_SOCKET);
-+  // Luzarix: with a gateway, no UDP outside its relay.
-+  if (!luzarix::network::AllowsUdp()) {
++  // Luzarix: with a gateway, UDP only to the gateway (relays, DNS).
++  if (!luzarix::network::AllowsUdpDestination(address.ToStringWithoutPort(),
++                                              address.port())) {
 +    return ERR_ACCESS_DENIED;
 +  }
    net_log_.BeginEvent(NetLogEventType::UDP_CONNECT, [&] {
      return CreateNetLogUDPConnectParams(address,
                                          handles::kInvalidNetworkHandle);
-@@ -583,6 +588,10 @@ int UDPSocketWin::InternalConnect(const IPEndPoint& address) {
- 
- int UDPSocketWin::Bind(const IPEndPoint& address) {
-   DCHECK_NE(socket_, INVALID_SOCKET);
-+  // Luzarix: with a gateway, only the loopback socket of a relay.
-+  if (!luzarix::network::AllowsUdpBind(address.ToStringWithoutPort())) {
-+    return ERR_ACCESS_DENIED;
-+  }
-   DCHECK(!is_connected());
- 
-   int rv = SetMulticastOptions();
 diff --git a/services/network/BUILD.gn b/services/network/BUILD.gn
 --- a/services/network/BUILD.gn
 +++ b/services/network/BUILD.gn
-@@ -389,6 +389,7 @@ component("network_service") {
+@@ -389,6 +389,8 @@ component("network_service") {
      "//mojo/public/cpp/base:protobuf_support",
      "//mojo/public/cpp/bindings",
      "//mojo/public/cpp/system",
 +    "//luzarix/network:relay_udp",
++    "//luzarix/network:transparent",
      "//net",
      "//net:extras",
      "//services/network/public/cpp",
 diff --git a/services/network/DEPS b/services/network/DEPS
 --- a/services/network/DEPS
 +++ b/services/network/DEPS
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,7 @@
  include_rules = [
 +  "+luzarix/network/closed_network.h",
 +  "+luzarix/network/relay_udp_socket.h",
++  "+luzarix/network/transparent_socket_factory.h",
    "+components/certificate_transparency",
    "+components/content_settings/core/common",
    "+components/cookie_config",
+diff --git a/services/network/network_context.cc b/services/network/network_context.cc
+--- a/services/network/network_context.cc
++++ b/services/network/network_context.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "services/network/network_context.h"
+ 
++#include "luzarix/network/transparent_socket_factory.h"
++
+ #include <algorithm>
+ #include <memory>
+ #include <optional>
+@@ -3313,13 +3315,20 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
+         command_line->GetSwitchValueASCII(switches::kHostRules));
+   }
+ 
++  std::unique_ptr<net::ClientSocketFactory> socket_factory;
+ #if BUILDFLAG(IS_WIN)
+   if (params_->socket_brokers) {
+-    builder.set_client_socket_factory(
+-        std::make_unique<BrokeredClientSocketFactory>(
+-            std::move(params_->socket_brokers->client)));
++    socket_factory = std::make_unique<BrokeredClientSocketFactory>(
++        std::move(params_->socket_brokers->client));
+   }
+ #endif
++  // Luzarix: in the transparent mode sockets go through the gateway while
++  // Chrome believes it is on a direct network (ADR 0006).
++  socket_factory =
++      luzarix::network::WrapSocketFactory(std::move(socket_factory));
++  if (socket_factory) {
++    builder.set_client_socket_factory(std::move(socket_factory));
++  }
+ 
+   require_network_anonymization_key_ =
+       params_->require_network_anonymization_key;
 diff --git a/services/network/p2p/socket_manager.cc b/services/network/p2p/socket_manager.cc
 --- a/services/network/p2p/socket_manager.cc
 +++ b/services/network/p2p/socket_manager.cc

@@ -1765,6 +1765,7 @@ dependencies = [
  "lb-udp-relay",
  "lb-upstream",
  "tokio",
+ "tokio-native-tls",
  "tracing",
 ]
 

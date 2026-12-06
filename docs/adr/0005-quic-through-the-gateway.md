@@ -1,6 +1,6 @@
 # 0005 — No QUIC through the gateway until a transparent mode exists
 
-- Status: accepted
+- Status: superseded by [0006](0006-transparent-network-mode.md) (the owner requires HTTP/3 as in a real Chrome)
 - Date: 2026-12-06
 
 ## Context
