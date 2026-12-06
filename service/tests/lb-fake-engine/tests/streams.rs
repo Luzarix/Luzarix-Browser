@@ -18,7 +18,7 @@ use tokio_tungstenite::tungstenite::Message;
 
 /// A running profile `name`; returns the clients (events, calls).
 async fn running(test: &str, name: &str) -> (lb_server::Server, Client) {
-    support::crash_report::install();
+    lb_platform::crash_report::install();
     let (_service, server) = service(test);
     let mut events = client(&server, &["profile.state"]).await;
     let mut calls = client(&server, &[]).await;

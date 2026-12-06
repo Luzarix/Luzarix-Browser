@@ -1,6 +1,7 @@
 //! OS facilities of Luzarix Browser: the only crate (with its `win/` and `mac/` parts) that asks which OS it runs on.
 //! Everything above it asks for capabilities ([`capabilities::HostCapabilities`]).
 //!
+//! - [`crash_report`]: the faulting module and stack of an access violation, on stderr;
 //! - [`detached`]: starting a program that lives on its own (the service started by a client);
 //! - [`host`]: facts about this computer for "like this computer" models;
 //! - [`paths`]: the data folder and endpoint names;
@@ -12,6 +13,7 @@
 //! Parts marked "Verified on macOS: no" compile for macOS but have not run there yet.
 
 pub mod capabilities;
+pub mod crash_report;
 pub mod detached;
 pub mod host;
 pub mod paths;

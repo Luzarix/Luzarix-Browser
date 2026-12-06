@@ -68,6 +68,7 @@ fn publish_until(
 type Inbox = Arc<Mutex<Vec<StreamMessage>>>;
 
 fn start(ring: &str, paused: bool) -> (StreamPump, Inbox) {
+    lb_platform::crash_report::install();
     let inbox: Inbox = Arc::default();
     let sink = inbox.clone();
     let settings = PumpSettings {

@@ -10,11 +10,13 @@ mod samples;
 mod setup;
 
 use std::mem::ManuallyDrop;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, OnceLock, PoisonError};
+use std::time::Duration;
 use windows::Win32::Media::MediaFoundation::{
     CODECAPI_AVEncVideoForceKeyFrame, ICodecAPI, IMFDXGIDeviceManager, IMFShutdown, IMFTransform,
-    MF_VERSION, MFSTARTUP_LITE, MFShutdown, MFStartup, MFT_MESSAGE_NOTIFY_END_OF_STREAM,
-    MFT_MESSAGE_NOTIFY_END_STREAMING, MFT_OUTPUT_STREAM_PROVIDES_SAMPLES,
+    MF_VERSION, MFSTARTUP_LITE, MFStartup, MFT_MESSAGE_COMMAND_FLUSH,
+    MFT_MESSAGE_NOTIFY_END_OF_STREAM, MFT_MESSAGE_NOTIFY_END_STREAMING,
+    MFT_OUTPUT_STREAM_PROVIDES_SAMPLES,
 };
 
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
@@ -28,9 +30,13 @@ use mft::{error, variant_u32};
 use samples::{sample, take_output};
 use setup::{Parts, hardware, software};
 
-/// Encoders are opened and released one at a time in the process: a driver need not cope with one hardware encoder
-/// being released while another opens (the stream tests crashed rarely, 0xC0000005, before this).
+/// Encoders are opened and released one at a time in the process.
 static LIFECYCLE: Mutex<()> = Mutex::new(());
+/// How long a hardware encoder's own work items may still run after `Shutdown`. The NVIDIA MFT
+/// (`nvEncMFTH264x.dll`) finishes them on Media Foundation's work queue threads; releasing it earlier crashed the
+/// process (0xC0000005 in `ntdll` on an `RTWorkQ` thread: 1–9 of 10 runs without this pause, 0 of 30 with 300 ms,
+/// 2026-12-06).
+const RELEASE_GRACE: Duration = Duration::from_millis(500);
 
 /// An open Media Foundation encoder.
 pub(crate) struct Encoder {
@@ -55,11 +61,9 @@ impl Encoder {
         software_only: bool,
     ) -> Result<Encoder, EncoderError> {
         let _turn = LIFECYCLE.lock().unwrap_or_else(PoisonError::into_inner);
-        // SAFETY: COM and Media Foundation start once per thread / process; repeated calls are counted.
-        unsafe {
-            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-            MFStartup(MF_VERSION, MFSTARTUP_LITE).map_err(|e| error("MFStartup", e))?;
-        }
+        // SAFETY: COM starts once per thread (repeated calls are counted).
+        let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        start_media_foundation()?;
         let found = if software_only {
             None
         } else {
@@ -142,13 +146,28 @@ impl Encoder {
     }
 }
 
+/// Starts Media Foundation once for the process. It is never shut down: no work queue of an encoder may outlive it.
+fn start_media_foundation() -> Result<(), EncoderError> {
+    static STARTED: OnceLock<Result<(), String>> = OnceLock::new();
+    let started = STARTED.get_or_init(|| {
+        // SAFETY: the process-wide start of Media Foundation, done once.
+        unsafe { MFStartup(MF_VERSION, MFSTARTUP_LITE) }.map_err(|e| e.to_string())
+    });
+    started
+        .clone()
+        .map_err(|e| EncoderError::Media(format!("MFStartup: {e}")))
+}
+
 impl Drop for Encoder {
     fn drop(&mut self) {
         let _turn = LIFECYCLE.lock().unwrap_or_else(PoisonError::into_inner);
-        // SAFETY: the end messages and the shutdown of our own transform, not used after this. An asynchronous MFT
-        // must be shut down before its release, or its worker threads may still call into it; MFShutdown balances
-        // the MFStartup of `open`.
+        if let Some(pump) = &mut *self.pump {
+            pump.drain(&self.transform);
+        }
+        // SAFETY: the flush, end messages and shutdown of our own transform, not used after this. An asynchronous
+        // MFT must be drained and shut down before its release, or its work items may still call into it.
         unsafe {
+            let _ = self.transform.ProcessMessage(MFT_MESSAGE_COMMAND_FLUSH, 0);
             let _ = self
                 .transform
                 .ProcessMessage(MFT_MESSAGE_NOTIFY_END_OF_STREAM, 0);
@@ -158,12 +177,14 @@ impl Drop for Encoder {
             if let Ok(shutdown) = self.transform.cast::<IMFShutdown>() {
                 let _ = shutdown.Shutdown();
             }
+            if self.hardware {
+                std::thread::sleep(RELEASE_GRACE);
+            }
             // Each field is dropped exactly once, here, and never used after.
             ManuallyDrop::drop(&mut self.pump);
             ManuallyDrop::drop(&mut self.codec);
             ManuallyDrop::drop(&mut self.transform);
             ManuallyDrop::drop(&mut self.devices);
-            let _ = MFShutdown();
         }
     }
 }
