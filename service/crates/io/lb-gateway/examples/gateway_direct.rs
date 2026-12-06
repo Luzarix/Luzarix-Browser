@@ -1,0 +1,44 @@
+//! A standalone gateway with one direct route, for engine checks without the service (spike A-05): prints its
+//! address and the route token as one JSON line, serves for the given seconds, then prints the route's traffic.
+//!
+//! ```text
+//! cargo run -p lb-gateway --example gateway_direct -- 60
+//! ```
+
+use std::time::Duration;
+
+use lb_gateway::{Gateway, Limits, Way};
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() {
+    let seconds: u64 = std::env::args()
+        .nth(1)
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(60);
+    let gateway = Gateway::new(Limits::default());
+    // Target names resolved by this computer's resolver (the service uses DoH; a check needs no more).
+    let settings = lb_upstream::Settings {
+        targets: std::sync::Arc::new(lb_upstream::SystemNames),
+        ..lb_upstream::Settings::default()
+    };
+    let upstream = lb_upstream::direct(&settings);
+    let token = gateway.routes().add("check", Way::Upstream(upstream));
+    let listener = gateway.listen().await.expect("listen on 127.0.0.1");
+    println!(
+        "{{\"address\": \"{}\", \"token\": \"{}\"}}",
+        listener.address(),
+        token.as_str()
+    );
+    tokio::time::sleep(Duration::from_secs(seconds)).await;
+    let traffic = gateway
+        .routes()
+        .get(token.as_str())
+        .expect("the route")
+        .traffic
+        .snapshot();
+    println!(
+        "{{\"sent\": {}, \"received\": {}, \"opened\": {}, \"refused\": {}, \"udp_refused\": {}}}",
+        traffic.sent, traffic.received, traffic.opened, traffic.refused, traffic.udp_refused
+    );
+    drop(listener);
+}

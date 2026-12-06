@@ -2,6 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # Closed network: socket policy, SOCKS5 authentication, UDP relay sockets.
 
+# //net depends on it: //base only.
 source_set("network") {
-  sources = []
+  sources = [
+    "closed_network.cc",
+    "closed_network.h",
+  ]
+  deps = [ "//base" ]
 }
