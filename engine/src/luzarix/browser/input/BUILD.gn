@@ -3,5 +3,19 @@
 # Native input injection, event schedules, the per-profile clipboard.
 
 source_set("input") {
-  sources = []
+  sources = [
+    "key_mapping.cc",
+    "key_mapping.h",
+    "native_input.cc",
+    "native_input.h",
+  ]
+  deps = [
+    "//base",
+    "//content/public/browser",
+    "//luzarix/core",
+    "//ui/aura",
+    "//ui/base/ime",
+    "//ui/events",
+    "//ui/gfx",
+  ]
 }

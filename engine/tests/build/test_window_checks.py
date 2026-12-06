@@ -8,6 +8,7 @@ import sys
 
 import pytest
 
+import input_check
 import offscreen_popups
 import parity
 
@@ -41,6 +42,20 @@ def test_every_scenario_settles_acts_and_pictures():
         assert planned[0] == {"wait_ms": offscreen_popups.SETTLE_MS}, name
         assert planned[-1] == {"snapshot": "shot"}, name
         assert planned[1:-2] == steps, name
+
+
+def test_input_latency_takes_the_first_handler_after_each_step():
+    marks = [{"step": 1, "ms": 100.0}, {"step": 2, "ms": 200.0}, {"step": 3, "ms": 300.0}]
+    events = [{"t": 100.4}, {"t": 101.0}, {"t": 250.0}, {"t": 99.0}]
+    # Step 3 has no event before the end: no sample.
+    assert input_check.latencies(marks, events) == pytest.approx([0.4, 50.0])
+
+
+def test_input_steps_cover_both_layouts_and_both_ime_languages():
+    layouts = {step.get("layout") for step in input_check.STEPS if "key" in step}
+    commits = [step["commit"] for step in input_check.STEPS if "commit" in step]
+    assert {"en-US", "ru-RU"} <= layouts
+    assert commits == ["你好", "здравствуйте"]
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="windows of a process are a Windows check")

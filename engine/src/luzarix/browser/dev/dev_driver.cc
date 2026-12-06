@@ -13,6 +13,7 @@
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
 #include "base/json/json_reader.h"
+#include "base/json/json_writer.h"
 #include "base/logging.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/sequenced_task_runner.h"
@@ -20,8 +21,9 @@
 #include "base/time/time.h"
 #include "base/values.h"
 #include "luzarix/browser/capture/page_capture.h"
-#include "luzarix/browser/dev/native_input.h"
+#include "luzarix/browser/dev/input_steps.h"
 #include "luzarix/browser/dev/pictures.h"
+#include "luzarix/browser/dev/shown_page.h"
 
 namespace luzarix::dev {
 
@@ -43,6 +45,7 @@ class DevDriver {
 
   void RunNext() {
     if (next_ >= steps_.size()) {
+      WriteMarks();
       // A running capture keeps the driver until the process ends.
       if (!capture_) {
         delete this;
@@ -61,11 +64,13 @@ class DevDriver {
     if (std::optional<int> wait = step.FindInt("wait_ms")) {
       return base::Milliseconds(*wait);
     }
-    if (const base::ListValue* at = step.FindList("click")) {
-      const std::string* button = step.FindString("button");
-      ClickPage(*at, button && *button == "right");
-    } else if (const std::string* key = step.FindString("key")) {
-      PressKey(*key);
+    if (RunInputStep(step)) {
+      // When each input step was handed to the window: the page compares
+      // its handlers' times (input latency, spike A-03).
+      base::DictValue mark;
+      mark.Set("step", static_cast<int>(next_ - 1));
+      mark.Set("ms", base::Time::Now().InMillisecondsFSinceUnixEpoch());
+      marks_.Append(std::move(mark));
     } else if (const std::string* name = step.FindString("snapshot")) {
       TakePictures(output_, *name);
     } else if (const std::string* ring = step.FindString("frames")) {
@@ -85,7 +90,22 @@ class DevDriver {
         view, base::UTF8ToWide(ring), fps, textures);
   }
 
+  void WriteMarks() {
+    if (marks_.empty() || output_.empty()) {
+      return;
+    }
+    base::ThreadPool::PostTask(
+        FROM_HERE, {base::MayBlock()},
+        base::BindOnce(
+            [](const base::FilePath& path, const std::string& text) {
+              base::WriteFile(path, text);
+            },
+            output_.AppendASCII("injected.json"),
+            base::WriteJson(marks_).value_or("[]")));
+  }
+
   base::ListValue steps_;
+  base::ListValue marks_;
   size_t next_ = 0;
   const base::FilePath output_;
   std::unique_ptr<capture::PageCapture> capture_;

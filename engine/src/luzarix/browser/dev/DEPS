@@ -6,6 +6,7 @@ include_rules = [
   "+components/viz/common/frame_sinks",
   "+content/public/browser",
   "+luzarix/browser/capture",
+  "+luzarix/browser/input",
   "+ui/aura",
   "+ui/events",
   "+ui/gfx",
