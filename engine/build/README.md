@@ -24,6 +24,7 @@ on an NTFS disk (one Chromium version at a time) and 32 GB of memory.
 | `configure.py` | `out/<config>/args.gn` (ungoogled flags + `gn_args/windows_x64_<config>.gn`), GN bootstrap, `gn gen`, bindgen and Crubit |
 | `build.py` | ninja; `--keep-going`, `--time-budget <minutes>` (resumable), every run logged |
 | `package.py` | Reproducible engine zip, symbols zip, file map, signed release manifest (`docs/engines.md`) |
+| `probe.py` | Starts a built engine headless on a page served from memory; prints the full version, what it drew, the WebGL renderer, `navigator.webdriver` |
 | `fetch_artifact.py`, `symbols.py` | A released engine or its symbols, signature and hashes checked |
 
 Pinned versions: `engine/CHROMIUM_VERSION`, `engine/UNGOOGLED_COMMIT`, `engine/UNGOOGLED_WINDOWS_COMMIT`. Tests:
