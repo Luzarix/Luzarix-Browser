@@ -3,6 +3,12 @@
 # Include rules of //luzarix/browser/capture.
 
 include_rules = [
-  "+luzarix/core",
   "+components/viz",
+  "+content/public/browser",
+  "+luzarix/core",
+  "+media/base",
+  "+media/capture/mojom",
+  "+mojo/public/cpp/bindings",
+  "+services/viz/privileged/mojom/compositing",
+  "+ui/gfx",
 ]

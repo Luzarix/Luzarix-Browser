@@ -16,18 +16,18 @@ TEST(SeedTest, SipHashMatchesTheReferenceVector) {
   // Key 00..0f, message 00..0e: the test vector of the SipHash paper.
   const std::array<uint64_t, 2> key = {0x0706050403020100ull,
                                        0x0f0e0d0c0b0a0908ull};
-  uint8_t message[15];
-  for (int i = 0; i < 15; ++i) {
+  std::array<uint8_t, 15> message;
+  for (size_t i = 0; i < message.size(); ++i) {
     message[i] = static_cast<uint8_t>(i);
   }
-  EXPECT_EQ(SipHash24(key, message, sizeof(message)), 0xa129ca6149be45e5ull);
+  EXPECT_EQ(SipHash24(key, message), 0xa129ca6149be45e5ull);
 }
 
 TEST(SeedTest, ParsesOnlyCanonicalBase64Of32Bytes) {
   EXPECT_TRUE(Seed::FromBase64(kSeed).has_value());
   EXPECT_FALSE(Seed::FromBase64("c2hvcnQ=").has_value());
-  EXPECT_FALSE(
-      Seed::FromBase64("qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy!=").has_value());
+  EXPECT_FALSE(Seed::FromBase64("qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy!=")
+                   .has_value());
 }
 
 TEST(SeedTest, SameInputsGiveTheSameStream) {

@@ -1,0 +1,155 @@
+diff --git a/ui/aura/BUILD.gn b/ui/aura/BUILD.gn
+--- a/ui/aura/BUILD.gn
++++ b/ui/aura/BUILD.gn
+@@ -113,6 +113,7 @@ component("aura") {
+     "//components/viz/common",
+     "//components/viz/host",
+     "//gpu/ipc/client",
++    "//luzarix/browser/window:mode",
+     "//mojo/public/cpp/system",
+     "//services/service_manager/public/cpp",
+     "//skia",
+diff --git a/ui/aura/DEPS b/ui/aura/DEPS
+--- a/ui/aura/DEPS
++++ b/ui/aura/DEPS
+@@ -9,6 +9,7 @@ include_rules = [
+   "+cc/trees/layer_tree_frame_sink.h",
+   "+cc/trees/layer_tree_frame_sink_client.h",
+   "+components/viz/client",
++  "+luzarix/browser/window/window_mode.h",
+   "+components/viz/common",
+   "+components/viz/host",
+   "+mojo/public/cpp",
+diff --git a/ui/aura/window_tree_host.cc b/ui/aura/window_tree_host.cc
+--- a/ui/aura/window_tree_host.cc
++++ b/ui/aura/window_tree_host.cc
+@@ -22,6 +22,7 @@
+ #include "components/viz/common/features.h"
+ #include "components/viz/common/surfaces/frame_sink_id.h"
+ #include "components/viz/host/host_frame_sink_manager.h"
++#include "luzarix/browser/window/window_mode.h"
+ #include "ui/aura/client/capture_client.h"
+ #include "ui/aura/client/cursor_client.h"
+ #include "ui/aura/env.h"
+@@ -476,8 +477,11 @@ WindowTreeHost::WindowTreeHost(std::unique_ptr<Window> window)
+ #if BUILDFLAG(IS_WIN)
+   // The feature state is necessary but not sufficient for checking if
+   // occlusion is enabled. It may be disabled by other means (e.g., policy).
++  // Luzarix: offscreen windows are never shown, so the desktop never
++  // occludes them.
+   native_window_occlusion_enabled_ =
+       !base::CommandLine::ForCurrentProcess()->HasSwitch(switches::kHeadless) &&
++      !luzarix::window::IsOffscreen() &&
+       base::FeatureList::IsEnabled(features::kCalculateNativeWinOcclusion);
+ #endif
+ }
+diff --git a/ui/views/BUILD.gn b/ui/views/BUILD.gn
+--- a/ui/views/BUILD.gn
++++ b/ui/views/BUILD.gn
+@@ -966,6 +966,8 @@ component("views") {
+         ]
+         deps += [
+           "//components/headless/screen_info",
++          "//luzarix/browser/window:frames",
++          "//luzarix/browser/window:mode",
+           "//ui/events:dom_keyboard_layout",
+           "//ui/events:keyboard_hook",
+         ]
+diff --git a/ui/views/DEPS b/ui/views/DEPS
+--- a/ui/views/DEPS
++++ b/ui/views/DEPS
+@@ -13,6 +13,8 @@ include_rules = [
+   "+ui/accessibility",
+   "+ui/accessibility/platform",
+   "+ui/actions",
++  "+luzarix/browser/window/offscreen_begin_frames.h",
++  "+luzarix/browser/window/window_mode.h",
+   "+ui/aura",
+   "+ui/menus",
+   "+ui/base",
+diff --git a/ui/views/widget/desktop_aura/desktop_screen_win.cc b/ui/views/widget/desktop_aura/desktop_screen_win.cc
+--- a/ui/views/widget/desktop_aura/desktop_screen_win.cc
++++ b/ui/views/widget/desktop_aura/desktop_screen_win.cc
+@@ -8,6 +8,7 @@
+ 
+ #include "base/check_deref.h"
+ #include "base/command_line.h"
++#include "luzarix/browser/window/window_mode.h"
+ #include "ui/aura/window.h"
+ #include "ui/aura/window_tree_host.h"
+ #include "ui/gfx/switches.h"
+@@ -54,7 +55,9 @@ std::unique_ptr<display::Screen> CreateDesktopScreen() {
+   const base::CommandLine& command_line =
+       CHECK_DEREF(base::CommandLine::ForCurrentProcess());
+ 
+-  if (command_line.HasSwitch(switches::kHeadless)) {
++  // Luzarix: offscreen windows live on the screens of the device model.
++  if (command_line.HasSwitch(switches::kHeadless) ||
++      luzarix::window::IsOffscreen()) {
+     return std::make_unique<DesktopScreenWinHeadless>();
+   }
+ 
+diff --git a/ui/views/widget/desktop_aura/desktop_window_tree_host_win.cc b/ui/views/widget/desktop_aura/desktop_window_tree_host_win.cc
+--- a/ui/views/widget/desktop_aura/desktop_window_tree_host_win.cc
++++ b/ui/views/widget/desktop_aura/desktop_window_tree_host_win.cc
+@@ -20,6 +20,8 @@
+ #include "base/logging.h"
+ #include "base/memory/ptr_util.h"
+ #include "base/memory/scoped_refptr.h"
++#include "luzarix/browser/window/offscreen_begin_frames.h"
++#include "luzarix/browser/window/window_mode.h"
+ #include "base/memory/weak_ptr.h"
+ #include "base/metrics/histogram_functions.h"
+ #include "base/task/single_thread_task_runner.h"
+@@ -221,6 +223,7 @@ DesktopWindowTreeHostWin::~DesktopWindowTreeHostWin() {
+   // from WM_DESTROY) but it appears in some situations we can get
+   // WM_NCDESTROY (which calls this function) without a WM_DESTROY. As a result
+   // DestroyCompositor() is called from both places.
++  offscreen_begin_frames_.reset();
+   DestroyCompositor();
+   DestroyDispatcher();
+ 
+@@ -320,7 +323,10 @@ void DesktopWindowTreeHostWin::Init(const Widget::InitParams& params) {
+ 
+   UpdateBackdropColorMode();
+ 
+-  CreateCompositor();
++  // Luzarix: offscreen windows draw on the frame clock of the device model.
++  CreateCompositor(luzarix::window::IsOffscreen());
++  offscreen_begin_frames_ =
++      luzarix::window::OffscreenBeginFrames::AttachIfOffscreen(compositor());
+   OnAcceleratedWidgetAvailable();
+   InitHost();
+   window()->Show();
+@@ -1273,6 +1279,7 @@ void DesktopWindowTreeHostWin::HandleDestroying() {
+ 
+   // Destroy the compositor before destroying the HWND since shutdown
+   // may try to swap to the window.
++  offscreen_begin_frames_.reset();
+   DestroyCompositor();
+ }
+ 
+diff --git a/ui/views/widget/desktop_aura/desktop_window_tree_host_win.h b/ui/views/widget/desktop_aura/desktop_window_tree_host_win.h
+--- a/ui/views/widget/desktop_aura/desktop_window_tree_host_win.h
++++ b/ui/views/widget/desktop_aura/desktop_window_tree_host_win.h
+@@ -19,6 +19,10 @@
+ #include "ui/views/win/hwnd_message_handler_delegate.h"
+ #include "ui/wm/public/animation_host.h"
+ 
++namespace luzarix::window {
++class OffscreenBeginFrames;
++}
++
+ namespace aura {
+ namespace client {
+ class DragDropClient;
+@@ -402,6 +406,9 @@ class VIEWS_EXPORT DesktopWindowTreeHostWin
+ 
+   std::unique_ptr<wm::ScopedTooltipDisabler> tooltip_disabler_;
+ 
++  // Luzarix: BeginFrames of an offscreen window (null when visible).
++  std::unique_ptr<luzarix::window::OffscreenBeginFrames> offscreen_begin_frames_;
++
+   // Set to true when DesktopDragDropClientWin starts a touch-initiated drag
+   // drop and false when it finishes. While in touch drag, if touch move events
+   // are received, the equivalent mouse events are generated, because ole32

@@ -1,0 +1,67 @@
+// Copyright 2026 The Luzarix Browser Authors
+// SPDX-License-Identifier: Apache-2.0
+
+#ifndef LUZARIX_BROWSER_CAPTURE_PAGE_CAPTURE_H_
+#define LUZARIX_BROWSER_CAPTURE_PAGE_CAPTURE_H_
+
+#include <cstdint>
+#include <memory>
+#include <string>
+
+#include "base/memory/raw_ptr.h"
+#include "components/viz/host/client_frame_sink_video_capturer.h"
+#include "services/viz/privileged/mojom/compositing/frame_sink_video_capture.mojom.h"
+#include "ui/gfx/geometry/size.h"
+
+namespace content {
+class RenderWidgetHostView;
+}
+
+namespace luzarix::capture {
+
+class NamedFrameRing;
+
+// Pictures of one page into a frame ring (docs/frames.md): viz's
+// FrameSinkVideoCapturer on the page's view, BGRA in shared memory, each frame
+// copied into the ring with its damage. The capturer delivers a frame only
+// when the picture changes, so an idle page costs nothing.
+class PageCapture : public viz::mojom::FrameSinkVideoConsumer {
+ public:
+  // Starts capturing |view| into the ring |ring_name| at most |max_fps|.
+  PageCapture(content::RenderWidgetHostView* view,
+              std::wstring ring_name,
+              int max_fps);
+  PageCapture(const PageCapture&) = delete;
+  PageCapture& operator=(const PageCapture&) = delete;
+  ~PageCapture() override;
+
+  uint64_t frames() const { return frames_; }
+
+ private:
+  // viz::mojom::FrameSinkVideoConsumer:
+  void OnFrameCaptured(
+      media::mojom::VideoBufferHandlePtr data,
+      media::mojom::VideoFrameInfoPtr info,
+      const gfx::Rect& content_rect,
+      mojo::PendingRemote<viz::mojom::FrameSinkVideoConsumerFrameCallbacks>
+          callbacks) override;
+  void OnNewCaptureVersion(
+      const media::CaptureVersion& capture_version) override {}
+  void OnFrameWithEmptyRegionCapture() override {}
+  void OnStopped() override {}
+  void OnLog(const std::string& message) override {}
+
+  // Follows the view's size: new constraints and, for a new size, a new ring.
+  bool MatchSize(const gfx::Size& size);
+
+  const raw_ptr<content::RenderWidgetHostView> view_;
+  const std::wstring ring_name_;
+  std::unique_ptr<viz::ClientFrameSinkVideoCapturer> capturer_;
+  std::unique_ptr<NamedFrameRing> ring_;
+  gfx::Size size_;
+  uint64_t frames_ = 0;
+};
+
+}  // namespace luzarix::capture
+
+#endif  // LUZARIX_BROWSER_CAPTURE_PAGE_CAPTURE_H_

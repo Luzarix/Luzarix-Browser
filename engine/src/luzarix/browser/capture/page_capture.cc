@@ -1,0 +1,115 @@
+// Copyright 2026 The Luzarix Browser Authors
+// SPDX-License-Identifier: Apache-2.0
+
+#include "luzarix/browser/capture/page_capture.h"
+
+#include <utility>
+#include <vector>
+
+#include "base/memory/read_only_shared_memory_region.h"
+#include "base/time/time.h"
+#include "content/public/browser/render_widget_host_view.h"
+#include "luzarix/browser/capture/win/named_frame_ring.h"
+#include "luzarix/core/frames/ring_writer.h"
+#include "media/base/video_frame.h"
+#include "media/capture/mojom/video_capture_buffer.mojom.h"
+#include "mojo/public/cpp/bindings/remote.h"
+#include "ui/gfx/geometry/size_conversions.h"
+
+namespace luzarix::capture {
+
+namespace {
+
+core::frames::FrameRect ToFrameRect(const gfx::Rect& rect) {
+  return {static_cast<uint32_t>(rect.x()), static_cast<uint32_t>(rect.y()),
+          static_cast<uint32_t>(rect.width()),
+          static_cast<uint32_t>(rect.height())};
+}
+
+}  // namespace
+
+PageCapture::PageCapture(content::RenderWidgetHostView* view,
+                         std::wstring ring_name,
+                         int max_fps)
+    : view_(view),
+      ring_name_(std::move(ring_name)),
+      capturer_(view->CreateVideoCapturer()) {
+  capturer_->SetFormat(media::PIXEL_FORMAT_ARGB);
+  capturer_->SetAutoThrottlingEnabled(false);
+  capturer_->SetMinSizeChangePeriod(base::TimeDelta());
+  capturer_->SetMinCapturePeriod(base::Seconds(1) / max_fps);
+  MatchSize(view_->GetViewBounds().size());
+  capturer_->Start(this, viz::mojom::BufferFormatPreference::kDefault);
+}
+
+PageCapture::~PageCapture() {
+  capturer_->StopAndResetConsumer();
+}
+
+bool PageCapture::MatchSize(const gfx::Size& view_size) {
+  // The ring holds device pixels of the view.
+  const gfx::Size size =
+      gfx::ScaleToCeiledSize(view_size, view_->GetDeviceScaleFactor());
+  if (size == size_ && ring_) {
+    return true;
+  }
+  size_ = size;
+  capturer_->SetResolutionConstraints(size, size, true);
+  ring_.reset();
+  ring_ = NamedFrameRing::Create(ring_name_, size.width(), size.height());
+  return false;
+}
+
+void PageCapture::OnFrameCaptured(
+    media::mojom::VideoBufferHandlePtr data,
+    media::mojom::VideoFrameInfoPtr info,
+    const gfx::Rect& content_rect,
+    mojo::PendingRemote<viz::mojom::FrameSinkVideoConsumerFrameCallbacks>
+        callbacks) {
+  // Done() is sent when |done| goes out of scope.
+  mojo::Remote<viz::mojom::FrameSinkVideoConsumerFrameCallbacks> done(
+      std::move(callbacks));
+  if (!MatchSize(content_rect.size())) {
+    capturer_->RequestRefreshFrame();
+    return;
+  }
+  if (!ring_ || !data->is_read_only_shmem_region()) {
+    return;
+  }
+  base::ReadOnlySharedMemoryMapping mapping =
+      data->get_read_only_shmem_region().Map();
+  if (!mapping.IsValid()) {
+    return;
+  }
+  const size_t stride =
+      media::VideoFrame::RowBytes(media::VideoFrame::Plane::kARGB,
+                                  info->pixel_format, info->coded_size.width());
+  const size_t first = content_rect.y() * stride + content_rect.x() * 4;
+  const base::span<const uint8_t> pixels =
+      base::span<const uint8_t>(mapping).subspan(first);
+
+  std::vector<core::frames::FrameRect> damage;
+  const std::optional<gfx::Rect>& update = info->metadata.capture.update_rect;
+  if (update && !update->Contains(content_rect)) {
+    gfx::Rect changed = *update;
+    changed.Intersect(content_rect);
+    changed.Offset(-content_rect.x(), -content_rect.y());
+    damage.push_back(ToFrameRect(changed));
+  }
+  core::frames::FrameIn frame;
+  frame.pixels = pixels;
+  frame.stride = static_cast<uint32_t>(stride);
+  frame.dpr_milli =
+      static_cast<uint32_t>(view_->GetDeviceScaleFactor() * 1000 + 0.5f);
+  frame.content = {0, 0, static_cast<uint32_t>(content_rect.width()),
+                   static_cast<uint32_t>(content_rect.height())};
+  frame.damage = damage;
+  // The frame's time: when viz began capturing the composited picture.
+  const base::TimeTicks captured =
+      info->metadata.capture_begin_time.value_or(base::TimeTicks::Now());
+  if (ring_->Publish(frame, NamedFrameRing::ToRingClock(captured))) {
+    ++frames_;
+  }
+}
+
+}  // namespace luzarix::capture

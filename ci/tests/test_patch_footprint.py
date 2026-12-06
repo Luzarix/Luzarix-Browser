@@ -44,5 +44,12 @@ def test_series_sums_patches(tmp_path):
     assert (result["patches"], result["files"], result["lines"]) == (2, 1, 6)
 
 
-def test_repository_series_is_empty_for_now():
-    assert footprint.measure(footprint.PATCHES)["lines"] == 0
+def test_repository_series_names_patches_whose_folders_list_their_hooks():
+    names = footprint.read_series(footprint.PATCHES / "series")
+    assert names, "the series has patches since spike A-01"
+    for name in names:
+        patch = footprint.PATCHES / name
+        assert patch.exists(), name
+        readme = patch.parent / "README.md"
+        assert readme.exists() and patch.name in readme.read_text(encoding="utf-8"), f"{readme} names {patch.name}"
+    assert footprint.measure(footprint.PATCHES)["files"] > 0
