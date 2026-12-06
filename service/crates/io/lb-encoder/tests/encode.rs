@@ -25,6 +25,7 @@ fn frames(encoder: &mut VideoEncoder, count: u8, key_at: &[u8]) -> Vec<EncodedUn
 }
 
 fn check(encoder: Result<VideoEncoder, EncoderError>) {
+    lb_platform::crash_report::install();
     let mut encoder = match encoder {
         Ok(encoder) => encoder,
         Err(EncoderError::Unavailable(why)) => {
