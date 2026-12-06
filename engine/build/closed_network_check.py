@@ -77,7 +77,8 @@ def main(argv: list[str] | None = None) -> int:
     pages = Pages({"/": PAGE})
     session = Session(args.exe, ["--luzarix-window=offscreen", "--window-size=1280,800", "--do-not-de-elevate",
                                  "--screen-info={0,0 1920x1080 workAreaBottom=48}", f"--proxy-server=socks5://{address}",
-                                 "--proxy-bypass-list=<-loopback>", "--enable-logging", f"--log-file={log}"],
+                                 "--proxy-bypass-list=<-loopback>", "--enable-logging", f"--log-file={log}",
+                                 "--disable-features=AsyncDns"],
                       env={"LUZARIX_GATEWAY": address, "LUZARIX_GATEWAY_TOKEN": token})
     seen: list[dict] = []
     try:
@@ -100,6 +101,7 @@ def main(argv: list[str] | None = None) -> int:
               "udp_endpoints": sorted({s["local"] for s in seen if s["kind"] == "udp"}),
               "refusals": {kind: len(re.findall(f"luzarix: refused {kind}", text))
                            for kind in ("a connection", "a UDP socket", "the system resolver")},
+              "resolved_through_gateway": sorted(set(re.findall(r"luzarix: resolved (\S+) through the gateway", text))),
               "gateway_traffic": traffic, "greeting_without_token": refused_unauthenticated}
     result["only_gateway"] = all(r == address for r in remotes)
     (args.out / "closed_network.json").write_text(json.dumps(result, indent=1), encoding="utf-8")

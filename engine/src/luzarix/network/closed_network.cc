@@ -3,6 +3,7 @@
 
 #include "luzarix/network/closed_network.h"
 
+#include <array>
 #include <memory>
 #include <optional>
 #include <string>
@@ -11,6 +12,8 @@
 #include "base/logging.h"
 #include "base/no_destructor.h"
 #include "base/strings/string_number_conversions.h"
+#include "base/strings/stringprintf.h"
+#include "luzarix/network/blocking_exchange.h"
 
 namespace luzarix::network {
 
@@ -87,6 +90,23 @@ bool AllowsUdp() {
   return false;
 }
 
+bool AllowsUdpBind(std::string_view ip) {
+  if (!HasGateway() || ip == "127.0.0.1") {
+    return true;
+  }
+  LOG(ERROR) << "luzarix: refused a UDP socket on " << ip;
+  return false;
+}
+
+bool GatewayEndpoint(std::string* ip, uint16_t* port) {
+  if (!HasGateway()) {
+    return false;
+  }
+  *ip = TheGateway()->ip;
+  *port = TheGateway()->port;
+  return true;
+}
+
 bool AllowsSystemResolver(std::string_view host) {
   if (!HasGateway()) {
     return true;
@@ -120,6 +140,59 @@ bool Socks5GreetingAccepted(std::span<const uint8_t> reply) {
   }
   return reply[1] == kUserPassword && reply[2] == kLoginVersion &&
          reply[3] == 0x00;
+}
+
+namespace {
+
+// An IP literal of the RESOLVE reply's address (4 or 16 bytes).
+std::string AddressLiteral(std::span<const uint8_t> address) {
+  if (address.size() == 4) {
+    return base::StringPrintf("%u.%u.%u.%u", address[0], address[1], address[2],
+                              address[3]);
+  }
+  std::string literal;
+  for (size_t i = 0; i < address.size(); i += 2) {
+    literal += base::StringPrintf("%s%x", i ? ":" : "",
+                                  (address[i] << 8) | address[i + 1]);
+  }
+  return literal;
+}
+
+}  // namespace
+
+std::optional<std::string> ResolveThroughGateway(std::string_view host) {
+  if (!HasGateway() || host.empty() || host.size() > 255) {
+    return std::nullopt;
+  }
+  std::unique_ptr<BlockingExchange> exchange =
+      BlockingExchange::Connect(TheGateway()->ip, TheGateway()->port);
+  if (!exchange) {
+    return std::nullopt;
+  }
+  std::vector<uint8_t> message = Socks5Greeting();
+  const std::array<uint8_t, 5> request = {kVersion, 0xF0, 0x00, 0x03,
+                                          static_cast<uint8_t>(host.size())};
+  message.insert(message.end(), request.begin(), request.end());
+  message.insert(message.end(), host.begin(), host.end());
+  message.insert(message.end(), {0x00, 0x00});
+  if (!exchange->Send(message)) {
+    return std::nullopt;
+  }
+  const std::optional<std::vector<uint8_t>> greeting =
+      exchange->Receive(Socks5GreetingReplySize());
+  const std::optional<std::vector<uint8_t>> head = exchange->Receive(4);
+  if (!greeting || !Socks5GreetingAccepted(*greeting) || !head ||
+      (*head)[1] != 0x00) {
+    return std::nullopt;
+  }
+  const size_t size = (*head)[3] == 0x01 ? 4 : (*head)[3] == 0x04 ? 16 : 0;
+  const std::optional<std::vector<uint8_t>> rest =
+      size ? exchange->Receive(size + 2) : std::nullopt;
+  if (!rest) {
+    return std::nullopt;
+  }
+  LOG(WARNING) << "luzarix: resolved " << host << " through the gateway";
+  return AddressLiteral(std::span<const uint8_t>(*rest).first(size));
 }
 
 }  // namespace luzarix::network

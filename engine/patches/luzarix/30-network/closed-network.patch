@@ -44,14 +44,26 @@ diff --git a/net/dns/host_resolver_system_task.cc b/net/dns/host_resolver_system
  
  #if BUILDFLAG(IS_WIN)
  #include "net/base/winsock_init.h"
-@@ -556,6 +557,11 @@ int SystemHostResolverCall(const std::string& host,
+@@ -556,6 +557,23 @@ int SystemHostResolverCall(const std::string& host,
                             AddressList* addrlist,
                             int* os_error_opt,
                             handles::NetworkHandle network) {
-+  // Luzarix: with a gateway, names travel inside SOCKS5 and are never
-+  // resolved here.
-+  if (!luzarix::network::AllowsSystemResolver(host)) {
-+    return ERR_NAME_NOT_RESOLVED;
++  // Luzarix: with a gateway, names are never resolved on this computer: the
++  // gateway's way out answers (SOCKS5 RESOLVE).
++  if (luzarix::network::HasGateway()) {
++#if BUILDFLAG(IS_WIN)
++    EnsureWinsockInit();
++#endif
++    const std::optional<std::string> literal =
++        luzarix::network::ResolveThroughGateway(host);
++    IPAddress address;
++    if (!literal || !address.AssignFromIPLiteral(*literal) ||
++        (address_family == ADDRESS_FAMILY_IPV4 && !address.IsIPv4()) ||
++        (address_family == ADDRESS_FAMILY_IPV6 && !address.IsIPv6())) {
++      return ERR_NAME_NOT_RESOLVED;
++    }
++    *addrlist = AddressList(IPEndPoint(address, 0));
++    return OK;
 +  }
    struct addrinfo hints = {0};
    hints.ai_family = AddressFamilyToAF(address_family);
@@ -146,10 +158,55 @@ diff --git a/net/socket/udp_socket_win.cc b/net/socket/udp_socket_win.cc
  
  int UDPSocketWin::Bind(const IPEndPoint& address) {
    DCHECK_NE(socket_, INVALID_SOCKET);
-+  // Luzarix: with a gateway, no UDP outside its relay.
-+  if (!luzarix::network::AllowsUdp()) {
++  // Luzarix: with a gateway, only the loopback socket of a relay.
++  if (!luzarix::network::AllowsUdpBind(address.ToStringWithoutPort())) {
 +    return ERR_ACCESS_DENIED;
 +  }
    DCHECK(!is_connected());
  
    int rv = SetMulticastOptions();
+diff --git a/services/network/BUILD.gn b/services/network/BUILD.gn
+--- a/services/network/BUILD.gn
++++ b/services/network/BUILD.gn
+@@ -389,6 +389,7 @@ component("network_service") {
+     "//mojo/public/cpp/base:protobuf_support",
+     "//mojo/public/cpp/bindings",
+     "//mojo/public/cpp/system",
++    "//luzarix/network:relay_udp",
+     "//net",
+     "//net:extras",
+     "//services/network/public/cpp",
+diff --git a/services/network/DEPS b/services/network/DEPS
+--- a/services/network/DEPS
++++ b/services/network/DEPS
+@@ -1,4 +1,6 @@
+ include_rules = [
++  "+luzarix/network/closed_network.h",
++  "+luzarix/network/relay_udp_socket.h",
+   "+components/certificate_transparency",
+   "+components/content_settings/core/common",
+   "+components/cookie_config",
+diff --git a/services/network/p2p/socket_udp.cc b/services/network/p2p/socket_udp.cc
+--- a/services/network/p2p/socket_udp.cc
++++ b/services/network/p2p/socket_udp.cc
+@@ -4,6 +4,9 @@
+ 
+ #include "services/network/p2p/socket_udp.h"
+ 
++#include "luzarix/network/closed_network.h"
++#include "luzarix/network/relay_udp_socket.h"
++
+ #include <tuple>
+ 
+ #include "base/feature_list.h"
+@@ -109,6 +112,10 @@ const char* GetTransientErrorName(int error) {
+ 
+ std::unique_ptr<net::DatagramServerSocket> DefaultSocketFactory(
+     net::NetLog* net_log) {
++  // Luzarix: with a gateway, WebRTC's datagrams go through its UDP relay.
++  if (luzarix::network::HasGateway()) {
++    return std::make_unique<luzarix::network::RelayUdpSocket>(net_log);
++  }
+   net::UDPServerSocket* socket =
+       new net::UDPServerSocket(net_log, net::NetLogSource());
+ #if BUILDFLAG(IS_WIN)

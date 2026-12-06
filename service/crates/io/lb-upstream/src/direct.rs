@@ -5,7 +5,7 @@ use std::sync::Arc;
 use lb_socks::Destination;
 
 use crate::dial::dial_destination;
-use crate::names::Resolve;
+use crate::names::{Resolve, Resolving};
 use crate::timeouts::Timeouts;
 use crate::udp::UdpAssociation;
 use crate::{Associating, Connecting, Tunnel, Upstream};
@@ -38,5 +38,9 @@ impl Upstream for Direct {
 
     fn carries_udp(&self) -> bool {
         true
+    }
+
+    fn resolve<'a>(&'a self, host: &'a str) -> Resolving<'a> {
+        self.names.resolve(host)
     }
 }

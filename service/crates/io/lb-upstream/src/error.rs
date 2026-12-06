@@ -22,6 +22,8 @@ pub enum UpstreamError {
     Resolve(String),
     /// The protocol carries no UDP.
     UdpUnsupported,
+    /// The way out resolves no names for others (resolution travels with the connection there).
+    ResolveUnsupported,
     /// Reading or writing failed.
     Io(io::Error),
 }
@@ -37,6 +39,7 @@ impl fmt::Display for UpstreamError {
             Self::Tls(why) => write!(f, "TLS to the proxy failed: {why}"),
             Self::Resolve(why) => write!(f, "name resolution failed: {why}"),
             Self::UdpUnsupported => write!(f, "this proxy type carries no UDP"),
+            Self::ResolveUnsupported => write!(f, "this way out resolves no names for others"),
             Self::Io(e) => write!(f, "{e}"),
         }
     }

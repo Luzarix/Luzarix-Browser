@@ -6,7 +6,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -30,13 +32,25 @@ bool HasGateway();
 // logged ("luzarix: refused").
 bool AllowsRemote(std::string_view ip, uint16_t port);
 
-// Whether UDP sockets may be opened at all: not with a gateway until UDP
-// goes through the gateway's relay. Refusals are logged.
+// Whether a UDP socket may connect (QUIC): not with a gateway — Chrome uses no
+// QUIC through a SOCKS5 proxy anyway. Refusals are logged.
 bool AllowsUdp();
+
+// Whether a UDP socket may bind to |ip|: with a gateway only the loopback
+// socket of a relay (RelayUdpSocket). Refusals are logged.
+bool AllowsUdpBind(std::string_view ip);
+
+// The gateway's IP literal and port; false without a gateway.
+bool GatewayEndpoint(std::string* ip, uint16_t* port);
 
 // Whether the system resolver may be asked for |host|: never with a gateway
 // (names travel inside SOCKS5). Refusals are logged.
 bool AllowsSystemResolver(std::string_view host);
+
+// The address of |host| as the gateway's way out sees it (SOCKS5 RESOLVE,
+// Tor's extension 0xF0), for paths that need addresses (QUIC, WebRTC): an IP
+// literal, or nothing. Blocking: for the host resolver's worker threads only.
+std::optional<std::string> ResolveThroughGateway(std::string_view host);
 
 // The SOCKS5 greeting (RFC 1928): "no authentication" without a token; with
 // one, username/password only, followed at once by the login (RFC 1929: the

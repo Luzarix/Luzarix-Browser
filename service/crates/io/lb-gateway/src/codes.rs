@@ -10,7 +10,9 @@ pub fn reply_code(error: &UpstreamError) -> ReplyCode {
         UpstreamError::Timeout(_) => ReplyCode::TtlExpired,
         UpstreamError::Refused(_) => ReplyCode::ConnectionRefused,
         UpstreamError::Resolve(_) => ReplyCode::HostUnreachable,
-        UpstreamError::UdpUnsupported => ReplyCode::CommandNotSupported,
+        UpstreamError::UdpUnsupported | UpstreamError::ResolveUnsupported => {
+            ReplyCode::CommandNotSupported
+        }
         UpstreamError::Auth(_)
         | UpstreamError::Protocol(_)
         | UpstreamError::Tls(_)

@@ -19,7 +19,9 @@ engine network service (closed)                lbd gateway                      
   name is the profile's route token** (`lbc/1` `contexts.open` → `network.token`); the password is empty. A
   connection without a valid token is refused, so other programs on the computer cannot use a profile's proxy. In
   the pooled mode many profiles share a host and its listener; the token selects the route.
-- Commands: `CONNECT` (TCP) and `UDP ASSOCIATE`; `BIND` is refused. Addresses arrive as host names (`ATYP` 3) — the
+- Commands: `CONNECT` (TCP), `UDP ASSOCIATE` and Tor's `RESOLVE` (`0xF0`: the route's way out resolves a name
+  for the engine's UDP paths — the engine never resolves names itself; direct routes answer, proxy routes refuse with
+  "command not supported" until names are resolved through the proxy); `BIND` is refused. Addresses arrive as host names (`ATYP` 3) — the
   engine never resolves names — or as literal IPs.
 - **Route** of a profile: its upstream (the proxy of `network.proxy`, or `direct`) and its policy (UDP allowed or
   not). Upstreams: HTTP and HTTPS `CONNECT`, SOCKS4, SOCKS4a, SOCKS5 with authentication and UDP; later more.
