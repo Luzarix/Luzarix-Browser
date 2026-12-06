@@ -9,9 +9,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 RUST = REPO / "service/crates/contracts/lb-formats/src/ring_layout.rs"
 CPP = REPO / "engine/src/luzarix/core/frames/ring_layout.h"
-# Rust constants the engine has no use for (texture block internals, reader limits, derived sizes).
-RUST_ONLY = {"USED_END", "MIN_SLOTS", "TEXTURE_BLOCK", "TEX_ADAPTER_LUID", "TEX_DXGI_FORMAT", "TEX_COUNT", "TEX_WIDTH",
-             "TEX_HEIGHT"}
+# Rust constants the engine has no use for (reader limits, derived sizes).
+RUST_ONLY = {"USED_END", "MIN_SLOTS"}
 
 
 def rust_value(expression: str) -> int:

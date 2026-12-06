@@ -36,6 +36,12 @@ inline constexpr size_t kAtConsumers = 64;
 inline constexpr size_t kAtSlots = 128;
 inline constexpr size_t kSlotEntry = 64;
 inline constexpr size_t kAtTextureBlock = 384;
+inline constexpr size_t kTextureBlock = 64;
+inline constexpr size_t kTexAdapterLuid = 0;
+inline constexpr size_t kTexDxgiFormat = 8;
+inline constexpr size_t kTexCount = 12;
+inline constexpr size_t kTexWidth = 16;
+inline constexpr size_t kTexHeight = 20;
 inline constexpr size_t kAtMeta = 512;
 inline constexpr size_t kMetaEntry = 256;
 

@@ -7,6 +7,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 namespace luzarix::core::frames {
@@ -33,6 +34,11 @@ struct FrameIn {
   // Changed rectangles; empty = the whole frame. More than 8 are merged into
   // their bounding box.
   std::span<const FrameRect> damage;
+  // lfr 1.1: the shared texture holding the frame (0-based) and the fence
+  // value it is complete at; no texture when unset. With a texture, empty
+  // |pixels| publish a frame without pixels (stride 0).
+  std::optional<uint32_t> texture;
+  uint64_t fence_value = 0;
 };
 
 // Writes frames into the memory of a ring (docs/frames.md, "Writer"), as the
@@ -59,6 +65,12 @@ class RingWriter {
   // frame.
   uint64_t Publish(const FrameIn& frame, uint64_t time_us);
 
+  // lfr 1.1: frames are also published in |count| shared textures of
+  // |dxgi_format| on the adapter |adapter_luid| (features bit 0).
+  void EnableTextures(uint64_t adapter_luid,
+                      uint32_t dxgi_format,
+                      uint32_t count);
+
   // Marks the ring closed: readers reopen by name.
   void Close();
 
@@ -72,7 +84,11 @@ class RingWriter {
  private:
   void WriteHeader(uint32_t writer_pid);
   void WritePixels(uint32_t slot, const FrameIn& frame);
-  void WriteEntry(uint32_t slot, uint64_t number, uint64_t time_us);
+  void WriteEntry(uint32_t slot,
+                  uint64_t number,
+                  uint64_t time_us,
+                  const FrameIn& frame,
+                  bool texture_only);
   void WriteMeta(uint32_t slot, uint64_t number, const FrameIn& frame);
   void StoreRect(size_t at, const FrameRect& rect);
   // The member at |at| of the shared memory (atomics go through atomic_ref).

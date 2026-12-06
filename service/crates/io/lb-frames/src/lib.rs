@@ -15,6 +15,6 @@ pub mod reader;
 pub mod writer;
 
 pub use error::FrameError;
-pub use layout::{Frame, Rect};
+pub use layout::{Frame, Rect, TextureBlock};
 pub use reader::FrameReader;
 pub use writer::{FrameIn, FrameWriter};

@@ -11,6 +11,12 @@ source_set("capture") {
     sources += [
       "win/named_frame_ring.cc",
       "win/named_frame_ring.h",
+      "win/shared_textures.cc",
+      "win/shared_textures.h",
+    ]
+    libs = [
+      "d3d11.lib",
+      "dxgi.lib",
     ]
   }
   public_deps = [

@@ -68,8 +68,10 @@ void RingWriter::WriteHeader(uint32_t writer_pid) {
 
 uint64_t RingWriter::Publish(const FrameIn& frame, uint64_t time_us) {
   const size_t row = size_t{width_} * 4;
-  if (frame.stride < row ||
-      frame.pixels.size() < (height_ - 1) * size_t{frame.stride} + row) {
+  const bool texture_only = frame.texture && frame.pixels.empty();
+  if (!texture_only &&
+      (frame.stride < row ||
+       frame.pixels.size() < (height_ - 1) * size_t{frame.stride} + row)) {
     return 0;
   }
   const uint32_t slot =
@@ -79,8 +81,10 @@ uint64_t RingWriter::Publish(const FrameIn& frame, uint64_t time_us) {
   const uint64_t begin = seq.load(kRelaxed) | 1;
   seq.store(begin, kRelaxed);
   std::atomic_thread_fence(kRelease);
-  WritePixels(slot, frame);
-  WriteEntry(slot, number, time_us);
+  if (!texture_only) {
+    WritePixels(slot, frame);
+  }
+  WriteEntry(slot, number, time_us, frame, texture_only);
   WriteMeta(slot, number, frame);
   seq.store(begin + 1, kRelease);
   std::atomic_ref(U32(kAtLatest)).store(slot, kRelease);
@@ -97,16 +101,23 @@ void RingWriter::WritePixels(uint32_t slot, const FrameIn& frame) {
   }
 }
 
-void RingWriter::WriteEntry(uint32_t slot, uint64_t number, uint64_t time_us) {
+void RingWriter::WriteEntry(uint32_t slot,
+                            uint64_t number,
+                            uint64_t time_us,
+                            const FrameIn& frame,
+                            bool texture_only) {
   std::atomic_ref(U64(SlotEntry(slot, kSlotFrame))).store(number, kRelaxed);
   std::atomic_ref(U64(SlotEntry(slot, kSlotTimeUs))).store(time_us, kRelaxed);
   std::atomic_ref(U32(SlotEntry(slot, kSlotWidth))).store(width_, kRelaxed);
   std::atomic_ref(U32(SlotEntry(slot, kSlotHeight))).store(height_, kRelaxed);
   std::atomic_ref(U32(SlotEntry(slot, kSlotStride)))
-      .store(width_ * 4, kRelaxed);
+      .store(texture_only ? 0 : width_ * 4, kRelaxed);
   std::atomic_ref(U32(SlotEntry(slot, kSlotFormat)))
       .store(kFormatXr24, kRelaxed);
-  std::atomic_ref(U32(SlotEntry(slot, kSlotTexture))).store(0, kRelaxed);
+  std::atomic_ref(U32(SlotEntry(slot, kSlotTexture)))
+      .store(frame.texture ? *frame.texture + 1 : 0, kRelaxed);
+  std::atomic_ref(U64(SlotEntry(slot, kSlotFenceValue)))
+      .store(frame.texture ? frame.fence_value : 0, kRelaxed);
 }
 
 void RingWriter::WriteMeta(uint32_t slot,
@@ -139,6 +150,19 @@ void RingWriter::StoreRect(size_t at, const FrameRect& rect) {
   std::atomic_ref(U32(at + 4)).store(rect.y, kRelaxed);
   std::atomic_ref(U32(at + 8)).store(rect.width, kRelaxed);
   std::atomic_ref(U32(at + 12)).store(rect.height, kRelaxed);
+}
+
+void RingWriter::EnableTextures(uint64_t adapter_luid,
+                                uint32_t dxgi_format,
+                                uint32_t count) {
+  std::atomic_ref(U64(kAtTextureBlock + kTexAdapterLuid))
+      .store(adapter_luid, kRelaxed);
+  std::atomic_ref(U32(kAtTextureBlock + kTexDxgiFormat))
+      .store(dxgi_format, kRelaxed);
+  std::atomic_ref(U32(kAtTextureBlock + kTexCount)).store(count, kRelaxed);
+  std::atomic_ref(U32(kAtTextureBlock + kTexWidth)).store(width_, kRelaxed);
+  std::atomic_ref(U32(kAtTextureBlock + kTexHeight)).store(height_, kRelaxed);
+  std::atomic_ref(U32(kAtFeatures)).store(kFeatureTextures, kRelease);
 }
 
 void RingWriter::Close() {
