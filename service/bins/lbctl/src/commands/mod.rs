@@ -3,16 +3,19 @@
 mod clipboard;
 mod dialogs;
 mod downloads;
+mod element;
 mod engines;
 mod fingerprint;
 mod frames;
 mod input;
+mod locator;
 mod pages;
 mod permissions;
 mod profiles;
 mod proxies;
 mod service;
 mod stream;
+mod tracer;
 mod transfer;
 
 use clap::Subcommand;
@@ -63,6 +66,10 @@ pub(crate) enum Command {
     /// Site permissions of a running profile.
     #[command(subcommand)]
     Permissions(permissions::PermissionCommand),
+    #[command(subcommand)]
+    Tracer(tracer::TracerCommand),
+    #[command(subcommand)]
+    Element(element::ElementCommand),
 }
 
 impl Command {
@@ -83,6 +90,8 @@ impl Command {
             Command::Dialogs(command) => command.request(),
             Command::Downloads(command) => command.request(),
             Command::Permissions(command) => command.request(),
+            Command::Tracer(command) => command.request(),
+            Command::Element(command) => command.request(),
         }
     }
 }

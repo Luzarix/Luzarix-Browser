@@ -1,9 +1,12 @@
-//! The page-level methods of `pages`, `input`, `clipboard`, `frames`, `dialogs`, `downloads`, `permissions` and
-//! `script.evaluate`: passed on to the profile's engine ([`forward`]), except pointer, text and wheel input of
-//! profiles with natural behaviour, which become an `input.schedule` played by the engine ([`natural`]).
+//! The page-level methods of `pages`, `input`, `clipboard`, `frames`, `dialogs`, `downloads`, `permissions`,
+//! `tracer`, `element`, `network` and `script.evaluate`: passed on to the profile's engine ([`forward`]), except
+//! pointer, text and wheel input of profiles with natural behaviour, which become an `input.schedule` played by the
+//! engine ([`natural`]), and the request log, which is per connection ([`network_log`]).
 
 mod forward;
 mod natural;
+mod network_log;
+mod tracer;
 
 use std::sync::Arc;
 
@@ -29,8 +32,9 @@ pub(super) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     forward::<downloads::set_dir::DownloadsSetDir>(table, service);
     forward::<downloads::cancel::DownloadsCancel>(table, service);
     forward::<permissions::set::PermissionsSet>(table, service);
-    // Needed by the tracer work of B5 and by the tests reading the fake engine's input echo.
     forward::<script::evaluate::ScriptEvaluate>(table, service);
+    tracer::register(table, service);
+    network_log::register(table, service);
 }
 
 fn register_pages(table: &mut MethodTable, service: &Arc<Service>) {

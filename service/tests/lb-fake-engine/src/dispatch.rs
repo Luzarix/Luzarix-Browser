@@ -31,7 +31,8 @@ pub fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome {
     match group {
         "host" | "contexts" => handlers::lifecycle::call(engine, method, params),
         "pages" => handlers::pages::call(engine, method, params),
-        "input" | "clipboard" | "element" => handlers::input::call(engine, method, params),
+        "input" | "clipboard" => handlers::input::call(engine, method, params),
+        "element" => handlers::element::call(engine, method, params),
         "tracer" => handlers::tracer::call(engine, method, params),
         "cookies" | "storage" | "permissions" | "downloads" | "dialogs" => {
             handlers::data::call(engine, method, params)

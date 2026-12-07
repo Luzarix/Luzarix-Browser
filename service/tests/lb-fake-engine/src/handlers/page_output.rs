@@ -2,7 +2,7 @@
 //! window takes the asked size, a screenshot is a 1 × 1 PNG, a PDF a 15-byte document — inline or written to the
 //! asked file.
 
-use lb_api::common::delivery::{BlobResult, Delivery, FilePath, ImageResult};
+use lb_api::common::delivery::{BlobResult, Delivery, FilePath, ImageFormat, ImageResult};
 use lb_api::methods::pages::pdf::PdfParams;
 use lb_api::methods::pages::resize::{ResizeParams, WindowBounds};
 use lb_api::methods::pages::screenshot::ScreenshotParams;
@@ -32,14 +32,7 @@ pub(crate) fn call(method: &str, params: Value) -> Result<Value, ErrorObject> {
         }),
         "pages.screenshot" => {
             let p: ScreenshotParams = parse(params)?;
-            let (data, path) = deliver(&p.to, PNG)?;
-            Ok(value(ImageResult {
-                format: p.format,
-                width: 1,
-                height: 1,
-                data,
-                path,
-            }))
+            png(&p.to, p.format)
         }
         _ => {
             let p: PdfParams = parse(params)?;
@@ -54,6 +47,18 @@ pub(crate) fn call(method: &str, params: Value) -> Result<Value, ErrorObject> {
 }
 
 /// The base64 `data` inline, or the decoded bytes written to the asked file.
+/// A 1 × 1 PNG, inline or written to the asked file (pages and element screenshots).
+pub(crate) fn png(to: &Delivery, format: ImageFormat) -> Result<Value, ErrorObject> {
+    let (data, path) = deliver(to, PNG)?;
+    Ok(value(ImageResult {
+        format,
+        width: 1,
+        height: 1,
+        data,
+        path,
+    }))
+}
+
 fn deliver(to: &Delivery, data: &str) -> Result<(Option<String>, Option<FilePath>), ErrorObject> {
     match to {
         Delivery::Inline => Ok((Some(data.to_string()), None)),

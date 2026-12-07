@@ -1,9 +1,10 @@
 //! Event fan-out: every connection gets the events it listed, through a bounded queue. A connection that does not
-//! read loses events (counted) instead of slowing anyone down.
+//! read loses events (counted) instead of slowing anyone down. A gated event (`network.request`) reaches a
+//! connection only through a gate the connection opened by a call, which also looks at the event's payload.
 
 use std::collections::HashMap;
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 
 use lb_api::session::EventFilter;
 use lb_rpc::{Event, JsonRpcVersion, Notification};
@@ -20,10 +21,17 @@ struct Subscriber {
     sender: mpsc::Sender<Vec<u8>>,
 }
 
+/// Decides, from its payload, whether a connection gets one gated event.
+pub type Gate = Arc<dyn Fn(&serde_json::Value) -> bool + Send + Sync>;
+
+/// The open gates of one gated event: by connection, then by key (a profile's id).
+type Gates = HashMap<u64, HashMap<String, Gate>>;
+
 /// Publishes events to the connections that want them.
 #[derive(Default)]
 pub struct EventHub {
     subscribers: Mutex<HashMap<u64, Subscriber>>,
+    gated: Mutex<HashMap<String, Gates>>,
     dropped: AtomicU64,
 }
 
@@ -48,10 +56,64 @@ impl EventHub {
         }
     }
 
-    /// Forgets a connection.
+    /// Forgets a connection and its gates.
     pub fn unsubscribe(&self, connection: u64) {
         if let Ok(mut subscribers) = self.subscribers.lock() {
             subscribers.remove(&connection);
+        }
+        if let Ok(mut gated) = self.gated.lock() {
+            for gates in gated.values_mut() {
+                gates.remove(&connection);
+            }
+        }
+    }
+
+    /// Makes `event` gated: from now on it reaches only connections with an open gate for it.
+    pub fn gate_event(&self, event: &str) {
+        if let Ok(mut gated) = self.gated.lock() {
+            gated.entry(event.to_string()).or_default();
+        }
+    }
+
+    /// Opens (`Some`) or closes (`None`) the gate `key` of `connection` for the gated `event`.
+    pub fn set_gate(&self, event: &str, connection: u64, key: &str, gate: Option<Gate>) {
+        let Ok(mut gated) = self.gated.lock() else {
+            return;
+        };
+        let gates = gated.entry(event.to_string()).or_default();
+        let of_connection = gates.entry(connection).or_default();
+        match gate {
+            Some(gate) => {
+                of_connection.insert(key.to_string(), gate);
+            }
+            None => {
+                of_connection.remove(key);
+            }
+        }
+        if of_connection.is_empty() {
+            gates.remove(&connection);
+        }
+    }
+
+    /// Whether any connection holds an open gate `key` of `event`.
+    pub fn gate_open(&self, event: &str, key: &str) -> bool {
+        self.gated.lock().is_ok_and(|gated| {
+            gated
+                .get(event)
+                .is_some_and(|gates| gates.values().any(|keys| keys.contains_key(key)))
+        })
+    }
+
+    /// Whether `connection` may get `event` with `params`: always for an ungated event, through a gate otherwise.
+    fn passes(&self, event: &str, connection: u64, params: &serde_json::Value) -> bool {
+        let Ok(gated) = self.gated.lock() else {
+            return false;
+        };
+        match gated.get(event) {
+            None => true,
+            Some(gates) => gates
+                .get(&connection)
+                .is_some_and(|keys| keys.values().any(|gate| gate(params))),
         }
     }
 
@@ -71,7 +133,10 @@ impl EventHub {
         let Ok(subscribers) = self.subscribers.lock() else {
             return;
         };
-        for subscriber in subscribers.values().filter(|s| wants(&s.filters, name)) {
+        let wanted = subscribers.iter().filter(|(connection, s)| {
+            wants(&s.filters, name) && self.passes(name, **connection, &message.params)
+        });
+        for (_, subscriber) in wanted {
             if subscriber.sender.try_send(line.clone()).is_err() {
                 self.dropped.fetch_add(1, Ordering::Relaxed);
             }

@@ -1,0 +1,752 @@
+{
+  "frames": [
+    {
+      "index": 0,
+      "origin": "https://shop.example",
+      "url": "https://shop.example/components"
+    },
+    {
+      "cross_origin": false,
+      "index": 1,
+      "origin": "https://shop.example",
+      "owner": "f0:n34",
+      "parent": 0,
+      "url": "https://shop.example/frame.html"
+    },
+    {
+      "cross_origin": true,
+      "index": 2,
+      "origin": "https://widgets.example",
+      "owner": "f0:n38",
+      "parent": 0,
+      "url": "https://widgets.example/cross.html"
+    }
+  ],
+  "nodes": [
+    {
+      "actions": [
+        "type",
+        "focus"
+      ],
+      "attributes": {
+        "id": "email",
+        "name": "email",
+        "placeholder": "you@example.com",
+        "type": "email"
+      },
+      "geometry": {
+        "page": {
+          "height": 22.0,
+          "width": 178.0,
+          "x": 50.0,
+          "y": 80.0
+        },
+        "viewport": {
+          "height": 22.0,
+          "width": 178.0,
+          "x": 50.0,
+          "y": 80.0
+        },
+        "visible_ratio": 1.0
+      },
+      "name": "Email",
+      "ref": "f0:n11",
+      "role": "textbox",
+      "selectors": [
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "#email"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "//*[@id=\"email\"]"
+        },
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "input[name=\"email\"]"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "//input[@name=\"email\"]"
+        },
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "html > body > form > input"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "/html/body/form/input"
+        }
+      ],
+      "state": {
+        "required": true,
+        "value": "ann@example.com"
+      },
+      "tag": "input"
+    },
+    {
+      "actions": [
+        "type",
+        "focus"
+      ],
+      "attributes": {
+        "name": "password",
+        "type": "password"
+      },
+      "geometry": {
+        "page": {
+          "height": 22.0,
+          "width": 178.0,
+          "x": 296.0,
+          "y": 80.0
+        },
+        "viewport": {
+          "height": 22.0,
+          "width": 178.0,
+          "x": 296.0,
+          "y": 80.0
+        },
+        "visible_ratio": 1.0
+      },
+      "name": "Password",
+      "ref": "f0:n16",
+      "role": "textbox",
+      "selectors": [
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "input[name=\"password\"]"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "//input[@name=\"password\"]"
+        },
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "html > body > form > label:nth-of-type(2) > input"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "/html/body/form/label[2]/input"
+        }
+      ],
+      "tag": "input"
+    },
+    {
+      "actions": [
+        "click",
+        "hover",
+        "focus"
+      ],
+      "attributes": {
+        "name": "remember",
+        "type": "checkbox"
+      },
+      "geometry": {
+        "page": {
+          "height": 14.0,
+          "width": 14.0,
+          "x": 481.0,
+          "y": 82.0
+        },
+        "viewport": {
+          "height": 14.0,
+          "width": 14.0,
+          "x": 481.0,
+          "y": 82.0
+        },
+        "visible_ratio": 1.0
+      },
+      "name": "Remember me",
+      "ref": "f0:n20",
+      "role": "checkbox",
+      "selectors": [
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "input[name=\"remember\"]"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "//input[@name=\"remember\"]"
+        },
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "html > body > form > label:nth-of-type(3) > input"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "/html/body/form/label[3]/input"
+        }
+      ],
+      "state": {
+        "checked": "true"
+      },
+      "tag": "input"
+    },
+    {
+      "actions": [
+        "click",
+        "hover",
+        "select",
+        "focus"
+      ],
+      "attributes": {
+        "aria-label": "Language",
+        "name": "lang"
+      },
+      "geometry": {
+        "page": {
+          "height": 20.0,
+          "width": 72.0,
+          "x": 599.0,
+          "y": 81.0
+        },
+        "viewport": {
+          "height": 20.0,
+          "width": 72.0,
+          "x": 599.0,
+          "y": 81.0
+        },
+        "visible_ratio": 1.0
+      },
+      "name": "Language",
+      "ref": "f0:n23",
+      "role": "combobox",
+      "selectors": [
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "select[name=\"lang\"]"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "//select[@name=\"lang\"]"
+        },
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "select[aria-label=\"Language\"]"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "//select[@aria-label=\"Language\"]"
+        },
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "html > body > form > select"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "/html/body/form/select"
+        }
+      ],
+      "tag": "select"
+    },
+    {
+      "actions": [
+        "click",
+        "hover",
+        "focus"
+      ],
+      "attributes": {
+        "data-testid": "sign-in",
+        "type": "submit"
+      },
+      "geometry": {
+        "page": {
+          "height": 22.0,
+          "width": 58.0,
+          "x": 674.0,
+          "y": 80.0
+        },
+        "viewport": {
+          "height": 22.0,
+          "width": 58.0,
+          "x": 674.0,
+          "y": 80.0
+        },
+        "visible_ratio": 1.0
+      },
+      "name": "Sign in",
+      "ref": "f0:n27",
+      "role": "button",
+      "selectors": [
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "button[data-testid=\"sign-in\"]"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "//button[@data-testid=\"sign-in\"]"
+        },
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "html > body > form > button:nth-of-type(1)"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "/html/body/form/button[1]"
+        }
+      ],
+      "tag": "button"
+    },
+    {
+      "attributes": {
+        "type": "button"
+      },
+      "geometry": {
+        "page": {
+          "height": 22.0,
+          "width": 68.0,
+          "x": 735.0,
+          "y": 80.0
+        },
+        "viewport": {
+          "height": 22.0,
+          "width": 68.0,
+          "x": 735.0,
+          "y": 80.0
+        },
+        "visible_ratio": 1.0
+      },
+      "name": "Disabled",
+      "ref": "f0:n30",
+      "role": "button",
+      "selectors": [
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "html > body > form > button:nth-of-type(2)"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "/html/body/form/button[2]"
+        }
+      ],
+      "state": {
+        "disabled": true
+      },
+      "tag": "button"
+    },
+    {
+      "actions": [
+        "click",
+        "hover",
+        "focus"
+      ],
+      "attributes": {
+        "href": "/help",
+        "title": "Help page"
+      },
+      "geometry": {
+        "page": {
+          "height": 18.0,
+          "width": 32.0,
+          "x": 8.0,
+          "y": 241.0
+        },
+        "viewport": {
+          "height": 18.0,
+          "width": 32.0,
+          "x": 8.0,
+          "y": 241.0
+        },
+        "visible_ratio": 1.0
+      },
+      "name": "Help page",
+      "ref": "f0:n54",
+      "role": "link",
+      "selectors": [
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "html > body > a"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "/html/body/a"
+        }
+      ],
+      "tag": "a",
+      "text": "Help"
+    },
+    {
+      "actions": [
+        "click",
+        "hover",
+        "focus"
+      ],
+      "attributes": {
+        "aria-expanded": "false",
+        "id": "menu"
+      },
+      "geometry": {
+        "page": {
+          "height": 22.0,
+          "width": 50.0,
+          "x": 43.0,
+          "y": 240.0
+        },
+        "viewport": {
+          "height": 22.0,
+          "width": 50.0,
+          "x": 43.0,
+          "y": 240.0
+        },
+        "visible_ratio": 1.0
+      },
+      "name": "Menu",
+      "ref": "f0:n42",
+      "role": "button",
+      "selectors": [
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "#menu"
+        },
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "button"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "/button"
+        }
+      ],
+      "shadow": "open",
+      "state": {
+        "expanded": false
+      },
+      "tag": "button"
+    },
+    {
+      "actions": [
+        "type",
+        "focus"
+      ],
+      "attributes": {
+        "aria-label": "Code",
+        "id": "code"
+      },
+      "geometry": {
+        "page": {
+          "height": 22.0,
+          "width": 178.0,
+          "x": 96.0,
+          "y": 240.0
+        },
+        "viewport": {
+          "height": 22.0,
+          "width": 178.0,
+          "x": 96.0,
+          "y": 240.0
+        },
+        "visible_ratio": 1.0
+      },
+      "name": "Code",
+      "ref": "f0:n41",
+      "role": "textbox",
+      "selectors": [
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "#code"
+        },
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "input[aria-label=\"Code\"]"
+        },
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "input"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "/input"
+        }
+      ],
+      "shadow": "closed",
+      "tag": "input"
+    },
+    {
+      "actions": [
+        "focus"
+      ],
+      "attributes": {
+        "src": "/frame.html",
+        "title": "same origin"
+      },
+      "geometry": {
+        "page": {
+          "height": 155.0,
+          "width": 305.0,
+          "x": 277.0,
+          "y": 101.0
+        },
+        "viewport": {
+          "height": 155.0,
+          "width": 305.0,
+          "x": 277.0,
+          "y": 101.0
+        },
+        "visible_ratio": 1.0
+      },
+      "name": "same origin",
+      "ref": "f0:n34",
+      "role": "generic",
+      "selectors": [
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "html > body > iframe:nth-of-type(1)"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "/html/body/iframe[1]"
+        }
+      ],
+      "tag": "iframe"
+    },
+    {
+      "actions": [
+        "click",
+        "hover",
+        "focus"
+      ],
+      "attributes": {
+        "name": "frame-button"
+      },
+      "geometry": {
+        "page": {
+          "height": 22.0,
+          "width": 58.0,
+          "x": 287.0,
+          "y": 153.0
+        },
+        "viewport": {
+          "height": 22.0,
+          "width": 58.0,
+          "x": 287.0,
+          "y": 153.0
+        },
+        "visible_ratio": 1.0
+      },
+      "name": "Accept",
+      "ref": "f1:n52",
+      "role": "button",
+      "selectors": [
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "button[name=\"frame-button\"]"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "//button[@name=\"frame-button\"]"
+        },
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "html > body > button"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "/html/body/button"
+        }
+      ],
+      "tag": "button"
+    },
+    {
+      "actions": [
+        "focus"
+      ],
+      "attributes": {
+        "id": "cross",
+        "src": "https://widgets.example/cross.html",
+        "title": "cross site"
+      },
+      "geometry": {
+        "page": {
+          "height": 155.0,
+          "width": 305.0,
+          "x": 585.0,
+          "y": 101.0
+        },
+        "viewport": {
+          "height": 155.0,
+          "width": 305.0,
+          "x": 585.0,
+          "y": 101.0
+        },
+        "visible_ratio": 1.0
+      },
+      "name": "cross site",
+      "ref": "f0:n38",
+      "role": "generic",
+      "selectors": [
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "#cross"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "//*[@id=\"cross\"]"
+        },
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "html > body > iframe:nth-of-type(2)"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "/html/body/iframe[2]"
+        }
+      ],
+      "tag": "iframe"
+    },
+    {
+      "actions": [
+        "click",
+        "hover",
+        "focus"
+      ],
+      "attributes": {
+        "href": "/terms",
+        "id": "terms"
+      },
+      "geometry": {
+        "page": {
+          "height": 17.0,
+          "width": 40.0,
+          "x": 595.0,
+          "y": 155.0
+        },
+        "viewport": {
+          "height": 17.0,
+          "width": 40.0,
+          "x": 595.0,
+          "y": 155.0
+        },
+        "visible_ratio": 1.0
+      },
+      "name": "Terms",
+      "ref": "f2:n15",
+      "role": "link",
+      "selectors": [
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "#terms"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "//*[@id=\"terms\"]"
+        },
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "html > body > a"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "/html/body/a"
+        }
+      ],
+      "tag": "a",
+      "text": "Terms"
+    },
+    {
+      "actions": [
+        "type",
+        "focus"
+      ],
+      "attributes": {
+        "placeholder": "Search",
+        "type": "search"
+      },
+      "geometry": {
+        "page": {
+          "height": 21.0,
+          "width": 178.0,
+          "x": 638.0,
+          "y": 154.0
+        },
+        "viewport": {
+          "height": 21.0,
+          "width": 178.0,
+          "x": 638.0,
+          "y": 154.0
+        },
+        "visible_ratio": 1.0
+      },
+      "name": "Search",
+      "ref": "f2:n1",
+      "role": "searchbox",
+      "selectors": [
+        {
+          "kind": "css",
+          "unique": true,
+          "value": "html > body > input"
+        },
+        {
+          "kind": "xpath",
+          "unique": true,
+          "value": "/html/body/input"
+        }
+      ],
+      "tag": "input"
+    }
+  ],
+  "revision": 7,
+  "schema": "lbt/1",
+  "scroll": {
+    "height": 705,
+    "width": 1264,
+    "x": 0,
+    "y": 0
+  },
+  "title": "Components — sign in",
+  "truncated": false,
+  "url": "https://shop.example/components",
+  "viewport": {
+    "dpr": 1.0,
+    "height": 705.0,
+    "width": 1264.0
+  }
+}

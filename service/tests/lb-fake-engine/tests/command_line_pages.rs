@@ -1,6 +1,6 @@
-//! The page-level commands of `lbctl` (WU-B4-08) against a real `lbd` running fake-engine hosts: pages, input,
-//! clipboard, frames, streams, dialogs, downloads and permissions, each command one API call; commands with nothing
-//! to act on fail with the service's message.
+//! The page-level commands of `lbctl` (WU-B4-08, WU-B5-06) against a real `lbd` running fake-engine hosts: pages,
+//! input, clipboard, frames, streams, dialogs, downloads, permissions, tracer and element, each command one API call;
+//! commands with nothing to act on fail with the service's message.
 
 mod support;
 
@@ -101,4 +101,64 @@ fn other_page_groups_over_the_command_line() {
     ]);
     env.lbctl(&["profiles", "stop", "Web"]);
     env.lbctl(&["service", "shutdown"]);
+}
+
+#[test]
+fn tracer_and_elements_over_the_command_line() {
+    let env = running("tracer");
+    env.lbctl(&["pages", "navigate", "Web", "https://example.com/login"]);
+    let model = env.lbctl(&["tracer", "snapshot", "Web"]);
+    assert_eq!(model["model"]["schema"], "lbt/1", "{model}");
+    let text = env.lbctl(&["tracer", "snapshot", "Web", "--text"]);
+    assert!(
+        text["text"]
+            .as_str()
+            .is_some_and(|t| t.starts_with("page ")),
+        "{text}"
+    );
+    let found = env.lbctl(&[
+        "tracer", "query", "Web", "--role", "textbox", "--name", "email",
+    ]);
+    assert_eq!(found["nodes"][0]["ref"], "f0:n5", "{found}");
+    assert_eq!(
+        env.lbctl(&["tracer", "at", "Web", "700", "450"])["node"]["ref"],
+        "f0:n10"
+    );
+    assert_eq!(
+        env.lbctl(&["tracer", "diff", "Web", "7"])["diff"]["reset"],
+        false
+    );
+    elements_over_the_command_line(&env);
+    env.lbctl(&["profiles", "stop", "Web"]);
+    env.lbctl(&["service", "shutdown"]);
+}
+
+/// `lbctl element ...` on the recorded login form.
+fn elements_over_the_command_line(env: &Environment) {
+    env.lbctl(&["element", "click", "Web", "f0:n10"]);
+    env.lbctl(&[
+        "element",
+        "type",
+        "Web",
+        "--css",
+        "#email",
+        "--input",
+        "ann@example.com",
+    ]);
+    assert_eq!(
+        env.lbctl(&["element", "select", "Web", "f0:n8", "--value", "on"])["selected"][0],
+        "on"
+    );
+    let shot = env.data.join("element.png");
+    env.lbctl(&[
+        "element",
+        "screenshot",
+        "Web",
+        "--text",
+        "Sign in",
+        "--file",
+        &shot.to_string_lossy(),
+    ]);
+    assert!(shot.exists(), "the element's image is in the file");
+    fails(env, &["element", "hover", "Web", "f0:n999"], "no element");
 }
