@@ -1,0 +1,84 @@
+diff --git a/third_party/blink/renderer/core/timezone/timezone_controller.h b/third_party/blink/renderer/core/timezone/timezone_controller.h
+--- a/third_party/blink/renderer/core/timezone/timezone_controller.h
++++ b/third_party/blink/renderer/core/timezone/timezone_controller.h
+@@ -78,6 +78,11 @@
+ 
+   static void ChangeTimeZoneForTesting(const String&);
+ 
++  // Luzarix: the device model's time zone takes the host's place (row 5):
++  // host changes are ignored from then on; DevTools overrides still apply
++  // on top of it, as on top of a host time zone. Main thread.
++  static void SetDeviceTimeZone(const String& timezone_id);
++
+  private:
+   TimeZoneController();
+   static TimeZoneController& instance();
+@@ -100,6 +105,7 @@
+ 
+   String host_timezone_id_ GUARDED_BY(lock_);
+   String override_timezone_id_ GUARDED_BY(lock_);
++  bool device_timezone_set_ GUARDED_BY(lock_) = false;
+ };
+ 
+ }  // namespace blink
+diff --git a/third_party/blink/renderer/core/timezone/timezone_controller.cc b/third_party/blink/renderer/core/timezone/timezone_controller.cc
+--- a/third_party/blink/renderer/core/timezone/timezone_controller.cc
++++ b/third_party/blink/renderer/core/timezone/timezone_controller.cc
+@@ -6,6 +6,7 @@
+ 
+ #include "base/command_line.h"
+ #include "base/feature_list.h"
++#include "luzarix/renderer/fingerprint/locale/timezone.h"
+ #include "mojo/public/cpp/bindings/pending_remote.h"
+ #include "mojo/public/cpp/bindings/remote.h"
+ #include "third_party/blink/public/common/features.h"
+@@ -56,6 +57,10 @@
+   }
+ }
+ 
++void ApplyDeviceTimeZone(std::string_view timezone_id) {
++  TimeZoneController::SetDeviceTimeZone(String::FromUtf8(timezone_id));
++}
++
+ String GetTimezoneId(const icu::TimeZone& timezone) {
+   icu::UnicodeString unicode_timezone_id;
+   timezone.getID(unicode_timezone_id);
+@@ -105,6 +110,8 @@
+ 
+ // static
+ void TimeZoneController::Init() {
++  // Luzarix: the device model's time zone, once it is delivered.
++  luzarix::fingerprint::WhenTimeZoneDelivered(&ApplyDeviceTimeZone);
+   if (base::CommandLine::ForCurrentProcess()->HasSwitch(
+           blink::switches::kTopChromeWebUI) &&
+       base::FeatureList::IsEnabled(features::kWebUIBypassMojoConnections)) {
+@@ -253,6 +260,11 @@
+ 
+   base::AutoLock locker(instance().lock_);
+ 
++  // Luzarix: the device model's time zone stands for the host's.
++  if (instance().device_timezone_set_) {
++    return;
++  }
++
+   // Remember requested timezone id so we can set it when timezone
+   // override is removed.
+   instance().host_timezone_id_ = timezone_id;
+@@ -271,6 +283,17 @@
+ }
+ 
+ // static
++void TimeZoneController::SetDeviceTimeZone(const String& timezone_id) {
++  DCHECK(IsMainThread());
++  base::AutoLock locker(instance().lock_);
++  instance().device_timezone_set_ = true;
++  instance().host_timezone_id_ = timezone_id;
++  if (!HasTimeZoneOverride() && !SetIcuTimeZoneAndNotifyV8(timezone_id)) {
++    LOG(ERROR) << "luzarix: unknown time zone " << timezone_id;
++  }
++}
++
++// static
+ void TimeZoneController::ChangeTimeZoneForTesting(const String& timezone) {
+   instance().OnTimeZoneChange(timezone);
+ }

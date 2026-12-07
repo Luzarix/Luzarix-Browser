@@ -1,0 +1,29 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# The device model of each browser context: where it comes from, the user
+# agent computed from it, its delivery to renderer processes.
+
+source_set("model") {
+  sources = [
+    "context_models.cc",
+    "context_models.h",
+    "engine_model_json.cc",
+    "engine_model_json.h",
+    "renderer_delivery.cc",
+    "renderer_delivery.h",
+    "user_agent.cc",
+    "user_agent.h",
+  ]
+  public_deps = [
+    "//base",
+    "//luzarix/browser/hooks",
+    "//luzarix/core",
+  ]
+  deps = [
+    "//base/version_info",
+    "//content/public/browser",
+    "//ipc",
+    "//luzarix/common",
+    "//mojo/public/cpp/bindings",
+  ]
+}

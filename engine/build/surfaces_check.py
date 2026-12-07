@@ -1,0 +1,221 @@
+"""Device model delivery and the first surfaces (WU-A-06). The pages of engine/tests/surfaces/ run every probe in the
+main frame, a same-origin and a cross-site iframe (another renderer process), a dedicated, a shared and a service
+worker. The engine runs offscreen on fresh profiles: without a model (Chrome's own values), twice with model A, once
+with model B (another seed), once with model A and the six surfaces left native (diagnostics.disabled_surfaces).
+
+Checks: every context reports the model's user agent, Client Hints, hardware concurrency, time zone and WebGL strings,
+already in the first script of the first page and in request headers; the API functions stay native; canvas noise is
+deterministic per seed (same across runs and contexts), differs between seeds and from Chrome's own pixels, and keeps
+getImageData equal to the decoded PNG; native signals (WebAssembly, WebGL output, WebGPU adapter) stay the engine's
+own; disabled surfaces report Chrome's own values.
+
+Usage: python engine/build/surfaces_check.py --out <folder> [--exe <chrome.exe>]
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import copy
+import json
+import sys
+from pathlib import Path
+
+import common
+from engine_session import Pages, Session
+from surfaces_canvas import check_canvas
+from surfaces_expect import expected, sec_ch_ua
+
+SURFACES = common.ENGINE / "tests" / "surfaces"
+CONTEXTS = ["main", "iframe-same", "iframe-cross", "dedicated", "shared", "service"]
+SIX = ["user_agent", "client_hints", "hardware", "timezone", "webgl", "canvas"]
+ARGS = ["--luzarix-window=offscreen", "--window-size=1280,800", "--do-not-de-elevate"]
+ACCEPT_CH = "Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Arch, Sec-CH-UA-Bitness"
+
+
+class Checks:
+    def __init__(self) -> None:
+        self.items: list[dict] = []
+
+    def expect(self, name: str, ok, detail=None) -> None:
+        item = {"check": name, "ok": bool(ok)}
+        if not ok and detail is not None:
+            item["detail"] = detail
+        self.items.append(item)
+
+    @property
+    def failed(self) -> list[dict]:
+        return [item for item in self.items if not item["ok"]]
+
+
+def served_pages() -> dict[str, bytes]:
+    harness = SURFACES / "harness"
+    probes = [p / "probe.js" for p in sorted(SURFACES.iterdir()) if (p / "probe.js").exists()]
+    bundle = b"\n".join([(harness / "run.js").read_bytes(), *(p.read_bytes() for p in probes)])
+    pages = {f"/{name}": (harness / name).read_bytes()
+             for name in ["page.html", "frame.html", "worker.js", "shared.js", "sw.js", "scaling.js"]}
+    pages["/probes.js"] = bundle
+    return pages
+
+
+def run(exe: Path, model: dict | None, scaling: bool = False) -> dict:
+    server = Pages(served_pages(), headers={"/page.html": {"Accept-CH": ACCEPT_CH}})
+    other = f"http://localhost:{server.server.server_port}"
+    url = server.url(f"/page.html?other={other}" + ("&scaling=1" if scaling else ""))
+    env = {"LUZARIX_DEVICE_MODEL": json.dumps(model)} if model else None
+    session = Session(exe, ARGS, env=env)
+    try:
+        session.start(url)
+        server.wait(len(CONTEXTS) + (1 if scaling else 0), 120)
+    finally:
+        session.stop()
+        server.close()
+    return {"reports": {r["context"]: r for r in server.reports}, "requests": server.requests}
+
+
+def results(run_: dict, context: str) -> dict:
+    return run_["reports"].get(context, {}).get("results", {})
+
+
+def check_values(checks: Checks, label: str, run_: dict, exp: dict) -> None:
+    for context in CONTEXTS:
+        res = results(run_, context)
+        checks.expect(f"{label}: {context} reported", res, sorted(run_["reports"]))
+        if not res:
+            continue
+        ua, ch, tz = res["user_agent"], res["client_hints"] or {}, res["timezone"]
+        checks.expect(f"{label}: {context} user agent", ua["user_agent"] == exp["user_agent"] and
+                      ua["app_version"] == exp["app_version"] and ua["platform"] == exp["platform"], ua)
+        high = ch.get("high", {})
+        checks.expect(f"{label}: {context} client hints", ch.get("brands") == exp["brands"] and
+                      ch.get("platform") == exp["ch_platform"] and ch.get("mobile") is False and
+                      high.get("platformVersion") == exp["platform_version"] and
+                      high.get("architecture") == exp["architecture"] and high.get("bitness") == exp["bitness"] and
+                      high.get("fullVersionList") == exp["full_version_list"] and
+                      high.get("uaFullVersion") == exp["full_version"] and high.get("model") == "" and
+                      high.get("wow64") is False and high.get("formFactors") == ["Desktop"], ch)
+        checks.expect(f"{label}: {context} hardware concurrency",
+                      res["hardware"]["hardware_concurrency"] == exp["hardware_concurrency"], res["hardware"])
+        offsets = exp["timezone_offsets"]
+        checks.expect(f"{label}: {context} time zone", tz["zone"] == exp["timezone"] and
+                      (offsets is None or [tz["january"], tz["july"]] == list(offsets)), tz)
+        for kind, gl in res["webgl"].items():
+            if gl is not None:
+                checks.expect(f"{label}: {context} {kind} strings", gl["unmasked_vendor"] == exp["webgl_vendor"] and
+                              gl["unmasked_renderer"] == exp["webgl_renderer"], gl)
+        integrity = dict(res["integrity"])
+        checks.expect(f"{label}: {context} API stays native", integrity.pop("navigator_own_properties") == 0 and
+                      all(v is True for v in integrity.values()), integrity)
+    first = run_["reports"].get("main", {}).get("first", {})
+    checks.expect(f"{label}: first script of the first page", first == {
+        "hardware_concurrency": exp["hardware_concurrency"], "timezone": exp["timezone"],
+        "user_agent": exp["user_agent"]}, first)
+
+
+def header_values(exp: dict) -> dict:
+    """User-Agent and every Sec-CH-UA header as the model makes them."""
+    return {"user-agent": exp["user_agent"], "sec-ch-ua": sec_ch_ua(exp["brands"]), "sec-ch-ua-mobile": "?0",
+            "sec-ch-ua-platform": f'"{exp["ch_platform"]}"',
+            "sec-ch-ua-platform-version": f'"{exp["platform_version"]}"',
+            "sec-ch-ua-full-version-list": sec_ch_ua(exp["full_version_list"]),
+            "sec-ch-ua-arch": f'"{exp["architecture"]}"', "sec-ch-ua-bitness": f'"{exp["bitness"]}"'}
+
+
+def hint_sets(run_: dict) -> dict:
+    """Per (path, host name): the sorted sets of UA headers each request carried."""
+    sets: dict = {}
+    for request in run_["requests"]:
+        if request["path"] == "/scaling.js":  # loaded only by the runs that measure worker scaling
+            continue
+        key = f'{request["path"]} @ {request["host"].split(":")[0]}'
+        names = sorted(n for n in request["headers"] if n == "user-agent" or n.startswith("sec-ch-ua"))
+        sets.setdefault(key, []).append(names)
+    return {key: sorted(value) for key, value in sets.items()}
+
+
+def check_headers(checks: Checks, label: str, run_: dict, stock: dict, exp: dict) -> None:
+    """Every request carries the hints Chrome sends there without a model, with the model's values."""
+    values = header_values(exp)
+    for request in run_["requests"]:
+        sent = {n: v for n, v in request["headers"].items() if n in values}
+        checks.expect(f'{label}: {request["path"]} @ {request["host"].split(":")[0]} header values',
+                      sent and all(v == values[n] for n, v in sent.items()), sent)
+    mine, base = hint_sets(run_), hint_sets(stock)
+    for key in sorted(set(mine) | set(base)):
+        checks.expect(f"{label}: {key} hints as without a model", mine.get(key) == base.get(key),
+                      [base.get(key), mine.get(key)])
+
+
+def check_native(checks: Checks, stock: dict, model_run: dict, exp: dict) -> None:
+    for context in CONTEXTS:
+        base, mine = results(stock, context), results(model_run, context)
+        if not base or not mine:
+            continue
+        checks.expect(f"native {context}: WebAssembly features unchanged", base["wasm"] == mine["wasm"], mine["wasm"])
+        checks.expect(f"native {context}: GPU output and adapter unchanged",
+                      base["gpu_behaviour"] == mine["gpu_behaviour"], mine["gpu_behaviour"])
+    host = results(stock, "main")
+    host_gl = (host.get("webgl") or {}).get("webgl") or {}
+    checks.expect("claimed GPU of the host GPU's vendor", host_gl.get("unmasked_vendor") == exp["webgl_vendor"],
+                  host_gl)
+    host_cores = host.get("hardware", {}).get("hardware_concurrency", 0)
+    checks.expect("claimed cores within the host's", exp["hardware_concurrency"] <= host_cores, host_cores)
+
+
+def check_disabled(checks: Checks, stock: dict, disabled: dict) -> None:
+    for context in CONTEXTS:
+        base, mine = results(stock, context), results(disabled, context)
+        for surface in ["user_agent", "client_hints", "hardware", "timezone", "webgl"]:
+            checks.expect(f"disabled {context}: {surface} native", base.get(surface) == mine.get(surface),
+                          [base.get(surface), mine.get(surface)])
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--exe", type=Path,
+                        default=common.work_root(None) / common.Pins.read().chromium / "src/out/dev/chrome.exe")
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args(argv)
+    args.out.mkdir(parents=True, exist_ok=True)
+    model_a = json.loads((SURFACES / "models" / "windows10-gtx1650.json").read_text(encoding="utf-8"))
+    model_b = copy.deepcopy(model_a)
+    model_b["noise"]["seed"] = base64.b64encode(bytes(range(101, 133))).decode()
+    model_off = copy.deepcopy(model_a)
+    model_off["disabled_surfaces"] = SIX
+    exp = expected(model_a, common.Pins.read().chromium)
+    stock = run(args.exe, None, scaling=True)
+    first = run(args.exe, model_a, scaling=True)
+    again = run(args.exe, model_a)
+    other_seed = run(args.exe, model_b)
+    disabled = run(args.exe, model_off)
+    checks = Checks()
+    for label, r in [("model A", first), ("model A again", again), ("model B", other_seed)]:
+        check_values(checks, label, r, exp)
+        check_headers(checks, label, r, stock, exp)
+    moved = check_canvas(checks, stock, first, again, other_seed, disabled)
+    check_native(checks, stock, first, exp)
+    check_disabled(checks, stock, disabled)
+    summary = {"passed": len(checks.items) - len(checks.failed), "failed": checks.failed, "moved_pixels": moved,
+               "scaling": {"stock": first_scaling(stock), "model": first_scaling(first)},
+               "stock_main": strip_pixels(results(stock, "main")), "model_main": strip_pixels(results(first, "main"))}
+    (args.out / "surfaces.json").write_text(json.dumps({**summary, "checks": checks.items}, indent=1),
+                                            encoding="utf-8")
+    print(json.dumps({k: summary[k] for k in ("passed", "failed", "moved_pixels", "scaling")}, indent=1))
+    return 1 if checks.failed else 0
+
+
+def first_scaling(run_: dict) -> list:
+    return run_["reports"].get("scaling", {}).get("results", [])
+
+
+def strip_pixels(res: dict) -> dict:
+    res = copy.deepcopy(res)
+    for part in (res.get("canvas") or {}).values():
+        if isinstance(part, dict):
+            part.pop("pixels", None)
+            part.pop("png", None)
+    return res
+
+
+if __name__ == "__main__":
+    sys.exit(main())

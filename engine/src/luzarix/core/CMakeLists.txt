@@ -36,6 +36,7 @@ add_library(luzarix_core STATIC
   keyboard/layout_en_us.cc
   keyboard/layout_ru_ru.cc
   keyboard/layout_tables.cc
+  noise/canvas_edge_noise.cc
   noise/seed.cc
   strings/angle_renderer.cc
   strings/client_hints.cc
@@ -48,6 +49,7 @@ add_executable(luzarix_core_unittests
   ${LUZARIX_TEST_DIR}/device_model_unittest.cc
   ${LUZARIX_TEST_DIR}/frames/ring_writer_unittest.cc
   ${LUZARIX_TEST_DIR}/keyboard/layout_tables_unittest.cc
+  ${LUZARIX_TEST_DIR}/noise/canvas_edge_noise_unittest.cc
   ${LUZARIX_TEST_DIR}/noise/seed_unittest.cc
   ${LUZARIX_TEST_DIR}/strings/angle_renderer_unittest.cc
   ${LUZARIX_TEST_DIR}/strings/client_hints_unittest.cc

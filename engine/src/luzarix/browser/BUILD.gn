@@ -1,12 +1,17 @@
 # Copyright 2026 The Luzarix Browser Authors
 # SPDX-License-Identifier: Apache-2.0
-# Code of the browser process. //chrome/browser calls OnBrowserStarted().
+# Code of the browser process. //chrome/browser calls the functions of
+# startup.h.
 
 source_set("browser") {
   sources = [
     "startup.cc",
     "startup.h",
   ]
-  public_deps = [ "//luzarix/browser/profile" ]
+  public_deps = [
+    "//luzarix/browser/hooks",
+    "//luzarix/browser/model",
+    "//luzarix/browser/profile",
+  ]
   deps = [ "//luzarix/browser/dev" ]
 }

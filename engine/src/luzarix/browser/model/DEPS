@@ -1,0 +1,12 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Include rules of //luzarix/browser/model.
+
+include_rules = [
+  "+base/version_info",
+  "+ipc/ipc_channel_proxy.h",
+  "+luzarix/browser/hooks",
+  "+luzarix/browser/model",
+  "+luzarix/common",
+  "+mojo/public/cpp/bindings",
+]

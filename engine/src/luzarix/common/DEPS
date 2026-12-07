@@ -3,6 +3,7 @@
 # Include rules of //luzarix/common.
 
 include_rules = [
+  "+luzarix/common",
   "+luzarix/core",
   "+mojo/public",
 ]

@@ -1,0 +1,69 @@
+"""Canvas part of the surface check (WU-A-06, row 10): per context and canvas kind the hash, the pixels and how reads
+agree, compared across runs (restart, another seed, without a model, surfaces left native).
+"""
+
+from __future__ import annotations
+
+import base64
+
+from surfaces_expect import decode_png
+
+CONTEXTS = ["main", "iframe-same", "iframe-cross", "dedicated", "shared", "service"]
+
+
+def results(run_: dict, context: str) -> dict:
+    return run_["reports"].get(context, {}).get("results", {})
+
+
+def canvas_view(run_: dict) -> dict:
+    """Per context and canvas kind: sha, self-consistency, PNG == getImageData, pixels."""
+    view = {}
+    for context in CONTEXTS:
+        canvas = results(run_, context).get("canvas") or {}
+        for kind in ("offscreen", "element"):
+            part = canvas.get(kind)
+            if not part:
+                continue
+            pixels = base64.b64decode(part["pixels"])
+            png = decode_png(base64.b64decode(part["png"]))[2]
+            view[(context, kind)] = {"sha": part["sha"], "pixels": pixels, "png_equals_pixels": png == pixels,
+                                     "repeat_differs": set(part["repeat_differs"]),
+                                     "region_differs": set(part["region_differs"]),
+                                     "encodings_agree": part.get("png_repeat_equal", True) and
+                                     part.get("blob_equals_data_url", True)}
+    return view
+
+
+def moved_pixels(a: bytes, b: bytes) -> int:
+    return sum(1 for i in range(0, min(len(a), len(b)), 4) if a[i:i + 4] != b[i:i + 4])
+
+
+def check_canvas(checks, stock: dict, first: dict, again: dict, other_seed: dict, disabled: dict) -> dict:
+    views = {name: canvas_view(r) for name, r in
+             [("stock", stock), ("a", first), ("a_again", again), ("b", other_seed), ("disabled", disabled)]}
+    moved = {}
+    for key, a in views["a"].items():
+        name = f"{key[0]} {key[1]}"
+        base = views["stock"].get(key)
+        checks.expect(f"canvas {name}: encodings repeat exactly", a["encodings_agree"])
+        checks.expect(f"canvas {name}: decoded PNG equals getImageData",
+                      a["png_equals_pixels"] or (base and not base["png_equals_pixels"]))
+        if base:
+            for reads in ("repeat_differs", "region_differs"):
+                checks.expect(f"canvas {name}: {reads} only where Chrome itself differs", a[reads] <= base[reads],
+                              [len(base[reads]), len(a[reads]), sorted(a[reads] - base[reads])[:10]])
+        checks.expect(f"canvas {name}: same after a restart", a["sha"] == views["a_again"].get(key, {}).get("sha"))
+        checks.expect(f"canvas {name}: another seed, other pixels", a["sha"] != views["b"].get(key, {}).get("sha"))
+        if base:
+            moved[name] = moved_pixels(base["pixels"], a["pixels"])
+            checks.expect(f"canvas {name}: noise moved pixels", a["sha"] != base["sha"], moved[name])
+            checks.expect(f"canvas {name}: native when disabled",
+                          views["disabled"].get(key, {}).get("sha") == base["sha"])
+    for one in CONTEXTS:
+        for two in CONTEXTS:
+            k1, k2 = (one, "offscreen"), (two, "offscreen")
+            if one < two and k1 in views["stock"] and k2 in views["stock"] and k1 in views["a"] and k2 in views["a"]:
+                same = views["stock"][k1]["sha"] == views["stock"][k2]["sha"]
+                checks.expect(f"canvas {one} = {two} as without a model",
+                              (views["a"][k1]["sha"] == views["a"][k2]["sha"]) == same)
+    return moved

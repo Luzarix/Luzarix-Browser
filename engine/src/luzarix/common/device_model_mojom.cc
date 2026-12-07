@@ -1,0 +1,53 @@
+// Copyright 2026 The Luzarix Browser Authors
+// SPDX-License-Identifier: Apache-2.0
+
+#include "luzarix/common/device_model_mojom.h"
+
+#include <algorithm>
+#include <cstdint>
+#include <vector>
+
+namespace luzarix {
+
+mojom::DeviceModelPtr ToMojom(const core::DeviceModel& model) {
+  auto result = mojom::DeviceModel::New();
+  result->engine_version = model.engine_version;
+  result->cpu_cores = model.cpu_cores;
+  result->memory_gb = model.memory_gb;
+  result->timezone = model.timezone;
+  result->keyboard_layout = model.keyboard_layout;
+  result->touch_points = model.touch_points;
+  result->gpu = mojom::GpuModel::New(model.gpu.unmasked_vendor,
+                                     model.gpu.unmasked_renderer);
+  result->noise = mojom::NoiseModel::New(
+      std::vector<uint8_t>(model.noise.seed.begin(), model.noise.seed.end()),
+      model.noise.canvas, model.noise.webgl, model.noise.audio,
+      model.noise.client_rects);
+  result->disabled_surfaces = model.disabled_surfaces;
+  return result;
+}
+
+std::optional<core::DeviceModel> FromMojom(const mojom::DeviceModel& model) {
+  if (!model.gpu || !model.noise ||
+      model.noise->seed.size() != core::NoiseModel().seed.size()) {
+    return std::nullopt;
+  }
+  core::DeviceModel result;
+  result.engine_version = model.engine_version;
+  result.cpu_cores = model.cpu_cores;
+  result.memory_gb = model.memory_gb;
+  result.timezone = model.timezone;
+  result.keyboard_layout = model.keyboard_layout;
+  result.touch_points = model.touch_points;
+  result.gpu.unmasked_vendor = model.gpu->unmasked_vendor;
+  result.gpu.unmasked_renderer = model.gpu->unmasked_renderer;
+  std::ranges::copy(model.noise->seed, result.noise.seed.begin());
+  result.noise.canvas = model.noise->canvas;
+  result.noise.webgl = model.noise->webgl;
+  result.noise.audio = model.noise->audio;
+  result.noise.client_rects = model.noise->client_rects;
+  result.disabled_surfaces = model.disabled_surfaces;
+  return result;
+}
+
+}  // namespace luzarix

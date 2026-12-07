@@ -1,0 +1,12 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Hooks that //content and //components call: no dependency on content, so
+# they can depend on it without a cycle.
+
+source_set("hooks") {
+  sources = [
+    "user_agent_source.cc",
+    "user_agent_source.h",
+  ]
+  public_deps = [ "//third_party/blink/public/common" ]
+}

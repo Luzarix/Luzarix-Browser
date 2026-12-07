@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Copyright 2026 The Luzarix Browser Authors. SPDX-License-Identifier: Apache-2.0 -->
+<meta charset="utf-8">
+<title>Surfaces</title>
+<script>
+  // The first script of the first page: the device model must already be in place here.
+  window.LUZARIX_FIRST = {
+    hardware_concurrency: navigator.hardwareConcurrency,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    user_agent: navigator.userAgent,
+  };
+</script>
+<body>
+<script src="/probes.js"></script>
+<script>
+  (async () => {
+    const query = new URLSearchParams(location.search);
+    const frame = (src) => {
+      const element = document.createElement('iframe');
+      element.src = src;
+      document.body.appendChild(element);
+    };
+    // Same origin, and another site (another renderer process under site isolation).
+    frame('/frame.html?context=iframe-same');
+    frame(query.get('other') + '/frame.html?context=iframe-cross');
+    new Worker('/worker.js');
+    new SharedWorker('/shared.js');
+    navigator.serviceWorker.register('/sw.js');
+    await luzarixRun('main', {first: window.LUZARIX_FIRST});
+    if (query.get('scaling') === '1') {
+      const script = document.createElement('script');
+      script.src = '/scaling.js';
+      document.body.appendChild(script);
+    }
+  })();
+</script>
+</body>

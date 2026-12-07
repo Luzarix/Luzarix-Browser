@@ -1,7 +1,13 @@
 # Copyright 2026 The Luzarix Browser Authors
 # SPDX-License-Identifier: Apache-2.0
-# Include rules of //luzarix/renderer/fingerprint.
+# Include rules of //luzarix/renderer/fingerprint: Blink depends on it, so it
+# includes nothing of content or Blink.
+
+noparent = True
 
 include_rules = [
+  "+base",
   "+luzarix/core",
+  "+luzarix/renderer/fingerprint",
+  "+third_party/skia/include/core",
 ]

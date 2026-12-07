@@ -1,0 +1,251 @@
+diff --git a/content/browser/BUILD.gn b/content/browser/BUILD.gn
+--- a/content/browser/BUILD.gn
++++ b/content/browser/BUILD.gn
+@@ -339,6 +339,7 @@
+     "//third_party/blink/public:scaled_resources",
+     "//third_party/blink/public/common",
+     "//third_party/blink/public/common:font_enumeration_table_proto",
++    "//luzarix/browser/hooks",
+     "//third_party/blink/public/common:preloading_headers",
+     "//third_party/blink/public/mojom/webnn",
+     "//third_party/blink/public/strings",
+diff --git a/content/browser/DEPS b/content/browser/DEPS
+--- a/content/browser/DEPS
++++ b/content/browser/DEPS
+@@ -1,4 +1,5 @@
+ include_rules = [
++  "+luzarix/browser/hooks",
+   # Allow inclusion of specific components that we depend on.
+   # See comment in content/DEPS for which components are allowed.
+   # *********************************** NOTE ***********************************
+diff --git a/content/browser/renderer_host/navigation_request.cc b/content/browser/renderer_host/navigation_request.cc
+--- a/content/browser/renderer_host/navigation_request.cc
++++ b/content/browser/renderer_host/navigation_request.cc
+@@ -153,6 +153,7 @@
+ #include "content/public/browser/visibility.h"
+ #include "content/public/browser/weak_document_ptr.h"
+ #include "content/public/common/content_client.h"
++#include "luzarix/browser/hooks/user_agent_source.h"
+ #include "content/public/common/content_features.h"
+ #include "content/public/common/content_switches.h"
+ #include "content/public/common/origin_util.h"
+@@ -375,7 +376,8 @@
+ // Computes the value that should be set for the User-Agent header, if
+ // `user_agent_override` is non-empty, `user_agent_override` is returned as the
+ // header value.
+-std::string ComputeUserAgentValue(const std::string& user_agent_override) {
++std::string ComputeUserAgentValue(const std::string& user_agent_override,
++                                  BrowserContext* browser_context) {
+   if (!user_agent_override.empty()) {
+     base::UmaHistogramEnumeration("Navigation.UserAgentStringType",
+                                   UserAgentStringType::kOverriden);
+@@ -389,7 +391,9 @@
+           ? UserAgentStringType::kReducedVersion
+           : UserAgentStringType::kFullVersion);
+ 
+-  return GetContentClient()->browser()->GetUserAgent();
++  // Luzarix: the user agent of the context's device model.
++  return luzarix::hooks::UserAgentFor(browser_context)
++      .value_or(GetContentClient()->browser()->GetUserAgent());
+ }
+ 
+ void AddAdditionalRequestHeaders(
+@@ -424,7 +428,7 @@
+   headers->SetHeaderIfMissing("Upgrade-Insecure-Requests", "1");
+ 
+   headers->SetHeaderIfMissing(net::HttpRequestHeaders::kUserAgent,
+-                              ComputeUserAgentValue(user_agent_override));
++                              ComputeUserAgentValue(user_agent_override, browser_context));
+ 
+   auto sanitized_referrer = referrer_sanitizer::sanitize_referrer(
+       referrer->url, url, referrer->policy, render_prefs.enable_referrers);
+@@ -6904,7 +6908,7 @@
+     if (!devtools_user_agent_override_) {
+       headers_update_params.modified_headers.SetHeader(
+           net::HttpRequestHeaders::kUserAgent,
+-          ComputeUserAgentValue(GetUserAgentOverride()));
++          ComputeUserAgentValue(GetUserAgentOverride(), browser_context));
+     }
+   }
+ 
+@@ -11433,8 +11437,9 @@
+         is_overriding_user_agent(), frame_tree_node_, &headers,
+         common_params_->url);
+   }
+-  headers.SetHeader(net::HttpRequestHeaders::kUserAgent,
+-                    ComputeUserAgentValue(GetUserAgentOverride()));
++  headers.SetHeader(
++      net::HttpRequestHeaders::kUserAgent,
++      ComputeUserAgentValue(GetUserAgentOverride(), browser_context));
+   begin_params_->headers = headers.ToString();
+   // |request_headers_| comes from |begin_params_|. Clear |request_headers_| now
+   // so that if |request_headers_| are needed, they will be updated.
+diff --git a/content/browser/renderer_host/render_process_host_impl.cc b/content/browser/renderer_host/render_process_host_impl.cc
+--- a/content/browser/renderer_host/render_process_host_impl.cc
++++ b/content/browser/renderer_host/render_process_host_impl.cc
+@@ -166,6 +166,7 @@
+ #include "content/public/browser/weak_document_ptr.h"
+ #include "content/public/browser/webrtc_log.h"
+ #include "content/public/common/content_client.h"
++#include "luzarix/browser/hooks/user_agent_source.h"
+ #include "content/public/common/content_features.h"
+ #include "content/public/common/content_switches.h"
+ #include "content/public/common/process_type.h"
+@@ -2069,9 +2070,12 @@
+   uint64_t trace_id = base::Token::CreateRandom().high();
+   TRACE_EVENT("navigation", "RenderProcessHostImpl::Init",
+               perfetto::Flow::Global(trace_id));
++  // Luzarix: the user agent of the context's device model.
+   GetRendererInterface()->InitializeRenderer(
+-      GetContentClient()->browser()->GetUserAgent(),
+-      GetContentClient()->browser()->GetUserAgentMetadata(),
++      luzarix::hooks::UserAgentFor(GetBrowserContext())
++          .value_or(GetContentClient()->browser()->GetUserAgent()),
++      luzarix::hooks::UserAgentMetadataFor(GetBrowserContext())
++          .value_or(GetContentClient()->browser()->GetUserAgentMetadata()),
+       storage_partition_impl_->cors_exempt_header_list(),
+       GetContentClient()->browser()->GetOriginTrialsSettings(), cpu_tier,
+       trace_id);
+diff --git a/content/browser/service_worker/service_worker_version.cc b/content/browser/service_worker/service_worker_version.cc
+--- a/content/browser/service_worker/service_worker_version.cc
++++ b/content/browser/service_worker/service_worker_version.cc
+@@ -62,6 +62,7 @@
+ #include "content/public/browser/service_worker_context.h"
+ #include "content/public/browser/service_worker_external_request_result.h"
+ #include "content/public/common/content_client.h"
++#include "luzarix/browser/hooks/user_agent_source.h"
+ #include "content/public/common/content_features.h"
+ #include "content/public/common/result_codes.h"
+ #include "crypto/hash.h"
+@@ -2876,8 +2877,14 @@
+       outside_fetch_client_settings_object_.Clone();
+ 
+   ContentBrowserClient* browser_client = GetContentClient()->browser();
+-  params->user_agent = browser_client->GetUserAgent();
+-  params->ua_metadata = browser_client->GetUserAgentMetadata();
++  // Luzarix: the user agent of the context's device model.
++  BrowserContext* browser_context =
++      context_ ? context_->wrapper()->browser_context() : nullptr;
++  params->user_agent = luzarix::hooks::UserAgentFor(browser_context)
++                           .value_or(browser_client->GetUserAgent());
++  params->ua_metadata =
++      luzarix::hooks::UserAgentMetadataFor(browser_context)
++          .value_or(browser_client->GetUserAgentMetadata());
+   params->is_installed = IsInstalled(status_);
+   params->script_url_to_skip_throttling = updated_script_url_;
+   params->main_script_load_params = std::move(main_script_load_params_);
+diff --git a/content/browser/worker_host/shared_worker_host.cc b/content/browser/worker_host/shared_worker_host.cc
+--- a/content/browser/worker_host/shared_worker_host.cc
++++ b/content/browser/worker_host/shared_worker_host.cc
+@@ -47,6 +47,7 @@
+ #include "content/public/browser/weak_document_ptr.h"
+ #include "content/public/common/child_process_id_util.h"
+ #include "content/public/common/content_client.h"
++#include "luzarix/browser/hooks/user_agent_source.h"
+ #include "net/base/isolation_info.h"
+ #include "net/cookies/site_for_cookies.h"
+ #include "net/storage_access_api/status.h"
+@@ -524,8 +525,11 @@
+       instance_.worker_storage_key().origin(),
+       creator_policy_container_host_ &&
+           creator_policy_container_host_->policies().is_web_secure_context,
+-      GetContentClient()->browser()->GetUserAgent(),
+-      GetContentClient()->browser()->GetUserAgentMetadata(),
++      luzarix::hooks::UserAgentFor(GetProcessHost()->GetBrowserContext())
++          .value_or(GetContentClient()->browser()->GetUserAgent()),
++      luzarix::hooks::UserAgentMetadataFor(
++          GetProcessHost()->GetBrowserContext())
++          .value_or(GetContentClient()->browser()->GetUserAgentMetadata()),
+       devtools_handle_->pause_on_start(), devtools_handle_->dev_tools_token(),
+       std::move(renderer_preferences), std::move(preference_watcher_receiver),
+       std::move(content_settings), std::move(container_info),
+diff --git a/components/client_hints/browser/BUILD.gn b/components/client_hints/browser/BUILD.gn
+--- a/components/client_hints/browser/BUILD.gn
++++ b/components/client_hints/browser/BUILD.gn
+@@ -17,6 +17,7 @@
+     "//components/content_settings/core/common",
+     "//components/embedder_support:user_agent",
+     "//content/public/browser",
++    "//luzarix/browser/hooks",
+     "//services/network/public/cpp",
+     "//third_party/blink/public/common:headers",
+   ]
+diff --git a/components/client_hints/browser/DEPS b/components/client_hints/browser/DEPS
+--- a/components/client_hints/browser/DEPS
++++ b/components/client_hints/browser/DEPS
+@@ -3,6 +3,7 @@
+   "+components/embedder_support",
+   "+components/keyed_service",
+   "+content/public/browser",
++  "+luzarix/browser/hooks",
+   "+third_party/blink/public/common/client_hints/enabled_client_hints.h",
+   "+third_party/blink/public/common/features.h",
+   "+third_party/blink/public/common/user_agent",
+diff --git a/components/client_hints/browser/client_hints.cc b/components/client_hints/browser/client_hints.cc
+--- a/components/client_hints/browser/client_hints.cc
++++ b/components/client_hints/browser/client_hints.cc
+@@ -14,6 +14,7 @@
+ #include "base/logging.h"
+ #include "components/client_hints/common/client_hints.h"
+ #include "components/client_hints/common/switches.h"
++#include "luzarix/browser/hooks/user_agent_source.h"
+ #include "components/content_settings/core/browser/host_content_settings_map.h"
+ #include "components/content_settings/core/common/content_settings_constraints.h"
+ #include "components/content_settings/core/common/content_settings_types.h"
+@@ -147,7 +148,9 @@
+ }
+ 
+ blink::UserAgentMetadata ClientHints::GetUserAgentMetadata() {
+-  return embedder_support::GetUserAgentMetadata();
++  // Luzarix: the Client Hints of the context's device model.
++  return luzarix::hooks::UserAgentMetadataFor(context_.get())
++      .value_or(embedder_support::GetUserAgentMetadata());
+ }
+ 
+ void ClientHints::PersistClientHints(
+diff --git a/chrome/browser/net/profile_network_context_service.cc b/chrome/browser/net/profile_network_context_service.cc
+--- a/chrome/browser/net/profile_network_context_service.cc
++++ b/chrome/browser/net/profile_network_context_service.cc
+@@ -79,6 +79,7 @@
+ #include "content/public/browser/browser_context.h"
+ #include "content/public/browser/browser_thread.h"
+ #include "content/public/browser/network_service_instance.h"
++#include "luzarix/browser/hooks/user_agent_source.h"
+ #include "content/public/browser/reduce_accept_language_utils.h"
+ #include "content/public/browser/shared_cors_origin_access_list.h"
+ #include "content/public/browser/storage_partition.h"
+@@ -1353,6 +1354,11 @@
+ 
+   network_context_params->accept_language = ComputeAcceptLanguage();
+   network_context_params->enable_referrers = enable_referrers_.GetValue();
++  // Luzarix: the user agent of the profile's device model.
++  if (std::optional<std::string> user_agent =
++          luzarix::hooks::UserAgentFor(profile_.get())) {
++    network_context_params->user_agent = *user_agent;
++  }
+ 
+   base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
+   if (command_line->HasSwitch(embedder_support::kShortReportingDelay)) {
+diff --git a/chrome/browser/net/system_network_context_manager.cc b/chrome/browser/net/system_network_context_manager.cc
+--- a/chrome/browser/net/system_network_context_manager.cc
++++ b/chrome/browser/net/system_network_context_manager.cc
+@@ -49,6 +49,7 @@
+ #include "components/certificate_transparency/ct_known_logs.h"
+ #include "components/contextual_tasks/public/features.h"
+ #include "components/embedder_support/user_agent_utils.h"
++#include "luzarix/browser/hooks/user_agent_source.h"
+ #include "components/enterprise/encryption/cache/utils.h"
+ #include "components/net_log/net_export_file_writer.h"
+ #include "components/net_log/net_log_proxy_source.h"
+@@ -1000,7 +1001,10 @@
+ 
+   network_context_params->enable_zstd = true;
+ 
+-  network_context_params->user_agent = embedder_support::GetUserAgent();
++  // Luzarix: the user agent of the host's device model.
++  network_context_params->user_agent =
++      luzarix::hooks::UserAgentFor(nullptr).value_or(
++          embedder_support::GetUserAgent());
+ 
+   // Disable referrers by default. Any consumer that enables referrers should
+   // respect prefs::kEnableReferrers from the appropriate pref store.

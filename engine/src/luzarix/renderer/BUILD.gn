@@ -1,7 +1,20 @@
 # Copyright 2026 The Luzarix Browser Authors
 # SPDX-License-Identifier: Apache-2.0
-# Code of the renderer process.
+# Code of the renderer process. //chrome/renderer calls startup.h.
 
 source_set("renderer") {
-  sources = []
+  sources = [
+    "model_receiver.cc",
+    "model_receiver.h",
+    "startup.cc",
+    "startup.h",
+  ]
+  public_deps = [ "//luzarix/renderer/fingerprint" ]
+  deps = [
+    "//base",
+    "//content/public/renderer",
+    "//luzarix/common",
+    "//mojo/public/cpp/bindings",
+    "//third_party/blink/public/common",
+  ]
 }

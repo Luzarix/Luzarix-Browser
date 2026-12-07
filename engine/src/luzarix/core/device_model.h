@@ -4,7 +4,10 @@
 #ifndef LUZARIX_CORE_DEVICE_MODEL_H_
 #define LUZARIX_CORE_DEVICE_MODEL_H_
 
+#include <array>
+#include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace luzarix::core {
@@ -40,6 +43,23 @@ struct ScreenModel {
   int refresh_hz = 60;
 };
 
+// What a page reads of the GPU set (the catalogue document of device.gpu).
+struct GpuModel {
+  // UNMASKED_VENDOR_WEBGL: "Google Inc. (NVIDIA)".
+  std::string unmasked_vendor;
+  // UNMASKED_RENDERER_WEBGL: the ANGLE string of the OS.
+  std::string unmasked_renderer;
+};
+
+// The seed and the switches of the noise (lbp/1 "noise").
+struct NoiseModel {
+  std::array<uint8_t, 32> seed = {};
+  bool canvas = true;
+  bool webgl = true;
+  bool audio = true;
+  bool client_rects = false;
+};
+
 struct DeviceModel {
   OsModel os;
   // Chromium version of the engine ("158.0.8127.107"): the claimed version.
@@ -49,10 +69,17 @@ struct DeviceModel {
   std::vector<ScreenModel> screens;
   std::string keyboard_layout;
   int touch_points = 0;
+  // IANA time zone in effect ("Europe/Berlin", "UTC").
+  std::string timezone;
+  GpuModel gpu;
+  NoiseModel noise;
+  // Surfaces left native for diagnostics (names of docs/surfaces.md).
+  std::vector<std::string> disabled_surfaces;
 };
 
 // navigator.deviceMemory for |memory_gb| of installed memory: rounded to the
-// nearest power of two, then limited to [0.25, 8], as Chrome does.
+// nearest power of two, then limited to [2, 32], as Chrome 158 does on
+// desktops (third_party/blink/common/device_memory).
 double NavigatorDeviceMemory(int memory_gb);
 
 // navigator.hardwareConcurrency: the model's logical cores, at least 1.
@@ -60,6 +87,10 @@ int NavigatorHardwareConcurrency(const DeviceModel& model);
 
 // Major version of the engine ("158" of "158.0.8127.107"); 0 when malformed.
 int EngineMajorVersion(const DeviceModel& model);
+
+// Whether |surface| (a name of docs/surfaces.md) follows the model: false
+// when diagnostics left it native.
+bool SurfaceOn(const DeviceModel& model, std::string_view surface);
 
 }  // namespace luzarix::core
 

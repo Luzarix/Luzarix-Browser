@@ -1,7 +1,25 @@
 # Copyright 2026 The Luzarix Browser Authors
 # SPDX-License-Identifier: Apache-2.0
-# One folder per surface group: values and their hooks.
+# Values of the fingerprint surfaces in a renderer process, one folder per
+# surface group. Blink depends on this target: //base, //skia and the core
+# only, never content.
 
 source_set("fingerprint") {
-  sources = []
+  sources = [
+    "graphics/webgl_strings.cc",
+    "graphics/webgl_strings.h",
+    "identity/hardware.cc",
+    "identity/hardware.h",
+    "locale/timezone.cc",
+    "locale/timezone.h",
+    "noise/canvas_readback.cc",
+    "noise/canvas_readback.h",
+    "process_model.cc",
+    "process_model.h",
+  ]
+  public_deps = [
+    "//base",
+    "//luzarix/core",
+    "//skia",
+  ]
 }

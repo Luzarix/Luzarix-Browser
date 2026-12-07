@@ -29,19 +29,33 @@ GENERIC_ALL = 0x10000000
 DWMWA_CLOAKED = 14
 
 
-class Pages:
-    """A loopback server: `pages[path]` for GET, every POST body (JSON) appended to `reports`."""
+CONTENT_TYPES = {".js": "text/javascript; charset=utf-8", ".json": "application/json"}
 
-    def __init__(self, pages: dict[str, bytes]):
+
+class Pages:
+    """A loopback server: `pages[path]` for GET, every POST body (JSON) appended to `reports`.
+
+    `headers[path]` adds response headers to a page; every GET is logged in `requests` (path, host, headers).
+    """
+
+    def __init__(self, pages: dict[str, bytes], headers: dict[str, dict[str, str]] | None = None):
         self.pages = pages
+        self.headers = headers or {}
         self.reports: list = []
+        self.requests: list[dict] = []
         owner = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
-                body = owner.pages.get(self.path.split("?")[0])
+                path = self.path.split("?")[0]
+                owner.requests.append({"path": path, "host": self.headers.get("Host", ""),
+                                       "headers": {k.lower(): v for k, v in self.headers.items()}})
+                body = owner.pages.get(path)
                 self.send_response(200 if body is not None else 404)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
+                kind = CONTENT_TYPES.get(Path(path).suffix, "text/html; charset=utf-8")
+                self.send_header("Content-Type", kind)
+                for name, value in owner.headers.get(path, {}).items():
+                    self.send_header(name, value)
                 self.end_headers()
                 self.wfile.write(body or b"")
 

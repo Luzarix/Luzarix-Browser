@@ -17,3 +17,8 @@ Third-party components are listed below as they are added, each with its licence
   the manager shows the same attribution.
 - Time zone table service/crates/io/lb-geo/data/zone.tab is taken from the IANA time zone database (tzdata 2026d),
   in the public domain.
+- The canvas edge noise in engine/src/luzarix/core/noise/canvas_edge_noise.{h,cc} and its readback points
+  (engine/src/luzarix/renderer/fingerprint/noise/, engine/patches/luzarix/20-fingerprint/noise/) are ported from
+  Fury (https://github.com/furyteamtop/fury-antidetect-browser, core/patches/0030-canvas-noise.patch,
+  commit 53f7807cb762ff56aa787163de7e111c5c2a2241), Copyright 2026 The Fury Authors, licensed under the BSD 3-Clause
+  License.
