@@ -17,5 +17,5 @@ pub mod server;
 pub mod session;
 
 pub use dispatch::{CallContext, HandlerFuture, MethodTable};
-pub use events::EventHub;
+pub use events::{EventHub, Gate};
 pub use server::Server;

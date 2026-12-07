@@ -134,12 +134,16 @@ fn open(engine: &mut Engine, params: Value) -> Outcome {
     let page = add_page(context, p.url.as_deref().unwrap_or("about:blank"));
     let created = json!({"profile": p.profile.0, "page": page});
     let loaded = json!({"profile": p.profile.0, "page": page.id, "url": page.url});
+    let mut events = vec![
+        ("page.created".into(), created),
+        ("page.loaded".into(), loaded),
+    ];
+    if context.network_log {
+        events.push(document_request(&p.profile.0, &page.id.0, &page.url));
+    }
     Outcome {
         result: Ok(value(&page)),
-        events: vec![
-            ("page.created".into(), created),
-            ("page.loaded".into(), loaded),
-        ],
+        events,
     }
 }
 
@@ -165,12 +169,26 @@ fn navigate(engine: &mut Engine, params: Value) -> Outcome {
     page.url = p.url.clone();
     page.title = title(&p.url);
     let event = json!({"profile": p.profile.0, "page": page.id, "url": page.url});
+    let request = document_request(&p.profile.0, &page.id.0, &page.url);
     let result = value(NavigationResult {
         page: page.clone(),
         status: Some(200),
     });
+    let mut events = vec![("page.loaded".into(), event)];
+    if context.network_log {
+        events.push(request);
+    }
     Outcome {
         result: Ok(result),
-        events: vec![("page.loaded".into(), event)],
+        events,
     }
+}
+
+/// The `network.request` event of a page's document (the fake engine's clock is a fixed instant).
+fn document_request(profile: &str, page: &str, url: &str) -> (String, Value) {
+    let event = json!({
+        "profile": profile, "page": page, "url": url, "method": "GET", "status": 200,
+        "resource_type": "document", "started_at": "2026-12-07T00:00:00Z", "duration_ms": 12,
+    });
+    ("network.request".into(), event)
 }

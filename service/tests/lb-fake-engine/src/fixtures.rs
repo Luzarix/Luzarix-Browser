@@ -2,9 +2,10 @@
 
 use lb_tracer_model::PageModel;
 
-const PAGES: [&str; 2] = [
+const PAGES: [&str; 3] = [
     include_str!("../../fixtures/pages/login-form.json"),
     include_str!("../../fixtures/pages/feed-with-iframes.json"),
+    include_str!("../../fixtures/pages/shadow-dom.json"),
 ];
 
 /// The recorded model of `url`, when there is one.

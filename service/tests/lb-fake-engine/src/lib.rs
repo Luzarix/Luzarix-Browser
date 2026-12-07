@@ -14,6 +14,7 @@ pub mod faults;
 pub mod fixtures;
 pub mod frames;
 mod handlers;
+pub mod model_lookup;
 mod parity;
 pub mod state;
 

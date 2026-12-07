@@ -1,26 +1,17 @@
 //! The page-level methods through the service on the fake engine (WU-B4-08): every method of `pages`, `input`,
 //! `clipboard`, `frames`, `dialogs`, `downloads` and `permissions` answers with a result valid against
 //! `docs/api.schema.json` (or, with nothing to act on, the documented error); natural input reaches the engine as an
-//! `input.schedule` that starts with a move.
+//! `input.schedule` that starts with a move. `tracer`, `element` and `network`: `tracer_methods.rs`.
 
 mod support;
 
 use std::collections::BTreeSet;
 use std::time::Duration;
 
-use jsonschema::Validator;
 use lb_api::methods::{clipboard, dialogs, downloads, frames, input, pages, permissions};
 use serde_json::{Value, json};
+use support::contract::checked;
 use support::{Client, client, service, wait_states};
-
-fn validator(root: &Value, schema: &Value) -> Validator {
-    let mut document = json!({ "$schema": root["$schema"], "$defs": root["$defs"] });
-    document
-        .as_object_mut()
-        .expect("object")
-        .extend(schema.as_object().expect("schema").clone());
-    jsonschema::validator_for(&document).expect("compiles")
-}
 
 /// The calls of the test: method, params without `profile` (`PAGE` and `FOLDER` are filled in), and the error kind
 /// accepted instead of a result when there is nothing to act on.
@@ -143,32 +134,6 @@ fn assert_covered(covered: &BTreeSet<&str>) {
         .collect();
     let missing: Vec<&&str> = all.difference(covered).collect();
     assert!(missing.is_empty(), "methods not called: {missing:?}");
-}
-
-/// Calls `method`, checks the answer against the schema, and returns it.
-async fn checked(
-    calls: &mut Client,
-    id: u64,
-    method: &str,
-    params: Value,
-    error: Option<&str>,
-) -> Value {
-    let root = lb_api::api_schema();
-    let answer = calls.call(id, method, params).await;
-    if let Some(kind) = error {
-        assert_eq!(answer["error"]["data"]["kind"], kind, "{method}: {answer}");
-        return answer;
-    }
-    let result = answer
-        .get("result")
-        .unwrap_or_else(|| panic!("{method} failed: {answer}"));
-    let schema = &root["x-lba-methods"][method]["result"];
-    let errors: Vec<String> = validator(&root, schema)
-        .iter_errors(result)
-        .map(|e| e.to_string())
-        .collect();
-    assert!(errors.is_empty(), "{method} result: {errors:?}\n{result}");
-    answer
 }
 
 #[tokio::test(flavor = "multi_thread")]

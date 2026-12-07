@@ -24,6 +24,10 @@ target/debug/lbctl pages navigate Shop-EU-014 https://example.com --wait load
 target/debug/lbctl input click Shop-EU-014 640 360        # natural move, then the click
 target/debug/lbctl input text Shop-EU-014 "Hello"         # key by key with a typist's rhythm
 target/debug/lbctl pages screenshot Shop-EU-014 --file shot.png
+target/debug/lbctl tracer snapshot Shop-EU-014 --text     # one line per actionable element (docs/tracer.md)
+target/debug/lbctl tracer query Shop-EU-014 --role button --name "Sign in"
+target/debug/lbctl element click Shop-EU-014 f0:n10       # a node reference, or --css / --text / --role
+target/debug/lbctl element type Shop-EU-014 --css "#email" --input ann@example.com
 target/debug/lbctl stream start Shop-EU-014 --fps 30      # H.264 for WebCodecs at the printed ws:// URL
 target/debug/lb-parity collect Shop-EU-014 --out offscreen.json    # plan §7.6: signals in an isolated world
 target/debug/lb-parity diff visible.json offscreen.json --markdown parity.md   # exit code 1 on a difference

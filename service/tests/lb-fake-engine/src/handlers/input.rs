@@ -1,4 +1,4 @@
-//! `input.*`, `clipboard.*` and `element.*`: input is recorded (see `fake:inputs`), elements always succeed.
+//! `input.*` and `clipboard.*`: input is recorded (see `fake:inputs`).
 
 use lb_api::methods::clipboard::content::ClipboardContent;
 use lb_api::methods::input::schedule::{ScheduleParams, ScheduleResult};
@@ -38,16 +38,6 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
         "clipboard.set" => {
             context.clipboard = params["content"]["text"].as_str().map(str::to_string);
             Ok(json!({}))
-        }
-        "element.click" | "element.type" | "element.hover" | "element.focus" | "element.upload" => {
-            context
-                .inputs
-                .push(json!({"method": method, "params": params}));
-            Ok(json!({}))
-        }
-        "element.select" => Ok(json!({"selected": params["values"].clone()})),
-        "element.scroll_into_view" => {
-            Ok(json!({"rect": {"x": 0.0, "y": 0.0, "width": 10.0, "height": 10.0}}))
         }
         _ => return unsupported(method),
     };

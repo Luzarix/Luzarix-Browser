@@ -44,7 +44,11 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
         }
         "script.evaluate" => Ok(evaluate(context, &params)),
         "automation.cdp.enable" => Ok(json!({"ws_url": "ws://127.0.0.1:9/devtools/browser/fake"})),
-        "automation.cdp.disable" | "network.log.subscribe" => Ok(json!({})),
+        "automation.cdp.disable" => Ok(json!({})),
+        "network.log.subscribe" => {
+            context.network_log = params["enabled"].as_bool().unwrap_or(false);
+            Ok(json!({}))
+        }
         "network.rules.set" => Ok(json!({"count": params["rules"].as_array().map_or(0, Vec::len)})),
         _ => return unsupported(method),
     };
