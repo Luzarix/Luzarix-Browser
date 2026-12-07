@@ -8,15 +8,18 @@
 namespace luzarix::core {
 namespace {
 
-TEST(DeviceModelTest, DeviceMemoryRoundsToPowersOfTwoUpToEight) {
+TEST(DeviceModelTest, DeviceMemoryRoundsToPowersOfTwoFromTwoToThirtyTwo) {
+  EXPECT_DOUBLE_EQ(NavigatorDeviceMemory(1), 2.0);
   EXPECT_DOUBLE_EQ(NavigatorDeviceMemory(2), 2.0);
   EXPECT_DOUBLE_EQ(NavigatorDeviceMemory(3), 2.0);
   EXPECT_DOUBLE_EQ(NavigatorDeviceMemory(4), 4.0);
   EXPECT_DOUBLE_EQ(NavigatorDeviceMemory(6), 4.0);
   EXPECT_DOUBLE_EQ(NavigatorDeviceMemory(7), 8.0);
   EXPECT_DOUBLE_EQ(NavigatorDeviceMemory(12), 8.0);
-  EXPECT_DOUBLE_EQ(NavigatorDeviceMemory(64), 8.0);
-  EXPECT_DOUBLE_EQ(NavigatorDeviceMemory(0), 0.25);
+  EXPECT_DOUBLE_EQ(NavigatorDeviceMemory(24), 16.0);
+  EXPECT_DOUBLE_EQ(NavigatorDeviceMemory(32), 32.0);
+  EXPECT_DOUBLE_EQ(NavigatorDeviceMemory(64), 32.0);
+  EXPECT_DOUBLE_EQ(NavigatorDeviceMemory(0), 2.0);
 }
 
 TEST(DeviceModelTest, EngineMajorVersion) {
@@ -34,6 +37,14 @@ TEST(DeviceModelTest, HardwareConcurrencyIsAtLeastOne) {
   EXPECT_EQ(NavigatorHardwareConcurrency(model), 1);
   model.cpu_cores = 12;
   EXPECT_EQ(NavigatorHardwareConcurrency(model), 12);
+}
+
+TEST(DeviceModelTest, DisabledSurfacesStayNative) {
+  DeviceModel model;
+  EXPECT_TRUE(SurfaceOn(model, "canvas"));
+  model.disabled_surfaces = {"webgl", "canvas"};
+  EXPECT_FALSE(SurfaceOn(model, "canvas"));
+  EXPECT_TRUE(SurfaceOn(model, "timezone"));
 }
 
 }  // namespace

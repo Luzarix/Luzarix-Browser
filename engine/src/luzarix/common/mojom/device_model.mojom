@@ -1,0 +1,44 @@
+// Copyright 2026 The Luzarix Browser Authors
+// SPDX-License-Identifier: Apache-2.0
+
+module luzarix.mojom;
+
+// What a renderer process reads of its profile's device model
+// (luzarix::core::DeviceModel). Fields join as surfaces move into the engine.
+struct GpuModel {
+  // UNMASKED_VENDOR_WEBGL.
+  string unmasked_vendor;
+  // UNMASKED_RENDERER_WEBGL.
+  string unmasked_renderer;
+};
+
+struct NoiseModel {
+  // 32 bytes: the profile's noise seed.
+  array<uint8> seed;
+  bool canvas;
+  bool webgl;
+  bool audio;
+  bool client_rects;
+};
+
+struct DeviceModel {
+  // The engine's Chromium version ("158.0.8127.107").
+  string engine_version;
+  int32 cpu_cores;
+  int32 memory_gb;
+  // IANA time zone.
+  string timezone;
+  string keyboard_layout;
+  int32 touch_points;
+  GpuModel gpu;
+  NoiseModel noise;
+  // Surfaces left native for diagnostics.
+  array<string> disabled_surfaces;
+};
+
+// Implemented by every renderer process (channel-associated). The browser
+// calls it once, when the process is created, before it is asked to create
+// any frame or worker.
+interface RendererModel {
+  SetDeviceModel(DeviceModel model);
+};

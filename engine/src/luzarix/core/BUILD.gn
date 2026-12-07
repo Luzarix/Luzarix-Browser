@@ -14,6 +14,8 @@ source_set("core") {
     "keyboard/layout_ru_ru.cc",
     "keyboard/layout_tables.cc",
     "keyboard/layout_tables.h",
+    "noise/canvas_edge_noise.cc",
+    "noise/canvas_edge_noise.h",
     "noise/seed.cc",
     "noise/seed.h",
     "noise/siphash_rounds.h",

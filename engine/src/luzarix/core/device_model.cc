@@ -4,13 +4,14 @@
 #include "luzarix/core/device_model.h"
 
 #include <cstdint>
+#include <string>
 #include <string_view>
 
 namespace luzarix::core {
 
 double NavigatorDeviceMemory(int memory_gb) {
   if (memory_gb <= 0) {
-    return 0.25;
+    return 2.0;
   }
   const int64_t memory_mb = static_cast<int64_t>(memory_gb) * 1024;
   int64_t lower = 1;
@@ -21,10 +22,10 @@ double NavigatorDeviceMemory(int memory_gb) {
   const int64_t nearest =
       (memory_mb - lower <= upper - memory_mb) ? lower : upper;
   const double gb = static_cast<double>(nearest) / 1024.0;
-  if (gb > 8.0) {
-    return 8.0;
+  if (gb > 32.0) {
+    return 32.0;
   }
-  return gb < 0.25 ? 0.25 : gb;
+  return gb < 2.0 ? 2.0 : gb;
 }
 
 int NavigatorHardwareConcurrency(const DeviceModel& model) {
@@ -46,6 +47,15 @@ int EngineMajorVersion(const DeviceModel& model) {
     ++digits;
   }
   return digits == 0 ? 0 : major;
+}
+
+bool SurfaceOn(const DeviceModel& model, std::string_view surface) {
+  for (const std::string& disabled : model.disabled_surfaces) {
+    if (disabled == surface) {
+      return false;
+    }
+  }
+  return true;
 }
 
 }  // namespace luzarix::core

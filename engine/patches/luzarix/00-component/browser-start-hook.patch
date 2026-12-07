@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
-@@ -1437,6 +1437,7 @@ source_set("core") {
+@@ -1437,6 +1437,7 @@
      "//components/webui/chrome_urls",
      "//device/base",
      "//device/gamepad/public/cpp:switches",
@@ -12,7 +12,7 @@ diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 diff --git a/chrome/browser/DEPS b/chrome/browser/DEPS
 --- a/chrome/browser/DEPS
 +++ b/chrome/browser/DEPS
-@@ -463,6 +463,7 @@ include_rules = [
+@@ -463,6 +463,7 @@
    "+media/remoting/device_capability_checker.h",
    "+media/capture",
    "+media/gfx",
@@ -31,7 +31,15 @@ diff --git a/chrome/browser/chrome_browser_main.cc b/chrome/browser/chrome_brows
  #include "media/audio/audio_manager.h"
  #include "media/base/localized_strings.h"
  #include "net/base/data_url.h"
-@@ -1732,6 +1733,7 @@ void ChromeBrowserMainParts::PostBrowserStart() {
+@@ -1143,6 +1144,7 @@
+   // should be deferred to PreMainMessageLoopRunImpl.
+ 
+   TRACE_EVENT0("startup", "ChromeBrowserMainParts::PreCreateThreads");
++  luzarix::OnBrowserProcessStarting();
+   result_code_ = PreCreateThreadsImpl();
+ 
+   if (result_code_ == content::RESULT_CODE_NORMAL_EXIT) {
+@@ -1732,6 +1734,7 @@
    for (auto& chrome_extra_part : chrome_extra_parts_) {
      chrome_extra_part->PostBrowserStart();
    }

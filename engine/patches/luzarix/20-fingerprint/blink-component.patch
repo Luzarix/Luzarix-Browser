@@ -1,0 +1,42 @@
+diff --git a/third_party/blink/renderer/core/BUILD.gn b/third_party/blink/renderer/core/BUILD.gn
+--- a/third_party/blink/renderer/core/BUILD.gn
++++ b/third_party/blink/renderer/core/BUILD.gn
+@@ -411,6 +411,7 @@
+     ":make_deprecation_info",
+     ":xml_ffi",
+     "//base",
++    "//luzarix/renderer/fingerprint",
+     "//components/paint_preview/common",
+     "//components/performance_manager/public/mojom:mojom_blink",
+     "//components/shared_highlighting/core/common",
+diff --git a/third_party/blink/renderer/modules/webgl/BUILD.gn b/third_party/blink/renderer/modules/webgl/BUILD.gn
+--- a/third_party/blink/renderer/modules/webgl/BUILD.gn
++++ b/third_party/blink/renderer/modules/webgl/BUILD.gn
+@@ -197,6 +197,7 @@
+   deps = [
+     "//device/vr/buildflags",
+     "//gpu/command_buffer/client:gles2_implementation",
++    "//luzarix/renderer/fingerprint",
+     "//gpu/command_buffer/client:gles2_interface",
+     "//third_party/blink/renderer/modules/webcodecs",
+     "//third_party/blink/renderer/modules/xr",
+diff --git a/third_party/blink/renderer/modules/canvas/BUILD.gn b/third_party/blink/renderer/modules/canvas/BUILD.gn
+--- a/third_party/blink/renderer/modules/canvas/BUILD.gn
++++ b/third_party/blink/renderer/modules/canvas/BUILD.gn
+@@ -58,6 +58,7 @@
+   ]
+ 
+   deps = [
++    "//luzarix/renderer/fingerprint",
+     "//third_party/blink/renderer/modules/webcodecs",
+     "//third_party/blink/renderer/modules/webgpu",
+   ]
+diff --git a/third_party/blink/renderer/DEPS b/third_party/blink/renderer/DEPS
+--- a/third_party/blink/renderer/DEPS
++++ b/third_party/blink/renderer/DEPS
+@@ -1,4 +1,5 @@
+ include_rules = [
++    "+luzarix/renderer/fingerprint",
+     "+base/auto_reset.h",
+     "+base/bit_cast.h",
+     "+base/bits.h",

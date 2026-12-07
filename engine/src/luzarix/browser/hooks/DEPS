@@ -1,0 +1,11 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Include rules of //luzarix/browser/hooks: content depends on this target, so
+# it includes nothing of content.
+
+noparent = True
+
+include_rules = [
+  "+luzarix/browser/hooks",
+  "+third_party/blink/public/common/user_agent",
+]

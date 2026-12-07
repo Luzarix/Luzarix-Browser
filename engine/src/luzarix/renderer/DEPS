@@ -3,7 +3,10 @@
 # Include rules of //luzarix/renderer.
 
 include_rules = [
+  "+luzarix/common",
   "+luzarix/core",
+  "+luzarix/renderer",
   "+content/public/renderer",
+  "+mojo/public/cpp/bindings",
   "+third_party/blink/public",
 ]
