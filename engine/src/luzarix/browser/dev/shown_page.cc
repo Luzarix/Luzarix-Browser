@@ -15,6 +15,11 @@
 namespace luzarix::dev {
 
 content::RenderWidgetHostView* ShownPageView() {
+  content::WebContents* contents = ShownWebContents();
+  return contents ? contents->GetRenderWidgetHostView() : nullptr;
+}
+
+content::WebContents* ShownWebContents() {
   std::unique_ptr<content::RenderWidgetHostIterator> hosts =
       content::RenderWidgetHost::GetRenderWidgetHosts();
   while (content::RenderWidgetHost* host = hosts->GetNextHost()) {
@@ -24,7 +29,7 @@ content::RenderWidgetHostView* ShownPageView() {
                   : nullptr;
     if (contents && contents->GetVisibility() == content::Visibility::VISIBLE &&
         contents->GetRenderWidgetHostView()) {
-      return contents->GetRenderWidgetHostView();
+      return contents;
     }
   }
   return nullptr;

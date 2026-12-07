@@ -1,0 +1,41 @@
+// Copyright 2026 The Luzarix Browser Authors
+// SPDX-License-Identifier: Apache-2.0
+
+#ifndef LUZARIX_BROWSER_TRACER_FRAME_DETAILS_H_
+#define LUZARIX_BROWSER_TRACER_FRAME_DETAILS_H_
+
+#include <map>
+#include <string>
+#include <vector>
+
+#include "base/containers/flat_map.h"
+#include "base/functional/callback.h"
+#include "content/public/browser/weak_document_ptr.h"
+#include "luzarix/browser/tracer/content_tree.h"
+#include "luzarix/common/mojom/tracer.mojom.h"
+
+namespace luzarix::tracer {
+
+// What the tracer helper of one frame told: details by DOM node id and the
+// frame's scroll state (null when the frame did not answer).
+struct FrameDetails {
+  std::map<int, mojom::NodeDetailsPtr> nodes;
+  mojom::FrameDetailsPtr frame;
+};
+
+using FrameDetailsCallback =
+    base::OnceCallback<void(std::vector<FrameDetails> by_frame)>;
+
+// Asks the tracer helper of every frame of |tree| (found through
+// |documents|) for the details of its nodes — only the actionable ones when
+// |actionable_only| — and runs |done| with one entry per frame of |tree|.
+void CollectFrameDetails(
+    const ContentTree& tree,
+    const base::flat_map<std::string, content::WeakDocumentPtr>& documents,
+    bool actionable_only,
+    bool with_selectors,
+    FrameDetailsCallback done);
+
+}  // namespace luzarix::tracer
+
+#endif  // LUZARIX_BROWSER_TRACER_FRAME_DETAILS_H_

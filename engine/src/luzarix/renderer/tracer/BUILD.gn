@@ -1,7 +1,23 @@
 # Copyright 2026 The Luzarix Browser Authors
 # SPDX-License-Identifier: Apache-2.0
-# Adapter of the renderer's page content extraction.
+# The tracer's helper in every render frame: node details and selectors in C++.
 
 source_set("tracer") {
-  sources = []
+  sources = [
+    "selectors.cc",
+    "selectors.h",
+    "tracer_agent.cc",
+    "tracer_agent.h",
+  ]
+  deps = [
+    "//base",
+    "//content/public/renderer",
+    "//luzarix/common/mojom",
+    "//luzarix/core",
+    "//mojo/public/cpp/bindings",
+    "//third_party/blink/public:blink_headers",
+    "//third_party/blink/public/common",
+    "//ui/gfx/geometry",
+    "//v8",
+  ]
 }

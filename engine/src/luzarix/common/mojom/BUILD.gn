@@ -5,6 +5,9 @@
 import("//mojo/public/tools/bindings/mojom.gni")
 
 mojom("mojom") {
-  sources = [ "device_model.mojom" ]
+  sources = [
+    "device_model.mojom",
+    "tracer.mojom",
+  ]
   generate_blink = false
 }

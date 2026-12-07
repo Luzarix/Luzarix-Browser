@@ -1,0 +1,49 @@
+// Copyright 2026 The Luzarix Browser Authors
+// SPDX-License-Identifier: Apache-2.0
+
+module luzarix.mojom;
+
+// The kind of tree a node lives in.
+enum ShadowKind {
+  kNone,
+  kOpen,
+  kClosed,
+};
+
+struct NodeSelector {
+  // CSS when false.
+  bool xpath;
+  string value;
+  // It matched only this node when built.
+  bool unique;
+};
+
+// What the page content extraction does not carry about one DOM node, read in
+// C++ on the renderer's main thread (no script, no DOM change).
+struct NodeDetails {
+  int32 dom_node_id;
+  // Lowercase tag; empty for a text node.
+  string tag;
+  // Only id, name, type, href, src, alt, placeholder, title, for, role,
+  // data-testid and aria-* (lbt/1).
+  map<string, string> attributes;
+  ShadowKind shadow;
+  array<NodeSelector> selectors;
+};
+
+struct FrameDetails {
+  string name;
+  // The document's scroll offset and size (CSS pixels).
+  int32 scroll_x;
+  int32 scroll_y;
+  int32 scroll_width;
+  int32 scroll_height;
+};
+
+// Implemented by every render frame (frame-associated).
+interface TracerAgent {
+  // Details of the nodes of this frame's document; ids it does not know are
+  // left out. Selectors only when asked: they cost the most.
+  DescribeNodes(array<int32> dom_node_ids, bool with_selectors)
+      => (array<NodeDetails> nodes, FrameDetails frame);
+};

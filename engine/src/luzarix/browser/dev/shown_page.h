@@ -6,12 +6,16 @@
 
 namespace content {
 class RenderWidgetHostView;
+class WebContents;
 }
 
 namespace luzarix::dev {
 
 // The view of the shown page: the main widget of a visible tab (null: none).
 content::RenderWidgetHostView* ShownPageView();
+
+// The visible tab's contents (null: none).
+content::WebContents* ShownWebContents();
 
 }  // namespace luzarix::dev
 

@@ -2,6 +2,7 @@
 # (upstream/ is imported unchanged from ungoogled-chromium at UNGOOGLED_COMMIT).
 # One line per patch, relative to engine/patches/. Each folder's README lists its hooks.
 luzarix/00-component/browser-start-hook.patch
+luzarix/00-component/renderer-start-hook.patch
 luzarix/10-profile/data-key-provider.patch
 luzarix/10-profile/device-model-delivery.patch
 luzarix/20-fingerprint/blink-component.patch
@@ -12,3 +13,4 @@ luzarix/20-fingerprint/graphics/webgl-renderer-strings.patch
 luzarix/20-fingerprint/noise/canvas-readback.patch
 luzarix/30-network/closed-network.patch
 luzarix/40-window/offscreen-window-host.patch
+luzarix/70-tracer/node-tree-info.patch
