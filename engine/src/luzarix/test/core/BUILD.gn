@@ -13,6 +13,7 @@ test("luzarix_core_unittests") {
     "strings/angle_renderer_unittest.cc",
     "strings/client_hints_unittest.cc",
     "strings/user_agent_unittest.cc",
+    "tracer/tracer_text_unittest.cc",
   ]
   deps = [
     "//luzarix/core",

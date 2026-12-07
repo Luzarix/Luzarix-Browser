@@ -3,5 +3,11 @@
 # Include rules of //luzarix/renderer/tracer.
 
 include_rules = [
+  "+content/public/renderer",
+  "+luzarix/common/mojom",
   "+luzarix/core",
+  "+luzarix/renderer/tracer",
+  "+mojo/public/cpp/bindings",
+  "+third_party/blink/public",
+  "+ui/gfx/geometry",
 ]

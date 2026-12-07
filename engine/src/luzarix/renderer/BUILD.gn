@@ -14,7 +14,10 @@ source_set("renderer") {
     "//base",
     "//content/public/renderer",
     "//luzarix/common",
+    "//luzarix/renderer/tracer",
     "//mojo/public/cpp/bindings",
+    "//third_party/blink/public:blink_headers",
     "//third_party/blink/public/common",
+    "//v8",
   ]
 }

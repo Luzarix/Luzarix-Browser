@@ -4,12 +4,20 @@
 #ifndef LUZARIX_RENDERER_STARTUP_H_
 #define LUZARIX_RENDERER_STARTUP_H_
 
+namespace content {
+class RenderFrame;
+}
+
 namespace luzarix::renderer {
 
 // The renderer's main thread has started
 // (ChromeContentRendererClient::RenderThreadStarted): the device model
 // receiver joins the render thread, for the life of the process.
 void OnRenderThreadStarted();
+
+// A render frame was created (ChromeContentRendererClient::RenderFrameCreated):
+// the tracer's helper joins it, for the life of the frame.
+void OnRenderFrameCreated(content::RenderFrame* render_frame);
 
 }  // namespace luzarix::renderer
 

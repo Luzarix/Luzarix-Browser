@@ -1,0 +1,37 @@
+"""Pure parts of the tracer check (WU-A-08): the model summary, the p95 and the schema validation."""
+
+from __future__ import annotations
+
+import json
+
+import jsonschema
+
+import tracer_check
+
+
+def validator():
+    return jsonschema.Draft202012Validator(json.loads(tracer_check.SCHEMA.read_text(encoding="utf-8")))
+
+
+def test_the_documented_example_is_a_valid_model():
+    example = tracer_check.SCHEMA.parent / "examples" / "tracer-login-form.json"
+    assert tracer_check.schema_errors(json.loads(example.read_text(encoding="utf-8")), validator()) == []
+
+
+def test_a_model_missing_its_members_is_reported():
+    errors = tracer_check.schema_errors({"schema": "lbt/1"}, validator())
+    assert errors and any("url" in e for e in errors)
+
+
+def test_summary_counts_frames_and_shadow_nodes():
+    model = {"frames": [{"index": 0}, {"index": 1, "cross_origin": True}],
+             "nodes": [{"ref": "f0:n1", "shadow": "open"}, {"ref": "f0:n2", "shadow": "closed", "selectors": [1]},
+                       {"ref": "f1:n3"}]}
+    assert tracer_check.summary(model) == {"nodes": 3, "frames": 2, "cross_origin_frames": 1, "shadow_open": 1,
+                                           "shadow_closed": 1, "with_selectors": 1}
+
+
+def test_p95_of_few_values():
+    assert tracer_check.p95([]) == 0.0
+    assert tracer_check.p95([7.0]) == 7.0
+    assert 18.0 <= tracer_check.p95([float(v) for v in range(1, 21)]) <= 21.0

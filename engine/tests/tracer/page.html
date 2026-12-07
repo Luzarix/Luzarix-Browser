@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- Copyright 2026 The Luzarix Browser Authors. SPDX-License-Identifier: Apache-2.0 -->
+<meta charset="utf-8">
+<title>Tracer — sign in</title>
+<body>
+<h1>Sign in</h1>
+<form id="login" action="/submit">
+  <label for="email">Email</label>
+  <input id="email" type="email" name="email" placeholder="you@example.com" required value="ann@example.com">
+  <label>Password <input type="password" name="password" value="secret"></label>
+  <label><input type="checkbox" name="remember" checked> Remember me</label>
+  <select name="lang" aria-label="Language"><option>English</option><option selected>Deutsch</option></select>
+  <button type="submit" data-testid="sign-in">Sign in</button>
+  <button type="button" disabled>Disabled</button>
+</form>
+<a href="/help" title="Help page">Help</a>
+<nav-menu></nav-menu>
+<secret-field></secret-field>
+<iframe src="/frame.html" title="same origin"></iframe>
+<iframe id="cross" title="cross site"></iframe>
+<script>
+  // Shadow trees: an open one with a button, a closed one with an input.
+  customElements.define('nav-menu', class extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({mode: 'open'}).innerHTML = '<button id="menu" aria-expanded="false">Menu</button>';
+    }
+  });
+  customElements.define('secret-field', class extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({mode: 'closed'}).innerHTML = '<input id="code" aria-label="Code">';
+    }
+  });
+  document.getElementById('cross').src = new URLSearchParams(location.search).get('other') + '/cross.html';
+
+  // What a page could see of a tracer: DOM changes and events. Counted from now on.
+  const seen = {mutations: 0, events: {}, globals: Object.getOwnPropertyNames(window).length};
+  new MutationObserver((records) => { seen.mutations += records.length; })
+      .observe(document, {subtree: true, childList: true, attributes: true, characterData: true});
+  for (const type of ['focus', 'blur', 'focusin', 'focusout', 'scroll', 'pointermove', 'mousemove', 'click',
+                      'keydown', 'input', 'change', 'visibilitychange', 'selectionchange']) {
+    window.addEventListener(type, () => { seen.events[type] = (seen.events[type] || 0) + 1; }, true);
+  }
+  const query = new URLSearchParams(location.search);
+  setTimeout(() => {
+    seen.globals_after = Object.getOwnPropertyNames(window).length;
+    seen.active = document.activeElement && document.activeElement.tagName;
+    fetch('/report', {method: 'POST', body: JSON.stringify(seen)});
+  }, Number(query.get('report_ms') || 9000));
+</script>
+</body>

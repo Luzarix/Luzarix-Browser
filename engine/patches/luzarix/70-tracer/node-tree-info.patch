@@ -1,0 +1,102 @@
+diff --git a/third_party/blink/public/web/web_node_tree_info.h b/third_party/blink/public/web/web_node_tree_info.h
+new file mode 100644
+--- /dev/null
++++ b/third_party/blink/public/web/web_node_tree_info.h
+@@ -0,0 +1,32 @@
++// Copyright 2026 The Luzarix Browser Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef THIRD_PARTY_BLINK_PUBLIC_WEB_WEB_NODE_TREE_INFO_H_
++#define THIRD_PARTY_BLINK_PUBLIC_WEB_WEB_NODE_TREE_INFO_H_
++
++#include <utility>
++#include <vector>
++
++#include "third_party/blink/public/platform/web_common.h"
++#include "third_party/blink/public/platform/web_string.h"
++
++namespace blink {
++
++class WebElement;
++class WebNode;
++
++// What the Luzarix tracer reads about a node beyond the rest of the public
++// node API, in C++ and without changing anything: the kind of author shadow
++// tree the node lives in, and an element's attributes.
++enum class WebShadowTreeKind { kNone, kOpen, kClosed };
++
++BLINK_EXPORT WebShadowTreeKind GetShadowTreeKind(const WebNode& node);
++
++// Every attribute of |element| as (local name, value), in order.
++BLINK_EXPORT std::vector<std::pair<WebString, WebString>> GetElementAttributes(
++    const WebElement& element);
++
++}  // namespace blink
++
++#endif  // THIRD_PARTY_BLINK_PUBLIC_WEB_WEB_NODE_TREE_INFO_H_
+diff --git a/third_party/blink/renderer/core/exported/web_node_tree_info.cc b/third_party/blink/renderer/core/exported/web_node_tree_info.cc
+new file mode 100644
+--- /dev/null
++++ b/third_party/blink/renderer/core/exported/web_node_tree_info.cc
+@@ -0,0 +1,38 @@
++// Copyright 2026 The Luzarix Browser Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "third_party/blink/public/web/web_node_tree_info.h"
++
++#include "third_party/blink/public/web/web_element.h"
++#include "third_party/blink/public/web/web_node.h"
++#include "third_party/blink/renderer/core/dom/attribute.h"
++#include "third_party/blink/renderer/core/dom/element.h"
++#include "third_party/blink/renderer/core/dom/shadow_root.h"
++
++namespace blink {
++
++WebShadowTreeKind GetShadowTreeKind(const WebNode& node) {
++  const Node* inner = node.ConstUnwrap<Node>();
++  const ShadowRoot* root = inner ? inner->ContainingShadowRoot() : nullptr;
++  if (!root || root->IsUserAgent()) {
++    return WebShadowTreeKind::kNone;
++  }
++  return root->IsOpen() ? WebShadowTreeKind::kOpen : WebShadowTreeKind::kClosed;
++}
++
++std::vector<std::pair<WebString, WebString>> GetElementAttributes(
++    const WebElement& element) {
++  std::vector<std::pair<WebString, WebString>> out;
++  const Element* inner = element.ConstUnwrap<Element>();
++  if (!inner) {
++    return out;
++  }
++  for (const Attribute& attribute : inner->AttributesWithoutUpdate()) {
++    out.emplace_back(WebString(attribute.LocalName().GetString()),
++                     WebString(attribute.Value().GetString()));
++  }
++  return out;
++}
++
++}  // namespace blink
+diff --git a/third_party/blink/renderer/core/exported/build.gni b/third_party/blink/renderer/core/exported/build.gni
+--- a/third_party/blink/renderer/core/exported/build.gni
++++ b/third_party/blink/renderer/core/exported/build.gni
+@@ -44,6 +44,7 @@
+   "web_meta_element.cc",
+   "web_navigation_params.cc",
+   "web_node.cc",
++  "web_node_tree_info.cc",
+   "web_option_element.cc",
+   "web_page_popup_impl.cc",
+   "web_page_popup_impl.h",
+diff --git a/third_party/blink/public/BUILD.gn b/third_party/blink/public/BUILD.gn
+--- a/third_party/blink/public/BUILD.gn
++++ b/third_party/blink/public/BUILD.gn
+@@ -347,6 +347,7 @@
+     "web/web_navigation_type.h",
+     "web/web_no_state_prefetch_client.h",
+     "web/web_node.h",
++    "web/web_node_tree_info.h",
+     "web/web_non_composited_widget_client.h",
+     "web/web_option_element.h",
+     "web/web_page_popup.h",

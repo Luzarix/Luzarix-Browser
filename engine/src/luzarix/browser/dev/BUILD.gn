@@ -13,6 +13,8 @@ source_set("dev") {
     "pictures.h",
     "shown_page.cc",
     "shown_page.h",
+    "tracer_steps.cc",
+    "tracer_steps.h",
   ]
   deps = [
     "//base",
@@ -20,6 +22,7 @@ source_set("dev") {
     "//content/public/browser",
     "//luzarix/browser/capture",
     "//luzarix/browser/input",
+    "//luzarix/browser/tracer",
     "//ui/aura",
     "//ui/events",
     "//ui/gfx",

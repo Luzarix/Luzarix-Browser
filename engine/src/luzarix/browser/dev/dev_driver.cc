@@ -24,6 +24,7 @@
 #include "luzarix/browser/dev/input_steps.h"
 #include "luzarix/browser/dev/pictures.h"
 #include "luzarix/browser/dev/shown_page.h"
+#include "luzarix/browser/dev/tracer_steps.h"
 
 namespace luzarix::dev {
 
@@ -73,6 +74,8 @@ class DevDriver {
       marks_.Append(std::move(mark));
     } else if (const std::string* name = step.FindString("snapshot")) {
       TakePictures(output_, *name);
+    } else if (step.FindString("tracer")) {
+      StartTracerStep(step, output_);
     } else if (const std::string* ring = step.FindString("frames")) {
       StartFrames(*ring, step.FindInt("fps").value_or(60),
                   step.FindBool("textures").value_or(false));

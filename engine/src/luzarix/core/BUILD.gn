@@ -25,5 +25,9 @@ source_set("core") {
     "strings/client_hints.h",
     "strings/user_agent.cc",
     "strings/user_agent.h",
+    "tracer/roles.cc",
+    "tracer/roles.h",
+    "tracer/text.cc",
+    "tracer/text.h",
   ]
 }

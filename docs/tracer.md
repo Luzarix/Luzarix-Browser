@@ -14,6 +14,8 @@ collecting every frame, cross-origin ones included; actions go through native in
   a truncated model) and [`tracer-feed-with-iframes.txt`](examples/tracer-feed-with-iframes.txt);
   [`tracer-diff-login-error.json`](examples/tracer-diff-login-error.json).
 - Used by `lba/1` (`tracer.*`, element locators — [`api.md`](api.md)).
+- Engine side: Chromium's Annotated Page Content plus a C++ helper in every render frame (tag, attributes, shadow
+  tree, selectors); spike report [`reports/A-08-tracer.md`](reports/A-08-tracer.md), check `engine/build/tracer_check.py`.
 
 ## Version
 
