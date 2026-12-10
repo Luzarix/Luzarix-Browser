@@ -79,3 +79,9 @@ def _unfiltered(rows: list[bytes], index: int) -> bytes:
 def test_accept_language_is_written_with_chrome_q_values():
     assert surfaces_expect.accept_language(["de-DE", "de", "en-US", "en"]) == "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7"
     assert surfaces_expect.accept_language(["l"] * 12).endswith("l;q=0.1,l;q=0.1,l;q=0.1")
+
+
+def test_battery_of_a_desktop_and_of_a_laptop():
+    assert surfaces_expect.battery({"battery": "none"})["charging_time"] == 0
+    laptop = surfaces_expect.battery({"battery": {"level_percent": 64, "charging": False}})
+    assert laptop == {"charging": False, "level": 0.64, "charging_time": "Infinity", "discharging_time": "Infinity"}

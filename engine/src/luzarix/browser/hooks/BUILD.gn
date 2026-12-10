@@ -18,6 +18,15 @@ source_set("profile_keys") {
   ]
 }
 
+# Values of the host's model for //services/device (battery): //base only.
+source_set("device_values") {
+  sources = [
+    "battery_source.cc",
+    "battery_source.h",
+  ]
+  public_deps = [ "//base" ]
+}
+
 source_set("hooks") {
   sources = [
     "device_memory_source.cc",
@@ -30,6 +39,7 @@ source_set("hooks") {
     "user_agent_source.h",
   ]
   public_deps = [
+    ":device_values",
     ":profile_keys",
     "//third_party/blink/public/common",
     "//services/device/public/cpp/geolocation",
