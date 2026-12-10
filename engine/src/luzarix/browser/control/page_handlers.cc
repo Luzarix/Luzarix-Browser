@@ -18,46 +18,13 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "luzarix/browser/control/isolated_eval.h"
+#include "luzarix/browser/control/page_lookup.h"
 #include "net/http/http_response_headers.h"
 #include "url/gurl.h"
 
 namespace luzarix::control {
 
 namespace {
-
-BrowserWindowInterface* FindContextWindow(OpenContext& ctx) {
-  ProfileBrowserCollection* col =
-      ProfileBrowserCollection::GetForProfile(ctx.profile);
-  return col ? col->FindTabbedBrowser() : nullptr;
-}
-
-content::WebContents* ResolvePage(OpenContext& ctx,
-                                  const std::string* page_id) {
-  BrowserWindowInterface* window = FindContextWindow(ctx);
-  if (!window) {
-    return nullptr;
-  }
-  TabStripModel* strip = window->GetTabStripModel();
-  if (!page_id || page_id->empty()) {
-    return strip->GetActiveWebContents();
-  }
-  const auto it = ctx.pages.find(*page_id);
-  if (it == ctx.pages.end()) {
-    return nullptr;
-  }
-  for (int i = 0; i < strip->count(); ++i) {
-    if (strip->GetWebContentsAt(i) == it->second) {
-      return it->second;
-    }
-  }
-  return nullptr;
-}
-
-bool IsActiveTab(OpenContext& ctx, content::WebContents* contents) {
-  BrowserWindowInterface* window = FindContextWindow(ctx);
-  return window &&
-         window->GetTabStripModel()->GetActiveWebContents() == contents;
-}
 
 class LoadWaiter : public content::WebContentsObserver {
  public:
@@ -207,20 +174,21 @@ void HandleScriptEvaluate(OpenContext& ctx,
 
 }  // namespace
 
-bool DispatchPageMethod(ContextRegistry& registry,
+bool IsPageMethod(std::string_view method) {
+  return method == "pages.list" || method == "pages.open" ||
+         method == "pages.navigate" || method == "script.evaluate";
+}
+
+void DispatchPageMethod(ContextRegistry& registry,
                         std::string_view method,
                         const base::DictValue& params,
                         RpcReplyCallback reply,
                         RpcErrorCallback fail) {
-  if (method != "pages.list" && method != "pages.open" &&
-      method != "pages.navigate" && method != "script.evaluate") {
-    return false;
-  }
   const std::string* profile_id = params.FindString("profile");
   OpenContext* ctx = profile_id ? registry.Find(*profile_id) : nullptr;
   if (!ctx) {
     std::move(fail).Run("not_found", "unknown context");
-    return true;
+    return;
   }
   if (method == "pages.list") {
     HandlePagesList(registry, *ctx, std::move(reply));
@@ -232,7 +200,6 @@ bool DispatchPageMethod(ContextRegistry& registry,
   } else {
     HandleScriptEvaluate(*ctx, params, std::move(reply), std::move(fail));
   }
-  return true;
 }
 
 }  // namespace luzarix::control

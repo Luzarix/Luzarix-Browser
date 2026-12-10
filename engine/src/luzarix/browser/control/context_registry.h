@@ -46,6 +46,8 @@ struct OpenContext {
   base::ListValue catalog_refs;
   bool restore_session = true;
   int next_page_seq = 1;
+  // Mouse buttons held by input of the API (ui::EF_*_MOUSE_BUTTON).
+  int held_buttons = 0;
   std::map<std::string, raw_ptr<content::WebContents>> pages;
 };
 

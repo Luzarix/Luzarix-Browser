@@ -15,6 +15,7 @@
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
 #include "luzarix/browser/control/host_methods.h"
+#include "luzarix/browser/control/input_handlers.h"
 #include "luzarix/browser/control/page_handlers.h"
 #include "luzarix/browser/control/pipe_client_win.h"
 #include "luzarix/browser/control/rpc_errors.h"
@@ -121,8 +122,13 @@ void ControlServer::DispatchRequest(base::Value id,
         weak_factory_.GetWeakPtr(), std::move(reply)));
   } else if (contexts_.Dispatch(method, params, &reply, &fail)) {
     return;
-  } else if (!DispatchPageMethod(contexts_, method, params, std::move(reply),
-                                 std::move(fail))) {
+  } else if (IsInputMethod(method)) {
+    DispatchInputMethod(contexts_, method, params, std::move(reply),
+                        std::move(fail));
+  } else if (IsPageMethod(method)) {
+    DispatchPageMethod(contexts_, method, params, std::move(reply),
+                       std::move(fail));
+  } else {
     std::move(fail).Run("method_not_found", "unsupported method: " + method);
   }
 }
