@@ -10,6 +10,7 @@
 #include "base/version_info/version_info.h"
 #include "luzarix/browser/control/context_network.h"
 #include "luzarix/browser/model/engine_model_json.h"
+#include "third_party/blink/public/common/peerconnection/webrtc_ip_handling_policy.h"
 
 namespace luzarix::control {
 
@@ -32,6 +33,14 @@ base::ListValue CatalogRefs(const base::DictValue& model) {
     }
   }
   return out;
+}
+
+std::string WebRtcPolicy(const base::DictValue& model) {
+  const std::string* mode = model.FindString("webrtc");
+  if (mode && (*mode == "tcp_only" || *mode == "disabled")) {
+    return blink::kWebRTCIPHandlingDisableNonProxiedUdp;
+  }
+  return blink::kWebRTCIPHandlingDefault;
 }
 
 std::vector<std::string> StartUrls(const base::DictValue& settings) {
@@ -64,24 +73,24 @@ base::expected<OpenRequest, OpenProblem> ParseOpenRequest(
       params.FindStringByDottedPath("paths.downloads");
   const base::DictValue* settings = params.FindDict("settings");
   if (!profile_id || !model || !key || !user_data || !downloads || !settings) {
-    return Problem("invalid_argument", "missing contexts.open fields");
+    return Problem("invalid_params", "missing contexts.open fields");
   }
   const std::optional<std::vector<uint8_t>> key_bytes =
       base::Base64Decode(*key);
   if (!key_bytes || key_bytes->size() != 32) {
-    return Problem("invalid_argument", "data_key must be 32 bytes");
+    return Problem("invalid_params", "data_key must be 32 bytes");
   }
   std::string network_problem;
   const NetworkFit fit =
       CheckContextNetwork(params.FindDict("network"), &network_problem);
   if (fit == NetworkFit::kRefused) {
-    return Problem("unsupported", network_problem);
+    return Problem("not_supported", network_problem);
   }
   std::string model_problem;
   std::optional<core::DeviceModel> parsed = model::ParseEngineModel(
       *model, version_info::GetVersionNumber(), model_problem);
   if (!parsed) {
-    return Problem("invalid_argument", "bad model: " + model_problem);
+    return Problem("invalid_params", "bad model: " + model_problem);
   }
   OpenRequest request;
   request.profile_id = *profile_id;
@@ -94,6 +103,7 @@ base::expected<OpenRequest, OpenProblem> ParseOpenRequest(
       settings->FindBool("restore_session").value_or(true);
   request.start_urls = StartUrls(*settings);
   request.catalog_refs = CatalogRefs(*model);
+  request.webrtc_policy = WebRtcPolicy(*model);
   request.direct_network = fit == NetworkFit::kDevelopmentDirect;
   return request;
 }

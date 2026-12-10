@@ -25,6 +25,8 @@ source_set("control") {
     "open_request.h",
     "page_handlers.cc",
     "page_handlers.h",
+    "rpc_errors.cc",
+    "rpc_errors.h",
     "site_settings_shape.cc",
     "site_settings_shape.h",
   ]
@@ -62,6 +64,7 @@ source_set("control") {
     "//luzarix/network",
     "//net",
     "//services/network/public/mojom",
+    "//third_party/blink/public/common",
     "//ui/base",
     "//url",
   ]

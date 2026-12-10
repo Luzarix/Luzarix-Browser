@@ -1,5 +1,6 @@
 //! `host.*` and `contexts.*`.
 
+use lb_api::{ErrorKind, ErrorObject};
 use lb_control::contexts::{CompactResult, ContextCloseParams, ContextOpenParams, ContextTarget};
 use lb_control::digest::{ContinuityDigest, CookieShape, Sha256Hex, StorageShape};
 use lb_control::host::{HostStatsResult, ProcessKind, ProcessStats};
@@ -60,6 +61,15 @@ fn open(engine: &mut Engine, params: Value) -> Outcome {
         Ok(p) => p,
         Err(problem) => return Outcome::plain(Err(problem)),
     };
+    // The engine's rule (ADR 0008): a context names the gateway the host was started with.
+    if let Ok(host_gateway) = std::env::var("LUZARIX_GATEWAY")
+        && host_gateway != p.network.gateway.to_string()
+    {
+        return Outcome::plain(Err(ErrorObject::new(
+            ErrorKind::NotSupported,
+            "the context's gateway is not this host's gateway",
+        )));
+    }
     let mut context = Context::default();
     let page = super::pages::add_page(&mut context, "about:blank");
     engine.contexts.insert(p.profile, context);

@@ -38,10 +38,10 @@ Promise.all(Object.values(tries)).then(([example, rtc]) => fetch("/report", {met
 </script>"""
 
 
-def start_gateway() -> tuple[subprocess.Popen, str, str, str]:
-    """The gateway example: process, SOCKS5 address, route token, DNS endpoint."""
+def start_gateway(seconds: int = GATEWAY_SECONDS) -> tuple[subprocess.Popen, str, str, str]:
+    """The gateway example, running `seconds`: process, SOCKS5 address, route token, DNS endpoint."""
     process = subprocess.Popen(["cargo", "run", "-q", "-p", "lb-gateway", "--example", "gateway_direct", "--",
-                                str(GATEWAY_SECONDS)], cwd=REPO / "service", stdout=subprocess.PIPE, text=True)
+                                str(seconds)], cwd=REPO / "service", stdout=subprocess.PIPE, text=True)
     first = json.loads(process.stdout.readline())
     return process, first["address"], first["token"], first["dns"]
 

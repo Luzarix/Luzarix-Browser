@@ -152,13 +152,13 @@ void HandlePagesNavigate(ContextRegistry& registry,
   const std::string* raw_url = params.FindString("url");
   content::WebContents* tab = ResolvePage(ctx, params.FindString("page"));
   if (!raw_url || !tab) {
-    std::move(fail).Run(tab ? "invalid_argument" : "not_found",
+    std::move(fail).Run(tab ? "invalid_params" : "not_found",
                         tab ? "missing url" : "page not found");
     return;
   }
   const GURL url(*raw_url);
   if (!url.is_valid()) {
-    std::move(fail).Run("invalid_argument", "invalid url");
+    std::move(fail).Run("invalid_params", "invalid url");
     return;
   }
   tab->GetController().LoadURL(url, content::Referrer(),
@@ -193,7 +193,7 @@ void HandleScriptEvaluate(OpenContext& ctx,
   const std::string* expression = params.FindString("expression");
   content::WebContents* tab = ResolvePage(ctx, params.FindString("page"));
   if (!expression || !tab) {
-    std::move(fail).Run(tab ? "invalid_argument" : "not_found",
+    std::move(fail).Run(tab ? "invalid_params" : "not_found",
                         tab ? "missing expression" : "page not found");
     return;
   }

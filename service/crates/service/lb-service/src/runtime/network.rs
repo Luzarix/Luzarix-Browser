@@ -7,7 +7,7 @@ use std::time::Duration;
 use lb_api::ErrorKind;
 use lb_api::methods::service::settings::DohServer;
 use lb_control::route::NetworkRoute;
-use lb_gateway::{Gateway, Listener, Token, Way};
+use lb_gateway::{DnsEndpoint, Gateway, Listener, Token, Way};
 use lb_profile_schema::Profile;
 use lb_profile_schema::network::ProxyId;
 use lb_upstream::doh::DohNames;
@@ -23,6 +23,7 @@ pub(crate) struct HostNetwork {
     gateway: Gateway,
     listener: Listener,
     token: Token,
+    dns: DnsEndpoint,
 }
 
 impl HostNetwork {
@@ -32,6 +33,23 @@ impl HostNetwork {
             gateway: self.listener.address(),
             token: self.token.as_str().to_string(),
         }
+    }
+
+    /// The route as the host gets it at start, in its environment like the control channel's token (ADR 0008): the
+    /// gateway, the route's user name, the transparent mode and the route's DNS endpoint (ADR 0006).
+    pub(crate) fn environment(&self) -> Vec<(String, String)> {
+        vec![
+            (
+                "LUZARIX_GATEWAY".into(),
+                self.listener.address().to_string(),
+            ),
+            (
+                "LUZARIX_GATEWAY_TOKEN".into(),
+                self.token.as_str().to_string(),
+            ),
+            ("LUZARIX_GATEWAY_MODE".into(), "transparent".into()),
+            ("LUZARIX_GATEWAY_DNS".into(), self.dns.address().to_string()),
+        ]
     }
 }
 
@@ -53,10 +71,18 @@ pub(crate) async fn open(
         .await
         .map_err(|e| format!("the gateway did not open: {e}"))?;
     let token = service.gateway.routes().add(label, way);
+    let dns = match service.gateway.dns_endpoint(&token).await {
+        Ok(Some(dns)) => dns,
+        Ok(None) | Err(_) => {
+            service.gateway.routes().remove(&token);
+            return Err("the gateway's DNS endpoint did not open".into());
+        }
+    };
     Ok(HostNetwork {
         gateway: service.gateway.clone(),
         listener,
         token,
+        dns,
     })
 }
 

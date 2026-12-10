@@ -151,6 +151,9 @@ void ContextRegistry::OnProfileLoaded(OpenRequest request,
   }
   loaded->GetPrefs()->SetFilePath(prefs::kDownloadDefaultDirectory,
                                   request.downloads);
+  // ungoogled-chromium's own default differs from Chrome's: the model decides.
+  loaded->GetPrefs()->SetString(prefs::kWebRTCIPHandlingPolicy,
+                                request.webrtc_policy);
   SessionStartupPref::SetStartupPref(
       loaded, SessionStartupPref(request.restore_session
                                      ? SessionStartupPref::LAST

@@ -14,3 +14,4 @@ supersedes them.
 | [0005](0005-quic-through-the-gateway.md) | Superseded by 0006. No QUIC through the gateway until a transparent mode exists; WebRTC UDP goes through the relay |
 | [0006](0006-transparent-network-mode.md) | Transparent network mode: no proxy config in the engine, sockets through the gateway, Chrome's DNS client via the gateway's DNS endpoint — HTTP/3 like a real Chrome |
 | [0007](0007-device-model-delivery.md) | Device model delivery: per browser context, over the channel-associated `luzarix.mojom.RendererModel` before any frame, into Chromium's own mechanisms (user agent, time zone) wherever they exist |
+| [0008](0008-host-start-settings.md) | What a host needs before its first context comes with its start: own user data folder, window mode, the network route in the environment; model values only in `contexts.open` |

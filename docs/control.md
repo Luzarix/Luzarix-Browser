@@ -77,7 +77,7 @@ One browser context per profile, named by the **profile's id** in every later ca
 - **`network`** — `{gateway, token}`: the gateway's `127.0.0.1:<port>` and the SOCKS5 user name of the profile's
   route. The engine opens TCP and UDP sockets to this address only and never resolves names itself.
   Until contexts get their own network (WU-B3-08) a host's network is set at its start: the engine refuses a
-  context whose gateway differs (`unsupported`), and an official engine without a gateway refuses every context.
+  context whose gateway differs (`not_supported`), and an official engine without a gateway refuses every context.
 - **`data_key`** — the profile's 32-byte data key (base64): the engine encrypts cookies, passwords and the other
   encrypted fields with it, so a profile moves to another computer without re-encryption. It is a secret: the types
   never print it, the engine never logs it.
