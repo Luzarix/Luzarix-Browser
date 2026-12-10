@@ -1,7 +1,7 @@
 diff --git a/third_party/blink/renderer/platform/graphics/image_data_buffer.h b/third_party/blink/renderer/platform/graphics/image_data_buffer.h
 --- a/third_party/blink/renderer/platform/graphics/image_data_buffer.h
 +++ b/third_party/blink/renderer/platform/graphics/image_data_buffer.h
-@@ -59,6 +59,9 @@
+@@ -62,6 +62,9 @@
  
    base::span<const uint8_t> PixelData() const;
  
@@ -9,12 +9,12 @@ diff --git a/third_party/blink/renderer/platform/graphics/image_data_buffer.h b/
 +  const SkPixmap& Pixmap() const { return pixmap_; }
 +
   private:
-   ImageDataBuffer(const SkPixmap&);
+   ImageDataBuffer(const SkPixmap&, const gfx::HDRMetadata&);
    ImageDataBuffer(scoped_refptr<StaticBitmapImage>);
 diff --git a/third_party/blink/renderer/core/html/canvas/html_canvas_element.cc b/third_party/blink/renderer/core/html/canvas/html_canvas_element.cc
 --- a/third_party/blink/renderer/core/html/canvas/html_canvas_element.cc
 +++ b/third_party/blink/renderer/core/html/canvas/html_canvas_element.cc
-@@ -121,6 +121,7 @@
+@@ -122,6 +122,7 @@
  #include "third_party/blink/renderer/platform/graphics/gpu/shared_gpu_context.h"
  #include "third_party/blink/renderer/platform/graphics/graphics_context.h"
  #include "third_party/blink/renderer/platform/graphics/image_data_buffer.h"
@@ -22,7 +22,7 @@ diff --git a/third_party/blink/renderer/core/html/canvas/html_canvas_element.cc 
  #include "third_party/blink/renderer/platform/graphics/memory_managed_paint_recorder.h"
  #include "third_party/blink/renderer/platform/graphics/paint/float_clip_rect.h"
  #include "third_party/blink/renderer/platform/graphics/paint/paint_canvas.h"
-@@ -1442,6 +1443,17 @@
+@@ -1483,6 +1484,17 @@
          ImageDataBuffer::Create(image_bitmap);
      if (!data_buffer)
        return String("data:,");
@@ -40,7 +40,7 @@ diff --git a/third_party/blink/renderer/core/html/canvas/html_canvas_element.cc 
  
      String data_url = data_buffer->ToDataURL(encoding_mime_type, quality);
      base::TimeDelta elapsed_time = base::TimeTicks::Now() - start_time;
-@@ -1551,6 +1563,8 @@
+@@ -1592,6 +1604,8 @@
    }
  
    if (async_creator) {
@@ -52,7 +52,7 @@ diff --git a/third_party/blink/renderer/core/html/canvas/html_canvas_element.cc 
 diff --git a/third_party/blink/renderer/core/offscreencanvas/offscreen_canvas.cc b/third_party/blink/renderer/core/offscreencanvas/offscreen_canvas.cc
 --- a/third_party/blink/renderer/core/offscreencanvas/offscreen_canvas.cc
 +++ b/third_party/blink/renderer/core/offscreencanvas/offscreen_canvas.cc
-@@ -578,6 +578,8 @@
+@@ -613,6 +613,8 @@
      auto* async_creator = MakeGarbageCollected<CanvasAsyncBlobCreator>(
          image_bitmap, options, function_type, start_time, execution_context,
          resolver);
@@ -103,8 +103,8 @@ diff --git a/third_party/blink/renderer/core/html/canvas/canvas_async_blob_creat
 +#include "luzarix/renderer/fingerprint/noise/canvas_readback.h"
  #include "base/metrics/histogram_functions.h"
  #include "base/metrics/histogram_macros.h"
- #include "build/build_config.h"
-@@ -234,6 +235,20 @@
+ #include "base/types/optional_util.h"
+@@ -235,6 +236,20 @@
  
  CanvasAsyncBlobCreator::~CanvasAsyncBlobCreator() = default;
  
@@ -128,15 +128,15 @@ diff --git a/third_party/blink/renderer/core/html/canvas/canvas_async_blob_creat
 diff --git a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc
 --- a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc
 +++ b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc
-@@ -19,6 +19,7 @@
- #include "base/check.h"
+@@ -20,6 +20,7 @@
  #include "base/check_op.h"
+ #include "base/feature_list.h"
  #include "base/location.h"
 +#include "luzarix/renderer/fingerprint/noise/canvas_readback.h"
+ #include "base/memory/safety_checks.h"
  #include "base/memory/scoped_refptr.h"
  #include "base/memory/weak_ptr.h"
- #include "base/metrics/histogram_functions.h"
-@@ -938,6 +939,18 @@
+@@ -1520,6 +1521,18 @@
            snapshot->PaintImageForCurrentFrame().GetSkImageInfo().bounds();
        DCHECK(!bounds.intersect(SkIRect::MakeXYWH(sx, sy, sw, sh)));
      }

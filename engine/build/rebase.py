@@ -6,11 +6,14 @@
            with offsets, fuzz and failed hunks; conflicts per patch folder; the footprint. `--verify` (with the pinned
            version) compares the rebuilt files with the tree's pristine copies, which proves the method. The base
            (`<out>/base`) is kept: conflicts are resolved against it.
-The full rebase — new pins, then `dev.ps1` (fetch, apply, configure, build) and the engine checks — needs room for a
-second tree (~150 GB) on the work root's disk.
+`refresh` — after a move: each patch applied in order to `<out>/base` and written again as an exact diff
+           (`rebase_refresh.py`); a resolved conflict is a replacement patch at the same path under `<out>/patches/`.
+The full move: new pins (ungoogled-chromium at the new tag), `sparse --to <new>`, resolve conflicts, `refresh`, then
+`dev.ps1` (fetch, apply, configure, build) on a fresh tree and the engine checks. The work root holds one tree.
 
 Usage: python engine/build/rebase.py next
        python engine/build/rebase.py sparse --to <version> --out <folder> [--verify]
+       python engine/build/rebase.py refresh --out <folder>
 """
 
 from __future__ import annotations
@@ -30,6 +33,7 @@ from apply_series import series_patches, touched_files
 from common import ENGINE, UNGOOGLED_URL, Layout, layout_for, log, work_root
 from fetch import fetch_tarball
 from rebase_sparse import apply_ungoogled_layer, extract_files, substitute_domains
+from rebase_refresh import refreshed, write_series
 
 PATCHES = ENGINE / "patches"
 RELEASES = "https://chromiumdash.appspot.com/fetch_releases?channel=Stable&platform=Windows&num=1"
@@ -89,6 +93,17 @@ def by_folder(results: list[dict]) -> dict:
     return folders
 
 
+def patch_binary(pinned: Layout) -> str:
+    return str(pinned.src / PATCH_RELATIVE) if (pinned.src / PATCH_RELATIVE).exists() else shutil.which("patch")
+
+
+def refresh(out: Path) -> list[str]:
+    """Writes the series again, exact against `<out>/base`; returns the names of the patches that changed."""
+    patches = series_patches(PATCHES)
+    texts = refreshed(out / "base", patches, PATCHES, out / "patches", out / "refresh", patch_binary(layout_for(None)))
+    return write_series(texts)
+
+
 def sparse(version: str, out: Path, verify: bool) -> dict:
     started = time.monotonic()
     pinned = layout_for(None)
@@ -99,7 +114,7 @@ def sparse(version: str, out: Path, verify: bool) -> dict:
     tree = out / "src"
     shutil.rmtree(tree, ignore_errors=True)
     absent = extract_files(tarball, version, files, tree)
-    patch_bin = str(pinned.src / PATCH_RELATIVE) if (pinned.src / PATCH_RELATIVE).exists() else shutil.which("patch")
+    patch_bin = patch_binary(pinned)
     layer = apply_ungoogled_layer(pinned, tree, set(files), patch_bin)
     substitute_domains(pinned, tree)
     differ = []
@@ -128,9 +143,13 @@ def main(argv: list[str] | None = None) -> int:
     rehearsal.add_argument("--to", required=True)
     rehearsal.add_argument("--out", type=Path, required=True)
     rehearsal.add_argument("--verify", action="store_true")
+    commands.add_parser("refresh").add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "next":
         print(json.dumps(next_versions(), indent=1))
+        return 0
+    if args.command == "refresh":
+        log(f"refreshed: {refresh(args.out) or 'nothing changed'}")
         return 0
     report = sparse(args.to, args.out, args.verify)
     (args.out / f"rebase-{args.to}.json").write_text(json.dumps(report, indent=1), encoding="utf-8")

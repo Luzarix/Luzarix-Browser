@@ -15,8 +15,8 @@ import subprocess
 import urllib.request
 from pathlib import Path
 
-from common import (UNGOOGLED_URL, UNGOOGLED_WINDOWS_URL, Layout, Pins, layout_for, log, read_json, run,
-                    sha256_file, write_json)
+from common import (UNGOOGLED_URL, UNGOOGLED_WINDOWS_URL, Layout, Pins, layout_for, log, read_json, remove_tree,
+                    run, sha256_file, write_json)
 
 TARBALL_URL = "https://commondatastorage.googleapis.com/chromium-browser-official/chromium-{v}-lite.tar.xz"
 
@@ -60,17 +60,17 @@ def fetch_tarball(layout: Layout, version: str) -> Path:
 
 
 def fetch_repo(path: Path, url: str, commit: str) -> None:
-    """A shallow checkout of `commit`; nothing happens when it is already checked out."""
-    if (path / ".git").exists():
-        head = subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"], capture_output=True, text=True)
-        if head.stdout.strip() == commit:
-            return
-    if path.exists():
-        shutil.rmtree(path)
-    run(["git", "init", "-q", path])
-    run(["git", "-C", path, "remote", "add", "origin", url])
+    """A shallow checkout of `commit`; nothing happens when it is already checked out, and an existing checkout
+    fetches the new commit in place (a new Chromium version moves the pins)."""
+    head = subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"], capture_output=True, text=True)
+    if head.returncode == 0 and head.stdout.strip() == commit:
+        return
+    if head.returncode != 0 or not (path / ".git" / "HEAD").exists():
+        remove_tree(path)
+        run(["git", "init", "-q", path])
+        run(["git", "-C", path, "remote", "add", "origin", url])
     run(["git", "-C", path, "fetch", "-q", "--depth", "1", "origin", commit])
-    run(["git", "-C", path, "checkout", "-q", "FETCH_HEAD"])
+    run(["git", "-C", path, "checkout", "-q", "--force", "FETCH_HEAD"])
 
 
 def seven_zip() -> str:

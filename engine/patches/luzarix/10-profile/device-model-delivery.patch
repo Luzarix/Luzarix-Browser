@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
 --- a/chrome/browser/chrome_content_browser_client.cc
 +++ b/chrome/browser/chrome_content_browser_client.cc
-@@ -380,6 +380,7 @@
+@@ -384,6 +384,7 @@
  #include "content/public/browser/permission_descriptor_util.h"
  #include "content/public/browser/render_frame_host.h"
  #include "content/public/browser/render_process_host.h"
@@ -9,7 +9,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
  #include "content/public/browser/security_principal.h"
  #include "content/public/browser/site_instance.h"
  #include "content/public/browser/site_isolation_mode.h"
-@@ -1902,6 +1903,9 @@
+@@ -1905,6 +1906,9 @@
    for (auto& part : extra_parts_) {
      part->RenderProcessWillLaunch(host);
    }

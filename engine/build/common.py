@@ -15,6 +15,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
+import stat
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -122,6 +124,17 @@ def write_json(path: Path, value) -> None:
 def run(cmd: list[str], cwd: Path | None = None, env: dict | None = None) -> None:
     log(" ".join(str(part) for part in cmd))
     subprocess.run([str(part) for part in cmd], cwd=cwd, env=env, check=True)
+
+
+def remove_tree(path: Path) -> None:
+    """Removes a folder, read-only files included (git keeps its packs read-only on Windows)."""
+
+    def writable_again(function, name, _error):
+        os.chmod(name, stat.S_IWRITE)
+        function(name)
+
+    if path.exists():
+        shutil.rmtree(path, onexc=writable_again)
 
 
 def ungoogled_utils(layout: Layout) -> Path:

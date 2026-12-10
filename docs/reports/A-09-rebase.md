@@ -5,7 +5,7 @@
 | Question | How much work is moving the Luzarix series to the next stable Chrome: conflicts per patch folder, the time to resolve them, the footprint; do the rules for hooks need a change? |
 | Method | `engine/build/rebase.py`. `next` reads the newest stable Chrome for Windows (chromiumdash) and the newest ungoogled-chromium tag. `sparse` rehearses without a second full tree: the 57 upstream files the series touches are extracted from the new version's source tarball, brought to the base stage's state (the pinned ungoogled-chromium layer's hunks for these files, then domain substitution) and the series is applied; per patch: applies or not, exact / offset / fuzz / failed hunks. Checked first on the pinned version (`--verify`), then on Chrome 159. |
 | Date | 2026-12-07 |
-| Verdict | **go for the patch-level move**, measured; **the build and engine checks on 159 are pending**: they need a second Chromium tree (~150 GB), and H: has ~16 GB free next to the 158 tree. |
+| Verdict | **go for the patch-level move**, measured twice (2026-12-07 rehearsal, 2026-12-10 real move to 159.0.8154.58); the build and engine checks on 159 are running (below). |
 
 ## The method proves itself
 
@@ -59,9 +59,21 @@ argument lists; new Blink / content API in new files; logic in the component. Pr
 (§13.6, stage C): keep each patch's anchored-edit form next to it and let the pipeline regenerate a conflicting patch
 from its anchors before giving the conflict to an agent.
 
+## The real move to 159.0.8154.58 (2026-12-10)
+
+ungoogled-chromium tagged **159.0.8154.58-1** (commit `a0d83e70`; ungoogled-chromium-windows `159.0.8154.58-1.1`,
+`c1ce31f8`) while Chrome stable was already 160.0.8195.19 — the one-version lag again.
+
+| Step | Result | Time |
+|---|---|---|
+| New pins, sources (tarball 981 MB, SHA-256 checked) and both ungoogled checkouts | one fix: an old checkout's read-only git packs stopped `fetch.py`; an existing checkout now fetches the new commit in place | ~3 min |
+| `rebase.py sparse --to 159.0.8154.58` with the new ungoogled layer | its 21 hunks for our files all apply (their port fixed the 3 that failed with the 158 layer); ours: the same 2 patches, 3 of 107 hunks conflict | 0.3 min |
+| Conflicts | the resolutions from the 2026-12-07 rehearsal (regenerated from the anchored edits) apply unchanged | ~1 min |
+| `rebase.py refresh` (new) | 9 of 13 patches written again as exact diffs against the 159 base: **107 of 107 hunks exact**, no offset or fuzz; footprint unchanged (13 / 59 / 406) | 0.1 min |
+
+Agent time for the move up to the build: **about 30 minutes**, most of it reading the tools.
+
 ## Still to do (G1)
 
-The overnight build of the series on 159 and the engine checks (`parity`, `surfaces_check`, `tracer_check`, input,
-frames, network). The work root's disk holds one Chromium version: the full move runs when ungoogled-chromium tags
-159 (`rebase.py next`), replacing the 158 tree as the one-version rule says — or earlier with a second disk of
-~150 GB.
+The build of the series on 159.0.8154.58 (the 158 tree deleted first: the work root holds one version) and the
+engine checks (`parity`, `surfaces_check`, `tracer_check`, input, frames, closed network, HTTP/3).

@@ -22,5 +22,16 @@ files, changed lines) on every run.
 `python engine/build/rebase.py sparse --to <version> --out <folder>` rehearses the series on that version without a
 second full tree (only the touched files, through the pinned ungoogled-chromium layer) and reports, per patch, whether
 it applies, with offsets, fuzz and failed hunks; the base it used is kept in `<folder>/base` for resolving conflicts.
-The full move (new pins, `dev.ps1`, the engine checks) needs room for a second tree. Report of the first rehearsal:
-`docs/reports/A-09-rebase.md`.
+
+The full move, as done for 158 → 159 (WU-A-09):
+
+1. Pins: `engine/CHROMIUM_VERSION`, `UNGOOGLED_COMMIT`, `UNGOOGLED_WINDOWS_COMMIT` (the commits of the new tags).
+2. `rebase.py sparse --to <version> --out <folder>` with the new pins (the new ungoogled-chromium layer).
+3. A conflicting patch is resolved against `<folder>/base` and saved at its own relative path under
+   `<folder>/patches/` (for example `<folder>/patches/luzarix/20-fingerprint/identity/user-agent.patch`).
+4. `rebase.py refresh --out <folder>` writes every patch again as an exact diff against the new base, so the series
+   carries no offsets or fuzz into the next move; `sparse` again must show every hunk exact.
+5. The old tree is deleted (the work root holds one version), then `dev.ps1 -KeepGoing -NoRun` builds the new one,
+   then the engine checks.
+
+Report: `docs/reports/A-09-rebase.md`.
