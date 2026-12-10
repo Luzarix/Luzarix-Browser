@@ -30,6 +30,9 @@ from surfaces_canvas import check_canvas
 from surfaces_expect import expected, sec_ch_ua
 from surfaces_hardware import check_hardware, check_scaling, header_text, navigator_device_memory
 
+# navigator.keyboard.getLayoutMap() of the en-US model (and of any layout that cannot type ASCII, as in Chrome).
+LATIN_KEYS = {"KeyQ": "q", "KeyW": "w", "KeyY": "y", "KeyZ": "z", "Semicolon": ";", "Quote": "'", "BracketLeft": "[",
+              "Backquote": "`", "Digit1": "1", "Slash": "/"}
 SIX = ["user_agent", "client_hints", "hardware", "timezone", "webgl", "canvas"]
 
 
@@ -81,6 +84,8 @@ def check_values(checks: Checks, label: str, run_: dict, exp: dict) -> None:
         integrity = dict(res["integrity"])
         checks.expect(f"{label}: {context} API stays native", integrity.pop("navigator_own_properties") == 0 and
                       all(v is True for v in integrity.values()), integrity)
+    keyboard = results(run_, "main").get("keyboard") or {}
+    checks.expect(f"{label}: main keyboard layout map", keyboard.get("keys") == LATIN_KEYS, keyboard)
     first = run_["reports"].get("main", {}).get("first", {})
     checks.expect(f"{label}: first script of the first page", first == {
         "hardware_concurrency": exp["hardware_concurrency"], "timezone": exp["timezone"],

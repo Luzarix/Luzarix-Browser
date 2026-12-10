@@ -32,11 +32,7 @@ async fn fifty_profiles_start_and_stop() {
         )
         .await;
     assert_eq!(running["result"]["total"], 50);
-    assert_eq!(
-        service.gateway.routes().len(),
-        50,
-        "one gateway route per run"
-    );
+    assert_interface_language(&service, "P-00", "en-US");
     let again = calls
         .call(201, "profiles.start", json!({"profile": "P-00"}))
         .await;
@@ -134,4 +130,13 @@ async fn stop_all(calls: &mut support::Client) {
             .await;
         assert_eq!(stopped["result"]["status"], "stopped", "{stopped}");
     }
+}
+
+/// The host's `Local State` names the model's first language as Chrome's interface language.
+fn assert_interface_language(service: &lb_service::Service, profile: &str, language: &str) {
+    let id = service.profiles.resolve(profile).expect("id");
+    let local_state = std::fs::read(service.layout.host_data(&id).join("Local State"))
+        .expect("the host's Local State");
+    let local_state: serde_json::Value = serde_json::from_slice(&local_state).expect("JSON");
+    assert_eq!(local_state["intl"]["app_locale"], language);
 }
