@@ -1,7 +1,9 @@
 """Device model delivery and the first surfaces (WU-A-06). The pages of engine/tests/surfaces/ run every probe in the
 main frame, a same-origin and a cross-site iframe (another renderer process), a dedicated, a shared and a service
 worker. The engine runs offscreen on fresh profiles: without a model (Chrome's own values), twice with model A, once
-with model B (another seed), once with model A and the six surfaces left native (diagnostics.disabled_surfaces).
+with model B (another seed), once with model A and the six surfaces left native (diagnostics.disabled_surfaces) — the
+models over `lbc/1` `contexts.open`, as the service sends them — and once with model A in the development variable,
+which must give the same values (surfaces_run.py).
 
 Checks: every context reports the model's user agent, Client Hints, hardware concurrency and device memory, time
 zone and WebGL strings, already in the first script of the first page and in request headers; the JavaScript heap
@@ -23,17 +25,12 @@ import sys
 from pathlib import Path
 
 import common
-from engine_session import Pages, Session
+from surfaces_run import CONTEXTS, SURFACES, first_scaling, results, run, strip_pixels
 from surfaces_canvas import check_canvas
 from surfaces_expect import expected, sec_ch_ua
 from surfaces_hardware import check_hardware, check_scaling, header_text, navigator_device_memory
 
-SURFACES = common.ENGINE / "tests" / "surfaces"
-CONTEXTS = ["main", "iframe-same", "iframe-cross", "dedicated", "shared", "service"]
 SIX = ["user_agent", "client_hints", "hardware", "timezone", "webgl", "canvas"]
-ARGS = ["--luzarix-window=offscreen", "--window-size=1280,800", "--do-not-de-elevate"]
-ACCEPT_CH = ("Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Arch, Sec-CH-UA-Bitness, "
-             "Sec-CH-Device-Memory, Device-Memory")
 
 
 class Checks:
@@ -49,35 +46,6 @@ class Checks:
     @property
     def failed(self) -> list[dict]:
         return [item for item in self.items if not item["ok"]]
-
-
-def served_pages() -> dict[str, bytes]:
-    harness = SURFACES / "harness"
-    probes = [p / "probe.js" for p in sorted(SURFACES.iterdir()) if (p / "probe.js").exists()]
-    bundle = b"\n".join([(harness / "run.js").read_bytes(), *(p.read_bytes() for p in probes)])
-    pages = {f"/{name}": (harness / name).read_bytes()
-             for name in ["page.html", "frame.html", "worker.js", "shared.js", "sw.js", "scaling.js"]}
-    pages["/probes.js"] = bundle
-    return pages
-
-
-def run(exe: Path, model: dict | None, scaling: bool = False) -> dict:
-    server = Pages(served_pages(), headers={"/page.html": {"Accept-CH": ACCEPT_CH}})
-    other = f"http://localhost:{server.server.server_port}"
-    url = server.url(f"/page.html?other={other}" + ("&scaling=1" if scaling else ""))
-    env = {"LUZARIX_DEVICE_MODEL": json.dumps(model)} if model else None
-    session = Session(exe, ARGS, env=env)
-    try:
-        session.start(url)
-        server.wait(len(CONTEXTS) + (1 if scaling else 0), 120)
-    finally:
-        session.stop()
-        server.close()
-    return {"reports": {r["context"]: r for r in server.reports}, "requests": server.requests}
-
-
-def results(run_: dict, context: str) -> dict:
-    return run_["reports"].get(context, {}).get("results", {})
 
 
 def check_values(checks: Checks, label: str, run_: dict, exp: dict) -> None:
@@ -199,6 +167,7 @@ def main(argv: list[str] | None = None) -> int:
     again = run(args.exe, model_a)
     other_seed = run(args.exe, model_b)
     disabled = run(args.exe, model_off)
+    by_variable = run(args.exe, model_a, via="env")
     checks = Checks()
     for label, r in [("model A", first), ("model A again", again), ("model B", other_seed)]:
         check_values(checks, label, r, exp)
@@ -208,6 +177,9 @@ def main(argv: list[str] | None = None) -> int:
     check_hardware(checks, CONTEXTS, "model A", first, stock, model_a)
     check_scaling(checks, "model A", first, model_a)
     check_disabled(checks, stock, disabled)
+    for context in CONTEXTS:
+        mine, other = strip_pixels(results(first, context)), strip_pixels(results(by_variable, context))
+        checks.expect(f"model A: {context} the same over lbc/1 as in the variable", mine == other, [other, mine])
     summary = {"passed": len(checks.items) - len(checks.failed), "failed": checks.failed, "moved_pixels": moved,
                "scaling": {"stock": first_scaling(stock), "model": first_scaling(first)},
                "stock_main": strip_pixels(results(stock, "main")), "model_main": strip_pixels(results(first, "main"))}
@@ -216,18 +188,6 @@ def main(argv: list[str] | None = None) -> int:
     print(json.dumps({k: summary[k] for k in ("passed", "failed", "moved_pixels", "scaling")}, indent=1))
     return 1 if checks.failed else 0
 
-
-def first_scaling(run_: dict) -> list:
-    return run_["reports"].get("scaling", {}).get("results", [])
-
-
-def strip_pixels(res: dict) -> dict:
-    res = copy.deepcopy(res)
-    for part in (res.get("canvas") or {}).values():
-        if isinstance(part, dict):
-            part.pop("pixels", None)
-            part.pop("png", None)
-    return res
 
 
 if __name__ == "__main__":

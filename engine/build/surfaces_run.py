@@ -1,0 +1,78 @@
+"""Engine runs of the surface pages (engine/tests/surfaces): the pages served on two origins, the engine started
+without a model, with a model over `lbc/1` (the service's way) or in the development variable."""
+
+from __future__ import annotations
+
+import copy
+import json
+import tempfile
+from pathlib import Path
+
+import common
+from engine_session import Pages, Session
+from lbc_host import Host, open_params
+
+SURFACES = common.ENGINE / "tests" / "surfaces"
+CONTEXTS = ["main", "iframe-same", "iframe-cross", "dedicated", "shared", "service"]
+SIX = ["user_agent", "client_hints", "hardware", "timezone", "webgl", "canvas"]
+ARGS = ["--luzarix-window=offscreen", "--window-size=1280,800", "--do-not-de-elevate"]
+PROFILE = "00000000-0000-4000-8000-00000000b215"
+ACCEPT_CH = ("Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Arch, Sec-CH-UA-Bitness, "
+             "Sec-CH-Device-Memory, Device-Memory")
+
+
+def served_pages() -> dict[str, bytes]:
+    harness = SURFACES / "harness"
+    probes = [p / "probe.js" for p in sorted(SURFACES.iterdir()) if (p / "probe.js").exists()]
+    bundle = b"\n".join([(harness / "run.js").read_bytes(), *(p.read_bytes() for p in probes)])
+    pages = {f"/{name}": (harness / name).read_bytes()
+             for name in ["page.html", "frame.html", "worker.js", "shared.js", "sw.js", "scaling.js"]}
+    pages["/probes.js"] = bundle
+    return pages
+
+
+def run(exe: Path, model: dict | None, scaling: bool = False, via: str = "lbc") -> dict:
+    """One engine run: without a model (Chrome's own values), or with `model` delivered over `lbc/1`
+    `contexts.open` (`lbc`, the service's way) or in the development variable (`env`)."""
+    server = Pages(served_pages(), headers={"/page.html": {"Accept-CH": ACCEPT_CH}})
+    other = f"http://localhost:{server.server.server_port}"
+    url = server.url(f"/page.html?other={other}" + ("&scaling=1" if scaling else ""))
+    expected_reports = len(CONTEXTS) + (1 if scaling else 0)
+    try:
+        if model and via == "lbc":
+            host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-surfaces-")), args=ARGS[:2])
+            try:
+                host.start()
+                host.call("contexts.open", open_params(PROFILE, model, host.host_dir.parent / "user-data", [url],
+                                                       restore_session=False))
+                server.wait(expected_reports, 120)
+            finally:
+                host.stop()
+        else:
+            session = Session(exe, ARGS, env={"LUZARIX_DEVICE_MODEL": json.dumps(model)} if model else None)
+            try:
+                session.start(url)
+                server.wait(expected_reports, 120)
+            finally:
+                session.stop()
+    finally:
+        server.close()
+    return {"reports": {r["context"]: r for r in server.reports}, "requests": server.requests}
+
+
+def results(run_: dict, context: str) -> dict:
+    return run_["reports"].get(context, {}).get("results", {})
+
+
+def first_scaling(run_: dict) -> list:
+    return run_["reports"].get("scaling", {}).get("results", [])
+
+
+def strip_pixels(res: dict) -> dict:
+    res = copy.deepcopy(res)
+    for part in (res.get("canvas") or {}).values():
+        if isinstance(part, dict):
+            part.pop("pixels", None)
+            part.pop("png", None)
+    return res
+

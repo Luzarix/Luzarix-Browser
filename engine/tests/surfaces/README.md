@@ -15,4 +15,5 @@ python engine/build/surfaces_check.py --out <folder>
 The check serves these files from memory on two origins (`127.0.0.1` and `localhost`, so the second iframe is
 cross-site), runs the engine without a model and with the models, and compares every context with the values the
 model implies (`engine/build/surfaces_expect.py`), with request headers, and with the run without a model for the
-native signals. The full runner of every surface through `lbc/1` follows in WU-B2-15.
+native signals. Models reach the engine over `lbc/1` `contexts.open` (as the service sends them); the full runner of
+every surface with its report follows in WU-B2-15.
