@@ -1,7 +1,7 @@
 diff --git a/net/BUILD.gn b/net/BUILD.gn
 --- a/net/BUILD.gn
 +++ b/net/BUILD.gn
-@@ -1275,6 +1275,7 @@ component("net") {
+@@ -1279,6 +1279,7 @@
      ":net_deps",
      "//components/network_time/time_tracker",
      "//components/unexportable_keys",
@@ -21,7 +21,7 @@ diff --git a/net/DEPS b/net/DEPS
 diff --git a/net/dns/BUILD.gn b/net/dns/BUILD.gn
 --- a/net/dns/BUILD.gn
 +++ b/net/dns/BUILD.gn
-@@ -204,7 +204,10 @@ source_set("dns") {
+@@ -204,7 +204,10 @@
      ]
    }
  
@@ -36,16 +36,16 @@ diff --git a/net/dns/BUILD.gn b/net/dns/BUILD.gn
 diff --git a/net/dns/dns_client.cc b/net/dns/dns_client.cc
 --- a/net/dns/dns_client.cc
 +++ b/net/dns/dns_client.cc
-@@ -4,6 +4,8 @@
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
  
  #include "net/dns/dns_client.h"
- 
-+#include "luzarix/network/closed_network.h"
 +
++#include "luzarix/network/closed_network.h"
+ 
  #include <algorithm>
  #include <memory>
- #include <optional>
-@@ -368,6 +370,17 @@ class DnsClientImpl : public DnsClient {
+@@ -368,6 +370,17 @@
            system_config_.value_or(DnsConfig()));
      }
  
@@ -66,16 +66,16 @@ diff --git a/net/dns/dns_client.cc b/net/dns/dns_client.cc
 diff --git a/net/dns/host_resolver_manager.cc b/net/dns/host_resolver_manager.cc
 --- a/net/dns/host_resolver_manager.cc
 +++ b/net/dns/host_resolver_manager.cc
-@@ -4,6 +4,8 @@
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
  
  #include "net/dns/host_resolver_manager.h"
- 
-+#include "luzarix/network/closed_network.h"
 +
++#include "luzarix/network/closed_network.h"
+ 
  #include <algorithm>
  #include <cmath>
- #include <cstdint>
-@@ -1331,6 +1333,14 @@ void HostResolverManager::PushDnsTasks(const DnsClient& dns_client,
+@@ -1333,6 +1335,14 @@
                                         bool prioritize_local_lookups,
                                         ResolveContext* resolve_context,
                                         std::deque<TaskType>* out_tasks) {
@@ -101,7 +101,7 @@ diff --git a/net/dns/host_resolver_system_task.cc b/net/dns/host_resolver_system
  
  #if BUILDFLAG(IS_WIN)
  #include "net/base/winsock_init.h"
-@@ -556,6 +557,23 @@ int SystemHostResolverCall(const std::string& host,
+@@ -556,6 +557,23 @@
                             AddressList* addrlist,
                             int* os_error_opt,
                             handles::NetworkHandle network) {
@@ -136,7 +136,7 @@ diff --git a/net/socket/socks5_client_socket.cc b/net/socket/socks5_client_socke
  #include "net/base/sys_addrinfo.h"
  #include "net/log/net_log.h"
  #include "net/log/net_log_event_type.h"
-@@ -263,8 +264,9 @@ int SOCKS5ClientSocket::DoGreetWrite() {
+@@ -263,8 +264,9 @@
    }
  
    if (!write_buf_) {
@@ -148,7 +148,7 @@ diff --git a/net/socket/socks5_client_socket.cc b/net/socket/socks5_client_socke
      write_buf_ = base::MakeRefCounted<DrainableIOBuffer>(
          std::move(greet_buffer), greet_buffer->size());
    }
-@@ -293,7 +295,7 @@ int SOCKS5ClientSocket::DoGreetRead() {
+@@ -293,7 +295,7 @@
    next_state_ = STATE_GREET_READ_COMPLETE;
    if (!read_buf_) {
      read_buf_ = base::MakeRefCounted<GrowableIOBuffer>();
@@ -157,7 +157,7 @@ diff --git a/net/socket/socks5_client_socket.cc b/net/socket/socks5_client_socke
    }
    return transport_socket_->Read(read_buf_.get(),
                                   read_buf_->RemainingCapacity(), io_callback_);
-@@ -323,7 +325,7 @@ int SOCKS5ClientSocket::DoGreetReadComplete(int result) {
+@@ -323,7 +325,7 @@
                                     "version", read_data[0]);
      return ERR_SOCKS_CONNECTION_FAILED;
    }
@@ -177,7 +177,7 @@ diff --git a/net/socket/tcp_socket_win.cc b/net/socket/tcp_socket_win.cc
  
  namespace net {
  
-@@ -646,6 +647,11 @@ int TCPSocketWin::Accept(std::unique_ptr<TCPSocketWin>* socket,
+@@ -646,6 +647,11 @@
  int TCPSocketWin::Connect(const IPEndPoint& address,
                            CompletionOnceCallback callback) {
    DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
@@ -200,7 +200,7 @@ diff --git a/net/socket/udp_socket_win.cc b/net/socket/udp_socket_win.cc
  #include "net/traffic_annotation/network_traffic_annotation.h"
  
  namespace net {
-@@ -506,6 +507,11 @@ int UDPSocketWin::SendTo(IOBuffer* buf,
+@@ -506,6 +507,11 @@
                           int buf_len,
                           const IPEndPoint& address,
                           CompletionOnceCallback callback) {
@@ -212,7 +212,7 @@ diff --git a/net/socket/udp_socket_win.cc b/net/socket/udp_socket_win.cc
    if (dscp_manager_) {
      // Alert DscpManager in case this is a new remote address.  Failure to
      // apply Dscp code is never fatal.
-@@ -540,6 +546,11 @@ int UDPSocketWin::SendToOrWrite(IOBuffer* buf,
+@@ -540,6 +546,11 @@
  
  int UDPSocketWin::Connect(const IPEndPoint& address) {
    DCHECK_NE(socket_, INVALID_SOCKET);
@@ -227,7 +227,7 @@ diff --git a/net/socket/udp_socket_win.cc b/net/socket/udp_socket_win.cc
 diff --git a/services/network/BUILD.gn b/services/network/BUILD.gn
 --- a/services/network/BUILD.gn
 +++ b/services/network/BUILD.gn
-@@ -389,6 +389,8 @@ component("network_service") {
+@@ -389,6 +389,8 @@
      "//mojo/public/cpp/base:protobuf_support",
      "//mojo/public/cpp/bindings",
      "//mojo/public/cpp/system",
@@ -250,17 +250,17 @@ diff --git a/services/network/DEPS b/services/network/DEPS
 diff --git a/services/network/network_context.cc b/services/network/network_context.cc
 --- a/services/network/network_context.cc
 +++ b/services/network/network_context.cc
-@@ -4,6 +4,8 @@
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
  
  #include "services/network/network_context.h"
- 
-+#include "luzarix/network/transparent_socket_factory.h"
 +
++#include "luzarix/network/transparent_socket_factory.h"
+ 
  #include <algorithm>
- #include <memory>
- #include <optional>
-@@ -3313,13 +3315,20 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
-         command_line->GetSwitchValueASCII(switches::kHostRules));
+ #include <cmath>
+@@ -3739,13 +3741,20 @@
+                               rules_applied);
    }
  
 +  std::unique_ptr<net::ClientSocketFactory> socket_factory;
@@ -286,16 +286,16 @@ diff --git a/services/network/network_context.cc b/services/network/network_cont
 diff --git a/services/network/p2p/socket_manager.cc b/services/network/p2p/socket_manager.cc
 --- a/services/network/p2p/socket_manager.cc
 +++ b/services/network/p2p/socket_manager.cc
-@@ -4,6 +4,8 @@
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
  
  #include "services/network/p2p/socket_manager.h"
- 
-+#include "luzarix/network/closed_network.h"
 +
++#include "luzarix/network/closed_network.h"
+ 
  #include <stddef.h>
  
- #include <memory>
-@@ -331,6 +333,17 @@ void P2PSocketManager::MaybeFinishDoGetDefaultLocalAddresses(
+@@ -331,6 +333,17 @@
  void P2PSocketManager::GetDefaultLocalAddress(int family,
                                                GetDefaultCallback callback) {
    DCHECK(family == AF_INET || family == AF_INET6);
@@ -316,17 +316,17 @@ diff --git a/services/network/p2p/socket_manager.cc b/services/network/p2p/socke
 diff --git a/services/network/p2p/socket_udp.cc b/services/network/p2p/socket_udp.cc
 --- a/services/network/p2p/socket_udp.cc
 +++ b/services/network/p2p/socket_udp.cc
-@@ -4,6 +4,9 @@
+@@ -3,6 +3,9 @@
+ // found in the LICENSE file.
  
  #include "services/network/p2p/socket_udp.h"
- 
++
 +#include "luzarix/network/closed_network.h"
 +#include "luzarix/network/relay_udp_socket.h"
-+
+ 
  #include <tuple>
  
- #include "base/feature_list.h"
-@@ -109,6 +112,10 @@ const char* GetTransientErrorName(int error) {
+@@ -109,6 +112,10 @@
  
  std::unique_ptr<net::DatagramServerSocket> DefaultSocketFactory(
      net::NetLog* net_log) {
