@@ -17,6 +17,7 @@
 #include "luzarix/browser/control/host_methods.h"
 #include "luzarix/browser/control/page_handlers.h"
 #include "luzarix/browser/control/pipe_client_win.h"
+#include "luzarix/browser/control/rpc_errors.h"
 
 namespace luzarix::control {
 
@@ -148,10 +149,7 @@ void ControlServer::SendError(base::Value id,
   base::DictValue msg;
   msg.Set("jsonrpc", "2.0");
   msg.Set("id", std::move(id));
-  msg.Set("error", base::DictValue()
-                       .Set("code", -32000)
-                       .Set("message", std::move(message))
-                       .Set("data", base::DictValue().Set("kind", kind)));
+  msg.Set("error", RpcError(kind, std::move(message)));
   if (auto json = base::WriteJson(msg)) {
     pipe_->SendLine(std::move(*json));
   }

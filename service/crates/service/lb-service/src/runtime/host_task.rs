@@ -1,6 +1,5 @@
 //! The background task of a running profile: launch, open the context, forward events, watch the exit.
 
-use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
@@ -10,12 +9,11 @@ use lb_api::methods::profiles::info::RunStatus;
 use lb_control::contexts::ContextsOpen;
 use lb_engine_link::EngineEvent;
 use lb_engine_store::EngineInstall;
-use lb_launcher::{Host, LaunchSpec};
-use lb_profile_schema::start::WindowMode;
+use lb_launcher::Host;
 use lb_profile_schema::{ProfileId, Timestamp};
 use tokio::sync::{mpsc, watch};
 
-use super::{StartRequest, geo, model, network, pid_files};
+use super::{StartRequest, geo, launch, model, network, pid_files};
 use crate::service::Service;
 
 /// What a run needs besides the profile: how it was asked for, its engine and its way out.
@@ -25,9 +23,6 @@ pub(crate) struct Run {
     pub(crate) install: EngineInstall,
     pub(crate) way: lb_gateway::Way,
 }
-
-/// Environment variables passed from the service to its hosts (the fake engine's switches, for tests).
-const PASSED_PREFIX: &str = "LB_FAKE_ENGINE_";
 
 /// Sets and announces a run status.
 pub(crate) fn set_status(
@@ -45,31 +40,6 @@ pub(crate) fn set_status(
         error: problem,
         by: None,
     });
-}
-
-/// Engine arguments every host gets. From an elevated service Chromium would relaunch itself de-elevated through the
-/// shell and lose the environment that carries the `lbc/1` channel (spike A-04, ADR 0004).
-const ENGINE_ARGS: &[&str] = &["--do-not-de-elevate", "--no-first-run"];
-
-/// The launch of a host: its own user data folder keeps hosts apart (Chromium hands a start over to a running browser
-/// of the same folder) and keeps the start profile Chrome loads before any context out of the profile. The window mode
-/// is the host's: Chromium picks its screen and window classes at start.
-fn spec(install: &EngineInstall, host_data: &Path, window_mode: WindowMode) -> LaunchSpec {
-    let env = std::env::vars()
-        .filter(|(name, _)| name.starts_with(PASSED_PREFIX))
-        .collect();
-    let mut args: Vec<String> = ENGINE_ARGS.iter().map(|arg| (*arg).to_string()).collect();
-    args.push(format!("--user-data-dir={}", host_data.display()));
-    args.push(match window_mode {
-        WindowMode::Offscreen => "--luzarix-window=offscreen".to_string(),
-        WindowMode::Visible => "--luzarix-window=visible".to_string(),
-    });
-    LaunchSpec {
-        executable: install.executable.clone(),
-        args,
-        env,
-        start_timeout: Duration::from_secs(60),
-    }
 }
 
 /// Runs a host from launch to exit, then restarts it when it crashed and the policy allows.
@@ -125,7 +95,13 @@ async fn bring_up(
     let params =
         model::open_params(service, id, request, network.route()).map_err(|e| e.message)?;
     let host_data = service.layout.host_data(id);
-    let host = lb_launcher::launch(&spec(install, &host_data, params.settings.window_mode))
+    let launch = launch::spec(
+        install,
+        &host_data,
+        params.settings.window_mode,
+        network.environment(),
+    );
+    let host = lb_launcher::launch(&launch)
         .await
         .map_err(|e| format!("the engine did not start: {e}"))?;
     host.link

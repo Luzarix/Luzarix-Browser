@@ -2,6 +2,7 @@
 
 pub mod geo;
 mod host_task;
+mod launch;
 mod model;
 pub(crate) mod network;
 pub mod pid_files;

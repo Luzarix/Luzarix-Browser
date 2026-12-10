@@ -1,0 +1,144 @@
+"""The leak suite (WU-B3-09, docs/network.md "Leak tests"): the engine run the way the service runs it — a gateway in
+the transparent mode (ADR 0006), the route in the host's environment and `contexts.open` over `lbc/1` (ADR 0008) —
+then a WebRTC page against a local STUN server and a scripted browsing session over real sites while the socket
+tables of every engine process are sampled.
+
+Pass: no engine TCP connection to anything but the gateway and its DNS endpoint, engine UDP sockets only on loopback,
+no system resolver call and no refused connection in the engine's log, WebRTC candidates without any address of this
+computer, every STUN request sent by the gateway's relay (not by an engine process).
+
+Usage: python engine/build/leak_check.py --out <folder> [--exe <chrome.exe>] [--minutes 10]
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import re
+import secrets
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import common
+from closed_network_check import sockets, start_gateway
+from engine_session import Pages, processes
+from lbc_host import Host
+from stun_server import StunServer
+
+MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
+SITES = ["https://www.wikipedia.org/", "https://example.com/", "https://www.cloudflare.com/", "https://github.com/",
+         "https://www.bbc.com/", "https://www.youtube.com/", "https://www.google.com/", "https://www.amazon.com/",
+         "https://www.reddit.com/", "https://www.mozilla.org/", "https://stackoverflow.com/", "https://www.yahoo.com/"]
+STUN_PAGE = """<!doctype html><script>(async () => {{
+  const pc = new RTCPeerConnection({{iceServers: [{{urls: "stun:127.0.0.1:{port}"}}]}});
+  const found = [];
+  pc.onicecandidate = (e) => {{ if (e.candidate) found.push(e.candidate.candidate); }};
+  pc.createDataChannel("x");
+  await pc.setLocalDescription(await pc.createOffer());
+  await new Promise((done) => setTimeout(done, 6000));
+  await fetch("/report", {{method: "POST", body: JSON.stringify({{candidates: found}})}});
+}})()</script>"""
+
+
+def own_addresses() -> set[str]:
+    """Every address of this computer except loopback."""
+    script = "Get-NetIPAddress | ForEach-Object { $_.IPAddress }"
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True).stdout
+    return {a.split("%")[0] for a in out.split() if a not in ("127.0.0.1", "::1")}
+
+
+def owner(command: str, port: int) -> int | None:
+    """The process that owns a local port (`Get-NetUDPEndpoint` or a listening `Get-NetTCPConnection`)."""
+    script = f"({command} -LocalPort {port} -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess"
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True).stdout
+    return int(out.strip()) if out.strip().isdigit() else None
+
+
+def open_params(profile: str, work: Path, address: str, token: str, url: str) -> dict:
+    return {"profile": profile, "model": json.loads(MODEL.read_text(encoding="utf-8")),
+            "network": {"gateway": address, "token": token},
+            "data_key": base64.b64encode(secrets.token_bytes(32)).decode(),
+            "paths": {"user_data": str(work / "user-data"), "downloads": str(work / "downloads")},
+            "settings": {"window_mode": "offscreen", "restore_session": False, "urls": [url]}}
+
+
+def browse(host: Host, profile: str, minutes: float) -> list[dict]:
+    """Visits the sites in turn until `minutes` pass, sampling the engine's sockets all the time."""
+    seen: list[dict] = []
+    end, index = time.monotonic() + minutes * 60, 0
+    while time.monotonic() < end:
+        url = SITES[index % len(SITES)]
+        index += 1
+        try:
+            host.call("pages.navigate", {"profile": profile, "url": url, "timeout_ms": 30000}, timeout=40)
+        except Exception as problem:  # a slow or refusing site is no leak; the sampling goes on
+            seen.append({"kind": "note", "problem": f"{url}: {problem}"})
+        stay = time.monotonic() + 20
+        while time.monotonic() < min(stay, end):
+            seen += sockets({p["ProcessId"] for p in processes(host.host_dir.name)})
+    return seen
+
+
+def verdict(seen: list[dict], allowed: set[str], log: str, candidates: list[str], stun: StunServer,
+            gateway_pid: int, mine: set[str]) -> dict:
+    remotes = sorted({s["remote"] for s in seen if s.get("kind") == "tcp" and s["state"] != "Bound"})
+    udp = sorted({s["local"] for s in seen if s.get("kind") == "udp"})
+    refusals = {kind: len(re.findall(f"luzarix: refused {kind}", log))
+                for kind in ("a connection", "a UDP socket", "the system resolver")}
+    leaked = sorted(a for a in mine if any(a in c for c in candidates))
+    owners = sorted({owner("Get-NetUDPEndpoint", port) or 0 for _, port in stun.sources})
+    checks = {"tcp only to the gateway": all(r in allowed for r in remotes),
+              "udp only on loopback": all(u.startswith(("127.0.0.1:", "[::1]:", "::1:")) for u in udp),
+              "no refused attempt": not any(refusals.values()),
+              "webrtc gathered": bool(candidates), "no own address in candidates": not leaked,
+              "stun asked by the gateway": bool(owners) and owners == [gateway_pid]}
+    return {"tcp_remotes": remotes, "udp_locals": udp, "refusals": refusals, "candidates": candidates,
+            "leaked_addresses": leaked, "stun_sources": stun.sources, "stun_owners": owners, "checks": checks}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--exe", type=Path,
+                        default=common.work_root(None) / common.Pins.read().chromium / "src/out/dev/chrome.exe")
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--minutes", type=float, default=10)
+    args = parser.parse_args(argv)
+    args.out.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="lb-leaks-"))
+    gateway, address, token, dns = start_gateway(seconds=int(args.minutes * 60) + 180)
+    gateway_pid = owner("Get-NetTCPConnection -State Listen", int(address.rsplit(":", 1)[1]))
+    stun = StunServer()
+    pages = Pages({"/stun": STUN_PAGE.format(port=stun.port).encode()})
+    log = args.out / "engine.log"
+    log.unlink(missing_ok=True)
+    env = {"LUZARIX_GATEWAY": address, "LUZARIX_GATEWAY_TOKEN": token, "LUZARIX_GATEWAY_MODE": "transparent",
+           "LUZARIX_GATEWAY_DNS": dns}
+    host = Host(args.exe, work / "host", args=["--luzarix-window=offscreen", "--enable-logging", f"--log-file={log}"],
+                env=env)
+    profile = "00000000-0000-4000-8000-00000000b309"
+    try:
+        host.start()
+        host.call("contexts.open", open_params(profile, work, address, token, pages.url("/stun")))
+        pages.wait(1, 60)
+        seen = browse(host, profile, args.minutes)
+    finally:
+        host.stop()
+        stun.close()
+        pages.close()
+        gateway.terminate()
+    text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+    candidates = pages.reports[0]["candidates"] if pages.reports else []
+    result = verdict(seen, {address, dns}, text, candidates, stun, gateway_pid, own_addresses())
+    result["notes"] = [s["problem"] for s in seen if s.get("kind") == "note"]
+    (args.out / "leaks.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+    for name, passed in result["checks"].items():
+        print(f"{'ok  ' if passed else 'FAIL'} {name}")
+    return 0 if all(result["checks"].values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

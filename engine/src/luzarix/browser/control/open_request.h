@@ -33,6 +33,10 @@ struct OpenRequest {
   bool restore_session = true;
   std::vector<std::string> start_urls;
   base::ListValue catalog_refs;
+  // Chrome's `webrtc.ip_handling_policy` for the model's WebRTC mode in
+  // effect (docs/network.md): `proxy_udp` and `direct` gather like Chrome,
+  // `tcp_only` and `disabled` send no UDP of their own.
+  std::string webrtc_policy;
   // A development host without a gateway runs the context on the direct
   // network (CheckContextNetwork).
   bool direct_network = false;

@@ -146,3 +146,8 @@ In CI and behind the manager's "Check" button (`tests/leaks/`, WU-B3-09):
   socket audit.
 - **WebRTC**: a local STUN server reached through the proxy: candidates carry only the exit IP.
 - **Online** (on demand and nightly): WebRTC and DNS leak pages of public test sites.
+
+Run: `python engine/build/leak_check.py --out <folder> [--minutes 10]` — the engine as the service runs it
+(gateway in the transparent mode, the route in the host's environment, `contexts.open` over `lbc/1`), a local STUN
+server, a scripted browsing session over real sites with the socket tables sampled all the time; the verdict lists
+every leak by kind (`leaks.json`).
