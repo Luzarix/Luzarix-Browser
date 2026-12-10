@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -60,6 +61,13 @@ struct NoiseModel {
   bool client_rects = false;
 };
 
+// The position the Geolocation API reports (lbp/1 coordinates in effect).
+struct GeoModel {
+  double latitude = 0;
+  double longitude = 0;
+  double accuracy_m = 0;
+};
+
 struct DeviceModel {
   OsModel os;
   // Chromium version of the engine ("158.0.8127.107"): the claimed version.
@@ -73,6 +81,8 @@ struct DeviceModel {
   std::string timezone;
   // Languages in effect, the default first ("de-DE", "de", "en-US", "en").
   std::vector<std::string> languages;
+  // Absent when geolocation is blocked.
+  std::optional<GeoModel> geolocation;
   GpuModel gpu;
   NoiseModel noise;
   // Surfaces left native for diagnostics (names of docs/surfaces.md).

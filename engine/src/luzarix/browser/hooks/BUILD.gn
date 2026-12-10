@@ -24,11 +24,14 @@ source_set("hooks") {
     "device_memory_source.h",
     "keyboard_layout_source.cc",
     "keyboard_layout_source.h",
+    "location_source.cc",
+    "location_source.h",
     "user_agent_source.cc",
     "user_agent_source.h",
   ]
   public_deps = [
     ":profile_keys",
     "//third_party/blink/public/common",
+    "//services/device/public/cpp/geolocation",
   ]
 }

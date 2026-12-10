@@ -1,0 +1,33 @@
+diff --git a/content/public/browser/content_browser_client.cc b/content/public/browser/content_browser_client.cc
+--- a/content/public/browser/content_browser_client.cc
++++ b/content/public/browser/content_browser_client.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "content/public/browser/content_browser_client.h"
++
++#include "luzarix/browser/hooks/location_source.h"  // Luzarix
+ 
+ #include <memory>
+ #include <optional>
+@@ -771,7 +773,8 @@
+ 
+ std::unique_ptr<device::LocationProvider>
+ ContentBrowserClient::OverrideSystemLocationProvider() {
+-  return nullptr;
++  // Luzarix: the position of the device model (row 7).
++  return luzarix::hooks::ModelLocationProvider();
+ }
+ 
+ scoped_refptr<network::SharedURLLoaderFactory>
+diff --git a/content/public/browser/BUILD.gn b/content/public/browser/BUILD.gn
+--- a/content/public/browser/BUILD.gn
++++ b/content/public/browser/BUILD.gn
+@@ -628,6 +628,7 @@
+     "//ui/base/mojom:ui_base_types",
+   ]
+   deps = [
++    "//luzarix/browser/hooks",
+     "//cc",
+     "//components/input",
+     "//components/language_detection/content/browser",
