@@ -1,12 +1,32 @@
 # Copyright 2026 The Luzarix Browser Authors
 # SPDX-License-Identifier: Apache-2.0
-# Hooks that //content and //components call: no dependency on content, so
-# they can depend on it without a cycle.
+# Hooks that //content, //components and //services call: no dependency on
+# content, so they can depend on these targets without a cycle.
+
+# Mojo-free target for //components/unexportable_keys (which forbids mojo in
+# its DEPS) and //services/preferences/tracked.
+source_set("profile_keys") {
+  sources = [
+    "dbsc_key_provider.cc",
+    "dbsc_key_provider.h",
+    "profile_keys.cc",
+    "profile_keys.h",
+  ]
+  public_deps = [
+    "//base",
+    "//crypto",
+  ]
+}
 
 source_set("hooks") {
   sources = [
+    "device_memory_source.cc",
+    "device_memory_source.h",
     "user_agent_source.cc",
     "user_agent_source.h",
   ]
-  public_deps = [ "//third_party/blink/public/common" ]
+  public_deps = [
+    ":profile_keys",
+    "//third_party/blink/public/common",
+  ]
 }

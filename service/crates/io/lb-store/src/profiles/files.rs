@@ -89,7 +89,13 @@ pub(super) fn remove_profile(layout: &StoreLayout, id: &ProfileId) -> StoreResul
     let folder = layout.profile(id);
     let removed = folder.with_file_name(format!("{}.removing", id.0));
     std::fs::rename(&folder, &removed)?;
-    Ok(std::fs::remove_dir_all(removed)?)
+    std::fs::remove_dir_all(removed)?;
+    // The engine host's own folder of the profile's runs goes too; it holds nothing of the profile.
+    let host = layout.host_data(id);
+    if host.exists() {
+        std::fs::remove_dir_all(host)?;
+    }
+    Ok(())
 }
 
 /// Builds the index from every `profiles/<id>/profile.json`; returns the problems of unreadable folders.

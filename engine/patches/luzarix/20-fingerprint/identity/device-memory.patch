@@ -1,0 +1,85 @@
+diff --git a/third_party/blink/renderer/core/frame/navigator_device_memory.cc b/third_party/blink/renderer/core/frame/navigator_device_memory.cc
+--- a/third_party/blink/renderer/core/frame/navigator_device_memory.cc
++++ b/third_party/blink/renderer/core/frame/navigator_device_memory.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "third_party/blink/renderer/core/frame/navigator_device_memory.h"
++
++#include "luzarix/renderer/fingerprint/identity/hardware.h"  // Luzarix
+ 
+ #include "third_party/blink/public/common/device_memory/approximated_device_memory.h"
+ #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-shared.h"
+@@ -12,6 +14,10 @@
+ namespace blink {
+ 
+ float NavigatorDeviceMemory::deviceMemory() const {
++  // Luzarix: the memory of the device model (row 3).
++  if (std::optional<float> memory = luzarix::fingerprint::DeviceMemory()) {
++    return *memory;
++  }
+   return ApproximatedDeviceMemory::GetApproximatedDeviceMemory();
+ }
+ 
+diff --git a/third_party/blink/renderer/core/workers/worker_backing_thread.cc b/third_party/blink/renderer/core/workers/worker_backing_thread.cc
+--- a/third_party/blink/renderer/core/workers/worker_backing_thread.cc
++++ b/third_party/blink/renderer/core/workers/worker_backing_thread.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "third_party/blink/renderer/core/workers/worker_backing_thread.h"
++
++#include "luzarix/renderer/fingerprint/identity/heap_limit.h"  // Luzarix
+ 
+ #include <memory>
+ 
+@@ -64,6 +66,8 @@
+ }
+ 
+ void AddWorkerIsolate(v8::Isolate* isolate) {
++  // Luzarix: the worker's heap limit follows the model's memory (row 3).
++  luzarix::fingerprint::LimitHeapToModel(isolate);
+   base::AutoLock locker(IsolatesLock());
+   isolate->SetPriority(IsolateCurrentPriority());
+   if (BatterySaverModeEnabled()) {
+diff --git a/content/browser/client_hints/client_hints.cc b/content/browser/client_hints/client_hints.cc
+--- a/content/browser/client_hints/client_hints.cc
++++ b/content/browser/client_hints/client_hints.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "content/browser/client_hints/client_hints.h"
++
++#include "luzarix/browser/hooks/device_memory_source.h"  // Luzarix
+ 
+ #include <algorithm>
+ #include <optional>
+@@ -237,11 +239,14 @@
+ }
+ 
+ void AddDeviceMemoryHeader(net::HttpRequestHeaders* headers,
++                           BrowserContext* context,
+                            bool use_deprecated_version = false) {
+   CHECK(headers, base::NotFatalUntil::M160);
+   blink::ApproximatedDeviceMemory::Initialize();
++  // Luzarix: the memory of the context's device model (row 3).
+   const float device_memory =
+-      blink::ApproximatedDeviceMemory::GetApproximatedDeviceMemory();
++      luzarix::hooks::DeviceMemoryFor(context).value_or(
++          blink::ApproximatedDeviceMemory::GetApproximatedDeviceMemory());
+   CHECK_LT(0.0, device_memory, base::NotFatalUntil::M160);
+   SetHeaderToDouble(headers,
+                     use_deprecated_version
+@@ -880,10 +885,10 @@
+ 
+   // Add Headers
+   if (ShouldAddClientHint(data, WebClientHintsType::kDeviceMemory_DEPRECATED)) {
+-    AddDeviceMemoryHeader(headers, /*use_deprecated_version*/ true);
++    AddDeviceMemoryHeader(headers, context, /*use_deprecated_version*/ true);
+   }
+   if (ShouldAddClientHint(data, WebClientHintsType::kDeviceMemory)) {
+-    AddDeviceMemoryHeader(headers);
++    AddDeviceMemoryHeader(headers, context);
+   }
+   if (ShouldAddClientHint(data, WebClientHintsType::kDpr_DEPRECATED)) {
+     AddDPRHeader(headers, context, url, /*use_deprecated_version*/ true);

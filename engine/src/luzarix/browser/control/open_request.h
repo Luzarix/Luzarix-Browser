@@ -1,0 +1,51 @@
+// Copyright 2026 The Luzarix Browser Authors
+// SPDX-License-Identifier: Apache-2.0
+
+#ifndef LUZARIX_BROWSER_CONTROL_OPEN_REQUEST_H_
+#define LUZARIX_BROWSER_CONTROL_OPEN_REQUEST_H_
+
+#include <array>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "base/files/file_path.h"
+#include "base/types/expected.h"
+#include "base/values.h"
+#include "luzarix/core/device_model.h"
+
+namespace luzarix::control {
+
+// lbc/1 `contexts.open` params, checked.
+struct OpenRequest {
+  OpenRequest();
+  ~OpenRequest();
+  OpenRequest(OpenRequest&&);
+  OpenRequest& operator=(OpenRequest&&);
+
+  std::string profile_id;
+  core::DeviceModel model;
+  std::array<uint8_t, 32> data_key = {};
+  // `<paths.user_data>/Default`: the profile folder, outside the host's own
+  // user data folder.
+  base::FilePath profile_path;
+  base::FilePath downloads;
+  bool restore_session = true;
+  std::vector<std::string> start_urls;
+  base::ListValue catalog_refs;
+  // A development host without a gateway runs the context on the direct
+  // network (CheckContextNetwork).
+  bool direct_network = false;
+};
+
+struct OpenProblem {
+  std::string kind;
+  std::string message;
+};
+
+base::expected<OpenRequest, OpenProblem> ParseOpenRequest(
+    const base::DictValue& params);
+
+}  // namespace luzarix::control
+
+#endif  // LUZARIX_BROWSER_CONTROL_OPEN_REQUEST_H_

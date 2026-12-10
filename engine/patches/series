@@ -5,9 +5,12 @@ luzarix/00-component/browser-start-hook.patch
 luzarix/00-component/renderer-start-hook.patch
 luzarix/10-profile/data-key-provider.patch
 luzarix/10-profile/device-model-delivery.patch
+luzarix/10-profile/profile-context.patch
+luzarix/10-profile/portable-session-keys.patch
 luzarix/20-fingerprint/blink-component.patch
 luzarix/20-fingerprint/identity/user-agent.patch
 luzarix/20-fingerprint/identity/hardware-concurrency.patch
+luzarix/20-fingerprint/identity/device-memory.patch
 luzarix/20-fingerprint/locale/timezone-controller.patch
 luzarix/20-fingerprint/graphics/webgl-renderer-strings.patch
 luzarix/20-fingerprint/noise/canvas-readback.patch

@@ -206,7 +206,7 @@ diff --git a/components/client_hints/browser/client_hints.cc b/components/client
 diff --git a/chrome/browser/net/profile_network_context_service.cc b/chrome/browser/net/profile_network_context_service.cc
 --- a/chrome/browser/net/profile_network_context_service.cc
 +++ b/chrome/browser/net/profile_network_context_service.cc
-@@ -78,6 +78,7 @@
+@@ -80,6 +80,7 @@
  #include "content/public/browser/browser_context.h"
  #include "content/public/browser/browser_thread.h"
  #include "content/public/browser/network_service_instance.h"
@@ -214,7 +214,7 @@ diff --git a/chrome/browser/net/profile_network_context_service.cc b/chrome/brow
  #include "content/public/browser/shared_cors_origin_access_list.h"
  #include "content/public/browser/storage_partition.h"
  #include "content/public/common/content_features.h"
-@@ -1350,6 +1351,11 @@
+@@ -1359,6 +1360,11 @@
  
    network_context_params->accept_language = ComputeAcceptLanguage();
    network_context_params->enable_referrers = enable_referrers_.GetValue();

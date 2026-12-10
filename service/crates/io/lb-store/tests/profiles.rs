@@ -42,13 +42,15 @@ fn create_get_update_delete() {
         (stored.notes.as_str(), state.profile_id),
         ("edited", shop.id)
     );
-    let (reopened, _) = ProfileStore::open(layout).expect("reopen");
+    let (reopened, _) = ProfileStore::open(layout.clone()).expect("reopen");
     assert_eq!(reopened.len(), 1);
+    std::fs::create_dir_all(layout.host_data(&shop.id).join("Default")).expect("host folder");
     reopened.delete(&shop.id).expect("delete");
     assert!(matches!(
         reopened.get(&shop.id),
         Err(StoreError::NotFound(_))
     ));
+    assert!(!layout.host_data(&shop.id).exists());
 }
 
 #[test]

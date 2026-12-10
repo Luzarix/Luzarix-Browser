@@ -4,5 +4,8 @@
 
 include_rules = [
   "+components/os_crypt/async",
+  "+luzarix/browser/hooks",
   "+luzarix/core",
+  "+mojo/public/cpp/bindings",
+  "+services/network/public",
 ]

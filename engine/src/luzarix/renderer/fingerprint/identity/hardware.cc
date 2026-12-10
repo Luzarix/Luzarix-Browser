@@ -15,4 +15,12 @@ std::optional<unsigned> HardwareConcurrency() {
   return static_cast<unsigned>(core::NavigatorHardwareConcurrency(*model));
 }
 
+std::optional<float> DeviceMemory() {
+  const core::DeviceModel* model = ModelFor("hardware");
+  if (!model || model->memory_gb <= 0) {
+    return std::nullopt;
+  }
+  return static_cast<float>(core::NavigatorDeviceMemory(model->memory_gb));
+}
+
 }  // namespace luzarix::fingerprint

@@ -6,6 +6,9 @@
 noparent = True
 
 include_rules = [
+  "+base",
+  "+build",
+  "+crypto",
   "+luzarix/browser/hooks",
   "+third_party/blink/public/common/user_agent",
 ]
