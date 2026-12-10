@@ -68,6 +68,12 @@ struct GeoModel {
   double accuracy_m = 0;
 };
 
+// A laptop's battery as getBattery() reports it (lbp/1 battery present).
+struct BatteryModel {
+  int level_percent = 100;
+  bool charging = true;
+};
+
 struct DeviceModel {
   OsModel os;
   // Chromium version of the engine ("158.0.8127.107"): the claimed version.
@@ -77,6 +83,8 @@ struct DeviceModel {
   std::vector<ScreenModel> screens;
   std::string keyboard_layout;
   int touch_points = 0;
+  // Absent for a device without a battery (a desktop).
+  std::optional<BatteryModel> battery;
   // IANA time zone in effect ("Europe/Berlin", "UTC").
   std::string timezone;
   // Languages in effect, the default first ("de-DE", "de", "en-US", "en").

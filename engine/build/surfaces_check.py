@@ -84,6 +84,8 @@ def check_values(checks: Checks, label: str, run_: dict, exp: dict) -> None:
         integrity = dict(res["integrity"])
         checks.expect(f"{label}: {context} API stays native", integrity.pop("navigator_own_properties") == 0 and
                       all(v is True for v in integrity.values()), integrity)
+    checks.expect(f"{label}: main battery", results(run_, "main").get("battery") == exp["battery"],
+                  results(run_, "main").get("battery"))
     keyboard = results(run_, "main").get("keyboard") or {}
     checks.expect(f"{label}: main keyboard layout map", keyboard.get("keys") == LATIN_KEYS, keyboard)
     first = run_["reports"].get("main", {}).get("first", {})
@@ -137,6 +139,13 @@ def check_native(checks: Checks, stock: dict, model_run: dict, exp: dict) -> Non
             continue
         checks.expect(f"native {context}: WebAssembly features unchanged", base["wasm"] == mine["wasm"], mine["wasm"])
         checks.expect(f"native {context}: Math bits unchanged", base["math"] == mine["math"], mine["math"])
+        for surface in ("permissions", "plugins", "automation_signals"):
+            checks.expect(f"native {context}: {surface} unchanged", base.get(surface) == mine.get(surface),
+                          [base.get(surface), mine.get(surface)])
+        if context.startswith(("main", "iframe")):
+            checks.expect(f"{context}: navigator.webdriver is false",
+                          (mine.get("automation_signals") or {}).get("webdriver") is False,
+                          mine.get("automation_signals"))
         relaxed = (mine["wasm"] or {}).get("relaxed") or {}
         checks.expect(f"native {context}: relaxed SIMD fits the claimed architecture",
                       relaxed.get("arch") == exp["architecture"], relaxed)

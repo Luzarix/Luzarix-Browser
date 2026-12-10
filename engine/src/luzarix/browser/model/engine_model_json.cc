@@ -71,6 +71,11 @@ bool ReadDevice(const base::DictValue& device,
   out.cpu_cores = *cores;
   out.memory_gb = *memory;
   out.touch_points = device.FindInt("touch_points").value_or(0);
+  if (const base::DictValue* battery = device.FindDict("battery")) {
+    out.battery = core::BatteryModel{
+        battery->FindInt("level_percent").value_or(100),
+        battery->FindBool("charging").value_or(true)};
+  }
   if (const base::ListValue* screens = device.FindList("screens")) {
     for (const base::Value& screen : *screens) {
       core::ScreenModel parsed;

@@ -68,6 +68,15 @@ def accept_language(languages: list[str]) -> str:
     return ",".join(parts)
 
 
+def battery(device: dict) -> dict:
+    """getBattery() of a model: a desktop's fixed values, or a laptop's level with both estimates unknown."""
+    state = device.get("battery")
+    if not isinstance(state, dict):
+        return {"charging": True, "level": 1, "charging_time": 0, "discharging_time": "Infinity"}
+    return {"charging": state["charging"], "level": state["level_percent"] / 100, "charging_time": "Infinity",
+            "discharging_time": "Infinity"}
+
+
 def expected(model: dict, engine_version: str) -> dict:
     """Every value the A-06 surfaces must report for `model` (a Windows model)."""
     major = engine_version.split(".")[0]
@@ -88,6 +97,7 @@ def expected(model: dict, engine_version: str) -> dict:
         "hardware_concurrency": model["device"]["cpu"]["cores"],
         "timezone": model["timezone"],
         "languages": model["languages"],
+        "battery": battery(model["device"]),
         "accept_language": accept_language(model["languages"]),
         "timezone_offsets": zone_offsets(model["timezone"]),
         "webgl_vendor": model["gpu"].get("unmasked_vendor"),

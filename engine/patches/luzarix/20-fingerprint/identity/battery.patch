@@ -1,0 +1,56 @@
+diff --git a/services/device/battery/battery_status_service.cc b/services/device/battery/battery_status_service.cc
+--- a/services/device/battery/battery_status_service.cc
++++ b/services/device/battery/battery_status_service.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "services/device/battery/battery_status_service.h"
++
++#include "luzarix/browser/hooks/battery_source.h"  // Luzarix
+ 
+ #include <utility>
+ 
+@@ -15,6 +17,23 @@
+ #include "services/device/battery/battery_status_manager.h"
+ 
+ namespace device {
++
++namespace {
++
++// Luzarix: the battery of the host's device model (row 21); a model without
++// one keeps the fixed desktop values below, as every Chrome on a desktop.
++mojom::BatteryStatus ModelBatteryStatus() {
++  mojom::BatteryStatus status;
++  if (const auto battery = luzarix::hooks::HostBattery()) {
++    status.charging = battery->charging;
++    status.level = battery->level;
++    // Both estimates unknown (+Infinity), as Windows often reports them.
++    status.charging_time = status.discharging_time;
++  }
++  return status;
++}
++
++}  // namespace
+ 
+ BatteryStatusService::BatteryStatusService()
+     : main_thread_task_runner_(
+@@ -38,7 +57,7 @@
+   DCHECK(!is_shutdown_);
+ 
+   // Always pass the default values.
+-  callback.Run(mojom::BatteryStatus());
++  callback.Run(ModelBatteryStatus());
+ 
+   return callback_list_.Add(callback);
+ }
+diff --git a/services/device/battery/BUILD.gn b/services/device/battery/BUILD.gn
+--- a/services/device/battery/BUILD.gn
++++ b/services/device/battery/BUILD.gn
+@@ -25,6 +25,7 @@
+ 
+     deps = [
+       "//base",
++      "//luzarix/browser/hooks:device_values",
+       "//mojo/public/cpp/bindings",
+     ]
+ 
