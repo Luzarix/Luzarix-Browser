@@ -15,6 +15,7 @@ mojom::DeviceModelPtr ToMojom(const core::DeviceModel& model) {
   result->cpu_cores = model.cpu_cores;
   result->memory_gb = model.memory_gb;
   result->timezone = model.timezone;
+  result->languages = model.languages;
   result->keyboard_layout = model.keyboard_layout;
   result->touch_points = model.touch_points;
   result->gpu = mojom::GpuModel::New(model.gpu.unmasked_vendor,
@@ -37,6 +38,7 @@ std::optional<core::DeviceModel> FromMojom(const mojom::DeviceModel& model) {
   result.cpu_cores = model.cpu_cores;
   result.memory_gb = model.memory_gb;
   result.timezone = model.timezone;
+  result.languages = model.languages;
   result.keyboard_layout = model.keyboard_layout;
   result.touch_points = model.touch_points;
   result.gpu.unmasked_vendor = model.gpu->unmasked_vendor;

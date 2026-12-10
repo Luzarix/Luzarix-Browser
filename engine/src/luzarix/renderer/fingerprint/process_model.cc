@@ -6,6 +6,7 @@
 #include <atomic>
 #include <utility>
 
+#include "luzarix/renderer/fingerprint/locale/language.h"
 #include "luzarix/renderer/fingerprint/locale/timezone.h"
 
 namespace luzarix::fingerprint {
@@ -26,6 +27,7 @@ void SetProcessModel(core::DeviceModel model) {
     return;
   }
   ApplyDeliveredTimeZone();
+  ApplyDeliveredLocale();
 }
 
 const core::DeviceModel* ModelFor(std::string_view surface) {

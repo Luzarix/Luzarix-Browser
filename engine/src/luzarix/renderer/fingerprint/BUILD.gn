@@ -12,6 +12,8 @@ source_set("fingerprint") {
     "identity/hardware.h",
     "identity/heap_limit.cc",
     "identity/heap_limit.h",
+    "locale/language.cc",
+    "locale/language.h",
     "locale/timezone.cc",
     "locale/timezone.h",
     "noise/canvas_readback.cc",

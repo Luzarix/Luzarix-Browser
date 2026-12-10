@@ -28,6 +28,8 @@ struct DeviceModel {
   int32 memory_gb;
   // IANA time zone.
   string timezone;
+  // The languages, the default first (BCP 47, "de-DE").
+  array<string> languages;
   string keyboard_layout;
   int32 touch_points;
   GpuModel gpu;

@@ -23,6 +23,7 @@
 #include "chrome/browser/ui/startup/startup_tab.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/common/pref_names.h"
+#include "components/language/core/browser/pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/web_contents.h"
 #include "luzarix/browser/control/continuity_digest.h"
@@ -154,6 +155,10 @@ void ContextRegistry::OnProfileLoaded(OpenRequest request,
   // ungoogled-chromium's own default differs from Chrome's: the model decides.
   loaded->GetPrefs()->SetString(prefs::kWebRTCIPHandlingPolicy,
                                 request.webrtc_policy);
+  if (!request.accept_languages.empty()) {
+    loaded->GetPrefs()->SetString(language::prefs::kAcceptLanguages,
+                                  request.accept_languages);
+  }
   SessionStartupPref::SetStartupPref(
       loaded, SessionStartupPref(request.restore_session
                                      ? SessionStartupPref::LAST

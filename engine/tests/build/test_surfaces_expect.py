@@ -74,3 +74,8 @@ def _unfiltered(rows: list[bytes], index: int) -> bytes:
                 line[x] = (line[x] + (left if pa <= pb and pa <= pc else up if pb <= pc else corner)) & 0xFF
         out.append(line)
     return bytes(out[index])
+
+
+def test_accept_language_is_written_with_chrome_q_values():
+    assert surfaces_expect.accept_language(["de-DE", "de", "en-US", "en"]) == "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7"
+    assert surfaces_expect.accept_language(["l"] * 12).endswith("l;q=0.1,l;q=0.1,l;q=0.1")

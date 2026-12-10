@@ -67,6 +67,10 @@ def check_values(checks: Checks, label: str, run_: dict, exp: dict) -> None:
                       high.get("wow64") is False and high.get("formFactors") == ["Desktop"], ch)
         checks.expect(f"{label}: {context} hardware concurrency",
                       res["hardware"]["hardware_concurrency"] == exp["hardware_concurrency"], res["hardware"])
+        locale = res.get("locale") or {}
+        checks.expect(f"{label}: {context} languages and default locale", locale.get("languages") == exp["languages"]
+                      and locale.get("language") == exp["languages"][0] and locale.get("intl") == exp["languages"][0],
+                      locale)
         offsets = exp["timezone_offsets"]
         checks.expect(f"{label}: {context} time zone", tz["zone"] == exp["timezone"] and
                       (offsets is None or [tz["january"], tz["july"]] == list(offsets)), tz)
@@ -90,6 +94,7 @@ def header_values(exp: dict) -> dict:
             "sec-ch-ua-platform-version": f'"{exp["platform_version"]}"',
             "sec-ch-ua-full-version-list": sec_ch_ua(exp["full_version_list"]),
             "sec-ch-ua-arch": f'"{exp["architecture"]}"', "sec-ch-ua-bitness": f'"{exp["bitness"]}"',
+            "accept-language": exp["accept_language"],
             "sec-ch-device-memory": header_text(exp["device_memory"]),
             "device-memory": header_text(exp["device_memory"])}
 

@@ -37,6 +37,9 @@ struct OpenRequest {
   // effect (docs/network.md): `proxy_udp` and `direct` gather like Chrome,
   // `tcp_only` and `disabled` send no UDP of their own.
   std::string webrtc_policy;
+  // The model's languages for `intl.accept_languages` ("de-DE,de,en-US,en"):
+  // navigator.languages and the Accept-Language header follow it (row 6).
+  std::string accept_languages;
   // A development host without a gateway runs the context on the direct
   // network (CheckContextNetwork).
   bool direct_network = false;
