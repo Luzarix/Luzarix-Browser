@@ -146,6 +146,13 @@ std::optional<core::DeviceModel> ParseEngineModel(
   result.timezone = *timezone;
   result.keyboard_layout = *keyboard;
   ReadGpu(model.FindDict("gpu"), result.gpu);
+  if (const base::ListValue* languages = model.FindList("languages")) {
+    for (const base::Value& language : *languages) {
+      if (const std::string* tag = language.GetIfString()) {
+        result.languages.push_back(*tag);
+      }
+    }
+  }
   if (const base::ListValue* disabled = model.FindList("disabled_surfaces")) {
     for (const base::Value& surface : *disabled) {
       if (const std::string* name = surface.GetIfString()) {

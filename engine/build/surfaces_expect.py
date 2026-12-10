@@ -59,6 +59,15 @@ def zone_offsets(zone: str) -> tuple[int, int] | None:
     return offsets[0], offsets[1]
 
 
+def accept_language(languages: list[str]) -> str:
+    """Chrome's Accept-Language for its language list: q-values falling by 0.1 from 0.9, never below 0.1."""
+    parts = []
+    for index, language in enumerate(languages):
+        quality = max(10 - index, 1)
+        parts.append(language if index == 0 else f"{language};q=0.{quality}")
+    return ",".join(parts)
+
+
 def expected(model: dict, engine_version: str) -> dict:
     """Every value the A-06 surfaces must report for `model` (a Windows model)."""
     major = engine_version.split(".")[0]
@@ -78,6 +87,8 @@ def expected(model: dict, engine_version: str) -> dict:
         "bitness": str(os_model.get("bitness", 64)),
         "hardware_concurrency": model["device"]["cpu"]["cores"],
         "timezone": model["timezone"],
+        "languages": model["languages"],
+        "accept_language": accept_language(model["languages"]),
         "timezone_offsets": zone_offsets(model["timezone"]),
         "webgl_vendor": model["gpu"].get("unmasked_vendor"),
         "webgl_renderer": model["gpu"].get("unmasked_renderer"),

@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "base/base64.h"
+#include "base/strings/string_util.h"
 #include "base/version_info/version_info.h"
 #include "luzarix/browser/control/context_network.h"
 #include "luzarix/browser/model/engine_model_json.h"
@@ -104,6 +105,7 @@ base::expected<OpenRequest, OpenProblem> ParseOpenRequest(
   request.start_urls = StartUrls(*settings);
   request.catalog_refs = CatalogRefs(*model);
   request.webrtc_policy = WebRtcPolicy(*model);
+  request.accept_languages = base::JoinString(request.model.languages, ",");
   request.direct_network = fit == NetworkFit::kDevelopmentDirect;
   return request;
 }

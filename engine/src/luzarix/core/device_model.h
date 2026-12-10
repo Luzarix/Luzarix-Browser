@@ -71,6 +71,8 @@ struct DeviceModel {
   int touch_points = 0;
   // IANA time zone in effect ("Europe/Berlin", "UTC").
   std::string timezone;
+  // Languages in effect, the default first ("de-DE", "de", "en-US", "en").
+  std::vector<std::string> languages;
   GpuModel gpu;
   NoiseModel noise;
   // Surfaces left native for diagnostics (names of docs/surfaces.md).
