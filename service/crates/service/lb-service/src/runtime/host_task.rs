@@ -95,6 +95,14 @@ async fn bring_up(
     let params =
         model::open_params(service, id, request, network.route()).map_err(|e| e.message)?;
     let host_data = service.layout.host_data(id);
+    let language = params
+        .model
+        .languages
+        .0
+        .first()
+        .map_or("en-US", |tag| tag.0.as_str());
+    launch::prepare_host_folder(&host_data, language)
+        .map_err(|e| format!("the host's folder could not be prepared: {e}"))?;
     let launch = launch::spec(
         install,
         &host_data,

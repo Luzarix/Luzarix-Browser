@@ -22,6 +22,8 @@ source_set("hooks") {
   sources = [
     "device_memory_source.cc",
     "device_memory_source.h",
+    "keyboard_layout_source.cc",
+    "keyboard_layout_source.h",
     "user_agent_source.cc",
     "user_agent_source.h",
   ]

@@ -16,5 +16,6 @@ source_set("browser") {
   deps = [
     "//luzarix/browser/control",
     "//luzarix/browser/dev",
+    "//luzarix/browser/input",
   ]
 }

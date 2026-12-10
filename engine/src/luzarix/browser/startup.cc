@@ -3,21 +3,41 @@
 
 #include "luzarix/browser/startup.h"
 
+#include <optional>
+
 #include "luzarix/browser/control/control_endpoint.h"
 #include "luzarix/browser/dev/dev_driver.h"
 #include "luzarix/browser/hooks/device_memory_source.h"
+#include "luzarix/browser/hooks/keyboard_layout_source.h"
 #include "luzarix/browser/hooks/user_agent_source.h"
+#include "luzarix/browser/input/layout_map.h"
 #include "luzarix/browser/model/context_models.h"
 #include "luzarix/browser/model/renderer_delivery.h"
 #include "luzarix/browser/model/user_agent.h"
 
 namespace luzarix {
 
+namespace {
+
+// navigator.keyboard.getLayoutMap() of a context's model (row 22).
+std::optional<hooks::KeyboardLayoutMap> KeyboardLayoutOfContext(
+    content::BrowserContext* context) {
+  const core::DeviceModel* model = model::ModelFor(context);
+  if (!model || model->keyboard_layout.empty() ||
+      !core::SurfaceOn(*model, "keyboard")) {
+    return std::nullopt;
+  }
+  return input::ModelLayoutMap(model->keyboard_layout);
+}
+
+}  // namespace
+
 void OnBrowserProcessStarting() {
   control::TakeControlEnvironment();
   model::LoadHostModel();
   hooks::SetUserAgentSource(&model::UserAgentOfContext);
   hooks::SetDeviceMemorySource(&model::DeviceMemoryOfContext);
+  hooks::SetKeyboardLayoutSource(&KeyboardLayoutOfContext);
 }
 
 void OnBrowserStarted() {

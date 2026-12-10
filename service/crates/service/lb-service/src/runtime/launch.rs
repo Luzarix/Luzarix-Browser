@@ -1,11 +1,13 @@
 //! The launch of an engine host: its arguments and environment (ADR 0004, ADR 0008).
 
+use std::io;
 use std::path::Path;
 use std::time::Duration;
 
 use lb_engine_store::EngineInstall;
 use lb_launcher::LaunchSpec;
 use lb_profile_schema::start::WindowMode;
+use serde_json::{Value, json};
 
 /// Environment variables passed from the service to its hosts (the fake engine's switches, for tests).
 const PASSED_PREFIX: &str = "LB_FAKE_ENGINE_";
@@ -39,4 +41,22 @@ pub(super) fn spec(
         env,
         start_timeout: Duration::from_secs(60),
     }
+}
+
+/// The host's own folder before its start: Chrome's interface language (`intl.app_locale` of `Local State`) is the
+/// model's first language, as on a computer set up in that language — it shows in the browser's own words a page can
+/// measure (the file chooser button, form controls). Whatever else Chrome keeps there stays.
+pub(super) fn prepare_host_folder(host_data: &Path, interface_language: &str) -> io::Result<()> {
+    std::fs::create_dir_all(host_data)?;
+    let path = host_data.join("Local State");
+    let mut state: Value = std::fs::read(&path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({}));
+    if !state["intl"].is_object() {
+        state["intl"] = json!({});
+    }
+    state["intl"]["app_locale"] = json!(interface_language);
+    std::fs::write(path, serde_json::to_vec(&state)?)
 }
