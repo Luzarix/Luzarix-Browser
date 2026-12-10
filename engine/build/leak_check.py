@@ -13,10 +13,8 @@ Usage: python engine/build/leak_check.py --out <folder> [--exe <chrome.exe>] [--
 from __future__ import annotations
 
 import argparse
-import base64
 import json
 import re
-import secrets
 import subprocess
 import sys
 import tempfile
@@ -26,7 +24,7 @@ from pathlib import Path
 import common
 from closed_network_check import sockets, start_gateway
 from engine_session import Pages, processes
-from lbc_host import Host
+from lbc_host import Host, open_params
 from stun_server import StunServer
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
@@ -56,14 +54,6 @@ def owner(command: str, port: int) -> int | None:
     script = f"({command} -LocalPort {port} -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess"
     out = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True).stdout
     return int(out.strip()) if out.strip().isdigit() else None
-
-
-def open_params(profile: str, work: Path, address: str, token: str, url: str) -> dict:
-    return {"profile": profile, "model": json.loads(MODEL.read_text(encoding="utf-8")),
-            "network": {"gateway": address, "token": token},
-            "data_key": base64.b64encode(secrets.token_bytes(32)).decode(),
-            "paths": {"user_data": str(work / "user-data"), "downloads": str(work / "downloads")},
-            "settings": {"window_mode": "offscreen", "restore_session": False, "urls": [url]}}
 
 
 def browse(host: Host, profile: str, minutes: float) -> list[dict]:
@@ -122,7 +112,9 @@ def main(argv: list[str] | None = None) -> int:
     profile = "00000000-0000-4000-8000-00000000b309"
     try:
         host.start()
-        host.call("contexts.open", open_params(profile, work, address, token, pages.url("/stun")))
+        model = json.loads(MODEL.read_text(encoding="utf-8"))
+        host.call("contexts.open", open_params(profile, model, work / "user-data", [pages.url("/stun")],
+                                               network={"gateway": address, "token": token}, restore_session=False))
         pages.wait(1, 60)
         seen = browse(host, profile, args.minutes)
     finally:

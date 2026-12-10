@@ -15,7 +15,6 @@ Usage: python engine/build/continuity_check.py --out <folder> [--exe <chrome.exe
 from __future__ import annotations
 
 import argparse
-import base64
 import json
 import secrets
 import shutil
@@ -26,7 +25,7 @@ from pathlib import Path
 
 import common
 from engine_session import Pages
-from lbc_host import Host
+from lbc_host import Host, open_params
 from surfaces_expect import expected
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
@@ -44,11 +43,8 @@ STAY = (b"<!doctype html><script>(async()=>{const idb=await new Promise(done=>{c
         b"screen.availWidth,screen.availHeight,devicePixelRatio]})});})()</script>")
 
 
-def open_params(profile: str, user_data: Path, key: bytes, urls: list[str]) -> dict:
-    return {"profile": profile, "model": json.loads(MODEL.read_text(encoding="utf-8")),
-            "network": {"gateway": "127.0.0.1:1", "token": "check"}, "data_key": base64.b64encode(key).decode(),
-            "paths": {"user_data": str(user_data), "downloads": str(user_data.parent / "downloads")},
-            "settings": {"window_mode": "offscreen", "restore_session": True, "urls": urls}}
+def context(profile: str, user_data: Path, key: bytes, urls: list[str]) -> dict:
+    return open_params(profile, json.loads(MODEL.read_text(encoding="utf-8")), user_data, urls, data_key=key)
 
 
 def run(exe: Path, host_dir: Path, params: dict, pages: Pages, reports: int) -> dict:
@@ -102,9 +98,9 @@ def main(argv: list[str] | None = None) -> int:
     key, profile = secrets.token_bytes(32), "00000000-0000-4000-8000-00000000b206"
     first, moved = work / "a" / "user-data", work / "b" / "user-data"
     try:
-        digest_a = run(args.exe, work / "host-a", open_params(profile, first, key, [pages.url("/set")]), pages, 1)
+        digest_a = run(args.exe, work / "host-a", context(profile, first, key, [pages.url("/set")]), pages, 1)
         shutil.copytree(first, moved, ignore=lambda _, names: [n for n in names if n in LOCKS])
-        digest_b = run(args.exe, work / "host-b", open_params(profile, moved, key, []), pages, 2)
+        digest_b = run(args.exe, work / "host-b", context(profile, moved, key, []), pages, 2)
         stay = [r for r in pages.requests if r["path"] == "/stay"]
         result = {"first": pages.reports[0], "moved": pages.reports[1],
                   "moved_request_cookie": stay[-1]["headers"].get("cookie", ""),

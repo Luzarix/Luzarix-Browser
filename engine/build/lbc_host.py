@@ -5,6 +5,7 @@ service does, without the service (docs/control.md).
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import queue
@@ -16,6 +17,20 @@ from multiprocessing.connection import Listener
 from pathlib import Path
 
 from engine_session import end_processes
+
+
+# A development host without a gateway runs contexts on the direct network; `contexts.open` still names one.
+NO_GATEWAY = {"gateway": "127.0.0.1:1", "token": "check"}
+
+
+def open_params(profile: str, model: dict, user_data: Path, urls: list[str], network: dict | None = None,
+                restore_session: bool = True, data_key: bytes | None = None) -> dict:
+    """`contexts.open` params as the service sends them (docs/control.md)."""
+    key = data_key if data_key is not None else secrets.token_bytes(32)
+    return {"profile": profile, "model": model, "network": network or NO_GATEWAY,
+            "data_key": base64.b64encode(key).decode(),
+            "paths": {"user_data": str(user_data), "downloads": str(user_data.parent / "downloads")},
+            "settings": {"window_mode": "offscreen", "restore_session": restore_session, "urls": urls}}
 
 
 class EngineError(Exception):
