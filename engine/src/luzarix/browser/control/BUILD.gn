@@ -57,6 +57,7 @@ source_set("control") {
     "//crypto",
     "//luzarix/browser/model",
     "//luzarix/browser/profile",
+    "//luzarix/browser/window:screen",
     "//luzarix/core",
     "//luzarix/network",
     "//net",

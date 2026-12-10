@@ -3,6 +3,7 @@
 
 #include "luzarix/browser/window/window_mode.h"
 
+#include <atomic>
 #include <string>
 
 #include "base/command_line.h"
@@ -24,7 +25,13 @@ WindowMode ReadWindowMode() {
              : WindowMode::kVisible;
 }
 
+constinit std::atomic<int> g_model_rate{0};
+
 }  // namespace
+
+void SetModelRefreshRate(int hz) {
+  g_model_rate.store(hz, std::memory_order_release);
+}
 
 WindowMode CurrentWindowMode() {
   static const WindowMode mode = ReadWindowMode();
@@ -36,7 +43,10 @@ bool IsOffscreen() {
 }
 
 int ModelRefreshRate() {
-  int rate = 0;
+  int rate = g_model_rate.load(std::memory_order_acquire);
+  if (rate >= kMinRefreshRate && rate <= kMaxRefreshRate) {
+    return rate;
+  }
   const std::string value =
       base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
           kRefreshRateSwitch);

@@ -31,9 +31,24 @@ source_set("frames") {
   ]
 }
 
+# The model's screen for an offscreen host (lbc/1 contexts.open).
+source_set("screen") {
+  sources = [
+    "model_screen.cc",
+    "model_screen.h",
+  ]
+  public_deps = [ "//luzarix/core" ]
+  deps = [
+    ":mode",
+    "//ui/display",
+    "//ui/gfx/geometry",
+  ]
+}
+
 group("window") {
   public_deps = [
     ":frames",
     ":mode",
+    ":screen",
   ]
 }

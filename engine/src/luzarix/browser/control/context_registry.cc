@@ -31,6 +31,7 @@
 #include "luzarix/browser/profile/data_key_provider.h"
 #include "luzarix/browser/profile/host_data_key.h"
 #include "luzarix/browser/profile/profile_context_options.h"
+#include "luzarix/browser/window/model_screen.h"
 #include "ui/base/base_window.h"
 #include "url/gurl.h"
 
@@ -121,6 +122,11 @@ void ContextRegistry::Open(const base::DictValue& params,
                         .Set("profile", request.profile_id));
   }
   const base::FilePath profile_path = request.profile_path;
+  // An isolated host serves one context: its screen is the host's screen,
+  // set before any window exists.
+  if (contexts_.empty() && !request.model.screens.empty()) {
+    window::ApplyModelScreen(request.model.screens.front());
+  }
   model::SetModelForPath(profile_path, std::move(request.model));
   profile::DeliverHostDataKey(request.data_key);
   profile::RegisterProfileDataKey(profile_path, request.data_key);
