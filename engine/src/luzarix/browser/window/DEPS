@@ -10,6 +10,7 @@ include_rules = [
   "+services/viz/privileged/mojom/compositing",
   "+ui/aura",
   "+ui/compositor",
+  "+ui/display",
   "+ui/events",
   "+ui/gfx",
   "+ui/snapshot",

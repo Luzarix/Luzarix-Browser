@@ -19,8 +19,8 @@ enum class WindowMode {
 // The switch that selects the mode: --luzarix-window=visible|offscreen.
 inline constexpr char kWindowSwitch[] = "luzarix-window";
 inline constexpr char kOffscreenValue[] = "offscreen";
-// The refresh rate of the model's screen in Hz: --luzarix-refresh-rate=60.
-// Until the control channel delivers the device model, the launcher passes it.
+// The refresh rate of the model's screen in Hz: --luzarix-refresh-rate=60, for
+// development checks that run without the control channel.
 inline constexpr char kRefreshRateSwitch[] = "luzarix-refresh-rate";
 
 // The mode of this process, read once from its command line; visible when the
@@ -30,9 +30,14 @@ WindowMode CurrentWindowMode();
 // True in offscreen mode. The hooks in ui/ ask this.
 bool IsOffscreen();
 
-// The refresh rate offscreen windows draw at: the switch, else 60 Hz; values
+// The refresh rate offscreen windows draw at: the model's
+// (SetModelRefreshRate), else the development switch, else 60 Hz; values
 // outside 24-360 Hz fall back to 60.
 int ModelRefreshRate();
+
+// The refresh rate of the host's model screen (lbc/1 `contexts.open`), for
+// the windows made afterwards. Any thread.
+void SetModelRefreshRate(int hz);
 
 }  // namespace luzarix::window
 

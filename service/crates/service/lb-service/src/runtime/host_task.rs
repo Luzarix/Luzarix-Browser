@@ -11,6 +11,7 @@ use lb_control::contexts::ContextsOpen;
 use lb_engine_link::EngineEvent;
 use lb_engine_store::EngineInstall;
 use lb_launcher::{Host, LaunchSpec};
+use lb_profile_schema::start::WindowMode;
 use lb_profile_schema::{ProfileId, Timestamp};
 use tokio::sync::{mpsc, watch};
 
@@ -51,13 +52,18 @@ pub(crate) fn set_status(
 const ENGINE_ARGS: &[&str] = &["--do-not-de-elevate", "--no-first-run"];
 
 /// The launch of a host: its own user data folder keeps hosts apart (Chromium hands a start over to a running browser
-/// of the same folder) and keeps the start profile Chrome loads before any context out of the profile.
-fn spec(install: &EngineInstall, host_data: &Path) -> LaunchSpec {
+/// of the same folder) and keeps the start profile Chrome loads before any context out of the profile. The window mode
+/// is the host's: Chromium picks its screen and window classes at start.
+fn spec(install: &EngineInstall, host_data: &Path, window_mode: WindowMode) -> LaunchSpec {
     let env = std::env::vars()
         .filter(|(name, _)| name.starts_with(PASSED_PREFIX))
         .collect();
     let mut args: Vec<String> = ENGINE_ARGS.iter().map(|arg| (*arg).to_string()).collect();
     args.push(format!("--user-data-dir={}", host_data.display()));
+    args.push(match window_mode {
+        WindowMode::Offscreen => "--luzarix-window=offscreen".to_string(),
+        WindowMode::Visible => "--luzarix-window=visible".to_string(),
+    });
     LaunchSpec {
         executable: install.executable.clone(),
         args,
@@ -116,11 +122,12 @@ async fn bring_up(
 ) -> Result<Host, String> {
     geo::pin(service, id, &way).await;
     let network = network::open(service, id.0.to_string(), way).await?;
-    let host = lb_launcher::launch(&spec(install, &service.layout.host_data(id)))
-        .await
-        .map_err(|e| format!("the engine did not start: {e}"))?;
     let params =
         model::open_params(service, id, request, network.route()).map_err(|e| e.message)?;
+    let host_data = service.layout.host_data(id);
+    let host = lb_launcher::launch(&spec(install, &host_data, params.settings.window_mode))
+        .await
+        .map_err(|e| format!("the engine did not start: {e}"))?;
     host.link
         .call::<ContextsOpen>(&params)
         .await

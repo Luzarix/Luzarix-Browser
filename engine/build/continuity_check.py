@@ -6,7 +6,7 @@ cookie (HttpOnly, from the server) and a persistent one, a Local Storage token a
 The profile's `user-data` folder is copied to another place; host B (another host folder, so another `Local State`
 and another installation key) opens the copy with the same data key and no start pages.
 Pass: the session brings `/stay` back, its request carries both cookies, the page reads its token and record and
-sees the model (user agent, cores, time zone) in both runs; the two digests are equal; the cookies are stored
+sees the model (user agent, cores, time zone, screen) in both runs; the two digests are equal; the cookies are stored
 under the data key (`l10`); tracked preferences were not reset.
 
 Usage: python engine/build/continuity_check.py --out <folder> [--exe <chrome.exe>]
@@ -40,7 +40,8 @@ STAY = (b"<!doctype html><script>(async()=>{const idb=await new Promise(done=>{c
         b".objectStore('s').get('k');g.onsuccess=()=>done(g.result||null);};});fetch('/report',{method:'POST',"
         b"body:JSON.stringify({cookie:document.cookie,token:localStorage.getItem('token'),idb,"
         b"ua:navigator.userAgent,cores:navigator.hardwareConcurrency,"
-        b"tz:Intl.DateTimeFormat().resolvedOptions().timeZone})});})()</script>")
+        b"tz:Intl.DateTimeFormat().resolvedOptions().timeZone,screen:[screen.width,screen.height,"
+        b"screen.availWidth,screen.availHeight,devicePixelRatio]})});})()</script>")
 
 
 def open_params(profile: str, user_data: Path, key: bytes, urls: list[str]) -> dict:
@@ -68,9 +69,12 @@ def run(exe: Path, host_dir: Path, params: dict, pages: Pages, reports: int) -> 
 
 def model_seen(report: dict) -> bool:
     """The page saw the context's model, not Chrome's own values."""
-    want = expected(json.loads(MODEL.read_text(encoding="utf-8")), common.Pins.read().chromium)
-    return (report.get("ua"), report.get("cores"), report.get("tz")) == (
-        want["user_agent"], want["hardware_concurrency"], want["timezone"])
+    model = json.loads(MODEL.read_text(encoding="utf-8"))
+    want = expected(model, common.Pins.read().chromium)
+    screen = model["device"]["screens"][0]
+    return (report.get("ua"), report.get("cores"), report.get("tz"), report.get("screen")) == (
+        want["user_agent"], want["hardware_concurrency"], want["timezone"],
+        [screen["width"], screen["height"], screen["avail_width"], screen["avail_height"], screen["dpr"]])
 
 
 def stored_tags(user_data: Path) -> set[str]:

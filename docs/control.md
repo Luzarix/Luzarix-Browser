@@ -87,7 +87,10 @@ One browser context per profile, named by the **profile's id** in every later ca
   The host itself runs on a user data folder of its own (`--user-data-dir`, `hosts/<profile id>` in the
   service's data folder): Chrome loads a start profile there before any context is open, so the profile's
   network context and services are made only after its model and key have arrived.
-- **`settings`** — `window_mode`, `restore_session`, `urls`, `extensions`, `blocking`, `system_clipboard`.
+- **`settings`** — `window_mode`, `restore_session`, `urls`, `extensions`, `blocking`, `system_clipboard`. The window
+  mode is the host's: the service starts the host with it (`--luzarix-window=offscreen|visible`), because Chromium
+  picks its screen and window classes at start. An offscreen host takes the first context's primary model screen
+  (bounds and work area in CSS pixels, device pixel ratio, colour depth, refresh rate) before any window exists.
 
 ### Continuity digest
 
