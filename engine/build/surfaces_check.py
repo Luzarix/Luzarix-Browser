@@ -3,11 +3,12 @@ main frame, a same-origin and a cross-site iframe (another renderer process), a 
 worker. The engine runs offscreen on fresh profiles: without a model (Chrome's own values), twice with model A, once
 with model B (another seed), once with model A and the six surfaces left native (diagnostics.disabled_surfaces).
 
-Checks: every context reports the model's user agent, Client Hints, hardware concurrency, time zone and WebGL strings,
-already in the first script of the first page and in request headers; the API functions stay native; canvas noise is
-deterministic per seed (same across runs and contexts), differs between seeds and from Chrome's own pixels, and keeps
-getImageData equal to the decoded PNG; native signals (WebAssembly, WebGL output, WebGPU adapter) stay the engine's
-own; disabled surfaces report Chrome's own values.
+Checks: every context reports the model's user agent, Client Hints, hardware concurrency and device memory, time
+zone and WebGL strings, already in the first script of the first page and in request headers; the JavaScript heap
+limit and worker scaling follow the model's memory and cores (surfaces_hardware.py); the API functions stay native;
+canvas noise is deterministic per seed (same across runs and contexts), differs between seeds and from Chrome's own
+pixels, and keeps getImageData equal to the decoded PNG; native signals (WebAssembly, WebGL output, WebGPU adapter)
+stay the engine's own; disabled surfaces report Chrome's own values.
 
 Usage: python engine/build/surfaces_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -25,12 +26,14 @@ import common
 from engine_session import Pages, Session
 from surfaces_canvas import check_canvas
 from surfaces_expect import expected, sec_ch_ua
+from surfaces_hardware import check_hardware, check_scaling, header_text, navigator_device_memory
 
 SURFACES = common.ENGINE / "tests" / "surfaces"
 CONTEXTS = ["main", "iframe-same", "iframe-cross", "dedicated", "shared", "service"]
 SIX = ["user_agent", "client_hints", "hardware", "timezone", "webgl", "canvas"]
 ARGS = ["--luzarix-window=offscreen", "--window-size=1280,800", "--do-not-de-elevate"]
-ACCEPT_CH = "Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Arch, Sec-CH-UA-Bitness"
+ACCEPT_CH = ("Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Arch, Sec-CH-UA-Bitness, "
+             "Sec-CH-Device-Memory, Device-Memory")
 
 
 class Checks:
@@ -118,7 +121,9 @@ def header_values(exp: dict) -> dict:
             "sec-ch-ua-platform": f'"{exp["ch_platform"]}"',
             "sec-ch-ua-platform-version": f'"{exp["platform_version"]}"',
             "sec-ch-ua-full-version-list": sec_ch_ua(exp["full_version_list"]),
-            "sec-ch-ua-arch": f'"{exp["architecture"]}"', "sec-ch-ua-bitness": f'"{exp["bitness"]}"'}
+            "sec-ch-ua-arch": f'"{exp["architecture"]}"', "sec-ch-ua-bitness": f'"{exp["bitness"]}"',
+            "sec-ch-device-memory": header_text(exp["device_memory"]),
+            "device-memory": header_text(exp["device_memory"])}
 
 
 def hint_sets(run_: dict) -> dict:
@@ -128,7 +133,8 @@ def hint_sets(run_: dict) -> dict:
         if request["path"] == "/scaling.js":  # loaded only by the runs that measure worker scaling
             continue
         key = f'{request["path"]} @ {request["host"].split(":")[0]}'
-        names = sorted(n for n in request["headers"] if n == "user-agent" or n.startswith("sec-ch-ua"))
+        names = sorted(n for n in request["headers"]
+                       if n in ("user-agent", "device-memory") or n.startswith(("sec-ch-ua", "sec-ch-device")))
         sets.setdefault(key, []).append(names)
     return {key: sorted(value) for key, value in sets.items()}
 
@@ -152,6 +158,10 @@ def check_native(checks: Checks, stock: dict, model_run: dict, exp: dict) -> Non
         if not base or not mine:
             continue
         checks.expect(f"native {context}: WebAssembly features unchanged", base["wasm"] == mine["wasm"], mine["wasm"])
+        checks.expect(f"native {context}: Math bits unchanged", base["math"] == mine["math"], mine["math"])
+        relaxed = (mine["wasm"] or {}).get("relaxed") or {}
+        checks.expect(f"native {context}: relaxed SIMD fits the claimed architecture",
+                      relaxed.get("arch") == exp["architecture"], relaxed)
         checks.expect(f"native {context}: GPU output and adapter unchanged",
                       base["gpu_behaviour"] == mine["gpu_behaviour"], mine["gpu_behaviour"])
     host = results(stock, "main")
@@ -183,6 +193,7 @@ def main(argv: list[str] | None = None) -> int:
     model_off = copy.deepcopy(model_a)
     model_off["disabled_surfaces"] = SIX
     exp = expected(model_a, common.Pins.read().chromium)
+    exp["device_memory"] = navigator_device_memory(model_a["device"]["memory_gb"])
     stock = run(args.exe, None, scaling=True)
     first = run(args.exe, model_a, scaling=True)
     again = run(args.exe, model_a)
@@ -194,6 +205,8 @@ def main(argv: list[str] | None = None) -> int:
         check_headers(checks, label, r, stock, exp)
     moved = check_canvas(checks, stock, first, again, other_seed, disabled)
     check_native(checks, stock, first, exp)
+    check_hardware(checks, CONTEXTS, "model A", first, stock, model_a)
+    check_scaling(checks, "model A", first, model_a)
     check_disabled(checks, stock, disabled)
     summary = {"passed": len(checks.items) - len(checks.failed), "failed": checks.failed, "moved_pixels": moved,
                "scaling": {"stock": first_scaling(stock), "model": first_scaling(first)},
