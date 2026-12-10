@@ -13,5 +13,8 @@ source_set("browser") {
     "//luzarix/browser/model",
     "//luzarix/browser/profile",
   ]
-  deps = [ "//luzarix/browser/dev" ]
+  deps = [
+    "//luzarix/browser/control",
+    "//luzarix/browser/dev",
+  ]
 }

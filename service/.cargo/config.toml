@@ -1,5 +1,8 @@
 # Windows development defaults. M: is FAT32 and holds sources only; C: has little room, so build output goes to the
 # build disk H: (next to the engine tree).
 # On macOS set CARGO_TARGET_DIR in the environment; it overrides this value.
+# Incremental caches grew to 46 GB on the build disk (2026-12-10) while full checks gain little from them; CI
+# runners build without them too.
 [build]
 target-dir = "a local folder"
+incremental = false

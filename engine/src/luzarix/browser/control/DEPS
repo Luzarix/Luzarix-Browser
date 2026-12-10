@@ -3,5 +3,19 @@
 # Include rules of //luzarix/browser/control.
 
 include_rules = [
+  "+chrome/browser",
+  "+chrome/common",
+  "+components/keep_alive_registry",
+  "+components/prefs",
+  "+components/services/storage/privileged/mojom",
+  "+content/public/browser",
+  "+content/public/common",
+  "+crypto",
+  "+luzarix/browser",
   "+luzarix/core",
+  "+luzarix/network",
+  "+net",
+  "+services/network/public/mojom",
+  "+ui/base",
+  "+url",
 ]

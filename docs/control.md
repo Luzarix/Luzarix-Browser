@@ -76,10 +76,17 @@ One browser context per profile, named by the **profile's id** in every later ca
   surface from this and from nothing else.
 - **`network`** — `{gateway, token}`: the gateway's `127.0.0.1:<port>` and the SOCKS5 user name of the profile's
   route. The engine opens TCP and UDP sockets to this address only and never resolves names itself.
+  Until contexts get their own network (WU-B3-08) a host's network is set at its start: the engine refuses a
+  context whose gateway differs (`unsupported`), and an official engine without a gateway refuses every context.
 - **`data_key`** — the profile's 32-byte data key (base64): the engine encrypts cookies, passwords and the other
   encrypted fields with it, so a profile moves to another computer without re-encryption. It is a secret: the types
   never print it, the engine never logs it.
-- **`paths`** — `user_data` (the profile's `user-data` folder), `downloads`.
+  The first context's key is the host's key: in an isolated host it encrypts every encrypted field (Chrome's key
+  provider waits for it); each context's cookies are also encrypted with its own key (pooled hosts).
+- **`paths`** — `user_data` (the profile's `user-data` folder; Chromium's profile is its `Default`), `downloads`.
+  The host itself runs on a user data folder of its own (`--user-data-dir`, `hosts/<profile id>` in the
+  service's data folder): Chrome loads a start profile there before any context is open, so the profile's
+  network context and services are made only after its model and key have arrived.
 - **`settings`** — `window_mode`, `restore_session`, `urls`, `extensions`, `blocking`, `system_clipboard`.
 
 ### Continuity digest

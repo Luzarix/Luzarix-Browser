@@ -1,0 +1,110 @@
+diff --git a/components/unexportable_keys/unexportable_key_task_manager.cc b/components/unexportable_keys/unexportable_key_task_manager.cc
+--- a/components/unexportable_keys/unexportable_key_task_manager.cc
++++ b/components/unexportable_keys/unexportable_key_task_manager.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "components/unexportable_keys/unexportable_key_task_manager.h"
++
++#include "luzarix/browser/hooks/dbsc_key_provider.h"  // Luzarix
+ 
+ #include <memory>
+ #include <optional>
+@@ -86,6 +88,11 @@
+ std::unique_ptr<crypto::UnexportableKeyProvider>
+ UnexportableKeyTaskManager::GetUnexportableKeyProvider(
+     crypto::UnexportableKeyProvider::Config config) {
++  // Luzarix: session keys sealed under the profile's data key move with it.
++  if (std::unique_ptr<crypto::UnexportableKeyProvider> provider =
++          luzarix::hooks::MakeDbscKeyProvider()) {
++    return provider;
++  }
+   if (base::FeatureList::IsEnabled(
+           kEnableBoundSessionCredentialsSoftwareKeysForManualTesting)) {
+     return crypto::GetSoftwareUnsecureUnexportableKeyProvider();
+diff --git a/components/unexportable_keys/BUILD.gn b/components/unexportable_keys/BUILD.gn
+--- a/components/unexportable_keys/BUILD.gn
++++ b/components/unexportable_keys/BUILD.gn
+@@ -33,6 +33,9 @@
+   ]
+ 
+   defines = [ "IS_UNEXPORTABLE_KEYS_IMPL" ]
++
++  # Luzarix: software session keys under the profile's data key.
++  deps = [ "//luzarix/browser/hooks:profile_keys" ]
+ 
+   public_deps = [
+     "//base",
+diff --git a/services/preferences/tracked/pref_hash_store_impl.h b/services/preferences/tracked/pref_hash_store_impl.h
+--- a/services/preferences/tracked/pref_hash_store_impl.h
++++ b/services/preferences/tracked/pref_hash_store_impl.h
+@@ -36,6 +36,13 @@
+   // `use_super_encrypted_hash` controls whether a Super Encrypted Hash is
+   // verified on startup.
+   PrefHashStoreImpl(const std::string& seed,
++                    bool use_super_hmac,
++                    bool use_super_encrypted_hash);
++
++  // Luzarix: with `device_id` instead of this computer's id (derived from the
++  // profile's data key, so the hashes stay valid after a move).
++  PrefHashStoreImpl(const std::string& seed,
++                    const std::string& device_id,
+                     bool use_super_hmac,
+                     bool use_super_encrypted_hash);
+ 
+diff --git a/services/preferences/tracked/pref_hash_store_impl.cc b/services/preferences/tracked/pref_hash_store_impl.cc
+--- a/services/preferences/tracked/pref_hash_store_impl.cc
++++ b/services/preferences/tracked/pref_hash_store_impl.cc
+@@ -184,6 +184,14 @@
+                                      bool use_super_hmac,
+                                      bool use_super_encrypted_hash)
+     : pref_hash_calculator_(seed, GenerateDeviceId()),
++      use_super_hmac_(use_super_hmac),
++      use_super_encrypted_hash_(use_super_encrypted_hash) {}
++
++PrefHashStoreImpl::PrefHashStoreImpl(const std::string& seed,
++                                     const std::string& device_id,
++                                     bool use_super_hmac,
++                                     bool use_super_encrypted_hash)
++    : pref_hash_calculator_(seed, device_id),
+       use_super_hmac_(use_super_hmac),
+       use_super_encrypted_hash_(use_super_encrypted_hash) {}
+ 
+diff --git a/services/preferences/tracked/tracked_persistent_pref_store_factory.cc b/services/preferences/tracked/tracked_persistent_pref_store_factory.cc
+--- a/services/preferences/tracked/tracked_persistent_pref_store_factory.cc
++++ b/services/preferences/tracked/tracked_persistent_pref_store_factory.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "services/preferences/tracked/tracked_persistent_pref_store_factory.h"
++
++#include "luzarix/browser/hooks/profile_keys.h"  // Luzarix
+ 
+ #include <memory>
+ #include <set>
+@@ -45,6 +47,14 @@
+     const prefs::mojom::TrackedPersistentPrefStoreConfiguration& config,
+     bool use_super_hmac,
+     bool use_super_encrypted_hash) {
++  // Luzarix: Secure Preferences are signed with an id derived from the
++  // profile's data key, so a moved profile keeps its settings.
++  if (const std::optional<std::string> device_id =
++          luzarix::hooks::PreferenceDeviceIdFor(
++              config.unprotected_pref_filename.DirName())) {
++    return std::make_unique<PrefHashStoreImpl>(
++        config.seed, *device_id, use_super_hmac, use_super_encrypted_hash);
++  }
+   return std::make_unique<PrefHashStoreImpl>(config.seed, use_super_hmac,
+                                              use_super_encrypted_hash);
+ }
+diff --git a/services/preferences/tracked/BUILD.gn b/services/preferences/tracked/BUILD.gn
+--- a/services/preferences/tracked/BUILD.gn
++++ b/services/preferences/tracked/BUILD.gn
+@@ -53,6 +53,7 @@
+   ]
+ 
+   deps = [
++    "//luzarix/browser/hooks:profile_keys",
+     ":features",
+     "//base",
+     "//build:branding_buildflags",

@@ -1,0 +1,95 @@
+diff --git a/chrome/browser/profiles/profile_manager.cc b/chrome/browser/profiles/profile_manager.cc
+--- a/chrome/browser/profiles/profile_manager.cc
++++ b/chrome/browser/profiles/profile_manager.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/profiles/profile_manager.h"
++
++#include "luzarix/browser/profile/profile_context_options.h"  // Luzarix
+ 
+ #include <stdint.h>
+ 
+@@ -986,7 +988,9 @@
+ }
+ 
+ bool ProfileManager::IsAllowedProfilePath(const base::FilePath& path) const {
+-  return path.DirName() == user_data_dir();
++  // Luzarix: a profile folder that lbc/1 `contexts.open` registered.
++  return path.DirName() == user_data_dir() ||
++         luzarix::profile::IsAllowedExternalProfilePath(path);
+ }
+ 
+ bool ProfileManager::CanCreateProfileAtPath(const base::FilePath& path) const {
+diff --git a/chrome/browser/profiles/profile_impl.cc b/chrome/browser/profiles/profile_impl.cc
+--- a/chrome/browser/profiles/profile_impl.cc
++++ b/chrome/browser/profiles/profile_impl.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/profiles/profile_impl.h"
++
++#include "luzarix/browser/profile/profile_context_options.h"  // Luzarix
+ 
+ #include <stddef.h>
+ 
+@@ -1293,6 +1295,12 @@
+ }
+ 
+ bool ProfileImpl::ShouldRestoreOldSessionCookies() {
++  // Luzarix: the context's `restore_session` (lbc/1), known before the
++  // profile's network context exists.
++  if (const std::optional<bool> restore =
++          luzarix::profile::RestoreSessionFor(GetPath())) {
++    return *restore;
++  }
+ #if BUILDFLAG(IS_ANDROID)
+   SessionStartupPref startup_pref(SessionStartupPref::GetDefaultStartupType());
+   return startup_pref.ShouldRestoreLastSession();
+diff --git a/chrome/browser/net/profile_network_context_service.cc b/chrome/browser/net/profile_network_context_service.cc
+--- a/chrome/browser/net/profile_network_context_service.cc
++++ b/chrome/browser/net/profile_network_context_service.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/net/profile_network_context_service.h"
++
++#include "luzarix/browser/profile/data_key_provider.h"  // Luzarix
+ 
+ #include <memory>
+ #include <optional>
+@@ -1347,6 +1349,13 @@
+ 
+   g_browser_process->system_network_context_manager()
+       ->ConfigureDefaultNetworkContextParams(network_context_params);
++  // Luzarix: the profile's cookies are encrypted with its own data key.
++  if (auto cookie_encryption =
++          luzarix::profile::BindProfileCookieEncryption(profile_->GetPath());
++      cookie_encryption.is_valid()) {
++    network_context_params->cookie_encryption_provider =
++        std::move(cookie_encryption);
++  }
+ 
+   network_context_params->accept_language = ComputeAcceptLanguage();
+   network_context_params->enable_referrers = enable_referrers_.GetValue();
+diff --git a/chrome/browser/profiles/BUILD.gn b/chrome/browser/profiles/BUILD.gn
+--- a/chrome/browser/profiles/BUILD.gn
++++ b/chrome/browser/profiles/BUILD.gn
+@@ -62,6 +62,7 @@
+   public_deps = [ ":profiles" ]
+ 
+   deps = [
++    "//luzarix/browser/profile",
+     ":profile",
+     ":profile_downloader",
+     ":profile_manager",
+@@ -500,6 +501,9 @@
+ }
+ 
+ source_set("profile_manager_impl") {
++  # Luzarix: profile folders registered over lbc/1.
++  public_deps = [ "//luzarix/browser/profile" ]
++
+   sources = [
+     "profile_destroyer.cc",
+     "profile_manager.cc",

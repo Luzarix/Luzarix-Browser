@@ -12,6 +12,10 @@ namespace luzarix::fingerprint {
 // nullopt leaves Chrome's own.
 std::optional<unsigned> HardwareConcurrency();
 
+// navigator.deviceMemory of the model (row 3), in windows and workers;
+// nullopt leaves Chrome's own.
+std::optional<float> DeviceMemory();
+
 }  // namespace luzarix::fingerprint
 
 #endif  // LUZARIX_RENDERER_FINGERPRINT_IDENTITY_HARDWARE_H_

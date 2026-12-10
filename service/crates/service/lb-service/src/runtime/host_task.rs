@@ -1,5 +1,6 @@
 //! The background task of a running profile: launch, open the context, forward events, watch the exit.
 
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
@@ -47,15 +48,19 @@ pub(crate) fn set_status(
 
 /// Engine arguments every host gets. From an elevated service Chromium would relaunch itself de-elevated through the
 /// shell and lose the environment that carries the `lbc/1` channel (spike A-04, ADR 0004).
-const ENGINE_ARGS: &[&str] = &["--do-not-de-elevate"];
+const ENGINE_ARGS: &[&str] = &["--do-not-de-elevate", "--no-first-run"];
 
-fn spec(install: &EngineInstall) -> LaunchSpec {
+/// The launch of a host: its own user data folder keeps hosts apart (Chromium hands a start over to a running browser
+/// of the same folder) and keeps the start profile Chrome loads before any context out of the profile.
+fn spec(install: &EngineInstall, host_data: &Path) -> LaunchSpec {
     let env = std::env::vars()
         .filter(|(name, _)| name.starts_with(PASSED_PREFIX))
         .collect();
+    let mut args: Vec<String> = ENGINE_ARGS.iter().map(|arg| (*arg).to_string()).collect();
+    args.push(format!("--user-data-dir={}", host_data.display()));
     LaunchSpec {
         executable: install.executable.clone(),
-        args: ENGINE_ARGS.iter().map(|arg| (*arg).to_string()).collect(),
+        args,
         env,
         start_timeout: Duration::from_secs(60),
     }
@@ -111,7 +116,7 @@ async fn bring_up(
 ) -> Result<Host, String> {
     geo::pin(service, id, &way).await;
     let network = network::open(service, id.0.to_string(), way).await?;
-    let host = lb_launcher::launch(&spec(install))
+    let host = lb_launcher::launch(&spec(install, &service.layout.host_data(id)))
         .await
         .map_err(|e| format!("the engine did not start: {e}"))?;
     let params =

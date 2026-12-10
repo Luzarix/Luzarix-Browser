@@ -1,0 +1,106 @@
+// Copyright 2026 The Luzarix Browser Authors
+// SPDX-License-Identifier: Apache-2.0
+
+#ifndef LUZARIX_BROWSER_CONTROL_CONTEXT_REGISTRY_H_
+#define LUZARIX_BROWSER_CONTROL_CONTEXT_REGISTRY_H_
+
+#include <map>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "base/files/file_path.h"
+#include "base/functional/callback.h"
+#include "base/memory/raw_ptr.h"
+#include "base/memory/weak_ptr.h"
+#include "base/values.h"
+#include "luzarix/browser/control/open_request.h"
+
+class BrowserWindowInterface;
+class Profile;
+class ScopedProfileKeepAlive;
+
+namespace content {
+class WebContents;
+}
+
+namespace luzarix::control {
+
+using RpcReplyCallback = base::OnceCallback<void(base::DictValue)>;
+using RpcErrorCallback =
+    base::OnceCallback<void(std::string kind, std::string message)>;
+using RpcEventCallback =
+    base::RepeatingCallback<void(std::string method, base::DictValue params)>;
+
+struct OpenContext {
+  OpenContext();
+  ~OpenContext();
+  OpenContext(OpenContext&&);
+  OpenContext& operator=(OpenContext&&);
+
+  std::string profile_id;
+  base::FilePath profile_path;
+  raw_ptr<Profile> profile = nullptr;
+  std::unique_ptr<ScopedProfileKeepAlive> keep_alive;
+  base::ListValue catalog_refs;
+  bool restore_session = true;
+  int next_page_seq = 1;
+  std::map<std::string, raw_ptr<content::WebContents>> pages;
+};
+
+// Manages open `lbc/1` browser contexts (`contexts.open / close / flush /
+// compact`) and maps each context's tabs to stable `p1`, `p2`, ... page ids.
+class ContextRegistry {
+ public:
+  explicit ContextRegistry(RpcEventCallback emit_event);
+  ~ContextRegistry();
+
+  // Serves `contexts.*`; returns false, leaving the callbacks untouched, for
+  // the methods of other groups.
+  bool Dispatch(std::string_view method,
+                const base::DictValue& params,
+                RpcReplyCallback* reply,
+                RpcErrorCallback* fail);
+
+  void Open(const base::DictValue& params,
+            RpcReplyCallback reply,
+            RpcErrorCallback fail);
+  void Close(const base::DictValue& params,
+             RpcReplyCallback reply,
+             RpcErrorCallback fail);
+  void Flush(const base::DictValue& params,
+             RpcReplyCallback reply,
+             RpcErrorCallback fail);
+  void Compact(const base::DictValue& params,
+               RpcReplyCallback reply,
+               RpcErrorCallback fail);
+  void Digest(const base::DictValue& params,
+              RpcReplyCallback reply,
+              RpcErrorCallback fail);
+  void PrepareShutdown(base::OnceClosure done);
+
+  OpenContext* Find(const std::string& profile_id);
+  std::string ProfileIdForPath(const base::FilePath& profile_path) const;
+  std::string EnsurePageId(OpenContext& ctx, content::WebContents* contents);
+  base::DictValue BuildPageInfo(OpenContext& ctx,
+                                content::WebContents* contents,
+                                bool active);
+
+ private:
+  void OnProfileLoaded(OpenRequest request,
+                       RpcReplyCallback reply,
+                       RpcErrorCallback fail,
+                       Profile* profile);
+  void LaunchContextTabs(OpenContext& ctx,
+                         const std::vector<std::string>& start_urls);
+  void FlushProfileState(Profile* profile, base::OnceClosure done);
+
+  RpcEventCallback emit_event_;
+  std::map<std::string, std::unique_ptr<OpenContext>> contexts_;
+  base::WeakPtrFactory<ContextRegistry> weak_factory_{this};
+};
+
+}  // namespace luzarix::control
+
+#endif  // LUZARIX_BROWSER_CONTROL_CONTEXT_REGISTRY_H_
