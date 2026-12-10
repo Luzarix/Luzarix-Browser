@@ -9,6 +9,8 @@ source_set("model") {
     "context_models.h",
     "engine_model_json.cc",
     "engine_model_json.h",
+    "model_location.cc",
+    "model_location.h",
     "renderer_cores.cc",
     "renderer_cores.h",
     "renderer_delivery.cc",
@@ -32,5 +34,7 @@ source_set("model") {
     "//ipc",
     "//luzarix/common",
     "//mojo/public/cpp/bindings",
+    "//services/device/public/cpp/geolocation",
+    "//services/device/public/mojom",
   ]
 }

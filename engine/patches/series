@@ -14,6 +14,7 @@ luzarix/20-fingerprint/identity/device-memory.patch
 luzarix/20-fingerprint/locale/timezone-controller.patch
 luzarix/20-fingerprint/locale/locale-controller.patch
 luzarix/20-fingerprint/locale/keyboard-layout-map.patch
+luzarix/20-fingerprint/locale/geolocation.patch
 luzarix/20-fingerprint/graphics/webgl-renderer-strings.patch
 luzarix/20-fingerprint/noise/canvas-readback.patch
 luzarix/30-network/closed-network.patch

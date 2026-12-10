@@ -116,6 +116,31 @@ void ReadGpu(const base::DictValue* gpu, core::GpuModel& out) {
   }
 }
 
+// Geolocation (absent when blocked), languages and the surfaces left native.
+void ReadOptionalFields(const base::DictValue& model,
+                        core::DeviceModel& result) {
+  if (const base::DictValue* position = model.FindDict("geolocation")) {
+    result.geolocation =
+        core::GeoModel{position->FindDouble("latitude").value_or(0),
+                       position->FindDouble("longitude").value_or(0),
+                       position->FindDouble("accuracy_m").value_or(0)};
+  }
+  if (const base::ListValue* languages = model.FindList("languages")) {
+    for (const base::Value& language : *languages) {
+      if (const std::string* tag = language.GetIfString()) {
+        result.languages.push_back(*tag);
+      }
+    }
+  }
+  if (const base::ListValue* disabled = model.FindList("disabled_surfaces")) {
+    for (const base::Value& surface : *disabled) {
+      if (const std::string* name = surface.GetIfString()) {
+        result.disabled_surfaces.push_back(*name);
+      }
+    }
+  }
+}
+
 }  // namespace
 
 std::optional<core::DeviceModel> ParseEngineModel(
@@ -146,20 +171,7 @@ std::optional<core::DeviceModel> ParseEngineModel(
   result.timezone = *timezone;
   result.keyboard_layout = *keyboard;
   ReadGpu(model.FindDict("gpu"), result.gpu);
-  if (const base::ListValue* languages = model.FindList("languages")) {
-    for (const base::Value& language : *languages) {
-      if (const std::string* tag = language.GetIfString()) {
-        result.languages.push_back(*tag);
-      }
-    }
-  }
-  if (const base::ListValue* disabled = model.FindList("disabled_surfaces")) {
-    for (const base::Value& surface : *disabled) {
-      if (const std::string* name = surface.GetIfString()) {
-        result.disabled_surfaces.push_back(*name);
-      }
-    }
-  }
+  ReadOptionalFields(model, result);
   return result;
 }
 

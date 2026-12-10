@@ -11,6 +11,8 @@
 #include "base/version_info/version_info.h"
 #include "luzarix/browser/control/context_network.h"
 #include "luzarix/browser/model/engine_model_json.h"
+#include "luzarix/browser/model/model_location.h"
+#include "luzarix/browser/window/model_screen.h"
 #include "third_party/blink/public/common/peerconnection/webrtc_ip_handling_policy.h"
 
 namespace luzarix::control {
@@ -108,6 +110,13 @@ base::expected<OpenRequest, OpenProblem> ParseOpenRequest(
   request.accept_languages = base::JoinString(request.model.languages, ",");
   request.direct_network = fit == NetworkFit::kDevelopmentDirect;
   return request;
+}
+
+void ApplyToHost(const OpenRequest& request) {
+  if (!request.model.screens.empty()) {
+    window::ApplyModelScreen(request.model.screens.front());
+  }
+  model::SetHostPosition(request.model.geolocation);
 }
 
 }  // namespace luzarix::control

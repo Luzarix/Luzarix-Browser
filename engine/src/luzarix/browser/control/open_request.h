@@ -53,6 +53,11 @@ struct OpenProblem {
 base::expected<OpenRequest, OpenProblem> ParseOpenRequest(
     const base::DictValue& params);
 
+// An isolated host serves one context (ADR 0004): the first context's model
+// screen becomes the host's screen and its position the device's, before any
+// window or geolocation request exists.
+void ApplyToHost(const OpenRequest& request);
+
 }  // namespace luzarix::control
 
 #endif  // LUZARIX_BROWSER_CONTROL_OPEN_REQUEST_H_
