@@ -1,0 +1,39 @@
+# luzarix-browser — Python client of Luzarix Browser
+
+Talks to the per-user service `lbd` over the local API `lba/1` ([`docs/api.md`](../../docs/api.md)). No dependencies;
+Python 3.10 or newer; Windows (named pipe) and macOS (Unix socket).
+
+```python
+from luzarix_browser import Client
+
+with Client.connect(events=["profile.*", "page.*"]) as browser:
+    browser.profiles.create(meta={"name": "Shop"}, device={"generate": {"os": "windows", "country": "DE"}})
+    browser.profiles.start(profile="Shop")
+    browser.wait_event("profile.state", lambda p: p.get("status") == "running")
+    browser.pages.open(profile="Shop", url="https://example.com/")
+    print(browser.tracer.snapshot(profile="Shop", format="text")["text"])
+    browser.profiles.stop(profile="Shop")
+```
+
+- **Groups are attributes.** `browser.profiles.start(profile="Shop")` calls `profiles.start`; the keyword arguments are the
+  params of the method. Only methods of the API exist (`_methods.py` is generated from `docs/api.schema.json`:
+  `python tools/generate_methods.py`). `browser.call("some.method", {...})` reaches a method a newer service has.
+- **Errors are typed by kind**: `except NotFound`, `except Conflict`, … (`luzarix_browser.errors`); `error.kind`,
+  `error.retryable` and `error.detail` carry the rest. A broken connection raises `ConnectionClosed`.
+- **Events**: list the ones you want in `connect(events=[...])` (exact names or groups such as `page.*`), then
+  `next_event(timeout)` or `wait_event(name, where, timeout)`.
+- **`AsyncClient`** is the same for asyncio programs (`await AsyncClient.connect(...)`, `await client.profiles.list()`).
+- **The service starts on demand**: with no `lbd` listening, `connect()` starts it (found by `LB_LBD` or on the PATH)
+  and waits up to 10 s. `connect(start_service=False)` raises `ServiceUnavailable` instead.
+- `LB_API_ENDPOINT` names another endpoint (a second service for development); `connect(endpoint=...)` too.
+
+Frames (the shared-memory ring and texture readers) come with the frame readers of the clients (WU-B7-01, later part).
+
+## Tests
+
+```
+cargo build --workspace            # in service/: lbd and the fake engine
+python -m pytest clients/python    # a real lbd on its own data folder and endpoint, the fake engine as the engine
+```
+
+Tests that need `lbd` skip when it is not built.

@@ -54,7 +54,7 @@ impl StoreLayout {
     /// The engine host's own user data folder for a profile's runs: the start profile Chrome loads before any
     /// context and its `Local State`. Never part of the profile: the profile itself is `user_data(id)/Default`.
     pub fn host_data(&self, id: &ProfileId) -> PathBuf {
-        self.root.join("hosts").join(id.0.to_string())
+        self.root.join("host-data").join(id.0.to_string())
     }
 
     /// The proxy list.

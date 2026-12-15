@@ -1,0 +1,54 @@
+"""Parts that need no service: the error table, the groups and the generated method table."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from luzarix_browser import errors
+from luzarix_browser.groups import Group
+
+TOOLS = Path(__file__).resolve().parents[1] / "tools"
+
+
+def test_every_error_kind_of_the_api_has_its_class():
+    wanted = {"parse_error", "invalid_request", "method_not_found", "invalid_params", "internal_error",
+              "invalid_state", "not_supported", "busy", "not_found", "engine_unavailable", "timeout", "resource",
+              "incompatible", "conflict", "force_required", "proxy_failed", "validation_failed", "transfer_rejected",
+              "navigation_failed", "not_actionable", "unauthorized"}
+    assert set(errors.BY_KIND) == wanted
+    assert all(cls.kind == kind and issubclass(cls, errors.ApiError) for kind, cls in errors.BY_KIND.items())
+
+
+def test_an_error_object_becomes_the_exception_of_its_kind():
+    error = errors.from_error_object({"code": -32009, "message": "name taken",
+                                      "data": {"kind": "conflict", "retryable": False, "detail": "name"}})
+    assert isinstance(error, errors.Conflict) and error.detail == "name" and not error.retryable
+    busy = errors.from_error_object({"code": -32003, "message": "busy", "data": {"kind": "busy", "retryable": True}})
+    assert isinstance(busy, errors.Busy) and busy.retryable
+
+
+def test_an_unknown_kind_is_a_plain_api_error_that_keeps_its_kind():
+    error = errors.from_error_object({"code": -32100, "message": "later", "data": {"kind": "from_the_future"}})
+    assert type(error) is errors.ApiError and error.kind == "from_the_future"
+
+
+def test_groups_nest_and_call_the_invoker_with_the_method_name():
+    calls = []
+    group = Group(lambda method, params: calls.append((method, params)) or method)
+    assert group.profiles.start(profile="A") == "profiles.start"
+    assert group.service.settings.get() == "service.settings.get"
+    assert group.automation.cdp.enable(profile="A") == "automation.cdp.enable"
+    assert calls[0] == ("profiles.start", {"profile": "A"})
+    with pytest.raises(AttributeError):
+        group.profiles.no_such_method
+    assert "profiles" in dir(group) and "settings" in dir(group.service)
+
+
+def test_the_method_table_is_the_one_of_the_schema():
+    done = subprocess.run([sys.executable, str(TOOLS / "generate_methods.py"), "--check"], capture_output=True,
+                          text=True)
+    assert done.returncode == 0, done.stdout

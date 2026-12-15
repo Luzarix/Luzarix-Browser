@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "luzarix-browser"
+version = "0.1.0"
+description = "Client library of Luzarix Browser: profiles, pages, input and the page model over the local API lba/1"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+dependencies = []
+
+[project.optional-dependencies]
+frames = ["numpy"]
+
+[tool.setuptools]
+packages = ["luzarix_browser"]
+
+[tool.setuptools.package-data]
+luzarix_browser = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
