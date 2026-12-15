@@ -87,6 +87,10 @@ Invoke-Step 'documents' $repo { & $python ci/check_docs.py }
 Invoke-Step 'patch footprint' $repo { & $python ci/patch_footprint.py }
 Invoke-Step 'engine build scripts' $repo { & $python -m pytest engine/tests/build -q -p no:cacheprovider }
 Invoke-Step 'checker tests' $repo { & $python -m pytest ci/tests -q }
+Invoke-Step 'typescript client' (Join-Path $repo 'clients\typescript') {
+    node tools/generate-methods.mjs --check
+    if ($LASTEXITCODE -eq 0) { node --test "tests/**/*.test.ts" }
+}
 Invoke-Step 'go client' (Join-Path $repo 'clients\go') {
     $env:GOTOOLCHAIN = 'local'
     go vet ./...

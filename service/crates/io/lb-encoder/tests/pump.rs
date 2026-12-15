@@ -48,7 +48,9 @@ fn publish_until(
     inbox: &Inbox,
     units: usize,
 ) -> Vec<StreamMessage> {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    // Opening a hardware encoder takes 1-2 s on an idle computer and much longer on a busy one (an engine build
+    // running beside the tests): the wait ends as soon as the units arrive.
+    let deadline = Instant::now() + Duration::from_secs(45);
     let mut i = 0;
     loop {
         let messages = inbox.lock().expect("inbox").clone();
