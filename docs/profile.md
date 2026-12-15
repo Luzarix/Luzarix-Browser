@@ -31,7 +31,7 @@ profiles/<id>/
 └── user-data/                   the engine's profile directory: Chromium's profile is user-data/Default
 ```
 
-The engine host of a run gets its own user data folder `hosts/<id>/` in the service's data folder (Chrome loads a
+The engine host of a run gets its own user data folder `host-data/<id>/` in the service's data folder (Chrome loads a
 start profile and writes `Local State` there before the service opens the profile's context); it is never part of the
 profile and is removed with it.
 
