@@ -16,6 +16,14 @@ files, changed lines) on every run.
    widely included headers: a widely included header rebuilds thousands of files and conflicts more often.
 4. One patch per hook group and folder; a folder's README lists every hook it adds.
 
+## Writing a patch
+
+A new patch is a spec in `engine/patches/specs/<name>.py` (`PATCH`, `EDITS`: per upstream file exact, unique anchors and
+their replacements); `python engine/build/anchored.py engine/patches/specs/<name>.py` writes the diff against the file's
+state before Luzarix touched it, `--check` says whether the patch on disk still equals the spec. A move to another
+Chromium version regenerates the patch exactly or names the anchor that moved. Older patches were written the same way
+from throwaway scripts; `rebase.py refresh` keeps them exact.
+
 ## Moving to a new Chromium version
 
 `python engine/build/rebase.py next` names the newest stable Chrome and ungoogled-chromium tag;

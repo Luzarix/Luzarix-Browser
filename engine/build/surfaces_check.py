@@ -26,6 +26,7 @@ from pathlib import Path
 
 import common
 from surfaces_run import CONTEXTS, SURFACES, first_scaling, results, run, strip_pixels
+from surfaces_storage import check_quota
 from surfaces_canvas import check_canvas
 from surfaces_expect import expected, sec_ch_ua
 from surfaces_hardware import check_hardware, check_scaling, header_text, navigator_device_memory
@@ -195,12 +196,13 @@ def main(argv: list[str] | None = None) -> int:
     check_native(checks, stock, first, exp)
     check_hardware(checks, CONTEXTS, "model A", first, stock, model_a)
     check_scaling(checks, "model A", first, model_a)
+    quota = check_quota(checks, args.exe, model_a)
     check_disabled(checks, stock, disabled)
     for context in CONTEXTS:
         mine, other = strip_pixels(results(first, context)), strip_pixels(results(by_variable, context))
         checks.expect(f"model A: {context} the same over lbc/1 as in the variable", mine == other, [other, mine])
     summary = {"passed": len(checks.items) - len(checks.failed), "failed": checks.failed, "moved_pixels": moved,
-               "scaling": {"stock": first_scaling(stock), "model": first_scaling(first)},
+               "scaling": {"stock": first_scaling(stock), "model": first_scaling(first)}, "quota": quota,
                "stock_main": strip_pixels(results(stock, "main")), "model_main": strip_pixels(results(first, "main"))}
     (args.out / "surfaces.json").write_text(json.dumps({**summary, "checks": checks.items}, indent=1),
                                             encoding="utf-8")

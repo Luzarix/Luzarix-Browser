@@ -1,0 +1,45 @@
+diff --git a/storage/browser/quota/quota_device_info_helper.cc b/storage/browser/quota/quota_device_info_helper.cc
+--- a/storage/browser/quota/quota_device_info_helper.cc
++++ b/storage/browser/quota/quota_device_info_helper.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "storage/browser/quota/quota_device_info_helper.h"
++
++#include "luzarix/browser/hooks/host_disk.h"  // Luzarix
+ 
+ #include "base/byte_size.h"
+ 
+@@ -12,6 +14,10 @@
+ 
+ int64_t QuotaDeviceInfoHelper::AmountOfTotalDiskSpace(
+     const base::FilePath& path) const {
++  // Luzarix: the quota is a share of the device model's disk (row 20).
++  if (const auto disk = luzarix::hooks::HostDiskBytes()) {
++    return *disk;
++  }
+   return base::SysInfo::AmountOfTotalDiskSpace(path).value_or(-1);
+ }
+ 
+diff --git a/storage/DEPS b/storage/DEPS
+--- a/storage/DEPS
++++ b/storage/DEPS
+@@ -4,6 +4,7 @@
+   "+components/services/storage",
+   "+components/file_access",
+   "+crypto",
++  "+luzarix/browser/hooks/host_disk.h",
+   "+mojo",
+   "+net",
+   "+services/network/public/cpp",
+diff --git a/storage/browser/BUILD.gn b/storage/browser/BUILD.gn
+--- a/storage/browser/BUILD.gn
++++ b/storage/browser/BUILD.gn
+@@ -225,6 +225,7 @@
+     "//base:i18n",
+     "//build:chromeos_buildflags",
+     "//components/crash/core/common:crash_key",
++    "//luzarix/browser/hooks:device_values",
+     "//components/file_access",
+     "//components/services/storage/public/cpp",
+     "//components/services/storage/public/cpp/filesystem",

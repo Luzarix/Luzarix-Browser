@@ -80,6 +80,8 @@ struct DeviceModel {
   std::string engine_version;
   int cpu_cores = 0;
   int memory_gb = 0;
+  // Size of the disk the storage quota is a share of; 0 when the model names none.
+  int storage_gb = 0;
   std::vector<ScreenModel> screens;
   std::string keyboard_layout;
   int touch_points = 0;
