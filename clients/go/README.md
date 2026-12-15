@@ -1,0 +1,38 @@
+# luzarixbrowser — Go client of Luzarix Browser
+
+Talks to the per-user service `lbd` over the local API `lba/1` ([`docs/api.md`](../../docs/api.md)). Go 1.24 or newer;
+Windows (named pipe, `go-winio`) and macOS (Unix socket).
+
+```go
+import lb "luzarix.invalid/browser-go/luzarixbrowser"
+
+client, err := lb.Connect(ctx, lb.Options{Client: "my-app/1.0", Events: []string{"profile.*", "page.*"}, StartService: true})
+if err != nil { /* lb.ErrServiceUnavailable: no service answers and none could be started */ }
+defer client.Close()
+
+var created struct{ Profile struct{ ID, Name string } }
+err = client.Call(ctx, lb.MethodProfilesCreate, map[string]any{"meta": map[string]any{"name": "Shop"}}, &created)
+err = client.Call(ctx, lb.MethodProfilesStart, map[string]any{"profile": "Shop"}, nil)
+for event := range client.Events() { /* event.Name == lb.EventProfileState … event.Decode(&payload) */ }
+```
+
+- **Calls** take any value that marshals to the method's params and decode the `result` into any value; they are safe
+  from any goroutine (answers are matched by id). `CallWithID` adds a `request_id`.
+- **Errors**: an error answer is an `*lb.APIError` (`Kind`, `Code`, `Retryable`, `Detail`); branch with
+  `lb.IsKind(err, lb.KindNotFound)` or `errors.Is(err, &lb.APIError{Kind: lb.KindConflict})`. A dead connection is
+  `lb.ErrClosed`.
+- **Names**: `methods.go` holds a constant per method and event of the API, generated from `docs/api.schema.json`
+  (`go run ./tools/generate`, `-check` in CI), so a misspelt name does not compile.
+- **The service starts on demand** (`StartService: true`; `lbd` from `LB_LBD` or the PATH); `LB_API_ENDPOINT` names
+  another endpoint.
+- Typed params and results per method, and the frame ring readers, follow in a later part of WU-B7-03.
+
+The module path is a placeholder until the repository has its public address; programs in other repositories use a
+`replace` directive for now.
+
+## Tests
+
+```
+cargo build --workspace    # in service/: lbd and the fake engine
+go test ./...              # in clients/go: a real lbd on its own data folder and endpoint
+```

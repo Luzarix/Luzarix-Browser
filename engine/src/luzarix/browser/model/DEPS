@@ -9,4 +9,5 @@ include_rules = [
   "+luzarix/browser/model",
   "+luzarix/common",
   "+mojo/public/cpp/bindings",
+  "+services/device/public",
 ]
