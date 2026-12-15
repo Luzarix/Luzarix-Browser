@@ -33,6 +33,8 @@ source_set("control") {
     "page_lookup.h",
     "rpc_errors.cc",
     "rpc_errors.h",
+    "tracer_handlers.cc",
+    "tracer_handlers.h",
     "site_settings_shape.cc",
     "site_settings_shape.h",
   ]
@@ -67,6 +69,7 @@ source_set("control") {
     "//luzarix/browser/input",
     "//luzarix/browser/model",
     "//luzarix/browser/profile",
+    "//luzarix/browser/tracer",
     "//luzarix/browser/window:screen",
     "//luzarix/core",
     "//luzarix/network",

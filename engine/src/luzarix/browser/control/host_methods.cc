@@ -21,7 +21,8 @@ namespace luzarix::control {
 base::ListValue AdvertisedCapabilities() {
   base::ListValue list;
   for (const char* cap :
-       {"profile_data_key", "software_session_keys", "portable_preferences"}) {
+       {"offscreen_window", "input_schedule", "profile_data_key",
+        "software_session_keys", "portable_preferences"}) {
     list.Append(cap);
   }
   return list;
