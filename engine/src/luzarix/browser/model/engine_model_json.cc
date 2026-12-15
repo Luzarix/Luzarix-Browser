@@ -70,6 +70,7 @@ bool ReadDevice(const base::DictValue& device,
   }
   out.cpu_cores = *cores;
   out.memory_gb = *memory;
+  out.storage_gb = device.FindInt("storage_gb").value_or(0);
   out.touch_points = device.FindInt("touch_points").value_or(0);
   if (const base::DictValue* battery = device.FindDict("battery")) {
     out.battery = core::BatteryModel{

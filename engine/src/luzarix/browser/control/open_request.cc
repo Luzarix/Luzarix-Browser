@@ -11,6 +11,7 @@
 #include "base/version_info/version_info.h"
 #include "luzarix/browser/control/context_network.h"
 #include "luzarix/browser/hooks/battery_source.h"
+#include "luzarix/browser/hooks/host_disk.h"
 #include "luzarix/browser/model/engine_model_json.h"
 #include "luzarix/browser/model/model_location.h"
 #include "luzarix/browser/window/model_screen.h"
@@ -118,6 +119,10 @@ void ApplyToHost(const OpenRequest& request) {
     window::ApplyModelScreen(request.model.screens.front());
   }
   model::SetHostPosition(request.model.geolocation);
+  hooks::SetHostDiskBytes(request.model.storage_gb > 0
+                              ? std::optional<int64_t>(
+                                    int64_t{request.model.storage_gb} << 30)
+                              : std::nullopt);
   if (request.model.battery) {
     hooks::SetHostBattery(hooks::BatteryValues{
         request.model.battery->charging,

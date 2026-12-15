@@ -23,6 +23,8 @@ source_set("device_values") {
   sources = [
     "battery_source.cc",
     "battery_source.h",
+    "host_disk.cc",
+    "host_disk.h",
   ]
   public_deps = [ "//base" ]
 }
