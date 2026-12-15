@@ -48,6 +48,8 @@ struct OpenContext {
   int next_page_seq = 1;
   // Mouse buttons held by input of the API (ui::EF_*_MOUSE_BUTTON).
   int held_buttons = 0;
+  // Revision of the last tracer snapshot of each page.
+  std::map<std::string, uint64_t> tracer_revisions;
   std::map<std::string, raw_ptr<content::WebContents>> pages;
 };
 

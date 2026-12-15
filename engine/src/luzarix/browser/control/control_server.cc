@@ -19,6 +19,7 @@
 #include "luzarix/browser/control/page_handlers.h"
 #include "luzarix/browser/control/pipe_client_win.h"
 #include "luzarix/browser/control/rpc_errors.h"
+#include "luzarix/browser/control/tracer_handlers.h"
 
 namespace luzarix::control {
 
@@ -125,6 +126,9 @@ void ControlServer::DispatchRequest(base::Value id,
   } else if (IsInputMethod(method)) {
     DispatchInputMethod(contexts_, method, params, std::move(reply),
                         std::move(fail));
+  } else if (IsTracerMethod(method)) {
+    DispatchTracerMethod(contexts_, method, params, std::move(reply),
+                         std::move(fail));
   } else if (IsPageMethod(method)) {
     DispatchPageMethod(contexts_, method, params, std::move(reply),
                        std::move(fail));
