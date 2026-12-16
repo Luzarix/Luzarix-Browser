@@ -25,6 +25,8 @@ RULES: dict[str, re.Pattern[str]] = {
 }
 ALLOWED_ADDRESSES = re.compile(r"@(?:example\.(?:com|org)|[\w.-]*\.invalid|users\.noreply\.github\.com|noreply\.\w+\.\w+)$|"
                                r"^noreply@|^git@github\.com$")
+# Folders of a GitHub-hosted runner, named by the workflows and their documents: not a developer's computer.
+RUNNER_PATHS = re.compile(r"D:[\\/](?:lb(?:-[\w-]+)?|tmp)(?![\w-])|C:[\\/]Users[\\/]runneradmin")
 SKIPPED = {"ci/tests/test_scan_public.py", "ci/tests/test_publish.py"}   # their samples are what the scan looks for
 BINARY_SUFFIXES = {".png", ".jpg", ".ico", ".bin", ".zip", ".7z", ".gz", ".woff2", ".wasm", ".exe", ".dll", ".pdb"}
 
@@ -32,6 +34,7 @@ BINARY_SUFFIXES = {".png", ".jpg", ".ico", ".bin", ".zip", ".7z", ".gz", ".woff2
 def scan_line(line: str) -> list[str]:
     """The names of the rules a line breaks."""
     found = []
+    line = RUNNER_PATHS.sub("", line)
     for name, rule in RULES.items():
         for match in rule.finditer(line):
             if name == "e-mail address" and ALLOWED_ADDRESSES.search(match[0]):

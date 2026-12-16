@@ -35,6 +35,11 @@ def test_what_must_not_go_public_is_found(line, rule):
     "serde@1.0.228 and @types/node",
     "cd C:\\Program Files\\7-Zip",
     "the drive letter C: is the system drive",
+    "ENGINE_ROOT: D:/lb",
+    "D:\\lb\\<version>: sources and build output",
+    "PACKAGE: D:/lb-package and STATE_OUT: D:/lb-state-out",
+    "TEMP=D:/tmp",
+    "C:\\Users\\runneradmin\\.cargo",
 ])
 def test_harmless_lines_pass(line):
     assert scan_public.scan_line(line) == []
@@ -43,3 +48,10 @@ def test_harmless_lines_pass(line):
 def test_a_finding_names_the_file_and_the_line():
     found = scan_public.scan_text("docs/a.md", f"fine\nsee H:/{DEV}/x\n")
     assert len(found) == 1 and found[0].startswith("docs/a.md:2: machine path")
+
+
+@pytest.mark.parametrize("line", ["cd D:/lbuilder", "D:/lb/../Projects", "D:/data/x", "D:/tmpfiles"])
+def test_only_the_runner_folders_are_allowed_on_d(line):
+    # `D:/lb/..` is a runner path followed by something else: it stays allowed; the others are a computer's folders.
+    expected = [] if line.startswith("D:/lb/") else ["machine path"]
+    assert scan_public.scan_line(line) == expected
