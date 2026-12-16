@@ -127,6 +127,23 @@ def test_a_rehearsal_limits_ninja_to_its_budget(monkeypatch, tmp_path):
     assert budgets == [12]
 
 
+def test_ninja_after_the_gate_gets_only_what_the_gate_left(monkeypatch, tmp_path):
+    Calls(monkeypatch, tmp_path)
+    clock = [1_000_000.0]
+    monkeypatch.setattr(ci_stage.time, "time", lambda: clock[0])
+
+    def gate(_root, _config, minutes):
+        clock[0] += 100 * 60  # the gate took 100 minutes
+        return 0
+
+    budgets = []
+    monkeypatch.setattr(ci_stage, "gate", gate)
+    monkeypatch.setattr(ci_stage, "build", lambda root, config, minutes: budgets.append(minutes) or 0)
+    assert run(tmp_path, "--gate", "--job-started", str(clock[0])) == 0
+    whole = ci_stage.JOB_LIMIT_MINUTES - ci_stage.PACK_RESERVE_MINUTES
+    assert budgets == [whole - 100]
+
+
 def test_the_packed_state_carries_the_steps_still_to_run(monkeypatch, tmp_path):
     calls = Calls(monkeypatch, tmp_path, build_code=ci_stage.TIMEOUT_EXIT)
     recorded = []
