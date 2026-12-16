@@ -23,7 +23,7 @@ async fn fifty_profiles_start_and_stop() {
             .await;
         assert_eq!(started["result"]["status"], "starting", "{started}");
     }
-    wait_states(&mut events, "running", 50, Duration::from_secs(120)).await;
+    wait_states(&mut events, "running", 50, Duration::from_secs(60)).await;
     let running = calls
         .call(
             200,

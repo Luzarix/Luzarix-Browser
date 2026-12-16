@@ -48,12 +48,19 @@ impl Client {
 
     /// Receives one message (fails the test after `limit`).
     pub async fn receive_within(&mut self, limit: Duration) -> Value {
+        self.try_receive_within(limit)
+            .await
+            .unwrap_or_else(|| panic!("a message within {limit:?}"))
+    }
+
+    /// Receives one message, or `None` when none comes within `limit`.
+    pub async fn try_receive_within(&mut self, limit: Duration) -> Option<Value> {
         let mut line = String::new();
         tokio::time::timeout(limit, self.reader.read_line(&mut line))
             .await
-            .unwrap_or_else(|_| panic!("a message within {limit:?}"))
+            .ok()?
             .expect("read");
-        serde_json::from_str(&line).expect("json line")
+        Some(serde_json::from_str(&line).expect("json line"))
     }
 
     /// Sends `session.hello` listing `events` and returns the result.

@@ -58,3 +58,31 @@ fn proxies_round_trip_without_passwords() {
     store.remove(id).expect("remove");
     assert!(store.all().expect("all").is_empty());
 }
+
+#[test]
+fn profiles_that_start_together_keep_every_key() {
+    let layout = StoreLayout::new(scratch("secrets-together"));
+    let secrets = std::sync::Arc::new(SecretStore::new(layout.clone()));
+    let ids: Vec<ProfileId> = (0..50).map(|_| ProfileId(uuid::Uuid::new_v4())).collect();
+    let keys: Vec<[u8; 32]> = std::thread::scope(|scope| {
+        let workers: Vec<_> = ids
+            .iter()
+            .map(|id| {
+                let secrets = secrets.clone();
+                scope.spawn(move || *secrets.profile_key(id).expect("a key").expose())
+            })
+            .collect();
+        workers
+            .into_iter()
+            .map(|w| w.join().expect("worker"))
+            .collect()
+    });
+    let reopened = SecretStore::new(layout);
+    for (id, key) in ids.iter().zip(&keys) {
+        assert_eq!(
+            reopened.profile_key(id).expect("stored key").expose(),
+            key,
+            "the key a profile was given is the key it keeps"
+        );
+    }
+}
