@@ -38,3 +38,39 @@ def test_the_newest_engine_release_is_found_by_version_and_build():
 def test_the_notes_carry_the_inputs_hash_the_nightly_run_compares():
     notes = ci_plan.notes_text(SAME, "| Check | Result |", "159.0.8154.58")
     assert channel.inputs_in(notes) == SAME and "| Check | Result |" in notes
+
+
+class FakeGh:
+    """`gh` answering from fixed JSON; records the calls."""
+
+    def __init__(self, replies):
+        self.replies, self.calls = replies, []
+
+    def __call__(self, *arguments, check=True):
+        self.calls.append(arguments)
+        for key, text in self.replies.items():
+            if key in " ".join(arguments):
+                return type("Done", (), {"stdout": text})()
+        return type("Done", (), {"stdout": ""})()
+
+
+def test_of_two_runs_started_together_the_older_one_goes_on(monkeypatch):
+    runs = '[{"databaseId": 10, "status": "in_progress"}, {"databaseId": 11, "status": "queued"}]'
+    monkeypatch.setattr(ci_plan, "gh", FakeGh({"run list": runs}))
+    assert ci_plan.other_runs_active("o/r", 10) is False
+    assert ci_plan.other_runs_active("o/r", 11) is True
+
+
+def test_a_finished_older_run_does_not_block(monkeypatch):
+    runs = '[{"databaseId": 5, "status": "completed"}]'
+    monkeypatch.setattr(ci_plan, "gh", FakeGh({"run list": runs}))
+    assert ci_plan.other_runs_active("o/r", 9) is False
+
+
+def test_a_build_from_scratch_drops_the_states_of_an_unfinished_chain(monkeypatch):
+    listing = '{"artifacts": [{"id": 1, "expired": false}, {"id": 2, "expired": true}, {"id": 3, "expired": false}]}'
+    fake = FakeGh({"actions/artifacts?name=engine-state": listing})
+    monkeypatch.setattr(ci_plan, "gh", fake)
+    assert ci_plan.drop_stale_states("o/r") == 2
+    deleted = [c[-1] for c in fake.calls if "DELETE" in c]
+    assert deleted == ["repos/o/r/actions/artifacts/1", "repos/o/r/actions/artifacts/3"]

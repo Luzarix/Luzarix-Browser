@@ -1,12 +1,14 @@
 name: engine-build
 run-name: >-
   engine ${{ github.event_name == 'schedule' && 'nightly build' ||
-  (inputs.resume_run != '' && format('build, next job after run {0}', inputs.resume_run) || 'build') }}
+  (inputs.smoke && format('rehearsal, job {0}', inputs.hop) ||
+  (inputs.resume_run != '' && format('build, next job after run {0}', inputs.resume_run) || 'build')) }}
 
 # Builds the Chromium engine on free GitHub runners (plan §13.3). A job lives six hours at most and a build takes about
 # a day, so a run builds for as long as it may, packs the state and starts the next run of this workflow with it
 # (`ci_stage.py`, `docs/ci.md`). The run that finishes packages the engine; `engine-release` checks the package, signs
-# the manifest and publishes the release and the update channel.
+# the manifest and publishes the release and the update channel. A run that dies is picked up by `engine-supervisor`.
+# The rehearsal (`smoke`) runs two short jobs through the whole hand-over of the state and builds nothing for release.
 
 on:
   workflow_dispatch:
@@ -31,6 +33,14 @@ on:
         description: After the release, move the default branch onto the built branch (an engine move)
         type: boolean
         default: false
+      smoke:
+        description: Rehearsal of the chain - two short jobs that hand the state over, nothing is released
+        type: boolean
+        default: false
+      hop:
+        description: The number of this job in its chain (the chain sets it)
+        required: false
+        default: '1'
   schedule:
     - cron: '23 2 * * *'
 
@@ -42,6 +52,9 @@ env:
   STATE_IN: D:/lb-state-in
   STATE_OUT: D:/lb-state-out
   PACKAGE: D:/lb-package
+  VERDICT: D:/lb-verdict/verdict.json
+  REHEARSAL_JOBS: '2'
+  REHEARSAL_MINUTES: '15'
 
 jobs:
   plan:
@@ -49,22 +62,40 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      actions: read
+      actions: write
     outputs:
       go: ${{ steps.plan.outputs.go }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      COMMIT: ${{ inputs.sha || github.sha }}
+      RESUME_RUN: ${{ inputs.resume_run }}
+      GATE: ${{ github.event_name == 'schedule' || inputs.gate }}
+      RELEASE: ${{ github.event_name == 'schedule' || (inputs.release && !inputs.smoke) }}
+      MERGE: ${{ inputs.merge_branch || false }}
+      SMOKE: ${{ inputs.smoke || false }}
+      HOP: ${{ inputs.hop || '1' }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.sha || github.sha }}
+          ref: ${{ env.COMMIT }}
       - uses: ./.github/actions/engine-env
       - name: Decide whether this run goes on
         id: plan
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RESUME_RUN: ${{ inputs.resume_run }}
         run: >-
           python engine/build/ci_plan.py plan --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID"
           --event "$GITHUB_EVENT_NAME" --resume "$RESUME_RUN"
+      - name: Write down what this chain is
+        if: steps.plan.outputs.go == 'true'
+        run: >-
+          printf '{"resume_run":"%s","sha":"%s","ref":"%s","gate":%s,"release":%s,"merge_branch":%s,"smoke":%s,"hop":%s}\n'
+          "$RESUME_RUN" "$COMMIT" "$GITHUB_REF_NAME" "$GATE" "$RELEASE" "$MERGE" "$SMOKE" "$HOP" > chain.json
+      - name: Keep it for the supervisor
+        if: steps.plan.outputs.go == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: chain
+          path: chain.json
+          retention-days: 7
 
   stage:
     needs: plan
@@ -81,6 +112,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       COMMIT: ${{ inputs.sha || github.sha }}
+      HOP: ${{ inputs.hop || '1' }}
+      SMOKE: ${{ inputs.smoke || false }}
     steps:
       - name: Note when the job started
         shell: bash
@@ -99,36 +132,56 @@ jobs:
           path: ${{ env.STATE_IN }}
           run-id: ${{ inputs.resume_run }}
           github-token: ${{ github.token }}
+      - name: Look for the finished build of an earlier release
+        id: cache
+        if: inputs.resume_run == '' && !inputs.smoke
+        shell: bash
+        run: python engine/build/ci_cache.py fetch --repository "$GITHUB_REPOSITORY" --out "$STATE_IN"
       - name: Build
         id: build
         shell: bash
         env:
           RESUME_RUN: ${{ inputs.resume_run }}
+          CACHED: ${{ steps.cache.outputs.found }}
           GATE: ${{ github.event_name == 'schedule' || inputs.gate }}
         run: |
           mkdir -p /d/tmp
           export TEMP=D:/tmp TMP=D:/tmp   # C: has little room: scratch files of the build go to D:
-          args=(--root "$ENGINE_ROOT" --config official --state-out "$STATE_OUT" --job-started "$JOB_STARTED")
-          if [ -n "$RESUME_RUN" ]; then args+=(--resume "$STATE_IN"); elif [ "$GATE" = "true" ]; then args+=(--gate); fi
+          args=(--root "$ENGINE_ROOT" --config official --state-out "$STATE_OUT" --job-started "$JOB_STARTED"
+                --hop "$HOP" --verdict "$VERDICT")
+          if [ -n "$RESUME_RUN" ] || [ "$CACHED" = "true" ]; then args+=(--resume "$STATE_IN")
+          elif [ "$GATE" = "true" ]; then args+=(--gate); fi
+          if [ "$SMOKE" = "true" ]; then args+=(--budget-minutes "$REHEARSAL_MINUTES"); fi
           python engine/build/ci_stage.py "${args[@]}"
+      - name: Is this the last job of a rehearsal
+        id: last
+        shell: bash
+        run: |
+          if [ "$SMOKE" = "true" ] && [ "$HOP" -ge "$REHEARSAL_JOBS" ]; then echo "last=true" >> "$GITHUB_OUTPUT"; fi
       - name: Keep the state for the next job
-        if: steps.build.outputs.finished == 'false'
+        if: steps.build.outputs.finished == 'false' && steps.last.outputs.last != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: engine-state
           path: ${{ env.STATE_OUT }}/state.zip.*
-          retention-days: 3
+          retention-days: 7
           compression-level: 0
           if-no-files-found: error
       - name: Start the next job of the chain
-        if: steps.build.outputs.finished == 'false'
+        if: steps.build.outputs.finished == 'false' && steps.last.outputs.last != 'true'
         shell: bash
         env:
-          RELEASE: ${{ github.event_name == 'schedule' || inputs.release }}
+          RELEASE: ${{ github.event_name == 'schedule' || (inputs.release && !inputs.smoke) }}
           MERGE: ${{ inputs.merge_branch || false }}
         run: >-
           gh workflow run engine-build.yml --ref "$GITHUB_REF_NAME" -f resume_run="$GITHUB_RUN_ID" -f sha="$COMMIT"
-          -f release="$RELEASE" -f merge_branch="$MERGE" -f gate=false
+          -f release="$RELEASE" -f merge_branch="$MERGE" -f gate=false -f smoke="$SMOKE" -f hop="$((HOP + 1))"
+      - name: The rehearsal ends here
+        if: steps.last.outputs.last == 'true' && steps.build.outputs.finished == 'false'
+        shell: bash
+        run: |
+          echo "The rehearsal of the chain passed: $REHEARSAL_JOBS jobs handed the state over and ninja went on from it." \
+            >> "$GITHUB_STEP_SUMMARY"
       - name: Package the engine
         if: steps.build.outputs.finished == 'true'
         shell: bash
@@ -147,7 +200,7 @@ jobs:
         with:
           name: engine-state
           path: ${{ env.STATE_OUT }}/state.zip.*
-          retention-days: 3
+          retention-days: 7
           compression-level: 0
       - name: Keep the package
         if: steps.build.outputs.finished == 'true'
@@ -158,6 +211,18 @@ jobs:
           retention-days: 14
           compression-level: 0
           if-no-files-found: error
+      - name: Keep the finished build for the next one
+        if: steps.build.outputs.finished == 'true' && !inputs.smoke
+        continue-on-error: true
+        timeout-minutes: 45
+        shell: bash
+        run: |
+          if [ $(( $(date +%s) - JOB_STARTED )) -gt 18600 ]; then
+            echo "Too late in this job to pack the build: no build cache this time."; exit 0
+          fi
+          rm -f "$ENGINE_ROOT"/*/state/chain-progress.json   # a cache is restored without the check of a chain's hand-over
+          python engine/build/ci_state.py pack --root "$ENGINE_ROOT" --out "$STATE_OUT"
+          python engine/build/ci_cache.py publish --repository "$GITHUB_REPOSITORY" --volumes "$STATE_OUT" --sha "$COMMIT"
       - name: Delete the state this job restored (the next one has its own)
         if: success() && inputs.resume_run != ''
         shell: bash
@@ -167,6 +232,14 @@ jobs:
           ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RESUME_RUN/artifacts" \
             --jq '.artifacts[] | select(.name == "engine-state") | .id')
           for id in $ids; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" || true; done
+      - name: Keep the verdict of a failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: verdict
+          path: ${{ env.VERDICT }}
+          retention-days: 14
+          if-no-files-found: ignore
       - name: Keep the logs of ninja
         if: failure()
         uses: actions/upload-artifact@v7
@@ -175,17 +248,25 @@ jobs:
           path: ${{ env.ENGINE_ROOT }}/*/state/build-*.log
           retention-days: 14
           if-no-files-found: ignore
-      - name: Open an issue for the failure
+      - name: Report a failure that a repeat cannot cure
         if: failure()
         shell: bash
         run: |
+          if [ ! -f "$VERDICT" ]; then
+            echo "No verdict: the supervisor decides whether to try again."; exit 0
+          fi
+          retry=$(python -c "import json,os; print(json.load(open(os.environ['VERDICT']))['retry'])")
+          if [ "$retry" = "True" ]; then
+            echo "A repeat may pass: the supervisor starts it."; exit 0
+          fi
+          reason=$(python -c "import json,os; print(json.load(open(os.environ['VERDICT']))['reason'])")
           gh label create engine-build --color B60205 --description "An engine build failed" --force || true
-          gh issue create --label engine-build --title "Engine build failed (run $GITHUB_RUN_ID)" \
-            --body "The engine build failed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID — the job summary lists the first failed steps."
+          gh issue create --label engine-build --title "Engine build needs a fix (run $GITHUB_RUN_ID)" \
+            --body "$reason: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID — the failed steps are printed in the log of the step Build."
 
   release:
     needs: stage
-    if: needs.stage.outputs.finished == 'true'
+    if: needs.stage.outputs.finished == 'true' && !inputs.smoke
     permissions:
       contents: write
       issues: write

@@ -1,0 +1,39 @@
+name: engine-supervisor
+
+# Keeps the engine build chain alive without anyone watching (`ci_supervisor.py`): when a job of the chain died before it
+# could start the next one, the state of the last good job is still there, and this starts the job after it. It does
+# nothing for a chain that failed on a compile error, a patch that does not apply, or a run cancelled by hand, and it
+# gives up (with an issue) after three failed tries.
+
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_run:
+    workflows: [engine-build]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+concurrency:
+  group: engine-supervisor
+  cancel-in-progress: false
+
+jobs:
+  supervise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Look at the chain
+        run: python engine/build/ci_supervisor.py --repository "$GITHUB_REPOSITORY"
+      - name: Let a job it started show up before the next look
+        run: sleep 30

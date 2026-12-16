@@ -11,6 +11,7 @@ pub mod accounting;
 mod associate;
 pub mod codes;
 pub mod dns;
+mod dns_ports;
 pub mod kill_switch;
 pub mod limits;
 pub mod listener;
