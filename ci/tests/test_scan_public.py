@@ -17,7 +17,7 @@ DATE = "07.11." + "2025"
 
 @pytest.mark.parametrize("line, rule", [
     (f"cd H:\\{DEV}\\chromium", "machine path"),
-    ("see an internal document", "machine path"),
+    ("see " + "M:/" + "Projects/Something", "machine path"),
     ("C:/Users/" + "admin/Desktop/x", "machine path"),
     (f"read {DATE}/modules/browser", "internal document"),
     ("write to someone@" + "proton.me", "e-mail address"),
