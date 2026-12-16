@@ -5,6 +5,7 @@
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 /// Points of a write a test can stop at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,6 +30,11 @@ pub fn previous_of(path: &Path) -> PathBuf {
     sibling(path, ".prev")
 }
 
+/// One atomic write at a time in this process: writers of the same file would otherwise share `<name>.tmp` and
+/// `<name>.prev` (a profile's start and its state update, fifty profiles starting together) and fail with
+/// "access denied" or "file not found" in the middle of each other's rename. The writes are small; waiting is cheap.
+static WRITING: Mutex<()> = Mutex::new(());
+
 /// Replaces `path` with `bytes` atomically, keeping the previous version.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     write_atomic_observed(path, bytes, |_| Ok(()))
@@ -40,6 +46,7 @@ pub fn write_atomic_observed(
     bytes: &[u8],
     mut observe: impl FnMut(WriteStage) -> io::Result<()>,
 ) -> io::Result<()> {
+    let _writing = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }

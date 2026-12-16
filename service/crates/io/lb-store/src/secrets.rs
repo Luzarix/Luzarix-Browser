@@ -2,6 +2,7 @@
 //! profile data keys, the transfer key, proxy passwords and API tokens. Values leave only as [`Secret`].
 
 use std::collections::BTreeMap;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
@@ -30,12 +31,22 @@ struct SecretFile {
 #[derive(Debug)]
 pub struct SecretStore {
     layout: StoreLayout,
+    /// Serialises every read and read-modify-write of the file: two profiles that start together each add their key to
+    /// the same file, and without this one key would overwrite the other.
+    changing: Mutex<()>,
 }
 
 impl SecretStore {
     /// The secrets of `layout`.
     pub fn new(layout: StoreLayout) -> SecretStore {
-        SecretStore { layout }
+        SecretStore {
+            layout,
+            changing: Mutex::new(()),
+        }
+    }
+
+    fn changing(&self) -> MutexGuard<'_, ()> {
+        self.changing.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn load(&self) -> StoreResult<SecretFile> {
@@ -60,6 +71,7 @@ impl SecretStore {
 
     /// The data key of a profile, created (32 random bytes) when it has none.
     pub fn profile_key(&self, id: &ProfileId) -> StoreResult<Secret<[u8; 32]>> {
+        let _changing = self.changing();
         let mut file = self.load()?;
         let name = id.0.to_string();
         if let Some(text) = file.profile_keys.get(&name) {
@@ -80,6 +92,7 @@ impl SecretStore {
 
     /// Stores a profile's data key (an imported profile brings its own).
     pub fn set_profile_key(&self, id: &ProfileId, key: &Secret<[u8; 32]>) -> StoreResult<()> {
+        let _changing = self.changing();
         let mut file = self.load()?;
         file.profile_keys
             .insert(id.0.to_string(), STANDARD.encode(key.expose()));
@@ -88,6 +101,7 @@ impl SecretStore {
 
     /// Forgets a profile's data key (the profile was deleted).
     pub fn remove_profile_key(&self, id: &ProfileId) -> StoreResult<()> {
+        let _changing = self.changing();
         let mut file = self.load()?;
         if file.profile_keys.remove(&id.0.to_string()).is_some() {
             self.save(&file)?;
@@ -97,6 +111,7 @@ impl SecretStore {
 
     /// The password of a proxy, when it has one.
     pub fn proxy_password(&self, proxy: &str) -> StoreResult<Option<Secret<String>>> {
+        let _changing = self.changing();
         Ok(self
             .load()?
             .proxy_passwords
@@ -111,6 +126,7 @@ impl SecretStore {
         proxy: &str,
         password: Option<&Secret<String>>,
     ) -> StoreResult<()> {
+        let _changing = self.changing();
         let mut file = self.load()?;
         match password {
             Some(value) => file
@@ -126,6 +142,7 @@ impl SecretStore {
         &self,
         entries: &[(String, Option<Secret<String>>)],
     ) -> StoreResult<()> {
+        let _changing = self.changing();
         let mut file = self.load()?;
         for (proxy, password) in entries {
             match password {
@@ -140,16 +157,19 @@ impl SecretStore {
 
     /// The proxies that have a stored password.
     pub fn proxies_with_password(&self) -> StoreResult<std::collections::BTreeSet<String>> {
+        let _changing = self.changing();
         Ok(self.load()?.proxy_passwords.into_keys().collect())
     }
 
     /// A named token (remote access, update channel).
     pub fn token(&self, name: &str) -> StoreResult<Option<Secret<String>>> {
+        let _changing = self.changing();
         Ok(self.load()?.tokens.get(name).cloned().map(Secret::new))
     }
 
     /// Sets a named token.
     pub fn set_token(&self, name: &str, value: &Secret<String>) -> StoreResult<()> {
+        let _changing = self.changing();
         let mut file = self.load()?;
         file.tokens.insert(name.to_string(), value.expose().clone());
         self.save(&file)

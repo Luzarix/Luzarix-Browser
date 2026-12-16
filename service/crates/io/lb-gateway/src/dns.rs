@@ -51,11 +51,36 @@ impl Drop for DnsEndpoint {
     }
 }
 
-/// Opens the DNS endpoint of `route`.
-pub async fn open(route: Arc<Route>) -> io::Result<DnsEndpoint> {
+/// How many ports are tried for the pair: the TCP twin of a free UDP port may be taken by another socket.
+const PORT_ATTEMPTS: usize = 16;
+
+/// Runs `attempt` until it succeeds, at most `times` times; the last error when none does.
+async fn retried<T, F, Fut>(times: usize, mut attempt: F) -> io::Result<T>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = io::Result<T>>,
+{
+    let mut last = io::Error::other("no attempt was made");
+    for _ in 0..times {
+        match attempt().await {
+            Ok(done) => return Ok(done),
+            Err(error) => last = error,
+        }
+    }
+    Err(last)
+}
+
+/// A UDP socket and a TCP listener on the same free `127.0.0.1` port.
+async fn bind_pair() -> io::Result<(Arc<UdpSocket>, TcpListener, SocketAddr)> {
     let udp = Arc::new(UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await?);
     let address = udp.local_addr()?;
     let tcp = TcpListener::bind(address).await?;
+    Ok((udp, tcp, address))
+}
+
+/// Opens the DNS endpoint of `route`.
+pub async fn open(route: Arc<Route>) -> io::Result<DnsEndpoint> {
+    let (udp, tcp, address) = retried(PORT_ATTEMPTS, bind_pair).await?;
     let tasks = vec![
         tokio::spawn(serve_udp(udp, route.clone())),
         tokio::spawn(serve_tcp(tcp, route)),
@@ -193,6 +218,35 @@ mod tests {
         out.extend_from_slice(question);
         out.extend(std::iter::repeat_n(0xAA, extra));
         out
+    }
+
+    #[tokio::test]
+    async fn a_port_whose_twin_is_taken_is_given_up_for_another() {
+        let calls = std::sync::atomic::AtomicUsize::new(0);
+        let done = retried(5, || async {
+            let call = calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            if call < 3 {
+                Err(io::Error::from(io::ErrorKind::AddrInUse))
+            } else {
+                Ok(call)
+            }
+        })
+        .await;
+        assert_eq!(done.expect("the fourth try"), 3);
+        let never: io::Result<()> = retried(2, || async {
+            Err(io::Error::from(io::ErrorKind::AddrInUse))
+        })
+        .await;
+        assert_eq!(
+            never.expect_err("none works").kind(),
+            io::ErrorKind::AddrInUse
+        );
+    }
+
+    #[tokio::test]
+    async fn the_pair_shares_one_port() {
+        let (_udp, tcp, address) = bind_pair().await.expect("a pair");
+        assert_eq!(tcp.local_addr().expect("address"), address);
     }
 
     #[test]

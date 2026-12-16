@@ -137,6 +137,16 @@ async fn a_viewer_gets_config_and_units_from_a_key_frame() {
     assert_eq!(again["error"]["data"]["kind"], "not_found", "{again}");
 }
 
+fn assert_parameter_sets_first(written: &[u8]) {
+    let types = nal_types(written);
+    let first = |kind: u8| types.iter().position(|t| *t == kind);
+    assert!(
+        first(NAL_SPS).is_some() && first(NAL_SPS) < first(NAL_IDR),
+        "parameter sets before the first key picture: {:?}",
+        &types[..types.len().min(8)]
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_file_target_holds_an_annex_b_stream() {
     let (_server, mut calls) = running("stream-file", "S-2").await;
@@ -164,13 +174,7 @@ async fn a_file_target_holds_an_annex_b_stream() {
         picture_count(&written),
         written.len()
     );
-    let types = nal_types(&written);
-    let first = |kind: u8| types.iter().position(|t| *t == kind);
-    assert!(
-        first(NAL_SPS).is_some() && first(NAL_SPS) < first(NAL_IDR),
-        "parameter sets before the first key picture: {:?}",
-        &types[..types.len().min(8)]
-    );
+    assert_parameter_sets_first(&written);
     let relative = call(
         &mut calls,
         12,

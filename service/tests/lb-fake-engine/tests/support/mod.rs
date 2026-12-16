@@ -63,15 +63,39 @@ pub async fn wait_states(
     let mut matching = 0;
     while matching < count {
         let left = deadline.saturating_duration_since(tokio::time::Instant::now());
-        assert!(
-            !left.is_zero(),
-            "only {matching} of {count} profiles reached {status}"
-        );
-        let message = client.receive_within(left).await;
+        let message = client.try_receive_within(left).await;
+        let Some(message) = message else {
+            panic!(
+                "only {matching} of {count} profiles reached {status} within {limit:?}; states seen: {}",
+                state_histogram(&seen)
+            );
+        };
         if message["method"] == "profile.state" && message["params"]["status"] == status {
             matching += 1;
         }
         seen.push(message);
     }
     seen
+}
+
+/// How many `profile.state` events of each status came, e.g. `crashed 2, running 47, starting 50`.
+fn state_histogram(messages: &[Value]) -> String {
+    let mut counts = std::collections::BTreeMap::<String, usize>::new();
+    for message in messages.iter().filter(|m| m["method"] == "profile.state") {
+        let status = message["params"]["status"].as_str().unwrap_or("?");
+        *counts.entry(status.to_owned()).or_default() += 1;
+    }
+    let mut text = counts
+        .iter()
+        .map(|(status, number)| format!("{status} {number}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let reasons: std::collections::BTreeSet<&str> = messages
+        .iter()
+        .filter_map(|message| message["params"]["error"].as_str())
+        .collect();
+    if !reasons.is_empty() {
+        text.push_str(&format!("; reasons: {reasons:?}"));
+    }
+    text
 }
