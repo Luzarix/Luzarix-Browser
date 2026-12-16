@@ -1,0 +1,97 @@
+"""The first job of an engine build run decides whether the run goes on, and the last one writes the release notes.
+
+`plan`: a run that continues a chain always goes on; a started one goes on unless another engine build is running (two
+chains would only compete for the runners); the nightly run goes on only when what makes an engine (`ci_channel.
+inputs_hash`) differs from the newest release's. `notes`: the release notes — the same hash and the checks table.
+
+Usage: python engine/build/ci_plan.py plan --repository <owner/name> --run-id <id> --event <name> [--resume <run id>]
+       python engine/build/ci_plan.py notes --checks <summary.md> --out <file>
+Writes `go` to $GITHUB_OUTPUT. Needs the GitHub CLI and `GH_TOKEN`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+import ci_channel as channel
+from ci_release import gh, release_tags
+from common import ENGINE, Pins, log
+
+RUNNING = {"queued", "in_progress", "waiting", "pending", "requested"}
+WORKFLOW = "engine-build.yml"
+
+
+def newest_release(tags: list[str]) -> str | None:
+    engines = [tag for tag in tags if channel.TAG.match(tag)]
+    return max(engines, key=channel.version_key, default=None)
+
+
+def released_inputs(repository: str) -> str | None:
+    """The inputs hash in the notes of the newest engine release (None when there is none)."""
+    tag = newest_release(release_tags(repository))
+    if tag is None:
+        return None
+    body = json.loads(gh("release", "view", tag, "--repo", repository, "--json", "body").stdout)["body"]
+    return channel.inputs_in(body or "")
+
+
+def other_runs_active(repository: str, run_id: int) -> bool:
+    listed = gh("run", "list", "--repo", repository, "--workflow", WORKFLOW, "--limit", "30", "--json",
+                "databaseId,status")
+    return any(run["status"] in RUNNING and run["databaseId"] != run_id for run in json.loads(listed.stdout or "[]"))
+
+
+def decide(event: str, resume: str, busy: bool, inputs: str, released: str | None) -> tuple[bool, str]:
+    """Whether the run goes on, and why."""
+    if resume:
+        return True, f"continues the chain of run {resume}"
+    if busy:
+        return False, "another engine build is running"
+    if event == "schedule" and inputs == released:
+        return False, "the newest release was built from the same engine inputs"
+    return True, "a new build"
+
+
+def notes_text(inputs: str, checks: str, version: str) -> str:
+    return (f"Luzarix Browser engine, Chromium {version}.\n\nBuilt from the open sources of this repository by GitHub "
+            f"Actions; the signed manifest names every file and its SHA-256.\n\n{channel.INPUTS_LABEL} {inputs}\n\n"
+            f"{checks}")
+
+
+def write_output(name: str, value: str) -> None:
+    target = os.environ.get("GITHUB_OUTPUT")
+    if target:
+        with open(target, "a", encoding="utf-8") as stream:
+            stream.write(f"{name}={value}\n")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    plan = commands.add_parser("plan")
+    plan.add_argument("--repository", required=True)
+    plan.add_argument("--run-id", type=int, required=True)
+    plan.add_argument("--event", required=True)
+    plan.add_argument("--resume", default="")
+    notes = commands.add_parser("notes")
+    notes.add_argument("--checks", type=Path, required=True)
+    notes.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args(argv)
+    inputs = channel.inputs_hash(ENGINE)
+    if args.command == "notes":
+        checks = args.checks.read_text(encoding="utf-8") if args.checks.exists() else ""
+        args.out.write_text(notes_text(inputs, checks, Pins.read().chromium), encoding="utf-8", newline="\n")
+        return 0
+    go, why = decide(args.event, args.resume, bool(not args.resume and other_runs_active(args.repository, args.run_id)),
+                     inputs, released_inputs(args.repository) if args.event == "schedule" else None)
+    log(f"{'going on' if go else 'stopping'}: {why}")
+    write_output("go", str(go).lower())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

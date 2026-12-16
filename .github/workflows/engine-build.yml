@@ -1,0 +1,189 @@
+name: engine-build
+run-name: >-
+  engine ${{ github.event_name == 'schedule' && 'nightly build' ||
+  (inputs.resume_run != '' && format('build, next job after run {0}', inputs.resume_run) || 'build') }}
+
+# Builds the Chromium engine on free GitHub runners (plan §13.3). A job lives six hours at most and a build takes about
+# a day, so a run builds for as long as it may, packs the state and starts the next run of this workflow with it
+# (`ci_stage.py`, `docs/ci.md`). The run that finishes packages the engine; `engine-release` checks the package, signs
+# the manifest and publishes the release and the update channel.
+
+on:
+  workflow_dispatch:
+    inputs:
+      resume_run:
+        description: Run whose state this one continues (the chain sets it; leave empty)
+        required: false
+        default: ''
+      sha:
+        description: Commit the chain builds (the chain sets it; empty means the head of the chosen ref)
+        required: false
+        default: ''
+      gate:
+        description: Build the files of our own code first, so a compile error shows within hours
+        type: boolean
+        default: true
+      release:
+        description: Publish the finished build as an engine release
+        type: boolean
+        default: true
+      merge_branch:
+        description: After the release, move the default branch onto the built branch (an engine move)
+        type: boolean
+        default: false
+  schedule:
+    - cron: '23 2 * * *'
+
+permissions:
+  contents: read
+
+env:
+  ENGINE_ROOT: C:/lb
+  STATE_IN: C:/lb-state-in
+  STATE_OUT: C:/lb-state-out
+  PACKAGE: C:/lb-package
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      go: ${{ steps.plan.outputs.go }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+      - uses: ./.github/actions/engine-env
+      - name: Decide whether this run goes on
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESUME_RUN: ${{ inputs.resume_run }}
+        run: >-
+          python engine/build/ci_plan.py plan --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID"
+          --event "$GITHUB_EVENT_NAME" --resume "$RESUME_RUN"
+
+  stage:
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
+    runs-on: windows-2025
+    timeout-minutes: 360
+    permissions:
+      contents: read
+      actions: write
+      issues: write
+    outputs:
+      finished: ${{ steps.build.outputs.finished }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      COMMIT: ${{ inputs.sha || github.sha }}
+    steps:
+      - name: Note when the job started
+        shell: bash
+        run: echo "JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
+      - uses: ./.github/actions/engine-env
+        with:
+          chromium: 'true'
+      - name: Restore the state of the earlier job
+        if: inputs.resume_run != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: engine-state
+          path: ${{ env.STATE_IN }}
+          run-id: ${{ inputs.resume_run }}
+          github-token: ${{ github.token }}
+      - name: Build
+        id: build
+        shell: bash
+        env:
+          RESUME_RUN: ${{ inputs.resume_run }}
+          GATE: ${{ github.event_name == 'schedule' || inputs.gate }}
+        run: |
+          args=(--root "$ENGINE_ROOT" --config official --state-out "$STATE_OUT" --job-started "$JOB_STARTED")
+          if [ -n "$RESUME_RUN" ]; then args+=(--resume "$STATE_IN"); elif [ "$GATE" = "true" ]; then args+=(--gate); fi
+          python engine/build/ci_stage.py "${args[@]}"
+      - name: Keep the state for the next job
+        if: steps.build.outputs.finished == 'false'
+        uses: actions/upload-artifact@v7
+        with:
+          name: engine-state
+          path: ${{ env.STATE_OUT }}/state.zip.*
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+      - name: Start the next job of the chain
+        if: steps.build.outputs.finished == 'false'
+        shell: bash
+        env:
+          RELEASE: ${{ github.event_name == 'schedule' || inputs.release }}
+          MERGE: ${{ inputs.merge_branch || false }}
+        run: >-
+          gh workflow run engine-build.yml --ref "$GITHUB_REF_NAME" -f resume_run="$GITHUB_RUN_ID" -f sha="$COMMIT"
+          -f release="$RELEASE" -f merge_branch="$MERGE" -f gate=false
+      - name: Package the engine
+        if: steps.build.outputs.finished == 'true'
+        shell: bash
+        run: |
+          version=$(tr -d '\r\n' < engine/CHROMIUM_VERSION)
+          build=$(python engine/build/ci_release.py next-build --version "$version" --repository "$GITHUB_REPOSITORY")
+          python engine/build/package.py --root "$ENGINE_ROOT" --config official --build "$build" --out "$PACKAGE" \
+            --repository "$GITHUB_REPOSITORY"
+      - name: Keep the state when packaging failed (a fixed commit can package it again)
+        if: failure() && steps.build.outputs.finished == 'true'
+        shell: bash
+        run: python engine/build/ci_state.py pack --root "$ENGINE_ROOT" --out "$STATE_OUT"
+      - name: Upload that state
+        if: failure() && steps.build.outputs.finished == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: engine-state
+          path: ${{ env.STATE_OUT }}/state.zip.*
+          retention-days: 3
+          compression-level: 0
+      - name: Keep the package
+        if: steps.build.outputs.finished == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: engine-package
+          path: ${{ env.PACKAGE }}
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+      - name: Delete the state this job restored (the next one has its own)
+        if: success() && inputs.resume_run != ''
+        shell: bash
+        env:
+          RESUME_RUN: ${{ inputs.resume_run }}
+        run: |
+          ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RESUME_RUN/artifacts" \
+            --jq '.artifacts[] | select(.name == "engine-state") | .id')
+          for id in $ids; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" || true; done
+      - name: Open an issue for the failure
+        if: failure()
+        shell: bash
+        run: |
+          gh label create engine-build --color B60205 --description "An engine build failed" --force || true
+          gh issue create --label engine-build --title "Engine build failed (run $GITHUB_RUN_ID)" \
+            --body "The engine build failed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID — the job summary lists the first failed steps."
+
+  release:
+    needs: stage
+    if: needs.stage.outputs.finished == 'true'
+    permissions:
+      contents: write
+      issues: write
+      actions: read
+    uses: ./.github/workflows/engine-release.yml
+    secrets: inherit
+    with:
+      package_run: ${{ github.run_id }}
+      sha: ${{ inputs.sha || github.sha }}
+      publish: ${{ github.event_name == 'schedule' || inputs.release }}
+      merge_branch: ${{ inputs.merge_branch || false }}

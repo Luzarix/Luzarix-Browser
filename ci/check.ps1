@@ -64,6 +64,17 @@ function Find-CMake {
     return $null
 }
 
+# The CMake generator of the installed Visual Studio (a runner may have 2022, a developer computer 2026).
+function Find-Generator([string]$cmake) {
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    $version = & $vswhere -latest -products * -property installationVersion | Select-Object -First 1
+    $major = ($version -split '\.')[0]
+    $name = & $cmake --help | ForEach-Object { if ($_ -match "Visual Studio $major \d{4}") { $Matches[0] } } |
+        Select-Object -First 1
+    if (-not $name) { throw "this CMake has no generator for Visual Studio $major" }
+    return $name
+}
+
 # The pure C++ core of the engine component: built and tested without Chromium.
 $cmake = Find-CMake
 if ($cmake) {
@@ -72,7 +83,7 @@ if ($cmake) {
     $coreBuild = if ($env:LB_CORE_BUILD_DIR) { $env:LB_CORE_BUILD_DIR }
                  else { Join-Path $env:LOCALAPPDATA 'luzarix-browser-dev\core-build' }
     Invoke-Step 'engine core (configure)' $repo {
-        & $cmake -S $core -B $coreBuild -G 'Visual Studio 18 2026' -A x64 | Out-Null
+        & $cmake -S $core -B $coreBuild -G (Find-Generator $cmake) -A x64 | Out-Null
     }
     Invoke-Step 'engine core (build)' $repo { & $cmake --build $coreBuild --config Release -- /m /v:minimal /nologo }
     Invoke-Step 'engine core (tests)' $repo { & $ctest --test-dir $coreBuild -C Release --output-on-failure -Q }
@@ -84,6 +95,7 @@ else {
 
 Invoke-Step 'code rules' $repo { & $python ci/check_code_rules.py }
 Invoke-Step 'documents' $repo { & $python ci/check_docs.py }
+Invoke-Step 'public scan' $repo { & $python ci/scan_public.py }
 Invoke-Step 'patch footprint' $repo { & $python ci/patch_footprint.py }
 Invoke-Step 'engine build scripts' $repo { & $python -m pytest engine/tests/build -q -p no:cacheprovider }
 Invoke-Step 'checker tests' $repo { & $python -m pytest ci/tests -q }

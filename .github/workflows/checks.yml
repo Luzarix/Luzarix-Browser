@@ -1,0 +1,45 @@
+name: checks
+
+# Every check of the repository (`ci/check.ps1`): the Rust service (rustfmt, clippy for Windows and macOS, build, tests),
+# the engine component's C++ core, the code rules, the documents, the build scripts' tests and the three client
+# libraries. Nothing here builds Chromium.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    env:
+      CARGO_TARGET_DIR: C:/cargo-target
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/engine-env
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: clients/go/go.mod
+          cache-dependency-path: clients/go/go.sum
+      - name: Rust toolchain (the pinned one, with the macOS target)
+        shell: bash
+        run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: service
+          cache-directories: C:/cargo-target
+      - name: ci/check.ps1
+        shell: pwsh
+        run: ./ci/check.ps1

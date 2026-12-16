@@ -4,6 +4,7 @@ The service installs, updates and removes engine builds by itself (`engines.*`, 
 is described by a signed manifest; the service trusts nothing that the release key did not sign.
 
 - Schema: [`engines.schema.json`](engines.schema.json) — generated from the Rust crate `lb-formats`.
+- How releases are built, signed and published: [`ci.md`](ci.md).
 - Examples: [`engines-manifest.json`](examples/engines-manifest.json), [`engines-channel.json`](examples/engines-channel.json).
 
 ## Version

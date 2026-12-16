@@ -41,9 +41,9 @@ impl Client {
         self.writer.write_all(&line).await.expect("send");
     }
 
-    /// Receives one message (fails the test after 5 s).
+    /// Receives one message (fails the test after 30 s: a loaded computer or a CI runner is slow).
     pub async fn receive(&mut self) -> Value {
-        self.receive_within(Duration::from_secs(5)).await
+        self.receive_within(Duration::from_secs(30)).await
     }
 
     /// Receives one message (fails the test after `limit`).

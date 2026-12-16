@@ -1,0 +1,68 @@
+name: chrome-watch
+
+# Every new stable Chrome becomes a new engine without anyone asking (plan §13.6): when ungoogled-chromium has a tag for
+# it, the pins move, the Luzarix series is carried over onto the new tree, and the build starts on its own branch; the
+# release merges the branch. A patch that does not carry over opens an issue with the failed hunks.
+
+on:
+  schedule:
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+env:
+  LB_ENGINE_ROOT: C:/lb-watch
+  WORK: C:/lb-watch-out
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  watch:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/engine-env
+      - name: Look for a new Chrome and carry the series over
+        id: move
+        shell: bash
+        run: |
+          export PATH="$PATH:/c/Program Files/Git/usr/bin"
+          python engine/build/chrome_watch.py move --work "$WORK" && code=0 || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          [ "$code" = 0 ] || [ "$code" = 3 ]
+      - name: Commit the move to its own branch
+        if: steps.move.outputs.move == 'true'
+        id: branch
+        shell: bash
+        run: |
+          git config user.name "luzarix-engine-bot"
+          git config user.email "engine-bot@users.noreply.github.com"
+          git switch -c "${{ steps.move.outputs.branch }}"
+          git add engine
+          git commit -m "Engine: Chromium ${{ steps.move.outputs.version }}"
+          git push origin "${{ steps.move.outputs.branch }}"
+      - name: Keep what the conflicts need
+        if: steps.move.outputs.conflicts == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rebase
+          path: ${{ env.WORK }}
+          retention-days: 30
+      - name: Open an issue for the conflicts
+        if: steps.move.outputs.conflicts == 'true'
+        shell: bash
+        run: |
+          gh label create engine-move --color 0E8A16 --description "Moving the engine to a new Chromium" --force || true
+          gh issue create --label engine-move --title "Chromium ${{ steps.move.outputs.version }}: patches need a resolution" \
+            --body-file "$WORK/conflicts.md"
+      - name: Start the build and release of the new engine
+        if: steps.move.outputs.move == 'true' && steps.move.outputs.conflicts != 'true'
+        shell: bash
+        run: gh workflow run engine-build.yml --ref "${{ steps.move.outputs.branch }}" -f release=true -f merge_branch=true -f gate=true
