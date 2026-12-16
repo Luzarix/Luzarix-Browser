@@ -60,6 +60,12 @@ def minutes_left(job_started: float, reserve: int = PACK_RESERVE_MINUTES) -> int
     return max(int(JOB_LIMIT_MINUTES - spent - reserve), 0)
 
 
+def ninja_minutes(args: argparse.Namespace) -> int:
+    """Minutes ninja may use from now on: what is left of the job, and no more than a rehearsal's budget."""
+    minutes = minutes_left(args.job_started)
+    return min(minutes, args.budget_minutes) if args.budget_minutes else minutes
+
+
 def write_output(name: str, value: str) -> None:
     target = os.environ.get("GITHUB_OUTPUT")
     if target:
@@ -159,15 +165,14 @@ def run_job(args: argparse.Namespace) -> None:
     if free_gib(root) < MIN_FREE_GIB:
         raise SystemExit(f"less than {MIN_FREE_GIB} GiB free: a Chromium build does not fit")
     prepare(args.root, args.config, args.resume)
-    minutes = minutes_left(args.job_started)
-    if args.budget_minutes:
-        minutes = min(minutes, args.budget_minutes)
     if args.gate:
-        code = gate(args.root, args.config, min(GATE_MINUTES, minutes))
+        code = gate(args.root, args.config, min(GATE_MINUTES, ninja_minutes(args)))
         if code not in (0, TIMEOUT_EXIT):
             publish_summary(args.root, "Our own files do not compile")
             raise JobFailed("gate", code)
-    code = build(args.root, args.config, minutes)
+    # Counted again after the gate: the gate's time is gone (2026-12-16 the first job built for the whole budget after
+    # a gate and left no time to pack its state).
+    code = build(args.root, args.config, ninja_minutes(args))
     if code not in (0, TIMEOUT_EXIT):
         publish_summary(args.root, f"The build failed (exit code {code})")
         raise JobFailed("build", code)
