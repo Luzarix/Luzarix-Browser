@@ -54,12 +54,18 @@ def write_output(name: str, value: str) -> None:
 
 
 def publish_summary(root: str, title: str) -> None:
-    """The newest ninja log of the tree as a job summary."""
-    target = os.environ.get("GITHUB_STEP_SUMMARY")
+    """The failed steps of every ninja log of this job: printed into the job's log (the API reads that, not the job
+    summary) and added to the job summary. A log without failed steps is left out unless it is the only one."""
     logs = sorted(layout_for(root).state.glob("build-*.log"))
-    if target and logs:
+    failed = [path for path in logs if "FAILED:" in path.read_text(encoding="utf-8", errors="replace")]
+    shown = failed or logs[-1:]
+    text = "\n".join(summary(path, f"{title} ({path.name})") for path in shown)
+    if text:
+        print(text, flush=True)
+    target = os.environ.get("GITHUB_STEP_SUMMARY")
+    if target and text:
         with open(target, "a", encoding="utf-8") as stream:
-            stream.write(summary(logs[-1], title))
+            stream.write(text)
 
 
 def free_gib(path: Path) -> float:

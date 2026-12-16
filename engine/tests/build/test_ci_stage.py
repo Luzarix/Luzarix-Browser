@@ -8,6 +8,7 @@ import time
 import pytest
 
 import ci_report
+import common
 import ci_stage
 
 
@@ -115,3 +116,27 @@ def test_the_volumes_of_an_earlier_state_are_deleted_once_unpacked(monkeypatch, 
     assert ci_stage.prepare(str(tmp_path / "lb"), "official", volumes) == 0
     assert unpacked == [True] and not volumes.exists()
     assert ran == ["fetch.py", "apply.py", "configure.py"]
+
+
+def test_the_failed_logs_are_printed_into_the_job_log_and_the_summary(monkeypatch, tmp_path, capsys):
+    state = tmp_path / "lb" / common.Pins.read().chromium / "state"
+    state.mkdir(parents=True)
+    (state / "build-official-1.log").write_text("[3/9] CXX a.obj\nFAILED: obj/a.obj\nx.cc(4): error C2065: 'q'\n",
+                                                encoding="utf-8")
+    (state / "build-official-2.log").write_text("[9/9] LINK chrome.exe\n", encoding="utf-8")
+    summary_file = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary_file))
+    ci_stage.publish_summary(str(tmp_path / "lb"), "Our own files do not compile")
+    printed = capsys.readouterr().out
+    assert "FAILED: obj/a.obj" in printed and "error C2065" in printed and "build-official-2.log" not in printed
+    assert "error C2065" in summary_file.read_text(encoding="utf-8")
+
+
+def test_without_a_failed_step_the_newest_log_is_shown(monkeypatch, tmp_path, capsys):
+    state = tmp_path / "lb" / common.Pins.read().chromium / "state"
+    state.mkdir(parents=True)
+    (state / "build-official-1.log").write_text("[1/9] CXX a.obj\n", encoding="utf-8")
+    (state / "build-official-2.log").write_text("[5/9] CXX b.obj\n", encoding="utf-8")
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    ci_stage.publish_summary(str(tmp_path / "lb"), "The build failed")
+    assert "build-official-2.log" in capsys.readouterr().out
