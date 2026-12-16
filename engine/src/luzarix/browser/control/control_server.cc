@@ -10,6 +10,7 @@
 #include "base/logging.h"
 #include "base/process/current_process.h"
 #include "base/task/sequenced_task_runner.h"
+#include "base/time/time.h"
 #include "base/version_info/version_info.h"
 #include "chrome/browser/lifetime/application_lifetime.h"
 #include "components/keep_alive_registry/keep_alive_types.h"

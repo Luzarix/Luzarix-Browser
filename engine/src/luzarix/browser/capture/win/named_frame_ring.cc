@@ -8,6 +8,7 @@
 
 #include "base/compiler_specific.h"
 #include "base/strings/string_number_conversions.h"
+#include "base/time/time.h"
 #include "luzarix/core/frames/ring_layout.h"
 
 namespace luzarix::capture {
