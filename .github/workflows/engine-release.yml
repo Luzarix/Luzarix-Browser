@@ -93,23 +93,23 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
       - name: Release notes
-        if: inputs.publish
+        if: inputs.publish && vars.LB_PUBLISH_RELEASES == 'true'
         shell: bash
         run: python engine/build/ci_plan.py notes --checks "$CHECKS_OUT/summary.md" --out notes.md
       - name: Publish the release and the update channel
-        if: inputs.publish && vars.LB_RELEASE_PUBLIC_KEY != ''
+        if: inputs.publish && vars.LB_PUBLISH_RELEASES == 'true' && vars.LB_RELEASE_PUBLIC_KEY != ''
         shell: bash
         env:
           LB_RELEASE_SEED: ${{ secrets.LB_RELEASE_SEED }}
           LB_RELEASE_PUBLIC_KEY: ${{ vars.LB_RELEASE_PUBLIC_KEY }}
         run: python engine/build/ci_release.py publish --package "$PACKAGE" --repository "$GITHUB_REPOSITORY" --notes notes.md
-      - name: Say that there is no release key
-        if: inputs.publish && vars.LB_RELEASE_PUBLIC_KEY == ''
+      - name: Say why nothing was published
+        if: inputs.publish && (vars.LB_PUBLISH_RELEASES != 'true' || vars.LB_RELEASE_PUBLIC_KEY == '')
         shell: bash
         run: |
-          echo "The engine is built and checked, but not published: no release key is set (docs/ci.md)." >> "$GITHUB_STEP_SUMMARY"
+          echo "The engine is built and checked, and kept as the artifact engine-package (14 days). Nothing is published: releases are held back until the owner says the final is ready (variable LB_PUBLISH_RELEASES, docs/ci.md)." >> "$GITHUB_STEP_SUMMARY"
       - name: Move the default branch onto the built branch
-        if: inputs.merge_branch && inputs.publish && vars.LB_RELEASE_PUBLIC_KEY != ''
+        if: inputs.merge_branch
         shell: bash
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
