@@ -13,14 +13,15 @@ import publish  # noqa: E402
 import scan_public  # noqa: E402
 
 DEV = "Luzarix" + "Dev"
+ROOT = "M:/" + "Projects/"
 INTERNAL = "Workflow Builder (" + "Luzarix)/07.11." + "2025/modules/browser"
 PROGRESS = "browser-" + "progress"
 PLAN = "LUZARIX_BROWSER_" + "PLAN.ru.md"
 
 OLD_LINES = [
-    f"1. `an internal document` — where we are",
+    f"1. `{ROOT}{INTERNAL}/{PROGRESS}/STATE.md` — where we are",
     f"2. `…/{PROGRESS}/stages/<current stage>.md` — work units of the stage.",
-    f"3. Only the sections of `an internal document`",
+    f"3. Only the sections of `{ROOT}{INTERNAL}/{PLAN}`",
     f"(`H:/{DEV}/chromium/<version>/`, one version at a time; never on M:, C: or D:); CI builds releases only.",
     f'target-dir = "C:/{DEV}/cargo-target-browser"',
     f"# Rust build output (normally redirected to C:/{DEV}/cargo-target-browser by service/.cargo/config.toml)",
@@ -40,7 +41,7 @@ def test_harmless_text_is_left_as_it_is():
 
 
 def test_the_rules_do_not_rewrite_the_scanner_or_themselves():
-    for name in ("scan_public.py", "publish.py"):
+    for name in ("scan_public.py", "publish.py", "tests/test_scan_public.py", "tests/test_publish.py"):
         source = (Path(publish.__file__).parent / name).read_text(encoding="utf-8")
         assert publish.apply_rules(source) == source, name
 
