@@ -62,12 +62,18 @@ hunks, and the artifact `rebase` holds the base the patches were tried on. Resol
 
 ## Switching it on (once)
 
-1. Make the repository public (standard runners are free without a minute limit for public repositories) and enable
-   Actions. The workflows need the default `GITHUB_TOKEN` permissions they ask for themselves: nothing else to set.
-2. Make the release key: `python engine/build/release_key.py --repository <owner/name> --generate --backup <file outside
-   the repository>` (needs `gh auth login`). The seed goes straight into the secret `LB_RELEASE_SEED` and the public
-   half into the variable `LB_RELEASE_PUBLIC_KEY`; keep the backup file in the secret store. Without the key the
-   pipeline still builds and checks the engine and keeps the package as an artifact; it only does not publish.
+1. Make an empty public repository (no README, no licence: standard runners are free without a minute limit for public
+   repositories) and a fine-grained access token limited to it: Contents, Workflows, Actions, Secrets, Variables and
+   Issues, each read and write. The workflows ask for the permissions of the built-in `GITHUB_TOKEN` themselves:
+   nothing else to set. Keep the token in a file that only `ci/with-env.ps1` reads (`GH_TOKEN=...` in a dotenv file
+   outside the repository); run every `gh` and pushing `git` command through it:
+   `powershell -NoProfile -File ci/with-env.ps1 -EnvFile <file> -Run 'gh run list'`. The first push is
+   `python ci/publish.py --repository <owner/name>` (also through the wrapper).
+2. Make the release key: a 32-byte Ed25519 seed in a file outside the repository, then `python
+   engine/build/release_key.py --repository <owner/name> --from-file <file>` (through the wrapper). The seed goes into
+   the secret `LB_RELEASE_SEED` and the public half into the variable `LB_RELEASE_PUBLIC_KEY`; the file stays as the
+   backup in the secret store (`--generate --backup <new file>` makes a seed itself). Without the key the pipeline
+   still builds and checks the engine and keeps the package as an artifact; it only does not publish.
 3. Put the public key and the channel address into the service (`lb-engine-store/src/release_keys.rs`: `RELEASE_KEYS`
    and `RELEASE_CHANNEL_URL`; `release_key.py` prints both lines) and release the service. Every engine published
    afterwards reaches all installed services by itself.

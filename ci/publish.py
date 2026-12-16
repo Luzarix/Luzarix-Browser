@@ -1,11 +1,11 @@
 """Puts the repository on GitHub as a public one (WU-C-01, WU-0-10): a filtered copy of the history (paths of the
 developer's computer and links to internal documents in old commits are rewritten), checked with `scan_public.py
---history`, then created and pushed with the GitHub CLI. Afterwards the working repository follows the public one: the
-files are the same, only the history of old commits is the rewritten one.
+--history`, then pushed with the GitHub CLI into the empty repository (or a new one). Afterwards the working repository
+follows the public one: the files are the same, only the history of old commits is the rewritten one.
 
 Usage: python ci/publish.py --repository <owner/name> [--description <text>] [--dry-run]
-Needs `gh auth login` done once, and `git filter-repo` (`pip install git-filter-repo`). `--dry-run` stops after the scan
-and prints where the filtered copy is.
+Needs a token for the GitHub CLI (`GH_TOKEN`, see `ci/with-env.ps1`) and `git filter-repo` (`pip install
+git-filter-repo`). `--dry-run` stops after the scan and prints where the filtered copy is.
 """
 
 from __future__ import annotations
@@ -18,6 +18,8 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
+# Pushes answered by the GitHub CLI's token, not by a credential manager that might ask in a window.
+CREDENTIALS = ("-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential")
 DESCRIPTION = "Anti-detect browser: a Chromium fork with engine-level fingerprint emulation, a local API and a CLI."
 # `git filter-repo --replace-text` rules (regular expressions over file contents), most specific first.
 RULES = r"""regex:[A-Za-z]:[\\/]Luzarix[D]ev[\\/][^\s`"')]*==>a local folder
@@ -64,11 +66,29 @@ def scan(clone: Path) -> None:
         raise SystemExit("the filtered copy is not clean: add rules to RULES in ci/publish.py")
 
 
+def exists(repository: str) -> bool:
+    return subprocess.run(["gh", "repo", "view", repository], capture_output=True, check=False).returncode == 0
+
+
+def upload(clone: Path, repository: str, description: str) -> None:
+    """Pushes the filtered copy: into the empty repository its owner made (a token limited to one repository cannot
+    create repositories), or into a new public one when the login allows it."""
+    if not exists(repository):
+        run("gh", "repo", "create", repository, "--public", "--description", description, "--source", str(clone),
+            "--remote", "origin", "--push")
+        return
+    run("git", "remote", "add", "origin", f"https://github.com/{repository}.git", cwd=clone)
+    run("git", *CREDENTIALS, "push", "--set-upstream", "origin", "HEAD", cwd=clone)
+
+
 def adopt(repository: str) -> None:
     """Makes the working repository follow the public one, when both hold the same files."""
     url = f"https://github.com/{repository}.git"
     remotes = subprocess.run(["git", "remote"], cwd=REPO, capture_output=True, text=True, check=True).stdout.split()
     run("git", "remote", "set-url" if "origin" in remotes else "add", "origin", url, cwd=REPO)
+    # The token of the GitHub CLI answers for pushes from here on (`ci/with-env.ps1` puts it into the environment).
+    run("git", "config", "--local", "--replace-all", "credential.helper", "", cwd=REPO)
+    run("git", "config", "--local", "--add", "credential.helper", "!gh auth git-credential", cwd=REPO)
     run("git", "fetch", "--quiet", "origin", cwd=REPO)
     branch = subprocess.run(["git", "branch", "--show-current"], cwd=REPO, capture_output=True, text=True,
                             check=True).stdout.strip()
@@ -91,8 +111,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.dry_run:
             print(f"clean: {clone} (deleted when this command ends)")
             return 0
-        run("gh", "repo", "create", args.repository, "--public", "--description", args.description, "--source",
-            str(clone), "--remote", "origin", "--push")
+        upload(clone, args.repository, args.description)
     adopt(args.repository)
     print(f"published: https://github.com/{args.repository}")
     return 0

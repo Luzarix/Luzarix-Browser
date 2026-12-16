@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import base64
 import binascii
+import re
 import secrets
 import subprocess
 import sys
@@ -25,12 +26,20 @@ from common import REPO, log
 SEED_SIZE = 32
 
 
+def _base64_any(data: bytes) -> bytes:
+    """Standard or URL-safe base64, with or without padding (the Secrets vault writes `base64url`)."""
+    text = data.decode("ascii")
+    if not re.fullmatch(r"[A-Za-z0-9+/_-]+=*", text):
+        raise ValueError("not base64")
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
 def parse_seed(raw: bytes) -> bytes:
-    """The seed from raw bytes, base64 or hex text."""
+    """The seed from raw bytes, base64 (either alphabet) or hex text."""
     text = raw.strip()
     if len(raw) == SEED_SIZE:
         return raw
-    for decode in (lambda data: base64.b64decode(data, validate=True), lambda data: bytes.fromhex(data.decode())):
+    for decode in (_base64_any, lambda data: bytes.fromhex(data.decode())):
         try:
             seed = decode(text)
         except (ValueError, binascii.Error):
