@@ -6,6 +6,7 @@
 #include "base/atomic_sequence_num.h"
 #include "base/check.h"
 #include "base/functional/bind.h"
+#include "base/time/time.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
 #include "luzarix/browser/window/window_mode.h"
 
