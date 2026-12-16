@@ -33,7 +33,7 @@ libraries) has its own semver version; `min_service` names the oldest service th
 The release key lives only in the project's secret store and in the release pipeline; its public half is built into
 the service (`lb-engine-store/src/release_keys.rs`). The service checks signatures strictly (RFC 8032 with
 `verify_strict`: no small-order keys, canonical `S`); the all-zero placeholder key of unsigned development manifests
-is never a signer. Until the first release key exists, the built-in list is empty and every release is refused.
+is never a signer. A release no built-in key signed is refused.
 
 ## Channel
 
