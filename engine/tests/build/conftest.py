@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import shutil
 import sys
 from pathlib import Path
 
@@ -11,12 +10,12 @@ import pytest
 BUILD = Path(__file__).resolve().parents[2] / "build"
 sys.path.insert(0, str(BUILD))
 
-GIT_PATCH = Path(r"C:\Program Files\Git\usr\bin\patch.exe")
+from common import find_patch  # noqa: E402  (after the scripts' folder is on the import path)
 
 
 @pytest.fixture
 def patch_bin() -> str:
-    found = shutil.which("patch") or (str(GIT_PATCH) if GIT_PATCH.exists() else None)
+    found = find_patch()
     if not found:
         pytest.skip("GNU patch is not available")
     return found

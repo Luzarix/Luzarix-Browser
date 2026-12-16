@@ -40,6 +40,17 @@ pub fn nal_types(unit: &[u8]) -> Vec<u8> {
         .collect()
 }
 
+/// How many pictures the stream holds. An encoder may cut a picture into several slices (each its own NAL unit of type
+/// 1 or 5); only the slice that starts at the first macroblock (`first_mb_in_slice == 0`, a set first bit after the
+/// header byte) begins a picture.
+pub fn picture_count(stream: &[u8]) -> usize {
+    nal_units(stream)
+        .into_iter()
+        .filter(|nal| matches!(nal.first().map(|header| header & 0x1f), Some(1 | NAL_IDR)))
+        .filter(|nal| nal.get(1).is_some_and(|byte| byte & 0x80 != 0))
+        .count()
+}
+
 /// Whether the access unit holds an IDR picture.
 pub fn is_key(unit: &[u8]) -> bool {
     nal_types(unit).contains(&NAL_IDR)
@@ -77,6 +88,18 @@ mod tests {
         );
         assert!(is_key(&UNIT));
         assert!(!is_key(&[0, 0, 1, 0x41, 0x9a]));
+    }
+
+    #[test]
+    fn a_picture_cut_into_slices_counts_once() {
+        // An IDR in two slices (the second starts at macroblock 12), then a P picture in one slice.
+        let stream = [
+            0, 0, 0, 1, 0x67, 0x4d, 0, 0, 0, 1, 0x65, 0x88, 0x84, 0, 0, 1, 0x65, 0x0e, 0x41, 0, 0,
+            1, 0x41, 0x9a, 0x02,
+        ];
+        assert_eq!(nal_types(&stream), vec![NAL_SPS, NAL_IDR, NAL_IDR, 1]);
+        assert_eq!(picture_count(&stream), 2);
+        assert_eq!(picture_count(&[]), 0);
     }
 
     #[test]

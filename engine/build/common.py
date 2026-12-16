@@ -126,6 +126,21 @@ def run(cmd: list[str], cwd: Path | None = None, env: dict | None = None) -> Non
     subprocess.run([str(part) for part in cmd], cwd=cwd, env=env, check=True)
 
 
+def find_patch(tree_patch: Path | None = None) -> str | None:
+    """GNU patch for applying the series. The one in the Chromium tree (`third_party/git`) when the tree has it, else
+    the one of Git for Windows, else any on PATH — last, because a Windows machine may carry an old build of it (Strawberry
+    Perl's 2.5.9 stops with an assertion on a hunk it cannot place)."""
+    if tree_patch is not None and tree_patch.exists():
+        return str(tree_patch)
+    git = shutil.which("git")
+    if git:
+        beside = Path(git).resolve().parents[1] / "usr" / "bin" / "patch.exe"
+        for candidate in (beside, Path(git).resolve().parents[2] / "usr" / "bin" / "patch.exe"):
+            if candidate.exists():
+                return str(candidate)
+    return shutil.which("patch")
+
+
 def remove_tree(path: Path) -> None:
     """Removes a folder, read-only files included (git keeps its packs read-only on Windows)."""
 
