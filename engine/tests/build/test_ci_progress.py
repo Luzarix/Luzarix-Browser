@@ -49,3 +49,32 @@ def test_a_few_steps_redone_after_the_series_is_applied_again_are_allowed(monkey
     ci_progress.record(str(tree), "official", 1)
     steps(monkeypatch, 20000 + ci_progress.SLACK - 1)
     ci_progress.check(str(tree), "official")
+
+
+def fake_ninja(monkeypatch, answers):
+    """`dry_run` answering from a list of (arguments, output); records what was asked."""
+    asked = []
+
+    def dry_run(_root, _config, arguments):
+        asked.append(arguments)
+        return answers[len(asked) - 1]
+
+    monkeypatch.setattr(ci_progress, "dry_run", dry_run)
+    return asked
+
+
+def test_a_dry_run_that_only_regenerates_is_repeated_after_the_real_regeneration(monkeypatch):
+    asked = fake_ninja(monkeypatch, ["[1/1] Regenerating ninja files\n", "", "[1/52025] CXX a.obj\n"])
+    assert ci_progress.remaining_steps(None, "official") == 52025
+    assert asked == [["-n", "chrome"], ["build.ninja"], ["-n", "chrome"]]
+
+
+def test_a_dry_run_that_lists_the_build_is_taken_as_it_is(monkeypatch):
+    asked = fake_ninja(monkeypatch, ["[1/300] CXX a.obj\n"])
+    assert ci_progress.remaining_steps(None, "official") == 300
+    assert len(asked) == 1
+
+
+def test_a_finished_build_has_no_steps_left(monkeypatch):
+    fake_ninja(monkeypatch, ["ninja: no work to do.\n"])
+    assert ci_progress.remaining_steps(None, "official") == 0

@@ -16,9 +16,11 @@ import sys
 from pathlib import Path
 
 from common import layout_for, read_json, write_json
+from vs_env import build_env
 
 PROGRESS_FILE = "chain-progress.json"
 TOTAL = re.compile(r"^\[\d+/(\d+)\]", re.MULTILINE)
+REGENERATING = "Regenerating ninja files"
 # What may legitimately be redone after a restore: the files the series rewrites, generated files that are touched.
 TOLERANCE = 1.05
 SLACK = 300
@@ -28,13 +30,24 @@ class StateInvalid(Exception):
     """The restored state makes ninja redo what the earlier job did."""
 
 
-def remaining_steps(root: str | None, config: str, target: str = "chrome") -> int:
-    """How many steps ninja would run now: the total of its dry-run's first progress line (0 when nothing is to do)."""
+def dry_run(root: str | None, config: str, arguments: list[str]) -> str:
     layout = layout_for(root)
     ninja = layout.src / "third_party" / "ninja" / "ninja.exe"
-    done = subprocess.run([str(ninja), "-C", str(layout.out(config)), "-n", target], cwd=layout.src, check=False,
-                          capture_output=True, text=True, encoding="utf-8", errors="replace")
-    found = TOTAL.search(done.stdout)
+    done = subprocess.run([str(ninja), "-C", str(layout.out(config)), *arguments], cwd=layout.src, check=False,
+                          capture_output=True, text=True, encoding="utf-8", errors="replace", env=build_env())
+    return done.stdout
+
+
+def remaining_steps(root: str | None, config: str, target: str = "chrome") -> int:
+    """How many steps ninja would run now: the total of its dry-run's first progress line (0 when nothing is to do).
+    A dry run that finds the build files out of date pretends to regenerate them and stops (its only line is
+    `[1/1] Regenerating ninja files`, which says nothing about the build): the files are regenerated for real, which a
+    build does first anyway, and the dry run is made again."""
+    output = dry_run(root, config, ["-n", target])
+    if REGENERATING in output:
+        dry_run(root, config, ["build.ninja"])
+        output = dry_run(root, config, ["-n", target])
+    found = TOTAL.search(output)
     return int(found[1]) if found else 0
 
 
