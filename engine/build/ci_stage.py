@@ -1,0 +1,143 @@
+"""One job of the CI build chain (plan §13.3). A GitHub-hosted job lives at most six hours and a Chromium build takes
+about a day on four cores, so the build is a chain of jobs: each restores the state the one before packed (the tree
+with its build output), prepares what is missing, builds until its time is spent, and packs the state again — or, when
+ninja finishes, says `finished=true`. Exit code 0 is a finished or a paused build; anything else is a failure.
+
+The first job of a chain also builds the files of our own series and component first (`touched.py`): a compile error
+of ours then shows after an hour instead of after a day.
+
+Usage: python engine/build/ci_stage.py --root C:/lb --config official [--resume <volumes>] [--state-out <folder>]
+                                       [--job-started <epoch seconds>] [--gate]
+Writes `finished` to $GITHUB_OUTPUT and a summary to $GITHUB_STEP_SUMMARY when they exist.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import ci_state
+from ci_report import summary
+from common import layout_for, log
+
+BUILD = Path(__file__).resolve().parent
+JOB_LIMIT_MINUTES = 355   # GitHub stops a job at 360
+PACK_RESERVE_MINUTES = 45  # packing the state and uploading it
+GATE_MINUTES = 150
+GATE_CHUNK = 60            # targets per ninja command (the command line is limited)
+MIN_FREE_GIB = 60
+MIN_BUILD_MINUTES = 5
+TIMEOUT_EXIT = 124
+
+
+def run_script(script: str, *arguments: str) -> int:
+    """Runs one of the build scripts with this Python; returns its exit code."""
+    return subprocess.run([sys.executable, str(BUILD / script), *arguments], check=False).returncode
+
+
+def minutes_left(job_started: float, reserve: int = PACK_RESERVE_MINUTES) -> int:
+    """Minutes ninja may use: what is left of the job after the time already spent and the reserve for packing."""
+    spent = (time.time() - job_started) / 60
+    return max(int(JOB_LIMIT_MINUTES - spent - reserve), 0)
+
+
+def write_output(name: str, value: str) -> None:
+    target = os.environ.get("GITHUB_OUTPUT")
+    if target:
+        with open(target, "a", encoding="utf-8") as stream:
+            stream.write(f"{name}={value}\n")
+
+
+def publish_summary(root: str, title: str) -> None:
+    """The newest ninja log of the tree as a job summary."""
+    target = os.environ.get("GITHUB_STEP_SUMMARY")
+    logs = sorted(layout_for(root).state.glob("build-*.log"))
+    if target and logs:
+        with open(target, "a", encoding="utf-8") as stream:
+            stream.write(summary(logs[-1], title))
+
+
+def free_gib(path: Path) -> float:
+    return shutil.disk_usage(path.anchor or path).free / 2**30
+
+
+def gate(root: str, config: str, minutes: int) -> int:
+    """Builds the objects of the files our series touches, with `-k 0`, so every error of ours is seen at once."""
+    from touched import gate_targets  # noqa: PLC0415  (needs the configured tree)
+
+    targets, missing = gate_targets(root, config)
+    log(f"compile gate: {len(targets)} objects" + (f", {len(missing)} sources without one" if missing else ""))
+    started = time.time()
+    worst = 0
+    for first in range(0, len(targets), GATE_CHUNK):
+        left = max(minutes - int((time.time() - started) / 60), 1)
+        code = run_script("build.py", "--root", root, "--config", config, "--keep-going", "--time-budget", str(left),
+                          *targets[first:first + GATE_CHUNK])
+        worst = code if code else worst
+        if code == TIMEOUT_EXIT:
+            break
+    return worst
+
+
+def build(root: str, config: str, minutes: int) -> int:
+    """Runs ninja for `minutes` (0 would mean no limit to build.py: too little time left means a pause at once)."""
+    if minutes < MIN_BUILD_MINUTES:
+        log(f"only {minutes} minutes left in this job: packing the state without building")
+        return TIMEOUT_EXIT
+    return run_script("build.py", "--root", root, "--config", config, "--keep-going", "--time-budget", str(minutes),
+                      "chrome")
+
+
+def prepare(root: str, config: str, resume: Path | None) -> int:
+    """Restores the earlier state (its volumes are deleted once unpacked: the disk is needed for the build), then
+    fetches, applies and configures (each step skips what is done)."""
+    if resume is not None:
+        ci_state.unpack(root, resume)
+        shutil.rmtree(resume, ignore_errors=True)
+    for script, extra in (("fetch.py", []), ("apply.py", []), ("configure.py", ["--config", config])):
+        code = run_script(script, "--root", root, *extra)
+        if code:
+            return code
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--root", required=True)
+    parser.add_argument("--config", default="official")
+    parser.add_argument("--resume", type=Path, help="folder with the volumes of the earlier job's state")
+    parser.add_argument("--state-out", type=Path, help="where to pack the state when the build is not finished")
+    parser.add_argument("--job-started", type=float, default=time.time())
+    parser.add_argument("--gate", action="store_true", help="build the files of our own code first")
+    args = parser.parse_args(argv)
+    root = Path(args.root)
+    root.mkdir(parents=True, exist_ok=True)
+    log(f"free space on {root.anchor}: {free_gib(root):.0f} GiB")
+    if free_gib(root) < MIN_FREE_GIB:
+        raise SystemExit(f"less than {MIN_FREE_GIB} GiB free: a Chromium build does not fit")
+    code = prepare(args.root, args.config, args.resume)
+    if code == 0 and args.gate:
+        code = gate(args.root, args.config, min(GATE_MINUTES, minutes_left(args.job_started)))
+        if code not in (0, TIMEOUT_EXIT):
+            publish_summary(args.root, "Our own files do not compile")
+    if code in (0, TIMEOUT_EXIT):
+        code = build(args.root, args.config, minutes_left(args.job_started))
+    if code == 0:
+        write_output("finished", "true")
+    elif code == TIMEOUT_EXIT:
+        write_output("finished", "false")
+        if args.state_out:
+            ci_state.pack(args.root, args.state_out)
+        code = 0
+    else:
+        publish_summary(args.root, f"The build failed (exit code {code})")
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

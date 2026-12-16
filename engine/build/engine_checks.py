@@ -3,6 +3,9 @@ each check runs as its own process into `<out>/<name>/`, its exit code and time 
 (`<out>/summary.json` and a Markdown table for the reports) says which passed.
 
 Usage: python engine/build/engine_checks.py --out <folder> [--exe <chrome.exe>] [--only name ...] [--skip name ...]
+                                            [--profile full|ci]
+The `ci` profile is for a hosted runner, which has no GPU: the checks that compare the claimed graphics hardware with
+the real one, or need a GPU texture, are run and reported but do not fail the run.
 """
 
 from __future__ import annotations
@@ -36,6 +39,8 @@ CHECKS: dict[str, list[str]] = {
     "leaks": ["leak_check.py", "--exe", "{exe}", "--out", "{out}"],
 }
 
+REPORT_ONLY_IN_CI = {"surfaces", "frame_textures"}
+
 
 def run_check(name: str, exe: Path, out: Path) -> dict:
     folder = out / name
@@ -49,8 +54,18 @@ def run_check(name: str, exe: Path, out: Path) -> dict:
             "minutes": round((time.monotonic() - started) / 60, 1), "log": str(folder / "output.log")}
 
 
-def table(results: list[dict], engine: str) -> str:
-    rows = [f"| {r['check']} | {'pass' if r['passed'] else 'FAIL'} | {r['minutes']} |" for r in results]
+def verdict(result: dict, ci: bool) -> str:
+    if result["passed"]:
+        return "pass"
+    return "FAIL (reported only)" if ci and result["check"] in REPORT_ONLY_IN_CI else "FAIL"
+
+
+def blocking_failures(results: list[dict], ci: bool) -> list[str]:
+    return [r["check"] for r in results if not r["passed"] and not (ci and r["check"] in REPORT_ONLY_IN_CI)]
+
+
+def table(results: list[dict], engine: str, ci: bool = False) -> str:
+    rows = [f"| {r['check']} | {verdict(r, ci)} | {r['minutes']} |" for r in results]
     return "\n".join([f"Engine checks of {engine}", "", "| Check | Result | Minutes |", "|---|---|---|", *rows, ""])
 
 
@@ -61,16 +76,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--only", nargs="*", choices=sorted(CHECKS))
     parser.add_argument("--skip", nargs="*", choices=sorted(CHECKS), default=[])
+    parser.add_argument("--profile", choices=("full", "ci"), default="full")
     args = parser.parse_args(argv)
     names = [n for n in (args.only or CHECKS) if n not in args.skip]
     results = []
     for name in names:
         results.append(run_check(name, args.exe, args.out))
         print(f"{'pass' if results[-1]['passed'] else 'FAIL'} {name} ({results[-1]['minutes']} min)", flush=True)
-    summary = {"engine": common.Pins.read().chromium, "results": results,
-               "passed": sum(r["passed"] for r in results), "failed": [r["check"] for r in results if not r["passed"]]}
+    ci = args.profile == "ci"
+    summary = {"engine": common.Pins.read().chromium, "profile": args.profile, "results": results,
+               "passed": sum(r["passed"] for r in results), "failed": blocking_failures(results, ci)}
     (args.out / "summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
-    (args.out / "summary.md").write_text(table(results, summary["engine"]), encoding="utf-8")
+    (args.out / "summary.md").write_text(table(results, summary["engine"], ci), encoding="utf-8")
     return 0 if not summary["failed"] else 1
 
 

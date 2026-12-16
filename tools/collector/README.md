@@ -17,7 +17,7 @@ python tools/collector/run.py --chrome <chrome.exe> --out <result.json>
 
 serves the page on 127.0.0.1 only, opens it in Chrome without a window (fresh temporary profile, real GPU through
 ANGLE / D3D11, no sandbox because it opens only this local page) and saves what the page posts back to the same local
-server. Chrome for Testing works (`a local folder`).
+server. Chrome for Testing works (unpack it anywhere and pass its `chrome.exe`).
 
 `samples/` keeps results of the owner's devices without personal fields (time zone, languages); the catalogue files
 `data/*/owner-devices.json` are made from them (`LB_WRITE_CATALOG=1 cargo test -p lb-catalog --test collected`).

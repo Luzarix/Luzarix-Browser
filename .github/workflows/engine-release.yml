@@ -1,0 +1,132 @@
+name: engine-release
+run-name: engine release of the package of run ${{ inputs.package_run }}
+
+# The last part of an engine build: the package (artifact `engine-package` of a build run) is unpacked as a user gets it,
+# the engine checks of the `ci` profile run on it, the manifest is signed with the release key, and the release and the
+# update channel are published. Called by `engine-build`; run by hand to repeat it after a fix (the package artifact is
+# kept for 14 days; `sha` is the commit whose scripts should do it).
+
+on:
+  workflow_call:
+    inputs:
+      package_run:
+        description: Run that holds the artifact engine-package
+        type: string
+        required: true
+      sha:
+        description: Commit the engine was built from
+        type: string
+        required: true
+      publish:
+        description: Publish the release (without it the checks only run)
+        type: boolean
+        default: true
+      merge_branch:
+        description: After the release, move the default branch onto the built branch
+        type: boolean
+        default: false
+    secrets:
+      LB_RELEASE_SEED:
+        required: false
+  workflow_dispatch:
+    inputs:
+      package_run:
+        description: Run that holds the artifact engine-package
+        required: true
+      sha:
+        description: Commit the engine was built from
+        required: true
+      publish:
+        description: Publish the release (without it the checks only run)
+        type: boolean
+        default: true
+      merge_branch:
+        description: After the release, move the default branch onto the built branch
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+  actions: read
+
+env:
+  PACKAGE: C:/lb-package
+  ENGINE_UNPACKED: C:/lb-engine
+  CHECKS_OUT: C:/lb-checks
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  release:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0
+      - uses: ./.github/actions/engine-env
+      - name: Fetch the package
+        uses: actions/download-artifact@v8
+        with:
+          name: engine-package
+          path: ${{ env.PACKAGE }}
+          run-id: ${{ inputs.package_run }}
+          github-token: ${{ github.token }}
+      - name: Unpack the engine as a user gets it
+        shell: bash
+        run: 7z x -y -bso0 -bsp0 "-o$ENGINE_UNPACKED" "$PACKAGE"/luzarix-browser-engine-*-windows-x86_64.zip
+      - name: Engine checks
+        shell: bash
+        run: python engine/build/engine_checks.py --profile ci --exe "$ENGINE_UNPACKED/chrome.exe" --out "$CHECKS_OUT"
+      - name: Show the checks
+        if: always()
+        shell: bash
+        run: '[ -f "$CHECKS_OUT/summary.md" ] && cat "$CHECKS_OUT/summary.md" >> "$GITHUB_STEP_SUMMARY" || true'
+      - name: Keep the logs of the checks
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: engine-checks
+          path: ${{ env.CHECKS_OUT }}
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Release notes
+        if: inputs.publish
+        shell: bash
+        run: python engine/build/ci_plan.py notes --checks "$CHECKS_OUT/summary.md" --out notes.md
+      - name: Publish the release and the update channel
+        if: inputs.publish && vars.LB_RELEASE_PUBLIC_KEY != ''
+        shell: bash
+        env:
+          LB_RELEASE_SEED: ${{ secrets.LB_RELEASE_SEED }}
+          LB_RELEASE_PUBLIC_KEY: ${{ vars.LB_RELEASE_PUBLIC_KEY }}
+        run: python engine/build/ci_release.py publish --package "$PACKAGE" --repository "$GITHUB_REPOSITORY" --notes notes.md
+      - name: Say that there is no release key
+        if: inputs.publish && vars.LB_RELEASE_PUBLIC_KEY == ''
+        shell: bash
+        run: |
+          echo "The engine is built and checked, but not published: no release key is set (docs/ci.md)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Move the default branch onto the built branch
+        if: inputs.merge_branch && inputs.publish && vars.LB_RELEASE_PUBLIC_KEY != ''
+        shell: bash
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          COMMIT: ${{ inputs.sha }}
+        run: |
+          git fetch origin "$DEFAULT_BRANCH"
+          if git merge-base --is-ancestor "origin/$DEFAULT_BRANCH" "$COMMIT"; then
+            git push origin "$COMMIT:refs/heads/$DEFAULT_BRANCH"
+            git push origin --delete "$GITHUB_REF_NAME" || true
+          else
+            gh issue create --title "Engine $GITHUB_REF_NAME was released but cannot be merged" \
+              --body "$DEFAULT_BRANCH has moved on since the branch was cut: merge $GITHUB_REF_NAME by hand."
+          fi
+      - name: Open an issue for the failure
+        if: failure()
+        shell: bash
+        run: |
+          gh label create engine-build --color B60205 --description "An engine build failed" --force || true
+          gh issue create --label engine-build --title "Engine checks or release failed (run $GITHUB_RUN_ID)" \
+            --body "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID — the engine was built; its package is the artifact engine-package of run ${{ inputs.package_run }}. Repeat with the workflow engine-release."

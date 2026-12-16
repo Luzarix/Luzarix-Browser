@@ -74,3 +74,10 @@ def test_the_unsigned_placeholder_never_verifies():
     for build in range(64):
         manifest = {"format": "lbe/1", "version": "158.0.8127.107", "build": build, "signature": UNSIGNED}
         assert not verify(manifest), build
+
+
+def test_a_symbols_archive_too_big_for_a_release_is_left_out(out_dir, tmp_path, monkeypatch):
+    monkeypatch.setattr("package.MAX_ASSET_BYTES", 10)
+    manifest = json.loads(make(out_dir, tmp_path / "pkg").read_text(encoding="utf-8"))
+    assert {a["kind"] for a in manifest["assets"]} == {"engine", "file_map"}
+    assert not list((tmp_path / "pkg").glob("*-symbols.zip"))

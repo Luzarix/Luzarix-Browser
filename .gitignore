@@ -1,4 +1,4 @@
-# Rust build output (normally redirected to a local folder by service/.cargo/config.toml)
+# Rust build output (a computer may redirect it with CARGO_TARGET_DIR or a local .cargo/config.toml)
 target/
 **/*.rs.bk
 
@@ -37,3 +37,6 @@ dist/
 .vscode/
 Thumbs.db
 .DS_Store
+
+# Cargo settings of this computer (build output location)
+/.cargo/

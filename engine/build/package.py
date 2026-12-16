@@ -2,7 +2,8 @@
 map, and the release manifest `lbe/1` (`docs/engines.md`), signed when a key is given.
 
 Usage: python engine/build/package.py [--root <work root>] [--config official] --build <n> --out <folder>
-                                      [--signing-key <file with the 32-byte Ed25519 seed>] [--url-base <url>]
+                                      [--signing-key <file with the 32-byte Ed25519 seed>]
+                                      [--url-base <url> | --repository <owner/name>]
 """
 
 from __future__ import annotations
@@ -14,10 +15,13 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+from ci_channel import asset_base
 from common import ENGINE, Pins, layout_for, log, sha256_file, ungoogled_utils, write_json
 from signing import UNSIGNED, sign
 
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)
+# A GitHub release holds files up to 2 GiB; the symbols are optional, so a larger archive of them is left out.
+MAX_ASSET_BYTES = 2**31 - 2**20
 
 
 def write_zip(base: Path, files: list[str], target: Path) -> None:
@@ -58,7 +62,11 @@ def package(out_dir: Path, files: list[str], dest: Path, version: str, build: in
     if pdbs:
         symbols_zip = dest / f"{name}-symbols.zip"
         write_zip(out_dir, pdbs, symbols_zip)
-        assets.append(asset(symbols_zip, "symbols", url_base))
+        if symbols_zip.stat().st_size > MAX_ASSET_BYTES:
+            log(f"the symbols archive is {symbols_zip.stat().st_size / 2**30:.1f} GiB: left out of the release")
+            symbols_zip.unlink()
+        else:
+            assets.append(asset(symbols_zip, "symbols", url_base))
     file_map = dest / f"profile-files-{version.split('.')[0]}.json"
     shutil.copy2(ENGINE / "profile-files.json", file_map)
     assets.append(asset(file_map, "file_map", url_base))
@@ -96,11 +104,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", required=True)
     parser.add_argument("--signing-key")
     parser.add_argument("--url-base", default="https://example.invalid/releases")
+    parser.add_argument("--repository", help="owner/name of the GitHub repository: the assets are then the ones of its "
+                                             "release of this build (`--url-base` is ignored)")
     args = parser.parse_args(argv)
     layout = layout_for(args.root)
     out_dir = layout.out(args.config)
-    manifest = package(out_dir, files_from_cfg(layout, out_dir), Path(args.out), Pins.read().chromium,
-                       args.build, args.url_base, read_seed(args.signing_key))
+    version = Pins.read().chromium
+    url_base = asset_base(args.repository, version, args.build) if args.repository else args.url_base
+    manifest = package(out_dir, files_from_cfg(layout, out_dir), Path(args.out), version, args.build, url_base,
+                       read_seed(args.signing_key))
     log(f"manifest {manifest}" + ("" if args.signing_key else " (unsigned)"))
     return 0
 
