@@ -79,6 +79,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--history", action="store_true")
     args = parser.parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # findings quote text with any character
     problems = scan_tree() + (scan_history() if args.history else [])
     print("\n".join(problems))
     print(f"public scan: {len(tracked_files())} files{' and history' if args.history else ''}, {len(problems)} problems")
