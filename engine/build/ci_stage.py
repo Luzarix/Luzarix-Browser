@@ -6,7 +6,7 @@ ninja finishes, says `finished=true`. Exit code 0 is a finished or a paused buil
 The first job of a chain also builds the files of our own series and component first (`touched.py`): a compile error
 of ours then shows after an hour instead of after a day.
 
-Usage: python engine/build/ci_stage.py --root C:/lb --config official [--resume <volumes>] [--state-out <folder>]
+Usage: python engine/build/ci_stage.py --root D:/lb --config official [--resume <volumes>] [--state-out <folder>]
                                        [--job-started <epoch seconds>] [--gate]
 Writes `finished` to $GITHUB_OUTPUT and a summary to $GITHUB_STEP_SUMMARY when they exist.
 """
