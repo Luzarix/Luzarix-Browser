@@ -20,13 +20,14 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 DESCRIPTION = "Anti-detect browser: a Chromium fork with engine-level fingerprint emulation, a local API and a CLI."
 # `git filter-repo --replace-text` rules (regular expressions over file contents), most specific first.
-RULES = r"""regex:[A-Za-z]:[\\/]BuildDisk[\\/][^\s`"')]*==>a local folder
+RULES = r"""regex:[A-Za-z]:[\\/]Luzarix[D]ev[\\/][^\s`"')]*==>a local folder
 regex:[A-Za-z]:[\\/]Projects[\\/][^`"'\n]*==>an internal document
 regex:\.\.\./browser-[p]rogress[^\s`]*==>an internal document
 regex:07\.11\.2025==>internal
 regex:browser-[p]rogress==>progress notes
 regex:LUZARIX_BROWSER_[P]LAN==>the plan
 regex:Workflow Builder \(Luzarix\)==>Workflow Builder
+regex:Luzarix[D]ev==>BuildDisk
 """
 
 
