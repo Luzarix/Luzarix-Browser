@@ -15,8 +15,8 @@ permissions:
   issues: write
 
 env:
-  LB_ENGINE_ROOT: C:/lb-watch
-  WORK: C:/lb-watch-out
+  LB_ENGINE_ROOT: D:/lb-watch
+  WORK: D:/lb-watch-out
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
 

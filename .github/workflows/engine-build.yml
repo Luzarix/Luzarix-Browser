@@ -38,10 +38,10 @@ permissions:
   contents: read
 
 env:
-  ENGINE_ROOT: C:/lb
-  STATE_IN: C:/lb-state-in
-  STATE_OUT: C:/lb-state-out
-  PACKAGE: C:/lb-package
+  ENGINE_ROOT: D:/lb
+  STATE_IN: D:/lb-state-in
+  STATE_OUT: D:/lb-state-out
+  PACKAGE: D:/lb-package
 
 jobs:
   plan:
@@ -106,6 +106,8 @@ jobs:
           RESUME_RUN: ${{ inputs.resume_run }}
           GATE: ${{ github.event_name == 'schedule' || inputs.gate }}
         run: |
+          mkdir -p /d/tmp
+          export TEMP=D:/tmp TMP=D:/tmp   # C: has little room: scratch files of the build go to D:
           args=(--root "$ENGINE_ROOT" --config official --state-out "$STATE_OUT" --job-started "$JOB_STARTED")
           if [ -n "$RESUME_RUN" ]; then args+=(--resume "$STATE_IN"); elif [ "$GATE" = "true" ]; then args+=(--gate); fi
           python engine/build/ci_stage.py "${args[@]}"

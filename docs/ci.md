@@ -23,10 +23,12 @@ build is a chain of runs of `engine-build`:
 2. `stage` fetches the sources, applies the series, configures and builds with ninja for as long as the job may
    (`ci_stage.py`; 5 h 55 min minus 45 min to pack). The first run builds the files of our own code first (the compile
    gate, `touched.py`): a compile error of ours shows within hours, not after a day.
-3. When time is up the whole tree (`C:\lb\<version>`: sources and build output) is packed into 2 GB zip volumes
+3. When time is up the whole tree (`D:\lb\<version>`: sources and build output) is packed into 2 GB zip volumes
    (`ci_state.py`, file times kept to the tick: ninja compares them), uploaded as the artifact `engine-state`, and
    `stage` starts the next run of `engine-build` with `resume_run` set. The next run downloads the state, deletes the
-   artifact it restored, unpacks and goes on. The build root is always `C:\lb`: the build output holds absolute paths.
+   artifact it restored, unpacks and goes on. The build root is always `D:\lb`: the build output holds absolute paths. A hosted Windows runner has about 25 GB free on
+   `C:` but 220 GB on `D:` (measured with the workflow `runner-probe`), so the tree, the state volumes and the package all
+   live on `D:`.
 4. The run in which ninja finishes packages the engine (`package.py`: zip, symbols, profile file map, manifest) and
    keeps it as the artifact `engine-package`.
 5. `engine-release` unpacks the package as a user gets it and runs the engine checks of the `ci` profile
