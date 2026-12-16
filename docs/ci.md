@@ -1,7 +1,8 @@
 # Builds and releases on GitHub
 
 The engine (Chromium with the Luzarix series and component) is built, checked, signed and published by GitHub Actions
-on free runners; nobody builds it by hand. This page says how the pipeline works and what to do once to switch it on.
+on free runners; nobody builds it by hand. This page says how the pipeline works, how it protects itself, and what to do
+once to switch it on.
 
 ## Workflows
 
@@ -10,42 +11,69 @@ on free runners; nobody builds it by hand. This page says how the pipeline works
 | `checks` | every push and pull request | `ci/check.ps1`: Rust service (rustfmt, clippy for Windows and macOS, tests), the engine component's C++ core, code rules, documents, tests of the build scripts, the three client libraries. No Chromium. |
 | `engine-build` | every night, by hand, and from `chrome-watch` | Builds the engine (a chain of runs) and packages it; then calls `engine-release`. |
 | `engine-release` | after every finished build; by hand to repeat it | Checks the package, signs it, publishes the release and the update channel. |
+| `engine-supervisor` | every half hour and after every build run | Starts the next job of a chain that died on the way. |
 | `chrome-watch` | every six hours | Moves the engine to every new stable Chrome. |
+| `runner-probe` | by hand | Measures a runner image: drives, cores, memory. |
+
+The disks named in the workflows (`D:\lb`) are those of the temporary Windows machine GitHub gives to a job, not of
+anybody's computer: it is thrown away when the job ends.
 
 ## How a build runs
 
-A GitHub job lives six hours at most and a Chromium build takes about a day on the four cores of a free runner, so a
-build is a chain of runs of `engine-build`:
+A GitHub job lives six hours at most and a Chromium build takes about a day on the four logical cores of a free runner,
+so a build is a chain of runs of `engine-build`:
 
-1. `plan` (a cheap Linux job) decides whether the run goes on: a started run waits while another build is running; the
+1. `plan` (a cheap Linux job) decides whether the run goes on: of two runs started together the older goes on; the
    nightly run builds only when the engine's inputs (`engine/patches`, `engine/src`, the pins, the build arguments)
-   differ from those of the newest release (`ci_plan.py`).
+   differ from those of the newest release (`ci_plan.py`). A build from scratch drops the state of an unfinished chain.
+   It also writes `chain.json` (what this chain is: commit, branch, options, number of the job) for the supervisor.
 2. `stage` fetches the sources, applies the series, configures and builds with ninja for as long as the job may
    (`ci_stage.py`; 5 h 55 min minus 45 min to pack). The first run builds the files of our own code first (the compile
-   gate, `touched.py`): a compile error of ours shows within hours, not after a day.
+   gate, `touched.py`): a compile error of ours shows within hours, not after a day, and is printed into the log.
 3. When time is up the whole tree (`D:\lb\<version>`: sources and build output) is packed into 2 GB zip volumes
-   (`ci_state.py`, file times kept to the tick: ninja compares them), uploaded as the artifact `engine-state`, and
-   `stage` starts the next run of `engine-build` with `resume_run` set. The next run downloads the state, deletes the
-   artifact it restored, unpacks and goes on. The build root is always `D:\lb`: the build output holds absolute paths. A hosted Windows runner has about 25 GB free on
-   `C:` but 220 GB on `D:` (measured with the workflow `runner-probe`), so the tree, the state volumes and the package all
-   live on `D:`.
-4. The run in which ninja finishes packages the engine (`package.py`: zip, symbols, profile file map, manifest) and
-   keeps it as the artifact `engine-package`.
+   (`ci_state.py`, file times kept to the tick: ninja compares them), uploaded as the artifact `engine-state` (kept seven
+   days), and `stage` starts the next run of `engine-build` with `resume_run` set. The next run downloads the state,
+   unpacks it, checks that ninja still has about as many steps to run as were left (`ci_progress.py`: a restore that
+   lost file times or paths would redo the earlier work, and the job stops at once instead of spending five hours), goes
+   on, and deletes the artifact it restored. The build root is always `D:\lb`: the build output holds absolute paths. A
+   hosted Windows runner has about 25 GB free on `C:` but 220 GB on `D:` (measured with `runner-probe`), so the tree,
+   the state volumes and the package all live on `D:`.
+4. The run in which ninja finishes packages the engine (`package.py`: zip, symbols, profile file map, manifest), keeps
+   it as the artifact `engine-package`, and keeps the finished tree as the build cache (below).
 5. `engine-release` unpacks the package as a user gets it and runs the engine checks of the `ci` profile
    (`engine_checks.py --profile ci`): on a runner without a GPU, `surfaces` and `frame_textures` are run and reported
    but do not fail the run. When all pass it signs the manifest with the release key, creates the release
    `engine-<chromium version>-lb<build>` with the files, and puts it at the head of `channel.json` in the release
    `engine-channel` (`ci_release.py`).
 
+The build number `lbN` counts the releases of one Chromium version; a Chromium version never rebuilt is `lb1`.
+
+## Why a change does not cost a day: the build cache
+
+When a build finishes, its tree is packed and kept as the assets of the release `build-cache` (`ci_cache.py`: the list
+`cache.json` is deleted before an upload and written last, so nobody reads a half-uploaded cache). The next build with
+the same Chromium and ungoogled-chromium pins starts from it: ninja rebuilds only what the changed patches and
+component files reach, which is minutes to an hour for a change of our own code. A new Chromium version finds no usable
+cache, builds from scratch (about a day on a free runner) and replaces the cache.
+
+## What protects a chain
+
+- **Verdicts.** A failed job writes a verdict (`ci_verdict.py`, the artifact `verdict`): a compile error of ours, a patch
+  that does not apply, or a restore that lost the earlier work gives the same result every time (no repeat, an issue
+  labelled `engine-build`); a download that broke, an upload that failed or a cut runner may pass on a repeat.
+- **Supervisor.** Every job starts the next, but a job can die first; then the last state artifact is the only trace of
+  a day of work. `engine-supervisor` finds such a chain and starts its next job from `chain.json` and the state
+  (`ci_supervisor.py`). It leaves alone a chain stopped by a verdict, a run cancelled by hand, and a chain that has
+  failed three times in a row (it opens an issue then: the state stays seven days).
+- **Rehearsal.** `engine-build` with `smoke` runs two short jobs (15 minutes of ninja each) through the whole hand-over:
+  pack, upload, download, unpack, check, go on. Run it after any change of the chain's scripts, before a day of
+  building depends on them. Nothing is released.
+- **Failures are readable.** The failed steps of ninja and their error lines are printed into the log of the step `Build`
+  and kept with the whole ninja logs (the artifact `ninja-logs`).
+
 If packaging itself fails, the finished tree is kept as `engine-state` too: after a fix, run `engine-build` with
 `resume_run` and `sha` (the fixed commit) and it packages again without compiling. If the checks or the release fail,
 run `engine-release` by hand with `package_run` (the build run) and `sha`; the package is kept 14 days.
-
-A failed run opens an issue labelled `engine-build` with the link to the run; the job summary lists the first failed
-build steps and their error lines. A paused chain can be continued by hand: run `engine-build` with `resume_run` set to
-the run whose `engine-state` artifact is still there (artifacts are kept three days).
-
-The build number `lbN` counts the releases of one Chromium version; a Chromium version never rebuilt is `lb1`.
 
 ## New Chrome versions
 
@@ -79,15 +107,15 @@ hunks, and the artifact `rebase` holds the base the patches were tried on. Resol
 3. Put the public key and the channel address into the service (`lb-engine-store/src/release_keys.rs`: `RELEASE_KEYS`
    and `RELEASE_CHANNEL_URL`; `release_key.py` prints both lines) and release the service. Every engine published
    afterwards reaches all installed services by itself.
-4. Start the first build: run `engine-build` by hand. The nightly run and `chrome-watch` take over from there.
+4. Start the rehearsal (`engine-build`, option `smoke`), then the first build: run `engine-build` by hand. The nightly
+   run, the supervisor and `chrome-watch` take over from there.
 
 ## Limits and what to expect
 
-- A free standard Windows runner has 4 cores and 16 GB; a full build takes about a day (six to eight runs of the chain).
-  A change to the engine's own code rebuilds only what it touches when the state of an earlier build is at hand; the
-  nightly run rebuilds from a clean tree (state artifacts live three days).
+- A free standard Windows runner shows 2 cores / 4 logical processors and 16 GB (measured with `runner-probe`); a full
+  build takes about a day (six to eight runs of the chain).
 - Everything that decides whether a build may be published is in the repository: the checks (`engine_checks.py`), the
   key check (`ci_release.py` refuses a secret that is not the key named by `LB_RELEASE_PUBLIC_KEY`), and the
   service's built-in list of release keys.
-- The workflows cannot be run before the repository is on GitHub; `actionlint` and the unit tests of the scripts
-  (`engine/tests/build`) are what runs locally.
+- What runs only on GitHub (the workflows) is checked locally with `actionlint` and the unit tests of the scripts
+  (`engine/tests/build`); the first real runs found the faults listed in the progress notes of the project.

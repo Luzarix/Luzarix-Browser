@@ -1,7 +1,7 @@
 """The first job of an engine build run decides whether the run goes on, and the last one writes the release notes.
 
-`plan`: a run that continues a chain always goes on; a started one goes on unless another engine build is running (two
-chains would only compete for the runners); the nightly run goes on only when what makes an engine (`ci_channel.
+`plan`: a run that continues a chain always goes on; a started one goes on unless an older engine build is running (two
+chains would only compete for the runners) and then drops the state of an unfinished chain; the nightly run goes on only when what makes an engine (`ci_channel.
 inputs_hash`) differs from the newest release's. `notes`: the release notes — the same hash and the checks table.
 
 Usage: python engine/build/ci_plan.py plan --repository <owner/name> --run-id <id> --event <name> [--resume <run id>]
@@ -40,9 +40,21 @@ def released_inputs(repository: str) -> str | None:
 
 
 def other_runs_active(repository: str, run_id: int) -> bool:
+    """Whether an older engine build is still running. Of two runs started together the older goes on, so that they do
+    not both see the other and both stop."""
     listed = gh("run", "list", "--repo", repository, "--workflow", WORKFLOW, "--limit", "30", "--json",
                 "databaseId,status")
-    return any(run["status"] in RUNNING and run["databaseId"] != run_id for run in json.loads(listed.stdout or "[]"))
+    return any(run["status"] in RUNNING and run["databaseId"] < run_id for run in json.loads(listed.stdout or "[]"))
+
+
+def drop_stale_states(repository: str) -> int:
+    """Deletes the state artifacts of an unfinished chain: a build started from scratch replaces it (two chains would
+    mix their states, and the supervisor would go on with the old one)."""
+    reply = json.loads(gh("api", f"repos/{repository}/actions/artifacts?name=engine-state&per_page=100").stdout or "{}")
+    stale = [item["id"] for item in reply.get("artifacts", []) if not item.get("expired")]
+    for identifier in stale:
+        gh("api", "-X", "DELETE", f"repos/{repository}/actions/artifacts/{identifier}", check=False)
+    return len(stale)
 
 
 def decide(event: str, resume: str, busy: bool, inputs: str, released: str | None) -> tuple[bool, str]:
@@ -89,6 +101,8 @@ def main(argv: list[str] | None = None) -> int:
     go, why = decide(args.event, args.resume, bool(not args.resume and other_runs_active(args.repository, args.run_id)),
                      inputs, released_inputs(args.repository) if args.event == "schedule" else None)
     log(f"{'going on' if go else 'stopping'}: {why}")
+    if go and not args.resume:
+        log(f"{drop_stale_states(args.repository)} states of an earlier chain dropped")
     write_output("go", str(go).lower())
     return 0
 
