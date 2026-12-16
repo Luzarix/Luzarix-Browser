@@ -1,0 +1,13 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "@/shared/styles/app.css";
+import { App } from "@/app/app";
+
+// No browser context menu in the application window.
+window.addEventListener("contextmenu", (event) => event.preventDefault());
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

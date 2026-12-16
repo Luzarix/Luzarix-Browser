@@ -1,0 +1,130 @@
+//! Params of the profile actions that are more than a selector: new profiles from the window's draft, and a folder
+//! change (the meta section is replaced whole, so it is read first and written back at the same revision).
+
+use std::collections::BTreeMap;
+
+use lb_api::common::selectors::{ProfileSelector, ProfileTarget};
+use lb_api::methods::fingerprint::generate::FingerprintRequest;
+use lb_api::methods::profiles::create::{DeviceSource, ProfileCreateParams};
+use lb_api::methods::profiles::get::ProfilesGet;
+use lb_api::methods::profiles::meta::ProfileMeta;
+use lb_api::methods::profiles::update::{ProfileUpdateParams, ProfilesUpdate};
+use lb_api::methods::proxies::info::ProxyUrl;
+use lb_profile_schema::profile::{FolderName, ProfileName, Tag};
+use lb_profile_schema::{Device, Profile};
+use serde::Deserialize;
+
+use crate::error::AppResult;
+use crate::service::ServiceLink;
+
+/// New profiles as the window describes them; everything not named takes the service's safe defaults. Each profile
+/// gets its own seed and noise from the service, so no two are alike even with the same model.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Draft {
+    /// One profile per name.
+    pub names: Vec<String>,
+    /// Folder; absent means the root.
+    #[serde(default)]
+    pub folder: Option<String>,
+    /// Tags of every profile.
+    #[serde(default)]
+    pub tags: Vec<String>,
+    /// What each generated model must fit (OS, country, kind of computer, this computer's real values).
+    #[serde(default)]
+    pub fingerprint: FingerprintRequest,
+    /// A model the user has looked at (`fingerprint.generate`): used as it is instead of a generated one.
+    #[serde(default)]
+    pub device: Option<Box<Device>>,
+    /// Proxy URLs, given to the profiles in turn (the first to the first profile, and so on, round again).
+    #[serde(default)]
+    pub proxies: Vec<String>,
+}
+
+/// `profiles.create` params of profile `index` of the draft.
+pub fn create_params(index: usize, name: String, draft: &Draft) -> ProfileCreateParams {
+    let device = match &draft.device {
+        Some(model) => DeviceSource::Model(model.clone()),
+        None => DeviceSource::Generate(draft.fingerprint.clone()),
+    };
+    let proxy_url = (!draft.proxies.is_empty())
+        .then(|| ProxyUrl(draft.proxies[index % draft.proxies.len()].clone()));
+    ProfileCreateParams {
+        meta: ProfileMeta {
+            name: ProfileName(name),
+            folder: draft.folder.clone().map(FolderName),
+            tags: draft.tags.iter().cloned().map(Tag).collect(),
+            labels: BTreeMap::new(),
+            color: None,
+            notes: String::new(),
+        },
+        device,
+        locale: Default::default(),
+        network: Default::default(),
+        proxy_url,
+        behavior: Default::default(),
+        start: Default::default(),
+        automation: Default::default(),
+    }
+}
+
+/// Moves one profile to `folder`.
+pub async fn move_to(
+    link: &ServiceLink,
+    id: String,
+    folder: Option<String>,
+    force: bool,
+) -> AppResult<()> {
+    let target = ProfileTarget {
+        profile: ProfileSelector(id.clone()),
+    };
+    let info = link.call::<ProfilesGet>(&target).await?;
+    let mut meta = meta_of(&info.profile);
+    meta.folder = folder.map(FolderName);
+    let params = ProfileUpdateParams {
+        profile: ProfileSelector(id),
+        force,
+        if_revision: Some(info.profile.revision),
+        meta: Some(meta),
+        device: None,
+        locale: None,
+        network: None,
+        noise: None,
+        behavior: None,
+        start: None,
+        automation: None,
+        diagnostics: None,
+    };
+    link.call::<ProfilesUpdate>(&params).await.map(drop)
+}
+
+fn meta_of(profile: &Profile) -> ProfileMeta {
+    ProfileMeta {
+        name: profile.name.clone(),
+        folder: profile.folder.clone(),
+        tags: profile.tags.clone(),
+        labels: profile.labels.clone(),
+        color: profile.color,
+        notes: profile.notes.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_draft_reads_as_the_window_sends_it() {
+        let draft: Draft = serde_json::from_str(
+            r#"{"names":["Shop 1","Shop 2","Shop 3"],"folder":"Shops","tags":["eu"],
+                "fingerprint":{"os":"windows","country":"DE","like_host":false},
+                "proxies":["socks5://10.0.0.1:1080","http://u:p@10.0.0.2:8080"]}"#,
+        )
+        .expect("draft");
+        let third = serde_json::to_value(create_params(2, "Shop 3".into(), &draft)).expect("json");
+        assert_eq!(third["meta"]["folder"], "Shops");
+        assert_eq!(third["meta"]["tags"][0], "eu");
+        assert_eq!(third["device"]["generate"]["os"], "windows");
+        assert_eq!(third["device"]["generate"]["country"], "DE");
+        assert_eq!(third["proxy_url"], "socks5://10.0.0.1:1080");
+    }
+}

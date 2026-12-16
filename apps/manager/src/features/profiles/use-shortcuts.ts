@@ -1,0 +1,45 @@
+import * as React from "react";
+import { useLatest } from "@/shared/lib/hooks";
+
+export interface Shortcuts {
+  create: () => void;
+  focusSearch: () => void;
+  toggleSelected: () => void;
+  deleteSelected: () => void;
+  selectAll: () => void;
+  clearSelection: () => void;
+}
+
+function typing(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+}
+
+/** Keys of the profile page (plan §11.3): Ctrl+N, Ctrl+F, Space, Delete, Ctrl+A, Esc. None while a dialog is open. */
+export function useShortcuts(shortcuts: Shortcuts) {
+  const latest = useLatest(shortcuts);
+  React.useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (document.querySelector("[role=dialog]")) return;
+      const keys = latest.current;
+      const key = event.key.toLowerCase();
+      if (event.ctrlKey && (key === "n" || key === "f")) {
+        event.preventDefault();
+        if (key === "n") keys.create();
+        else keys.focusSearch();
+        return;
+      }
+      if (typing(event.target)) return;
+      if (event.key === " ") {
+        event.preventDefault();
+        keys.toggleSelected();
+      } else if (event.key === "Delete") keys.deleteSelected();
+      else if (event.ctrlKey && key === "a") {
+        event.preventDefault();
+        keys.selectAll();
+      } else if (event.key === "Escape") keys.clearSelection();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [latest]);
+}

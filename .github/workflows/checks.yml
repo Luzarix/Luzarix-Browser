@@ -1,8 +1,8 @@
 name: checks
 
 # Every check of the repository (`ci/check.ps1`): the Rust service (rustfmt, clippy for Windows and macOS, build, tests),
-# the engine component's C++ core, the code rules, the documents, the build scripts' tests and the three client
-# libraries. Nothing here builds Chromium.
+# the engine component's C++ core, the code rules, the documents, the build scripts' tests, the three client
+# libraries and the manager (TypeScript checks, its Tauri crate). Nothing here builds Chromium.
 
 on:
   push:
@@ -29,6 +29,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/manager/package-lock.json
       - uses: actions/setup-go@v7
         with:
           go-version-file: clients/go/go.mod
@@ -38,7 +40,9 @@ jobs:
         run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: service
+          workspaces: |
+            service
+            apps/manager/src-tauri
           cache-directories: C:/cargo-target
       - name: ci/check.ps1
         shell: pwsh

@@ -1,0 +1,45 @@
+[package]
+name = "luzarix-browser-manager"
+version = "0.1.0"
+description = "Luzarix Browser Manager: create, start and watch browser profiles of the lbd service."
+edition = "2024"
+rust-version = "1.100"
+license = "Apache-2.0"
+publish = false
+
+# Its own workspace: the Tauri application is not part of the service workspace (service/Cargo.toml).
+[workspace]
+
+[lib]
+name = "luzarix_browser_manager"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+tauri = { version = "2.13", features = [] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tokio = { version = "1.54.1", features = ["sync", "time", "rt", "macros"] }
+# The service API lba/1 (docs/api.md): the manager is a client of lbd and keeps no profile library of its own.
+lb-api = { path = "../../../service/crates/contracts/lb-api" }
+lb-api-client = { path = "../../../service/crates/clients/lb-api-client" }
+lb-profile-schema = { path = "../../../service/crates/contracts/lb-profile-schema" }
+lb-rpc = { path = "../../../service/crates/contracts/lb-rpc" }
+
+[lints.rust]
+unreachable_pub = "warn"
+
+[lints.clippy]
+# Small functions (ADR 0000, rule 8): the threshold lives in clippy.toml.
+too_many_lines = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unwrap_used = "warn"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
