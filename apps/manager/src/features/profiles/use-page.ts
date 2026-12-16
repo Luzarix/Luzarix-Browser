@@ -1,0 +1,61 @@
+import * as React from "react";
+import { useLatest } from "@/shared/lib/hooks";
+import { applyFilter, folderCounts, NO_FILTER, type Filter } from "./filters";
+import type { RowHandlers } from "./row";
+import type { OpenMenu } from "./row-menu";
+import { clickRow, EMPTY_SELECTION, keepOnly, toggleAll, type Selection } from "./selection";
+import { useProfileActions } from "./use-actions";
+import { useProfiles } from "./use-profiles";
+import { useShortcuts } from "./use-shortcuts";
+
+/** State of the profile page: data, filter, selection, open dialogs, actions and keys. */
+export function usePage() {
+  const data = useProfiles();
+  const [filter, setFilter] = React.useState<Filter>(NO_FILTER);
+  const [picked, setPicked] = React.useState<Selection>(EMPTY_SELECTION);
+  const [creating, setCreating] = React.useState(false);
+  const [moving, setMoving] = React.useState<string[] | null>(null);
+  const [menu, setMenu] = React.useState<OpenMenu | null>(null);
+  const searchRef = React.useRef<HTMLInputElement>(null);
+  const actions = useProfileActions(data.byId);
+
+  const visible = React.useMemo(() => applyFilter(data.rows, filter), [data.rows, filter]);
+  const order = React.useMemo(() => visible.map((row) => row.id), [visible]);
+  // Rows that are gone or filtered out are never acted on.
+  const selection = React.useMemo(() => keepOnly(picked, new Set(order)), [picked, order]);
+  const folders = React.useMemo(() => folderCounts(data.rows).folders.map((folder) => folder.name), [data.rows]);
+  const names = React.useMemo(() => data.rows.map((row) => row.name), [data.rows]);
+  const selected = React.useMemo(() => [...selection.ids], [selection]);
+
+  const latest = useLatest({ order, actions });
+  // Clicks build on the newest selection (several may come before the next render).
+  const handlers = React.useMemo<RowHandlers>(
+    () => ({
+      click: (id, event) => {
+        const modifiers = { range: event.shiftKey, toggle: event.ctrlKey || event.metaKey };
+        setPicked((current) => clickRow(current, latest.current.order, id, modifiers));
+      },
+      toggle: (id) => setPicked((current) => clickRow(current, latest.current.order, id, { range: false, toggle: true })),
+      startStop: (row) => void latest.current.actions.toggle([row.id]),
+      menu: (row, anchor) => setMenu({ row, anchor }),
+    }),
+    [latest],
+  );
+
+  useShortcuts({
+    create: () => setCreating(true),
+    focusSearch: () => searchRef.current?.focus(),
+    toggleSelected: () => void actions.toggle(selected),
+    deleteSelected: () => void actions.remove(selected),
+    selectAll: () => setPicked(toggleAll(EMPTY_SELECTION, order)),
+    clearSelection: () => setPicked(EMPTY_SELECTION),
+  });
+
+  return {
+    data, filter, setFilter, visible, selection, setPicked, selected, folders, names,
+    creating, setCreating, moving, setMoving, menu, setMenu, searchRef, actions, handlers,
+    toggleAll: () => setPicked(toggleAll(selection, order)),
+  };
+}
+
+export type PageState = ReturnType<typeof usePage>;

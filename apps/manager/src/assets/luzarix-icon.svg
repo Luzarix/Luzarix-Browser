@@ -1,0 +1,31 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Luzarix">
+  <defs>
+    <radialGradient id="icBg" cx=".22" cy="0" r="1.15">
+      <stop offset="0" stop-color="#2E5BF0"/>
+      <stop offset=".42" stop-color="#12266E"/>
+      <stop offset="1" stop-color="#070B15"/>
+    </radialGradient>
+    <radialGradient id="icViolet" cx=".9" cy="1" r=".8">
+      <stop offset="0" stop-color="#7B5CFF" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#7B5CFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="icGlow" x="-120%" y="-120%" width="340%" height="340%">
+      <feGaussianBlur stdDeviation="36"/>
+    </filter>
+    <clipPath id="icClip">
+      <rect width="1024" height="1024" rx="229.1"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#icClip)">
+    <rect width="1024" height="1024" fill="url(#icBg)"/>
+    <rect width="1024" height="1024" fill="url(#icViolet)"/>
+    <rect x="668.2" y="668.2" width="158.7" height="158.7" rx="43.4" fill="#35D0E6" opacity=".55" filter="url(#icGlow)"/>
+    <rect x="184.3" y="184.3" width="184.3" height="184.3" rx="56.2" fill="#EDF2FF"/>
+    <rect x="184.3" y="419.8" width="184.3" height="184.3" rx="56.2" fill="#EDF2FF"/>
+    <rect x="184.3" y="655.4" width="184.3" height="184.3" rx="56.2" fill="#EDF2FF"/>
+    <rect x="419.8" y="655.4" width="184.3" height="184.3" rx="56.2" fill="#EDF2FF"/>
+    <rect x="668.2" y="668.2" width="158.7" height="158.7" rx="43.4" fill="#8FB0FF" opacity=".12"/>
+    <rect x="668.2" y="668.2" width="158.7" height="158.7" rx="43.4" fill="none" stroke="#B9CCFF" stroke-width="25.6" stroke-dasharray="40.3 29.8" stroke-dashoffset="54.2" opacity=".9"/>
+  </g>
+  <rect x="1" y="1" width="1022" height="1022" rx="228.1" fill="none" stroke="#FFFFFF" stroke-opacity=".10" stroke-width="2"/>
+</svg>

@@ -7,7 +7,8 @@
     Repository: code rules (ci/check_code_rules.py), document links and registers (ci/check_docs.py) and the
     checkers' own tests.
     Engine component: the pure C++ core built with CMake of Visual Studio Build Tools and its GoogleTest tests;
-    the footprint of the patch series; the engine build scripts' tests on a fake tree. Steps for the manager and the clients are added when those trees appear.
+    the footprint of the patch series; the engine build scripts' tests on a fake tree. The three client libraries.
+    The manager (apps/manager): TypeScript typecheck, lint and unit tests; its Tauri crate's rustfmt, clippy and tests.
 
 .EXAMPLE
     powershell -NoProfile -File ci/check.ps1
@@ -113,6 +114,20 @@ Invoke-Step 'python client' $repo {
     & $python clients/python/tools/generate_methods.py --check
     if ($LASTEXITCODE -eq 0) { & $python -m pytest clients/python -q -p no:cacheprovider }
 }
+
+
+# The manager: its own npm tree and its own Cargo workspace (the Tauri crate is not part of service/).
+$manager = Join-Path $repo 'apps\manager'
+Invoke-Step 'manager (typecheck, lint, tests)' $manager {
+    if (-not (Test-Path 'node_modules')) { npm ci --no-audit --no-fund }
+    if ($LASTEXITCODE -eq 0) { npm run typecheck }
+    if ($LASTEXITCODE -eq 0) { npm run lint }
+    if ($LASTEXITCODE -eq 0) { npm test }
+}
+$managerCrate = Join-Path $manager 'src-tauri'
+Invoke-Step 'manager (rustfmt)' $managerCrate { cargo fmt --check }
+Invoke-Step 'manager (clippy)' $managerCrate { cargo clippy --all-targets --locked -- -D warnings }
+Invoke-Step 'manager (tests)' $managerCrate { cargo test --locked --quiet }
 
 if ($script:failed.Count -gt 0) {
     Write-Host "Failed: $($script:failed -join ', ')" -ForegroundColor Red

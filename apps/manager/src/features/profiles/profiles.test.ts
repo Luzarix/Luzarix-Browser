@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import type { ProfileRow, ProfileSummary } from "@/shared/api/types";
+import { applyFilter, folderCounts, NO_FILTER } from "./filters";
+import { draftNames, nextName } from "./names";
+import { clickRow, EMPTY_SELECTION, keepOnly, toggleAll } from "./selection";
+import { applyNotices, fromList, sortedRows } from "./store";
+
+function profile(id: string, name: string, extra: Partial<ProfileSummary> = {}): ProfileSummary {
+  return { id, name, os: "windows", status: "stopped", revision: 1, ...extra };
+}
+
+const LIST = [
+  profile("a", "Shop 10", { folder: "Shops", tags: ["eu"] }),
+  profile("b", "Shop 2", { folder: "Shops", status: "running" }),
+  profile("c", "Mail", { os: "macos" }),
+];
+
+describe("store", () => {
+  it("orders names with numbers naturally", () => {
+    expect(sortedRows(fromList(LIST)).map((row) => row.name)).toEqual(["Mail", "Shop 2", "Shop 10"]);
+  });
+
+  it("applies a batch of events in order", () => {
+    const { profiles, proxiesChanged } = applyNotices(fromList(LIST), [
+      { method: "profile.added", params: { profile: profile("d", "Ads") } },
+      { method: "profile.state", params: { id: "a", status: "crashed", error: "engine exited" } },
+      { method: "profile.removed", params: { id: "c" } },
+      { method: "proxy.health", params: {} },
+    ]);
+    expect([...profiles.keys()].sort()).toEqual(["a", "b", "d"]);
+    expect(profiles.get("a")).toMatchObject({ status: "crashed", error: "engine exited" });
+    expect(proxiesChanged).toBe(true);
+  });
+
+  it("keeps the same map when no profile event came", () => {
+    const profiles = fromList(LIST);
+    expect(applyNotices(profiles, [{ method: "engine.install_progress", params: {} }]).profiles).toBe(profiles);
+  });
+
+  it("clears the last error when a profile starts again", () => {
+    const crashed = applyNotices(fromList(LIST), [{ method: "profile.state", params: { id: "a", status: "crashed", error: "x" } }]);
+    const starting = applyNotices(crashed.profiles, [{ method: "profile.state", params: { id: "a", status: "starting" } }]);
+    expect(starting.profiles.get("a")?.error).toBeUndefined();
+  });
+});
+
+describe("filters", () => {
+  const rows: ProfileRow[] = sortedRows(fromList(LIST));
+
+  it("narrows by folder, status, OS and words", () => {
+    expect(applyFilter(rows, { ...NO_FILTER, folder: { kind: "folder", name: "Shops" } })).toHaveLength(2);
+    expect(applyFilter(rows, { ...NO_FILTER, folder: { kind: "root" } }).map((r) => r.id)).toEqual(["c"]);
+    expect(applyFilter(rows, { ...NO_FILTER, status: "running" }).map((r) => r.id)).toEqual(["b"]);
+    expect(applyFilter(rows, { ...NO_FILTER, os: "macos" }).map((r) => r.id)).toEqual(["c"]);
+    expect(applyFilter(rows, { ...NO_FILTER, search: "shop EU" }).map((r) => r.id)).toEqual(["a"]);
+  });
+
+  it("counts folders", () => {
+    expect(folderCounts(rows)).toEqual({ folders: [{ name: "Shops", count: 2 }], root: 1 });
+  });
+});
+
+describe("selection", () => {
+  const order = ["a", "b", "c", "d"];
+
+  it("selects one row, toggles with Ctrl and ranges with Shift", () => {
+    let selection = clickRow(EMPTY_SELECTION, order, "b", { range: false, toggle: false });
+    selection = clickRow(selection, order, "d", { range: true, toggle: false });
+    expect([...selection.ids]).toEqual(["b", "c", "d"]);
+    selection = clickRow(selection, order, "c", { range: false, toggle: true });
+    expect([...selection.ids].sort()).toEqual(["b", "d"]);
+  });
+
+  it("selects all, then none", () => {
+    const all = toggleAll(EMPTY_SELECTION, order);
+    expect(all.ids.size).toBe(4);
+    expect(toggleAll(all, order).ids.size).toBe(0);
+  });
+
+  it("forgets rows that are gone", () => {
+    const selection = toggleAll(EMPTY_SELECTION, order);
+    expect([...keepOnly(selection, new Set(["a", "c"])).ids]).toEqual(["a", "c"]);
+  });
+});
+
+describe("names", () => {
+  it("finds the next free number", () => {
+    expect(nextName("Profile", ["Profile 1", "profile 2"])).toBe("Profile 3");
+  });
+
+  it("numbers several profiles and keeps a free single name", () => {
+    expect(draftNames("Shop", 1, [])).toEqual(["Shop"]);
+    expect(draftNames("Shop", 3, ["Shop 2"])).toEqual(["Shop 1", "Shop 3", "Shop 4"]);
+    expect(draftNames("Shop 7", 2, [])).toEqual(["Shop 7", "Shop 8"]);
+    expect(draftNames("Mail", 1, ["Mail"])).toEqual(["Mail 1"]);
+  });
+});

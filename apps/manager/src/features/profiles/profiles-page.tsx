@@ -1,0 +1,103 @@
+import { AppWindow, LoaderCircle, SearchX, Unplug } from "lucide-react";
+import { useI18n } from "@/i18n/i18n";
+import { errorText } from "@/shared/lib/error-text";
+import { Button } from "@/shared/ui/button";
+import { EmptyState } from "@/shared/ui/empty-state";
+import { BulkBar } from "./bulk-bar";
+import { CreateDialog } from "./create/create-dialog";
+import { NO_FILTER } from "./filters";
+import { FoldersPanel } from "./folders-panel";
+import { MoveDialog } from "./move-dialog";
+import { OperationsStrip } from "./operations/operations-strip";
+import { OperationsProvider } from "./operations/use-operations";
+import { RowMenu } from "./row-menu";
+import { EMPTY_SELECTION } from "./selection";
+import { ProfileTable } from "./table";
+import { Toolbar } from "./toolbar";
+import { usePage, type PageState } from "./use-page";
+
+/** What the table area shows: the table, or the one state that explains why there is none. */
+function Content({ page }: { page: PageState }) {
+  const { t } = useI18n();
+  const { data, visible } = page;
+  if (data.loading) return <EmptyState icon={LoaderCircle} title={t("profiles.loading")} className="[&_svg]:animate-spin-slow" />;
+  if (data.error && data.rows.length === 0) {
+    const retry = <Button size="sm" variant="secondary" onClick={() => void data.reload()}>{t("service.retry")}</Button>;
+    return <EmptyState icon={Unplug} title={t("service.offline_title")} text={errorText(t, data.error)} action={retry} />;
+  }
+  if (data.rows.length === 0) {
+    const create = <Button size="sm" onClick={() => page.setCreating(true)}>{t("empty.none_action")}</Button>;
+    return <EmptyState icon={AppWindow} title={t("empty.none_title")} text={t("empty.none_text")} action={create} />;
+  }
+  if (visible.length === 0) {
+    const reset = <Button size="sm" variant="secondary" onClick={() => page.setFilter({ ...NO_FILTER, folder: page.filter.folder })}>{t("empty.filtered_action")}</Button>;
+    return <EmptyState icon={SearchX} title={t("empty.filtered_title")} text={t("empty.filtered_text")} action={reset} />;
+  }
+  return <ProfileTable rows={visible} proxies={data.proxies} selection={page.selection} handlers={page.handlers} onToggleAll={page.toggleAll} />;
+}
+
+function Dialogs({ page }: { page: PageState }) {
+  const folder = page.filter.folder.kind === "folder" ? page.filter.folder.name : undefined;
+  return (
+    <>
+      <CreateDialog
+        open={page.creating}
+        onOpenChange={page.setCreating}
+        names={page.names}
+        folders={page.folders}
+        folder={folder}
+        onCreate={page.actions.create}
+      />
+      <MoveDialog ids={page.moving} folders={page.folders} onClose={() => page.setMoving(null)} onMove={page.actions.move} />
+      <RowMenu
+        open={page.menu}
+        onClose={() => page.setMenu(null)}
+        onCopy={(row) => void page.actions.copy(row)}
+        onMove={(id) => page.setMoving([id])}
+        onDelete={(id) => void page.actions.remove([id])}
+      />
+    </>
+  );
+}
+
+/** The main screen: folders, the profile table, and the actions of the selected profiles. */
+export function ProfilesPage() {
+  return (
+    <OperationsProvider>
+      <ProfilesScreen />
+    </OperationsProvider>
+  );
+}
+
+function ProfilesScreen() {
+  const page = usePage();
+  const { selected, actions } = page;
+  return (
+    <div className="flex h-full">
+      <FoldersPanel rows={page.data.rows} folder={page.filter.folder} onFolder={(folder) => page.setFilter({ ...page.filter, folder })} />
+      <section className="relative flex min-w-0 flex-1 flex-col">
+        <Toolbar
+          filter={page.filter}
+          onFilter={page.setFilter}
+          shown={page.visible.length}
+          total={page.data.rows.length}
+          searchRef={page.searchRef}
+          onCreate={() => page.setCreating(true)}
+        />
+        <OperationsStrip />
+        <div className="relative min-h-0 flex-1 border-t border-white/[0.05]">
+          <Content page={page} />
+        </div>
+        <BulkBar
+          count={selected.length}
+          onStart={() => void actions.start(selected)}
+          onStop={() => void actions.stop(selected)}
+          onMove={() => page.setMoving(selected)}
+          onDelete={() => void actions.remove(selected)}
+          onClear={() => page.setPicked(EMPTY_SELECTION)}
+        />
+      </section>
+      <Dialogs page={page} />
+    </div>
+  );
+}

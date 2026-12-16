@@ -1,0 +1,45 @@
+//! Luzarix Browser Manager: a desktop client of the per-user service `lbd` (API `lba/1`, `docs/api.md`). The manager
+//! keeps no profile library of its own: every profile action is an API call.
+//!
+//! - `service` — the link to `lbd`: calls, whole lists, bulk actions, the event stream that keeps the window live.
+//! - `commands` — what the web interface calls (thin: params in, typed results out).
+//! - `window` — the manager window and its development options.
+
+#![forbid(unsafe_code)]
+
+pub mod commands;
+pub mod error;
+pub mod service;
+pub mod window;
+
+use tauri::Manager;
+
+use crate::service::ServiceLink;
+use crate::service::operations::Operations;
+
+/// Runs the application until its window closes. Profiles keep running in the service.
+pub fn run() {
+    tauri::Builder::default()
+        .setup(|app| {
+            app.manage(ServiceLink::default());
+            app.manage(Operations::default());
+            service::events::listen(app.handle().clone());
+            window::open_main(app.handle())?;
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::service::service_info,
+            commands::fingerprint::fingerprint_generate,
+            commands::operations::bulk_cancel,
+            commands::profiles::profiles_all,
+            commands::profiles::profiles_create,
+            commands::profiles::profiles_start,
+            commands::profiles::profiles_stop,
+            commands::profiles::profiles_delete,
+            commands::profiles::profiles_move,
+            commands::profiles::profiles_clone,
+            commands::proxies::proxies_all,
+        ])
+        .run(tauri::generate_context!())
+        .expect("the Tauri application could not be built");
+}

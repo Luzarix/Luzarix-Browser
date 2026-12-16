@@ -1,0 +1,45 @@
+import * as React from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { Minus, Square, X } from "lucide-react";
+import { useI18n } from "@/i18n/i18n";
+import { cn } from "@/shared/lib/cn";
+
+/** The window's own title bar (the window has no system frame): drag area and window buttons. */
+export function TitleBar({ children, className }: { children?: React.ReactNode; className?: string }) {
+  const { t } = useI18n();
+  const window = getCurrentWindow();
+  return (
+    <header data-tauri-drag-region className={cn("flex h-10 shrink-0 items-center gap-3 pr-1 pl-3", className)}>
+      <div data-tauri-drag-region className="flex min-w-0 flex-1 items-center gap-2.5">
+        {children}
+      </div>
+      <div className="flex items-center">
+        <WindowButton label={t("window.minimize")} onClick={() => window.minimize()}>
+          <Minus className="size-4" />
+        </WindowButton>
+        <WindowButton label={t("window.maximize")} onClick={() => window.toggleMaximize()}>
+          <Square className="size-3" />
+        </WindowButton>
+        <WindowButton label={t("window.close")} onClick={() => window.close()} danger>
+          <X className="size-4" />
+        </WindowButton>
+      </div>
+    </header>
+  );
+}
+
+function WindowButton({ label, onClick, danger, children }: { label: string; onClick: () => void; danger?: boolean; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className={cn(
+        "grid h-8 w-10 place-items-center rounded-[8px] text-text-2 transition-colors duration-150",
+        danger ? "hover:bg-danger/80 hover:text-white" : "hover:bg-white/[0.07] hover:text-foreground",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
