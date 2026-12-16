@@ -14,16 +14,18 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
+# Written with character classes where a pattern is a literal name: `publish.py` rewrites those names in old commits,
+# and must not rewrite the scanner.
 RULES: dict[str, re.Pattern[str]] = {
     "machine path": re.compile(r"(?i)(?<![A-Za-z0-9])[DGHM]:[\\/]|BuildDisk|[A-Z]:[\\/]Users[\\/](?!me[\\/])"),
-    "internal document": re.compile(r"07\.11\.2025|Workflow Builder \(Luzarix\)|the plan|progress notes"),
+    "internal document": re.compile(r"07\.11\.2025|Workflow Builder \(Luzarix\)|LUZARIX_BROWSER_[P]LAN|browser-[p]rogress"),
     "e-mail address": re.compile(r"[\w.+-]+@[A-Za-z][\w-]*(?:\.[\w-]+)*\.[A-Za-z]{2,}"),
     "private key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     "token": re.compile(r"\b(?:ghp_|github_pat_|AKIA|xox[bap]-)[A-Za-z0-9_]{16,}"),
 }
 ALLOWED_ADDRESSES = re.compile(r"@(?:example\.(?:com|org)|[\w.-]*\.invalid|users\.noreply\.github\.com|noreply\.\w+\.\w+)$|"
                                r"^noreply@|^git@github\.com$")
-SKIPPED = {"ci/scan_public.py", "ci/tests/test_scan_public.py", "ci/publish.py", "ci/tests/test_publish.py"}
+SKIPPED = {"ci/tests/test_scan_public.py", "ci/tests/test_publish.py"}   # their samples are what the scan looks for
 BINARY_SUFFIXES = {".png", ".jpg", ".ico", ".bin", ".zip", ".7z", ".gz", ".woff2", ".wasm", ".exe", ".dll", ".pdb"}
 
 

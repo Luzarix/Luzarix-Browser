@@ -1,4 +1,5 @@
-"""The history rewrite rules of the first publication cover what old commits held, and leave nothing the scan finds."""
+"""The history rewrite rules of the first publication cover what old commits held, and leave nothing the scan finds.
+The samples are put together from parts: the rewrite must not change the tests of the rules in the public copy."""
 
 from __future__ import annotations
 
@@ -11,14 +12,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import publish  # noqa: E402
 import scan_public  # noqa: E402
 
+DEV = "Luzarix" + "Dev"
+INTERNAL = "Workflow Builder (" + "Luzarix)/07.11." + "2025/modules/browser"
+PROGRESS = "browser-" + "progress"
+PLAN = "LUZARIX_BROWSER_" + "PLAN.ru.md"
+
 OLD_LINES = [
-    "1. `an internal document` — where we are",
-    "2. `…/progress notes/stages/<current stage>.md` — work units of the stage.",
-    "3. Only the sections of `an internal document`",
-    "(`a local folder`, one version at a time; never on M:, C: or D:); CI builds releases only.",
-    'target-dir = "a local folder"',
-    "# Rust build output (normally redirected to a local folder by service/.cargo/config.toml)",
-    "lbctl engines install --dev-path a local folder",
+    f"1. `an internal document` — where we are",
+    f"2. `…/{PROGRESS}/stages/<current stage>.md` — work units of the stage.",
+    f"3. Only the sections of `an internal document`",
+    f"(`H:/{DEV}/chromium/<version>/`, one version at a time; never on M:, C: or D:); CI builds releases only.",
+    f'target-dir = "C:/{DEV}/cargo-target-browser"',
+    f"# Rust build output (normally redirected to C:/{DEV}/cargo-target-browser by service/.cargo/config.toml)",
+    f"lbctl engines install --dev-path H:/{DEV}/chromium/158.0.8127.107/src/out/Default",
 ]
 
 
@@ -31,3 +37,9 @@ def test_an_old_line_comes_out_clean(line):
 def test_harmless_text_is_left_as_it_is():
     text = "The engine is built by GitHub Actions (docs/ci.md); keys are repository secrets."
     assert publish.apply_rules(text) == text
+
+
+def test_the_rules_do_not_rewrite_the_scanner_or_themselves():
+    for name in ("scan_public.py", "publish.py"):
+        source = (Path(publish.__file__).parent / name).read_text(encoding="utf-8")
+        assert publish.apply_rules(source) == source, name
