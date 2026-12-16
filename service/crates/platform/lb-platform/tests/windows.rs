@@ -41,6 +41,23 @@ async fn a_second_server_cannot_take_the_name() {
     assert!(PipeServer::bind(&name).is_err());
 }
 
+/// The short name SDDL gives a well-known account in place of its SID: the built-in administrator (RID 500, the user of
+/// a hosted CI runner) is `LA`, the built-in guest (501) `LG`. An ordinary user stays a SID (nothing matches).
+fn account_alias(sid: &str) -> String {
+    match sid.rsplit('-').next() {
+        Some("500") => ";;;LA)".to_owned(),
+        Some("501") => ";;;LG)".to_owned(),
+        _ => sid.to_owned(),
+    }
+}
+
+#[test]
+fn the_built_in_accounts_have_their_sddl_aliases() {
+    assert_eq!(account_alias("S-1-5-21-1-2-3-500"), ";;;LA)");
+    assert_eq!(account_alias("S-1-5-21-1-2-3-501"), ";;;LG)");
+    assert_eq!(account_alias("S-1-5-21-1-2-3-1001"), "S-1-5-21-1-2-3-1001");
+}
+
 #[tokio::test]
 async fn the_access_list_names_the_current_user_only() {
     let server = PipeServer::bind(&unique("acl")).expect("bind");
@@ -48,7 +65,10 @@ async fn the_access_list_names_the_current_user_only() {
     let sid = current_user_sid().expect("sid");
     assert!(sddl.starts_with("D:P"), "{sddl}");
     assert_eq!(sddl.matches("(A;").count(), 1, "{sddl}");
-    assert!(sddl.contains(&sid), "{sddl}");
+    assert!(
+        sddl.contains(&sid) || sddl.contains(&account_alias(&sid)),
+        "{sddl}"
+    );
     assert!(
         !sddl.contains(";WD)") && !sddl.contains(";AU)") && !sddl.contains(";NU)"),
         "{sddl}"

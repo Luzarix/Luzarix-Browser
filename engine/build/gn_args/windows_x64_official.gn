@@ -5,7 +5,9 @@ is_debug = false
 is_official_build = true
 is_component_build = false
 dcheck_always_on = false
-symbol_level = 1
+# Level 0: objects stay small (the build state travels between CI jobs as an artifact) and links are quick; the PDBs
+# still hold the names of functions, which is what a crash stack needs. ungoogled-chromium-windows builds the same way.
+symbol_level = 0
 blink_symbol_level = 0
 v8_symbol_level = 0
 chrome_pgo_phase = 0
