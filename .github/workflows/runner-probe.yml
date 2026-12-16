@@ -1,0 +1,51 @@
+name: runner-probe
+
+# What a hosted runner offers a Chromium build: free space on every drive, the largest preinstalled folders (what may be
+# deleted to make room), cores and memory. Run by hand when the images change or a build says it has no room.
+
+on:
+  workflow_dispatch:
+    inputs:
+      images:
+        description: Runner labels to look at, as a JSON list
+        default: '["windows-2022","windows-2025","windows-2025-vs2026"]'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(inputs.images) }}
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 40
+    steps:
+      - name: Drives, cores and memory
+        shell: pwsh
+        run: |
+          Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Used -ne $null } |
+            ForEach-Object { '{0}: used {1:N0} GiB, free {2:N0} GiB' -f $_.Name, ($_.Used / 1GB), ($_.Free / 1GB) }
+          $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+          'cores: {0}, logical: {1}' -f $cpu.NumberOfCores, $env:NUMBER_OF_PROCESSORS
+          'memory: {0:N0} GiB' -f ((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
+          (Get-CimInstance Win32_OperatingSystem).Caption
+      - name: Largest folders that may be deleted
+        shell: pwsh
+        run: |
+          $candidates = 'C:\Android', 'C:\Program Files\Android', 'C:\Program Files (x86)\Android',
+            'C:\Program Files\dotnet', 'C:\Program Files\Microsoft SQL Server', 'C:\Julia', 'C:\Strawberry',
+            'C:\Miniconda', 'C:\Program Files\LLVM', 'C:\msys64', 'C:\Program Files\Docker', 'C:\ProgramData\Docker',
+            'C:\Program Files\Java', 'C:\Program Files\MongoDB', 'C:\mingw64', 'C:\PostgreSQL', 'C:\hostedtoolcache',
+            'C:\Users\runneradmin\.cargo', 'C:\Users\runneradmin\.rustup', 'C:\Program Files\Microsoft Visual Studio',
+            'C:\Program Files (x86)\Microsoft Visual Studio', 'C:\Program Files (x86)\Windows Kits',
+            'C:\Program Files\Azure Cosmos DB Emulator', 'C:\Program Files (x86)\Microsoft SDKs', 'C:\SeleniumWebDrivers',
+            'C:\Windows\Installer', 'C:\ProgramData\Package Cache', 'C:\Program Files\PowerShell', 'C:\vcpkg'
+          foreach ($path in $candidates) {
+            if (Test-Path $path) {
+              $bytes = (Get-ChildItem $path -Recurse -Force -File -ErrorAction SilentlyContinue |
+                Measure-Object Length -Sum).Sum
+              '{0,8:N1} GiB  {1}' -f ($bytes / 1GB), $path
+            }
+          }
