@@ -45,6 +45,8 @@ fn copy_tree(from: &Path, to: &Path) {
 
 /// A SQLite database with `rows` rows, `deleted` of them deleted again (free pages).
 pub fn database(path: &Path, rows: usize, deleted: usize) {
+    // The fixture folder holds no `Network` folder: Git does not keep an empty one, and a clean checkout lacks it.
+    std::fs::create_dir_all(path.parent().expect("a folder")).expect("folder");
     let connection = rusqlite::Connection::open(path).expect("sqlite");
     connection
         .execute_batch(
