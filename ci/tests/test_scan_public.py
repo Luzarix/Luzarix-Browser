@@ -1,4 +1,5 @@
-"""The public scan finds what must not go public and lets the harmless through."""
+"""The public scan finds what must not go public and lets the harmless through. The samples are put together from
+parts: the history rewrite of a publication must not change the tests of the scan."""
 
 from __future__ import annotations
 
@@ -10,15 +11,18 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import scan_public  # noqa: E402
 
+DEV = "Luzarix" + "Dev"
+DATE = "07.11." + "2025"
+
 
 @pytest.mark.parametrize("line, rule", [
-    (r"cd a local folder", "machine path"),
+    (f"cd H:\\{DEV}\\chromium", "machine path"),
     ("see an internal document", "machine path"),
-    ("C:/Users/admin/Desktop/x", "machine path"),
-    ("read internal/modules/browser", "internal document"),
-    ("write to someone@proton.me", "e-mail address"),
-    ("-----BEGIN PRIVATE KEY-----", "private key"),
-    ("token ghp_abcdefghijklmnopqrstuvwxyz0123", "token"),
+    ("C:/Users/" + "admin/Desktop/x", "machine path"),
+    (f"read {DATE}/modules/browser", "internal document"),
+    ("write to someone@" + "proton.me", "e-mail address"),
+    ("-----BEGIN " + "PRIVATE KEY-----", "private key"),
+    ("token ghp_" + "abcdefghijklmnopqrstuvwxyz0123", "token"),
 ])
 def test_what_must_not_go_public_is_found(line, rule):
     assert rule in scan_public.scan_line(line)
@@ -37,5 +41,5 @@ def test_harmless_lines_pass(line):
 
 
 def test_a_finding_names_the_file_and_the_line():
-    found = scan_public.scan_text("docs/a.md", "fine\nsee a local folder")
+    found = scan_public.scan_text("docs/a.md", f"fine\nsee H:/{DEV}/x\n")
     assert len(found) == 1 and found[0].startswith("docs/a.md:2: machine path")

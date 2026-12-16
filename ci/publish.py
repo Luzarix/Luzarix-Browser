@@ -22,10 +22,10 @@ DESCRIPTION = "Anti-detect browser: a Chromium fork with engine-level fingerprin
 # `git filter-repo --replace-text` rules (regular expressions over file contents), most specific first.
 RULES = r"""regex:[A-Za-z]:[\\/]BuildDisk[\\/][^\s`"')]*==>a local folder
 regex:[A-Za-z]:[\\/]Projects[\\/][^`"'\n]*==>an internal document
-regex:\.\.\./progress notes[^\s`]*==>an internal document
+regex:\.\.\./browser-[p]rogress[^\s`]*==>an internal document
 regex:07\.11\.2025==>internal
-regex:progress notes==>progress notes
-regex:the plan==>the plan
+regex:browser-[p]rogress==>progress notes
+regex:LUZARIX_BROWSER_[P]LAN==>the plan
 regex:Workflow Builder \(Luzarix\)==>Workflow Builder
 """
 
