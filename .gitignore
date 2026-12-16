@@ -39,4 +39,5 @@ Thumbs.db
 .DS_Store
 
 # Cargo settings of this computer (build output location)
-.cargo/
+/.cargo/
+/apps/manager/src-tauri/.cargo/
