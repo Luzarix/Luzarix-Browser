@@ -48,7 +48,8 @@ def filtered_copy(destination: Path) -> Path:
                       check=True).stdout.strip():
         raise SystemExit("commit or stash the changes first: only committed history is published")
     clone = destination / "public"
-    run("git", "clone", "--no-hardlinks", "--quiet", str(REPO), str(clone))
+    # M: (FAT32) records no owner, so git calls the repository "dubious"; this one command trusts it.
+    run("git", "-c", f"safe.directory={REPO.as_posix()}/.git", "clone", "--no-hardlinks", "--quiet", str(REPO), str(clone))
     rules = destination / "rules.txt"
     rules.write_text(RULES, encoding="utf-8", newline="\n")
     run("git", "filter-repo", "--force", "--replace-text", str(rules), cwd=clone)
