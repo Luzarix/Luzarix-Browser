@@ -30,7 +30,7 @@ from pathlib import Path
 
 from apply_base import PATCH_RELATIVE
 from apply_series import series_patches, touched_files
-from common import ENGINE, UNGOOGLED_URL, Layout, layout_for, log, work_root
+from common import ENGINE, UNGOOGLED_URL, Layout, find_patch, layout_for, log, work_root
 from fetch import fetch_tarball
 from rebase_sparse import apply_ungoogled_layer, extract_files, substitute_domains
 from rebase_refresh import refreshed, write_series
@@ -94,7 +94,7 @@ def by_folder(results: list[dict]) -> dict:
 
 
 def patch_binary(pinned: Layout) -> str:
-    return str(pinned.src / PATCH_RELATIVE) if (pinned.src / PATCH_RELATIVE).exists() else shutil.which("patch")
+    return find_patch(pinned.src / PATCH_RELATIVE)
 
 
 def refresh(out: Path) -> list[str]:

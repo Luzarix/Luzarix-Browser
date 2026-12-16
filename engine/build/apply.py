@@ -9,18 +9,15 @@ Usage: python engine/build/apply.py [--root <work root>] [--stage base|luzarix|a
 from __future__ import annotations
 
 import argparse
-import shutil
 
 from apply_base import PATCH_RELATIVE, apply_base
 from apply_series import PatchConflict, apply_series
-from common import ENGINE, layout_for, log
+from common import ENGINE, find_patch, layout_for, log
 
 
 def patch_binary(src_patch) -> str:
-    """GNU patch: the one ungoogled-chromium-windows unpacks into the tree, or one on PATH."""
-    if src_patch.exists():
-        return str(src_patch)
-    found = shutil.which("patch")
+    """GNU patch: the one ungoogled-chromium-windows unpacks into the tree, or the one of Git for Windows."""
+    found = find_patch(src_patch)
     if not found:
         raise SystemExit("GNU patch not found (run the base stage first, or install Git for Windows)")
     return found

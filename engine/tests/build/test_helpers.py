@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import common
 import configure
 import fetch
 from common import Layout, Pins
@@ -83,3 +84,10 @@ def test_tools_are_placed_where_build_actions_look(tmp_path):
     assert (folder / "clang-format.exe").read_bytes() == b"stray format"
     configure.place_tools(layout, gn)
     assert sorted(p.name for p in folder.iterdir()) == ["clang-format.exe", "gn.exe"]
+
+
+def test_the_patch_of_the_tree_comes_first_then_the_one_of_git(tmp_path):
+    in_tree = tmp_path / "patch.exe"
+    in_tree.write_bytes(b"")
+    assert common.find_patch(in_tree) == str(in_tree)
+    assert common.find_patch(tmp_path / "absent.exe") == common.find_patch()

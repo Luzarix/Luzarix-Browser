@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use futures_util::StreamExt;
 use lb_encoder::EncodedUnit;
-use lb_encoder::annexb::{NAL_IDR, NAL_SPS, nal_types};
+use lb_encoder::annexb::{NAL_IDR, NAL_SPS, nal_types, picture_count};
 use lb_encoder::packetizer::parse_unit_message;
 use serde_json::{Value, json};
 use support::{Client, client, service, wait_states};
@@ -74,11 +74,7 @@ async fn wait_for_pictures(path: &std::path::Path, count: usize) {
     let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
     while tokio::time::Instant::now() < deadline {
         let written = std::fs::read(path).unwrap_or_default();
-        let pictures = nal_types(&written)
-            .iter()
-            .filter(|t| matches!(t, 1 | 5))
-            .count();
-        if pictures >= count {
+        if picture_count(&written) >= count {
             return;
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
@@ -164,7 +160,9 @@ async fn a_file_target_holds_an_annex_b_stream() {
     let _ = std::fs::remove_file(&path);
     assert!(
         stopped["result"]["frames"].as_u64() >= Some(10),
-        "{stopped}"
+        "{stopped}: the file holds {} pictures in {} bytes",
+        picture_count(&written),
+        written.len()
     );
     let types = nal_types(&written);
     let first = |kind: u8| types.iter().position(|t| *t == kind);
