@@ -43,3 +43,7 @@ def test_the_rules_do_not_rewrite_the_scanner_or_themselves():
     for name in ("scan_public.py", "publish.py"):
         source = (Path(publish.__file__).parent / name).read_text(encoding="utf-8")
         assert publish.apply_rules(source) == source, name
+
+
+def test_pushes_use_the_cli_token_and_reset_other_credential_helpers():
+    assert publish.CREDENTIALS == ("-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential")

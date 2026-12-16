@@ -10,9 +10,11 @@ import release_key
 from common import REPO
 
 SEED = bytes(range(32))
+URLSAFE = base64.urlsafe_b64encode(bytes(range(250, 256)) * 5 + bytes(2)).rstrip(b"=")
 
 
-@pytest.mark.parametrize("raw", [SEED, base64.b64encode(SEED) + b"\n", SEED.hex().encode() + b"\r\n"])
+@pytest.mark.parametrize("raw", [SEED, base64.b64encode(SEED) + b"\n", SEED.hex().encode() + b"\r\n",
+                                 base64.urlsafe_b64encode(SEED).rstrip(b"=") + b"\n"])
 def test_the_seed_is_read_from_raw_base64_or_hex(raw):
     assert release_key.parse_seed(raw) == SEED
 
@@ -42,3 +44,9 @@ def test_the_channel_line_names_the_channel_of_the_repository():
     assert release_key.channel_line("owner/lb") == (
         'pub const RELEASE_CHANNEL_URL: Option<&str> = Some('
         '"https://github.com/owner/lb/releases/download/engine-channel/channel.json");')
+
+
+def test_a_url_safe_seed_with_its_special_characters_is_read():
+    seed = bytes(range(250, 256)) * 5 + bytes(2)
+    assert b"-" in URLSAFE or b"_" in URLSAFE
+    assert release_key.parse_seed(URLSAFE + b"\n") == seed
