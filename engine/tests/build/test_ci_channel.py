@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ci_channel as channel
+from common import ENGINE
 
 REPO = "owner/lb"
 
@@ -51,10 +52,14 @@ def make_engine(root, patch="x\n"):
     (root / "CHROMIUM_VERSION").write_bytes(b"159.0.8154.58\n")
     for name in ("UNGOOGLED_COMMIT", "UNGOOGLED_WINDOWS_COMMIT", "profile-files.json"):
         (root / name).write_bytes(b"1\n")
-    for name in ("src", "gn_args"):
-        (root / name).mkdir()
+    for name in ("src", "build/gn_args"):
+        (root / name).mkdir(parents=True)
         (root / name / "f").write_bytes(b"1\n")
     return root
+
+
+def test_the_inputs_hash_of_the_real_engine_folder_reads_every_input():
+    assert len(channel.inputs_hash(ENGINE)) == 64
 
 
 def test_the_inputs_hash_follows_the_engine_files_but_not_line_endings(tmp_path):

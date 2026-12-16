@@ -13,7 +13,7 @@ CHANNEL_TAG = "engine-channel"
 CHANNEL_FILE = "channel.json"
 MAX_MANIFESTS = 64   # what the service reads of a channel
 INPUTS_LABEL = "Engine-Inputs:"
-INPUT_PATHS = ("CHROMIUM_VERSION", "UNGOOGLED_COMMIT", "UNGOOGLED_WINDOWS_COMMIT", "patches", "src", "gn_args",
+INPUT_PATHS = ("CHROMIUM_VERSION", "UNGOOGLED_COMMIT", "UNGOOGLED_WINDOWS_COMMIT", "patches", "src", "build/gn_args",
                "profile-files.json")
 TAG = re.compile(r"^engine-(?P<version>\d+(?:\.\d+){3})-lb(?P<build>\d+)$")
 
