@@ -1,9 +1,8 @@
-"""The build cache: used only for the same pins and only when whole; replaced without a moment of a half-written one."""
+"""The build cache: an artifact named after the pins it is good for; found only for the same pins; older ones pruned."""
 
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
@@ -11,131 +10,90 @@ import ci_cache
 from common import Pins
 
 PINS = Pins("159.0.8154.58", "u" * 40, "w" * 40)
+NAME = ci_cache.cache_name(PINS)
 
 
-class Release:
-    """A fake `gh` over one release: assets by name with their bytes; records the calls."""
+class Artifacts:
+    """A fake `gh` over the artifacts of a repository; records the calls."""
 
-    def __init__(self, assets=None, exists=True):
-        self.assets = dict(assets or {})
-        self.exists = exists
+    def __init__(self, items, files=None):
+        self.items = items
+        self.files = files if files is not None else {"state.zip.001": b"x" * 10, "state.zip.002": b"y" * 20}
         self.calls = []
-        self.failures = 0   # how many uploads or downloads fail before one works
+        self.failures = 0
 
     def __call__(self, *arguments, check=True):
         self.calls.append(arguments)
-        verb = arguments[1] if len(arguments) > 1 else ""
         reply = type("Done", (), {"returncode": 0, "stdout": ""})()
-        if verb == "view":
-            if not self.exists:
-                reply.returncode = 1
-            else:
-                names = [{"name": n, "size": len(b)} for n, b in self.assets.items()]
-                reply.stdout = json.dumps({"assets": names})
-        elif verb == "create":
-            self.exists = True
-        elif verb == "delete-asset":
-            self.assets.pop(arguments[3], None)
-        elif verb == "upload":
+        if arguments[0] == "api" and "-X" not in arguments:
+            wanted = arguments[1].split("name=")[1] if "name=" in arguments[1] else None
+            listed = [i for i in self.items if wanted is None or i["name"] == wanted]
+            reply.stdout = json.dumps({"artifacts": listed})
+        elif arguments[0] == "api":
+            self.items = [i for i in self.items if str(i["id"]) != arguments[-1].rsplit("/", 1)[1]]
+        elif arguments[:2] == ("run", "download"):
             if self.failures:
                 self.failures -= 1
                 raise RuntimeError("the connection broke")
-            path = Path(arguments[3])
-            self.assets[path.name] = path.read_bytes()
-        elif verb == "download":
-            if self.failures:
-                self.failures -= 1
-                raise RuntimeError("the connection broke")
-            self.download(arguments)
+            folder = __import__("pathlib").Path(arguments[arguments.index("-D") + 1])
+            folder.mkdir(parents=True, exist_ok=True)
+            for name, data in self.files.items():
+                (folder / name).write_bytes(data)
         return reply
 
-    def download(self, arguments):
-        pattern, folder = arguments[arguments.index("--pattern") + 1], Path(arguments[arguments.index("--dir") + 1])
-        folder.mkdir(parents=True, exist_ok=True)
-        for name, data in self.assets.items():
-            if (pattern == name) or (pattern.endswith("*") and name.startswith(pattern[:-1])):
-                (folder / name).write_bytes(data)
+
+def item(identifier, name, run, created="2026-12-16T10:00:00Z", expired=False):
+    return {"id": identifier, "name": name, "workflow_run": {"id": run}, "created_at": created, "expired": expired}
 
 
-def volumes(tmp_path, count=2):
-    folder = tmp_path / "volumes"
-    folder.mkdir()
-    for number in range(1, count + 1):
-        (folder / f"state.zip.{number:03d}").write_bytes(bytes([number]) * (100 * number))
-    return folder
+def test_the_name_says_which_pins_the_cache_is_good_for():
+    assert NAME == "build-cache-159.0.8154.58-uuuuuuuu-wwwwwwww"
+    assert ci_cache.cache_name(Pins("160.0.1.1", "u" * 40, "w" * 40)) != NAME
+    assert ci_cache.cache_name(Pins(PINS.chromium, "x" * 40, "w" * 40)) != NAME
 
 
-def published(tmp_path, pins=PINS):
-    release = Release()
-    ci_cache.publish("o/r", volumes(tmp_path), "abcdef1234567", pins, release)
-    return release
+def test_a_cache_for_the_same_pins_comes_back_whole(tmp_path):
+    gh = Artifacts([item(1, NAME, 500)])
+    assert ci_cache.fetch("o/r", tmp_path / "in", PINS, gh) is True
+    assert sorted(p.name for p in (tmp_path / "in").iterdir()) == ["state.zip.001", "state.zip.002"]
+    assert ("run", "download", "500", "--repo", "o/r", "-n", NAME, "-D", str(tmp_path / "in")) in gh.calls
 
 
-def test_a_published_cache_is_found_and_comes_back_whole(tmp_path):
-    release = published(tmp_path)
-    out = tmp_path / "in"
-    assert ci_cache.fetch("o/r", out, PINS, release) is True
-    assert sorted(p.name for p in out.iterdir()) == ["state.zip.001", "state.zip.002"]
-    assert (out / "state.zip.002").read_bytes() == bytes([2]) * 200
+def test_the_newest_cache_of_the_name_is_taken(tmp_path):
+    gh = Artifacts([item(1, NAME, 400, "2026-12-10T10:00:00Z"), item(2, NAME, 500, "2026-12-16T10:00:00Z")])
+    ci_cache.fetch("o/r", tmp_path / "in", PINS, gh)
+    assert any(call[:3] == ("run", "download", "500") for call in gh.calls)
 
 
-def test_a_cache_of_another_chromium_is_not_used(tmp_path):
-    release = published(tmp_path)
-    assert ci_cache.fetch("o/r", tmp_path / "in", Pins("160.0.1.1", "u" * 40, "w" * 40), release) is False
-    assert not (tmp_path / "in").exists()
+def test_a_cache_of_other_pins_is_not_used(tmp_path):
+    gh = Artifacts([item(1, "build-cache-160.0.1.1-uuuuuuuu-wwwwwwww", 500)])
+    assert ci_cache.fetch("o/r", tmp_path / "in", PINS, gh) is False
+    assert not any(call[:2] == ("run", "download") for call in gh.calls)
 
 
-def test_a_cache_of_other_ungoogled_layers_is_not_used(tmp_path):
-    release = published(tmp_path)
-    assert ci_cache.fetch("o/r", tmp_path / "in", Pins(PINS.chromium, "x" * 40, PINS.ungoogled_windows), release) is False
+def test_an_expired_cache_is_not_used(tmp_path):
+    assert ci_cache.fetch("o/r", tmp_path / "in", PINS, Artifacts([item(1, NAME, 500, expired=True)])) is False
 
 
-def test_without_the_release_there_is_no_cache(tmp_path):
-    assert ci_cache.fetch("o/r", tmp_path / "in", PINS, Release(exists=False)) is False
+def test_an_artifact_without_volumes_is_not_a_cache(tmp_path):
+    assert ci_cache.fetch("o/r", tmp_path / "in", PINS, Artifacts([item(1, NAME, 500)], files={"other.txt": b"x"})) is False
 
 
-def test_a_cache_without_its_list_is_a_cache_being_replaced(tmp_path):
-    release = published(tmp_path)
-    del release.assets[ci_cache.MANIFEST]
-    assert ci_cache.fetch("o/r", tmp_path / "in", PINS, release) is False
+def test_a_download_that_breaks_is_tried_again(tmp_path):
+    gh = Artifacts([item(1, NAME, 500)])
+    gh.failures = 2
+    assert ci_cache.fetch("o/r", tmp_path / "in", PINS, gh) is True
 
 
-def test_a_cache_missing_a_volume_is_incomplete(tmp_path):
-    release = published(tmp_path)
-    del release.assets["state.zip.002"]
-    assert ci_cache.fetch("o/r", tmp_path / "in", PINS, release) is False
-
-
-def test_a_fresh_cache_replaces_the_old_one_and_writes_its_list_last(tmp_path):
-    release = Release({"state.zip.001": b"old", "state.zip.009": b"old", ci_cache.MANIFEST: b"{}"})
-    ci_cache.publish("o/r", volumes(tmp_path), "abc", PINS, release)
-    assert sorted(release.assets) == [ci_cache.MANIFEST, "state.zip.001", "state.zip.002"]
-    verbs = [(c[1], Path(c[3]).name if c[1] == "upload" else c[3]) for c in release.calls if c[1] in ("delete-asset", "upload")]
-    assert verbs[0] == ("delete-asset", ci_cache.MANIFEST), "the old list goes first"
-    assert verbs[-1] == ("upload", ci_cache.MANIFEST), "the new list comes last"
-
-
-def test_the_release_is_made_when_there_is_none(tmp_path):
-    release = Release(exists=False)
-    ci_cache.publish("o/r", volumes(tmp_path), "abc", PINS, release)
-    assert any(call[1] == "create" for call in release.calls)
-
-
-def test_a_transfer_that_breaks_is_tried_again(tmp_path):
-    release = Release()
-    release.failures = 2
-    ci_cache.publish("o/r", volumes(tmp_path), "abc", PINS, release)
-    assert "state.zip.001" in release.assets
-
-
-def test_a_transfer_that_always_breaks_is_an_error(tmp_path):
-    release = Release()
-    release.failures = 99
+def test_a_download_that_always_breaks_is_an_error(tmp_path):
+    gh = Artifacts([item(1, NAME, 500)])
+    gh.failures = 99
     with pytest.raises(SystemExit, match="failed 3 times"):
-        ci_cache.publish("o/r", volumes(tmp_path), "abc", PINS, release)
+        ci_cache.fetch("o/r", tmp_path / "in", PINS, gh)
 
 
-def test_publishing_nothing_is_an_error(tmp_path):
-    (tmp_path / "empty").mkdir()
-    with pytest.raises(SystemExit, match="no state.zip volumes"):
-        ci_cache.publish("o/r", tmp_path / "empty", "abc", PINS, Release())
+def test_pruning_keeps_the_cache_just_made_and_nothing_but_caches_goes():
+    gh = Artifacts([item(1, NAME, 500), item(2, "build-cache-158.0.1.1-aaaaaaaa-bbbbbbbb", 300),
+                    item(3, NAME, 400), item(4, "engine-package", 400), item(5, "engine-state", 450)])
+    assert ci_cache.prune("o/r", 500, gh) == 2
+    assert sorted(i["id"] for i in gh.items) == [1, 4, 5]

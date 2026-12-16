@@ -10,13 +10,22 @@ once to switch it on.
 |---|---|---|
 | `checks` | every push and pull request | `ci/check.ps1`: Rust service (rustfmt, clippy for Windows and macOS, tests), the engine component's C++ core, code rules, documents, tests of the build scripts, the three client libraries. No Chromium. |
 | `engine-build` | every night, by hand, and from `chrome-watch` | Builds the engine (a chain of runs) and packages it; then calls `engine-release`. |
-| `engine-release` | after every finished build; by hand to repeat it | Checks the package, signs it, publishes the release and the update channel. |
+| `engine-release` | after every finished build; by hand to repeat it | Checks the package; signs it and publishes the release and the update channel only when publishing is on (below). |
 | `engine-supervisor` | every half hour and after every build run | Starts the next job of a chain that died on the way. |
 | `chrome-watch` | every six hours | Moves the engine to every new stable Chrome. |
 | `runner-probe` | by hand | Measures a runner image: drives, cores, memory. |
 
 The disks named in the workflows (`D:\lb`) are those of the temporary Windows machine GitHub gives to a job, not of
 anybody's computer: it is thrown away when the job ends.
+
+## Nothing is published before the final
+
+The owner's rule: no release on GitHub until the final product is ready. The repository is public (code
+visible: that is what makes the runners free), but its Releases page stays empty. The repository variable
+`LB_PUBLISH_RELEASES` is the switch: anything but `true` (it is unset or `false`) means the pipeline builds, checks and
+keeps the package as the artifact `engine-package` for 14 days, and does not sign, release or touch the update channel. A
+branch moved to a new Chromium by `chrome-watch` is still merged once the checks pass: merging code is not a release. The
+owner (or an agent at the owner's word) turns publication on with `gh variable set LB_PUBLISH_RELEASES --body true`.
 
 ## How a build runs
 
@@ -42,17 +51,18 @@ so a build is a chain of runs of `engine-build`:
    it as the artifact `engine-package`, and keeps the finished tree as the build cache (below).
 5. `engine-release` unpacks the package as a user gets it and runs the engine checks of the `ci` profile
    (`engine_checks.py --profile ci`): on a runner without a GPU, `surfaces` and `frame_textures` are run and reported
-   but do not fail the run. When all pass it signs the manifest with the release key, creates the release
-   `engine-<chromium version>-lb<build>` with the files, and puts it at the head of `channel.json` in the release
+   but do not fail the run. When all pass and publishing is on, it signs the manifest with the release key, creates the
+   release `engine-<chromium version>-lb<build>` with the files, and puts it at the head of `channel.json` in the release
    `engine-channel` (`ci_release.py`).
 
 The build number `lbN` counts the releases of one Chromium version; a Chromium version never rebuilt is `lb1`.
 
 ## Why a change does not cost a day: the build cache
 
-When a build finishes, its tree is packed and kept as the assets of the release `build-cache` (`ci_cache.py`: the list
-`cache.json` is deleted before an upload and written last, so nobody reads a half-uploaded cache). The next build with
-the same Chromium and ungoogled-chromium pins starts from it: ninja rebuilds only what the changed patches and
+When a build finishes, its tree is packed and kept as an artifact named after the pins it is good for
+(`build-cache-<chromium>-<ungoogled>-<ungoogled-windows>`, 90 days; `ci_cache.py`). It is an artifact, not a release, so
+the public Releases page stays empty; an artifact appears whole or not at all, and the run that made it deletes the older
+ones. The next build with the same Chromium and ungoogled-chromium pins starts from it: ninja rebuilds only what the changed patches and
 component files reach, which is minutes to an hour for a change of our own code. A new Chromium version finds no usable
 cache, builds from scratch (about a day on a free runner) and replaces the cache.
 
@@ -104,7 +114,7 @@ hunks, and the artifact `rebase` holds the base the patches were tried on. Resol
    the secret `LB_RELEASE_SEED` and the public half into the variable `LB_RELEASE_PUBLIC_KEY`; the file stays as the
    backup in the secret store (`--generate --backup <new file>` makes a seed itself). Without the key the pipeline
    still builds and checks the engine and keeps the package as an artifact; it only does not publish.
-3. Put the public key and the channel address into the service (`lb-engine-store/src/release_keys.rs`: `RELEASE_KEYS`
+3. (Done once, held back) Put the public key and the channel address into the service (`lb-engine-store/src/release_keys.rs`: `RELEASE_KEYS`
    and `RELEASE_CHANNEL_URL`; `release_key.py` prints both lines) and release the service. Every engine published
    afterwards reaches all installed services by itself.
 4. Start the rehearsal (`engine-build`, option `smoke`), then the first build: run `engine-build` by hand. The nightly

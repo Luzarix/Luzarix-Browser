@@ -132,7 +132,7 @@ jobs:
           path: ${{ env.STATE_IN }}
           run-id: ${{ inputs.resume_run }}
           github-token: ${{ github.token }}
-      - name: Look for the finished build of an earlier release
+      - name: Look for the finished build of an earlier run
         id: cache
         if: inputs.resume_run == '' && !inputs.smoke
         shell: bash
@@ -211,7 +211,8 @@ jobs:
           retention-days: 14
           compression-level: 0
           if-no-files-found: error
-      - name: Keep the finished build for the next one
+      - name: Pack the finished build for the next one
+        id: pack-cache
         if: steps.build.outputs.finished == 'true' && !inputs.smoke
         continue-on-error: true
         timeout-minutes: 45
@@ -222,7 +223,24 @@ jobs:
           fi
           rm -f "$ENGINE_ROOT"/*/state/chain-progress.json   # a cache is restored without the check of a chain's hand-over
           python engine/build/ci_state.py pack --root "$ENGINE_ROOT" --out "$STATE_OUT"
-          python engine/build/ci_cache.py publish --repository "$GITHUB_REPOSITORY" --volumes "$STATE_OUT" --sha "$COMMIT"
+          echo "packed=true" >> "$GITHUB_OUTPUT"
+          echo "name=$(python engine/build/ci_cache.py name)" >> "$GITHUB_OUTPUT"
+      - name: Keep it as an artifact, not a release (nothing is published before the final)
+        id: keep-cache
+        if: steps.pack-cache.outputs.packed == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.pack-cache.outputs.name }}
+          path: ${{ env.STATE_OUT }}/state.zip.*
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
+      - name: Delete the older build caches
+        if: steps.keep-cache.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: python engine/build/ci_cache.py prune --repository "$GITHUB_REPOSITORY" --keep-run "$GITHUB_RUN_ID"
       - name: Delete the state this job restored (the next one has its own)
         if: success() && inputs.resume_run != ''
         shell: bash
