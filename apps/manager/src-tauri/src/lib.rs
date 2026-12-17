@@ -30,6 +30,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::service::service_info,
             commands::fingerprint::fingerprint_generate,
+            commands::fingerprint::fingerprint_validate,
+            commands::fingerprint::fingerprint_catalog,
+            commands::editor::profile_get,
+            commands::editor::profile_save,
             commands::operations::bulk_cancel,
             commands::profiles::profiles_all,
             commands::profiles::profiles_create,

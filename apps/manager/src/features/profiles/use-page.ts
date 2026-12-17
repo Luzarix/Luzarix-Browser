@@ -16,6 +16,7 @@ export function usePage() {
   const [creating, setCreating] = React.useState(false);
   const [moving, setMoving] = React.useState<string[] | null>(null);
   const [menu, setMenu] = React.useState<OpenMenu | null>(null);
+  const [editing, setEditing] = React.useState<string | null>(null);
   const searchRef = React.useRef<HTMLInputElement>(null);
   const actions = useProfileActions(data.byId);
 
@@ -36,6 +37,7 @@ export function usePage() {
         setPicked((current) => clickRow(current, latest.current.order, id, modifiers));
       },
       toggle: (id) => setPicked((current) => clickRow(current, latest.current.order, id, { range: false, toggle: true })),
+      open: (id) => setEditing(id),
       startStop: (row) => void latest.current.actions.toggle([row.id]),
       menu: (row, anchor) => setMenu({ row, anchor }),
     }),
@@ -53,7 +55,7 @@ export function usePage() {
 
   return {
     data, filter, setFilter, visible, selection, setPicked, selected, folders, names,
-    creating, setCreating, moving, setMoving, menu, setMenu, searchRef, actions, handlers,
+    creating, setCreating, moving, setMoving, menu, setMenu, editing, setEditing, searchRef, actions, handlers,
     toggleAll: () => setPicked(toggleAll(selection, order)),
   };
 }

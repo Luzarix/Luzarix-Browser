@@ -99,6 +99,10 @@ export interface FingerprintRequest {
   /** Two-letter code of the country the device should fit (usually the proxy's exit). */
   country?: string;
   class?: "desktop" | "laptop";
+  /** Seed of the generator and of the noise; random when absent. */
+  seed?: string;
+  /** Values the result must have. */
+  constraints?: { cores?: number; memory_gb?: number; screen?: { width: number; height: number }; gpu_vendor?: string };
 }
 
 /** The parts of a device model the window shows; the rest travels as it is. */
@@ -136,6 +140,50 @@ export interface GeneratedFingerprint {
   device: DeviceModel;
   noise: { seed: string; canvas: boolean; webgl: boolean; audio: boolean; client_rects: boolean };
   report: ValidationReport;
+}
+
+/** A whole profile (`lbp/1` `profile.json`); sections the editor does not know travel as they are. */
+export interface Profile {
+  id: string;
+  name: string;
+  folder?: string;
+  tags?: string[];
+  labels?: Record<string, string>;
+  color?: ProfileColor;
+  notes?: string;
+  revision: number;
+  device: DeviceModel;
+  locale: { languages: "auto" | string[]; timezone: string; geolocation: unknown };
+  network: { proxy?: string; webrtc: string; quic: string; blocking?: Record<string, boolean> };
+  noise: GeneratedFingerprint["noise"];
+  behavior: Record<string, unknown>;
+  start: { window_mode: "offscreen" | "visible"; restore_session: boolean; urls?: string[]; extensions?: string[] };
+  automation: { cdp: boolean };
+  diagnostics?: Record<string, unknown>;
+  /** Fields the user fixed by hand (ADR 0009): Regenerate keeps them. */
+  locks?: string[];
+  [rest: string]: unknown;
+}
+
+/** `profiles.get`: the profile, its pinned values and its run status. */
+export interface ProfileInfo {
+  profile: Profile;
+  state: { resolved?: { exit?: ProxyExit; [rest: string]: unknown }; [rest: string]: unknown };
+  status: RunStatus;
+  creator: string;
+  error?: string;
+  cdp_url?: string;
+}
+
+/** The sections of `profiles.update` (each replaces the stored one whole). */
+export type ProfileSections = Partial<Pick<Profile, "device" | "locale" | "network" | "noise" | "start" | "automation" | "locks">>;
+
+/** A set of the device catalogue to choose from (`fingerprint.catalog.list`). */
+export interface CatalogSet {
+  kind: "gpu" | "fonts" | "voices";
+  set: { set: string; version: number };
+  os: OsName;
+  title: string;
 }
 
 /** New profiles: one per name; each gets its own seed and noise. */
