@@ -63,10 +63,10 @@ def copy_profile(source: Path) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--exe", type=Path,
-                        default=common.work_root(None) / common.Pins.read().chromium / "src/out/dev/chrome.exe")
+    parser.add_argument("--exe", type=Path, help="the engine (default: the dev build of the work root)")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
+    args.exe = args.exe or common.dev_exe()
     key, other_key, token = os.urandom(32).hex(), os.urandom(32).hex(), os.urandom(6).hex()
     original = Path(tempfile.mkdtemp(prefix="lb-original-"))
     result = {"set": run(args.exe, original, SET, token, key, wait=COMMIT_WAIT)}

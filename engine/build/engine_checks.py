@@ -72,7 +72,7 @@ def table(results: list[dict], engine: str, ci: bool = False) -> str:
 def local_exe() -> Path:
     """The dev build of a local work root: only looked up when no `--exe` is given (a CI release job has an unpacked
     engine and no work root; 2026-12-17 the first release job stopped here)."""
-    return common.work_root(None) / common.Pins.read().chromium / "src/out/dev/chrome.exe"
+    return common.dev_exe()
 
 
 def main(argv: list[str] | None = None) -> int:

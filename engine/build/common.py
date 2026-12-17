@@ -91,6 +91,12 @@ def work_root(explicit: str | None = None) -> Path:
     raise SystemExit("set the engine work root: --root, LB_ENGINE_ROOT or engine/build/local.json")
 
 
+def dev_exe() -> Path:
+    """The dev build of the work root's engine: what the checks run when no `--exe` is given. Looked up only then: a
+    CI release job has an unpacked engine and no work root (2026-12-17, every check stopped before it began)."""
+    return work_root(None) / Pins.read().chromium / "src/out/dev/chrome.exe"
+
+
 def layout_for(root_arg: str | None) -> Layout:
     return Layout(work_root(root_arg), Pins.read().chromium)
 

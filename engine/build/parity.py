@@ -110,13 +110,13 @@ def write(path: Path, run: dict) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=["run", "collect"])
-    parser.add_argument("--exe", type=Path,
-                        default=common.work_root(None) / common.Pins.read().chromium / "src/out/dev/chrome.exe")
+    parser.add_argument("--exe", type=Path, help="the engine (default: the dev build of the work root)")
     parser.add_argument("--window", choices=["visible", "offscreen"], default="offscreen")
     parser.add_argument("--screen-info")
     parser.add_argument("--refresh-rate", type=int, help="the model's refresh rate in Hz (offscreen)")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
+    args.exe = args.exe or common.dev_exe()
     if args.command == "collect":
         run = collect(args.exe, args.window, args.screen_info, args.refresh_rate)
         write(args.out, run)

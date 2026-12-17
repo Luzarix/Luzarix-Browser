@@ -72,10 +72,10 @@ def end_renderers(pages: Pages, marker: str) -> list[dict]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--exe", type=Path,
-                        default=common.work_root(None) / common.Pins.read().chromium / "src/out/dev/chrome.exe")
+    parser.add_argument("--exe", type=Path, help="the engine (default: the dev build of the work root)")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
+    args.exe = args.exe or common.dev_exe()
     pages = Pages({"/": PAGE})
     pages.reports = Stamped()
     host = Session(args.exe, [*ARGS, "--profile-directory=P0"])
