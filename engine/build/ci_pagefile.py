@@ -53,9 +53,21 @@ def enable_privilege(name: str) -> None:
     class TokenPrivileges(ctypes.Structure):
         _fields_ = [("count", wintypes.DWORD), ("luid", Luid), ("attributes", wintypes.DWORD)]
 
+    # Every signature is declared: without it ctypes passes the pseudo handle of the process (-1 as an unsigned
+    # pointer) as a C int and fails (2026-12-17, run 49992604860: "int too long to convert").
     advapi = ctypes.WinDLL("advapi32", use_last_error=True)
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.GetCurrentProcess.argtypes = []
     kernel.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel.CloseHandle.restype = wintypes.BOOL
+    advapi.OpenProcessToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)]
+    advapi.OpenProcessToken.restype = wintypes.BOOL
+    advapi.LookupPrivilegeValueW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.POINTER(Luid)]
+    advapi.LookupPrivilegeValueW.restype = wintypes.BOOL
+    advapi.AdjustTokenPrivileges.argtypes = [wintypes.HANDLE, wintypes.BOOL, ctypes.POINTER(TokenPrivileges),
+                                             wintypes.DWORD, ctypes.c_void_p, ctypes.c_void_p]
+    advapi.AdjustTokenPrivileges.restype = wintypes.BOOL
     token = wintypes.HANDLE()
     if not advapi.OpenProcessToken(kernel.GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY,
                                    ctypes.byref(token)):
@@ -85,6 +97,8 @@ def create_paging_file(path: str, size: int) -> None:
     text = UnicodeString(len(name) * 2, (len(name) + 1) * 2, ctypes.cast(buffer, wintypes.LPWSTR))
     minimum, maximum = ctypes.c_longlong(size), ctypes.c_longlong(size)
     ntdll = ctypes.WinDLL("ntdll")
+    ntdll.NtCreatePagingFile.argtypes = [ctypes.POINTER(UnicodeString), ctypes.POINTER(ctypes.c_longlong),
+                                         ctypes.POINTER(ctypes.c_longlong), wintypes.ULONG]
     ntdll.NtCreatePagingFile.restype = ctypes.c_long
     status = ntdll.NtCreatePagingFile(ctypes.byref(text), ctypes.byref(minimum), ctypes.byref(maximum), 0)
     if status != 0:
