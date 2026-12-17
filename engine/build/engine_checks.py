@@ -69,19 +69,25 @@ def table(results: list[dict], engine: str, ci: bool = False) -> str:
     return "\n".join([f"Engine checks of {engine}", "", "| Check | Result | Minutes |", "|---|---|---|", *rows, ""])
 
 
+def local_exe() -> Path:
+    """The dev build of a local work root: only looked up when no `--exe` is given (a CI release job has an unpacked
+    engine and no work root; 2026-12-17 the first release job stopped here)."""
+    return common.work_root(None) / common.Pins.read().chromium / "src/out/dev/chrome.exe"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--exe", type=Path,
-                        default=common.work_root(None) / common.Pins.read().chromium / "src/out/dev/chrome.exe")
+    parser.add_argument("--exe", type=Path, help="the engine to check (default: the dev build of the work root)")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--only", nargs="*", choices=sorted(CHECKS))
     parser.add_argument("--skip", nargs="*", choices=sorted(CHECKS), default=[])
     parser.add_argument("--profile", choices=("full", "ci"), default="full")
     args = parser.parse_args(argv)
+    exe = args.exe or local_exe()
     names = [n for n in (args.only or CHECKS) if n not in args.skip]
     results = []
     for name in names:
-        results.append(run_check(name, args.exe, args.out))
+        results.append(run_check(name, exe, args.out))
         print(f"{'pass' if results[-1]['passed'] else 'FAIL'} {name} ({results[-1]['minutes']} min)", flush=True)
     ci = args.profile == "ci"
     summary = {"engine": common.Pins.read().chromium, "profile": args.profile, "results": results,
