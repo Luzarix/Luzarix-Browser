@@ -73,7 +73,7 @@ function SwitchRow({ label, hint, checked, onChange }: { label: string; hint: st
   );
 }
 
-/** What happens at start (`start`) and the developer block (`automation.cdp`). */
+/** What happens at start (`start`), how input reaches pages (`behavior`) and the developer block (`automation.cdp`). */
 export function StartTab({ editor }: { editor: Editor }) {
   const { t } = useI18n();
   const draft = editor.draft;
@@ -85,6 +85,10 @@ export function StartTab({ editor }: { editor: Editor }) {
       <Field label={t("editor.window_mode")} hint={t("editor.window_mode_hint")}>
         <Segmented value={draft.start.window_mode} onChange={(mode) => editor.edit("start.window_mode", mode)}
           options={[{ value: "offscreen", label: t("value.offscreen") }, { value: "visible", label: t("value.visible") }]} />
+      </Field>
+      <Field label={t("editor.input")} hint={t(`editor.input_${String(draft.behavior.input ?? "natural")}`)}>
+        <Segmented value={String(draft.behavior.input ?? "natural")} onChange={(mode) => editor.edit("behavior.input", mode)}
+          options={[{ value: "natural", label: t("value.natural") }, { value: "direct", label: t("value.direct_input") }]} />
       </Field>
       <SwitchRow label={t("editor.restore")} hint={t("editor.restore_hint")} checked={draft.start.restore_session}
         onChange={(on) => editor.edit("start.restore_session", on)} />

@@ -3,7 +3,7 @@
 
 import type { Profile, ProfileSections } from "@/shared/api/types";
 
-const SECTIONS = ["device", "locale", "network", "noise", "start", "automation"] as const;
+const SECTIONS = ["device", "locale", "network", "noise", "behavior", "start", "automation"] as const;
 
 /** JSON with object keys in order: two values are the same when their texts are. */
 export function stableText(value: unknown): string {

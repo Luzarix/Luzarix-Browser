@@ -176,7 +176,7 @@ export interface ProfileInfo {
 }
 
 /** The sections of `profiles.update` (each replaces the stored one whole). */
-export type ProfileSections = Partial<Pick<Profile, "device" | "locale" | "network" | "noise" | "start" | "automation" | "locks">>;
+export type ProfileSections = Partial<Pick<Profile, "device" | "locale" | "network" | "noise" | "behavior" | "start" | "automation" | "locks">>;
 
 /** A set of the device catalogue to choose from (`fingerprint.catalog.list`). */
 export interface CatalogSet {
