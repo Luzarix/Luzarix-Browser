@@ -15,7 +15,7 @@ import json
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from ci_verdict import Verdict, read_verdict
@@ -34,6 +34,7 @@ class Run:
     status: str
     conclusion: str
     created: str   # ISO 8601, compares as text
+    built: bool = True  # its `stage` job ran (a nightly run that found nothing to build only plans)
 
 
 @dataclass(frozen=True)
@@ -56,7 +57,7 @@ def decide(runs: list[Run], state: State | None, verdicts: dict[int, Verdict | N
     if state is None:
         return Decision("idle", "no unfinished chain")
     later = [run for run in runs if run.created > state.created and run.id != state.run_id]
-    if any(run.conclusion == "success" for run in later):
+    if any(run.conclusion == "success" and run.built for run in later):
         return Decision("idle", "a later run succeeded: the chain finished")
     if any(run.conclusion == "cancelled" for run in later):
         return Decision("stop", "a run was cancelled: left as it is")
@@ -80,6 +81,22 @@ def list_runs(repository: str) -> list[Run]:
                            "databaseId,status,conclusion,createdAt") or "[]")
     return [Run(item["databaseId"], item["status"], item.get("conclusion") or "", item["createdAt"])
             for item in listed]
+
+
+def stage_ran(repository: str, run_id: int) -> bool:
+    """Whether the run built anything: its `stage` job ran. A nightly run that found nothing to build ends with
+    success after its plan alone; it says nothing about a chain (2026-12-17 one such run made the supervisor take a
+    chain whose job had died for finished)."""
+    jobs = json.loads(gh("api", f"repos/{repository}/actions/runs/{run_id}/jobs") or "{}").get("jobs", [])
+    return any(job["name"] == "stage" and job.get("conclusion") not in (None, "skipped") for job in jobs)
+
+
+def with_stage_known(repository: str, runs: list[Run], state: State | None) -> list[Run]:
+    """The runs, with `built` read for the successful ones later than the state (the only ones it matters for)."""
+    if state is None:
+        return runs
+    return [replace(run, built=stage_ran(repository, run.id))
+            if run.created > state.created and run.conclusion == "success" else run for run in runs]
 
 
 def newest_state(repository: str) -> State | None:
@@ -133,8 +150,8 @@ def report_give_up(repository: str, decision: Decision, state: State) -> None:
 
 
 def supervise(repository: str, dry_run: bool) -> Decision:
-    runs = list_runs(repository)
     state = newest_state(repository)
+    runs = with_stage_known(repository, list_runs(repository), state)
     decision = decide(runs, state, verdicts_of(repository, runs, state))
     log(f"{decision.action}: {decision.reason}")
     if decision.action == "give_up" and state and not dry_run:

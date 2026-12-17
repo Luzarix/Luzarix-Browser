@@ -137,6 +137,10 @@ jobs:
         if: inputs.resume_run == '' && !inputs.smoke
         shell: bash
         run: python engine/build/ci_cache.py fetch --repository "$GITHUB_REPOSITORY" --out "$STATE_IN"
+      - name: A page file on D (16 GB of memory are not enough at the peaks of a Chromium build)
+        continue-on-error: true
+        shell: bash
+        run: python engine/build/ci_pagefile.py --path 'D:\pagefile.sys' --gib 32
       - name: Build
         id: build
         shell: bash
