@@ -15,3 +15,4 @@ supersedes them.
 | [0006](0006-transparent-network-mode.md) | Transparent network mode: no proxy config in the engine, sockets through the gateway, Chrome's DNS client via the gateway's DNS endpoint — HTTP/3 like a real Chrome |
 | [0007](0007-device-model-delivery.md) | Device model delivery: per browser context, over the channel-associated `luzarix.mojom.RendererModel` before any frame, into Chromium's own mechanisms (user agent, time zone) wherever they exist |
 | [0008](0008-host-start-settings.md) | What a host needs before its first context comes with its start: own user data folder, window mode, the network route in the environment; model values only in `contexts.open` |
+| [0009](0009-locked-fields.md) | Fields the user fixed in a profile (`locks` in `lbp/1` and `profiles.update`) survive a regeneration; only tools that regenerate a model read them |

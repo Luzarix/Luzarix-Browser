@@ -39,6 +39,38 @@ async fn create_list_get_update() {
 }
 
 #[tokio::test]
+async fn fixed_fields_are_kept_sorted_once_and_replaced_whole() {
+    let setup = setup("locks");
+    let mut client = setup.client("manager", &[]).await;
+    client
+        .call(1, "profiles.create", create_params("Locked"))
+        .await;
+    let update = json!({"profile": "Locked",
+        "locks": ["locale.timezone", "device.cpu.cores", "device.screens[0]", "device.cpu.cores"]});
+    let updated = client.call(2, "profiles.update", update).await;
+    assert_eq!(
+        updated["result"]["profile"]["locks"],
+        json!(["device.cpu.cores", "device.screens[0]", "locale.timezone"])
+    );
+    let cleared = client
+        .call(
+            3,
+            "profiles.update",
+            json!({"profile": "Locked", "locks": []}),
+        )
+        .await;
+    assert!(cleared["result"]["profile"].get("locks").is_none());
+    let malformed = client
+        .call(
+            4,
+            "profiles.update",
+            json!({"profile": "Locked", "locks": ["Device CPU"]}),
+        )
+        .await;
+    assert_eq!(malformed["error"]["data"]["kind"], "invalid_params");
+}
+
+#[tokio::test]
 async fn another_clients_profile_needs_force() {
     let setup = setup("force");
     let mut owner = setup.client("manager", &["profile.*"]).await;

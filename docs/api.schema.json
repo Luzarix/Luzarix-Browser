@@ -1116,6 +1116,14 @@
         "diagnostics": {
           "$ref": "#/$defs/Diagnostics",
           "description": "Switches for finding engine problems; empty in normal use."
+        },
+        "locks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FieldPath"
+          },
+          "description": "Fields the user fixed by hand (ADR 0009): a tool that generates the model again keeps them. The service and\nthe engine do not read them.",
+          "maxItems": 64
         }
       },
       "required": [
@@ -2241,6 +2249,11 @@
       ],
       "description": "A fingerprint surface of the surface register (`docs/surfaces.md`, same order)."
     },
+    "FieldPath": {
+      "type": "string",
+      "pattern": "^[a-z_]+(\\[[0-9]+\\])?(\\.[a-z_]+(\\[[0-9]+\\])?)*$",
+      "description": "Path of a field in the profile: dotted names with list indices (`device.screens[0].dpr`)."
+    },
     "ProfileState": {
       "type": "object",
       "additionalProperties": false,
@@ -2988,6 +3001,17 @@
             }
           ],
           "description": "Diagnostic switches."
+        },
+        "locks": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/FieldPath"
+          },
+          "description": "Fields the user fixed by hand (ADR 0009), replacing the stored list.",
+          "maxItems": 64
         }
       },
       "required": [
@@ -3670,11 +3694,6 @@
         }
       ],
       "description": "Level of a finding."
-    },
-    "FieldPath": {
-      "type": "string",
-      "pattern": "^[a-z_]+(\\[[0-9]+\\])?(\\.[a-z_]+(\\[[0-9]+\\])?)*$",
-      "description": "Path of a field in the profile: dotted names with list indices (`device.screens[0].dpr`)."
     },
     "ValidateParams": {
       "type": "object",

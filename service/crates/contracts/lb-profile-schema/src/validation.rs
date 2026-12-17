@@ -87,3 +87,52 @@ pub struct MessageKey(#[schemars(regex(pattern = r"^[a-z][a-z0-9_]*(\.[a-z0-9_]+
 pub struct FieldPath(
     #[schemars(regex(pattern = r"^[a-z_]+(\[[0-9]+\])?(\.[a-z_]+(\[[0-9]+\])?)*$"))] pub String,
 );
+
+impl FieldPath {
+    /// Whether the path has the form of the schema's pattern: names of `a-z` and `_`, each with an optional list
+    /// index, joined by dots.
+    pub fn is_well_formed(&self) -> bool {
+        !self.0.is_empty() && self.0.split('.').all(segment_is_well_formed)
+    }
+}
+
+fn segment_is_well_formed(segment: &str) -> bool {
+    let (name, index) = match segment.split_once('[') {
+        Some((name, rest)) => match rest.strip_suffix(']') {
+            Some(digits) => (name, Some(digits)),
+            None => return false,
+        },
+        None => (segment, None),
+    };
+    !name.is_empty()
+        && name.bytes().all(|b| b.is_ascii_lowercase() || b == b'_')
+        && index.is_none_or(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit()))
+}
+
+#[cfg(test)]
+mod field_path_tests {
+    use super::FieldPath;
+
+    #[test]
+    fn paths_of_the_schema_pattern_are_well_formed_and_others_are_not() {
+        for good in [
+            "device.cpu.cores",
+            "device.screens[0]",
+            "device.screens[12].dpr",
+            "locale.timezone",
+        ] {
+            assert!(FieldPath(good.into()).is_well_formed(), "{good}");
+        }
+        for bad in [
+            "",
+            "Device",
+            "device..cpu",
+            "device.screens[]",
+            "device.screens[a]",
+            "device.cpu cores",
+            "a[1",
+        ] {
+            assert!(!FieldPath(bad.into()).is_well_formed(), "{bad}");
+        }
+    }
+}

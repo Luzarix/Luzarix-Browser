@@ -93,6 +93,7 @@ pub async fn move_to(
         start: None,
         automation: None,
         diagnostics: None,
+        locks: None,
     };
     link.call::<ProfilesUpdate>(&params).await.map(drop)
 }

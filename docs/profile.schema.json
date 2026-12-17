@@ -125,6 +125,14 @@
     "diagnostics": {
       "$ref": "#/$defs/Diagnostics",
       "description": "Switches for finding engine problems; empty in normal use."
+    },
+    "locks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FieldPath"
+      },
+      "description": "Fields the user fixed by hand (ADR 0009): a tool that generates the model again keeps them. The service and\nthe engine do not read them.",
+      "maxItems": 64
     }
   },
   "required": [
