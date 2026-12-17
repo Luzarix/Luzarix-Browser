@@ -10,7 +10,7 @@ from pathlib import Path
 
 import common
 from engine_session import Pages, Session
-from lbc_host import Host, open_params
+from lbc_host import Host, Route
 
 SURFACES = common.ENGINE / "tests" / "surfaces"
 CONTEXTS = ["main", "iframe-same", "iframe-cross", "dedicated", "shared", "service"]
@@ -33,21 +33,23 @@ def served_pages() -> dict[str, bytes]:
 
 def run(exe: Path, model: dict | None, scaling: bool = False, via: str = "lbc") -> dict:
     """One engine run: without a model (Chrome's own values), or with `model` delivered over `lbc/1`
-    `contexts.open` (`lbc`, the service's way) or in the development variable (`env`)."""
+    `contexts.open` on a gateway route (`lbc`, the service's way) or in the development variable (`env`, which an
+    official engine ignores)."""
     server = Pages(served_pages(), headers={"/page.html": {"Accept-CH": ACCEPT_CH}})
     other = f"http://localhost:{server.server.server_port}"
     url = server.url(f"/page.html?other={other}" + ("&scaling=1" if scaling else ""))
     expected_reports = len(CONTEXTS) + (1 if scaling else 0)
     try:
         if model and via == "lbc":
-            host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-surfaces-")), args=ARGS[:2])
+            route = Route()
+            host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-surfaces-")), args=ARGS[:2], route=route)
             try:
                 host.start()
-                host.call("contexts.open", open_params(PROFILE, model, host.host_dir.parent / "user-data", [url],
-                                                       restore_session=False))
+                host.open(PROFILE, model, host.host_dir.parent / "user-data", [url], restore_session=False)
                 server.wait(expected_reports, 120)
             finally:
                 host.stop()
+                route.close()
         else:
             session = Session(exe, ARGS, env={"LUZARIX_DEVICE_MODEL": json.dumps(model)} if model else None)
             try:

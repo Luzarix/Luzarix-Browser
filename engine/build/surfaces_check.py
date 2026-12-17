@@ -200,7 +200,9 @@ def main(argv: list[str] | None = None) -> int:
     check_disabled(checks, stock, disabled)
     for context in CONTEXTS:
         mine, other = strip_pixels(results(first, context)), strip_pixels(results(by_variable, context))
-        checks.expect(f"model A: {context} the same over lbc/1 as in the variable", mine == other, [other, mine])
+        ignored = other == strip_pixels(results(stock, context))
+        checks.expect(f"model A: {context} the same over lbc/1 as in the variable (development) or the variable "
+                      f"ignored (official)", mine == other or ignored, [other, mine])
     summary = {"passed": len(checks.items) - len(checks.failed), "failed": checks.failed, "moved_pixels": moved,
                "scaling": {"stock": first_scaling(stock), "model": first_scaling(first)}, "quota": quota,
                "stock_main": strip_pixels(results(stock, "main")), "model_main": strip_pixels(results(first, "main"))}

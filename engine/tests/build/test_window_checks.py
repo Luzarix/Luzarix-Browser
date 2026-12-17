@@ -45,17 +45,27 @@ def test_every_scenario_settles_acts_and_pictures():
 
 
 def test_input_latency_takes_the_first_handler_after_each_step():
-    marks = [{"step": 1, "ms": 100.0}, {"step": 2, "ms": 200.0}, {"step": 3, "ms": 300.0}]
+    marks = [100.0, 200.0, 300.0]
     events = [{"t": 100.4}, {"t": 101.0}, {"t": 250.0}, {"t": 99.0}]
     # Step 3 has no event before the end: no sample.
     assert input_check.latencies(marks, events) == pytest.approx([0.4, 50.0])
 
 
-def test_input_steps_cover_both_layouts_and_both_ime_languages():
-    layouts = {step.get("layout") for step in input_check.STEPS if "key" in step}
-    commits = [step["commit"] for step in input_check.STEPS if "commit" in step]
-    assert {"en-US", "ru-RU"} <= layouts
-    assert commits == ["你好", "здравствуйте"]
+def test_input_steps_type_in_both_layouts_and_commit_chinese_and_russian_text():
+    assert set(input_check.EXPECTED) == {"en-US", "ru-RU"}
+    texts = [params["text"] for method, params in input_check.STEPS_EN if method == "input.text"]
+    assert texts == ["你好", "здравствуйте"]
+    assert all(method == "input.key" for method, _ in input_check.STEPS_RU[1:])
+
+
+def test_input_verdict_needs_every_kind_of_event():
+    clicks = [{"type": t, "trusted": True, "target": "d", "detail": d, "button": b}
+              for t, d, b in [("click", 1, 0), ("dblclick", 2, 0), ("contextmenu", 1, 2), ("auxclick", 1, 1)]]
+    runs = {"en-US": {"log": clicks, "value": input_check.EXPECTED["en-US"], "scrollTop": 200, "windows_on_screen": []},
+            "ru-RU": {"log": [], "value": input_check.EXPECTED["ru-RU"], "scrollTop": 0, "windows_on_screen": []}}
+    assert all(input_check.verdict(runs).values())
+    runs["en-US"]["log"] = clicks[:2]
+    assert not input_check.verdict(runs)["right button"]
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="windows of a process are a Windows check")
