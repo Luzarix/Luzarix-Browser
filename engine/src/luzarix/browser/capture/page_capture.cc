@@ -3,6 +3,7 @@
 
 #include "luzarix/browser/capture/page_capture.h"
 
+#include <algorithm>
 #include <utility>
 #include <vector>
 
@@ -33,16 +34,18 @@ core::frames::FrameRect ToFrameRect(const gfx::Rect& rect) {
 PageCapture::PageCapture(content::RenderWidgetHostView* view,
                          std::wstring ring_name,
                          int max_fps,
-                         bool textures)
+                         bool textures,
+                         gfx::Size max_size)
     : view_(view),
       ring_name_(std::move(ring_name)),
       textures_wanted_(textures),
+      max_size_(max_size),
       capturer_(view->CreateVideoCapturer()) {
   capturer_->SetFormat(media::PIXEL_FORMAT_ARGB);
   capturer_->SetAutoThrottlingEnabled(false);
   capturer_->SetMinSizeChangePeriod(base::TimeDelta());
   capturer_->SetMinCapturePeriod(base::Seconds(1) / max_fps);
-  MatchSize(view_->GetViewBounds().size());
+  MatchSize(TargetSize());
   capturer_->Start(this, viz::mojom::BufferFormatPreference::kDefault);
 }
 
@@ -50,10 +53,26 @@ PageCapture::~PageCapture() {
   capturer_->StopAndResetConsumer();
 }
 
-bool PageCapture::MatchSize(const gfx::Size& view_size) {
+gfx::Size PageCapture::TargetSize() const {
   // The ring holds device pixels of the view.
-  const gfx::Size size =
-      gfx::ScaleToCeiledSize(view_size, view_->GetDeviceScaleFactor());
+  gfx::Size size = gfx::ScaleToCeiledSize(view_->GetViewBounds().size(),
+                                          view_->GetDeviceScaleFactor());
+  if (!max_size_.IsEmpty() && !size.IsEmpty() &&
+      (size.width() > max_size_.width() ||
+       size.height() > max_size_.height())) {
+    const float scale =
+        std::min(static_cast<float>(max_size_.width()) / size.width(),
+                 static_cast<float>(max_size_.height()) / size.height());
+    size = gfx::ScaleToFlooredSize(size, scale);
+    size.SetToMax(gfx::Size(1, 1));
+  }
+  return size;
+}
+
+bool PageCapture::MatchSize(const gfx::Size& size) {
+  if (size.IsEmpty()) {
+    return false;
+  }
   if (size == size_ && ring_) {
     return true;
   }
@@ -82,7 +101,7 @@ void PageCapture::OnFrameCaptured(
   // Done() is sent when |done| goes out of scope.
   mojo::Remote<viz::mojom::FrameSinkVideoConsumerFrameCallbacks> done(
       std::move(callbacks));
-  if (!MatchSize(content_rect.size())) {
+  if (!MatchSize(TargetSize())) {
     capturer_->RequestRefreshFrame();
     return;
   }

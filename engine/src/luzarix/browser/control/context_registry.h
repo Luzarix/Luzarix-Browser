@@ -27,6 +27,8 @@ class WebContents;
 
 namespace luzarix::control {
 
+class FramesDelivery;
+
 using RpcReplyCallback = base::OnceCallback<void(base::DictValue)>;
 using RpcErrorCallback =
     base::OnceCallback<void(std::string kind, std::string message)>;
@@ -50,6 +52,9 @@ struct OpenContext {
   int held_buttons = 0;
   // Revision of the last tracer snapshot of each page.
   std::map<std::string, uint64_t> tracer_revisions;
+  // Open `frames.open` deliveries by id (`fr-1`, ...).
+  int next_frames_seq = 1;
+  std::map<std::string, std::unique_ptr<FramesDelivery>> frames;
   std::map<std::string, raw_ptr<content::WebContents>> pages;
 };
 
