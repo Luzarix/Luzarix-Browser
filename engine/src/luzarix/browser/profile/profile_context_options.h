@@ -17,6 +17,12 @@ void RegisterExternalProfile(const base::FilePath& profile_path,
 void UnregisterExternalProfile(const base::FilePath& profile_path);
 
 bool IsAllowedExternalProfilePath(const base::FilePath& profile_path);
+
+// True for a registered profile folder outside |user_data_dir|: Chrome's
+// profile attributes storage, which keys its entries by the folder's name
+// inside the user data folder, must not list it.
+bool IsExternalProfilePath(const base::FilePath& profile_path,
+                           const base::FilePath& user_data_dir);
 std::optional<bool> RestoreSessionFor(const base::FilePath& profile_path);
 
 }  // namespace luzarix::profile
