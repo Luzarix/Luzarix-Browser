@@ -5,6 +5,18 @@ from __future__ import annotations
 import engine_checks
 
 
+def test_a_given_engine_needs_no_work_root(monkeypatch, tmp_path):
+    # The release job has an unpacked engine and no work root (2026-12-17: it stopped before the first check).
+    monkeypatch.delenv("LB_ENGINE_ROOT", raising=False)
+    monkeypatch.setattr(engine_checks.common, "LOCAL_CONFIG", tmp_path / "absent.json")
+    checked = []
+    monkeypatch.setattr(engine_checks, "run_check",
+                        lambda name, exe, out: checked.append(exe) or {"check": name, "passed": True, "minutes": 0})
+    exe = tmp_path / "chrome.exe"
+    assert engine_checks.main(["--exe", str(exe), "--out", str(tmp_path), "--only", "tracer", "--profile", "ci"]) == 0
+    assert checked == [exe]
+
+
 def test_every_check_runs_an_existing_script():
     for name, arguments in engine_checks.CHECKS.items():
         assert (engine_checks.BUILD / arguments[0]).exists(), name
