@@ -3,17 +3,20 @@ tool runs in a page served from memory, once in a `visible` window on a hidden d
 and once `offscreen` with the screen the visible run saw; `lb-parity diff` compares the two collections.
 
 Usage:
-  python engine/build/parity.py run [--exe <chrome.exe>] [--out <folder>]      both modes + report
+  python engine/build/parity.py run [--exe <chrome.exe>] [--out <folder>] [--on-desktop]   both modes + report
   python engine/build/parity.py collect --window visible|offscreen --out <file.json> [--screen-info <spec>]
 
 The visible run is the reference: its screen becomes the offscreen screen (`--screen-info`, Chromium's syntax), so
 both runs claim the same device. Every run also lists the engine's top-level windows on the caller's desktop: an
-offscreen run must show none.
+offscreen run must show none. `--on-desktop` puts the visible run on the caller's desktop instead of a hidden one: on
+a CI runner nobody sees it, and Windows gives a window on a desktop nobody looks at no high-resolution timers (the
+reference then drifts like no real visible window). The window always fits this computer's screen.
 """
 
 from __future__ import annotations
 
 import argparse
+import ctypes
 import json
 import subprocess
 import sys
@@ -41,7 +44,6 @@ collected.then(async (signals) => {
 """
 PAGE = ("<!doctype html><meta charset=\"utf-8\"><title>parity</title><p>Luzarix parity</p><script>\nconst collected =\n"
         + COLLECTOR + ";\n" + FRAME_RATE + "</script>").encode()
-WINDOW_ARGS = ["--window-position=120,80", "--window-size=1280,800"]
 HIDDEN_DESKTOP = "luzarix-parity"
 WAIT_SECONDS = 90
 
@@ -55,15 +57,24 @@ def flatten(prefix: str, value, out: dict) -> None:
         out[prefix] = value
 
 
-def collect(exe: Path, window: str, screen_info: str | None, refresh_rate: int | None = None) -> dict:
+def window_args() -> list[str]:
+    """A 1280x800 window, smaller where this computer's screen is (a hosted runner's is 1024x768): parity compares
+    the two modes, not what Windows does to a window larger than its screen."""
+    user32 = ctypes.windll.user32
+    width, height = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+    return ["--window-position=40,40", f"--window-size={min(1280, width - 80)},{min(800, height - 128)}"]
+
+
+def collect(exe: Path, window: str, screen_info: str | None, refresh_rate: int | None = None,
+            on_desktop: bool = False) -> dict:
     """Collects the signals of one run; returns {signals, frame_rate, windows_on_screen, seconds}."""
     pages = Pages({"/": PAGE})
-    args = [*WINDOW_ARGS, f"--luzarix-window={window}"]
+    args = [*window_args(), f"--luzarix-window={window}"]
     if screen_info:
         args.append(f"--screen-info={screen_info}")
     if refresh_rate:
         args.append(f"--luzarix-refresh-rate={refresh_rate}")
-    session = Session(exe, args, desktop=HIDDEN_DESKTOP if window == "visible" else None)
+    session = Session(exe, args, desktop=HIDDEN_DESKTOP if window == "visible" and not on_desktop else None)
     started = time.monotonic()
     try:
         session.start(pages.url("/"))
@@ -115,6 +126,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--screen-info")
     parser.add_argument("--refresh-rate", type=int, help="the model's refresh rate in Hz (offscreen)")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--on-desktop", action="store_true", help="the visible run on this desktop (CI runners)")
     args = parser.parse_args(argv)
     args.exe = args.exe or common.dev_exe()
     if args.command == "collect":
@@ -123,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({k: v for k, v in run.items() if k != "signals"}, indent=1))
         return 0
     args.out.mkdir(parents=True, exist_ok=True)
-    visible = collect(args.exe, "visible", None)
+    visible = collect(args.exe, "visible", None, on_desktop=args.on_desktop)
     spec = screen_spec(visible["signals"])
     # The model claims the host's display: the refresh rate the visible window really got.
     refresh_rate = round(visible["frame_rate"]["hz"])

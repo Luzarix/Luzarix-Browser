@@ -36,12 +36,12 @@ def test_the_page_runs_the_collector_and_measures_the_frame_rate():
     assert page.count("<script>") == 1
 
 
-def test_every_scenario_settles_acts_and_pictures():
-    for name, steps in offscreen_popups.SCENARIOS.items():
-        planned = offscreen_popups.actions(steps)
-        assert planned[0] == {"wait_ms": offscreen_popups.SETTLE_MS}, name
-        assert planned[-1] == {"snapshot": "shot"}, name
-        assert planned[1:-2] == steps, name
+def test_every_popup_scenario_opens_with_native_input_and_names_what_the_page_must_see():
+    for name, (steps, wanted) in offscreen_popups.SCENARIOS.items():
+        assert all(method in ("input.mouse", "input.key") for method, _ in steps), name
+        if name in ("select", "date"):
+            assert wanted["type"] == "change" and steps[-1] == offscreen_popups.key("Enter"), name
+    assert offscreen_popups.SCENARIOS["context"][0][0][1]["event"]["button"] == "right"
 
 
 def test_input_latency_takes_the_first_handler_after_each_step():

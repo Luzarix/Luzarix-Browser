@@ -11,7 +11,7 @@ def test_a_given_engine_needs_no_work_root(monkeypatch, tmp_path):
     monkeypatch.setattr(engine_checks.common, "LOCAL_CONFIG", tmp_path / "absent.json")
     checked = []
     monkeypatch.setattr(engine_checks, "run_check",
-                        lambda name, exe, out: checked.append(exe) or {"check": name, "passed": True, "minutes": 0})
+                        lambda name, exe, out, ci: checked.append(exe) or {"check": name, "passed": True, "minutes": 0})
     exe = tmp_path / "chrome.exe"
     assert engine_checks.main(["--exe", str(exe), "--out", str(tmp_path), "--only", "tracer", "--profile", "ci"]) == 0
     assert checked == [exe]
@@ -48,3 +48,12 @@ def test_every_check_of_the_ci_profile_exists_and_only_real_checks_are_exempt():
     assert engine_checks.REPORT_ONLY_IN_CI <= set(engine_checks.CHECKS)
     failing = [{"check": "leaks", "passed": False, "minutes": 1.0}]
     assert engine_checks.blocking_failures(failing, ci=True) == ["leaks"]
+
+
+def test_a_ci_runner_gives_parity_its_desktop(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(engine_checks.subprocess, "run",
+                        lambda command, **kwargs: seen.append(command) or type("Done", (), {"returncode": 0})())
+    engine_checks.run_check("parity", tmp_path / "chrome.exe", tmp_path, ci=True)
+    engine_checks.run_check("parity", tmp_path / "chrome.exe", tmp_path / "local", ci=False)
+    assert seen[0][-1] == "--on-desktop" and "--on-desktop" not in seen[1]
