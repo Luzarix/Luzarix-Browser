@@ -80,11 +80,11 @@ def run(exe: Path, out: Path, mode: str) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--exe", type=Path,
-                        default=common.work_root(None) / common.Pins.read().chromium / "src/out/dev/chrome.exe")
+    parser.add_argument("--exe", type=Path, help="the engine (default: the dev build of the work root)")
     parser.add_argument("--mode", choices=["reference", "transparent"], required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
+    args.exe = args.exe or common.dev_exe()
     args.out.mkdir(parents=True, exist_ok=True)
     result = run(args.exe, args.out, args.mode)
     (args.out / f"http3-{args.mode}.json").write_text(json.dumps(result, indent=1), encoding="utf-8")

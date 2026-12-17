@@ -92,11 +92,11 @@ def verdict(seen: list[dict], allowed: set[str], log: str, candidates: list[str]
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--exe", type=Path,
-                        default=common.work_root(None) / common.Pins.read().chromium / "src/out/dev/chrome.exe")
+    parser.add_argument("--exe", type=Path, help="the engine (default: the dev build of the work root)")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--minutes", type=float, default=10)
     args = parser.parse_args(argv)
+    args.exe = args.exe or common.dev_exe()
     args.out.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="lb-leaks-"))
     gateway, address, token, dns = start_gateway(seconds=int(args.minutes * 60) + 180)

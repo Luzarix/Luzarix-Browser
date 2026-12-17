@@ -17,6 +17,15 @@ def test_a_given_engine_needs_no_work_root(monkeypatch, tmp_path):
     assert checked == [exe]
 
 
+def test_no_check_looks_for_a_work_root_while_it_reads_its_arguments():
+    # A default computed in add_argument runs even when --exe is given: every check of the first release job stopped
+    # on it (2026-12-17). The dev build is looked up only after the arguments, when none was given.
+    for name, arguments in engine_checks.CHECKS.items():
+        source = (engine_checks.BUILD / arguments[0]).read_text(encoding="utf-8")
+        assert "default=common.work_root" not in source, name
+        assert "common.dev_exe()" in source, name
+
+
 def test_every_check_runs_an_existing_script():
     for name, arguments in engine_checks.CHECKS.items():
         assert (engine_checks.BUILD / arguments[0]).exists(), name

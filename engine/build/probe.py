@@ -87,8 +87,7 @@ def probe(exe: Path, extra: list[str]) -> dict:
 def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     extra = [a for a in sys.argv[1:] if a.startswith("--")]
-    default = common.work_root(None) / common.Pins.read().chromium / "src/out/dev/chrome.exe"
-    exe = Path(args[0]) if args else default
+    exe = Path(args[0]) if args else common.dev_exe()
     outcome = probe(exe, extra)
     print(json.dumps(outcome, indent=1))
     return 0 if outcome["report"] else 1
