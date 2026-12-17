@@ -38,6 +38,9 @@ GATE_CHUNK = 60            # targets per ninja command (the command line is limi
 MIN_FREE_GIB = 60
 MIN_BUILD_MINUTES = 5
 TIMEOUT_EXIT = 124
+# One ninja job per logical processor (ninja's default is two more): a hosted runner has 16 GB of memory, and six heavy
+# compiles at once took the runner down (run 49935938106: "lost communication with the server").
+NINJA_JOBS = os.cpu_count() or 4
 
 
 class JobFailed(Exception):
@@ -105,7 +108,7 @@ def gate(root: str, config: str, minutes: int) -> int:
     for first in range(0, len(targets), GATE_CHUNK):
         left = max(minutes - int((time.time() - started) / 60), 1)
         code = run_script("build.py", "--root", root, "--config", config, "--keep-going", "--time-budget", str(left),
-                          *targets[first:first + GATE_CHUNK])
+                          "-j", str(NINJA_JOBS), *targets[first:first + GATE_CHUNK])
         if code == TIMEOUT_EXIT:
             timed_out = True
             break
@@ -119,7 +122,7 @@ def build(root: str, config: str, minutes: int) -> int:
         log(f"only {minutes} minutes left in this job: packing the state without building")
         return TIMEOUT_EXIT
     return run_script("build.py", "--root", root, "--config", config, "--keep-going", "--time-budget", str(minutes),
-                      "chrome")
+                      "-j", str(NINJA_JOBS), "chrome")
 
 
 def prepare(root: str, config: str, resume: Path | None) -> None:

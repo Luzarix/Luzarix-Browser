@@ -74,7 +74,11 @@ cache, builds from scratch (about a day on a free runner) and replaces the cache
 - **Supervisor.** Every job starts the next, but a job can die first; then the last state artifact is the only trace of
   a day of work. `engine-supervisor` finds such a chain and starts its next job from `chain.json` and the state
   (`ci_supervisor.py`). It leaves alone a chain stopped by a verdict, a run cancelled by hand, and a chain that has
-  failed three times in a row (it opens an issue then: the state stays seven days).
+  failed three times in a row (it opens an issue then: the state stays seven days). A later run ends a chain only if it
+  built: a nightly run that found nothing to build succeeds after its plan alone and does not count.
+- **Memory.** A hosted runner has 16 GB; the peaks of the build went beyond it and the runner was lost. Ninja runs one
+  job per logical processor (not its default of two more), and each job adds a 32 GB page file on `D:` before it builds
+  (`ci_pagefile.py`, a best effort: the build goes on without it).
 - **Rehearsal.** `engine-build` with `smoke` runs two short jobs (15 minutes of ninja each) through the whole hand-over:
   pack, upload, download, unpack, check, go on. Run it after any change of the chain's scripts, before a day of
   building depends on them. Nothing is released.

@@ -40,6 +40,8 @@ def test_what_must_not_go_public_is_found(line, rule):
     "PACKAGE: D:/lb-package and STATE_OUT: D:/lb-state-out",
     "TEMP=D:/tmp",
     "C:\\Users\\runneradmin\\.cargo",
+    "run: python engine/build/ci_pagefile.py --path 'D:\\pagefile.sys' --gib 32",
+    'parser.add_argument("--path", default="D:\\\\pagefile.sys")',
 ])
 def test_harmless_lines_pass(line):
     assert scan_public.scan_line(line) == []
