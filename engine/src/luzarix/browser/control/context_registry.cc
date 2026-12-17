@@ -27,6 +27,7 @@
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/web_contents.h"
 #include "luzarix/browser/control/continuity_digest.h"
+#include "luzarix/browser/control/frames_handlers.h"
 #include "luzarix/browser/control/open_request.h"
 #include "luzarix/browser/model/context_models.h"
 #include "luzarix/browser/profile/data_key_provider.h"

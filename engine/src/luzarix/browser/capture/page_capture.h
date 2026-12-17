@@ -30,16 +30,20 @@ class PageCapture : public viz::mojom::FrameSinkVideoConsumer {
  public:
   // Starts capturing |view| into the ring |ring_name| at most |max_fps|; with
   // |textures|, frames also go into the ring's shared GPU textures (lfr 1.1)
-  // and carry pixels only while a pixel consumer is registered.
+  // and carry pixels only while a pixel consumer is registered. A non-empty
+  // |max_size| scales the frames down to fit it (device pixels).
   PageCapture(content::RenderWidgetHostView* view,
               std::wstring ring_name,
               int max_fps,
-              bool textures);
+              bool textures,
+              gfx::Size max_size = gfx::Size());
   PageCapture(const PageCapture&) = delete;
   PageCapture& operator=(const PageCapture&) = delete;
   ~PageCapture() override;
 
   uint64_t frames() const { return frames_; }
+  // The frame size in pixels; empty until the view has a size.
+  const gfx::Size& size() const { return size_; }
 
  private:
   // viz::mojom::FrameSinkVideoConsumer:
@@ -55,12 +59,17 @@ class PageCapture : public viz::mojom::FrameSinkVideoConsumer {
   void OnStopped() override {}
   void OnLog(const std::string& message) override {}
 
-  // Follows the view's size: new constraints and, for a new size, a new ring.
+  // The frame size for the view's current size: its device pixels, scaled
+  // down to fit |max_size_|.
+  gfx::Size TargetSize() const;
+  // Follows the frame size: new constraints and, for a new size, a new ring;
+  // false when the size changed (or is empty).
   bool MatchSize(const gfx::Size& size);
 
   const raw_ptr<content::RenderWidgetHostView> view_;
   const std::wstring ring_name_;
   const bool textures_wanted_;
+  const gfx::Size max_size_;
   std::unique_ptr<viz::ClientFrameSinkVideoCapturer> capturer_;
   std::unique_ptr<NamedFrameRing> ring_;
   std::unique_ptr<SharedTextures> textures_;
