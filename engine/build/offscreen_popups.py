@@ -1,12 +1,12 @@
-"""Popups of an offscreen window (spike A-01): `<select>`, the date picker, the context menu and a JavaScript alert,
-each opened by native input of the engine's development driver (`--luzarix-dev-actions`) on a page served from
-memory, and pictured from the browser's own windows (`--luzarix-dev-output`). Nothing reaches the user's screen:
-every run also checks that the engine has no shown window on the caller's desktop.
+"""Popups of an offscreen window (spike A-01), driven the service's way: a context on a gateway route opens a page
+served from memory, and native input over `lbc/1` opens `<select>`, the date picker, the context menu and a JavaScript
+alert. Each popup must work while nothing reaches the user's screen: the select and the date picker take a choice
+from the keyboard (the page sees `change` with the new value), the context menu opens and closes, and after every
+step the engine has no shown window on the caller's desktop.
 
 Usage: python engine/build/offscreen_popups.py --out <folder> [--exe <chrome.exe>] [--scenario <name> ...]
 
-The folder receives `<scenario>/<step>-<n>.png` with `<step>.json` (shown windows, their named child windows and
-screen bounds), the page's event log, and `popups.json`, the summary.
+The folder receives `<scenario>/events.json` (what the page saw) and `popups.json`, the summary.
 """
 
 from __future__ import annotations
@@ -14,13 +14,17 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 import common
-from engine_session import Pages, Session, top_level_windows
+from engine_session import Pages, processes, top_level_windows
+from lbc_host import Host, Route
 
-# Controls at fixed CSS positions, so the driver's clicks need no layout query. Every event the page sees is posted.
+MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
+PROFILE = "00000000-0000-4000-8000-00000000a010"
+# Controls at fixed CSS positions, so the clicks need no layout query. Every event the page sees is posted.
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>popups</title>
 <style>body{margin:0;font:16px Arial}#s,#d,#dp,#a{position:absolute;left:20px;width:200px;height:30px}
 #s{top:20px}#d{top:80px}#dp{top:80px;left:260px;width:120px}#a{top:200px}#t{position:absolute;left:300px;top:260px}</style>
@@ -31,59 +35,68 @@ PAGE = b"""<!doctype html><meta charset="utf-8"><title>popups</title>
 const post = (o) => fetch("/report", {method: "POST", body: JSON.stringify(o)});
 for (const type of ["mousedown", "mouseup", "click", "contextmenu", "change"]) {
   addEventListener(type, (e) => post({type, target: e.target.id, trusted: e.isTrusted, x: e.clientX, y: e.clientY,
-                                      button: e.button, detail: e.detail}), true);
+                                      button: e.button, detail: e.detail, value: e.target.value}), true);
 }
 document.getElementById("dp").onclick = () => document.getElementById("d").showPicker();
 document.getElementById("a").onclick = () => alert("Luzarix alert");
 post({type: "ready"});
 </script>"""
 
+
+def click(x: int, y: int, button: str = "left") -> tuple[str, dict]:
+    return "input.mouse", {"event": {"action": "click", "x": x, "y": y, "button": button, "click_count": 1}}
+
+
+def key(code: str) -> tuple[str, dict]:
+    return "input.key", {"event": {"action": "press", "code": code}}
+
+
+# Each scenario: the steps, then what the page must have seen (None: only the desktop is checked).
 SCENARIOS = {
-    "base": [],
-    "select": [{"click": [120, 35]}],
-    "date": [{"click": [320, 95]}],
-    "context": [{"click": [400, 270], "button": "right"}],
-    "alert": [{"click": [120, 215]}],
+    "base": ([], None),
+    "select": ([click(120, 35), key("ArrowDown"), key("Enter")], {"type": "change", "target": "s", "value": "Beta"}),
+    "date": ([click(320, 95), key("ArrowRight"), key("Enter")],
+             {"type": "change", "target": "d", "value": "2026-12-07"}),
+    "context": ([click(400, 270, "right"), key("Escape")], {"type": "contextmenu", "target": "t"}),
+    # A JavaScript dialog blocks the page until the API answers it (dialogs.*): only the desktop is checked.
+    "alert": ([click(120, 215)], None),
 }
-SETTLE_MS = 1500
-OPEN_MS = 800
+SETTLE_SECONDS = 1.5
+OPEN_SECONDS = 0.8
 
 
-def actions(steps: list[dict]) -> list[dict]:
-    """Settle, act, wait for the popup, picture everything."""
-    return [{"wait_ms": SETTLE_MS}, *steps, {"wait_ms": OPEN_MS}, {"snapshot": "shot"}]
+def on_screen(host: Host) -> list[dict]:
+    pids = {p["ProcessId"] for p in processes(host.host_dir.name)}
+    return [w.__dict__ for w in top_level_windows(pids) if w.on_screen]
 
 
-def run(exe: Path, name: str, out: Path) -> dict:
+def run(exe: Path, route: Route, name: str, out: Path) -> dict:
+    steps, wanted = SCENARIOS[name]
     folder = out / name
     folder.mkdir(parents=True, exist_ok=True)
-    for old in folder.iterdir():
-        old.unlink()
-    steps_file = folder / "actions.json"
-    steps_file.write_text(json.dumps(actions(SCENARIOS[name])), encoding="utf-8")
     pages = Pages({"/": PAGE})
-    args = ["--luzarix-window=offscreen", "--window-position=120,80", "--window-size=1280,800",
-            "--screen-info={0,0 1920x1080 workAreaBottom=48}", f"--luzarix-dev-actions={steps_file}",
-            f"--luzarix-dev-output={folder}"]
-    session = Session(exe, args)
+    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-popups-")), route=route)
+    shown: list[dict] = []
     try:
-        session.start(pages.url("/"))
-        deadline = time.monotonic() + 60
-        while not (folder / "shot.json").exists() and time.monotonic() < deadline:
-            time.sleep(0.2)
-        time.sleep(1.0)  # the pictures are written after the index
-        on_screen = [w.__dict__ for w in top_level_windows(session.pids()) if w.on_screen]
+        host.start()
+        model = json.loads(MODEL.read_text(encoding="utf-8"))
+        host.open(PROFILE, model, host.host_dir.parent / "user-data", [pages.url("/")], restore_session=False)
+        page = host.wait_event("page.created", 30)["page"]["id"]
+        pages.wait(1, 30)
+        time.sleep(SETTLE_SECONDS)
+        for method, params in steps:
+            host.call(method, {"profile": PROFILE, "page": page, **params}, timeout=10)
+            time.sleep(OPEN_SECONDS)
+            shown += on_screen(host)
+        time.sleep(OPEN_SECONDS)
+        shown += on_screen(host)
     finally:
-        session.stop()
+        host.stop()
         pages.close()
-    index = json.loads((folder / "shot.json").read_text(encoding="utf-8")) if (folder / "shot.json").exists() else None
-    (folder / "events.json").write_text(json.dumps(pages.reports, indent=1), encoding="utf-8")
-    pictures = sorted(p.name for p in folder.glob("shot-*.png"))
-    windows = [entry for entry in index or [] if "windows" in entry]
-    views = [entry for entry in index or [] if "windows" not in entry]
-    return {"shown_windows": len(windows) if index is not None else None, "page_views": len(views),
-            "pictures": pictures, "index": index,
-            "page_events": [e for e in pages.reports if e.get("type") != "ready"], "windows_on_screen": on_screen}
+    events = [e for e in pages.reports if e.get("type") != "ready"]
+    (folder / "events.json").write_text(json.dumps(events, indent=1), encoding="utf-8")
+    seen = wanted is None or any(all(e.get(k) == v for k, v in wanted.items()) and e.get("trusted") for e in events)
+    return {"page_saw_it": seen, "wanted": wanted, "page_events": events, "windows_on_screen": shown}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -93,13 +106,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--scenario", action="append", choices=sorted(SCENARIOS))
     args = parser.parse_args(argv)
     args.exe = args.exe or common.dev_exe()
-    summary = {name: run(args.exe, name, args.out) for name in (args.scenario or SCENARIOS)}
+    args.out.mkdir(parents=True, exist_ok=True)
+    route = Route()
+    try:
+        summary = {name: run(args.exe, route, name, args.out) for name in (args.scenario or SCENARIOS)}
+    finally:
+        route.close()
     (args.out / "popups.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     for name, result in summary.items():
-        print(f"{name}: {result['shown_windows']} shown windows, {result['page_views']} page views, "
-              f"pictures {result['pictures']}, "
-              f"{len(result['page_events'])} page events, on screen {len(result['windows_on_screen'])}")
-    return 0 if all(r["shown_windows"] and not r["windows_on_screen"] for r in summary.values()) else 1
+        print(f"{name}: page saw it {result['page_saw_it']}, {len(result['page_events'])} page events, "
+              f"on screen {len(result['windows_on_screen'])}")
+    return 0 if all(r["page_saw_it"] and not r["windows_on_screen"] for r in summary.values()) else 1
 
 
 if __name__ == "__main__":

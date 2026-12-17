@@ -40,12 +40,14 @@ CHECKS: dict[str, list[str]] = {
 }
 
 REPORT_ONLY_IN_CI = {"surfaces", "frame_textures"}
+# Arguments a check takes on a CI runner only: nobody looks at its desktop, so the visible parity reference runs there.
+CI_ARGS = {"parity": ["--on-desktop"]}
 
 
-def run_check(name: str, exe: Path, out: Path) -> dict:
+def run_check(name: str, exe: Path, out: Path, ci: bool = False) -> dict:
     folder = out / name
     folder.mkdir(parents=True, exist_ok=True)
-    arguments = [part.format(exe=exe, out=folder) for part in CHECKS[name]]
+    arguments = [part.format(exe=exe, out=folder) for part in CHECKS[name]] + (CI_ARGS.get(name, []) if ci else [])
     started = time.monotonic()
     with (folder / "output.log").open("w", encoding="utf-8") as log:
         code = subprocess.run([sys.executable, str(BUILD / arguments[0]), *arguments[1:]], cwd=BUILD.parents[1],
@@ -85,11 +87,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     exe = args.exe or local_exe()
     names = [n for n in (args.only or CHECKS) if n not in args.skip]
+    ci = args.profile == "ci"
     results = []
     for name in names:
-        results.append(run_check(name, exe, args.out))
+        results.append(run_check(name, exe, args.out, ci))
         print(f"{'pass' if results[-1]['passed'] else 'FAIL'} {name} ({results[-1]['minutes']} min)", flush=True)
-    ci = args.profile == "ci"
     summary = {"engine": common.Pins.read().chromium, "profile": args.profile, "results": results,
                "passed": sum(r["passed"] for r in results), "failed": blocking_failures(results, ci)}
     (args.out / "summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
