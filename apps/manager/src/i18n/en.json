@@ -307,5 +307,10 @@
   "value.disabled": "Off",
   "value.direct": "Direct",
   "value.offscreen": "In the background",
-  "value.visible": "On the desktop"
+  "value.visible": "On the desktop",
+  "editor.input": "Input",
+  "editor.input_natural": "Clicks and typing of programs (the API) move and pause like a person's, the same way for this profile every time.",
+  "editor.input_direct": "Input of programs (the API) reaches the page at once, without human-like movement.",
+  "value.natural": "Natural",
+  "value.direct_input": "Direct"
 }
