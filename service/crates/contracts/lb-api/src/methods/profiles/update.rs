@@ -8,6 +8,7 @@ use lb_profile_schema::locale::Locale;
 use lb_profile_schema::network::Network;
 use lb_profile_schema::noise::Noise;
 use lb_profile_schema::start::Start;
+use lb_profile_schema::validation::FieldPath;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -60,4 +61,8 @@ pub struct ProfileUpdateParams {
     /// Diagnostic switches.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub diagnostics: Option<Diagnostics>,
+    /// Fields the user fixed by hand (ADR 0009), replacing the stored list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(max = 64))]
+    pub locks: Option<Vec<FieldPath>>,
 }

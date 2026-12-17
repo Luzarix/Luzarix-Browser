@@ -59,6 +59,7 @@ the profile when it is transferred to another user, so the recipient gets the sa
 | `start` | object | offscreen, restore session | what happens at start |
 | `automation` | object | CDP off | automation interfaces |
 | `diagnostics` | object | empty | switches for finding engine problems |
+| `locks` | field paths | `[]` | fields the user fixed by hand (`device.cpu.cores`, `device.screens[0]`, `locale.timezone`; at most 64): a tool that generates the model again keeps them; the service and the engine do not read them (ADR 0009) |
 
 ### `device` — the device model
 

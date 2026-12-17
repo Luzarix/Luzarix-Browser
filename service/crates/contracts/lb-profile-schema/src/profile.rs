@@ -14,6 +14,7 @@ use crate::locale::Locale;
 use crate::network::Network;
 use crate::noise::Noise;
 use crate::start::Start;
+use crate::validation::FieldPath;
 
 /// A browser profile (`profile.json`): the device model, the noise seed and the settings. Holds no secrets.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -68,6 +69,11 @@ pub struct Profile {
     /// Switches for finding engine problems; empty in normal use.
     #[serde(default, skip_serializing_if = "Diagnostics::is_empty")]
     pub diagnostics: Diagnostics,
+    /// Fields the user fixed by hand (ADR 0009): a tool that generates the model again keeps them. The service and
+    /// the engine do not read them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(length(max = 64))]
+    pub locks: Vec<FieldPath>,
 }
 
 /// Format tag of `profile.json`.

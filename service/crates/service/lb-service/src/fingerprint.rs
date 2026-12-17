@@ -74,6 +74,7 @@ pub fn shell(device: Device, locale: Option<Locale>, network: Option<Network>) -
         start: Default::default(),
         automation: Default::default(),
         diagnostics: Default::default(),
+        locks: Vec::new(),
     }
 }
 

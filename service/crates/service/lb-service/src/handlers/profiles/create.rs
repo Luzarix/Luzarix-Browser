@@ -61,6 +61,7 @@ fn handle(
         start: params.start,
         automation: params.automation,
         diagnostics: Default::default(),
+        locks: Vec::new(),
     };
     let state = service.profiles.create(&profile).map_err(from_store)?;
     service
