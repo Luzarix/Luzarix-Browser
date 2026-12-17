@@ -47,6 +47,13 @@ bool IsAllowedExternalProfilePath(const base::FilePath& profile_path) {
   return table.restore_by_path.contains(CanonicalPath(profile_path));
 }
 
+bool IsExternalProfilePath(const base::FilePath& profile_path,
+                           const base::FilePath& user_data_dir) {
+  return CanonicalPath(profile_path).DirName() !=
+             CanonicalPath(user_data_dir) &&
+         IsAllowedExternalProfilePath(profile_path);
+}
+
 std::optional<bool> RestoreSessionFor(const base::FilePath& profile_path) {
   OptionsTable& table = Table();
   base::AutoLock guard(table.lock);

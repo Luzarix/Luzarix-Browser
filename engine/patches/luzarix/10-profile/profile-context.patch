@@ -21,6 +21,19 @@ diff --git a/chrome/browser/profiles/profile_manager.cc b/chrome/browser/profile
  }
  
  bool ProfileManager::CanCreateProfileAtPath(const base::FilePath& path) const {
+@@ -2035,6 +2039,12 @@
+   TRACE_EVENT0("browser", "ProfileManager::AddProfileToCache");
+   if (profile->IsGuestSession() || profile->IsSystemProfile())
+     return;
++  // Luzarix: the storage keys its entries by the folder's name inside the
++  // user data folder; a context's profile outside it gets no entry.
++  if (luzarix::profile::IsExternalProfilePath(profile->GetPath(),
++                                              user_data_dir())) {
++    return;
++  }
+   if (!IsAllowedProfilePath(profile->GetPath())) {
+     LOG(WARNING) << "Failed to add to storage a profile at invalid path: "
+                  << profile->GetPath().AsUTF8Unsafe();
 diff --git a/chrome/browser/profiles/profile_impl.cc b/chrome/browser/profiles/profile_impl.cc
 --- a/chrome/browser/profiles/profile_impl.cc
 +++ b/chrome/browser/profiles/profile_impl.cc
