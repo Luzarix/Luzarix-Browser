@@ -13,6 +13,7 @@ use lb_api::methods::profiles::info::ProfileSummary;
 use lb_api::methods::profiles::start::{ProfileStartParams, ProfilesStart};
 use lb_api::methods::profiles::stop::{ProfileStopParams, ProfilesStop};
 use lb_profile_schema::profile::ProfileName;
+use lb_profile_schema::start::WindowMode;
 use tauri::{AppHandle, State};
 
 use super::profile_edit::{self, Draft};
@@ -59,20 +60,22 @@ pub async fn profiles_create(
     .await)
 }
 
-/// Starts the profiles (each returns once `starting`; `profile.state` events follow).
+/// Starts the profiles (each returns once `starting`; `profile.state` events follow). `window_mode` overrides the
+/// profiles' own setting for this run.
 #[tauri::command(rename_all = "snake_case")]
 pub async fn profiles_start(
     app: AppHandle,
     link: State<'_, ServiceLink>,
     ids: Vec<String>,
     confirm_errors: bool,
+    window_mode: Option<WindowMode>,
     operation: Option<String>,
 ) -> AppResult<Vec<Outcome>> {
     let watch = operations::watch(&app, operation, ids.len());
     Ok(bulk::each(&link, ids, watch, move |link, id| async move {
         let params = ProfileStartParams {
             profile: ProfileSelector(id),
-            window_mode: None,
+            window_mode,
             engine: None,
             confirm_errors,
         };
