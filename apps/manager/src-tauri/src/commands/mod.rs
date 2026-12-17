@@ -1,6 +1,7 @@
 //! What the web interface calls (`src/shared/api/`), one module per `lba/1` group. Every command that waits on the
 //! service is `async` (never on the UI thread). Argument names are snake_case on both sides.
 
+pub mod editor;
 pub mod fingerprint;
 pub mod operations;
 pub mod profile_edit;

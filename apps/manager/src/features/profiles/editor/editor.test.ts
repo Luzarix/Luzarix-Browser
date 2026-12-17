@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import type { GeneratedFingerprint, Profile } from "@/shared/api/types";
+import { GROUPS } from "./fields";
+import { covers, findingsAt, getAt, isLocked, setAt, steps, toggleLock } from "./paths";
+import { gpuVendor, locksAfter, regenerateRequest, withLocked } from "./regenerate";
+import { changedSections, needsStop } from "./sections";
+
+function profile(): Profile {
+  return {
+    id: "p", name: "Shop", revision: 3,
+    device: {
+      os: { name: "windows", version: "11", build: "26100", arch: "x86_64" },
+      browser: { brand: "chrome", version: "engine" },
+      cpu: { cores: 8 }, memory_gb: 16, gpu: { set: "nvidia-geforce-gtx-1660-d3d11-win11" },
+      screens: [{ width: 1920, height: 1080, dpr: 1, refresh_hz: 60, internal: false }],
+      battery: "none", storage_gb: 512, fonts: { set: "win11-en" }, voices: { set: "win11-en" },
+    },
+    locale: { languages: "auto", timezone: "auto", geolocation: "auto" },
+    network: { webrtc: "auto", quic: "auto" },
+    noise: { seed: "AAAA", canvas: true, webgl: true, audio: true, client_rects: false },
+    behavior: {}, start: { window_mode: "offscreen", restore_session: true }, automation: { cdp: false },
+  };
+}
+
+function generated(os: "windows" | "macos" = "windows"): GeneratedFingerprint {
+  const base = profile();
+  return {
+    device: { ...base.device, os: { ...base.device.os, name: os }, cpu: { cores: 4 }, memory_gb: 8,
+      screens: [{ width: 1366, height: 768, dpr: 1, refresh_hz: 60, internal: false }] },
+    noise: { ...base.noise, seed: "BBBB" },
+    report: { score: 100, findings: [] },
+  };
+}
+
+describe("field paths", () => {
+  it("read and write fields of a copy, list indices included", () => {
+    expect(steps("device.screens[0].dpr")).toEqual(["device", "screens", 0, "dpr"]);
+    const before = profile();
+    const after = setAt(before, "device.screens[0].width", 1600);
+    expect(getAt(after, "device.screens[0].width")).toBe(1600);
+    expect(getAt(before, "device.screens[0].width")).toBe(1920);
+    expect(after.device.cpu).toBe(before.device.cpu);
+    expect(getAt(before, "device.nothing.here")).toBeUndefined();
+  });
+
+  it("fix a field and everything under it", () => {
+    expect(covers("device.screens[0]", "device.screens[0].dpr")).toBe(true);
+    expect(covers("device.cpu", "device.cpu_count")).toBe(false);
+    const locks = toggleLock(["device.screens[0].width"], "device.screens[0]");
+    expect(locks).toEqual(["device.screens[0]"]);
+    expect(isLocked(locks, "device.screens[0].height")).toBe(true);
+    expect(toggleLock(locks, "device.screens[0].height")).toEqual([]);
+  });
+
+  it("find the findings of a field and of the fields under it", () => {
+    const finding = { rule: "r", level: "warning" as const, message_key: "k", field: "device.screens[0].dpr" };
+    expect(findingsAt([finding], "device.screens[0]")).toHaveLength(1);
+    expect(findingsAt([finding], "device.cpu.cores")).toHaveLength(0);
+  });
+
+  it("every field of the tab names a field of the profile", () => {
+    for (const field of GROUPS.flatMap((group) => group.fields)) expect(() => steps(field.path), field.path).not.toThrow();
+  });
+});
+
+describe("regenerate", () => {
+  it("asks for the fixed values the generator takes", () => {
+    const request = regenerateRequest(profile(), ["device.cpu.cores", "device.gpu", "device.screens[0]"]);
+    expect(request.constraints).toEqual({ cores: 8, gpu_vendor: "nvidia", screen: { width: 1920, height: 1080 } });
+    expect(request).toMatchObject({ os: "windows", class: "desktop" });
+    expect(gpuVendor("intel-uhd-630-d3d11-win10")).toBe("intel");
+    expect(gpuVendor("unknown-card")).toBeUndefined();
+  });
+
+  it("keeps every fixed field and takes the rest from the new model", () => {
+    const next = withLocked(profile(), generated(), ["device.memory_gb", "noise.seed"]);
+    expect(next.device.memory_gb).toBe(16);
+    expect(next.device.cpu.cores).toBe(4);
+    expect(next.noise.seed).toBe("AAAA");
+  });
+
+  it("frees the model's fixed fields when the OS changes", () => {
+    const locks = ["device.memory_gb", "locale.timezone"];
+    const next = withLocked(profile(), generated("macos"), locks);
+    expect(next.device.memory_gb).toBe(8);
+    expect(locksAfter(profile(), generated("macos"), locks)).toEqual(["locale.timezone"]);
+  });
+});
+
+describe("saving", () => {
+  it("sends only the changed sections", () => {
+    const before = profile();
+    const after = { ...setAt(before, "start.window_mode", "visible"), locks: [] };
+    const sections = changedSections(before, after);
+    expect(Object.keys(sections)).toEqual(["start"]);
+    expect(needsStop(sections)).toBe(false);
+    const moved = changedSections(before, { ...setAt(before, "device.cpu.cores", 4), locks: ["device.cpu.cores"] });
+    expect(Object.keys(moved).sort()).toEqual(["device", "locks"]);
+    expect(needsStop(moved)).toBe(true);
+  });
+});

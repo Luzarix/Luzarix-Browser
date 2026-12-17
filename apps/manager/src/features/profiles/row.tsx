@@ -12,6 +12,8 @@ import { ROW_HEIGHT, type Columns } from "./columns";
 /** What a row reports; one stable object for every row, so rows re-render only when their own data changes. */
 export interface RowHandlers {
   click: (id: string, event: React.MouseEvent) => void;
+  /** Opens the profile's editor. */
+  open: (id: string) => void;
   toggle: (id: string) => void;
   startStop: (row: ProfileRow) => void;
   /** Opens the row's menu under the button that was pressed. */
@@ -90,6 +92,7 @@ export const Row = React.memo(function Row({ row, proxy, selected, columns, top,
       data-id={row.id}
       data-status={row.status}
       onClick={(event) => handlers.click(row.id, event)}
+      onDoubleClick={() => handlers.open(row.id)}
       style={{ transform: `translateY(${top}px)`, height: ROW_HEIGHT, gridTemplateColumns: columns.template, contain: "strict" }}
       className={cn(
         "absolute inset-x-0 top-0 grid items-center gap-3 border-b border-white/[0.04] pr-2 transition-colors duration-150",

@@ -5,6 +5,7 @@ import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { BulkBar } from "./bulk-bar";
 import { CreateDialog } from "./create/create-dialog";
+import { EditorDialog } from "./editor/editor-dialog";
 import { NO_FILTER } from "./filters";
 import { FoldersPanel } from "./folders-panel";
 import { MoveDialog } from "./move-dialog";
@@ -48,10 +49,12 @@ function Dialogs({ page }: { page: PageState }) {
         folder={folder}
         onCreate={page.actions.create}
       />
+      <EditorDialog id={page.editing} onClose={() => page.setEditing(null)} />
       <MoveDialog ids={page.moving} folders={page.folders} onClose={() => page.setMoving(null)} onMove={page.actions.move} />
       <RowMenu
         open={page.menu}
         onClose={() => page.setMenu(null)}
+        onEdit={(id) => page.setEditing(id)}
         onCopy={(row) => void page.actions.copy(row)}
         onMove={(id) => page.setMoving([id])}
         onDelete={(id) => void page.actions.remove([id])}
