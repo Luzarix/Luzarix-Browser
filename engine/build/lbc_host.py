@@ -16,11 +16,31 @@ import time
 from multiprocessing.connection import Listener
 from pathlib import Path
 
+from closed_network_check import start_gateway
 from engine_session import end_processes
 
 
 # A development host without a gateway runs contexts on the direct network; `contexts.open` still names one.
 NO_GATEWAY = {"gateway": "127.0.0.1:1", "token": "check"}
+
+
+class Route:
+    """The gateway example with one direct route, in the transparent mode (ADR 0006). An official engine opens a
+    context only on the route its host was started with (ADR 0008), as the service starts it: every check that opens
+    contexts runs one and hands it to its hosts."""
+
+    def __init__(self, seconds: int = 1800):
+        self.process, self.address, self.token, self.dns = start_gateway(seconds)
+
+    def host_env(self) -> dict[str, str]:
+        return {"LUZARIX_GATEWAY": self.address, "LUZARIX_GATEWAY_TOKEN": self.token,
+                "LUZARIX_GATEWAY_MODE": "transparent", "LUZARIX_GATEWAY_DNS": self.dns}
+
+    def network(self) -> dict[str, str]:
+        return {"gateway": self.address, "token": self.token}
+
+    def close(self) -> None:
+        self.process.terminate()
 
 
 def open_params(profile: str, model: dict, user_data: Path, urls: list[str], network: dict | None = None,
@@ -42,12 +62,14 @@ class EngineError(Exception):
 
 
 class Host:
-    """One engine host on a control channel. `host_dir` is the host's own user data folder (not a profile)."""
+    """One engine host on a control channel. `host_dir` is the host's own user data folder (not a profile); `route`
+    is the network the host starts with (none: a development host on the direct network)."""
 
-    def __init__(self, exe: Path, host_dir: Path, args: list[str] | None = None, env: dict[str, str] | None = None):
-        self.exe, self.host_dir = exe, host_dir
+    def __init__(self, exe: Path, host_dir: Path, args: list[str] | None = None, env: dict[str, str] | None = None,
+                 route: Route | None = None):
+        self.exe, self.host_dir, self.route = exe, host_dir, route
         self.args = args if args is not None else ["--luzarix-window=offscreen"]
-        self.env = env or {}
+        self.env = {**(route.host_env() if route else {}), **(env or {})}
         self.channel = rf"\\.\pipe\luzarix-check-{secrets.token_hex(8)}"
         self.events: queue.Queue = queue.Queue()
         self.hello: dict = {}
@@ -96,6 +118,11 @@ class Host:
             error = message["error"]
             raise EngineError(error.get("data", {}).get("kind", "unknown"), error.get("message", ""))
         return message.get("result")
+
+    def open(self, profile: str, model: dict, user_data: Path, urls: list[str], **options) -> None:
+        """`contexts.open` on the host's route; `options` as `open_params` takes them."""
+        network = self.route.network() if self.route else None
+        self.call("contexts.open", open_params(profile, model, user_data, urls, network=network, **options))
 
     def wait_event(self, method: str, timeout: float = 60, where=lambda params: True) -> dict:
         """The next event `method` whose params pass `where`; other events are kept in `seen`."""

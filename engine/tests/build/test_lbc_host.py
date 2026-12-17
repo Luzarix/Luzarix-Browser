@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import queue
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -31,8 +32,8 @@ class FakeConnection:
         return chunk
 
 
-def connected(reply, chunks=()) -> Host:
-    host = Host(exe=None, host_dir=None)
+def connected(reply, chunks=(), route=None) -> Host:
+    host = Host(exe=None, host_dir=None, route=route)
     host._connection = FakeConnection(reply, chunks)
     threading.Thread(target=host._read, daemon=True).start()
     return host
@@ -61,3 +62,26 @@ def test_answers_are_matched_by_id_and_errors_carry_their_kind():
     with pytest.raises(EngineError) as raised:
         host.call("contexts.digest", {"profile": "x"}, timeout=5)
     assert raised.value.kind == "not_found"
+
+
+def test_a_host_on_a_route_starts_with_it_and_opens_contexts_on_it():
+    class FakeRoute:
+        def host_env(self):
+            return {"LUZARIX_GATEWAY": "127.0.0.1:5", "LUZARIX_GATEWAY_TOKEN": "t"}
+
+        def network(self):
+            return {"gateway": "127.0.0.1:5", "token": "t"}
+
+    sent = []
+
+    def reply(request):
+        sent.append(request)
+        return {"jsonrpc": "2.0", "id": request["id"], "result": {}}
+
+    host = connected(reply, route=FakeRoute())
+    assert host.env["LUZARIX_GATEWAY"] == "127.0.0.1:5"
+    host.open("p", {"device": {}}, Path("x") / "user-data", ["about:blank"], restore_session=False)
+    params = sent[-1]["params"]
+    assert sent[-1]["method"] == "contexts.open"
+    assert params["network"] == {"gateway": "127.0.0.1:5", "token": "t"}
+    assert params["settings"]["restore_session"] is False

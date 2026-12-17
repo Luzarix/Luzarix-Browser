@@ -35,3 +35,12 @@ def test_p95_of_few_values():
     assert tracer_check.p95([]) == 0.0
     assert tracer_check.p95([7.0]) == 7.0
     assert 18.0 <= tracer_check.p95([float(v) for v in range(1, 21)]) <= 21.0
+
+
+def test_failures_name_missing_nodes_schema_errors_and_a_tracer_the_page_saw():
+    local = {"has": {"email": True, "sign_in": False}, "schema_errors": [], "same_as_without_tracer": True}
+    sites = [{"url": "https://a.example/", "interactive": {"schema_errors": ["nodes: bad"]}}, {"url": "x", "problem": "t"}]
+    assert tracer_check.failures({"local": local, "sites": sites}) == [
+        "local: no sign_in", "https://a.example/ interactive schema: nodes: bad"]
+    local["same_as_without_tracer"] = False
+    assert "local: the page saw the tracer" in tracer_check.failures({"local": local})

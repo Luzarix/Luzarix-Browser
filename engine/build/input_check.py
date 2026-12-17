@@ -1,7 +1,12 @@
-"""Native input of an offscreen page (spike A-03): the engine's development driver types and clicks into a page served
-from memory (mouse with click counts, wheel, keys by the profile's layout in en-US and ru-RU, IME composition and
-committed text in Russian and Chinese); the page logs every event it sees with the time its handler ran. The check
-compares that with the driver's hand-over times (`injected.json`) for the API-to-page latency.
+"""Native input of an offscreen page over `lbc/1` (spike A-03, WU-B4-06), the service's way: a context on a gateway
+route opens a page served from memory, and the check sends `input.mouse`, `input.key`, `input.wheel` and `input.text`
+(clicks with click counts, the right and middle buttons, wheel, keys by the model's keyboard layout, committed text in
+Chinese and Russian). The page logs every event with the time its handler ran; each call's send time against the first
+handler after it gives the API-to-page latency. A second context, with a ru-RU keyboard in its model, types by the
+same kind of key codes.
+
+Pass: every event trusted; the text area holds what was typed in each layout; the wheel scrolled; the click, the double
+click, the right and the middle button reached the target; no engine window on the desktop.
 
 Usage: python engine/build/input_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -11,16 +16,20 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 import common
-from engine_session import Pages, Session, top_level_windows
+from engine_session import Pages, processes, top_level_windows
+from lbc_host import Host, Route
 
+MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
+PROFILE = "00000000-0000-4000-8000-00000000a03a"
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>input</title>
 <style>body{margin:0;font:16px Arial}#t{position:absolute;left:20px;top:20px;width:400px;height:80px}
 #z{position:absolute;left:300px;top:200px;width:300px;height:200px;background:#cde;overflow:auto}
-#z div{height:1200px}</style><textarea id="t"></textarea><div id="z"><div>target</div></div><script>
+#z div{height:1200px}</style><textarea id="t"></textarea><div id="z"><div id="d">target</div></div><script>
 const log = [];
 const at = () => performance.timeOrigin + performance.now();
 const record = (e, extra) => log.push(Object.assign({type: e.type, trusted: e.isTrusted, t: at()}, extra));
@@ -37,50 +46,99 @@ for (const type of ["keydown", "keypress", "keyup"]) {
   addEventListener(type, (e) => record(e, {code: e.code, key: e.key, keyCode: e.keyCode, shift: e.shiftKey,
                                            repeat: e.repeat}), true);
 }
-for (const type of ["compositionstart", "compositionupdate", "compositionend"]) {
-  addEventListener(type, (e) => record(e, {data: e.data}), true);
-}
 addEventListener("beforeinput", (e) => record(e, {inputType: e.inputType, data: e.data, composing: e.isComposing}),
                  true);
 addEventListener("input", (e) => record(e, {inputType: e.inputType, data: e.data, composing: e.isComposing}), true);
-setTimeout(() => fetch("/report", {method: "POST", body: JSON.stringify(
-  {log, value: document.getElementById("t").value, scrollTop: document.getElementById("z").scrollTop})}), 9000);
+addEventListener("contextmenu", (e) => e.preventDefault());
+window.report = () => JSON.stringify({log, value: document.getElementById("t").value,
+                                      scrollTop: document.getElementById("z").scrollTop});
+fetch("/report", {method: "POST", body: JSON.stringify({ready: true})});
 </script>"""
 
-TEXT_AT = [120, 60]
-TARGET_AT = [450, 300]
+TEXT_AT = {"x": 120, "y": 60}
+TARGET_AT = {"x": 450, "y": 300}
 
 
-def keys(codes: list[str], layout: str, shift_first: bool = False) -> list[dict]:
-    return [{"key": code, "layout": layout, "shift": shift_first and i == 0} for i, code in enumerate(codes)]
+def key(code: str, *modifiers: str) -> tuple[str, dict]:
+    return "input.key", {"event": {"action": "press", "code": code, "modifiers": list(modifiers)}}
 
 
-STEPS = [
-    {"wait_ms": 1500},
-    {"click": TEXT_AT},
-    *keys(["KeyH", "KeyI", "Space"], "en-US", shift_first=True),               # "Hi "
-    *keys(["KeyG", "KeyH", "KeyB", "KeyD", "KeyT", "KeyN", "Space"], "ru-RU"),  # "привет "
-    {"compose": "ni"}, {"compose": "nihao"}, {"commit": "你好"},
-    {"compose": "zdr"}, {"commit": "здравствуйте"},
-    {"key": "Enter", "layout": "en-US"},
-    {"click": TARGET_AT, "clicks": 1}, {"click": TARGET_AT, "clicks": 2},
-    {"wheel": [0, 120], "at": TARGET_AT}, {"wheel": [0, 120], "at": TARGET_AT},
-    {"mouse": "down", "at": TARGET_AT, "button": "right"}, {"mouse": "up", "at": TARGET_AT, "button": "right"},
-    {"key": "Escape", "layout": "en-US"},
-    {"click": TARGET_AT, "button": "middle"},
+def mouse(action: str, at: dict, button: str = "left", count: int = 1) -> tuple[str, dict]:
+    return "input.mouse", {"event": {"action": action, **at, "button": button, "click_count": count}}
+
+
+STEPS_EN = [
+    mouse("click", TEXT_AT),
+    key("KeyH", "shift"), key("KeyI"), key("Space"),                                    # "Hi "
+    ("input.text", {"text": "你好"}), ("input.text", {"text": "здравствуйте"}),
+    key("Enter"),
+    mouse("click", TARGET_AT), mouse("click", TARGET_AT, count=2),
+    ("input.wheel", {"event": {**TARGET_AT, "delta_y": 100, "delta_mode": "pixel"}}),
+    ("input.wheel", {"event": {**TARGET_AT, "delta_y": 100, "delta_mode": "pixel"}}),
+    mouse("down", TARGET_AT, "right"), mouse("up", TARGET_AT, "right"),
+    key("Escape"),
+    mouse("click", TARGET_AT, "middle"),
 ]
+STEPS_RU = [mouse("click", TEXT_AT), *(key(c) for c in ["KeyG", "KeyH", "KeyB", "KeyD", "KeyT", "KeyN"])]  # привет
+EXPECTED = {"en-US": "Hi 你好здравствуйте\n", "ru-RU": "привет"}
 
 
-def latencies(marks: list[dict], events: list[dict]) -> list[float]:
-    """For each input step: from its hand-over to the first page handler after it (before the next step)."""
+def latencies(marks: list[float], events: list[dict]) -> list[float]:
+    """For each call: from its sending to the first page handler after it (before the next call)."""
     times = sorted(e["t"] for e in events)
     out = []
     for index, mark in enumerate(marks):
-        end = marks[index + 1]["ms"] if index + 1 < len(marks) else float("inf")
-        first = next((t for t in times if mark["ms"] <= t < end), None)
+        end = marks[index + 1] if index + 1 < len(marks) else float("inf")
+        first = next((t for t in times if mark <= t < end), None)
         if first is not None:
-            out.append(first - mark["ms"])
+            out.append(first - mark)
     return out
+
+
+def play(exe: Path, route: Route, layout: str, steps: list) -> dict:
+    """One host with a context whose model has `layout`: the page's log after the steps, the send time of each call
+    and the engine's windows on the desktop."""
+    model = json.loads(MODEL.read_text(encoding="utf-8"))
+    model["keyboard"] = model["device"]["keyboard"] = layout
+    pages = Pages({"/": PAGE})
+    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-input-")), route=route)
+    marks: list[float] = []
+    try:
+        host.start()
+        host.open(PROFILE, model, host.host_dir.parent / "user-data", [pages.url("/")], restore_session=False)
+        page = host.wait_event("page.created", 30)["page"]["id"]
+        if not pages.wait(1, 30):
+            raise SystemExit(f"{layout}: the page did not load")
+        time.sleep(1)
+        for method, params in steps:
+            marks.append(time.time() * 1000)
+            host.call(method, {"profile": PROFILE, "page": page, **params}, timeout=10)
+            time.sleep(0.15)
+        time.sleep(1)
+        answer = host.call("script.evaluate", {"profile": PROFILE, "page": page, "expression": "report()",
+                                               "world": "main"})
+        pids = {p["ProcessId"] for p in processes(host.host_dir.name)}
+        on_screen = [w.__dict__ for w in top_level_windows(pids) if w.on_screen]
+    finally:
+        host.stop()
+        pages.close()
+    return {**json.loads(answer["value"]), "marks": marks, "windows_on_screen": on_screen}
+
+
+def verdict(runs: dict[str, dict]) -> dict:
+    en = runs["en-US"]["log"]
+    on_target = [e for e in en if e.get("target") in ("d", "z")]
+    checks = {f"text typed in {layout}": runs[layout]["value"] == text for layout, text in EXPECTED.items()}
+    checks.update({
+        "every event trusted": all(e["trusted"] for run in runs.values() for e in run["log"]),
+        "click reached the target": any(e["type"] == "click" and e["detail"] == 1 for e in on_target),
+        "double click": any(e["type"] == "dblclick" for e in on_target),
+        "right button": any(e["type"] == "contextmenu" for e in on_target),
+        "middle button": any(e["type"] == "auxclick" and e["button"] == 1 for e in on_target),
+        "wheel scrolled": runs["en-US"]["scrollTop"] > 0,
+        "no window on the desktop": not any(run["windows_on_screen"] for run in runs.values()),
+    })
+    return checks
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -90,33 +148,22 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     args.exe = args.exe or common.dev_exe()
     args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / "injected.json").unlink(missing_ok=True)
-    steps = args.out / "actions.json"
-    steps.write_text(json.dumps(STEPS, ensure_ascii=False), encoding="utf-8")
-    pages = Pages({"/": PAGE})
-    session = Session(args.exe, ["--luzarix-window=offscreen", "--window-size=1280,800",
-                                 "--screen-info={0,0 1920x1080 workAreaBottom=48}", f"--luzarix-dev-actions={steps}",
-                                 f"--luzarix-dev-output={args.out}"])
+    route = Route()
     try:
-        session.start(pages.url("/"))
-        arrived = pages.wait(1, 40)
-        on_screen = [w.__dict__ for w in top_level_windows(session.pids()) if w.on_screen]
+        runs = {"en-US": play(args.exe, route, "en-US", STEPS_EN), "ru-RU": play(args.exe, route, "ru-RU", STEPS_RU)}
     finally:
-        session.stop()
-        pages.close()
-    if not arrived:
-        raise SystemExit("no report from the page")
-    report = pages.reports[0]
-    marks = json.loads((args.out / "injected.json").read_text(encoding="utf-8"))
-    gaps = sorted(latencies(marks, report["log"]))
-    summary = {"value": report["value"], "scrollTop": report["scrollTop"], "events": len(report["log"]),
-               "untrusted": sum(1 for e in report["log"] if not e["trusted"]), "input_steps": len(marks),
-               "latency_ms": {"p50": gaps[len(gaps) // 2], "p95": gaps[int(len(gaps) * 0.95)], "max": gaps[-1]}
-               if gaps else None, "windows_on_screen": on_screen}
-    (args.out / "events.json").write_text(json.dumps(report["log"], indent=1, ensure_ascii=False), encoding="utf-8")
+        route.close()
+    gaps = sorted(g for run in runs.values() for g in latencies(run["marks"], run["log"]))
+    checks = verdict(runs)
+    summary = {layout: {"value": run["value"], "events": len(run["log"])} for layout, run in runs.items()}
+    summary.update({"scrollTop": runs["en-US"]["scrollTop"], "checks": checks,
+                    "latency_ms": {"p50": round(gaps[len(gaps) // 2], 1), "p95": round(gaps[int(len(gaps) * 0.95)], 1),
+                                   "max": round(gaps[-1], 1)} if gaps else None})
+    (args.out / "events.json").write_text(json.dumps({k: v["log"] for k, v in runs.items()}, indent=1,
+                                                     ensure_ascii=False), encoding="utf-8")
     (args.out / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(summary, indent=1, ensure_ascii=False))
-    return 0
+    return 0 if all(checks.values()) else 1
 
 
 if __name__ == "__main__":

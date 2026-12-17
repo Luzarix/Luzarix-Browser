@@ -1,6 +1,7 @@
 """WU-B2-06: a profile moved to another data folder is the same browser to a site (plan §4.6).
 
-Run 1 — host A opens the profile over `lbc/1` (model, data key, `restore_session`); the start page gets a session
+Both hosts run on one gateway route, as the service starts them (ADR 0008: an official engine opens no context without
+one). Run 1 — host A opens the profile over `lbc/1` (model, data key, `restore_session`); the start page gets a session
 cookie (HttpOnly, from the server) and a persistent one, a Local Storage token and an IndexedDB record, then moves on to
 `/stay`. The context is flushed, its continuity digest taken, the host shut down.
 The profile's `user-data` folder is copied to another place; host B (another host folder, so another `Local State`
@@ -25,7 +26,7 @@ from pathlib import Path
 
 import common
 from engine_session import Pages
-from lbc_host import Host, open_params
+from lbc_host import Host, Route
 from surfaces_expect import expected
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
@@ -43,21 +44,19 @@ STAY = (b"<!doctype html><script>(async()=>{const idb=await new Promise(done=>{c
         b"screen.availWidth,screen.availHeight,devicePixelRatio]})});})()</script>")
 
 
-def context(profile: str, user_data: Path, key: bytes, urls: list[str]) -> dict:
-    return open_params(profile, json.loads(MODEL.read_text(encoding="utf-8")), user_data, urls, data_key=key)
-
-
-def run(exe: Path, host_dir: Path, params: dict, pages: Pages, reports: int) -> dict:
-    """One host run: open the context, wait for `/stay` to report, flush, digest, close, shut down."""
-    host = Host(exe, host_dir)
+def run(exe: Path, host_dir: Path, route: Route, opening: tuple, pages: Pages, reports: int) -> dict:
+    """One host run on the route: open the context (`profile`, `user_data`, `key`, `urls`), wait for `/stay` to
+    report, flush, digest, close, shut down."""
+    profile, user_data, key, urls = opening
+    host = Host(exe, host_dir, route=route)
     try:
         host.start()
-        host.call("contexts.open", params)
+        host.open(profile, json.loads(MODEL.read_text(encoding="utf-8")), user_data, urls, data_key=key)
         if not pages.wait(reports, 60):
             raise TimeoutError("/stay did not report")
-        host.call("contexts.flush", {"profile": params["profile"]})
-        digest = host.call("contexts.digest", {"profile": params["profile"]})
-        host.call("contexts.close", {"profile": params["profile"], "flush": True})
+        host.call("contexts.flush", {"profile": profile})
+        digest = host.call("contexts.digest", {"profile": profile})
+        host.call("contexts.close", {"profile": profile, "flush": True})
         return digest
     finally:
         host.stop()
@@ -97,10 +96,11 @@ def main(argv: list[str] | None = None) -> int:
                   headers={"/set": {"Set-Cookie": "sid=s1; Path=/; HttpOnly; SameSite=Lax"}})
     key, profile = secrets.token_bytes(32), "00000000-0000-4000-8000-00000000b206"
     first, moved = work / "a" / "user-data", work / "b" / "user-data"
+    route = Route()
     try:
-        digest_a = run(args.exe, work / "host-a", context(profile, first, key, [pages.url("/set")]), pages, 1)
+        digest_a = run(args.exe, work / "host-a", route, (profile, first, key, [pages.url("/set")]), pages, 1)
         shutil.copytree(first, moved, ignore=lambda _, names: [n for n in names if n in LOCKS])
-        digest_b = run(args.exe, work / "host-b", context(profile, moved, key, []), pages, 2)
+        digest_b = run(args.exe, work / "host-b", route, (profile, moved, key, []), pages, 2)
         stay = [r for r in pages.requests if r["path"] == "/stay"]
         result = {"first": pages.reports[0], "moved": pages.reports[1],
                   "moved_request_cookie": stay[-1]["headers"].get("cookie", ""),
@@ -108,6 +108,7 @@ def main(argv: list[str] | None = None) -> int:
                   "stored_tags": sorted(stored_tags(moved)), "preferences_reset": preferences_reset(moved)}
     finally:
         pages.close()
+        route.close()
     moved_report = result["moved"]
     checks = {"session restored /stay": len([r for r in pages.requests if r["path"] == "/stay"]) >= 2,
               "both cookies sent": all(c in result["moved_request_cookie"] for c in ("sid=s1", "keep=k1")),
