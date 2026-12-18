@@ -1,0 +1,117 @@
+diff --git a/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc b/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc
+--- a/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc
++++ b/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "third_party/blink/renderer/modules/webgpu/gpu_adapter.h"
++
++#include "luzarix/renderer/fingerprint/graphics/webgpu_adapter.h"  // Luzarix
+ 
+ #include "services/metrics/public/cpp/ukm_builders.h"
+ #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
+@@ -43,7 +45,11 @@
+   for (const auto& f : features_span) {
+     auto feature_name_enum_optional =
+         GPUSupportedFeatures::ToV8FeatureNameEnum(f);
+-    if (feature_name_enum_optional) {
++    // Luzarix: only the features of the device model's GPU set (rows 9,
++    // 34); a feature left out cannot be required either.
++    if (feature_name_enum_optional &&
++        luzarix::fingerprint::WebGpuFeatureOn(
++            V8GPUFeatureName(feature_name_enum_optional.value()).AsCStr())) {
+       features->AddFeatureName(
+           V8GPUFeatureName(feature_name_enum_optional.value()));
+       }
+@@ -120,6 +126,15 @@
+   GetHandle().GetLimits(limits.GetLinked());
+   limits_ = MakeGarbageCollected<GPUSupportedLimits>(limits);
+ 
++  // Luzarix: the adapter of the device model's GPU set (row 9).
++  if (const std::optional<luzarix::fingerprint::WebGpuAdapterStrings> claimed =
++          luzarix::fingerprint::WebGpuAdapterInfo(adapter_type_ ==
++                                                  wgpu::AdapterType::CPU)) {
++    vendor_ = String::FromUtf8(claimed->vendor);
++    architecture_ = String::FromUtf8(claimed->architecture);
++    device_ = String::FromUtf8(claimed->device);
++    description_ = String::FromUtf8(claimed->description);
++  }
+   info_ = CreateAdapterInfoForAdapter();
+ }
+ 
+diff --git a/third_party/blink/renderer/modules/webgpu/gpu_supported_limits.cc b/third_party/blink/renderer/modules/webgpu/gpu_supported_limits.cc
+--- a/third_party/blink/renderer/modules/webgpu/gpu_supported_limits.cc
++++ b/third_party/blink/renderer/modules/webgpu/gpu_supported_limits.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "third_party/blink/renderer/modules/webgpu/gpu_supported_limits.h"
++
++#include "luzarix/renderer/fingerprint/graphics/webgpu_adapter.h"  // Luzarix
+ 
+ #include <algorithm>
+ 
+@@ -72,6 +74,13 @@
+ 
+ GPUSupportedLimits::GPUSupportedLimits(const ComboLimits& limits) {
+   limits.UnlinkedCopyTo(&limits_);
++  // Luzarix: the limits of the device model's GPU set, never above the real
++  // ones (rows 9, 34).
++#define LUZARIX_LIMIT(name)                                                   \
++  limits_.name = static_cast<decltype(limits_.name)>(                         \
++      luzarix::fingerprint::WebGpuLimit(#name, limits_.name));
++  SUPPORTED_LIMITS(LUZARIX_LIMIT)
++#undef LUZARIX_LIMIT
+ }
+ 
+ // static
+@@ -101,6 +110,14 @@
+           Format("Required {} limit ({}) exceeds the maximum representable "  \
+                  "value for its type.",                                       \
+                  #name, limitRawIntegerValue));                               \
++      return false;                                                           \
++    }                                                                         \
++    /* Luzarix: no more than the device model's GPU set (row 34). */          \
++    if (const std::optional<std::string> refusal =                            \
++            luzarix::fingerprint::WebGpuLimitRefusal(#name,                   \
++                                                     value.ValueOrDie())) {   \
++      resolver->RejectWithDOMException(DOMExceptionCode::kOperationError,     \
++                                       String::FromUtf8(*refusal));           \
+       return false;                                                           \
+     }                                                                         \
+     out->name = value.ValueOrDie();                                           \
+diff --git a/third_party/blink/renderer/modules/webgpu/gpu.cc b/third_party/blink/renderer/modules/webgpu/gpu.cc
+--- a/third_party/blink/renderer/modules/webgpu/gpu.cc
++++ b/third_party/blink/renderer/modules/webgpu/gpu.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "third_party/blink/renderer/modules/webgpu/gpu.h"
++
++#include "luzarix/renderer/fingerprint/graphics/webgpu_adapter.h"  // Luzarix
+ 
+ #include <utility>
+ 
+@@ -392,6 +394,11 @@
+       MakeGarbageCollected<ScriptPromiseResolver<IDLNullable<GPUAdapter>>>(
+           script_state);
+   auto promise = resolver->Promise();
++  // Luzarix: the device model's GPU set has no WebGPU adapter (row 9).
++  if (luzarix::fingerprint::WebGpuAdapterHidden()) {
++    resolver->Resolve(static_cast<GPUAdapter*>(nullptr));
++    return promise;
++  }
+   RequestAdapterImpl(script_state, options, resolver);
+   return promise;
+ }
+diff --git a/third_party/blink/renderer/modules/webgpu/BUILD.gn b/third_party/blink/renderer/modules/webgpu/BUILD.gn
+--- a/third_party/blink/renderer/modules/webgpu/BUILD.gn
++++ b/third_party/blink/renderer/modules/webgpu/BUILD.gn
+@@ -112,6 +112,7 @@
+   ]
+   deps = [
+     "//gpu/command_buffer/client:webgpu_interface",
++    "//luzarix/renderer/fingerprint",
+     "//services/metrics/public/cpp:ukm_builders",
+     "//skia",
+     "//skia:skcms",

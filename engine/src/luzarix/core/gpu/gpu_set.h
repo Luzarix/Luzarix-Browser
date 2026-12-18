@@ -15,6 +15,15 @@ namespace luzarix::core {
 // the claimed GPU's; the engine reports and enforces it only up to the real
 // GPU's (core/gpu/webgl_parameters.h, core/gpu/webgpu_limits.h).
 
+// Which way a limit grows on a more capable GPU.
+enum class Better {
+  // A maximum (MAX_TEXTURE_SIZE, maxBufferSize).
+  kHigher,
+  // A minimum or an alignment (MIN_PROGRAM_TEXEL_OFFSET,
+  // minUniformBufferOffsetAlignment).
+  kLower,
+};
+
 // One getParameter() limit of the set: its GL enum and one number, or two
 // for a range (ALIASED_POINT_SIZE_RANGE) or a pair (MAX_VIEWPORT_DIMS).
 struct WebGlParameter {
