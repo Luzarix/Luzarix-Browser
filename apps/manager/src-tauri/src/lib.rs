@@ -31,6 +31,7 @@ pub fn run() {
             commands::service::service_info,
             commands::service::settings_get,
             commands::service::settings_set,
+            commands::service::transfer_identity,
             commands::fingerprint::fingerprint_generate,
             commands::fingerprint::fingerprint_validate,
             commands::fingerprint::fingerprint_catalog,

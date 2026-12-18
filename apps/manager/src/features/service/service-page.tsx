@@ -1,13 +1,13 @@
 import * as React from "react";
-import { Copy, RefreshCw, Unplug } from "lucide-react";
+import { RefreshCw, Unplug } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ServiceView } from "@/shared/api/types";
 import { errorText } from "@/shared/lib/error-text";
 import { dateTime } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Chip } from "@/shared/ui/chip";
+import { CopyText } from "@/shared/ui/copy-text";
 import { EmptyState } from "@/shared/ui/empty-state";
-import { useToast } from "@/shared/ui/toaster";
 import { useService } from "./use-service";
 
 function Card({ title, children, wide }: { title: string; children: React.ReactNode; wide?: boolean }) {
@@ -16,23 +16,6 @@ function Card({ title, children, wide }: { title: string; children: React.ReactN
       <h2 className="text-[11px] font-semibold tracking-wider text-text-3 uppercase">{title}</h2>
       <div className="text-[14px]">{children}</div>
     </section>
-  );
-}
-
-function DataFolder({ path }: { path: string }) {
-  const { t } = useI18n();
-  const toast = useToast();
-  const copy = async () => {
-    await navigator.clipboard.writeText(path);
-    toast(t("service.copied"));
-  };
-  return (
-    <div className="flex items-center gap-2">
-      <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-text-2 select-text">{path}</code>
-      <Button variant="ghost" size="icon-sm" aria-label={t("service.copy")} title={t("service.copy")} onClick={() => void copy()}>
-        <Copy />
-      </Button>
-    </div>
   );
 }
 
@@ -50,7 +33,7 @@ function Cards({ view }: { view: ServiceView }) {
       <Card title={t("service.computer")}>{`${t(`os.${status.os}`)} · ${status.arch}`}</Card>
       <Card title={t("service.manager")}>{view.client}</Card>
       <Card title={t("service.remote")}>{status.remote_access ? t("service.remote_on") : t("service.remote_off")}</Card>
-      <Card title={t("service.data_dir")} wide><DataFolder path={status.data_dir} /></Card>
+      <Card title={t("service.data_dir")} wide><CopyText text={status.data_dir} /></Card>
       <Card title={t("service.engines")} wide>{list(status.engines, t("service.engines_none"))}</Card>
       <Card title={t("service.clients")} wide>
         {list(status.clients.map((client) => `${client.name} · ${t("service.since", { time: dateTime(client.since, language) })}`), "—")}

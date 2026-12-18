@@ -4,6 +4,7 @@ use lb_api::methods::service::info::{ServiceInfo, ServiceStatus};
 use lb_api::methods::service::settings::ServiceSettings;
 use lb_api::methods::service::settings_get::ServiceSettingsGet;
 use lb_api::methods::service::settings_set::{ServiceSettingsSet, SettingsSetParams};
+use lb_api::methods::transfer::identity::{TransferIdentity, TransferIdentityInfo};
 use lb_rpc::Empty;
 use serde::Serialize;
 use serde_json::Value;
@@ -49,4 +50,10 @@ pub async fn settings_set(
 ) -> AppResult<ServiceSettings> {
     link.call::<ServiceSettingsSet>(&SettingsSetParams { settings })
         .await
+}
+
+/// `transfer.identity`: this computer's recipient code for profile transfer files.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn transfer_identity(link: State<'_, ServiceLink>) -> AppResult<TransferIdentityInfo> {
+    link.call::<TransferIdentity>(&Empty::default()).await
 }
