@@ -60,7 +60,7 @@ def test_input_steps_type_in_both_layouts_and_commit_chinese_and_russian_text():
 
 def test_input_verdict_needs_every_kind_of_event():
     clicks = [{"type": t, "trusted": True, "target": "d", "detail": d, "button": b}
-              for t, d, b in [("click", 1, 0), ("dblclick", 2, 0), ("contextmenu", 1, 2), ("auxclick", 1, 1)]]
+              for t, d, b in [("click", 1, 0), ("dblclick", 2, 0), ("contextmenu", 1, 2), ("mousedown", 1, 1)]]
     runs = {"en-US": {"log": clicks, "value": input_check.EXPECTED["en-US"], "scrollTop": 200, "windows_on_screen": []},
             "ru-RU": {"log": [], "value": input_check.EXPECTED["ru-RU"], "scrollTop": 0, "windows_on_screen": []}}
     assert all(input_check.verdict(runs).values())

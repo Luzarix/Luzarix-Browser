@@ -134,7 +134,9 @@ def verdict(runs: dict[str, dict]) -> dict:
         "click reached the target": any(e["type"] == "click" and e["detail"] == 1 for e in on_target),
         "double click": any(e["type"] == "dblclick" for e in on_target),
         "right button": any(e["type"] == "contextmenu" for e in on_target),
-        "middle button": any(e["type"] == "auxclick" and e["button"] == 1 for e in on_target),
+        # Over a scrollable box Chrome on Windows starts autoscroll on a middle click (no auxclick), as it does for
+        # a person: the press itself must reach the page.
+        "middle button": any(e["type"] == "mousedown" and e["button"] == 1 for e in on_target),
         "wheel scrolled": runs["en-US"]["scrollTop"] > 0,
         "no window on the desktop": not any(run["windows_on_screen"] for run in runs.values()),
     })
@@ -162,7 +164,8 @@ def main(argv: list[str] | None = None) -> int:
     (args.out / "events.json").write_text(json.dumps({k: v["log"] for k, v in runs.items()}, indent=1,
                                                      ensure_ascii=False), encoding="utf-8")
     (args.out / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps(summary, indent=1, ensure_ascii=False))
+    # The runner's console is not UTF-8: the typed Russian and Chinese text is escaped there (the files keep it).
+    print(json.dumps(summary, indent=1))
     return 0 if all(checks.values()) else 1
 
 

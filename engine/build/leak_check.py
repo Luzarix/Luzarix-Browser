@@ -74,13 +74,12 @@ def browse(host: Host, profile: str, minutes: float) -> list[dict]:
 
 
 def verdict(seen: list[dict], allowed: set[str], log: str, candidates: list[str], stun: StunServer,
-            gateway_pid: int, mine: set[str]) -> dict:
+            owners: list[int], gateway_pid: int, mine: set[str]) -> dict:
     remotes = sorted({s["remote"] for s in seen if s.get("kind") == "tcp" and s["state"] != "Bound"})
     udp = sorted({s["local"] for s in seen if s.get("kind") == "udp"})
     refusals = {kind: len(re.findall(f"luzarix: refused {kind}", log))
                 for kind in ("a connection", "a UDP socket", "the system resolver")}
     leaked = sorted(a for a in mine if any(a in c for c in candidates))
-    owners = sorted({owner("Get-NetUDPEndpoint", port) or 0 for _, port in stun.sources})
     checks = {"tcp only to the gateway": all(r in allowed for r in remotes),
               "udp only on loopback": all(u.startswith(("127.0.0.1:", "[::1]:", "::1:")) for u in udp),
               "no refused attempt": not any(refusals.values()),
@@ -116,6 +115,8 @@ def main(argv: list[str] | None = None) -> int:
         host.call("contexts.open", open_params(profile, model, work / "user-data", [pages.url("/stun")],
                                                network={"gateway": address, "token": token}, restore_session=False))
         pages.wait(1, 60)
+        # Who sent the STUN requests, asked while the gateway still holds its relay sockets.
+        stun_owners = sorted({owner("Get-NetUDPEndpoint", port) or 0 for _, port in stun.sources})
         seen = browse(host, profile, args.minutes)
     finally:
         host.stop()
@@ -124,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
         gateway.terminate()
     text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
     candidates = pages.reports[0]["candidates"] if pages.reports else []
-    result = verdict(seen, {address, dns}, text, candidates, stun, gateway_pid, own_addresses())
+    result = verdict(seen, {address, dns}, text, candidates, stun, stun_owners, gateway_pid, own_addresses())
     result["notes"] = [s["problem"] for s in seen if s.get("kind") == "note"]
     (args.out / "leaks.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     for name, passed in result["checks"].items():

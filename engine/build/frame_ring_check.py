@@ -34,7 +34,8 @@ PAGE = ("""<!doctype html><meta charset="utf-8"><title>frames</title>
 height:80px;background:#e85}</style><p>Luzarix frame ring</p><div id="b"></div><script>
 const box = document.getElementById("b"), start = performance.now();
 const tick = (now) => { box.style.left = (40 + (now - start) / 4 % 900) + "px";
-  if (now - start < ANIMATE_MS) requestAnimationFrame(tick); };
+  if (now - start < ANIMATE_MS) requestAnimationFrame(tick);
+  else fetch("/report", {method: "POST", body: JSON.stringify({still: true})}); };
 requestAnimationFrame(tick);
 </script>""").replace("ANIMATE_MS", str(ANIMATE_MS)).encode()
 
@@ -78,8 +79,10 @@ def main(argv: list[str] | None = None) -> int:
         handle = host.call("frames.open", {"profile": PROFILE, "page": page, "max_fps": args.fps,
                                            "kind": "texture" if args.textures else "ring"})
         moving = probe(handle["name"], 4, args.out / "moving.bmp", args.textures)
-        # Past the animation's end (it started about a second after the context opened).
-        time.sleep(max(0.0, started + ANIMATE_MS / 1000 + 2.5 - time.monotonic()))
+        # The page reports when its animation ends; the last frames settle within a second.
+        if not pages.wait(1, ANIMATE_MS / 1000 + 30):
+            raise SystemExit("the page did not finish its animation")
+        time.sleep(1)
         still = probe(handle["name"], 3, args.out / "still.bmp", args.textures)
         host.call("frames.close", {"profile": PROFILE, "frames": handle["frames"]})
     finally:
