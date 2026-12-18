@@ -40,9 +40,11 @@ Third-party components are listed below as they are added, each with its licence
   The Fury Authors, licensed under the BSD 3-Clause License.
 - The WebGL reading points of engine/src/luzarix/renderer/fingerprint/graphics/webgl_parameters.cc and
   engine/patches/luzarix/20-fingerprint/graphics/webgl-parameters.patch (getParameter, extensions, shader
-  precisions) follow Fury (https://github.com/furyteamtop/fury-antidetect-browser,
-  core/patches/0031-webgl-params.patch, commit 53f7807cb762ff56aa787163de7e111c5c2a2241), Copyright 2026 The Fury
-  Authors, licensed under the BSD 3-Clause License.
+  precisions) and the readPixels point of engine/src/luzarix/renderer/fingerprint/noise/webgl_readback.cc and
+  engine/patches/luzarix/20-fingerprint/noise/webgl-readback.patch follow Fury
+  (https://github.com/furyteamtop/fury-antidetect-browser, core/patches/0031-webgl-params.patch,
+  commit 53f7807cb762ff56aa787163de7e111c5c2a2241), Copyright 2026 The Fury Authors, licensed under the BSD 3-Clause
+  License.
 - The WebGPU reading points of engine/src/luzarix/renderer/fingerprint/graphics/webgpu_adapter.cc and
   engine/patches/luzarix/20-fingerprint/graphics/webgpu.patch (adapter info, features, limits, no adapter) follow Fury
   (https://github.com/furyteamtop/fury-antidetect-browser, core/patches/0032-webgpu-adapter.patch,
