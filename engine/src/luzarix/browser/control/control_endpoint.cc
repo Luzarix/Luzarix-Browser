@@ -58,6 +58,10 @@ void TakeControlEnvironment() {
   }
 }
 
+bool IsControlledHost() {
+  return !State().channel.empty();
+}
+
 void StartControlEndpoint() {
   Handover& state = State();
   if (state.channel.empty() || state.server) {
