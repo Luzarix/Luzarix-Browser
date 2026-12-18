@@ -23,6 +23,7 @@ luzarix/20-fingerprint/screen/screen-colors.patch
 luzarix/20-fingerprint/screen/model-window.patch
 luzarix/20-fingerprint/graphics/webgl-renderer-strings.patch
 luzarix/20-fingerprint/graphics/webgl-parameters.patch
+luzarix/20-fingerprint/graphics/webgpu.patch
 luzarix/20-fingerprint/noise/canvas-readback.patch
 luzarix/20-fingerprint/fonts/font-filter.patch
 luzarix/20-fingerprint/media/speech-voices.patch

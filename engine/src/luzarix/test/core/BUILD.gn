@@ -9,6 +9,7 @@ test("luzarix_core_unittests") {
     "fonts/font_names_unittest.cc",
     "frames/ring_writer_unittest.cc",
     "gpu/webgl_parameters_unittest.cc",
+    "gpu/webgpu_limits_unittest.cc",
     "keyboard/layout_tables_unittest.cc",
     "noise/canvas_edge_noise_unittest.cc",
     "noise/seed_unittest.cc",

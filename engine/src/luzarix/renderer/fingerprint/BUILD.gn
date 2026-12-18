@@ -12,6 +12,8 @@ source_set("fingerprint") {
     "graphics/webgl_parameters.h",
     "graphics/webgl_strings.cc",
     "graphics/webgl_strings.h",
+    "graphics/webgpu_adapter.cc",
+    "graphics/webgpu_adapter.h",
     "identity/hardware.cc",
     "identity/hardware.h",
     "identity/heap_limit.cc",

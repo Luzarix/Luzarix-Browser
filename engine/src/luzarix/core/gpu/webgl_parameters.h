@@ -22,15 +22,6 @@ namespace luzarix::core {
 // follow the context attributes a page asks for, and
 // MAX_CLIENT_WAIT_TIMEOUT_WEBGL is Blink's constant.
 
-// Which way a limit grows on a more capable GPU.
-enum class Better {
-  // A maximum (MAX_TEXTURE_SIZE).
-  kHigher,
-  // A minimum or an alignment (MIN_PROGRAM_TEXEL_OFFSET,
-  // UNIFORM_BUFFER_OFFSET_ALIGNMENT).
-  kLower,
-};
-
 struct WebGlParameterInfo {
   // The WebGL name (MAX_TEXTURE_SIZE), as the catalogue keys it.
   std::string_view name;

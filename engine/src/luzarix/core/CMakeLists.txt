@@ -35,6 +35,7 @@ add_library(luzarix_core STATIC
   fonts/font_names.cc
   frames/ring_writer.cc
   gpu/webgl_parameters.cc
+  gpu/webgpu_limits.cc
   keyboard/layout_en_us.cc
   keyboard/layout_ru_ru.cc
   keyboard/layout_tables.cc
@@ -56,6 +57,7 @@ add_executable(luzarix_core_unittests
   ${LUZARIX_TEST_DIR}/fonts/font_names_unittest.cc
   ${LUZARIX_TEST_DIR}/frames/ring_writer_unittest.cc
   ${LUZARIX_TEST_DIR}/gpu/webgl_parameters_unittest.cc
+  ${LUZARIX_TEST_DIR}/gpu/webgpu_limits_unittest.cc
   ${LUZARIX_TEST_DIR}/keyboard/layout_tables_unittest.cc
   ${LUZARIX_TEST_DIR}/noise/canvas_edge_noise_unittest.cc
   ${LUZARIX_TEST_DIR}/noise/seed_unittest.cc
