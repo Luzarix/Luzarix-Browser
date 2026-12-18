@@ -56,7 +56,7 @@ class FakeGh:
 
 def test_of_two_runs_started_together_the_older_one_goes_on(monkeypatch):
     runs = '[{"databaseId": 10, "status": "in_progress"}, {"databaseId": 11, "status": "queued"}]'
-    monkeypatch.setattr(ci_plan, "gh", FakeGh({"run list": runs}))
+    monkeypatch.setattr(ci_plan, "gh", FakeGh({"run list": runs, "run view": '{"jobs": []}'}))
     assert ci_plan.other_runs_active("o/r", 10) is False
     assert ci_plan.other_runs_active("o/r", 11) is True
 
@@ -65,6 +65,17 @@ def test_a_finished_older_run_does_not_block(monkeypatch):
     runs = '[{"databaseId": 5, "status": "completed"}]'
     monkeypatch.setattr(ci_plan, "gh", FakeGh({"run list": runs}))
     assert ci_plan.other_runs_active("o/r", 9) is False
+
+
+def test_a_run_that_only_checks_its_package_does_not_block(monkeypatch):
+    runs = '[{"databaseId": 5, "status": "in_progress"}]'
+    checking = ('{"jobs": [{"name": "plan", "status": "completed"}, {"name": "stage", "status": "completed"}, '
+                '{"name": "release / release", "status": "in_progress"}]}')
+    monkeypatch.setattr(ci_plan, "gh", FakeGh({"run list": runs, "run view": checking}))
+    assert ci_plan.other_runs_active("o/r", 9) is False
+    building = checking.replace('"stage", "status": "completed"', '"stage", "status": "in_progress"')
+    monkeypatch.setattr(ci_plan, "gh", FakeGh({"run list": runs, "run view": building}))
+    assert ci_plan.other_runs_active("o/r", 9) is True
 
 
 def test_a_build_from_scratch_drops_the_states_of_an_unfinished_chain(monkeypatch):
