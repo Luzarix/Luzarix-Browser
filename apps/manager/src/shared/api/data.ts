@@ -1,4 +1,4 @@
-/** A running profile's cookies and stored data (the editor's Data tab). */
+/** A running profile's cookies, stored data and pages (the editor's Data tab, the Check screen). */
 
 import { call } from "./invoke";
 
@@ -23,4 +23,6 @@ export const dataApi = {
   exportCookies: (id: string, format: CookieFormat, fileName: string) =>
     call<string>("cookies_export", { id, format, file_name: fileName }),
   clear: (id: string, types: StorageKind[]) => call<number>("storage_clear", { id, types }),
+  /** Opens `url` in a new tab of the running profile. */
+  openPage: (id: string, url: string) => call<void>("pages_open", { id, url }),
 };

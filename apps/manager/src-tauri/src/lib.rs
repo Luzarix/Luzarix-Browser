@@ -42,6 +42,7 @@ pub fn run() {
             commands::data::cookies_import,
             commands::data::cookies_export,
             commands::data::storage_clear,
+            commands::pages::pages_open,
             commands::operations::bulk_cancel,
             commands::profiles::profiles_all,
             commands::profiles::profiles_create,

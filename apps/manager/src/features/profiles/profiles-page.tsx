@@ -5,6 +5,7 @@ import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { BulkBar } from "./bulk-bar";
 import { CreateDialog } from "./create/create-dialog";
+import { CheckDialog } from "./check/check-dialog";
 import { EditorDialog } from "./editor/editor-dialog";
 import { NO_FILTER } from "./filters";
 import { FoldersPanel } from "./folders-panel";
@@ -51,12 +52,14 @@ function Dialogs({ page }: { page: PageState }) {
         onCreate={page.actions.create}
       />
       <EditorDialog id={page.editing} onClose={() => page.setEditing(null)} />
+      <CheckDialog id={page.checking} onClose={() => page.setChecking(null)} />
       <ProxyDialog ids={page.assigning} proxies={[...page.data.proxies.values()]} onClose={() => page.setAssigning(null)} onAssign={page.actions.assignProxy} />
       <MoveDialog ids={page.moving} folders={page.folders} onClose={() => page.setMoving(null)} onMove={page.actions.move} />
       <RowMenu
         open={page.menu}
         onClose={() => page.setMenu(null)}
         onEdit={(id) => page.setEditing(id)}
+        onCheck={(id) => page.setChecking(id)}
         onCopy={(row) => void page.actions.copy(row)}
         onMove={(id) => page.setMoving([id])}
         onDelete={(id) => void page.actions.remove([id])}
