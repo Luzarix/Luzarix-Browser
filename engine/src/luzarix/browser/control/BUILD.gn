@@ -20,6 +20,10 @@ source_set("control") {
     "control_server.h",
     "cookie_shapes.cc",
     "cookie_shapes.h",
+    "cookie_values.cc",
+    "cookie_values.h",
+    "data_handlers.cc",
+    "data_handlers.h",
     "dialog_handlers.cc",
     "dialog_handlers.h",
     "frames_handlers.cc",
@@ -44,6 +48,8 @@ source_set("control") {
     "tracer_handlers.h",
     "site_settings_shape.cc",
     "site_settings_shape.h",
+    "storage_clear.cc",
+    "storage_clear.h",
   ]
   if (is_win) {
     sources += [
@@ -55,6 +61,7 @@ source_set("control") {
   deps = [
     "//base/version_info",
     "//chrome/browser:browser_process",
+    "//chrome/browser/browsing_data:constants",
     "//chrome/browser/lifetime",
     "//chrome/browser/prefs:util",
     "//chrome/browser/profiles",

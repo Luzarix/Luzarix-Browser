@@ -15,6 +15,7 @@
 #include "chrome/browser/lifetime/application_lifetime.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
+#include "luzarix/browser/control/data_handlers.h"
 #include "luzarix/browser/control/dialog_handlers.h"
 #include "luzarix/browser/control/frames_handlers.h"
 #include "luzarix/browser/control/host_methods.h"
@@ -134,6 +135,9 @@ void ControlServer::DispatchRequest(base::Value id,
   } else if (IsInputMethod(method)) {
     DispatchInputMethod(contexts_, method, params, std::move(reply),
                         std::move(fail));
+  } else if (IsDataMethod(method)) {
+    DispatchDataMethod(contexts_, method, params, std::move(reply),
+                       std::move(fail));
   } else if (IsDialogMethod(method)) {
     DispatchDialogMethod(contexts_, method, params, std::move(reply),
                          std::move(fail));

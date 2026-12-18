@@ -1,8 +1,10 @@
 //! The page-level methods of `pages`, `input`, `clipboard`, `frames`, `dialogs`, `downloads`, `permissions`,
-//! `tracer`, `element`, `network` and `script.evaluate`: passed on to the profile's engine ([`forward`]), except
-//! pointer, text and wheel input of profiles with natural behaviour, which become an `input.schedule` played by the
-//! engine ([`natural`]), and the request log, which is per connection ([`network_log`]).
+//! `cookies`, `storage`, `tracer`, `element`, `network` and `script.evaluate`: passed on to the profile's engine
+//! ([`forward`]), except pointer, text and wheel input of profiles with natural behaviour, which become an
+//! `input.schedule` played by the engine ([`natural`]), the request log, which is per connection ([`network_log`]),
+//! and cookie text, which the service reads and writes ([`cookies`]).
 
+mod cookies;
 mod forward;
 mod natural;
 mod network_log;
@@ -10,7 +12,10 @@ mod tracer;
 
 use std::sync::Arc;
 
-use lb_api::methods::{clipboard, dialogs, downloads, frames, input, pages, permissions, script};
+use lb_api::methods::{
+    clipboard, cookies as cookie_methods, dialogs, downloads, frames, input, pages, permissions,
+    script, storage,
+};
 use lb_server::MethodTable;
 
 use crate::service::Service;
@@ -32,6 +37,11 @@ pub(super) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     forward::<downloads::set_dir::DownloadsSetDir>(table, service);
     forward::<downloads::cancel::DownloadsCancel>(table, service);
     forward::<permissions::set::PermissionsSet>(table, service);
+    forward::<cookie_methods::get::CookiesGet>(table, service);
+    forward::<cookie_methods::set::CookiesSet>(table, service);
+    forward::<cookie_methods::delete::CookiesDelete>(table, service);
+    cookies::register(table, service);
+    forward::<storage::clear::StorageClear>(table, service);
     forward::<script::evaluate::ScriptEvaluate>(table, service);
     tracer::register(table, service);
     network_log::register(table, service);
