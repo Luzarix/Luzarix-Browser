@@ -1,4 +1,4 @@
-import { Copy, FolderInput, ShieldCheck, SlidersHorizontal, Trash2 } from "lucide-react";
+import { Copy, FileOutput, FolderInput, ShieldCheck, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ProfileRow } from "@/shared/api/types";
 import { AnchoredMenu } from "@/shared/ui/menu";
@@ -14,13 +14,14 @@ interface RowMenuProps {
   onClose: () => void;
   onEdit: (id: string) => void;
   onCheck: (id: string) => void;
+  onTransfer: (id: string) => void;
   onCopy: (row: ProfileRow) => void;
   onMove: (id: string) => void;
   onDelete: (id: string) => void;
 }
 
 /** The actions of one row, in the one menu the table shares. */
-export function RowMenu({ open, onClose, onEdit, onCheck, onCopy, onMove, onDelete }: RowMenuProps) {
+export function RowMenu({ open, onClose, onEdit, onCheck, onTransfer, onCopy, onMove, onDelete }: RowMenuProps) {
   const { t } = useI18n();
   const row = open?.row;
   const items = row
@@ -29,6 +30,7 @@ export function RowMenu({ open, onClose, onEdit, onCheck, onCopy, onMove, onDele
         { label: t("action.check"), icon: ShieldCheck, onSelect: () => onCheck(row.id) },
         { label: t("action.clone"), icon: Copy, disabled: isActive(row.status), onSelect: () => onCopy(row) },
         { label: t("action.move"), icon: FolderInput, onSelect: () => onMove(row.id) },
+        { label: t("action.transfer"), icon: FileOutput, disabled: isActive(row.status), onSelect: () => onTransfer(row.id) },
         { label: t("action.delete"), icon: Trash2, danger: true, onSelect: () => onDelete(row.id) },
       ]
     : [];
