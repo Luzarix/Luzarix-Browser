@@ -6,6 +6,7 @@ pub mod data;
 pub mod editor;
 pub mod fingerprint;
 pub mod operations;
+pub mod pages;
 pub mod profile_edit;
 pub mod profiles;
 pub mod proxies;
