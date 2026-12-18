@@ -6,6 +6,8 @@
 
 source_set("fingerprint") {
   sources = [
+    "automation/webdriver.cc",
+    "automation/webdriver.h",
     "graphics/webgl_strings.cc",
     "graphics/webgl_strings.h",
     "identity/hardware.cc",

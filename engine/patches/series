@@ -27,3 +27,4 @@ luzarix/30-network/closed-network.patch
 luzarix/40-window/offscreen-window-host.patch
 luzarix/40-window/javascript-dialogs.patch
 luzarix/70-tracer/node-tree-info.patch
+luzarix/90-automation/navigator-webdriver.patch
