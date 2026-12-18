@@ -5,12 +5,15 @@ import { Input } from "@/shared/ui/input";
 import { Select } from "@/shared/ui/select";
 import { Switch } from "@/shared/ui/switch";
 import type { FieldDef } from "./fields";
+import { coordinatesOf, coordinatesText, isCoordinates, startingPoint } from "./geo";
 
 interface FieldInputProps {
   field: FieldDef;
   value: unknown;
   disabled: boolean;
   catalog: CatalogSet[];
+  /** What the service resolved for the field when it was auto (the geolocation's starting point). */
+  resolved?: unknown;
   onChange: (value: unknown) => void;
 }
 
@@ -75,6 +78,21 @@ function CatalogSelect({ field, value, disabled, catalog, onChange }: FieldInput
   );
 }
 
+/** Auto, blocked, or coordinates fixed by hand (`latitude, longitude[, accuracy m]`). */
+function GeoInput({ value, disabled, resolved, onChange }: FieldInputProps) {
+  const { t } = useI18n();
+  const mode = isCoordinates(value) ? "fixed" : String(value);
+  const pick = (next: string) => onChange(next === "fixed" ? startingPoint(resolved) : next);
+  return (
+    <div className="flex gap-2">
+      <Select value={mode} disabled={disabled} className="h-8 w-[150px] shrink-0 text-[13px]" onChange={(event) => pick(event.target.value)}>
+        {["auto", "block", "fixed"].map((option) => <option key={option} value={option}>{t(`value.${option}`)}</option>)}
+      </Select>
+      {isCoordinates(value) && <CommittedText value={coordinatesText(value)} disabled={disabled} accept={coordinatesOf} onCommit={onChange} />}
+    </div>
+  );
+}
+
 /** The control of one field, by its kind. */
 export function FieldInput(props: FieldInputProps) {
   const { t } = useI18n();
@@ -84,6 +102,8 @@ export function FieldInput(props: FieldInputProps) {
       return <Switch checked={value === true} disabled={disabled} onCheckedChange={onChange} />;
     case "catalog":
       return <CatalogSelect {...props} />;
+    case "geolocation":
+      return <GeoInput {...props} />;
     case "choice": {
       const options = field.options.includes(value as never) ? field.options : [value as string, ...field.options];
       const read = (text: string) => (typeof field.options[0] === "number" ? Number(text) : text);

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GeneratedFingerprint, Profile } from "@/shared/api/types";
 import { exportName, formatOf, kindsOf } from "./cookie-text";
 import { GROUPS } from "./fields";
+import { coordinatesOf, coordinatesText, startingPoint } from "./geo";
 import { covers, findingsAt, getAt, isLocked, setAt, steps, toggleLock } from "./paths";
 import { gpuVendor, locksAfter, regenerateRequest, withLocked } from "./regenerate";
 import { changedSections, metaOf, needsStop, tagsFrom } from "./sections";
@@ -126,5 +127,22 @@ describe("cookie text", () => {
   it("goes to files named after the profile and the day, and clears kinds by group", () => {
     expect(exportName("Shop", "netscape", new Date("2026-12-18T10:00:00Z"))).toBe("Shop cookies 2026-12-18.txt");
     expect(kindsOf(["cookies", "cache"])).toEqual(["cookies", "http_cache"]);
+  });
+});
+
+describe("fixed geolocation", () => {
+  it("reads latitude, longitude and an optional accuracy within the limits", () => {
+    expect(coordinatesOf("55.7558, 37.6173")).toEqual({ latitude: 55.7558, longitude: 37.6173, accuracy_m: 50 });
+    expect(coordinatesOf("-33.9 18.4 20")).toEqual({ latitude: -33.9, longitude: 18.4, accuracy_m: 20 });
+    expect(coordinatesOf("91, 10")).toBeUndefined();
+    expect(coordinatesOf("10")).toBeUndefined();
+    expect(coordinatesOf("10, x")).toBeUndefined();
+    expect(coordinatesText({ latitude: 1.5, longitude: 2, accuracy_m: 50 })).toBe("1.5, 2, 50");
+  });
+
+  it("starts from the resolved position when there is one", () => {
+    const place = { latitude: 52.52, longitude: 13.4, accuracy_m: 300 };
+    expect(startingPoint(place)).toBe(place);
+    expect(startingPoint(undefined)).toEqual({ latitude: 0, longitude: 0, accuracy_m: 50 });
   });
 });
