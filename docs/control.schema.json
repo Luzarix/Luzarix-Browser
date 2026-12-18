@@ -5602,6 +5602,20 @@
       ],
       "description": "`host.warning`: something the service should log or show (a refused socket, an unavailable feature)."
     },
+    "HostWindowsClosed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "`host.windows_closed`: the user closed the last window of a profile in a visible host; the service stops the\nprofile as `profiles.stop` does (the engine keeps the closed window for the next start's session)."
+    },
     "PageCreated": {
       "type": "object",
       "additionalProperties": false,
@@ -6833,6 +6847,11 @@
     "host.warning": {
       "params": {
         "$ref": "#/$defs/HostWarning"
+      }
+    },
+    "host.windows_closed": {
+      "params": {
+        "$ref": "#/$defs/HostWindowsClosed"
       }
     },
     "page.created": {

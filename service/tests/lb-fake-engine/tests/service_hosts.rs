@@ -140,3 +140,41 @@ fn assert_interface_language(service: &lb_service::Service, profile: &str, langu
     let local_state: serde_json::Value = serde_json::from_slice(&local_state).expect("JSON");
     assert_eq!(local_state["intl"]["app_locale"], language);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn closing_the_last_window_stops_the_profile_cleanly() {
+    let (service, server) = service("windows-closed");
+    let mut events = client(&server, &["profile.state"]).await;
+    let mut calls = client(&server, &[]).await;
+    let created = calls
+        .call(1, "profiles.create", json!({"meta": {"name": "Visible"}}))
+        .await;
+    assert!(created.get("result").is_some(), "{created}");
+    calls
+        .call(
+            2,
+            "profiles.start",
+            json!({"profile": "Visible", "window_mode": "visible"}),
+        )
+        .await;
+    wait_states(&mut events, "running", 1, Duration::from_secs(30)).await;
+    // The fake engine sends `host.windows_closed` as a user closing the window would.
+    calls
+        .call(
+            3,
+            "script.evaluate",
+            json!({"profile": "Visible", "expression": "fake:close_windows"}),
+        )
+        .await;
+    let seen = wait_states(&mut events, "stopped", 1, Duration::from_secs(30)).await;
+    assert!(
+        !seen.iter().any(|m| m["params"]["status"] == "crashed"),
+        "a closed window is a stop, not a crash: {seen:?}"
+    );
+    assert_eq!(service.running_count(), 0);
+    let (_, state) = service
+        .profiles
+        .get(&service.profiles.resolve("Visible").expect("id"))
+        .expect("state");
+    assert!(state.counters.last_stopped_at.is_some());
+}

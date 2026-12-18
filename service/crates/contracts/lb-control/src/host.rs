@@ -1,5 +1,6 @@
 //! The host's lifecycle: `host.hello` (engine → service), `host.stats`, `host.log_level`, `host.shutdown`
-//! (service → engine), the events `host.ready`, `host.child_crashed` and `host.warning` (engine → service).
+//! (service → engine), the events `host.ready`, `host.child_crashed`, `host.warning` and `host.windows_closed`
+//! (engine → service).
 
 use std::collections::BTreeMap;
 
@@ -194,3 +195,13 @@ pub struct HostWarning {
     pub profile: Option<ProfileId>,
 }
 lb_rpc::event!(HostWarning, "host.warning");
+
+/// `host.windows_closed`: the user closed the last window of a profile in a visible host; the service stops the
+/// profile as `profiles.stop` does (the engine keeps the closed window for the next start's session).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct HostWindowsClosed {
+    /// The profile.
+    pub profile: ProfileId,
+}
+lb_rpc::event!(HostWindowsClosed, "host.windows_closed");

@@ -7,6 +7,7 @@ mod model;
 pub(crate) mod network;
 pub mod pid_files;
 pub(crate) mod pointers;
+pub(crate) mod stop;
 pub(crate) mod streams;
 
 use std::collections::HashMap;
