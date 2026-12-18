@@ -28,6 +28,8 @@ export async function connect() {
       waiting.set(id, { resolve, reject });
       socket.send(JSON.stringify({ id, method, params }));
     });
+  // The first-run notice of a fresh window would cover the screen the check drives.
+  await send("Runtime.evaluate", { expression: "document.querySelector('[data-testid=welcome-ok]')?.click()" });
   return { send, close: () => socket.close() };
 }
 
