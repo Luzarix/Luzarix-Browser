@@ -161,8 +161,8 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `element` | `click`, `type`, `select`, `hover`, `focus`, `scroll_into_view`, `upload`, `screenshot` | `{profile, page?, element, ...}` | Native input; `not_actionable` when hidden, covered or disabled; `timeout_ms` waits for actionability (5 s) |
 | `frames` | `open`, `close` | `{profile, page?, kind, max_fps?, max_size?}` → `FramesHandle` / `{profile, frames}` → `{}` | `kind`: `ring` (shared memory, `lfr/1` layout) or `texture` (D3D11 shared textures, `lfr` 1.1, [`frames.md`](frames.md)) |
 | `stream` | `start`, `stop` | `{profile, page?, codec?, fps?, max_size?, to?}` → `{stream, url?}` / `{profile, stream}` → `{frames, bytes}` | Hardware H.264 to a loopback WebSocket (WebCodecs) or a file; HEVC and AV1 later ([`frames.md`](frames.md)) |
-| `cookies` | `get`, `set`, `delete`, `import`, `export` | see schema | Every attribute (partition, creation and access times); import / export as JSON or Netscape |
-| `storage` | `clear` | `{profile, types, origins?}` → `{count}` | |
+| `cookies` | `get`, `set`, `delete`, `import`, `export` | see schema | Running profile. Every attribute (partition, creation and access times); `set` counts the cookies stored (invalid ones are left out); import / export as JSON (`Cookie` objects; import also reads the exports of cookie extensions and automation tools: `expirationDate`, `httpOnly`, `sameSite`, `hostOnly`) or Netscape `cookies.txt` |
+| `storage` | `clear` | `{profile, types, origins?}` → `{count}` | `count`: the kinds cleared; session storage goes with local storage; with `origins`, cookies, HTTP cache and history of their registrable domains |
 | `downloads` | `list`, `set_dir`, `cancel` | `{profile}` / `{profile, path}` / `{profile, download}` | |
 | `dialogs` | `answer` | `{profile, page?, accept, text?}` → `{}` | After `dialog.opened` |
 | `permissions` | `set` | `{profile, origin, name, state}` → `{}` | |

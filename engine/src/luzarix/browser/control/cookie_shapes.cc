@@ -15,8 +15,6 @@
 
 namespace luzarix::control {
 
-namespace {
-
 const char* SameSiteLabel(net::CookieSameSite mode) {
   switch (mode) {
     case net::CookieSameSite::NO_RESTRICTION:
@@ -42,8 +40,6 @@ const char* PriorityLabel(net::CookiePriority prio) {
   }
   return "medium";
 }
-
-}  // namespace
 
 base::ListValue FormatCookieShapes(const net::CookieList& cookies) {
   std::vector<base::DictValue> items;
