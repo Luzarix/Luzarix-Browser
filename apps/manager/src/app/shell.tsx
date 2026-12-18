@@ -1,6 +1,7 @@
 import * as React from "react";
 import { LinkIndicator } from "@/features/service/link-indicator";
 import { ProfilesPage } from "@/features/profiles/profiles-page";
+import { ProxiesPage } from "@/features/proxies/proxies-page";
 import { ServicePage } from "@/features/service/service-page";
 import { Glow } from "@/shared/ui/glow";
 import { Logo } from "@/shared/ui/logo";
@@ -30,6 +31,11 @@ export function Shell() {
           <div className={page === "profiles" ? "relative h-full" : "hidden"}>
             <ProfilesPage />
           </div>
+          {page === "proxies" && (
+            <div className="relative h-full">
+              <ProxiesPage />
+            </div>
+          )}
           {page === "service" && (
             <div className="relative h-full">
               <ServicePage />

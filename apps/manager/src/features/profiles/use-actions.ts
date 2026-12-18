@@ -2,6 +2,7 @@ import * as React from "react";
 import { useI18n } from "@/i18n/i18n";
 import { asCommandError } from "@/shared/api/invoke";
 import { profilesApi } from "@/shared/api/profiles";
+import { proxiesApi } from "@/shared/api/proxies";
 import type { Draft, ProfileRow } from "@/shared/api/types";
 import { errorText } from "@/shared/lib/error-text";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
@@ -17,6 +18,7 @@ export interface ProfileActions {
   toggle: (ids: string[]) => Promise<void>;
   remove: (ids: string[]) => Promise<void>;
   move: (ids: string[], folder: string | null) => Promise<void>;
+  assignProxy: (ids: string[], proxy: string | null) => Promise<void>;
   copy: (row: ProfileRow) => Promise<void>;
   create: (draft: Draft) => Promise<boolean>;
 }
@@ -56,6 +58,9 @@ export function useProfileActions(byId: ProfileMap): ProfileActions {
     const move = async (ids: string[], folder: string | null) => {
       await bulk("move", ids, (list, force, operation) => profilesApi.move(list, folder, force, operation), "force_required");
     };
+    const assignProxy = async (ids: string[], proxy: string | null) => {
+      await bulk("assign", ids, (list, force, operation) => proxiesApi.assign(list, proxy, force, operation), "force_required");
+    };
     const copy = async (row: ProfileRow) => {
       const names = [...byId.values()].map((each) => each.name);
       const [name] = draftNames(t("clone.name", { name: row.name }), 1, names);
@@ -76,6 +81,6 @@ export function useProfileActions(byId: ProfileMap): ProfileActions {
       const stopped = pick(byId, ids, startable);
       await (stopped.length > 0 ? start(stopped) : stop(ids));
     };
-    return { start, stop, toggle, remove, move, copy, create };
+    return { start, stop, toggle, remove, move, assignProxy, copy, create };
   }, [bulk, byId, confirm, t, toast, tp]);
 }

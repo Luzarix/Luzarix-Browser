@@ -9,6 +9,7 @@ import { EditorDialog } from "./editor/editor-dialog";
 import { NO_FILTER } from "./filters";
 import { FoldersPanel } from "./folders-panel";
 import { MoveDialog } from "./move-dialog";
+import { ProxyDialog } from "./proxy-dialog";
 import { OperationsStrip } from "./operations/operations-strip";
 import { OperationsProvider } from "./operations/use-operations";
 import { RowMenu } from "./row-menu";
@@ -50,6 +51,7 @@ function Dialogs({ page }: { page: PageState }) {
         onCreate={page.actions.create}
       />
       <EditorDialog id={page.editing} onClose={() => page.setEditing(null)} />
+      <ProxyDialog ids={page.assigning} proxies={[...page.data.proxies.values()]} onClose={() => page.setAssigning(null)} onAssign={page.actions.assignProxy} />
       <MoveDialog ids={page.moving} folders={page.folders} onClose={() => page.setMoving(null)} onMove={page.actions.move} />
       <RowMenu
         open={page.menu}
@@ -96,6 +98,7 @@ function ProfilesScreen() {
           onStart={() => void actions.start(selected)}
           onStop={() => void actions.stop(selected)}
           onMove={() => page.setMoving(selected)}
+          onProxy={() => page.setAssigning(selected)}
           onDelete={() => void actions.remove(selected)}
           onClear={() => page.setPicked(EMPTY_SELECTION)}
         />
