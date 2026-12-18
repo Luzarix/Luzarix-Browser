@@ -1900,6 +1900,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "lb-screen"
+version = "0.1.0"
+dependencies = [
+ "windows",
+]
+
+[[package]]
 name = "lb-server"
 version = "0.1.0"
 dependencies = [
