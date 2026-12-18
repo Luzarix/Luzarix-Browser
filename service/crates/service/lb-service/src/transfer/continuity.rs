@@ -47,13 +47,16 @@ fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Option<T> {
 
 /// Takes and saves the digest of a running profile (before it stops).
 pub async fn save_digest(service: &Service, id: &ProfileId, link: &EngineLink) {
-    if let Ok(digest) = link
-        .call::<ContextsDigest>(&ContextTarget { profile: *id })
-        .await
-    {
+    let target = ContextTarget { profile: *id };
+    let call = link.call::<ContextsDigest>(&target);
+    // A stop never waits long for it: the engine answers within 15 s or says which part did not.
+    if let Ok(Ok(digest)) = tokio::time::timeout(DIGEST_WAIT, call).await {
         write_json(&service.layout.profile(id).join(DIGEST), &digest);
     }
 }
+
+/// How long a stop waits for the continuity digest.
+const DIGEST_WAIT: std::time::Duration = std::time::Duration::from_secs(20);
 
 /// The digest saved at the last stop.
 pub fn saved_digest(service: &Service, id: &ProfileId) -> Option<ContinuityDigest> {

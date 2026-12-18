@@ -10,10 +10,10 @@
 #include <utility>
 #include <vector>
 
-#include "base/barrier_closure.h"
 #include "base/json/json_writer.h"
 #include "base/memory/weak_ptr.h"
 #include "base/strings/string_number_conversions.h"
+#include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/time/time.h"
 #include "base/timer/timer.h"
@@ -29,6 +29,7 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "crypto/hash.h"
+#include "luzarix/browser/control/continuity_probe.h"
 #include "luzarix/browser/control/cookie_shapes.h"
 #include "luzarix/browser/control/isolated_eval.h"
 #include "luzarix/browser/control/site_settings_shape.h"
@@ -39,34 +40,6 @@
 namespace luzarix::control {
 
 namespace {
-
-constexpr char kSurfaceDigestScript[] = R"JS((async () => {
-  const nav = navigator;
-  const ch = nav.userAgentData ? await nav.userAgentData.getHighEntropyValues(
-    ["architecture", "bitness", "model", "platformVersion", "fullVersionList",
-     "wow64", "formFactors"]) : null;
-  const gl = document.createElement("canvas").getContext("webgl2") ||
-             document.createElement("canvas").getContext("webgl");
-  const dbg = gl && gl.getExtension("WEBGL_debug_renderer_info");
-  const cv = document.createElement("canvas");
-  cv.width = 160; cv.height = 40;
-  const c2 = cv.getContext("2d");
-  c2.font = "14px Arial"; c2.fillStyle = "#c50"; c2.fillRect(10, 4, 50, 18);
-  c2.fillStyle = "#058"; c2.fillText("Luzarix continuity", 4, 24);
-  return {
-    navigator: { ua: nav.userAgent, platform: nav.platform,
-      cores: nav.hardwareConcurrency, mem: nav.deviceMemory, ch },
-    locale: { lang: nav.language, langs: [...nav.languages],
-      tz: Intl.DateTimeFormat().resolvedOptions().timeZone },
-    screen: { w: screen.width, h: screen.height, aw: screen.availWidth,
-      ah: screen.availHeight, depth: screen.colorDepth, dpr: devicePixelRatio },
-    webgl: gl ? {
-      vendor: gl.getParameter(dbg ? dbg.UNMASKED_VENDOR_WEBGL : gl.VENDOR),
-      renderer: gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER)
-    } : null,
-    canvas: cv.toDataURL()
-  };
-})())JS";
 
 std::string Sha256OfString(std::string_view text) {
   return base::HexEncodeLower(crypto::hash::Sha256(base::as_byte_span(text)));
@@ -80,20 +53,24 @@ class DigestCollector : public content::WebContentsObserver {
  public:
   DigestCollector(Profile* profile,
                   base::ListValue catalog,
-                  RpcReplyCallback reply)
+                  RpcReplyCallback reply,
+                  RpcErrorCallback fail)
       : profile_(profile),
         catalog_(std::move(catalog)),
-        reply_(std::move(reply)) {}
+        reply_(std::move(reply)),
+        fail_(std::move(fail)) {}
 
   void Start() {
-    barrier_ = base::BarrierClosure(
-        3, base::BindOnce(&DigestCollector::Finish, base::Unretained(this)));
+    // The whole digest answers within this time, or says which parts did not.
+    deadline_.Start(FROM_HERE, base::Seconds(15),
+                    base::BindOnce(&DigestCollector::GiveUp,
+                                   weak_factory_.GetWeakPtr()));
     content::StoragePartition* part = profile_->GetDefaultStoragePartition();
     part->Flush();
-    part->GetCookieManagerForBrowserProcess()->GetAllCookies(
-        base::BindOnce(&DigestCollector::OnCookies, base::Unretained(this)));
+    part->GetCookieManagerForBrowserProcess()->GetAllCookies(base::BindOnce(
+        &DigestCollector::OnCookies, weak_factory_.GetWeakPtr()));
     part->GetDOMStorageContext()->GetLocalStorageUsage(base::BindOnce(
-        &DigestCollector::OnLocalStorage, base::Unretained(this), part));
+        &DigestCollector::OnLocalStorage, weak_factory_.GetWeakPtr(), part));
     // The page probe answers within the evaluation's deadline; this is the
     // last guard against a probe page that never loads.
     probe_timeout_.Start(FROM_HERE, base::Seconds(20),
@@ -136,12 +113,12 @@ class DigestCollector : public content::WebContentsObserver {
     }
     Observe(nullptr);
     probe_contents_.reset();
-    barrier_.Run();
+    Done("surfaces");
   }
 
   void OnCookies(const net::CookieList& list) {
     cookies_ = FormatCookieShapes(list);
-    barrier_.Run();
+    Done("cookies");
   }
 
   void OnLocalStorage(content::StoragePartition* part,
@@ -151,8 +128,9 @@ class DigestCollector : public content::WebContentsObserver {
       origins_[origin].kinds.insert("local_storage");
       origins_[origin].tokens.insert("ls:" + origin);
     }
-    part->GetIndexedDBControl().GetAllBucketsDetails(
-        base::BindOnce(&DigestCollector::OnIndexedDb, base::Unretained(this)));
+    Done("local storage");
+    part->GetIndexedDBControl().GetAllBucketsDetails(base::BindOnce(
+        &DigestCollector::OnIndexedDb, weak_factory_.GetWeakPtr()));
   }
 
   void OnIndexedDb(bool /*incognito*/,
@@ -172,7 +150,23 @@ class DigestCollector : public content::WebContentsObserver {
         }
       }
     }
-    barrier_.Run();
+    Done("indexeddb");
+  }
+
+  // A part of the digest answered; the last one finishes it.
+  void Done(const std::string& part) {
+    pending_.erase(part);
+    if (pending_.empty()) {
+      Finish();
+    }
+  }
+
+  void GiveUp() {
+    std::vector<std::string> parts(pending_.begin(), pending_.end());
+    auto fail = std::move(fail_);
+    delete this;
+    std::move(fail).Run("timeout", "the digest got no answer from: " +
+                                       base::JoinString(parts, ", "));
   }
 
   void Finish() {
@@ -212,7 +206,10 @@ class DigestCollector : public content::WebContentsObserver {
   raw_ptr<Profile> profile_;
   base::ListValue catalog_;
   RpcReplyCallback reply_;
-  base::RepeatingClosure barrier_;
+  RpcErrorCallback fail_;
+  std::set<std::string> pending_{"surfaces", "cookies", "local storage",
+                                 "indexeddb"};
+  base::OneShotTimer deadline_;
   std::unique_ptr<content::WebContents> probe_contents_;
   bool probed_ = false;
   bool surfaces_done_ = false;
@@ -233,7 +230,7 @@ void ComputeContinuityDigest(OpenContext& context,
     return;
   }
   (new DigestCollector(context.profile, context.catalog_refs.Clone(),
-                       std::move(reply)))
+                       std::move(reply), std::move(fail)))
       ->Start();
 }
 
