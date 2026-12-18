@@ -3,7 +3,11 @@
 
 #include "luzarix/browser/control/site_settings_shape.h"
 
+#include <string>
 #include <string_view>
+
+#include "base/strings/strcat.h"
+#include "components/prefs/pref_service.h"
 
 namespace luzarix::control {
 
@@ -63,6 +67,20 @@ base::DictValue SiteSettingsShape(const base::DictValue& exceptions) {
     }
   }
   return shape;
+}
+
+base::DictValue SiteSettingsOf(const PrefService& prefs) {
+  base::DictValue exceptions;
+  for (const std::string_view type : kSiteVisibleTypes) {
+    const std::string path =
+        base::StrCat({"profile.content_settings.exceptions.", type});
+    const PrefService::Preference* pref = prefs.FindPreference(path);
+    const base::Value* value = pref ? pref->GetValue() : nullptr;
+    if (value && value->is_dict()) {
+      exceptions.Set(type, value->Clone());
+    }
+  }
+  return SiteSettingsShape(exceptions);
 }
 
 }  // namespace luzarix::control
