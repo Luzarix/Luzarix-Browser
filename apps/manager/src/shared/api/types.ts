@@ -46,14 +46,23 @@ export interface ProxyCheck {
   error?: string;
 }
 
+export type ProxyProtocol = "http" | "https" | "socks4" | "socks4a" | "socks5";
+
 export interface ProxyInfo {
   id: string;
   name?: string;
-  protocol: "http" | "https" | "socks4" | "socks4a" | "socks5";
+  protocol: ProxyProtocol;
   host: string;
   port: number;
   used_by: number;
+  rotate_url?: string;
   last_check?: ProxyCheck;
+}
+
+/** `proxies.import`: what was added, and each rejected line's number (from 1) and reason. */
+export interface ProxyImportResult {
+  added: ProxyInfo[];
+  skipped: { line: number; reason: string }[];
 }
 
 export interface ServiceStatus {

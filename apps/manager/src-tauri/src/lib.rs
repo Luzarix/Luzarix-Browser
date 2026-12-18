@@ -43,6 +43,12 @@ pub fn run() {
             commands::profiles::profiles_move,
             commands::profiles::profiles_clone,
             commands::proxies::proxies_all,
+            commands::proxies::proxies_add,
+            commands::proxies::proxies_import,
+            commands::proxies::proxies_check,
+            commands::proxies::proxies_rotate,
+            commands::proxies::proxies_delete,
+            commands::proxies::profiles_assign_proxy,
         ])
         .run(tauri::generate_context!())
         .expect("the Tauri application could not be built");
