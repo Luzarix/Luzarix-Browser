@@ -4,6 +4,7 @@ import { errorText } from "@/shared/lib/error-text";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useToast } from "@/shared/ui/toaster";
+import { ComputerSection } from "./computer-section";
 import { AccessSection, NetworkSection } from "./network-sections";
 import { EngineSection, ProcessSection, Section } from "./sections";
 import { useSettings } from "./use-settings";
@@ -18,7 +19,8 @@ function ProgramSection() {
   );
 }
 
-/** The service's settings: engine updates and default, processes, network, API access; Save replaces them all. */
+/** The service's settings (engine updates and default, processes, network, API access; Save replaces them all) and
+ * this computer's language, data folder and recipient code. */
 export function SettingsPage() {
   const { t } = useI18n();
   const toast = useToast();
@@ -46,6 +48,7 @@ export function SettingsPage() {
         <ProcessSection draft={state.draft} change={state.change} />
         <NetworkSection draft={state.draft} change={state.change} />
         <AccessSection draft={state.draft} change={state.change} />
+        <ComputerSection />
         <ProgramSection />
       </div>
     </div>
