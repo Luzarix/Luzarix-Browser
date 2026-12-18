@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <utility>
 
+#include "base/functional/bind.h"
 #include "base/rand_util.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
@@ -33,6 +34,7 @@ std::string NewRingName() {
 }
 
 void Open(OpenContext& ctx,
+          const RpcEventCallback& emit,
           const base::DictValue& params,
           RpcReplyCallback reply,
           RpcErrorCallback fail) {
@@ -62,14 +64,15 @@ void Open(OpenContext& ctx,
     }
   }
   const std::string name = NewRingName();
+  const std::string id = base::StringPrintf("fr-%d", ctx.next_frames_seq++);
   auto delivery = std::make_unique<FramesDelivery>(
-      page, base::UTF8ToWide(name), fps, *kind == "texture", max_size);
+      page, base::UTF8ToWide(name), fps, *kind == "texture", max_size,
+      ctx.profile_id, id, emit);
   if (!delivery->capturing()) {
     std::move(fail).Run("resource", "the page has no view to capture");
     return;
   }
   const gfx::Size size = delivery->size();
-  const std::string id = base::StringPrintf("fr-%d", ctx.next_frames_seq++);
   ctx.frames[id] = std::move(delivery);
   const size_t ring_bytes =
       size.IsEmpty() ? 0
@@ -104,13 +107,39 @@ FramesDelivery::FramesDelivery(content::WebContents* page,
                                std::wstring ring_name,
                                int max_fps,
                                bool textures,
-                               gfx::Size max_size)
+                               gfx::Size max_size,
+                               std::string profile,
+                               std::string id,
+                               RpcEventCallback emit)
     : content::WebContentsObserver(page),
       ring_name_(std::move(ring_name)),
       max_fps_(max_fps),
       textures_(textures),
-      max_size_(max_size) {
+      max_size_(max_size),
+      profile_(std::move(profile)),
+      id_(std::move(id)),
+      emit_(std::move(emit)) {
   Restart();
+  stats_timer_.Start(FROM_HERE, base::Seconds(1),
+                     base::BindRepeating(&FramesDelivery::SendStats,
+                                         base::Unretained(this)));
+}
+
+void FramesDelivery::SendStats() {
+  if (!capture_) {
+    return;
+  }
+  const uint64_t total = earlier_frames_ + capture_->frames();
+  const uint64_t fresh = total - reported_frames_;
+  reported_frames_ = total;
+  // The writer never drops a frame: a slow reader reads the newest one.
+  emit_.Run("frames.stats",
+            base::DictValue()
+                .Set("profile", profile_)
+                .Set("frames", id_)
+                .Set("fps", static_cast<double>(fresh))
+                .Set("dropped", 0)
+                .Set("latency_ms", capture_->last_latency_ms()));
 }
 
 FramesDelivery::~FramesDelivery() = default;
@@ -122,6 +151,9 @@ gfx::Size FramesDelivery::size() const {
 void FramesDelivery::Restart() {
   // The old ring is closed (its readers reopen by name) before the new
   // capture takes the name again.
+  if (capture_) {
+    earlier_frames_ += capture_->frames();
+  }
   capture_.reset();
   view_ = web_contents() ? web_contents()->GetRenderWidgetHostView() : nullptr;
   if (view_) {
@@ -172,7 +204,7 @@ void DispatchFramesMethod(ContextRegistry& registry,
     return;
   }
   if (method == "frames.open") {
-    Open(*ctx, params, std::move(reply), std::move(fail));
+    Open(*ctx, registry.emitter(), params, std::move(reply), std::move(fail));
   } else {
     Close(*ctx, params, std::move(reply), std::move(fail));
   }

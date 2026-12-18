@@ -149,6 +149,7 @@ void PageCapture::OnFrameCaptured(
       info->metadata.capture_begin_time.value_or(base::TimeTicks::Now());
   if (ring_->Publish(frame, NamedFrameRing::ToRingClock(captured))) {
     ++frames_;
+    last_latency_ms_ = (base::TimeTicks::Now() - captured).InMillisecondsF();
   }
 }
 

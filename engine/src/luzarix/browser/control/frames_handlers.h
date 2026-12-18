@@ -4,12 +4,14 @@
 #ifndef LUZARIX_BROWSER_CONTROL_FRAMES_HANDLERS_H_
 #define LUZARIX_BROWSER_CONTROL_FRAMES_HANDLERS_H_
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>
 
 #include "base/memory/raw_ptr.h"
 #include "base/process/kill.h"
+#include "base/timer/timer.h"
 #include "base/values.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "luzarix/browser/control/context_registry.h"
@@ -31,11 +33,16 @@ namespace luzarix::control {
 // stops when the page or its renderer is gone; the ring stays named the same.
 class FramesDelivery : public content::WebContentsObserver {
  public:
+  // |emit| sends `frames.stats` {profile, frames: |id|, fps, dropped,
+  // latency_ms} once a second while frames are captured.
   FramesDelivery(content::WebContents* page,
                  std::wstring ring_name,
                  int max_fps,
                  bool textures,
-                 gfx::Size max_size);
+                 gfx::Size max_size,
+                 std::string profile,
+                 std::string id,
+                 RpcEventCallback emit);
   FramesDelivery(const FramesDelivery&) = delete;
   FramesDelivery& operator=(const FramesDelivery&) = delete;
   ~FramesDelivery() override;
@@ -48,6 +55,7 @@ class FramesDelivery : public content::WebContentsObserver {
  private:
   // Captures the page's current view, replacing an earlier capture.
   void Restart();
+  void SendStats();
 
   // content::WebContentsObserver:
   void RenderFrameHostChanged(content::RenderFrameHost* old_host,
@@ -61,8 +69,15 @@ class FramesDelivery : public content::WebContentsObserver {
   const int max_fps_;
   const bool textures_;
   const gfx::Size max_size_;
+  const std::string profile_;
+  const std::string id_;
+  const RpcEventCallback emit_;
   raw_ptr<content::RenderWidgetHostView> view_ = nullptr;
   std::unique_ptr<capture::PageCapture> capture_;
+  // Frames of the captures replaced so far, and the total at the last stats.
+  uint64_t earlier_frames_ = 0;
+  uint64_t reported_frames_ = 0;
+  base::RepeatingTimer stats_timer_;
 };
 
 // Whether |method| is `frames.open` or `frames.close`.

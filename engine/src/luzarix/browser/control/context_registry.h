@@ -91,6 +91,8 @@ class ContextRegistry {
   void PrepareShutdown(base::OnceClosure done);
 
   OpenContext* Find(const std::string& profile_id);
+  // The channel's event sender (lbc/1 events of contexts and their pages).
+  const RpcEventCallback& emitter() const { return emit_event_; }
   std::string ProfileIdForPath(const base::FilePath& profile_path) const;
   std::string EnsurePageId(OpenContext& ctx, content::WebContents* contents);
   base::DictValue BuildPageInfo(OpenContext& ctx,
