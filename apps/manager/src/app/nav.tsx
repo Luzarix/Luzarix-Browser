@@ -1,14 +1,15 @@
 import * as React from "react";
-import { AppWindow, Globe, Languages, Server } from "lucide-react";
+import { AppWindow, Globe, Languages, Server, Settings } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Tooltip } from "@/shared/ui/tooltip";
 
-export type Page = "profiles" | "proxies" | "service";
+export type Page = "profiles" | "proxies" | "settings" | "service";
 
 const PAGES: { page: Page; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { page: "profiles", label: "nav.profiles", icon: AppWindow },
   { page: "proxies", label: "nav.proxies", icon: Globe },
+  { page: "settings", label: "nav.settings", icon: Settings },
   { page: "service", label: "nav.service", icon: Server },
 ];
 

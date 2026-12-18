@@ -3,6 +3,7 @@ import { LinkIndicator } from "@/features/service/link-indicator";
 import { ProfilesPage } from "@/features/profiles/profiles-page";
 import { ProxiesPage } from "@/features/proxies/proxies-page";
 import { ServicePage } from "@/features/service/service-page";
+import { SettingsPage } from "@/features/settings/settings-page";
 import { Glow } from "@/shared/ui/glow";
 import { Logo } from "@/shared/ui/logo";
 import { TitleBar } from "@/shared/ui/title-bar";
@@ -34,6 +35,11 @@ export function Shell() {
           {page === "proxies" && (
             <div className="relative h-full">
               <ProxiesPage />
+            </div>
+          )}
+          {page === "settings" && (
+            <div className="relative h-full">
+              <SettingsPage />
             </div>
           )}
           {page === "service" && (

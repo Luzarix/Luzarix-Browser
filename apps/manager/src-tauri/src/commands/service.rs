@@ -1,6 +1,9 @@
 //! The service itself.
 
 use lb_api::methods::service::info::{ServiceInfo, ServiceStatus};
+use lb_api::methods::service::settings::ServiceSettings;
+use lb_api::methods::service::settings_get::ServiceSettingsGet;
+use lb_api::methods::service::settings_set::{ServiceSettingsSet, SettingsSetParams};
 use lb_rpc::Empty;
 use serde::Serialize;
 use serde_json::Value;
@@ -30,4 +33,20 @@ pub async fn service_info(link: State<'_, ServiceLink>) -> AppResult<ServiceView
         hello,
         client: CLIENT,
     })
+}
+
+/// `service.settings.get`: the service's settings.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn settings_get(link: State<'_, ServiceLink>) -> AppResult<ServiceSettings> {
+    link.call::<ServiceSettingsGet>(&Empty::default()).await
+}
+
+/// `service.settings.set`: replaces every setting; returns them as stored.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn settings_set(
+    link: State<'_, ServiceLink>,
+    settings: ServiceSettings,
+) -> AppResult<ServiceSettings> {
+    link.call::<ServiceSettingsSet>(&SettingsSetParams { settings })
+        .await
 }
