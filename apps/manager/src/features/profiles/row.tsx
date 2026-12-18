@@ -8,6 +8,7 @@ import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { OsCell, ProxyChip, StatusCell, TagsCell } from "./cells";
 import { ROW_HEIGHT, type Columns } from "./columns";
+import { COLOR_MARKS } from "./marks";
 
 /** What a row reports; one stable object for every row, so rows re-render only when their own data changes. */
 export interface RowHandlers {
@@ -29,23 +30,10 @@ interface RowProps {
   handlers: RowHandlers;
 }
 
-/** Colour marks of profiles (`ProfileColor`). */
-const MARKS: Record<NonNullable<ProfileRow["color"]>, string> = {
-  gray: "#8a94ad",
-  red: "#ff5c6b",
-  orange: "#ff9a3c",
-  yellow: "#f5c83c",
-  green: "#2ed8a7",
-  teal: "#35d0e6",
-  blue: "#5b8cff",
-  purple: "#9a85ff",
-  pink: "#ff7ac8",
-};
-
 function NameCell({ row }: { row: ProfileRow }) {
   return (
     <span className="flex min-w-0 items-center gap-2">
-      {row.color && <span style={{ background: MARKS[row.color] }} className="size-2 shrink-0 rounded-full" />}
+      {row.color && <span style={{ background: COLOR_MARKS[row.color] }} className="size-2 shrink-0 rounded-full" />}
       <span className="truncate text-[13px] font-medium text-foreground">{row.name}</span>
     </span>
   );

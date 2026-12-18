@@ -1,7 +1,7 @@
 /** What a save sends: only the sections of the profile the editor changed (each replaces the stored one whole), so a
  * running profile can still get new start or network settings, and nothing unchanged is rewritten. */
 
-import type { Profile, ProfileSections } from "@/shared/api/types";
+import type { Profile, ProfileMeta, ProfileSections } from "@/shared/api/types";
 
 const SECTIONS = ["device", "locale", "network", "noise", "behavior", "start", "automation"] as const;
 
@@ -14,8 +14,29 @@ export function stableText(value: unknown): string {
   );
 }
 
+/** Name, folder, tags, labels, colour and notes as `profiles.update` takes them (`meta`, replaced whole); an empty
+ * folder means the root. */
+export function metaOf(profile: Profile): ProfileMeta {
+  const folder = profile.folder?.trim();
+  return {
+    name: profile.name.trim(),
+    ...(folder ? { folder } : {}),
+    tags: profile.tags ?? [],
+    labels: profile.labels ?? {},
+    ...(profile.color ? { color: profile.color } : {}),
+    notes: profile.notes ?? "",
+  };
+}
+
+/** Tags from comma-separated text: trimmed, without empty and repeated ones. */
+export function tagsFrom(text: string): string[] {
+  return [...new Set(text.split(",").map((tag) => tag.trim()).filter((tag) => tag !== ""))];
+}
+
 export function changedSections(original: Profile, draft: Profile): ProfileSections {
   const out: ProfileSections = {};
+  const meta = metaOf(draft);
+  if (stableText(metaOf(original)) !== stableText(meta)) out.meta = meta;
   for (const key of SECTIONS) {
     if (stableText(original[key]) !== stableText(draft[key])) Object.assign(out, { [key]: draft[key] });
   }
