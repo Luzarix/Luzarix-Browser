@@ -14,6 +14,10 @@ void TakeControlEnvironment();
 // Connects to the service's control channel once the UI thread is ready.
 void StartControlEndpoint();
 
+// Whether the service controls this host (a control channel came with its
+// start): its contexts' profile folders lie outside its user data folder.
+bool IsControlledHost();
+
 }  // namespace luzarix::control
 
 #endif  // LUZARIX_BROWSER_CONTROL_CONTROL_ENDPOINT_H_

@@ -1,0 +1,15 @@
+diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -8061,6 +8061,11 @@
+ 
+ base::FilePath
+ ChromeContentBrowserClient::GetSandboxedStorageServiceDataDirectory() {
++  // Luzarix: profile folders of lbc/1 contexts lie outside the user data
++  // folder; the storage service then runs in the browser process.
++  if (luzarix::StorageServiceInBrowserProcess()) {
++    return base::FilePath();
++  }
+   if (!g_browser_process || !g_browser_process->profile_manager()) {
+     return base::FilePath();
+   }

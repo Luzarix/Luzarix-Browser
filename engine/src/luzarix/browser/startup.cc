@@ -48,6 +48,10 @@ void OnBrowserStarted() {
   dev::StartDevDriverIfAsked();
 }
 
+bool StorageServiceInBrowserProcess() {
+  return control::IsControlledHost();
+}
+
 void OnRenderProcessWillLaunch(content::RenderProcessHost* host) {
   model::DeliverToRenderer(host);
 }
