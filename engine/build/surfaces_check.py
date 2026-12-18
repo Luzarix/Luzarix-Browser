@@ -200,7 +200,10 @@ def main(argv: list[str] | None = None) -> int:
     check_disabled(checks, stock, disabled)
     for context in CONTEXTS:
         mine, other = strip_pixels(results(first, context)), strip_pixels(results(by_variable, context))
-        ignored = other == strip_pixels(results(stock, context))
+        # An official engine ignores the variable: the model's own surfaces are Chrome's (other values, such as
+        # timings, differ between any two runs).
+        stock_values = strip_pixels(results(stock, context))
+        ignored = all(other.get(surface) == stock_values.get(surface) for surface in SIX)
         checks.expect(f"model A: {context} the same over lbc/1 as in the variable (development) or the variable "
                       f"ignored (official)", mine == other or ignored, [other, mine])
     summary = {"passed": len(checks.items) - len(checks.failed), "failed": checks.failed, "moved_pixels": moved,
