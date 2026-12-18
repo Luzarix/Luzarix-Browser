@@ -10,3 +10,4 @@ behaviour in `chrome/`.
 | `offscreen-window-host.patch` | `views::CreateDesktopScreen()` | `luzarix::window::IsOffscreen()`: the screens of the model (`DesktopScreenWinHeadless`) instead of the host monitors |
 | | `aura::WindowTreeHost` constructor | native occlusion tracking off for offscreen windows |
 | | `views::DesktopWindowTreeHostWin::Init()` / destruction | compositor with external BeginFrame control; `luzarix::window::OffscreenBeginFrames` issues frames at the model's refresh rate |
+| `javascript-dialogs.patch` | `TabModalDialogManager::RunJavaScriptDialog()` (before the dialog runs or is held for a background tab), `RunBeforeUnloadDialog()` | `luzarix::hooks::NotifyDialogOpened()` / `NotifyBeforeUnloadDialog()`: lbc/1 `dialog.opened`; the API answers with `dialogs.answer` (an offscreen page's dialog has nobody to click it). Written from `engine/patches/specs/javascript_dialogs.py` |

@@ -15,6 +15,7 @@
 #include "chrome/browser/lifetime/application_lifetime.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
+#include "luzarix/browser/control/dialog_handlers.h"
 #include "luzarix/browser/control/frames_handlers.h"
 #include "luzarix/browser/control/host_methods.h"
 #include "luzarix/browser/control/input_handlers.h"
@@ -54,9 +55,14 @@ ControlServer::ControlServer()
           std::make_unique<ScopedKeepAlive>(KeepAliveOrigin::REMOTE_DEBUGGING,
                                             KeepAliveRestartOption::DISABLED)),
       contexts_(base::BindRepeating(&ControlServer::SendEvent,
-                                    base::Unretained(this))) {}
+                                    base::Unretained(this))) {
+  ReportDialogs(contexts_, base::BindRepeating(&ControlServer::SendEvent,
+                                               base::Unretained(this)));
+}
 
-ControlServer::~ControlServer() = default;
+ControlServer::~ControlServer() {
+  StopReportingDialogs();
+}
 
 void ControlServer::SendHello(const std::string& token) {
   base::ListValue versions;
@@ -128,6 +134,9 @@ void ControlServer::DispatchRequest(base::Value id,
   } else if (IsInputMethod(method)) {
     DispatchInputMethod(contexts_, method, params, std::move(reply),
                         std::move(fail));
+  } else if (IsDialogMethod(method)) {
+    DispatchDialogMethod(contexts_, method, params, std::move(reply),
+                         std::move(fail));
   } else if (IsFramesMethod(method)) {
     DispatchFramesMethod(contexts_, method, params, std::move(reply),
                          std::move(fail));

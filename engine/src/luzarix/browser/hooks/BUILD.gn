@@ -29,6 +29,16 @@ source_set("device_values") {
   public_deps = [ "//base" ]
 }
 
+# The JavaScript dialogs Chrome shows, for //components/javascript_dialogs:
+# //base only.
+source_set("dialogs") {
+  sources = [
+    "dialog_events.cc",
+    "dialog_events.h",
+  ]
+  public_deps = [ "//base" ]
+}
+
 source_set("hooks") {
   sources = [
     "device_memory_source.cc",
