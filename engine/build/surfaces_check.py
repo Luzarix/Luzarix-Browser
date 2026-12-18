@@ -32,6 +32,7 @@ from surfaces_run import CONTEXTS, SURFACES, first_scaling, results, run, strip_
 from surfaces_storage import check_quota
 from surfaces_canvas import check_canvas
 from surfaces_fonts import check_fonts
+from surfaces_voices import check_voices
 from surfaces_expect import expected, sec_ch_ua
 from surfaces_hardware import check_hardware, check_scaling, header_text, navigator_device_memory
 from surfaces_native import check_chrome_values
@@ -185,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
     model_b = copy.deepcopy(model_a)
     model_b["noise"]["seed"] = base64.b64encode(bytes(range(101, 133))).decode()
     model_off = copy.deepcopy(model_a)
-    model_off["disabled_surfaces"] = SIX + ["fonts"]
+    model_off["disabled_surfaces"] = SIX + ["fonts", "voices"]
     # 8 GB already give a 64-bit Chrome the largest heap; a smaller model shows the limit going down.
     model_small = copy.deepcopy(model_a)
     model_small["device"]["memory_gb"] = 4
@@ -214,6 +215,7 @@ def main(argv: list[str] | None = None) -> int:
     quota = check_quota(checks, args.exe, model_a)
     check_disabled(checks, stock, disabled)
     check_fonts(checks, CONTEXTS, stock, first, disabled, model_a)
+    check_voices(checks, stock, first, disabled, model_a)
     for context in CONTEXTS:
         mine = without_screen(strip_pixels(results(first, context)))
         other = without_screen(strip_pixels(results(by_variable, context)))

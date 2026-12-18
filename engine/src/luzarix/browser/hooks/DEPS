@@ -12,4 +12,5 @@ include_rules = [
   "+luzarix/browser/hooks",
   "+services/device/public/cpp/geolocation",
   "+third_party/blink/public/common/user_agent",
+  "+third_party/blink/public/mojom/speech/speech_synthesis.mojom-forward.h",
 ]

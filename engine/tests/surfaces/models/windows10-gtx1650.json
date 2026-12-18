@@ -29,7 +29,10 @@
             "Segoe Print", "Segoe Script", "Segoe UI", "Segoe UI Historic", "Segoe UI Emoji", "Segoe UI Symbol",
             "SimSun", "Sitka", "Sylfaen", "Symbol", "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana", "Webdings",
             "Wingdings", "Yu Gothic"],
-  "voices": {"voices": []},
+  "voices": {"voices": [
+    {"name": "Microsoft David - English (United States)", "lang": "en-US", "local_service": true, "default": true},
+    {"name": "Microsoft Zira - English (United States)", "lang": "en-US", "local_service": true, "default": false},
+    {"name": "Google US English", "lang": "en-US", "local_service": false, "default": false}]},
   "languages": ["en-US", "en"],
   "timezone": "America/New_York",
   "geolocation": null,

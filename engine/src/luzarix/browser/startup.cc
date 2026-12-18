@@ -10,6 +10,7 @@
 #include "luzarix/browser/hooks/device_memory_source.h"
 #include "luzarix/browser/hooks/keyboard_layout_source.h"
 #include "luzarix/browser/hooks/location_source.h"
+#include "luzarix/browser/hooks/speech_voice_source.h"
 #include "luzarix/browser/hooks/user_agent_source.h"
 #include "luzarix/browser/hooks/web_preferences_source.h"
 #include "luzarix/browser/hooks/window_source.h"
@@ -17,6 +18,7 @@
 #include "luzarix/browser/model/context_models.h"
 #include "luzarix/browser/model/model_location.h"
 #include "luzarix/browser/model/page_preferences.h"
+#include "luzarix/browser/model/model_voices.h"
 #include "luzarix/browser/model/renderer_delivery.h"
 #include "luzarix/browser/model/user_agent.h"
 
@@ -46,6 +48,7 @@ void OnBrowserProcessStarting() {
   hooks::SetLocationProviderSource(&model::MakeModelLocationProvider);
   hooks::SetWebPreferencesSource(&model::ApplyModelWebPreferences);
   hooks::SetModelWindowSource(&model::ModelWindowOfContext);
+  hooks::SetSpeechVoiceSource({&model::SendModelVoices, &model::ToHostVoice});
 }
 
 void OnBrowserStarted() {

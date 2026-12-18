@@ -11,6 +11,8 @@
 #include <string_view>
 #include <vector>
 
+#include "luzarix/core/speech/voices.h"
+
 namespace luzarix::core {
 
 // Plain structs of the device section of a profile (lbp/1). The engine fills
@@ -130,6 +132,9 @@ struct DeviceModel {
   // Installed font families (row 12): the model's font set and the user's own
   // fonts; empty when the model names none (the host's fonts stay).
   std::vector<std::string> fonts;
+  // speechSynthesis.getVoices() (row 14): the model's voice set in its order;
+  // empty when the model names none (the host's voices stay).
+  std::vector<VoiceModel> voices;
   NoiseModel noise;
   // Surfaces left native for diagnostics (names of docs/surfaces.md).
   std::vector<std::string> disabled_surfaces;

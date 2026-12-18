@@ -9,4 +9,4 @@ Chrome's own value when the profile's model leaves the surface native. Values co
 | `blink-component.patch` | Blink `core`, `modules/webgl`, `modules/canvas` depend on `//luzarix/renderer/fingerprint` | — | — |
 
 The surface hooks live in one folder per group, each with its README: `identity/`, `locale/`, `screen/`, `graphics/`,
-`noise/`, `fonts/`. Automation traces (row 28) are in `../90-automation/`.
+`noise/`, `fonts/`, `media/`. Automation traces (row 28) are in `../90-automation/`.
