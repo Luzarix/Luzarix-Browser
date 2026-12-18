@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GeneratedFingerprint, Profile } from "@/shared/api/types";
+import { exportName, formatOf, kindsOf } from "./cookie-text";
 import { GROUPS } from "./fields";
 import { covers, findingsAt, getAt, isLocked, setAt, steps, toggleLock } from "./paths";
 import { gpuVendor, locksAfter, regenerateRequest, withLocked } from "./regenerate";
@@ -112,5 +113,18 @@ describe("profile details", () => {
 
   it("read tags from comma-separated text without empty and repeated ones", () => {
     expect(tagsFrom(" eu, shop ,, eu,new one ")).toEqual(["eu", "shop", "new one"]);
+  });
+});
+
+describe("cookie text", () => {
+  it("is JSON when it starts as JSON does, else Netscape", () => {
+    expect(formatOf('  [{"name": "a"}]')).toBe("json");
+    expect(formatOf("{\"cookies\": []}")).toBe("json");
+    expect(formatOf("# Netscape HTTP Cookie File")).toBe("netscape");
+  });
+
+  it("goes to files named after the profile and the day, and clears kinds by group", () => {
+    expect(exportName("Shop", "netscape", new Date("2026-12-18T10:00:00Z"))).toBe("Shop cookies 2026-12-18.txt");
+    expect(kindsOf(["cookies", "cache"])).toEqual(["cookies", "http_cache"]);
   });
 });

@@ -103,6 +103,15 @@ async fn cookies_are_deleted_storage_is_cleared_and_text_without_cookies_is_refu
     assert_eq!(deleted["result"]["count"], 1);
     let clear = json!({"profile": "Jar", "types": ["cookies", "local_storage"]});
     checked(&mut calls, 5, "storage.clear", clear, None).await;
+    let left = checked(
+        &mut calls,
+        8,
+        "cookies.get",
+        json!({"profile": "Jar"}),
+        None,
+    )
+    .await;
+    assert_eq!(names(&left["result"]["cookies"]), Vec::<&str>::new());
 
     let refused = Some("invalid_params");
     let bad = json!({"profile": "Jar", "text": "{not json"});
