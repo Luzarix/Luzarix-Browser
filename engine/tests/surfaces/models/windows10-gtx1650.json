@@ -12,7 +12,8 @@
     "keyboard": "en-US",
     "touch_points": 0,
     "battery": "none",
-    "storage_gb": 256
+    "storage_gb": 256,
+    "theme": {"color_scheme": "dark", "reduced_motion": true}
   },
   "gpu": {
     "unmasked_vendor": "Google Inc. (NVIDIA)",

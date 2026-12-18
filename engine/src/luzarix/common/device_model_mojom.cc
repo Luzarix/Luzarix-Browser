@@ -9,6 +9,11 @@
 
 namespace luzarix {
 
+static_assert(static_cast<int>(mojom::ColorGamut::kP3) ==
+                  static_cast<int>(core::ColorGamut::kP3) &&
+              static_cast<int>(mojom::ColorGamut::kRec2020) ==
+                  static_cast<int>(core::ColorGamut::kRec2020));
+
 mojom::DeviceModelPtr ToMojom(const core::DeviceModel& model) {
   auto result = mojom::DeviceModel::New();
   result->engine_version = model.engine_version;
@@ -18,6 +23,10 @@ mojom::DeviceModelPtr ToMojom(const core::DeviceModel& model) {
   result->languages = model.languages;
   result->keyboard_layout = model.keyboard_layout;
   result->touch_points = model.touch_points;
+  for (const core::ScreenModel& screen : model.screens) {
+    result->screens.push_back(mojom::ScreenModel::New(
+        static_cast<mojom::ColorGamut>(screen.gamut), screen.hdr));
+  }
   result->gpu = mojom::GpuModel::New(model.gpu.unmasked_vendor,
                                      model.gpu.unmasked_renderer);
   result->noise = mojom::NoiseModel::New(
@@ -41,6 +50,14 @@ std::optional<core::DeviceModel> FromMojom(const mojom::DeviceModel& model) {
   result.languages = model.languages;
   result.keyboard_layout = model.keyboard_layout;
   result.touch_points = model.touch_points;
+  for (const mojom::ScreenModelPtr& screen : model.screens) {
+    if (!screen) {
+      return std::nullopt;
+    }
+    core::ScreenModel& out = result.screens.emplace_back();
+    out.gamut = static_cast<core::ColorGamut>(screen->gamut);
+    out.hdr = screen->hdr;
+  }
   result.gpu.unmasked_vendor = model.gpu->unmasked_vendor;
   result.gpu.unmasked_renderer = model.gpu->unmasked_renderer;
   std::ranges::copy(model.noise->seed, result.noise.seed.begin());

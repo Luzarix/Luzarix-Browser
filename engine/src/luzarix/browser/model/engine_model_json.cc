@@ -50,7 +50,40 @@ bool ReadScreen(const base::DictValue& screen, core::ScreenModel& out) {
   out.dpr = screen.FindDouble("dpr").value_or(1.0);
   out.color_depth = screen.FindInt("color_depth").value_or(24);
   out.refresh_hz = screen.FindInt("refresh_hz").value_or(60);
-  return true;
+  const std::string* gamut = screen.FindString("gamut");
+  out.gamut = !gamut || *gamut == "srgb" ? core::ColorGamut::kSrgb
+              : *gamut == "p3"           ? core::ColorGamut::kP3
+                                         : core::ColorGamut::kRec2020;
+  out.hdr = screen.FindBool("hdr").value_or(false);
+  out.internal = screen.FindBool("internal").value_or(false);
+  return !gamut || *gamut == "srgb" || *gamut == "p3" || *gamut == "rec2020";
+}
+
+// The window (absent: the browser places it) and the theme of the device.
+void ReadWindowAndTheme(const base::DictValue& device, core::DeviceModel& out) {
+  if (const base::DictValue* window = device.FindDict("window")) {
+    out.window = core::WindowModel{window->FindInt("width").value_or(0),
+                                   window->FindInt("height").value_or(0),
+                                   window->FindInt("x").value_or(0),
+                                   window->FindInt("y").value_or(0),
+                                   window->FindBool("maximized").value_or(false)};
+  }
+  const base::DictValue* theme = device.FindDict("theme");
+  if (!theme) {
+    return;
+  }
+  const std::string* scheme = theme->FindString("color_scheme");
+  const std::string* contrast = theme->FindString("contrast");
+  out.theme.dark = scheme && *scheme == "dark";
+  out.theme.reduced_motion = theme->FindBool("reduced_motion").value_or(false);
+  out.theme.contrast =
+      !contrast || *contrast == "no-preference"
+          ? core::ThemeModel::Contrast::kNoPreference
+          : (*contrast == "more" ? core::ThemeModel::Contrast::kMore
+                                 : core::ThemeModel::Contrast::kLess);
+  out.theme.forced_colors = theme->FindBool("forced_colors").value_or(false);
+  out.theme.inverted_colors =
+      theme->FindBool("inverted_colors").value_or(false);
 }
 
 // The "device" member; false names the bad part in |error|.
@@ -87,6 +120,7 @@ bool ReadDevice(const base::DictValue& device,
       out.screens.push_back(parsed);
     }
   }
+  ReadWindowAndTheme(device, out);
   return true;
 }
 

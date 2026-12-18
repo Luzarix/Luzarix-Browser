@@ -11,9 +11,12 @@
 #include "luzarix/browser/hooks/keyboard_layout_source.h"
 #include "luzarix/browser/hooks/location_source.h"
 #include "luzarix/browser/hooks/user_agent_source.h"
+#include "luzarix/browser/hooks/web_preferences_source.h"
+#include "luzarix/browser/hooks/window_source.h"
 #include "luzarix/browser/input/layout_map.h"
 #include "luzarix/browser/model/context_models.h"
 #include "luzarix/browser/model/model_location.h"
+#include "luzarix/browser/model/page_preferences.h"
 #include "luzarix/browser/model/renderer_delivery.h"
 #include "luzarix/browser/model/user_agent.h"
 
@@ -41,6 +44,8 @@ void OnBrowserProcessStarting() {
   hooks::SetDeviceMemorySource(&model::DeviceMemoryOfContext);
   hooks::SetKeyboardLayoutSource(&KeyboardLayoutOfContext);
   hooks::SetLocationProviderSource(&model::MakeModelLocationProvider);
+  hooks::SetWebPreferencesSource(&model::ApplyModelWebPreferences);
+  hooks::SetModelWindowSource(&model::ModelWindowOfContext);
 }
 
 void OnBrowserStarted() {

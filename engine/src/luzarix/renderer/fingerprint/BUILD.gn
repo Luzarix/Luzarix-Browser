@@ -20,6 +20,8 @@ source_set("fingerprint") {
     "noise/canvas_readback.h",
     "process_model.cc",
     "process_model.h",
+    "screen/screen_colors.cc",
+    "screen/screen_colors.h",
   ]
   public_deps = [
     "//base",

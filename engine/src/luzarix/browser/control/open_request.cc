@@ -115,9 +115,7 @@ base::expected<OpenRequest, OpenProblem> ParseOpenRequest(
 }
 
 void ApplyToHost(const OpenRequest& request) {
-  if (!request.model.screens.empty()) {
-    window::ApplyModelScreen(request.model.screens.front());
-  }
+  window::ApplyModelScreens(request.model.screens);
   model::SetHostPosition(request.model.geolocation);
   hooks::SetHostDiskBytes(request.model.storage_gb > 0
                               ? std::optional<int64_t>(

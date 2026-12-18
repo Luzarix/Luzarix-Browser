@@ -39,6 +39,16 @@ source_set("dialogs") {
   public_deps = [ "//base" ]
 }
 
+# The browser window of a context's model, for Chrome's window sizer:
+# //base only.
+source_set("window") {
+  sources = [
+    "window_source.cc",
+    "window_source.h",
+  ]
+  public_deps = [ "//base" ]
+}
+
 source_set("hooks") {
   sources = [
     "device_memory_source.cc",
@@ -49,10 +59,13 @@ source_set("hooks") {
     "location_source.h",
     "user_agent_source.cc",
     "user_agent_source.h",
+    "web_preferences_source.cc",
+    "web_preferences_source.h",
   ]
   public_deps = [
     ":device_values",
     ":profile_keys",
+    ":window",
     "//third_party/blink/public/common",
     "//services/device/public/cpp/geolocation",
   ]

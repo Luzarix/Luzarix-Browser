@@ -10,4 +10,7 @@ include_rules = [
   "+luzarix/common",
   "+mojo/public/cpp/bindings",
   "+services/device/public",
+  "+third_party/blink/public/common/web_preferences",
+  "+third_party/blink/public/mojom/css",
+  "+third_party/blink/public/mojom/webpreferences",
 ]
