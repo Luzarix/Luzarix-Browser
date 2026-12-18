@@ -5,6 +5,7 @@
 
 #include "base/no_destructor.h"
 #include "content/public/renderer/render_thread.h"
+#include "luzarix/renderer/heap_limit_observer.h"
 #include "luzarix/renderer/model_receiver.h"
 #include "luzarix/renderer/tracer/tracer_agent.h"
 
@@ -16,8 +17,9 @@ void OnRenderThreadStarted() {
 }
 
 void OnRenderFrameCreated(content::RenderFrame* render_frame) {
-  // Owned by the frame: deletes itself when the frame goes.
+  // Owned by the frame: each deletes itself when the frame goes.
   new TracerAgent(render_frame);
+  new HeapLimitObserver(render_frame);
 }
 
 }  // namespace luzarix::renderer

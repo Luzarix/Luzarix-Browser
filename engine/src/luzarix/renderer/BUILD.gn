@@ -4,6 +4,8 @@
 
 source_set("renderer") {
   sources = [
+    "heap_limit_observer.cc",
+    "heap_limit_observer.h",
     "model_receiver.cc",
     "model_receiver.h",
     "startup.cc",
