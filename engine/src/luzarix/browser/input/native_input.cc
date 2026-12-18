@@ -8,6 +8,7 @@
 
 #include "content/public/browser/render_widget_host_view.h"
 #include "luzarix/browser/input/key_mapping.h"
+#include "ui/aura/client/focus_client.h"
 #include "ui/aura/env.h"
 #include "ui/aura/window.h"
 #include "ui/aura/window_tree_host.h"
@@ -69,17 +70,21 @@ void DispatchKey(ui::InputMethod* input_method, ui::KeyEvent event) {
   std::ignore = input_method->DispatchKeyEvent(&event);
 }
 
-// The window that has the keyboard: the newest shown window host (an open
-// menu, popup or dialog), else the page's own.
+// The window that has the keyboard, as on the platform: the newest shown
+// window host with a focused window (a dialog), else the page's own. A page's
+// popup (<select>, the date picker) never takes the focus: the page's view
+// forwards keys to it; an open menu takes them from the page's window too.
 aura::WindowTreeHost* KeyboardHost(content::RenderWidgetHostView* view) {
-  aura::WindowTreeHost* newest = HostOf(view);
+  aura::WindowTreeHost* chosen = HostOf(view);
   for (aura::WindowTreeHost* host :
        aura::Env::GetInstance()->window_tree_hosts()) {
-    if (host->window()->IsVisible()) {
-      newest = host;
+    aura::client::FocusClient* focus =
+        aura::client::GetFocusClient(host->window());
+    if (host->window()->IsVisible() && focus && focus->GetFocusedWindow()) {
+      chosen = host;
     }
   }
-  return newest;
+  return chosen;
 }
 
 ui::TextInputClient* TextClientOf(content::RenderWidgetHostView* view) {
