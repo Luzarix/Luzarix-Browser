@@ -12,8 +12,9 @@ features follow the model (surfaces_screen.py; the 4 GB model also has a touch s
 an HDR P3 display); Network Information, permissions, plugins and window.chrome are Chrome's own (surfaces_native.py);
 the API functions stay native;
 canvas noise is deterministic per seed (same across runs and contexts), differs between seeds and from Chrome's own
-pixels, and keeps getImageData equal to the decoded PNG; native signals (WebAssembly, WebGL output, WebGPU adapter)
-stay the engine's own; disabled surfaces report Chrome's own values.
+pixels, and keeps getImageData equal to the decoded PNG; WebGL limits, extensions and precisions and the WebGPU
+adapter follow the GPU set, never above the host's, and are enforced (surfaces_gpu.py; model B claims a smaller
+GPU); native signals (WebAssembly, WebGL output) stay the engine's own; disabled surfaces report Chrome's own values.
 
 Usage: python engine/build/surfaces_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -33,6 +34,7 @@ from surfaces_storage import check_quota
 from surfaces_canvas import check_canvas
 from surfaces_fonts import check_fonts
 from surfaces_voices import check_voices
+from surfaces_gpu import check_gpu_behaviour, check_gpu_values, reduced_gpu
 from surfaces_expect import expected, sec_ch_ua
 from surfaces_hardware import check_hardware, check_scaling, header_text, navigator_device_memory
 from surfaces_native import check_chrome_values
@@ -157,12 +159,16 @@ def check_native(checks: Checks, stock: dict, model_run: dict, exp: dict) -> Non
         relaxed = (mine["wasm"] or {}).get("relaxed") or {}
         checks.expect(f"native {context}: relaxed SIMD fits the claimed architecture",
                       relaxed.get("arch") == exp["architecture"], relaxed)
-        checks.expect(f"native {context}: GPU output and adapter unchanged",
-                      base["gpu_behaviour"] == mine["gpu_behaviour"], mine["gpu_behaviour"])
+        checks.expect(f"native {context}: WebGL output unchanged",
+                      base["gpu_behaviour"]["webgl_output"] == mine["gpu_behaviour"]["webgl_output"],
+                      mine["gpu_behaviour"]["webgl_output"])
     host = results(stock, "main")
     host_gl = (host.get("webgl") or {}).get("webgl") or {}
     checks.expect("claimed GPU of the host GPU's vendor", host_gl.get("unmasked_vendor") == exp["webgl_vendor"],
                   host_gl)
+    host_gpu = (host.get("webgpu") or {}).get("info", {})
+    checks.expect("claimed WebGPU adapter of the host GPU's vendor",
+                  not host_gpu or host_gpu.get("vendor") == exp["webgpu_vendor"], host_gpu)
     host_cores = host.get("hardware", {}).get("hardware_concurrency", 0)
     checks.expect("claimed cores within the host's", exp["hardware_concurrency"] <= host_cores, host_cores)
 
@@ -185,6 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     model_a = json.loads((SURFACES / "models" / "windows10-gtx1650.json").read_text(encoding="utf-8"))
     model_b = copy.deepcopy(model_a)
     model_b["noise"]["seed"] = base64.b64encode(bytes(range(101, 133))).decode()
+    model_b = reduced_gpu(model_b)  # a GPU set below the host's: limits clamped and enforced
     model_off = copy.deepcopy(model_a)
     model_off["disabled_surfaces"] = SIX + ["fonts", "voices"]
     # 8 GB already give a 64-bit Chrome the largest heap; a smaller model shows the limit going down.
@@ -193,6 +200,7 @@ def main(argv: list[str] | None = None) -> int:
     model_small["device"].update(TOUCH_LAPTOP)
     exp = expected(model_a, common.Pins.read().chromium)
     exp["device_memory"] = navigator_device_memory(model_a["device"]["memory_gb"])
+    exp["webgpu_vendor"] = model_a["gpu"]["webgpu"]["vendor"]
     stock = run(args.exe, None, scaling=True)
     first = run(args.exe, model_a, scaling=True)
     again = run(args.exe, model_a)
@@ -201,9 +209,13 @@ def main(argv: list[str] | None = None) -> int:
     small = run(args.exe, model_small)
     by_variable = run(args.exe, model_a, via="env")
     checks = Checks()
-    for label, r in [("model A", first), ("model A again", again), ("model B", other_seed)]:
+    for label, r, model in [("model A", first, model_a), ("model A again", again, model_a),
+                            ("model B", other_seed, model_b)]:
         check_values(checks, label, r, exp)
         check_headers(checks, label, r, stock, exp)
+        check_gpu_values(checks, label, r, stock, model)
+    for label, r in [("no model", stock), ("model A", first), ("model B", other_seed)]:
+        check_gpu_behaviour(checks, label, r)
     moved = check_canvas(checks, stock, first, again, other_seed, disabled)
     check_native(checks, stock, first, exp)
     check_hardware(checks, CONTEXTS, "model A", first, stock, model_a)

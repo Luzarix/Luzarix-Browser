@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "luzarix/core/speech/voices.h"
+#include "luzarix/core/gpu/gpu_set.h"
 
 namespace luzarix::core {
 
@@ -82,6 +83,15 @@ struct GpuModel {
   std::string unmasked_vendor;
   // UNMASKED_RENDERER_WEBGL: the ANGLE string of the OS.
   std::string unmasked_renderer;
+  // The set's WebGL 1 and WebGL 2 views; absent while the set arrives
+  // unexpanded (then WebGL stays Chrome's own apart from the strings).
+  std::optional<WebGlView> webgl;
+  std::optional<WebGlView> webgl2;
+  // The set's WebGPU adapter; absent when the set has none.
+  std::optional<WebGpuView> webgpu;
+  // The set is expanded and names no WebGPU adapter: the claimed system has
+  // none, and requestAdapter() resolves null.
+  bool no_webgpu_adapter = false;
 };
 
 // The seed and the switches of the noise (lbp/1 "noise").

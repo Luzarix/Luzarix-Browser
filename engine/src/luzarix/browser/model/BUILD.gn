@@ -11,6 +11,8 @@ source_set("model") {
     "engine_model_json.h",
     "engine_model_sets.cc",
     "engine_model_sets.h",
+    "gpu_set_json.cc",
+    "gpu_set_json.h",
     "model_location.cc",
     "model_location.h",
     "page_preferences.cc",

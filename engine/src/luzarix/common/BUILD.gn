@@ -6,6 +6,8 @@ source_set("common") {
   sources = [
     "device_model_mojom.cc",
     "device_model_mojom.h",
+    "gpu_set_mojom.cc",
+    "gpu_set_mojom.h",
   ]
   public_deps = [
     "//luzarix/common/mojom",
