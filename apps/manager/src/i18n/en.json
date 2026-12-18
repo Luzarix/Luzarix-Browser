@@ -544,5 +544,11 @@
   "import.extensions_need_confirmation": "Carries {count} extension(s): they stay off unless you turn them on.",
   "import.engine_update": "Needs engine {version} or newer: it is installed first.",
   "import.proxy_not_included": "Its proxy is not in the file: give it one exiting in {country}.",
-  "import.proxy_country_differs": "Its proxy exits in {file} in the file but in {here} here."
+  "import.proxy_country_differs": "Its proxy exits in {file} in the file but in {here} here.",
+  "live.back": "Back",
+  "live.forward": "Forward",
+  "live.reload": "Reload",
+  "live.address": "Address or search",
+  "live.failed": "The page could not be shown.",
+  "action.live": "Live view"
 }

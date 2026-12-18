@@ -9,6 +9,7 @@
 
 pub mod commands;
 pub mod error;
+pub mod live;
 pub mod service;
 pub mod window;
 
@@ -23,45 +24,56 @@ pub fn run() {
         .setup(|app| {
             app.manage(ServiceLink::default());
             app.manage(Operations::default());
+            app.manage(live::LiveViews::default());
             service::events::listen(app.handle().clone());
             window::open_main(app.handle())?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
-            commands::about::about_info,
-            commands::service::service_info,
-            commands::service::settings_get,
-            commands::service::settings_set,
-            commands::service::transfer_identity,
-            commands::fingerprint::fingerprint_generate,
-            commands::fingerprint::fingerprint_validate,
-            commands::fingerprint::fingerprint_catalog,
-            commands::editor::profile_get,
-            commands::editor::profile_save,
-            commands::data::cookies_count,
-            commands::data::cookies_import,
-            commands::data::cookies_export,
-            commands::data::storage_clear,
-            commands::pages::pages_open,
-            commands::transfer::transfer_export,
-            commands::transfer::transfer_preview,
-            commands::transfer::transfer_import,
-            commands::operations::bulk_cancel,
-            commands::profiles::profiles_all,
-            commands::profiles::profiles_create,
-            commands::profiles::profiles_start,
-            commands::profiles::profiles_stop,
-            commands::profiles::profiles_delete,
-            commands::profiles::profiles_move,
-            commands::profiles::profiles_clone,
-            commands::proxies::proxies_all,
-            commands::proxies::proxies_add,
-            commands::proxies::proxies_import,
-            commands::proxies::proxies_check,
-            commands::proxies::proxies_rotate,
-            commands::proxies::proxies_delete,
-            commands::proxies::profiles_assign_proxy,
-        ])
+        .invoke_handler(handlers())
         .run(tauri::generate_context!())
         .expect("the Tauri application could not be built");
+}
+
+/// Every command the web interface may call.
+fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        commands::about::about_info,
+        commands::service::service_info,
+        commands::service::settings_get,
+        commands::service::settings_set,
+        commands::service::transfer_identity,
+        commands::fingerprint::fingerprint_generate,
+        commands::fingerprint::fingerprint_validate,
+        commands::fingerprint::fingerprint_catalog,
+        commands::editor::profile_get,
+        commands::editor::profile_save,
+        commands::data::cookies_count,
+        commands::data::cookies_import,
+        commands::data::cookies_export,
+        commands::data::storage_clear,
+        commands::pages::pages_open,
+        commands::transfer::transfer_export,
+        commands::transfer::transfer_preview,
+        commands::transfer::transfer_import,
+        live::commands::live_open,
+        live::commands::live_attach,
+        live::commands::live_bounds,
+        live::commands::live_navigate,
+        live::commands::live_history,
+        commands::operations::bulk_cancel,
+        commands::profiles::profiles_all,
+        commands::profiles::profiles_create,
+        commands::profiles::profiles_start,
+        commands::profiles::profiles_stop,
+        commands::profiles::profiles_delete,
+        commands::profiles::profiles_move,
+        commands::profiles::profiles_clone,
+        commands::proxies::proxies_all,
+        commands::proxies::proxies_add,
+        commands::proxies::proxies_import,
+        commands::proxies::proxies_check,
+        commands::proxies::proxies_rotate,
+        commands::proxies::proxies_delete,
+        commands::proxies::profiles_assign_proxy,
+    ]
 }
