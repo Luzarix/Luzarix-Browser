@@ -22,6 +22,20 @@ def test_header_numbers_have_no_trailing_zero():
     assert (hardware.header_text(8.0), hardware.header_text(0.5)) == ("8", "0.5")
 
 
+def test_old_generation_follows_chrome_159_on_64_bit_desktops():
+    gib = hardware.GIB
+    assert [hardware.old_generation(gb * gib) for gb in (0, 2, 4, 8, 64)] == [
+        256 * hardware.MIB, 1 * gib, 2 * gib, 4 * gib, 4 * gib]
+
+
+def test_the_model_lowers_only_the_old_generation_of_the_host_limit():
+    host, stock = 32 * hardware.GIB, 4 * hardware.GIB + 96 * hardware.MIB
+    assert hardware.expected_heap_limit(stock, host, 8) == stock
+    assert hardware.expected_heap_limit(stock, host, 4) == 2 * hardware.GIB + 96 * hardware.MIB
+    assert hardware.expected_heap_limit(2 * hardware.GIB + 96 * hardware.MIB, 4 * hardware.GIB, 16) == (
+        2 * hardware.GIB + 96 * hardware.MIB)
+
+
 def scaling(*pairs):
     return {"reports": {"scaling": {"results": [{"workers": w, "throughput": t} for w, t in pairs]}}}
 

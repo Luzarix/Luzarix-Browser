@@ -1,8 +1,8 @@
 """Device model delivery and the first surfaces (WU-A-06). The pages of engine/tests/surfaces/ run every probe in the
 main frame, a same-origin and a cross-site iframe (another renderer process), a dedicated, a shared and a service
 worker. The engine runs offscreen on fresh profiles: without a model (Chrome's own values), twice with model A, once
-with model B (another seed), once with model A and the six surfaces left native (diagnostics.disabled_surfaces) — the
-models over `lbc/1` `contexts.open`, as the service sends them — and once with model A in the development variable,
+with model B (another seed), once with model A and the six surfaces left native (diagnostics.disabled_surfaces), once
+with model A at 4 GB (a lower JavaScript heap limit) — the models over `lbc/1` `contexts.open`, as the service sends them — and once with model A in the development variable,
 which must give the same values (surfaces_run.py).
 
 Checks: every context reports the model's user agent, Client Hints, hardware concurrency and device memory, time
@@ -180,6 +180,9 @@ def main(argv: list[str] | None = None) -> int:
     model_b["noise"]["seed"] = base64.b64encode(bytes(range(101, 133))).decode()
     model_off = copy.deepcopy(model_a)
     model_off["disabled_surfaces"] = SIX
+    # 8 GB already give a 64-bit Chrome the largest heap; a smaller model shows the limit going down.
+    model_small = copy.deepcopy(model_a)
+    model_small["device"]["memory_gb"] = 4
     exp = expected(model_a, common.Pins.read().chromium)
     exp["device_memory"] = navigator_device_memory(model_a["device"]["memory_gb"])
     stock = run(args.exe, None, scaling=True)
@@ -187,6 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     again = run(args.exe, model_a)
     other_seed = run(args.exe, model_b)
     disabled = run(args.exe, model_off)
+    small = run(args.exe, model_small)
     by_variable = run(args.exe, model_a, via="env")
     checks = Checks()
     for label, r in [("model A", first), ("model A again", again), ("model B", other_seed)]:
@@ -195,6 +199,7 @@ def main(argv: list[str] | None = None) -> int:
     moved = check_canvas(checks, stock, first, again, other_seed, disabled)
     check_native(checks, stock, first, exp)
     check_hardware(checks, CONTEXTS, "model A", first, stock, model_a)
+    check_hardware(checks, CONTEXTS, "model A with 4 GB", small, stock, model_small)
     check_scaling(checks, "model A", first, model_a)
     quota = check_quota(checks, args.exe, model_a)
     check_disabled(checks, stock, disabled)
