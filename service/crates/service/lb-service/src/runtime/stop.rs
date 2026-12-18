@@ -1,0 +1,38 @@
+//! A clean stop of a running profile: the continuity digest, the context closed with a flush, the host asked to
+//! exit, and killed when it is late. `profiles.stop` and a host whose user closed the last window both end this way.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use lb_control::contexts::{ContextCloseParams, ContextsClose};
+use lb_control::host::{HostShutdown, ShutdownParams};
+use lb_profile_schema::ProfileId;
+
+use crate::service::Service;
+
+/// Stops the profile's host and waits for its exit (at most `timeout_ms`, then it is killed).
+pub(crate) async fn stop(service: &Arc<Service>, id: &ProfileId, timeout_ms: u32) {
+    service.pointers.forget(id);
+    let Some((link, mut exited)) = service.runtime.request_stop(id) else {
+        return;
+    };
+    if let Some(link) = link {
+        crate::transfer::continuity::save_digest(service, id, &link).await;
+        let _ = link
+            .call::<ContextsClose>(&ContextCloseParams {
+                profile: *id,
+                flush: true,
+            })
+            .await;
+        let _ = link
+            .call::<HostShutdown>(&ShutdownParams { timeout_ms })
+            .await;
+    }
+    let wait = exited.wait_for(|done| *done);
+    let late = tokio::time::timeout(Duration::from_millis(u64::from(timeout_ms)), wait)
+        .await
+        .is_err();
+    if late && let Some(mut killed) = service.runtime.kill(id) {
+        let _ = killed.wait_for(|done| *done).await;
+    }
+}

@@ -27,6 +27,7 @@ class WebContents;
 
 namespace luzarix::control {
 
+class ClosedWindowsWatcher;
 class FramesDelivery;
 
 using RpcReplyCallback = base::OnceCallback<void(base::DictValue)>;
@@ -104,9 +105,14 @@ class ContextRegistry {
   void LaunchContextTabs(OpenContext& ctx,
                          const std::vector<std::string>& start_urls);
   void FlushProfileState(Profile* profile, base::OnceClosure done);
+  // The user closed the last window of |profile| (visible hosts only).
+  void OnLastWindowClosed(Profile* profile);
 
   RpcEventCallback emit_event_;
   std::map<std::string, std::unique_ptr<OpenContext>> contexts_;
+  std::unique_ptr<ClosedWindowsWatcher> closed_windows_;
+  // Set by PrepareShutdown(): windows closed from then on are the host's.
+  bool shutting_down_ = false;
   base::WeakPtrFactory<ContextRegistry> weak_factory_{this};
 };
 

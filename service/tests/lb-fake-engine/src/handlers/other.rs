@@ -1,4 +1,5 @@
-//! `frames.*` (rings with test frames), `script.evaluate`, `automation.*`, `network.*`.
+//! `frames.*` (rings with test frames), `script.evaluate` (`fake:close_windows` sends `host.windows_closed`),
+//! `automation.*`, `network.*`.
 
 use lb_api::methods::frames::open::{FramesHandle, FramesId, FramesOpenParams};
 use lb_api::{ErrorKind, ErrorObject};
@@ -16,6 +17,13 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
     let Some(context) = engine.context(&profile) else {
         return Outcome::plain(Err(not_found("context")));
     };
+    if method == "script.evaluate" && params["expression"] == "fake:close_windows" {
+        // As a user closing the profile's last window in a visible host.
+        return Outcome {
+            result: Ok(json!({"value": null, "type": "undefined"})),
+            events: vec![("host.windows_closed".into(), json!({"profile": profile}))],
+        };
+    }
     let result = match method {
         "frames.open" => parse::<FramesOpenParams>(params).and_then(|p| {
             context.next_frames += 1;

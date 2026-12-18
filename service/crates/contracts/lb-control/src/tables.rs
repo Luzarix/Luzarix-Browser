@@ -12,6 +12,7 @@ use crate::contexts::{
 };
 use crate::host::{
     HostChildCrashed, HostHello, HostLogLevel, HostReady, HostShutdown, HostStats, HostWarning,
+    HostWindowsClosed,
 };
 use crate::{CONTROL_VERSION, passthrough};
 
@@ -35,6 +36,7 @@ pub const HOST_EVENTS: &[CatalogEntry] = &[
     CatalogEntry::event::<HostReady>(),
     CatalogEntry::event::<HostChildCrashed>(),
     CatalogEntry::event::<HostWarning>(),
+    CatalogEntry::event::<HostWindowsClosed>(),
 ];
 
 /// `$id` of the schema.

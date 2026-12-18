@@ -151,7 +151,7 @@ async fn watch_host(service: &Arc<Service>, id: &ProfileId, host: Host) -> Resul
         publish(service, event);
     }
     set_status(service, id, RunStatus::Running, None);
-    forward_events(service.clone(), events);
+    forward_events(service.clone(), *id, events);
     first_start_check(service, id);
     let status = process.wait().await;
     pid_files::remove(&service.layout, &host_id);
@@ -169,9 +169,14 @@ fn publish(service: &Service, event: EngineEvent) {
     }
 }
 
-fn forward_events(service: Arc<Service>, mut events: mpsc::Receiver<EngineEvent>) {
+/// Publishes the host's events; `host.windows_closed` (the user closed the profile's last window) stops the profile.
+fn forward_events(service: Arc<Service>, id: ProfileId, mut events: mpsc::Receiver<EngineEvent>) {
     tokio::spawn(async move {
         while let Some(event) = events.recv().await {
+            if event.method == "host.windows_closed" {
+                let service = service.clone();
+                tokio::spawn(async move { super::stop::stop(&service, &id, 30_000).await });
+            }
             publish(&service, event);
         }
     });

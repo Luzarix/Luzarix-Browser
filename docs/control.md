@@ -53,6 +53,7 @@ and kinds; the service passes the engine's errors of passed-through calls to the
 | `host.shutdown` | service → engine | `{timeout_ms}` → `{}` | Closes every context with a flush and exits; the service ends the job after the timeout |
 | `host.child_crashed` | event | `{pid, kind, exit_code, profile?, pages?, dump?}` | A renderer crash is a crashed tab; the host itself crashing is seen by the service as a closed channel |
 | `host.warning` | event | `{category, message, profile?}` | Never secrets or cookie values |
+| `host.windows_closed` | event | `{profile}` | The user closed the last window of the profile in a visible host: the service stops the profile as `profiles.stop` does (the closed window stays in the session for the next start) |
 
 Capabilities: `pooled_contexts`, `offscreen_window`, `ring_frames`, `gpu_texture`, `video_encode`, `tracer`,
 `input_schedule`, `profile_data_key`, `software_session_keys`, `portable_preferences`, `cdp`.

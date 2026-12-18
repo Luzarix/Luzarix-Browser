@@ -21,6 +21,7 @@
 #include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/storage_partition.h"
+#include "luzarix/browser/control/closed_windows.h"
 #include "luzarix/browser/model/context_models.h"
 #include "luzarix/browser/profile/profile_context_options.h"
 #include "services/network/public/mojom/cookie_manager.mojom.h"
@@ -52,9 +53,13 @@ void CloseProfileBrowsers(Profile* profile) {
   }
 }
 
+// With no window open (the user closed the last one), Chrome keeps that
+// window as a pending close so the next start restores it: the session is
+// not rebuilt from the (absent) windows then.
 void FreezeSessionForStop(Profile* profile) {
   if (SessionService* ss =
-          SessionServiceFactory::GetForProfileIfExisting(profile)) {
+          SessionServiceFactory::GetForProfileIfExisting(profile);
+      ss && HasOpenWindows(profile)) {
     ss->ResetFromCurrentBrowsers();
   }
   if (auto* exit_svc = ExitTypeService::GetInstanceForProfile(profile)) {
@@ -68,7 +73,8 @@ void FreezeSessionForStop(Profile* profile) {
 void ContextRegistry::FlushProfileState(Profile* profile,
                                         base::OnceClosure done) {
   if (SessionService* ss =
-          SessionServiceFactory::GetForProfileIfExisting(profile)) {
+          SessionServiceFactory::GetForProfileIfExisting(profile);
+      ss && HasOpenWindows(profile)) {
     ss->ResetFromCurrentBrowsers();
   }
   content::StoragePartition* partition = profile->GetDefaultStoragePartition();
@@ -152,7 +158,22 @@ void ContextRegistry::Compact(const base::DictValue& params,
           path, std::move(reply)));
 }
 
+void ContextRegistry::OnLastWindowClosed(Profile* profile) {
+  if (shutting_down_) {
+    return;
+  }
+  for (const auto& [id, ctx] : contexts_) {
+    if (ctx->profile == profile) {
+      // lbc/1 `host.windows_closed`: the service stops the profile.
+      emit_event_.Run("host.windows_closed",
+                      base::DictValue().Set("profile", id));
+      return;
+    }
+  }
+}
+
 void ContextRegistry::PrepareShutdown(base::OnceClosure done) {
+  shutting_down_ = true;
   if (contexts_.empty()) {
     std::move(done).Run();
     return;

@@ -26,6 +26,7 @@
 #include "components/language/core/browser/pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/web_contents.h"
+#include "luzarix/browser/control/closed_windows.h"
 #include "luzarix/browser/control/continuity_digest.h"
 #include "luzarix/browser/control/frames_handlers.h"
 #include "luzarix/browser/control/open_request.h"
@@ -44,7 +45,10 @@ OpenContext::OpenContext(OpenContext&&) = default;
 OpenContext& OpenContext::operator=(OpenContext&&) = default;
 
 ContextRegistry::ContextRegistry(RpcEventCallback emit_event)
-    : emit_event_(std::move(emit_event)) {}
+    : emit_event_(std::move(emit_event)) {
+  closed_windows_ = std::make_unique<ClosedWindowsWatcher>(base::BindRepeating(
+      &ContextRegistry::OnLastWindowClosed, weak_factory_.GetWeakPtr()));
+}
 
 ContextRegistry::~ContextRegistry() = default;
 
