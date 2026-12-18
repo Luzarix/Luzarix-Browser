@@ -4,6 +4,7 @@ import { ProfilesPage } from "@/features/profiles/profiles-page";
 import { ProxiesPage } from "@/features/proxies/proxies-page";
 import { ServicePage } from "@/features/service/service-page";
 import { SettingsPage } from "@/features/settings/settings-page";
+import { WelcomeDialog } from "@/features/welcome/welcome-dialog";
 import { Glow } from "@/shared/ui/glow";
 import { Logo } from "@/shared/ui/logo";
 import { TitleBar } from "@/shared/ui/title-bar";
@@ -49,6 +50,7 @@ export function Shell() {
           )}
         </main>
       </div>
+      <WelcomeDialog />
     </div>
   );
 }
