@@ -42,6 +42,8 @@ class PageCapture : public viz::mojom::FrameSinkVideoConsumer {
   ~PageCapture() override;
 
   uint64_t frames() const { return frames_; }
+  // Capture-to-delivery time of the newest frame, in milliseconds.
+  double last_latency_ms() const { return last_latency_ms_; }
   // The frame size in pixels; empty until the view has a size.
   const gfx::Size& size() const { return size_; }
 
@@ -76,6 +78,7 @@ class PageCapture : public viz::mojom::FrameSinkVideoConsumer {
   uint32_t next_texture_ = 0;
   gfx::Size size_;
   uint64_t frames_ = 0;
+  double last_latency_ms_ = 0;
 };
 
 }  // namespace luzarix::capture
