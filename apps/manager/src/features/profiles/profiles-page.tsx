@@ -17,6 +17,9 @@ import { RowMenu } from "./row-menu";
 import { EMPTY_SELECTION } from "./selection";
 import { ProfileTable } from "./table";
 import { Toolbar } from "./toolbar";
+import { ExportDialog } from "./transfer/export-dialog";
+import { ImportDialog } from "./transfer/import-dialog";
+import { useDroppedTransferFile } from "./transfer/use-import";
 import { usePage, type PageState } from "./use-page";
 
 /** What the table area shows: the table, or the one state that explains why there is none. */
@@ -53,6 +56,8 @@ function Dialogs({ page }: { page: PageState }) {
       />
       <EditorDialog id={page.editing} onClose={() => page.setEditing(null)} />
       <CheckDialog id={page.checking} onClose={() => page.setChecking(null)} />
+      <ExportDialog rows={page.exporting && page.exporting.flatMap((id) => page.data.byId.get(id) ?? [])} onClose={() => page.setExporting(null)} />
+      <ImportDialog path={page.importing} onClose={() => page.setImporting(null)} />
       <ProxyDialog ids={page.assigning} proxies={[...page.data.proxies.values()]} onClose={() => page.setAssigning(null)} onAssign={page.actions.assignProxy} />
       <MoveDialog ids={page.moving} folders={page.folders} onClose={() => page.setMoving(null)} onMove={page.actions.move} />
       <RowMenu
@@ -60,6 +65,7 @@ function Dialogs({ page }: { page: PageState }) {
         onClose={() => page.setMenu(null)}
         onEdit={(id) => page.setEditing(id)}
         onCheck={(id) => page.setChecking(id)}
+        onTransfer={(id) => page.setExporting([id])}
         onCopy={(row) => void page.actions.copy(row)}
         onMove={(id) => page.setMoving([id])}
         onDelete={(id) => void page.actions.remove([id])}
@@ -80,6 +86,7 @@ export function ProfilesPage() {
 function ProfilesScreen() {
   const page = usePage();
   const { selected, actions } = page;
+  useDroppedTransferFile(page.setImporting);
   return (
     <div className="flex h-full">
       <FoldersPanel rows={page.data.rows} folder={page.filter.folder} onFolder={(folder) => page.setFilter({ ...page.filter, folder })} />
@@ -91,6 +98,7 @@ function ProfilesScreen() {
           total={page.data.rows.length}
           searchRef={page.searchRef}
           onCreate={() => page.setCreating(true)}
+          onImport={() => page.setImporting("")}
         />
         <OperationsStrip />
         <div className="relative min-h-0 flex-1 border-t border-white/[0.05]">
@@ -102,6 +110,7 @@ function ProfilesScreen() {
           onStop={() => void actions.stop(selected)}
           onMove={() => page.setMoving(selected)}
           onProxy={() => page.setAssigning(selected)}
+          onTransfer={() => page.setExporting(selected)}
           onDelete={() => void actions.remove(selected)}
           onClear={() => page.setPicked(EMPTY_SELECTION)}
         />

@@ -11,3 +11,4 @@ pub mod profile_edit;
 pub mod profiles;
 pub mod proxies;
 pub mod service;
+pub mod transfer;

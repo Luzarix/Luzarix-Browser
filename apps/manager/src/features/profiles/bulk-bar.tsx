@@ -1,4 +1,4 @@
-import { FolderInput, Globe, Play, Square, Trash2, X } from "lucide-react";
+import { FileOutput, FolderInput, Globe, Play, Square, Trash2, X } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { Button } from "@/shared/ui/button";
 
@@ -8,12 +8,13 @@ interface BulkBarProps {
   onStop: () => void;
   onMove: () => void;
   onProxy: () => void;
+  onTransfer: () => void;
   onDelete: () => void;
   onClear: () => void;
 }
 
 /** Actions for the selected profiles, floating over the bottom of the table while something is selected. */
-export function BulkBar({ count, onStart, onStop, onMove, onProxy, onDelete, onClear }: BulkBarProps) {
+export function BulkBar({ count, onStart, onStop, onMove, onProxy, onTransfer, onDelete, onClear }: BulkBarProps) {
   const { t, tp } = useI18n();
   if (count === 0) return null;
   return (
@@ -35,6 +36,10 @@ export function BulkBar({ count, onStart, onStop, onMove, onProxy, onDelete, onC
         <Button size="sm" variant="secondary" onClick={onProxy}>
           <Globe />
           {t("action.proxy")}
+        </Button>
+        <Button size="sm" variant="secondary" onClick={onTransfer}>
+          <FileOutput />
+          {t("action.transfer")}
         </Button>
         <Button size="sm" variant="destructive" onClick={onDelete} title="Delete">
           <Trash2 />

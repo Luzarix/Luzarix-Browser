@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Plus, Search, X } from "lucide-react";
+import { FileInput, Plus, Search, X } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { OsName } from "@/shared/api/types";
 import { Button } from "@/shared/ui/button";
@@ -16,6 +16,7 @@ interface ToolbarProps {
   total: number;
   searchRef: React.RefObject<HTMLInputElement | null>;
   onCreate: () => void;
+  onImport: () => void;
 }
 
 function SearchBox({ value, onChange, searchRef }: { value: string; onChange: (value: string) => void; searchRef: ToolbarProps["searchRef"] }) {
@@ -42,7 +43,7 @@ function SearchBox({ value, onChange, searchRef }: { value: string; onChange: (v
 }
 
 /** Title, counts, search, filters and the main action of the profile page. */
-export function Toolbar({ filter, onFilter, shown, total, searchRef, onCreate }: ToolbarProps) {
+export function Toolbar({ filter, onFilter, shown, total, searchRef, onCreate, onImport }: ToolbarProps) {
   const { t, tp } = useI18n();
   const statuses: { value: StatusChoice; label: string }[] = [
     { value: "all", label: t("filter.all") },
@@ -56,6 +57,10 @@ export function Toolbar({ filter, onFilter, shown, total, searchRef, onCreate }:
       <Button size="sm" onClick={onCreate} title="Ctrl+N" className="h-9">
         <Plus />
         {t("profiles.create")}
+      </Button>
+      <Button data-testid="profiles-import" size="sm" variant="secondary" onClick={onImport} className="h-9">
+        <FileInput />
+        {t("profiles.import")}
       </Button>
       <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
         <SearchBox value={filter.search} onChange={(search) => onFilter({ ...filter, search })} searchRef={searchRef} />
