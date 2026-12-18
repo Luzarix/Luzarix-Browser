@@ -419,6 +419,8 @@
   "settings.data_dir_hint": "Profiles, proxies and settings are kept here.",
   "settings.recipient_code": "My recipient code",
   "settings.recipient_code_hint": "Give it to whoever sends you profiles: their transfer file then opens only here.",
+  "settings.about": "About",
+  "settings.about_version": "Luzarix Browser manager {version} · licence {license}",
   "color.gray": "Grey",
   "color.red": "Red",
   "color.orange": "Orange",
