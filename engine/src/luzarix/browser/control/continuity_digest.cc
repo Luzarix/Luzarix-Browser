@@ -12,9 +12,11 @@
 
 #include "base/barrier_closure.h"
 #include "base/json/json_writer.h"
+#include "base/memory/weak_ptr.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/time/time.h"
+#include "base/timer/timer.h"
 #include "base/version_info/version_info.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/prefs/pref_service.h"
@@ -92,16 +94,24 @@ class DigestCollector : public content::WebContentsObserver {
         base::BindOnce(&DigestCollector::OnCookies, base::Unretained(this)));
     part->GetDOMStorageContext()->GetLocalStorageUsage(base::BindOnce(
         &DigestCollector::OnLocalStorage, base::Unretained(this), part));
+    // The page probe answers within the evaluation's deadline; this is the
+    // last guard against a probe page that never loads.
+    probe_timeout_.Start(FROM_HERE, base::Seconds(20),
+                         base::BindOnce(&DigestCollector::OnSurfaces,
+                                        weak_factory_.GetWeakPtr(),
+                                        base::DictValue()));
     probe_contents_ = content::WebContents::Create(
         content::WebContents::CreateParams(profile_));
     Observe(probe_contents_.get());
+    // A real document (not the initial about:blank, which may have no
+    // renderer yet) whose load completes in the renderer.
     probe_contents_->GetController().LoadURL(
-        GURL("about:blank"), content::Referrer(), ui::PAGE_TRANSITION_TYPED,
-        std::string());
+        GURL("data:text/html,<!doctype html><title>probe</title>"),
+        content::Referrer(), ui::PAGE_TRANSITION_TYPED, std::string());
   }
 
  private:
-  void DidStopLoading() override {
+  void DocumentOnLoadCompletedInPrimaryMainFrame() override {
     if (probed_) {
       return;
     }
@@ -109,10 +119,16 @@ class DigestCollector : public content::WebContentsObserver {
     EvaluateInPage(
         probe_contents_.get(), kSurfaceDigestScript,
         /*isolated_world=*/true, /*await_promise=*/true, base::Seconds(10),
-        base::BindOnce(&DigestCollector::OnSurfaces, base::Unretained(this)));
+        base::BindOnce(&DigestCollector::OnSurfaces,
+                       weak_factory_.GetWeakPtr()));
   }
 
   void OnSurfaces(base::DictValue eval) {
+    if (surfaces_done_) {
+      return;
+    }
+    surfaces_done_ = true;
+    probe_timeout_.Stop();
     if (const base::DictValue* groups = eval.FindDict("value")) {
       for (const auto [name, val] : *groups) {
         surfaces_.Set(name, Sha256OfValue(val));
@@ -199,9 +215,12 @@ class DigestCollector : public content::WebContentsObserver {
   base::RepeatingClosure barrier_;
   std::unique_ptr<content::WebContents> probe_contents_;
   bool probed_ = false;
+  bool surfaces_done_ = false;
+  base::OneShotTimer probe_timeout_;
   base::DictValue surfaces_;
   base::ListValue cookies_;
   std::map<std::string, OriginRecord> origins_;
+  base::WeakPtrFactory<DigestCollector> weak_factory_{this};
 };
 
 }  // namespace
