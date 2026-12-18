@@ -11,6 +11,8 @@ source_set("model") {
     "engine_model_json.h",
     "model_location.cc",
     "model_location.h",
+    "page_preferences.cc",
+    "page_preferences.h",
     "renderer_cores.cc",
     "renderer_cores.h",
     "renderer_delivery.cc",

@@ -41,6 +41,7 @@ source_set("screen") {
   deps = [
     ":mode",
     "//ui/display",
+    "//ui/display/util",
     "//ui/gfx/geometry",
   ]
 }

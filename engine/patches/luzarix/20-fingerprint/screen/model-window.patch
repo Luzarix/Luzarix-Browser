@@ -1,0 +1,38 @@
+diff --git a/chrome/browser/ui/window_sizer/window_sizer.cc b/chrome/browser/ui/window_sizer/window_sizer.cc
+--- a/chrome/browser/ui/window_sizer/window_sizer.cc
++++ b/chrome/browser/ui/window_sizer/window_sizer.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/window_sizer/window_sizer.h"
++
++#include "luzarix/browser/hooks/window_source.h"  // Luzarix
+ 
+ #include <algorithm>
+ #include <utility>
+@@ -245,6 +247,14 @@
+   *show_state = GetWindowDefaultShowState(browser);
+   *bounds = specified_bounds;
+   sizer.DetermineWindowBoundsAndShowState(specified_bounds, bounds, show_state);
++  // Luzarix: a new window takes the device model's window (row 4).
++  if (const auto window = luzarix::hooks::ModelWindowFor(
++          browser ? browser->GetProfile() : nullptr);
++      window && specified_bounds.IsEmpty()) {
++    *bounds = gfx::Rect(window->x, window->y, window->width, window->height);
++    *show_state = window->maximized ? ui::mojom::WindowShowState::kMaximized
++                                    : ui::mojom::WindowShowState::kNormal;
++  }
+ }
+ #endif  // !BUILDFLAG(IS_LINUX)
+ 
+diff --git a/chrome/browser/ui/window_sizer/BUILD.gn b/chrome/browser/ui/window_sizer/BUILD.gn
+--- a/chrome/browser/ui/window_sizer/BUILD.gn
++++ b/chrome/browser/ui/window_sizer/BUILD.gn
+@@ -29,6 +29,7 @@
+   deps = [
+     ":window_sizer",
+     "//chrome/browser:browser_process",
++    "//luzarix/browser/hooks:window",
+     "//chrome/browser/profiles:profile",
+     "//chrome/browser/ui:browser_init_state",
+     "//chrome/browser/ui:browser_window_header",

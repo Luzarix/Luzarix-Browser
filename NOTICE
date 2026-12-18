@@ -22,3 +22,8 @@ Third-party components are listed below as they are added, each with its licence
   Fury (https://github.com/furyteamtop/fury-antidetect-browser, core/patches/0030-canvas-noise.patch,
   commit 53f7807cb762ff56aa787163de7e111c5c2a2241), Copyright 2026 The Fury Authors, licensed under the BSD 3-Clause
   License.
+- The reading points of the colour-gamut and dynamic-range media features in
+  engine/patches/luzarix/20-fingerprint/screen/screen-colors.patch follow Clearcote
+  (https://github.com/clearcotelabs/clearcote-browser, patches/141-media-queries.patch,
+  commit 9f7a74e932309e46f38a6f421f73cc49161eb42d), Copyright Clearcote Labs and the Clearcote contributors,
+  licensed under the BSD 3-Clause License; the values come from the device model.

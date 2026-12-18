@@ -1,0 +1,45 @@
+diff --git a/third_party/blink/renderer/core/css/media_values.cc b/third_party/blink/renderer/core/css/media_values.cc
+--- a/third_party/blink/renderer/core/css/media_values.cc
++++ b/third_party/blink/renderer/core/css/media_values.cc
+@@ -4,6 +4,7 @@
+ 
+ #include "third_party/blink/renderer/core/css/media_values.h"
+ 
++#include "luzarix/renderer/fingerprint/screen/screen_colors.h"  // Luzarix
+ #include "third_party/blink/public/common/css/scripting.h"
+ #include "third_party/blink/renderer/core/css/css_resolution_units.h"
+ #include "third_party/blink/renderer/core/css/css_to_length_conversion_data.h"
+@@ -199,6 +200,11 @@
+ bool MediaValues::CalculateDeviceSupportsHDR(LocalFrame* frame) {
+   DCHECK(frame);
+   DCHECK(frame->GetPage());
++  // Luzarix: the dynamic range of the model's screen (row 24).
++  if (const std::optional<bool> hdr =
++          luzarix::fingerprint::ScreenHighDynamicRange()) {
++    return *hdr;
++  }
+   return frame->GetPage()
+       ->GetChromeClient()
+       .GetScreenInfo(*frame)
+@@ -389,8 +395,19 @@
+       frame->GetPage()->GetMediaFeatureOverrides();
+   std::optional<ColorSpaceGamut> override_value =
+       overrides ? overrides->GetColorGamut() : std::nullopt;
+-  return override_value.value_or(color_space_utilities::GetColorSpaceGamut(
+-      frame->GetPage()->GetChromeClient().GetScreenInfo(*frame)));
++  if (override_value) {
++    return *override_value;
++  }
++  // Luzarix: the gamut of the model's screen (row 24); DevTools
++  // emulation still wins.
++  if (const auto gamut = luzarix::fingerprint::ScreenColorGamut()) {
++    using luzarix::core::ColorGamut;
++    return *gamut == ColorGamut::kRec2020 ? ColorSpaceGamut::BT2020
++           : *gamut == ColorGamut::kP3    ? ColorSpaceGamut::P3
++                                          : ColorSpaceGamut::SRGB;
++  }
++  return color_space_utilities::GetColorSpaceGamut(
++      frame->GetPage()->GetChromeClient().GetScreenInfo(*frame));
+ }
+ 
+ mojom::blink::PreferredColorScheme MediaValues::CalculatePreferredColorScheme(

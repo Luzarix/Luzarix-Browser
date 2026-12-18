@@ -19,6 +19,8 @@ source_set("core") {
     "noise/seed.cc",
     "noise/seed.h",
     "noise/siphash_rounds.h",
+    "screen/input_class.cc",
+    "screen/input_class.h",
     "strings/angle_renderer.cc",
     "strings/angle_renderer.h",
     "strings/client_hints.cc",

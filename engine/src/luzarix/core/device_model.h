@@ -30,6 +30,9 @@ struct OsModel {
   int bitness = 64;
 };
 
+// The colour gamut of a display (the `color-gamut` media feature).
+enum class ColorGamut { kSrgb, kP3, kRec2020 };
+
 struct ScreenModel {
   int width = 0;
   int height = 0;
@@ -37,11 +40,38 @@ struct ScreenModel {
   int top = 0;
   int avail_width = 0;
   int avail_height = 0;
+  // Offsets of the available area from |left| / |top|.
   int avail_left = 0;
   int avail_top = 0;
   double dpr = 1.0;
   int color_depth = 24;
   int refresh_hz = 60;
+  ColorGamut gamut = ColorGamut::kSrgb;
+  // High dynamic range (`dynamic-range: high`).
+  bool hdr = false;
+  // The built-in display of a laptop (Window Management API `isInternal`).
+  bool internal = false;
+};
+
+// The browser window (lbp/1 device.window): outer size and position in CSS
+// pixels of the virtual desktop.
+struct WindowModel {
+  int width = 0;
+  int height = 0;
+  int x = 0;
+  int y = 0;
+  bool maximized = false;
+};
+
+// Colour scheme and accessibility preferences (lbp/1 device.theme): the
+// `prefers-*`, `forced-colors` and `inverted-colors` media features.
+struct ThemeModel {
+  enum class Contrast { kNoPreference, kMore, kLess };
+  bool dark = false;
+  bool reduced_motion = false;
+  Contrast contrast = Contrast::kNoPreference;
+  bool forced_colors = false;
+  bool inverted_colors = false;
 };
 
 // What a page reads of the GPU set (the catalogue document of device.gpu).
@@ -83,6 +113,9 @@ struct DeviceModel {
   // Size of the disk the storage quota is a share of; 0 when the model names none.
   int storage_gb = 0;
   std::vector<ScreenModel> screens;
+  // Absent: the browser places its window on the model's screen itself.
+  std::optional<WindowModel> window;
+  ThemeModel theme;
   std::string keyboard_layout;
   int touch_points = 0;
   // Absent for a device without a battery (a desktop).

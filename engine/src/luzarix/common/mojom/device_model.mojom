@@ -12,6 +12,19 @@ struct GpuModel {
   string unmasked_renderer;
 };
 
+// The colour gamut of a display.
+enum ColorGamut {
+  kSrgb,
+  kP3,
+  kRec2020,
+};
+
+// What the renderer reads of a display; the first is the primary display.
+struct ScreenModel {
+  ColorGamut gamut;
+  bool hdr;
+};
+
 struct NoiseModel {
   // 32 bytes: the profile's noise seed.
   array<uint8> seed;
@@ -32,6 +45,7 @@ struct DeviceModel {
   array<string> languages;
   string keyboard_layout;
   int32 touch_points;
+  array<ScreenModel> screens;
   GpuModel gpu;
   NoiseModel noise;
   // Surfaces left native for diagnostics.

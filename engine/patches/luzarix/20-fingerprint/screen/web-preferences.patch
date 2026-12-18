@@ -1,0 +1,23 @@
+diff --git a/content/browser/web_contents/web_contents_impl.cc b/content/browser/web_contents/web_contents_impl.cc
+--- a/content/browser/web_contents/web_contents_impl.cc
++++ b/content/browser/web_contents/web_contents_impl.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "content/browser/web_contents/web_contents_impl.h"
++
++#include "luzarix/browser/hooks/web_preferences_source.h"  // Luzarix
+ 
+ #include <stddef.h>
+ 
+@@ -9042,6 +9044,10 @@
+     const blink::web_pref::WebPreferences& prefs) {
+   OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::SetWebPreferences");
+   web_preferences_ = std::make_unique<blink::web_pref::WebPreferences>(prefs);
++  // Luzarix: the device model's input class and theme (rows 23, 24) in
++  // place of the host's devices and settings.
++  luzarix::hooks::ApplyModelWebPreferences(GetBrowserContext(),
++                                           *web_preferences_);
+   // Get all the RenderViewHosts (except the ones for currently back-forward
+   // cached pages), and make them send the current WebPreferences
+   // to the renderer. WebPreferences updates for back-forward cached pages will
