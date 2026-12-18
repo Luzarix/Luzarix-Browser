@@ -24,6 +24,8 @@ source_set("fingerprint") {
     "locale/timezone.h",
     "noise/canvas_readback.cc",
     "noise/canvas_readback.h",
+    "noise/webgl_readback.cc",
+    "noise/webgl_readback.h",
     "process_model.cc",
     "process_model.h",
     "screen/screen_colors.cc",

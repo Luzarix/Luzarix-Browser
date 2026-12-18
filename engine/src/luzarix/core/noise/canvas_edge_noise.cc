@@ -128,6 +128,11 @@ uint64_t CanvasNoiseKey(const Seed& seed) {
   return stream.Next();
 }
 
+uint64_t WebGlNoiseKey(const Seed& seed) {
+  NoiseStream stream(seed, "webgl", "edge");
+  return stream.Next();
+}
+
 int UnpremultiplyChannel(int c, int a) {
   if (a <= 0) {
     return 0;

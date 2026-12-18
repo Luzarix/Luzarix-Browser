@@ -182,6 +182,8 @@ TEST(CanvasEdgeNoiseTest, KeyComesFromTheSeed) {
   EXPECT_EQ(first, CanvasNoiseKey(Seed(bytes)));
   bytes[0] = 2;
   EXPECT_NE(first, CanvasNoiseKey(Seed(bytes)));
+  EXPECT_NE(WebGlNoiseKey(Seed(bytes)), CanvasNoiseKey(Seed(bytes)));
+  EXPECT_EQ(WebGlNoiseKey(Seed(bytes)), WebGlNoiseKey(Seed(bytes)));
 }
 
 }  // namespace

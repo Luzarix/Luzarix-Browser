@@ -33,6 +33,10 @@ namespace luzarix::core {
 // The key of a profile's canvas noise: the same on every computer.
 uint64_t CanvasNoiseKey(const Seed& seed);
 
+// The key of a profile's WebGL readPixels() noise (the same rules, a key of
+// its own, so the switches stay apart).
+uint64_t WebGlNoiseKey(const Seed& seed);
+
 struct PixelRect {
   int x = 0;
   int y = 0;

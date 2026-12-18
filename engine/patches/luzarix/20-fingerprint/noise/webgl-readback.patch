@@ -1,0 +1,29 @@
+diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc b/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
+--- a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
++++ b/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
+@@ -198,6 +198,8 @@
+       .type = type,                                        \
+   };                                                       \
+   GetCurrentUnpackState(params)
++
++#include "luzarix/renderer/fingerprint/noise/webgl_readback.h"  // Luzarix
+ 
+ namespace blink {
+ 
+@@ -5520,6 +5522,16 @@
+     }
+     ContextGL()->ReadPixels(x, y, width, height, format, type, data);
+   }
++  // Luzarix: the profile's WebGL noise on the pixels read (row 8).
++  if (format == GL_RGBA && type == GL_UNSIGNED_BYTE) {
++    const WebGLImageConversion::PixelStoreParams pack =
++        GetPackPixelStoreParams();
++    if (!pack.row_length && !pack.skip_pixels && !pack.skip_rows) {
++      luzarix::fingerprint::NoiseWebGlPixels(x, y, width, height,
++                                             pack.alignment, data,
++                                             buffer_size.ValueOrDie());
++    }
++  }
+ }
+ 
+ void WebGLRenderingContextBase::RenderbufferStorageImpl(

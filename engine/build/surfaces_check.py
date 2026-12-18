@@ -14,7 +14,8 @@ the API functions stay native;
 canvas noise is deterministic per seed (same across runs and contexts), differs between seeds and from Chrome's own
 pixels, and keeps getImageData equal to the decoded PNG; WebGL limits, extensions and precisions and the WebGPU
 adapter follow the GPU set, never above the host's, and are enforced (surfaces_gpu.py; model B claims a smaller
-GPU); native signals (WebAssembly, WebGL output) stay the engine's own; disabled surfaces report Chrome's own values.
+GPU) and readPixels() carries the WebGL noise of the seed; native signals (WebAssembly, WebGL output) stay the
+engine's own; disabled surfaces report Chrome's own values.
 
 Usage: python engine/build/surfaces_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -34,7 +35,7 @@ from surfaces_storage import check_quota
 from surfaces_canvas import check_canvas
 from surfaces_fonts import check_fonts
 from surfaces_voices import check_voices
-from surfaces_gpu import check_gpu_behaviour, check_gpu_values, reduced_gpu
+from surfaces_gpu import check_gpu_behaviour, check_gpu_values, check_webgl_noise, reduced_gpu
 from surfaces_expect import expected, sec_ch_ua
 from surfaces_hardware import check_hardware, check_scaling, header_text, navigator_device_memory
 from surfaces_native import check_chrome_values
@@ -217,6 +218,7 @@ def main(argv: list[str] | None = None) -> int:
     for label, r in [("no model", stock), ("model A", first), ("model B", other_seed)]:
         check_gpu_behaviour(checks, label, r)
     moved = check_canvas(checks, stock, first, again, other_seed, disabled)
+    check_webgl_noise(checks, stock, first, again, other_seed, disabled)
     check_native(checks, stock, first, exp)
     check_hardware(checks, CONTEXTS, "model A", first, stock, model_a)
     check_hardware(checks, CONTEXTS, "model A with 4 GB", small, stock, model_small)
