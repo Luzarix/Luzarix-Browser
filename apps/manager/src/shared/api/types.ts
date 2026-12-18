@@ -226,3 +226,17 @@ export interface Link {
   connected: boolean;
   service: string | null;
 }
+
+/** `service.settings` (`service.json`). */
+export interface ServiceSettings {
+  host_mode: "auto" | "isolated" | "pooled";
+  pool_size: number;
+  engine_updates: "auto" | "notify" | "off";
+  /** `"latest"`, `"dev"` or an installed version. */
+  default_engine: string;
+  remote_access: { enabled: boolean; port?: number; all_interfaces: boolean };
+  ip_check_services?: string[];
+  dns_over_https: { url: string; addresses?: string[] };
+  geoip_database?: string;
+  idle_exit_minutes: number;
+}

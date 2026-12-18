@@ -29,6 +29,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::service::service_info,
+            commands::service::settings_get,
+            commands::service::settings_set,
             commands::fingerprint::fingerprint_generate,
             commands::fingerprint::fingerprint_validate,
             commands::fingerprint::fingerprint_catalog,
