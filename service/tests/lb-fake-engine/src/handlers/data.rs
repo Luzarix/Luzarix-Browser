@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use super::{parse, value};
 use crate::dispatch::{Outcome, not_found, unsupported};
-use crate::state::Engine;
+use crate::state::{Context, Engine};
 
 pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome {
     let profile = params["profile"].as_str().unwrap_or_default().to_string();
@@ -43,16 +43,7 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
                 count: (before - context.cookies.len()) as u64,
             }))
         }
-        "storage.clear" => parse::<StorageClearParams>(params).map(|p| {
-            let count = context.storage.len() as u64;
-            if p.types.contains(&StorageType::Cookies) {
-                context.cookies.clear();
-            }
-            for kinds in context.storage.values_mut() {
-                kinds.retain(|k| !p.types.contains(k));
-            }
-            value(Count { count })
-        }),
+        "storage.clear" => parse::<StorageClearParams>(params).map(|p| clear(context, &p)),
         "permissions.set" | "downloads.set_dir" => Ok(json!({})),
         "downloads.list" => Ok(json!({"downloads": []})),
         "downloads.cancel" => Err(not_found("download")),
@@ -63,4 +54,16 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
         _ => return unsupported(method),
     };
     Outcome::plain(result)
+}
+
+/// `storage.clear`: the kinds go from every origin (cookies with `cookies`); counts the origins.
+fn clear(context: &mut Context, params: &StorageClearParams) -> Value {
+    let count = context.storage.len() as u64;
+    if params.types.contains(&StorageType::Cookies) {
+        context.cookies.clear();
+    }
+    for kinds in context.storage.values_mut() {
+        kinds.retain(|k| !params.types.contains(k));
+    }
+    value(Count { count })
 }
