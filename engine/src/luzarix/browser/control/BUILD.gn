@@ -13,6 +13,7 @@ source_set("control") {
     "context_storage_ops.cc",
     "continuity_digest.cc",
     "continuity_digest.h",
+    "continuity_probe.h",
     "control_endpoint.cc",
     "control_endpoint.h",
     "control_server.cc",
