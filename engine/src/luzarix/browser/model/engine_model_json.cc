@@ -5,6 +5,7 @@
 
 #include <utility>
 
+#include "luzarix/browser/model/engine_model_sets.h"
 #include "luzarix/core/noise/seed.h"
 
 namespace luzarix::model {
@@ -212,6 +213,7 @@ std::optional<core::DeviceModel> ParseEngineModel(
   result.keyboard_layout = *keyboard;
   ReadGpu(model.FindDict("gpu"), result.gpu);
   ReadOptionalFields(model, result);
+  ReadCatalogueSets(model, result);
   return result;
 }
 

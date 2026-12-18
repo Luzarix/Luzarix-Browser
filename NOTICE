@@ -27,3 +27,9 @@ Third-party components are listed below as they are added, each with its licence
   (https://github.com/clearcotelabs/clearcote-browser, patches/141-media-queries.patch,
   commit 9f7a74e932309e46f38a6f421f73cc49161eb42d), Copyright Clearcote Labs and the Clearcote contributors,
   licensed under the BSD 3-Clause License; the values come from the device model.
+- The rules of the font filter in engine/src/luzarix/browser/hooks/fonts/ and
+  engine/patches/luzarix/20-fingerprint/fonts/ (fonts are only narrowed, Blink's last-resort families are never
+  hidden, queryLocalFonts() and local() agree with what renders) follow Fury
+  (https://github.com/furyteamtop/fury-antidetect-browser, core/patches/0050-font-fallback-filter.patch,
+  0051-font-platform-filter.patch, 0052-font-access-filter.patch, commit 53f7807cb762ff56aa787163de7e111c5c2a2241),
+  Copyright 2026 The Fury Authors, licensed under the BSD 3-Clause License.

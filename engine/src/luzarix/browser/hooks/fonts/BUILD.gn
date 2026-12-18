@@ -1,0 +1,45 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# The device model's fonts (row 12) where the browser answers a renderer's
+# font requests: //content binds these in place of its own font services for
+# the processes of a context with a model's font list. No dependency on
+# content.
+
+source_set("fonts") {
+  sources = [
+    "font_file_index.cc",
+    "font_file_index.h",
+    "font_filter.cc",
+    "font_filter.h",
+    "local_fonts.cc",
+    "local_fonts.h",
+    "model_font_data.cc",
+    "model_font_data.h",
+    "process_fonts.cc",
+    "process_fonts.h",
+  ]
+  if (is_win) {
+    sources += [
+      "win/font_file_index_win.cc",
+      "win/model_font_proxy.cc",
+      "win/model_font_proxy.h",
+    ]
+  } else {
+    sources += [ "font_file_index_posix.cc" ]
+  }
+  public_deps = [
+    "//base",
+    "//components/services/font_data/public/mojom",
+    "//luzarix/core",
+    "//mojo/public/cpp/bindings",
+    "//third_party/blink/public/mojom:mojom_platform",
+  ]
+  deps = [
+    "//components/services/font_data:lib",
+    "//skia",
+    "//third_party/blink/public/common:font_enumeration_table_proto",
+  ]
+  if (is_win) {
+    deps += [ "//ui/gfx" ]
+  }
+}

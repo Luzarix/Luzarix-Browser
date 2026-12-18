@@ -66,6 +66,7 @@ source_set("hooks") {
     ":device_values",
     ":profile_keys",
     ":window",
+    "//luzarix/browser/hooks/fonts",
     "//third_party/blink/public/common",
     "//services/device/public/cpp/geolocation",
   ]
