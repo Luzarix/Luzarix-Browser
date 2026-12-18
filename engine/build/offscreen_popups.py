@@ -57,7 +57,8 @@ SCENARIOS = {
     "select": ([click(120, 35), key("ArrowDown"), key("Enter")], {"type": "change", "target": "s", "value": "Beta"}),
     "date": ([click(320, 95), key("ArrowRight"), key("Enter")],
              {"type": "change", "target": "d", "value": "2026-12-07"}),
-    "context": ([click(400, 270, "right"), key("Escape")], {"type": "contextmenu", "target": "t"}),
+    # The paragraph's text is at 276-294 (its top margin): the right click lands on it.
+    "context": ([click(400, 285, "right"), key("Escape")], {"type": "contextmenu", "target": "t"}),
     # A JavaScript dialog blocks the page until the API answers it (dialogs.*): only the desktop is checked.
     "alert": ([click(120, 215)], None),
 }
