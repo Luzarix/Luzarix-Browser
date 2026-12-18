@@ -1,0 +1,50 @@
+diff --git a/content/browser/speech/speech_synthesis_impl.cc b/content/browser/speech/speech_synthesis_impl.cc
+--- a/content/browser/speech/speech_synthesis_impl.cc
++++ b/content/browser/speech/speech_synthesis_impl.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "content/browser/speech/speech_synthesis_impl.h"
++
++#include "luzarix/browser/hooks/speech_voice_source.h"  // Luzarix
+ 
+ #include "content/browser/media/audio_stream_monitor.h"
+ #include "content/browser/renderer_host/render_frame_host_impl.h"
+@@ -155,7 +157,10 @@
+   // every observer as soon as loading completes.
+   if (!voices.empty() ||
+       !TtsControllerImpl::GetInstance()->TtsPlatformLoading()) {
+-    SendVoiceListToObserver(observer.get(), voices);
++    // Luzarix: the voices of the context's device model (row 14).
++    if (!luzarix::hooks::SendModelVoices(browser_context_, observer.get())) {
++      SendVoiceListToObserver(observer.get(), voices);
++    }
+   }
+ 
+   observer_set_.Add(std::move(observer));
+@@ -173,6 +178,10 @@
+         .SetSpeechSynthesisUsed(1)
+         .Record(ukm::UkmRecorder::Get());
+   }
++
++  // Luzarix: a voice of the device model the host lacks speaks with a host
++  // voice of its language (row 14).
++  luzarix::hooks::ToHostVoice(browser_context_, *utterance);
+ 
+   std::unique_ptr<TtsUtterance> tts_utterance =
+       std::make_unique<TtsUtteranceImpl>(browser_context_, web_contents_);
+@@ -215,8 +224,12 @@
+ void SpeechSynthesisImpl::OnVoicesChanged() {
+   std::vector<VoiceData> voices;
+   TtsController::GetInstance()->GetVoices(browser_context_, GURL(), &voices);
+-  for (auto& observer : observer_set_)
+-    SendVoiceListToObserver(observer.get(), voices);
++  for (auto& observer : observer_set_) {
++    // Luzarix: the voices of the context's device model (row 14).
++    if (!luzarix::hooks::SendModelVoices(browser_context_, observer.get())) {
++      SendVoiceListToObserver(observer.get(), voices);
++    }
++  }
+ }
+ 
+ }  // namespace content

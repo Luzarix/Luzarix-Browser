@@ -33,3 +33,8 @@ Third-party components are listed below as they are added, each with its licence
   (https://github.com/furyteamtop/fury-antidetect-browser, core/patches/0050-font-fallback-filter.patch,
   0051-font-platform-filter.patch, 0052-font-access-filter.patch, commit 53f7807cb762ff56aa787163de7e111c5c2a2241),
   Copyright 2026 The Fury Authors, licensed under the BSD 3-Clause License.
+- The rules of the speech voices in engine/src/luzarix/browser/model/model_voices.cc and
+  engine/patches/luzarix/20-fingerprint/media/speech-voices.patch (getVoices() lists the device model's voices,
+  speak() still reaches a real host voice) follow Fury (https://github.com/furyteamtop/fury-antidetect-browser,
+  core/patches/0041-speech-voices.patch, commit 53f7807cb762ff56aa787163de7e111c5c2a2241), Copyright 2026
+  The Fury Authors, licensed under the BSD 3-Clause License.

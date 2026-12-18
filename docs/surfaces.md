@@ -7,7 +7,7 @@ of `diagnostics.disabled_surfaces`.
 
 Tests run every surface in every context: the main frame, same-origin and cross-origin iframes, dedicated, shared
 and service workers, worklets (`engine/tests/surfaces/<surface>/`, runner `WU-B2-15`). Until the runner exists,
-`engine/build/surfaces_check.py` runs the pages of rows 1–6, 8, 10, 12, 19–28, 32 and 34 against device models
+`engine/build/surfaces_check.py` runs the pages of rows 1–6, 8, 10, 12, 14, 19–28, 32 and 34 against device models
 ([`reports/A-06-surfaces.md`](reports/A-06-surfaces.md)). The model reaches the engine as ADR 0007 describes.
 
 Native signals count as much as API values (owner, 2026-12-04): a page can measure the real CPU and GPU through
@@ -34,7 +34,7 @@ Chromium's internals move, each work unit checks them against the pinned version
 | 11 | `audio` | noise of `OfflineAudioContext` results and `AnalyserNode` data; `sampleRate`, `baseLatency`, `outputLatency`, `maxChannelCount` | `AudioBuffer`, `AnalyserNode`, `AudioContext` | OS, output device | F 0040; ref. C 020, FC 003 | WU-B2-11 | `engine/tests/surfaces/audio/` |
 | 12 | `fonts` | availability (CSS matching, `document.fonts.check`, `local()`), `queryLocalFonts()` list | Windows, in the browser per renderer process: the `FontDataService` Chromium 159 renderers get every font from (family lookup, the font for a character, the family list), the `DWriteFontProxyImpl` that answers `local()`, `FontAccessManager` for `queryLocalFonts()`; a font file is on the model's device when the model lists one of its faces' names (WU-A-06 point, moved to `FontDataService` in 159) | OS, language | F 0050–0052; ref. C 040 / 971, FC 006 | WU-B2-12 | `engine/tests/surfaces/fonts/` |
 | 13 | `client_rects` | small deterministic noise in the rectangles returned (never in layout); off by default | `Element::getBoundingClientRect`, `Range` | — | FC 014; ref. F 0033 | WU-B2-11 | `engine/tests/surfaces/client_rects/` |
-| 14 | `voices` | `speechSynthesis.getVoices()`; `speak()` uses a real host voice | `SpeechSynthesis` | OS, language | F 0041; ref. F 0042, C 170 | WU-B2-12 | `engine/tests/surfaces/voices/` |
+| 14 | `voices` | `speechSynthesis.getVoices()`; `speak()` uses a real host voice | the browser's `SpeechSynthesisImpl` (per frame and browser context): the model's voice set in place of the host's list; a model voice the host lacks speaks with a host voice of its language | OS, language | F 0041; ref. F 0042, C 170 | WU-B2-12 | `engine/tests/surfaces/voices/` |
 | 15 | `media_devices` | `enumerateDevices`: kinds, counts, labels after permission; ids salted per profile and origin | `MediaDevicesDispatcherHost` | — | F 0060; ref. C 148 | WU-B2-13 | `engine/tests/surfaces/media_devices/` |
 | 16 | `media_capabilities` | `canPlayType`, `MediaSource.isTypeSupported`, `MediaCapabilities` (smooth, power efficient), `RTCRtp*.getCapabilities` | media, WebRTC | OS and GPU class | C 147 + own | WU-B2-13 | `engine/tests/surfaces/media_capabilities/` |
 | 17 | `eme` | `requestMediaKeySystemAccess` | — | as Chrome on that OS | known gap; ideas F 0063–0065 | WU-B2-13 | `engine/tests/surfaces/eme/` |

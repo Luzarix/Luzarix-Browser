@@ -21,10 +21,32 @@ void ReadFonts(const base::ListValue* fonts, core::DeviceModel& out) {
   }
 }
 
+// The voice set: the catalogue document of device.voices, whose "voices"
+// list is speechSynthesis.getVoices() of that OS and language.
+void ReadVoices(const base::DictValue* document, core::DeviceModel& out) {
+  const base::ListValue* voices =
+      document ? document->FindList("voices") : nullptr;
+  if (!voices) {
+    return;
+  }
+  for (const base::Value& entry : *voices) {
+    const base::DictValue* voice = entry.GetIfDict();
+    const std::string* name = voice ? voice->FindString("name") : nullptr;
+    const std::string* lang = voice ? voice->FindString("lang") : nullptr;
+    if (name && lang) {
+      out.voices.push_back(
+          core::VoiceModel{*name, *lang,
+                           voice->FindBool("local_service").value_or(true),
+                           voice->FindBool("default").value_or(false)});
+    }
+  }
+}
+
 }  // namespace
 
 void ReadCatalogueSets(const base::DictValue& model, core::DeviceModel& out) {
   ReadFonts(model.FindList("fonts"), out);
+  ReadVoices(model.FindDict("voices"), out);
 }
 
 }  // namespace luzarix::model

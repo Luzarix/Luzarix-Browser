@@ -57,6 +57,8 @@ source_set("hooks") {
     "keyboard_layout_source.h",
     "location_source.cc",
     "location_source.h",
+    "speech_voice_source.cc",
+    "speech_voice_source.h",
     "user_agent_source.cc",
     "user_agent_source.h",
     "web_preferences_source.cc",
