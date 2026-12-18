@@ -149,6 +149,7 @@ jobs:
           CACHED: ${{ steps.cache.outputs.found }}
           GATE: ${{ github.event_name == 'schedule' || inputs.gate }}
         run: |
+          echo "BUILD_STARTED=$(date +%s)" >> "$GITHUB_ENV"
           mkdir -p /d/tmp
           export TEMP=D:/tmp TMP=D:/tmp   # C: has little room: scratch files of the build go to D:
           args=(--root "$ENGINE_ROOT" --config official --state-out "$STATE_OUT" --job-started "$JOB_STARTED"
@@ -221,9 +222,16 @@ jobs:
         continue-on-error: true
         timeout-minutes: 45
         shell: bash
+        env:
+          CACHED: ${{ steps.cache.outputs.found }}
         run: |
           if [ $(( $(date +%s) - JOB_STARTED )) -gt 18600 ]; then
             echo "Too late in this job to pack the build: no build cache this time."; exit 0
+          fi
+          # Packing takes about 8 minutes: a build of under 30 minutes on the cache keeps the cache as it is, a longer
+          # one (the cache drifted far from the sources) packs a fresh one.
+          if [ "$CACHED" = "true" ] && [ $(( $(date +%s) - BUILD_STARTED )) -lt 1800 ]; then
+            echo "A short build on the cache: the cache stays as it is."; exit 0
           fi
           rm -f "$ENGINE_ROOT"/*/state/chain-progress.json   # a cache is restored without the check of a chain's hand-over
           python engine/build/ci_state.py pack --root "$ENGINE_ROOT" --out "$STATE_OUT"

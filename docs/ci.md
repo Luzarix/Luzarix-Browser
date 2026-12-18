@@ -66,6 +66,11 @@ ones. The next build with the same Chromium and ungoogled-chromium pins starts f
 component files reach, which is minutes to an hour for a change of our own code. A new Chromium version finds no usable
 cache, builds from scratch (about a day on a free runner) and replaces the cache.
 
+A build of under 30 minutes on the cache keeps the cache as it is (packing takes about 8 minutes); a longer one — the
+cache has drifted far from the sources — packs a fresh one. Builds do not wait for each other's checks: a new build
+starts as soon as the older one has packaged its engine and only `engine-release` of that package is still running
+(`ci_plan.py`); two builds that would both compile never run together.
+
 ## What protects a chain
 
 - **Verdicts.** A failed job writes a verdict (`ci_verdict.py`, the artifact `verdict`): a compile error of ours, a patch
