@@ -28,6 +28,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::about::about_info,
             commands::service::service_info,
             commands::service::settings_get,
             commands::service::settings_set,

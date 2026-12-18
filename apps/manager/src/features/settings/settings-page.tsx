@@ -4,6 +4,7 @@ import { errorText } from "@/shared/lib/error-text";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useToast } from "@/shared/ui/toaster";
+import { AboutSection } from "./about-section";
 import { ComputerSection } from "./computer-section";
 import { AccessSection, NetworkSection } from "./network-sections";
 import { EngineSection, ProcessSection, Section } from "./sections";
@@ -50,6 +51,7 @@ export function SettingsPage() {
         <AccessSection draft={state.draft} change={state.change} />
         <ComputerSection />
         <ProgramSection />
+        <AboutSection />
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
-// The Settings screen's This computer section in a running debug build, driven over DevTools: the recipient code
-// and the data folder are shown, and the language choice switches the window between English and Russian (and back).
+// The Settings screen's This computer and About sections in a running debug build, driven over DevTools: the
+// recipient code and the data folder are shown, the language choice switches the window between English and Russian
+// (and back), and About shows NOTICE with DB-IP's attribution.
 //
 //   node tests/ui/settings-check.mjs [--shots <folder>]
 //
@@ -33,6 +34,8 @@ async function main() {
     "the recipient code is shown": /^lbr1/.test(await evaluate(cdp, CODE)),
     "the data folder is shown": await evaluate(cdp, `[...document.querySelectorAll('code')].some((c) => /[\\\\/]/.test(c.textContent))`),
     "the language switches and back": true,
+    "About shows NOTICE with DB-IP's attribution": await evaluate(cdp,
+      `/DB-IP[\\s\\S]*Creative Commons Attribution 4\\.0/.test(document.querySelector('[data-testid=about-notice]')?.textContent ?? "")`),
   };
   for (const [name, passed] of Object.entries(checks)) console.log(`${passed ? "ok  " : "FAIL"} ${name}`);
   cdp.close();
