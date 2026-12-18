@@ -49,7 +49,7 @@ function Footer({ editor, onClose }: { editor: Editor; onClose: () => void }) {
     <>
       {editor.error && editor.draft && <p className="mr-auto self-center text-[12px] text-warning">{errorText(t, editor.error)}</p>}
       <Button variant="ghost" onClick={onClose}>{t("editor.cancel")}</Button>
-      <Button data-testid="editor-save" disabled={!editor.dirty || editor.busy !== null} onClick={() => void save()}>
+      <Button data-testid="editor-save" disabled={!editor.dirty || editor.busy !== null || !editor.draft?.name.trim()} onClick={() => void save()}>
         {editor.busy === "saving" ? t("editor.saving") : t("editor.save")}
       </Button>
     </>

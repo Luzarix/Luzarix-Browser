@@ -1,6 +1,7 @@
 // The profile editor in a running debug build (WU-B6-03 part 2), driven over DevTools: open a profile's editor with a
-// double click, change a field of the model (it becomes fixed), regenerate (the fixed value stays, the noise seed and
-// the rest are new), change the window mode, save, and read the profile back from the service.
+// double click, rename it and give it tags, a colour and notes, change a field of the model (it becomes fixed),
+// regenerate (the fixed value stays, the noise seed and the rest are new), change the window mode, save, and read the
+// profile back from the service (its name is set back at the end).
 //
 //   node tests/ui/editor-check.mjs [--shots <folder>]
 //
@@ -27,6 +28,16 @@ const ENTER = (path, text) => `(() => {
   return true;
 })()`;
 
+/** Types `text` into the editor's text box `testid` (an input or a text area) and leaves it. */
+const TYPE = (testid, text) => `(() => {
+  const box = ${DIALOG}.querySelector('[data-testid=${testid}]');
+  const proto = box instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, 'value').set.call(box, ${JSON.stringify(text)});
+  box.dispatchEvent(new Event('input', {bubbles: true}));
+  box.dispatchEvent(new FocusEvent('focusout', {bubbles: true}));
+  return true;
+})()`;
+
 async function profileId(cdp) {
   const find = `${invoke("profiles_all")}.then((list) => list.find((p) => p.name === ${JSON.stringify(NAME)})?.id ?? null)`;
   if (!(await evaluate(cdp, find))) await evaluate(cdp, invoke("profiles_create", { draft: { names: [NAME] } }));
@@ -47,6 +58,11 @@ async function main() {
   await evaluate(cdp, `(document.querySelector('[role=row][data-id="${id}"]').dispatchEvent(new MouseEvent('dblclick', {bubbles: true})), true)`);
   await until(cdp, `!!${DIALOG}?.querySelector('[data-testid=editor-summary]')`);
   const firstSummary = await evaluate(cdp, SUMMARY);
+  await evaluate(cdp, TYPE("editor-name", `${NAME} renamed`));
+  await evaluate(cdp, TYPE("editor-tags", "check, ui, check"));
+  await evaluate(cdp, TYPE("editor-notes", "from the check"));
+  await evaluate(cdp, CLICK("[data-testid=editor-color-teal]"));
+  await until(cdp, `${DIALOG}.querySelector('[data-testid=editor-color-teal]').getAttribute('aria-checked') === 'true'`);
   await shot("overview");
 
   await evaluate(cdp, TAB(1));
@@ -63,8 +79,10 @@ async function main() {
   await until(cdp, `${FIELD("device.cpu.cores")}.querySelector('input').value === '${cores}'`);
 
   await evaluate(cdp, TAB(3));
-  await until(cdp, `${DIALOG}.querySelectorAll('[role=radio]').length === 2`);
-  await evaluate(cdp, `(${DIALOG}.querySelectorAll('[role=radio]')[1].click(), true)`);
+  // The first choice of the Start tab is the window mode (offscreen, visible).
+  const WINDOW_MODE = `${DIALOG}.querySelector('[role=radiogroup]')?.querySelectorAll('[role=radio]')`;
+  await until(cdp, `${WINDOW_MODE}?.length === 2`);
+  await evaluate(cdp, `(${WINDOW_MODE}[1].click(), true)`);
   await shot("start");
   await evaluate(cdp, CLICK("[data-testid=editor-save]"));
   await until(cdp, `!${DIALOG}`, 15000);
@@ -76,7 +94,13 @@ async function main() {
     "regenerate gave a new noise seed": after.profile.noise.seed !== before.profile.noise.seed,
     "the window mode is saved": after.profile.start.window_mode === "visible",
     "one saved revision more": after.profile.revision === before.profile.revision + 1,
+    "the new name is saved": after.profile.name === `${NAME} renamed`,
+    "tags, colour and notes are saved": JSON.stringify(after.profile.tags) === '["check","ui"]' &&
+      after.profile.color === "teal" && after.profile.notes === "from the check",
   };
+  const { name: _renamed, ...rest } = after.profile;
+  const meta = { tags: rest.tags ?? [], labels: rest.labels ?? {}, color: rest.color, notes: rest.notes ?? "", folder: rest.folder };
+  await evaluate(cdp, invoke("profile_save", { params: { profile: id, meta: { ...meta, name: NAME } } }));
   for (const [name, passed] of Object.entries(checks)) console.log(`${passed ? "ok  " : "FAIL"} ${name}`);
   cdp.close();
   process.exit(Object.values(checks).every(Boolean) ? 0 : 1);

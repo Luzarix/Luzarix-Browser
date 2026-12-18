@@ -228,6 +228,10 @@
   "editor.tab_network": "Сеть",
   "editor.tab_start": "Запуск",
   "editor.cancel": "Отмена",
+  "editor.color": "Цветная метка",
+  "editor.color_none": "Без цвета",
+  "editor.notes": "Заметки",
+  "editor.name_required": "У профиля должно быть имя.",
   "editor.save": "Сохранить",
   "editor.saving": "Сохранение…",
   "editor.saved": "Профиль сохранён",
@@ -430,5 +434,14 @@
   "settings.port": "Порт",
   "settings.port_hint": "0 — выбирается свободный порт.",
   "settings.program": "Обновления программы",
-  "settings.program_none": "Обновлять нечего: выпусков Luzarix Browser ещё нет."
+  "settings.program_none": "Обновлять нечего: выпусков Luzarix Browser ещё нет.",
+  "color.gray": "Серый",
+  "color.red": "Красный",
+  "color.orange": "Оранжевый",
+  "color.yellow": "Жёлтый",
+  "color.green": "Зелёный",
+  "color.teal": "Бирюзовый",
+  "color.blue": "Синий",
+  "color.purple": "Фиолетовый",
+  "color.pink": "Розовый"
 }

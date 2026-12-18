@@ -3,7 +3,7 @@ import type { GeneratedFingerprint, Profile } from "@/shared/api/types";
 import { GROUPS } from "./fields";
 import { covers, findingsAt, getAt, isLocked, setAt, steps, toggleLock } from "./paths";
 import { gpuVendor, locksAfter, regenerateRequest, withLocked } from "./regenerate";
-import { changedSections, needsStop } from "./sections";
+import { changedSections, metaOf, needsStop, tagsFrom } from "./sections";
 
 function profile(): Profile {
   return {
@@ -97,5 +97,20 @@ describe("saving", () => {
     const moved = changedSections(before, { ...setAt(before, "device.cpu.cores", 4), locks: ["device.cpu.cores"] });
     expect(Object.keys(moved).sort()).toEqual(["device", "locks"]);
     expect(needsStop(moved)).toBe(true);
+  });
+});
+
+describe("profile details", () => {
+  it("are saved whole when any of them changed, an empty folder meaning the root", () => {
+    const before = { ...profile(), folder: "EU", tags: ["shop"], notes: "" };
+    expect(changedSections(before, { ...before, notes: undefined, folder: " EU " })).toEqual({});
+    const sections = changedSections(before, { ...before, name: " Shop 2 ", folder: "", color: "teal" });
+    expect(sections.meta).toEqual({ name: "Shop 2", tags: ["shop"], labels: {}, color: "teal", notes: "" });
+    expect(needsStop(sections)).toBe(false);
+    expect(metaOf(before).folder).toBe("EU");
+  });
+
+  it("read tags from comma-separated text without empty and repeated ones", () => {
+    expect(tagsFrom(" eu, shop ,, eu,new one ")).toEqual(["eu", "shop", "new one"]);
   });
 });

@@ -212,6 +212,10 @@
   "editor.tab_network": "Network",
   "editor.tab_start": "Start",
   "editor.cancel": "Cancel",
+  "editor.color": "Colour mark",
+  "editor.color_none": "No colour",
+  "editor.notes": "Notes",
+  "editor.name_required": "The profile needs a name.",
   "editor.save": "Save",
   "editor.saving": "Saving…",
   "editor.saved": "Profile saved",
@@ -406,5 +410,14 @@
   "settings.port": "Port",
   "settings.port_hint": "0: a free port is picked.",
   "settings.program": "Program updates",
-  "settings.program_none": "Nothing to update: no release of Luzarix Browser is published yet."
+  "settings.program_none": "Nothing to update: no release of Luzarix Browser is published yet.",
+  "color.gray": "Grey",
+  "color.red": "Red",
+  "color.orange": "Orange",
+  "color.yellow": "Yellow",
+  "color.green": "Green",
+  "color.teal": "Teal",
+  "color.blue": "Blue",
+  "color.purple": "Purple",
+  "color.pink": "Pink"
 }

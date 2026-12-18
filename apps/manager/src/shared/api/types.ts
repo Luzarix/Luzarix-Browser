@@ -185,7 +185,19 @@ export interface ProfileInfo {
 }
 
 /** The sections of `profiles.update` (each replaces the stored one whole). */
-export type ProfileSections = Partial<Pick<Profile, "device" | "locale" | "network" | "noise" | "behavior" | "start" | "automation" | "locks">>;
+/** What the editor saves of a profile's identity (`profiles.update` `meta`, replaced whole). */
+export interface ProfileMeta {
+  name: string;
+  folder?: string;
+  tags: string[];
+  labels: Record<string, string>;
+  color?: ProfileColor;
+  notes: string;
+}
+
+export type ProfileSections = Partial<Pick<Profile, "device" | "locale" | "network" | "noise" | "behavior" | "start" | "automation" | "locks">> & {
+  meta?: ProfileMeta;
+};
 
 /** A set of the device catalogue to choose from (`fingerprint.catalog.list`). */
 export interface CatalogSet {
