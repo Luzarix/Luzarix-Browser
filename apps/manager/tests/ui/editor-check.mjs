@@ -78,7 +78,7 @@ async function main() {
   await evaluate(cdp, TAB(1));
   await until(cdp, `${FIELD("device.cpu.cores")}.querySelector('input').value === '${cores}'`);
 
-  await evaluate(cdp, TAB(3));
+  await evaluate(cdp, TAB(4));
   // The first choice of the Start tab is the window mode (offscreen, visible).
   const WINDOW_MODE = `${DIALOG}.querySelector('[role=radiogroup]')?.querySelectorAll('[role=radio]')`;
   await until(cdp, `${WINDOW_MODE}?.length === 2`);

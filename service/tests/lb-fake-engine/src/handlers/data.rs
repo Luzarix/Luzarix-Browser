@@ -3,7 +3,7 @@
 use lb_api::ErrorKind;
 use lb_api::methods::cookies::get::CookieList;
 use lb_api::methods::cookies::set::CookiesSetParams;
-use lb_api::methods::storage::clear::{Count, StorageClearParams};
+use lb_api::methods::storage::clear::{Count, StorageClearParams, StorageType};
 use serde_json::{Value, json};
 
 use super::{parse, value};
@@ -45,6 +45,9 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
         }
         "storage.clear" => parse::<StorageClearParams>(params).map(|p| {
             let count = context.storage.len() as u64;
+            if p.types.contains(&StorageType::Cookies) {
+                context.cookies.clear();
+            }
             for kinds in context.storage.values_mut() {
                 kinds.retain(|k| !p.types.contains(k));
             }

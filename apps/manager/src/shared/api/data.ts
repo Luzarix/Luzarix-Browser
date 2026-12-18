@@ -1,0 +1,26 @@
+/** A running profile's cookies and stored data (the editor's Data tab). */
+
+import { call } from "./invoke";
+
+export type CookieFormat = "json" | "netscape";
+
+export type StorageKind =
+  | "cookies"
+  | "local_storage"
+  | "session_storage"
+  | "indexed_db"
+  | "cache_storage"
+  | "service_workers"
+  | "file_systems"
+  | "http_cache"
+  | "history";
+
+export const dataApi = {
+  cookieCount: (id: string) => call<number>("cookies_count", { id }),
+  /** Stores the cookies of `text`; resolves to how many were stored. */
+  importCookies: (id: string, format: CookieFormat, text: string) => call<number>("cookies_import", { id, format, text }),
+  /** Writes every cookie to the Downloads folder; resolves to the file's path. */
+  exportCookies: (id: string, format: CookieFormat, fileName: string) =>
+    call<string>("cookies_export", { id, format, file_name: fileName }),
+  clear: (id: string, types: StorageKind[]) => call<number>("storage_clear", { id, types }),
+};
