@@ -9,6 +9,8 @@ source_set("model") {
     "context_models.h",
     "engine_model_json.cc",
     "engine_model_json.h",
+    "engine_model_sets.cc",
+    "engine_model_sets.h",
     "model_location.cc",
     "model_location.h",
     "page_preferences.cc",

@@ -7,6 +7,8 @@ source_set("core") {
   sources = [
     "device_model.cc",
     "device_model.h",
+    "fonts/font_names.cc",
+    "fonts/font_names.h",
     "frames/ring_layout.h",
     "frames/ring_writer.cc",
     "frames/ring_writer.h",

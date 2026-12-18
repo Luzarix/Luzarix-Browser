@@ -1,0 +1,70 @@
+diff --git a/content/browser/renderer_host/render_process_host_impl_receiver_bindings.cc b/content/browser/renderer_host/render_process_host_impl_receiver_bindings.cc
+--- a/content/browser/renderer_host/render_process_host_impl_receiver_bindings.cc
++++ b/content/browser/renderer_host/render_process_host_impl_receiver_bindings.cc
+@@ -75,6 +75,7 @@
+ 
+ #if BUILDFLAG(IS_WIN)
+ #include "content/browser/renderer_host/dwrite_font_proxy_impl_win.h"
++#include "luzarix/browser/hooks/fonts/win/model_font_proxy.h"  // Luzarix
+ #include "content/browser/sandbox_support_impl.h"
+ #include "content/common/sandbox_support.mojom.h"
+ #include "content/public/common/font_cache_dispatcher_win.h"
+@@ -83,6 +84,7 @@
+ 
+ #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+ #include "components/services/font_data/font_data_service_impl.h"
++#include "luzarix/browser/hooks/fonts/model_font_data.h"  // Luzarix
+ #endif
+ 
+ #if BUILDFLAG(ENABLE_PLUGINS)
+@@ -233,8 +235,12 @@
+   if (!base::FeatureList::IsEnabled(
+           features::kFontDataServiceForCSSLocalFonts)) {
+     // DWriteFontProxy is superseded by FontDataService.
++    // Luzarix: local() finds only the fonts of the process's device model
++    // (row 12).
+     registry->AddInterface(
+-        base::BindRepeating(&DWriteFontProxyImpl::Create),
++        luzarix::hooks::ModelFontProxyBinder(
++            GetID().GetUnsafeValue(),
++            base::BindRepeating(&DWriteFontProxyImpl::Create)),
+         base::ThreadPool::CreateSequencedTaskRunner(
+             {base::TaskPriority::USER_BLOCKING, base::MayBlock()}));
+   } else {
+@@ -360,6 +366,11 @@
+   if (features::IsFontDataServiceEnabled()) {
+     if (auto font_data_receiver =
+             receiver.As<font_data_service::mojom::FontDataService>()) {
++      // Luzarix: the fonts of the process's device model (row 12).
++      if (luzarix::hooks::BindModelFontData(
++              render_process_id_.GetUnsafeValue(), font_data_receiver)) {
++        return;
++      }
+       font_data_service::FontDataServiceImpl::ConnectToFontService(
+           std::move(font_data_receiver));
+       return;
+diff --git a/content/browser/font_access/font_access_manager.cc b/content/browser/font_access/font_access_manager.cc
+--- a/content/browser/font_access/font_access_manager.cc
++++ b/content/browser/font_access/font_access_manager.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "content/browser/font_access/font_access_manager.h"
++
++#include "luzarix/browser/hooks/fonts/local_fonts.h"  // Luzarix
+ 
+ #include <limits>
+ #include <memory>
+@@ -77,6 +79,12 @@
+   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+   CHECK_CURRENTLY_ON(BrowserThread::UI, base::NotFatalUntil::M159);
+ 
++  // Luzarix: queryLocalFonts() lists only the fonts of the device model
++  // (row 12).
++  callback = luzarix::hooks::ModelLocalFonts(
++      receivers_.current_context().frame_id.child_id.GetUnsafeValue(),
++      std::move(callback));
++
+   if (skip_privacy_checks_for_testing_) {
+     DidRequestPermission(
+         std::move(callback),

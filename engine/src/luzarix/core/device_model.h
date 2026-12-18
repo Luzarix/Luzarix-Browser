@@ -127,6 +127,9 @@ struct DeviceModel {
   // Absent when geolocation is blocked.
   std::optional<GeoModel> geolocation;
   GpuModel gpu;
+  // Installed font families (row 12): the model's font set and the user's own
+  // fonts; empty when the model names none (the host's fonts stay).
+  std::vector<std::string> fonts;
   NoiseModel noise;
   // Surfaces left native for diagnostics (names of docs/surfaces.md).
   std::vector<std::string> disabled_surfaces;

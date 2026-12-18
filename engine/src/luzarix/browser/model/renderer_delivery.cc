@@ -5,6 +5,7 @@
 
 #include "content/public/browser/render_process_host.h"
 #include "ipc/ipc_channel_proxy.h"
+#include "luzarix/browser/hooks/fonts/process_fonts.h"
 #include "luzarix/browser/model/context_models.h"
 #include "luzarix/browser/model/renderer_cores.h"
 #include "luzarix/common/device_model_mojom.h"
@@ -17,6 +18,10 @@ void DeliverToRenderer(content::RenderProcessHost* host) {
   if (!model) {
     return;
   }
+  // Fonts are answered in the browser, per process (row 12).
+  const bool fonts = core::SurfaceOn(*model, "fonts") && !model->fonts.empty();
+  hooks::SetProcessFonts(host->GetDeprecatedID(),
+                         fonts ? &model->fonts : nullptr);
   IPC::ChannelProxy* channel = host->GetChannel();
   if (!channel) {
     return;

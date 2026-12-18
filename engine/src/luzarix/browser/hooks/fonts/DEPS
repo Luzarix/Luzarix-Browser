@@ -1,0 +1,16 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Include rules of //luzarix/browser/hooks/fonts: Chrome's font services and
+# what they are made of, never content.
+
+include_rules = [
+  "+components/services/font_data",
+  "+luzarix/core",
+  "+mojo/public/cpp/bindings",
+  "+skia/ext/font_utils.h",
+  "+third_party/blink/public/common/font_access",
+  "+third_party/blink/public/mojom/dwrite_font_proxy",
+  "+third_party/blink/public/mojom/font_access",
+  "+third_party/skia/include/core",
+  "+ui/gfx/win/direct_write.h",
+]
