@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "luzarix/common/gpu_set_mojom.h"
+
 namespace luzarix {
 
 static_assert(static_cast<int>(mojom::ColorGamut::kP3) ==
@@ -27,8 +29,7 @@ mojom::DeviceModelPtr ToMojom(const core::DeviceModel& model) {
     result->screens.push_back(mojom::ScreenModel::New(
         static_cast<mojom::ColorGamut>(screen.gamut), screen.hdr));
   }
-  result->gpu = mojom::GpuModel::New(model.gpu.unmasked_vendor,
-                                     model.gpu.unmasked_renderer);
+  result->gpu = GpuToMojom(model.gpu);
   result->noise = mojom::NoiseModel::New(
       std::vector<uint8_t>(model.noise.seed.begin(), model.noise.seed.end()),
       model.noise.canvas, model.noise.webgl, model.noise.audio,
@@ -58,8 +59,7 @@ std::optional<core::DeviceModel> FromMojom(const mojom::DeviceModel& model) {
     out.gamut = static_cast<core::ColorGamut>(screen->gamut);
     out.hdr = screen->hdr;
   }
-  result.gpu.unmasked_vendor = model.gpu->unmasked_vendor;
-  result.gpu.unmasked_renderer = model.gpu->unmasked_renderer;
+  result.gpu = GpuFromMojom(*model.gpu);
   std::ranges::copy(model.noise->seed, result.noise.seed.begin());
   result.noise.canvas = model.noise->canvas;
   result.noise.webgl = model.noise->webgl;

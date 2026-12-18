@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "luzarix/browser/model/engine_model_sets.h"
+#include "luzarix/browser/model/gpu_set_json.h"
 #include "luzarix/core/noise/seed.h"
 
 namespace luzarix::model {
@@ -142,9 +143,9 @@ bool ReadNoise(const base::DictValue& noise, core::NoiseModel& out) {
   return true;
 }
 
-// The expanded GPU set: its WebGL strings when the catalogue document
-// carries them (until stage B2 the service sends only the set's reference,
-// and WebGL stays Chrome's own).
+// The expanded GPU set: its WebGL strings and views when the catalogue
+// document carries them (while the service sends only the set's reference,
+// WebGL and WebGPU stay Chrome's own).
 void ReadGpu(const base::DictValue* gpu, core::GpuModel& out) {
   if (!gpu) {
     return;
@@ -155,6 +156,7 @@ void ReadGpu(const base::DictValue* gpu, core::GpuModel& out) {
   if (const std::string* renderer = gpu->FindString("unmasked_renderer")) {
     out.unmasked_renderer = *renderer;
   }
+  ReadGpuSet(*gpu, out);
 }
 
 // Geolocation (absent when blocked), languages and the surfaces left native.

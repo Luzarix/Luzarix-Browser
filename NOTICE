@@ -38,3 +38,8 @@ Third-party components are listed below as they are added, each with its licence
   speak() still reaches a real host voice) follow Fury (https://github.com/furyteamtop/fury-antidetect-browser,
   core/patches/0041-speech-voices.patch, commit 53f7807cb762ff56aa787163de7e111c5c2a2241), Copyright 2026
   The Fury Authors, licensed under the BSD 3-Clause License.
+- The WebGL reading points of engine/src/luzarix/renderer/fingerprint/graphics/webgl_parameters.cc and
+  engine/patches/luzarix/20-fingerprint/graphics/webgl-parameters.patch (getParameter, extensions, shader
+  precisions) follow Fury (https://github.com/furyteamtop/fury-antidetect-browser,
+  core/patches/0031-webgl-params.patch, commit 53f7807cb762ff56aa787163de7e111c5c2a2241), Copyright 2026 The Fury
+  Authors, licensed under the BSD 3-Clause License.

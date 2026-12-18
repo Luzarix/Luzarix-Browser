@@ -5,11 +5,52 @@ module luzarix.mojom;
 
 // What a renderer process reads of its profile's device model
 // (luzarix::core::DeviceModel). Fields join as surfaces move into the engine.
+
+// The views of the GPU set (luzarix/core/gpu/gpu_set.h).
+struct WebGlParameter {
+  // The GL enum of a limit and its one or two numbers.
+  uint32 pname;
+  array<double> values;
+};
+
+struct ShaderPrecision {
+  uint32 shader_type;
+  uint32 precision_type;
+  int32 range_min;
+  int32 range_max;
+  int32 precision;
+};
+
+struct WebGlView {
+  array<WebGlParameter> parameters;
+  array<string> extensions;
+  array<ShaderPrecision> shader_precisions;
+};
+
+struct WebGpuLimit {
+  string name;
+  uint64 value;
+};
+
+struct WebGpuView {
+  string vendor;
+  string architecture;
+  string device;
+  string description;
+  array<string> features;
+  array<WebGpuLimit> limits;
+};
+
 struct GpuModel {
   // UNMASKED_VENDOR_WEBGL.
   string unmasked_vendor;
   // UNMASKED_RENDERER_WEBGL.
   string unmasked_renderer;
+  WebGlView? webgl;
+  WebGlView? webgl2;
+  WebGpuView? webgpu;
+  // The claimed system has no WebGPU adapter.
+  bool no_webgpu_adapter;
 };
 
 // The colour gamut of a display.
