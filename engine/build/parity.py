@@ -45,6 +45,9 @@ collected.then(async (signals) => {
 PAGE = ("<!doctype html><meta charset=\"utf-8\"><title>parity</title><p>Luzarix parity</p><script>\nconst collected =\n"
         + COLLECTOR + ";\n" + FRAME_RATE + "</script>").encode()
 HIDDEN_DESKTOP = "luzarix-parity"
+# Signals that follow the timers of the machine, not the window mode: a hosted runner's virtual machine gives a visible
+# window coarse, varying timers (setTimeout late by 5-10 ms). With --on-desktop (CI) they are reported, not compared.
+RUNNER_NOISE = ("timerDrift",)
 WAIT_SECONDS = 90
 
 
@@ -140,9 +143,14 @@ def main(argv: list[str] | None = None) -> int:
     # The model claims the host's display: the refresh rate the visible window really got.
     refresh_rate = round(visible["frame_rate"]["hz"])
     offscreen = collect(args.exe, "offscreen", spec, refresh_rate)
+    noise = {name: [visible["signals"].get(name), offscreen["signals"].get(name)] for name in RUNNER_NOISE}
+    if args.on_desktop:
+        for run in (visible, offscreen):
+            for name in RUNNER_NOISE:
+                run["signals"].pop(name, None)
     write(args.out / "visible.json", visible)
     write(args.out / "offscreen.json", offscreen)
-    summary = {"screen_info": spec, "refresh_rate": refresh_rate, "visible_frame_rate": visible["frame_rate"],
+    summary = {"runner_noise_visible_offscreen": noise, "screen_info": spec, "refresh_rate": refresh_rate, "visible_frame_rate": visible["frame_rate"],
                "offscreen_frame_rate": offscreen["frame_rate"], "visible_seconds": visible["seconds"],
                "offscreen_seconds": offscreen["seconds"], "offscreen_windows_on_screen": offscreen["windows_on_screen"]}
     (args.out / "summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
