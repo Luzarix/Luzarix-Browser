@@ -76,7 +76,8 @@ function FieldRow({ field, editor, catalog }: { field: FieldDef; editor: Editor;
   return (
     <div data-field={field.path} className="grid grid-cols-[150px_1fr_28px] items-center gap-x-3 gap-y-1 py-1.5">
       <span className={cn("text-[13px]", locked ? "text-foreground" : "text-text-2")}>{t(`field.${field.id}`)}</span>
-      <FieldInput field={field} value={getAt(draft, field.path)} disabled={frozen || editor.busy !== null} catalog={catalog} onChange={change} />
+      <FieldInput field={field} value={getAt(draft, field.path)} disabled={frozen || editor.busy !== null} catalog={catalog}
+        resolved={field.kind === "geolocation" ? editor.info?.state.resolved?.geolocation : undefined} onChange={change} />
       <LockButton locked={locked} disabled={frozen} onToggle={() => editor.toggleLock(field.path)} />
       <div className="col-start-2 col-end-4 flex flex-col gap-0.5 empty:hidden">
         <FindingLines findings={findingsAt(editor.report?.findings ?? [], field.path)} />

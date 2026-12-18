@@ -1,7 +1,7 @@
-// The profile editor in a running debug build (WU-B6-03 part 2), driven over DevTools: open a profile's editor with a
-// double click, rename it and give it tags, a colour and notes, change a field of the model (it becomes fixed),
-// regenerate (the fixed value stays, the noise seed and the rest are new), change the window mode, save, and read the
-// profile back from the service (its name is set back at the end).
+// The profile editor in a running debug build (WU-B6-03), driven over DevTools: open a profile's editor with a double
+// click, rename it and give it tags, a colour and notes, change a field of the model (it becomes fixed), fix the
+// geolocation by hand, regenerate (the fixed value stays, the noise seed and the rest are new), change the window
+// mode, save, and read the profile back from the service (its name is set back at the end).
 //
 //   node tests/ui/editor-check.mjs [--shots <folder>]
 //
@@ -69,6 +69,14 @@ async function main() {
   await until(cdp, `!!${FIELD("device.cpu.cores")}`);
   await evaluate(cdp, ENTER("device.cpu.cores", String(cores)));
   await until(cdp, `${FIELD("device.cpu.cores")}.querySelector('button[aria-pressed]').getAttribute('aria-pressed') === 'true'`);
+  await evaluate(cdp, `(() => {
+    const select = ${FIELD("locale.geolocation")}.querySelector('select');
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, 'fixed');
+    select.dispatchEvent(new Event('change', {bubbles: true}));
+    return true;
+  })()`);
+  await until(cdp, `!!${FIELD("locale.geolocation")}.querySelector('input')`);
+  await evaluate(cdp, ENTER("locale.geolocation", "55.75, 37.61, 30"));
   await shot("fingerprint");
 
   await evaluate(cdp, TAB(0));
@@ -95,6 +103,8 @@ async function main() {
     "the window mode is saved": after.profile.start.window_mode === "visible",
     "one saved revision more": after.profile.revision === before.profile.revision + 1,
     "the new name is saved": after.profile.name === `${NAME} renamed`,
+    "fixed coordinates are saved": JSON.stringify(after.profile.locale.geolocation) ===
+      '{"latitude":55.75,"longitude":37.61,"accuracy_m":30}',
     "tags, colour and notes are saved": JSON.stringify(after.profile.tags) === '["check","ui"]' &&
       after.profile.color === "teal" && after.profile.notes === "from the check",
   };
