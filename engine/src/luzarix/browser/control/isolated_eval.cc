@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "base/json/string_escape.h"
+#include "base/memory/weak_ptr.h"
 #include "base/strings/stringprintf.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/time/time.h"
@@ -58,13 +59,20 @@ class EvalJob {
 
   void Start(const std::u16string& bootstrap) {
     content::RenderFrameHost* frame = document_.AsRenderFrameHostIfValid();
-    if (!frame) {
-      Finish(ErrorResult("Page closed before evaluation"));
+    if (!frame || !frame->IsRenderFrameLive()) {
+      // A frame without a live renderer never answers a script.
+      Finish(ErrorResult(frame ? "The page has no renderer yet"
+                               : "Page closed before evaluation"));
       return;
     }
-    RunFrameScript(
-        frame, bootstrap, isolated_,
-        base::BindOnce(&EvalJob::OnBootstrap, base::Unretained(this)));
+    // The deadline holds even when a script never answers.
+    deadline_timer_.Start(FROM_HERE, deadline_ - base::TimeTicks::Now(),
+                          base::BindOnce(&EvalJob::Finish,
+                                         weak_factory_.GetWeakPtr(),
+                                         ErrorResult("Evaluation timed out")));
+    RunFrameScript(frame, bootstrap, isolated_,
+                   base::BindOnce(&EvalJob::OnBootstrap,
+                                  weak_factory_.GetWeakPtr()));
   }
 
  private:
@@ -84,7 +92,7 @@ class EvalJob {
     }
     poll_timer_.Start(
         FROM_HERE, base::Milliseconds(15),
-        base::BindRepeating(&EvalJob::Poll, base::Unretained(this)));
+        base::BindRepeating(&EvalJob::Poll, weak_factory_.GetWeakPtr()));
   }
 
   void Poll() {
@@ -104,7 +112,7 @@ class EvalJob {
         static_cast<unsigned long long>(slot_),
         static_cast<unsigned long long>(slot_)));
     RunFrameScript(frame, check, isolated_,
-                   base::BindOnce(&EvalJob::OnPoll, base::Unretained(this)));
+                   base::BindOnce(&EvalJob::OnPoll, weak_factory_.GetWeakPtr()));
   }
 
   void OnPoll(base::Value result) {
@@ -130,6 +138,7 @@ class EvalJob {
 
   void Finish(base::DictValue out) {
     poll_timer_.Stop();
+    deadline_timer_.Stop();
     auto cb = std::move(done_);
     delete this;
     std::move(cb).Run(std::move(out));
@@ -141,7 +150,10 @@ class EvalJob {
   bool in_flight_ = false;
   base::TimeTicks deadline_;
   base::RepeatingTimer poll_timer_;
+  base::OneShotTimer deadline_timer_;
   base::OnceCallback<void(base::DictValue)> done_;
+  // Answers of scripts that come after Finish() find no job.
+  base::WeakPtrFactory<EvalJob> weak_factory_{this};
 };
 
 std::u16string BuildBootstrapScript(uint64_t slot,
