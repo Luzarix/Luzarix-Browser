@@ -4,8 +4,17 @@ model's memory, worker scaling that stops at the model's cores (renderer process
 
 from __future__ import annotations
 
+import ctypes
+import os
+import sys
+
 # Throughput beyond the model's cores may grow by this much at most (timing noise of a busy PC).
 PLATEAU = 1.15
+
+MIB = 1 << 20
+GIB = 1 << 30
+# V8's page size; the old generation is a whole number of pages.
+V8_PAGE = 256 * 1024
 
 
 def navigator_device_memory(memory_gb: int) -> float:
@@ -21,6 +30,33 @@ def navigator_device_memory(memory_gb: int) -> float:
 def header_text(value: float) -> str:
     """A number as Chrome's client hint headers write it (`8`, `0.5`)."""
     return f"{value:g}"
+
+
+def old_generation(memory_bytes: int) -> int:
+    """V8's old generation size for a 64-bit desktop with this much memory (`Heap::OldGenerationSizeFromPhysicalMemory`
+    in Chrome 159): half the memory within [256 MB, 4 GB], so 8 GB already reach the maximum."""
+    size = min(max(memory_bytes // 2, 256 * MIB), 4 * GIB)
+    return -(-size // V8_PAGE) * V8_PAGE
+
+
+def host_memory() -> int:
+    """The physical memory Chrome reads on this host (`base::SysInfo::AmountOfPhysicalMemory`)."""
+    if sys.platform == "win32":
+        class Status(ctypes.Structure):
+            _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong), ("total_phys", ctypes.c_ulonglong),
+                        ("avail_phys", ctypes.c_ulonglong), ("total_file", ctypes.c_ulonglong),
+                        ("avail_file", ctypes.c_ulonglong), ("total_virtual", ctypes.c_ulonglong),
+                        ("avail_virtual", ctypes.c_ulonglong), ("avail_extended", ctypes.c_ulonglong)]
+        status = Status(length=ctypes.sizeof(Status))
+        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
+        return status.total_phys
+    return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+
+
+def expected_heap_limit(stock: int, host_bytes: int, memory_gb: int) -> int:
+    """The limit a page of the model sees: the engine lowers only the old generation of the running isolate (to the
+    model's), the young generation stays the host's; a model with more memory than the host keeps the host's limit."""
+    return stock - max(0, old_generation(host_bytes) - old_generation(memory_gb * GIB))
 
 
 def heap_limit(run_: dict) -> int | None:
@@ -39,9 +75,9 @@ def check_hardware(checks, contexts: list[str], label: str, run_: dict, stock: d
         hardware = run_["reports"].get(context, {}).get("results", {}).get("hardware") or {}
         checks.expect(f"{label}: {context} device memory", hardware.get("device_memory") == memory, hardware)
     mine, base = heap_limit(run_), heap_limit(stock)
-    if memory < 32:
-        checks.expect(f"{label}: JS heap limit below the host's", mine is not None and base is not None and
-                      mine < base, [base, mine])
+    expected = expected_heap_limit(base, host_memory(), model["device"]["memory_gb"]) if base else None
+    checks.expect(f"{label}: JS heap limit as on a device with the model's memory", mine is not None and
+                  mine == expected, {"host": base, "model": mine, "expected": expected})
 
 
 def check_scaling(checks, label: str, run_: dict, model: dict) -> None:
