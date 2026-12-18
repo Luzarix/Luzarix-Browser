@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The manager window: window controls and the events of the service.",
-  "windows": ["main"],
+  "description": "The manager window and the live view windows: window controls and the events of the service.",
+  "windows": ["main", "live-*"],
   "permissions": [
     "core:default",
     "core:window:allow-minimize",

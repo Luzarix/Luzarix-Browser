@@ -1,5 +1,6 @@
 import { AppWindow, LoaderCircle, SearchX, Unplug } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
+import { liveApi } from "@/shared/api/live";
 import { errorText } from "@/shared/lib/error-text";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
@@ -64,6 +65,7 @@ function Dialogs({ page }: { page: PageState }) {
         open={page.menu}
         onClose={() => page.setMenu(null)}
         onEdit={(id) => page.setEditing(id)}
+        onLive={(row) => void liveApi.open(row.id, row.name)}
         onCheck={(id) => page.setChecking(id)}
         onTransfer={(id) => page.setExporting([id])}
         onCopy={(row) => void page.actions.copy(row)}

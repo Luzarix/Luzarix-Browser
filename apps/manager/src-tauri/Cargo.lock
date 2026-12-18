@@ -1714,6 +1714,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "lb-control"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "lb-api",
+ "lb-profile-schema",
+ "lb-rpc",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "lb-formats"
+version = "0.1.0"
+dependencies = [
+ "lb-api",
+ "lb-control",
+ "lb-profile-schema",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "lb-frames"
+version = "0.1.0"
+dependencies = [
+ "lb-formats",
+ "lb-platform",
+]
+
+[[package]]
 name = "lb-platform"
 version = "0.1.0"
 dependencies = [
@@ -1741,6 +1774,13 @@ dependencies = [
  "schemars 1.2.3",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "lb-screen"
+version = "0.1.0"
+dependencies = [
+ "windows",
 ]
 
 [[package]]
@@ -1839,8 +1879,10 @@ version = "0.1.0"
 dependencies = [
  "lb-api",
  "lb-api-client",
+ "lb-frames",
  "lb-profile-schema",
  "lb-rpc",
+ "lb-screen",
  "serde",
  "serde_json",
  "tauri",

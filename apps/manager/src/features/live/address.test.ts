@@ -1,0 +1,18 @@
+import { describe, expect, it } from "vitest";
+import { addressOf, fitted } from "./address";
+
+describe("the address box", () => {
+  it("opens addresses and searches for words", () => {
+    expect(addressOf(" example.com ")).toBe("https://example.com");
+    expect(addressOf("http://a.example/x")).toBe("http://a.example/x");
+    expect(addressOf("shop.example:8080/cart")).toBe("https://shop.example:8080/cart");
+    expect(addressOf("how to bake")).toBe("https://www.google.com/search?q=how%20to%20bake");
+  });
+});
+
+describe("the page's place", () => {
+  it("keeps the frame's proportions, centred", () => {
+    expect(fitted({ x: 0, y: 48, width: 1000, height: 800 }, [1920, 1080])).toEqual({ x: 0, y: 167, width: 1000, height: 562 });
+    expect(fitted({ x: 0, y: 0, width: 10, height: 10 }, [0, 0])).toEqual({ x: 0, y: 0, width: 10, height: 10 });
+  });
+});

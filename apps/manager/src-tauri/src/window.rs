@@ -30,12 +30,19 @@ pub fn open_main(app: &AppHandle) -> tauri::Result<()> {
         .find(|window| window.label == "main")
         .cloned()
         .unwrap_or_default();
-    let mut builder = WebviewWindowBuilder::from_config(app, &config)?;
-    if let Some(port) = debug_port() {
-        builder = builder.additional_browser_args(&format!(
-            "{DEFAULT_BROWSER_ARGS} --remote-debugging-port={port}"
-        ));
-    }
-    builder.build()?;
+    with_web_options(WebviewWindowBuilder::from_config(app, &config)?).build()?;
     Ok(())
+}
+
+/// The web view options every window of the manager shares: WebView2 refuses a second web view whose options
+/// differ from the first one's (0x8007139F), so the live windows take them too.
+pub fn with_web_options<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
+    builder: WebviewWindowBuilder<'a, R, M>,
+) -> WebviewWindowBuilder<'a, R, M> {
+    match debug_port() {
+        Some(port) => builder.additional_browser_args(&format!(
+            "{DEFAULT_BROWSER_ARGS} --remote-debugging-port={port}"
+        )),
+        None => builder,
+    }
 }

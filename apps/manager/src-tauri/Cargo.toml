@@ -27,6 +27,9 @@ lb-api = { path = "../../../service/crates/contracts/lb-api" }
 lb-api-client = { path = "../../../service/crates/clients/lb-api-client" }
 lb-profile-schema = { path = "../../../service/crates/contracts/lb-profile-schema" }
 lb-rpc = { path = "../../../service/crates/contracts/lb-rpc" }
+# Live view: the page's frame ring and the native screen window that draws it.
+lb-frames = { path = "../../../service/crates/io/lb-frames" }
+lb-screen = { path = "../../../service/crates/platform/lb-screen" }
 
 [lints.rust]
 unreachable_pub = "warn"

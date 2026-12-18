@@ -578,5 +578,11 @@
   "import.extensions_need_confirmation": "Несёт расширений: {count}; они останутся выключенными, пока вы их не включите.",
   "import.engine_update": "Нужен движок {version} или новее: он установится первым.",
   "import.proxy_not_included": "Его прокси нет в файле: назначьте прокси с выходом в {country}.",
-  "import.proxy_country_differs": "В файле его прокси выходит в {file}, а здесь — в {here}."
+  "import.proxy_country_differs": "В файле его прокси выходит в {file}, а здесь — в {here}.",
+  "live.back": "Назад",
+  "live.forward": "Вперёд",
+  "live.reload": "Обновить",
+  "live.address": "Адрес или поиск",
+  "live.failed": "Не удалось показать страницу.",
+  "action.live": "Живой просмотр"
 }

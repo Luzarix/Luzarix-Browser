@@ -3,9 +3,10 @@
 
 const PORT = Number(process.env.LUZARIX_BROWSER_MANAGER_DEBUG_PORT ?? 9344);
 
-export async function connect() {
+/** Connects to the main window, or to the window whose address contains `urlPart` (a live view: `#/live/<id>`). */
+export async function connect(urlPart) {
   const targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
-  const page = targets.find((target) => target.type === "page");
+  const page = targets.find((target) => target.type === "page" && (urlPart ? target.url.includes(urlPart) : !target.url.includes("#/live/")));
   if (!page) throw new Error(`no page on the DevTools port ${PORT}: is the manager's debug build running?`);
   const socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
