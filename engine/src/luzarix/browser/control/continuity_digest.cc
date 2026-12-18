@@ -184,14 +184,13 @@ class DigestCollector : public content::WebContentsObserver {
                               .Set("kinds", std::move(kinds))
                               .Set("keys", Sha256OfString(joined)));
     }
-    const base::DictValue& exceptions =
-        profile_->GetPrefs()->GetDict("profile.content_settings.exceptions");
     base::DictValue digest;
     digest.Set("engine", version_info::GetVersionNumber());
     digest.Set("surfaces", std::move(surfaces_));
     digest.Set("cookies", std::move(cookies_));
     digest.Set("storage", std::move(storage));
-    digest.Set("site_settings", Sha256OfValue(SiteSettingsShape(exceptions)));
+    digest.Set("site_settings",
+               Sha256OfValue(SiteSettingsOf(*profile_->GetPrefs())));
     digest.Set("catalog", std::move(catalog_));
     auto cb = std::move(reply_);
     delete this;
