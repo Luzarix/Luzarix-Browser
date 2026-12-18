@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "base/memory/raw_ptr.h"
 #include "base/time/time.h"
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_constants.h"
 #include "chrome/browser/profiles/profile.h"
@@ -50,23 +51,29 @@ constexpr uint64_t kWebOrigins =
     Remover::ORIGIN_TYPE_UNPROTECTED_WEB | Remover::ORIGIN_TYPE_PROTECTED_WEB;
 
 // One `storage.clear`: one or two removals; answers after the last and
-// deletes itself.
+// deletes itself. The remover tells only registered observers that a task is
+// done, so the task registers itself for its lifetime.
 class ClearTask : public Remover::Observer {
  public:
-  ClearTask(RpcReplyCallback reply,
+  ClearTask(Remover* remover,
+            RpcReplyCallback reply,
             RpcErrorCallback fail,
             size_t kinds,
             int removals)
-      : reply_(std::move(reply)),
+      : remover_(remover),
+        reply_(std::move(reply)),
         fail_(std::move(fail)),
         kinds_(kinds),
-        pending_(removals) {}
+        pending_(removals) {
+    remover_->AddObserver(this);
+  }
 
   void OnBrowsingDataRemoverDone(uint64_t failed_data_types) override {
     failed_ |= failed_data_types;
     if (--pending_ > 0) {
       return;
     }
+    remover_->RemoveObserver(this);
     if (failed_) {
       std::move(fail_).Run("internal_error",
                            "Chrome could not clear some of the data");
@@ -81,6 +88,7 @@ class ClearTask : public Remover::Observer {
  private:
   ~ClearTask() override = default;
 
+  raw_ptr<Remover> remover_;
   RpcReplyCallback reply_;
   RpcErrorCallback fail_;
   size_t kinds_;
@@ -140,10 +148,12 @@ void ClearStorage(Profile* profile,
   if (origins.empty()) {
     remover->RemoveAndReply(
         base::Time(), base::Time::Max(), by_origin | by_domain, kWebOrigins,
-        new ClearTask(std::move(reply), std::move(fail), kinds.size(), 1));
+        new ClearTask(remover, std::move(reply), std::move(fail), kinds.size(),
+                      1));
     return;
   }
-  auto* task = new ClearTask(std::move(reply), std::move(fail), kinds.size(),
+  auto* task = new ClearTask(remover, std::move(reply), std::move(fail),
+                             kinds.size(),
                              (by_origin ? 1 : 0) + (by_domain ? 1 : 0));
   if (by_origin) {
     std::unique_ptr<FilterBuilder> filter =
