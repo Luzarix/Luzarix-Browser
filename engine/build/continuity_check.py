@@ -92,8 +92,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     args.exe = args.exe or common.dev_exe()
     work = Path(tempfile.mkdtemp(prefix="lb-continuity-"))
+    # `/stay` is never cached: the restored tab must ask for it again, so its request shows the session came back and
+    # carries the cookies of the moved profile (from the HTTP cache it would make no request at all).
     pages = Pages({"/set": SET, "/stay": STAY},
-                  headers={"/set": {"Set-Cookie": "sid=s1; Path=/; HttpOnly; SameSite=Lax"}})
+                  headers={"/set": {"Set-Cookie": "sid=s1; Path=/; HttpOnly; SameSite=Lax"},
+                           "/stay": {"Cache-Control": "no-store"}})
     key, profile = secrets.token_bytes(32), "00000000-0000-4000-8000-00000000b206"
     first, moved = work / "a" / "user-data", work / "b" / "user-data"
     route = Route()

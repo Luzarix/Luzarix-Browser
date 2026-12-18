@@ -94,6 +94,10 @@ def local_run(exe: Path, route: Route, repeat: int) -> tuple[list[float], dict, 
         time.sleep(2.5)
         times, model = context.snapshots("interactive", repeat) if repeat else ([], {})
         pages.wait(1, 30)
+        if repeat:
+            # The cross-site frame (another renderer process) may still be loading during the timed snapshots: the
+            # model checked for content is taken once the page has reported, with every frame in.
+            _, model = context.snapshots("interactive", 1)
     finally:
         context.close()
         pages.close()
