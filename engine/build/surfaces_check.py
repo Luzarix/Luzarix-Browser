@@ -9,7 +9,8 @@ Checks: every context reports the model's user agent, Client Hints, hardware con
 zone and WebGL strings, already in the first script of the first page and in request headers; the JavaScript heap
 limit and worker scaling follow the model's memory and cores (surfaces_hardware.py); screen, window, touch and media
 features follow the model (surfaces_screen.py; the 4 GB model also has a touch screen, a second screen, a window and
-an HDR P3 display); the API functions stay native;
+an HDR P3 display); Network Information, permissions, plugins and window.chrome are Chrome's own (surfaces_native.py);
+the API functions stay native;
 canvas noise is deterministic per seed (same across runs and contexts), differs between seeds and from Chrome's own
 pixels, and keeps getImageData equal to the decoded PNG; native signals (WebAssembly, WebGL output, WebGPU adapter)
 stay the engine's own; disabled surfaces report Chrome's own values.
@@ -32,6 +33,7 @@ from surfaces_storage import check_quota
 from surfaces_canvas import check_canvas
 from surfaces_expect import expected, sec_ch_ua
 from surfaces_hardware import check_hardware, check_scaling, header_text, navigator_device_memory
+from surfaces_native import check_chrome_values
 from surfaces_screen import TOUCH_LAPTOP, check_page, without_screen
 
 # navigator.keyboard.getLayoutMap() of the en-US model (and of any layout that cannot type ASCII, as in Chrome).
@@ -143,7 +145,7 @@ def check_native(checks: Checks, stock: dict, model_run: dict, exp: dict) -> Non
             continue
         checks.expect(f"native {context}: WebAssembly features unchanged", base["wasm"] == mine["wasm"], mine["wasm"])
         checks.expect(f"native {context}: Math bits unchanged", base["math"] == mine["math"], mine["math"])
-        for surface in ("permissions", "plugins", "automation_signals"):
+        for surface in ("permissions", "plugins", "automation_signals", "native_theme"):
             checks.expect(f"native {context}: {surface} unchanged", base.get(surface) == mine.get(surface),
                           [base.get(surface), mine.get(surface)])
         if context.startswith(("main", "iframe")):
@@ -207,6 +209,7 @@ def main(argv: list[str] | None = None) -> int:
     check_scaling(checks, "model A", first, model_a)
     check_page(checks, "model A", first, model_a)
     check_page(checks, "model A with 4 GB", small, model_small)
+    check_chrome_values(checks, "model A", first)
     quota = check_quota(checks, args.exe, model_a)
     check_disabled(checks, stock, disabled)
     for context in CONTEXTS:

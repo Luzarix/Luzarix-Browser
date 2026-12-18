@@ -1,0 +1,23 @@
+diff --git a/third_party/blink/renderer/core/frame/navigator.cc b/third_party/blink/renderer/core/frame/navigator.cc
+--- a/third_party/blink/renderer/core/frame/navigator.cc
++++ b/third_party/blink/renderer/core/frame/navigator.cc
+@@ -22,6 +22,8 @@
+  */
+ 
+ #include "third_party/blink/renderer/core/frame/navigator.h"
++
++#include "luzarix/renderer/fingerprint/automation/webdriver.h"  // Luzarix
+ 
+ #include "third_party/blink/renderer/bindings/core/v8/script_controller.h"
+ #include "third_party/blink/renderer/core/dom/document.h"
+@@ -79,6 +81,10 @@
+ }
+ 
+ bool Navigator::webdriver() const {
++  // Luzarix: no automation trace (row 28).
++  if (luzarix::fingerprint::HidesAutomation()) {
++    return false;
++  }
+   if (RuntimeEnabledFeatures::AutomationControlledEnabled())
+     return true;
+ 

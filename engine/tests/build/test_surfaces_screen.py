@@ -7,6 +7,7 @@ import copy
 import json
 
 import surfaces_check
+import surfaces_native as native
 import surfaces_screen as screen
 
 
@@ -75,3 +76,27 @@ def test_check_page_passes_on_values_the_model_implies():
 
 def test_screen_is_left_out_of_the_variable_comparison():
     assert screen.without_screen({"screen": {}, "touch": 1}) == {"touch": 1}
+
+
+def test_network_information_rounded_as_chrome():
+    good = {"effective_type": "4g", "rtt": 150, "downlink": 9.45, "save_data": False, "type": None,
+            "downlink_max": None}
+    assert native.network_information_ok(good)
+    assert not native.network_information_ok({**good, "rtt": 120})
+    assert not native.network_information_ok({**good, "downlink": 9.42})
+    assert not native.network_information_ok({**good, "downlink": 12.0})
+    assert not native.network_information_ok({**good, "type": "wifi"})
+    assert not native.network_information_ok(None)
+
+
+def test_chrome_values_pass_on_chrome_defaults():
+    main = {"permissions": dict(native.CHROME_PERMISSIONS), "plugins": dict(native.CHROME_PLUGINS),
+            "automation_signals": {"webdriver": False, "chrome_keys": list(native.CHROME_OBJECT_KEYS),
+                                   "cdc_keys": []}}
+    connection = {"effective_type": "4g", "rtt": 0, "downlink": 10, "save_data": False, "type": None,
+                  "downlink_max": None}
+    reports = {context: {"results": {"network_information": connection}} for context in native.CONTEXTS}
+    reports["main"]["results"].update(main)
+    checks = Checks()
+    native.check_chrome_values(checks, "model", {"reports": reports})
+    assert checks.items and all(ok for _, ok in checks.items)
