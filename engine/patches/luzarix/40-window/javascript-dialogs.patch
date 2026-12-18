@@ -1,0 +1,55 @@
+diff --git a/components/javascript_dialogs/tab_modal_dialog_manager.cc b/components/javascript_dialogs/tab_modal_dialog_manager.cc
+--- a/components/javascript_dialogs/tab_modal_dialog_manager.cc
++++ b/components/javascript_dialogs/tab_modal_dialog_manager.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "components/javascript_dialogs/tab_modal_dialog_manager.h"
++
++#include "luzarix/browser/hooks/dialog_events.h"  // Luzarix
+ 
+ #include <utility>
+ 
+@@ -202,6 +204,11 @@
+                        false, std::u16string()));
+   }
+ 
++  // Luzarix: lbc/1 `dialog.opened` (answered over the API).
++  luzarix::hooks::NotifyDialogOpened(alerting_web_contents,
++                                     static_cast<int>(dialog_type),
++                                     truncated_message_text,
++                                     truncated_default_prompt_text);
+   delegate_->WillRunDialog();
+ 
+   // Message suppression is something that we don't give the user a checkbox
+@@ -228,6 +235,8 @@
+   // - they can be requested for many tabs at the same time
+   // and therefore auto-dismissal is inappropriate for them.
+ 
++  // Luzarix: lbc/1 `dialog.opened` for a beforeunload dialog.
++  luzarix::hooks::NotifyBeforeUnloadDialog(web_contents);
+   return GetAppModalDialogManager()->RunBeforeUnloadDialogWithOptions(
+       web_contents, render_frame_host, is_reload, delegate_->IsApp(),
+       std::move(callback));
+diff --git a/components/javascript_dialogs/BUILD.gn b/components/javascript_dialogs/BUILD.gn
+--- a/components/javascript_dialogs/BUILD.gn
++++ b/components/javascript_dialogs/BUILD.gn
+@@ -24,6 +24,7 @@
+   deps = [
+     "//base",
+     "//components/javascript_dialogs/core:util",
++    "//luzarix/browser/hooks:dialogs",
+     "//components/navigation_metrics/",
+     "//components/strings",
+     "//components/ukm/content",
+diff --git a/components/javascript_dialogs/DEPS b/components/javascript_dialogs/DEPS
+--- a/components/javascript_dialogs/DEPS
++++ b/components/javascript_dialogs/DEPS
+@@ -5,6 +5,7 @@
+   "+components/url_formatter",
+   "+content/public/browser",
+   "+content/public/common",
++  "+luzarix/browser/hooks/dialog_events.h",
+   "+net/base",
+   "+services/metrics/public/cpp",
+   "+ui/aura",

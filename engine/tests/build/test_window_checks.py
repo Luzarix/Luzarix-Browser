@@ -38,7 +38,7 @@ def test_the_page_runs_the_collector_and_measures_the_frame_rate():
 
 def test_every_popup_scenario_opens_with_native_input_and_names_what_the_page_must_see():
     for name, (steps, wanted) in offscreen_popups.SCENARIOS.items():
-        assert all(method in ("input.mouse", "input.key") for method, _ in steps), name
+        assert all(method in ("input.mouse", "input.key", "answer_dialog") for method, _ in steps), name
         if name in ("select", "date"):
             assert wanted["type"] == "change" and steps[-1] == offscreen_popups.key("Enter"), name
     assert offscreen_popups.SCENARIOS["context"][0][0][1]["event"]["button"] == "right"

@@ -1,8 +1,9 @@
 """Popups of an offscreen window (spike A-01), driven the service's way: a context on a gateway route opens a page
 served from memory, and native input over `lbc/1` opens `<select>`, the date picker, the context menu and a JavaScript
 alert. Each popup must work while nothing reaches the user's screen: the select and the date picker take a choice
-from the keyboard (the page sees `change` with the new value), the context menu opens and closes, and after every
-step the engine has no shown window on the caller's desktop.
+from the keyboard (the page sees `change` with the new value), the context menu opens and closes, the alert is
+reported as `dialog.opened` and answered with `dialogs.answer` (the page goes on), and after every step the engine
+has no shown window on the caller's desktop.
 
 Usage: python engine/build/offscreen_popups.py --out <folder> [--exe <chrome.exe>] [--scenario <name> ...]
 
@@ -38,7 +39,7 @@ for (const type of ["mousedown", "mouseup", "click", "contextmenu", "change"]) {
                                       button: e.button, detail: e.detail, value: e.target.value}), true);
 }
 document.getElementById("dp").onclick = () => document.getElementById("d").showPicker();
-document.getElementById("a").onclick = () => alert("Luzarix alert");
+document.getElementById("a").onclick = () => { alert("Luzarix alert"); post({type: "alert-closed"}); };
 post({type: "ready"});
 </script>"""
 
@@ -59,8 +60,8 @@ SCENARIOS = {
              {"type": "change", "target": "d", "value": "2026-12-07"}),
     # The paragraph's text is at 276-294 (its top margin): the right click lands on it.
     "context": ([click(400, 285, "right"), key("Escape")], {"type": "contextmenu", "target": "t"}),
-    # A JavaScript dialog blocks the page until the API answers it (dialogs.*): only the desktop is checked.
-    "alert": ([click(120, 215)], None),
+    # A JavaScript dialog blocks the page until the API answers it: `dialog.opened`, then `dialogs.answer`.
+    "alert": ([click(120, 215), ("answer_dialog", {})], {"type": "alert-closed"}),
 }
 SETTLE_SECONDS = 1.5
 OPEN_SECONDS = 0.8
@@ -78,6 +79,7 @@ def run(exe: Path, route: Route, name: str, out: Path) -> dict:
     pages = Pages({"/": PAGE})
     host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-popups-")), route=route)
     shown: list[dict] = []
+    dialogs: list[dict] = []
     try:
         host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))
@@ -86,7 +88,12 @@ def run(exe: Path, route: Route, name: str, out: Path) -> dict:
         pages.wait(1, 30)
         time.sleep(SETTLE_SECONDS)
         for method, params in steps:
-            host.call(method, {"profile": PROFILE, "page": page, **params}, timeout=10)
+            if method == "answer_dialog":
+                opened = host.wait_event("dialog.opened", 10)
+                dialogs.append(opened)
+                host.call("dialogs.answer", {"profile": PROFILE, "page": opened["page"], "accept": True}, timeout=10)
+            else:
+                host.call(method, {"profile": PROFILE, "page": page, **params}, timeout=10)
             time.sleep(OPEN_SECONDS)
             shown += on_screen(host)
         time.sleep(OPEN_SECONDS)
@@ -96,8 +103,9 @@ def run(exe: Path, route: Route, name: str, out: Path) -> dict:
         pages.close()
     events = [e for e in pages.reports if e.get("type") != "ready"]
     (folder / "events.json").write_text(json.dumps(events, indent=1), encoding="utf-8")
-    seen = wanted is None or any(all(e.get(k) == v for k, v in wanted.items()) and e.get("trusted") for e in events)
-    return {"page_saw_it": seen, "wanted": wanted, "page_events": events, "windows_on_screen": shown}
+    # Reports of the page itself (no `trusted` member) count as they are; input events must be trusted.
+    seen = wanted is None or any(all(e.get(k) == v for k, v in wanted.items()) and e.get("trusted", True) for e in events)
+    return {"page_saw_it": seen, "wanted": wanted, "page_events": events, "dialogs": dialogs, "windows_on_screen": shown}
 
 
 def main(argv: list[str] | None = None) -> int:
