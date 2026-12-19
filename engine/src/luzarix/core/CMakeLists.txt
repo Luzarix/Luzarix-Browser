@@ -43,6 +43,7 @@ add_library(luzarix_core STATIC
   noise/audio_noise.cc
   media/media_devices.cc
   noise/canvas_edge_noise.cc
+  noise/edge_grid.cc
   noise/client_rect_noise.cc
   noise/seed.cc
   screen/input_class.cc
