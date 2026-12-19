@@ -36,8 +36,9 @@ from surfaces_canvas import check_canvas
 from surfaces_fonts import check_fonts
 from surfaces_voices import check_voices
 from surfaces_gpu import check_gpu_behaviour, check_gpu_values, check_webgl_noise, reduced_gpu
-from surfaces_expect import expected, sec_ch_ua
-from surfaces_hardware import check_hardware, check_scaling, header_text, navigator_device_memory
+from surfaces_expect import expected
+from surfaces_headers import check_headers
+from surfaces_hardware import check_hardware, check_scaling, navigator_device_memory
 from surfaces_native import check_chrome_values
 from surfaces_screen import TOUCH_LAPTOP, check_page, without_screen
 
@@ -103,44 +104,6 @@ def check_values(checks: Checks, label: str, run_: dict, exp: dict) -> None:
     checks.expect(f"{label}: first script of the first page", first == {
         "hardware_concurrency": exp["hardware_concurrency"], "timezone": exp["timezone"],
         "user_agent": exp["user_agent"]}, first)
-
-
-def header_values(exp: dict) -> dict:
-    """User-Agent and every Sec-CH-UA header as the model makes them."""
-    return {"user-agent": exp["user_agent"], "sec-ch-ua": sec_ch_ua(exp["brands"]), "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": f'"{exp["ch_platform"]}"',
-            "sec-ch-ua-platform-version": f'"{exp["platform_version"]}"',
-            "sec-ch-ua-full-version-list": sec_ch_ua(exp["full_version_list"]),
-            "sec-ch-ua-arch": f'"{exp["architecture"]}"', "sec-ch-ua-bitness": f'"{exp["bitness"]}"',
-            "accept-language": exp["accept_language"],
-            "sec-ch-device-memory": header_text(exp["device_memory"]),
-            "device-memory": header_text(exp["device_memory"])}
-
-
-def hint_sets(run_: dict) -> dict:
-    """Per (path, host name): the sorted sets of UA headers each request carried."""
-    sets: dict = {}
-    for request in run_["requests"]:
-        if request["path"] == "/scaling.js":  # loaded only by the runs that measure worker scaling
-            continue
-        key = f'{request["path"]} @ {request["host"].split(":")[0]}'
-        names = sorted(n for n in request["headers"]
-                       if n in ("user-agent", "device-memory") or n.startswith(("sec-ch-ua", "sec-ch-device")))
-        sets.setdefault(key, []).append(names)
-    return {key: sorted(value) for key, value in sets.items()}
-
-
-def check_headers(checks: Checks, label: str, run_: dict, stock: dict, exp: dict) -> None:
-    """Every request carries the hints Chrome sends there without a model, with the model's values."""
-    values = header_values(exp)
-    for request in run_["requests"]:
-        sent = {n: v for n, v in request["headers"].items() if n in values}
-        checks.expect(f'{label}: {request["path"]} @ {request["host"].split(":")[0]} header values',
-                      sent and all(v == values[n] for n, v in sent.items()), sent)
-    mine, base = hint_sets(run_), hint_sets(stock)
-    for key in sorted(set(mine) | set(base)):
-        checks.expect(f"{label}: {key} hints as without a model", mine.get(key) == base.get(key),
-                      [base.get(key), mine.get(key)])
 
 
 def check_native(checks: Checks, stock: dict, model_run: dict, exp: dict) -> None:
