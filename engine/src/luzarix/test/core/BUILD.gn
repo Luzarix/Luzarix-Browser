@@ -12,6 +12,7 @@ test("luzarix_core_unittests") {
     "gpu/webgpu_limits_unittest.cc",
     "keyboard/layout_tables_unittest.cc",
     "noise/audio_noise_unittest.cc",
+    "media/media_devices_unittest.cc",
     "noise/canvas_edge_noise_unittest.cc",
     "noise/client_rect_noise_unittest.cc",
     "noise/seed_unittest.cc",

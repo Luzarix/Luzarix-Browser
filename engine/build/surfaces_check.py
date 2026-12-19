@@ -39,6 +39,7 @@ from surfaces_rects import check_client_rects, with_client_rects
 from surfaces_canvas import check_canvas
 from surfaces_fonts import check_fonts
 from surfaces_voices import check_voices
+from surfaces_media import check_media_devices, without_cameras
 from surfaces_gpu import check_gpu_behaviour, check_gpu_values, check_webgl_noise, reduced_gpu
 from surfaces_expect import expected
 from surfaces_headers import check_headers
@@ -160,9 +161,9 @@ def main(argv: list[str] | None = None) -> int:
     model_b = copy.deepcopy(model_a)
     model_b["noise"]["seed"] = base64.b64encode(bytes(range(101, 133))).decode()
     # A GPU set below the host's, another audio output, client-rect noise on.
-    model_b = with_client_rects(other_audio(reduced_gpu(model_b)))
+    model_b = without_cameras(with_client_rects(other_audio(reduced_gpu(model_b))))
     model_off = copy.deepcopy(model_a)
-    model_off["disabled_surfaces"] = SIX + ["fonts", "voices"]
+    model_off["disabled_surfaces"] = SIX + ["fonts", "voices", "media_devices"]
     # 8 GB already give a 64-bit Chrome the largest heap; a smaller model shows the limit going down.
     model_small = copy.deepcopy(model_a)
     model_small["device"]["memory_gb"] = 4
@@ -200,6 +201,7 @@ def main(argv: list[str] | None = None) -> int:
     check_disabled(checks, stock, disabled)
     check_fonts(checks, CONTEXTS, stock, first, disabled, model_a)
     check_voices(checks, stock, first, disabled, model_a)
+    check_media_devices(checks, stock, [("model A", first, model_a), ("model B", other_seed, model_b)], disabled)
     for context in CONTEXTS:
         mine = without_screen(strip_pixels(results(first, context)))
         other = without_screen(strip_pixels(results(by_variable, context)))

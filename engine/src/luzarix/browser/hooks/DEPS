@@ -10,7 +10,9 @@ include_rules = [
   "+build",
   "+crypto",
   "+luzarix/browser/hooks",
+  "+luzarix/core/media",
   "+services/device/public/cpp/geolocation",
+  "+third_party/blink/public/common/mediastream/media_devices.h",
   "+third_party/blink/public/common/user_agent",
   "+third_party/blink/public/mojom/speech/speech_synthesis.mojom-forward.h",
 ]

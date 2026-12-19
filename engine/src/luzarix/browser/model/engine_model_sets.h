@@ -11,7 +11,7 @@ namespace luzarix::model {
 
 // Reads the expanded catalogue sets of an lbc/1 model and the devices they
 // go with: `fonts` (the full family list, the user's own fonts included),
-// `voices` (the voice set's catalogue document).
+// `voices` (the voice set's catalogue document), `device.media_devices`.
 // A member the model leaves out keeps the surface the host's.
 void ReadCatalogueSets(const base::DictValue& model, core::DeviceModel& out);
 

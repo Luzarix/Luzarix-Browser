@@ -25,6 +25,8 @@ source_set("core") {
     "keyboard/layout_tables.h",
     "noise/audio_noise.cc",
     "noise/audio_noise.h",
+    "media/media_devices.cc",
+    "media/media_devices.h",
     "noise/canvas_edge_noise.cc",
     "noise/canvas_edge_noise.h",
     "noise/client_rect_noise.cc",
