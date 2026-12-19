@@ -1,5 +1,5 @@
-//! Noise settings: the request's seed drives canvas, WebGL and audio noise; client-rect noise stays off by default
-//! (register row 13).
+//! Noise settings: the request's seed is the profile's noise seed and identifier salt. Every noise switch is off
+//! (ADR 0010): profiles differ inside rendering, as real PCs do; noise after rendering is what detection sites catch.
 
 use lb_profile_schema::Seed;
 use lb_profile_schema::noise::Noise;
@@ -8,9 +8,9 @@ use lb_profile_schema::noise::Noise;
 pub fn noise(seed: &Seed) -> Noise {
     Noise {
         seed: seed.clone(),
-        canvas: true,
-        webgl: true,
-        audio: true,
+        canvas: false,
+        webgl: false,
+        audio: false,
         client_rects: false,
     }
 }

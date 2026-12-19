@@ -116,8 +116,9 @@ connection. `proxy` is the id of an entry in the service's proxy list (absent: n
 
 `seed` is 32 random bytes in base64. The engine derives every noise stream and identifier salt from it with domain
 separation, so the same seed gives the same fingerprint on every computer, in every frame and worker. Switches:
-`canvas`, `webgl`, `audio` (on by default) and `client_rects` (off by default; noise only in the rectangles returned
-to the page, never in the layout).
+`canvas`, `webgl`, `audio` and `client_rects` (noise only in the rectangles returned to the page, never in the
+layout), all off by default (ADR 0010): noise after rendering is detectable, profiles differ inside rendering
+instead (`device.text_rendering`). The switches stay for experiments; the manager marks them as not recommended.
 
 ### `behavior`, `start`, `automation`, `diagnostics`
 
