@@ -1160,17 +1160,17 @@
         "canvas": {
           "type": "boolean",
           "description": "Canvas 2D and OffscreenCanvas readback (`getImageData`, `toDataURL`, `toBlob`, `convertToBlob`).",
-          "default": true
+          "default": false
         },
         "webgl": {
           "type": "boolean",
           "description": "WebGL `readPixels`.",
-          "default": true
+          "default": false
         },
         "audio": {
           "type": "boolean",
           "description": "`OfflineAudioContext` results and `AnalyserNode` data.",
-          "default": true
+          "default": false
         },
         "client_rects": {
           "type": "boolean",
@@ -1181,7 +1181,7 @@
       "required": [
         "seed"
       ],
-      "description": "The seed and the switches of the noise. Noise is deterministic: the same seed, page and input give the same\noutput, in every frame and worker, on every computer."
+      "description": "The seed and the switches of the noise. Noise is deterministic: the same seed, page and input give the same\noutput, in every frame and worker, on every computer. Every switch is off by default (ADR 0010): noise after\nrendering is detectable (read-back paths disagree, exact scenes and bit-exact audio graphs change)."
     },
     "Seed": {
       "description": "32 random bytes, base64 (standard alphabet, padded).",

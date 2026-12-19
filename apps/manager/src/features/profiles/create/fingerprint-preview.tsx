@@ -28,7 +28,9 @@ function Rows({ fingerprint }: { fingerprint: GeneratedFingerprint }) {
   const { device, noise } = fingerprint;
   const screen = device.screens[0];
   const laptop = device.battery !== "none" || screen?.internal;
-  const noises = [noise.canvas && "Canvas", noise.webgl && "WebGL", noise.audio && "Audio", noise.client_rects && "Rects"];
+  const noises = [noise.canvas && "Canvas", noise.webgl && "WebGL", noise.audio && "Audio", noise.client_rects && "Rects"]
+    .filter(Boolean)
+    .join(", ");
   const browser = device.browser.version === "engine" ? t("preview.engine_version") : device.browser.version;
   return (
     <div className="flex flex-col">
@@ -40,7 +42,7 @@ function Rows({ fingerprint }: { fingerprint: GeneratedFingerprint }) {
       {screen && <Row label={t("preview.screen")} value={`${screen.width} × ${screen.height} · ${screen.dpr}x · ${screen.refresh_hz} Hz`} />}
       <Row label={t("preview.kind")} value={laptop ? t("preview.laptop") : t("preview.desktop")} />
       <Row label={t("preview.fonts")} value={`${device.fonts.set} · ${device.voices.set}`} />
-      <Row label={t("preview.noise")} value={`${noises.filter(Boolean).join(", ")} · ${t("preview.seed", { seed: shortSeed(noise.seed) })}`} />
+      <Row label={t("preview.noise")} value={`${noises || t("preview.noise_off")} · ${t("preview.seed", { seed: shortSeed(noise.seed) })}`} />
     </div>
   );
 }

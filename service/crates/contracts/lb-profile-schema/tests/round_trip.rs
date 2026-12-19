@@ -66,9 +66,9 @@ fn a_minimal_profile_gets_the_documented_defaults() {
     assert!(profile.device.keyboard.is_auto());
     assert!(matches!(profile.device.battery, Battery::Absent(_)));
     assert!(
-        profile.noise.canvas
-            && profile.noise.webgl
-            && profile.noise.audio
+        !profile.noise.canvas
+            && !profile.noise.webgl
+            && !profile.noise.audio
             && !profile.noise.client_rects
     );
     assert_eq!(profile.device.os.bitness, 64);
