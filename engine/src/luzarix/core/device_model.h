@@ -118,6 +118,19 @@ struct BatteryModel {
   bool charging = true;
 };
 
+// How the system draws text (lbp/1 device.text_rendering, ADR 0010): font
+// smoothing and, where the ClearType tuner ran, DirectWrite's enhanced contrast
+// and gamma. Chrome reads them into every text raster, canvas included.
+struct TextRenderingModel {
+  enum class Smoothing { kClearType, kStandard, kOff };
+  enum class PixelStructure { kRgb, kBgr, kFlat };
+  Smoothing smoothing = Smoothing::kClearType;
+  PixelStructure pixel_structure = PixelStructure::kRgb;
+  // The tuner's values; nullopt: never tuned (Skia's defaults).
+  std::optional<float> contrast;
+  std::optional<float> gamma;
+};
+
 struct DeviceModel {
   OsModel os;
   // Chromium version of the engine ("158.0.8127.107"): the claimed version.
@@ -130,6 +143,8 @@ struct DeviceModel {
   // Absent: the browser places its window on the model's screen itself.
   std::optional<WindowModel> window;
   ThemeModel theme;
+  // Absent: text drawn as the host draws it.
+  std::optional<TextRenderingModel> text_rendering;
   std::string keyboard_layout;
   int touch_points = 0;
   // Absent for a device without a battery (a desktop).

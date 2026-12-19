@@ -6,7 +6,7 @@ use lb_platform::host::HostFacts;
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::noise::Noise;
 use lb_profile_schema::{Device, Seed};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::error::{GenerateError, GenerateResult};
 use crate::random::Draws;
@@ -39,6 +39,20 @@ fn choose_class(
         .weighted(&vec![1.0; classes.len()])
         .ok_or_else(|| crate::error::missing("GPU set", steps::os::key(os)))?;
     Ok(classes[index])
+}
+
+/// The parts that follow the class and the OS alone: audio, media devices, battery, touch, storage, theme and how
+/// text is drawn.
+fn class_parts(device: &mut Value, os: OsName, class: DeviceClass, seed: &Seed) {
+    if let (Some(object), Some(rest)) = (
+        device.as_object_mut(),
+        steps::media::parts(class, &mut Draws::new(seed, "media")).as_object(),
+    ) {
+        object.extend(rest.clone());
+    }
+    if let Some(text) = steps::text::text_rendering(os, &mut Draws::new(seed, "text")) {
+        device["text_rendering"] = text;
+    }
 }
 
 /// Generates a model for `request` with `seed` (the request's own seed is ignored here: the caller resolves it).
@@ -86,12 +100,7 @@ pub fn generate(
         "voices": steps::sets::voices(catalog, os, language)?,
         "keyboard": "auto",
     });
-    if let (Some(object), Some(rest)) = (
-        device.as_object_mut(),
-        steps::media::parts(class, &mut draws("media")).as_object(),
-    ) {
-        object.extend(rest.clone());
-    }
+    class_parts(&mut device, os, class, seed);
     let device: Device = serde_json::from_value(device)
         .map_err(|e| GenerateError(format!("the generated model is invalid: {e}")))?;
     let noise = steps::seeds::noise(seed);

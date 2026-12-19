@@ -59,6 +59,8 @@ source_set("hooks") {
     "location_source.h",
     "media_devices_limit.cc",
     "media_devices_limit.h",
+    "renderer_preferences_source.cc",
+    "renderer_preferences_source.h",
     "speech_voice_source.cc",
     "speech_voice_source.h",
     "user_agent_source.cc",

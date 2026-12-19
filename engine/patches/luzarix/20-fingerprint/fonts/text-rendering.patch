@@ -1,0 +1,22 @@
+diff --git a/chrome/browser/renderer_preferences_util.cc b/chrome/browser/renderer_preferences_util.cc
+--- a/chrome/browser/renderer_preferences_util.cc
++++ b/chrome/browser/renderer_preferences_util.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/renderer_preferences_util.h"
++
++#include "luzarix/browser/hooks/renderer_preferences_source.h"  // Luzarix
+ 
+ #include <stdint.h>
+ 
+@@ -118,6 +120,9 @@
+     BUILDFLAG(IS_WIN)
+   content::UpdateFontRendererPreferencesFromSystemSettings(prefs);
+ #endif
++  // Luzarix: the device model's text settings in place of the host's
++  // (ADR 0010).
++  luzarix::hooks::ApplyModelRendererPreferences(profile, *prefs);
+   prefs->focus_ring_color = BUILDFLAG(IS_MAC) ? SkColorSetRGB(0x00, 0x5F, 0xCC)
+                                               : SkColorSetRGB(0x10, 0x10, 0x10);
+ #if defined(USE_AURA)

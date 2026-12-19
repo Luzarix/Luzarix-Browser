@@ -13,6 +13,7 @@ pub mod memory;
 pub mod os;
 pub mod screens;
 pub mod storage;
+pub mod text_rendering;
 pub mod theme;
 pub mod touch;
 pub mod voices;
@@ -34,6 +35,7 @@ use memory::MemoryGb;
 use os::Os;
 use screens::Screen;
 use storage::StorageGb;
+use text_rendering::TextRendering;
 use theme::Theme;
 use touch::TouchPoints;
 use voices::VoiceSet;
@@ -88,4 +90,7 @@ pub struct Device {
     /// Colour scheme and accessibility preferences.
     #[serde(default)]
     pub theme: Theme,
+    /// How the system draws text (Windows; ADR 0010); absent: as the host draws it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_rendering: Option<TextRendering>,
 }

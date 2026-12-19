@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "luzarix/browser/model/engine_model_sets.h"
+#include "luzarix/browser/model/engine_model_text.h"
 #include "luzarix/browser/model/gpu_set_json.h"
 #include "luzarix/core/noise/seed.h"
 
@@ -130,6 +131,7 @@ bool ReadDevice(const base::DictValue& device,
     }
   }
   ReadWindowAndTheme(device, out);
+  ReadTextRendering(device, out);
   return true;
 }
 
