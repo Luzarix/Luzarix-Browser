@@ -3,6 +3,7 @@
 
 #include "luzarix/core/noise/canvas_edge_noise.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <vector>
@@ -16,8 +17,8 @@ constexpr int kSize = 24;
 constexpr size_t kRowBytes = kSize * 4;
 
 // A premultiplied RGBA canvas: a transparent border, an opaque grey fill on
-// the left, a band of half-covered pixels (an antialiased edge) and a
-// checkerboard of two opaque colours on the right (a blend).
+// the left, a band of half-covered pixels of one colour (an antialiased edge)
+// and opaque mixes of two colours on the right (text antialiased over a fill).
 std::vector<uint8_t> Scene() {
   std::vector<uint8_t> pixels(kRowBytes * kSize, 0);
   for (int y = 2; y < kSize - 2; ++y) {
@@ -33,10 +34,14 @@ std::vector<uint8_t> Scene() {
         pixels[p + 2] = static_cast<uint8_t>(a * 90 / 255);
         pixels[p + 3] = static_cast<uint8_t>(a);
       } else {
-        const bool odd = (x + y) % 2 == 1;
-        pixels[p] = odd ? 10 : 200;
-        pixels[p + 1] = odd ? 220 : 30;
-        pixels[p + 2] = static_cast<uint8_t>(x * 7);
+        // Coverage of the text colour grows along the row and differs a
+        // little from row to row.
+        const int t = std::min(255, (x - 12) * 24 + (y % 5) * 5);
+        pixels[p] = static_cast<uint8_t>((10 * t + 200 * (255 - t) + 127) / 255);
+        pixels[p + 1] =
+            static_cast<uint8_t>((220 * t + 30 * (255 - t) + 127) / 255);
+        pixels[p + 2] =
+            static_cast<uint8_t>((60 * t + 140 * (255 - t) + 127) / 255);
         pixels[p + 3] = 255;
       }
     }
@@ -77,6 +82,56 @@ TEST(CanvasEdgeNoiseTest, SameKeySameNoiseOtherKeyOtherNoise) {
   EXPECT_EQ(first, Noised(41, scene));
   EXPECT_NE(first, Noised(42, scene));
   EXPECT_GT(MovedPixels(scene, first), 10);
+}
+
+// An 8x8 canvas of random opaque or half-transparent colours, painted pixel
+// by pixel (CreepJS reads such a grid back and compares).
+std::vector<uint8_t> RandomPixels(uint32_t seed, bool half) {
+  std::vector<uint8_t> pixels(8 * 8 * 4);
+  uint32_t state = seed;
+  const auto next = [&state] {
+    state = state * 1664525u + 1013904223u;
+    return static_cast<int>(state >> 24);
+  };
+  for (size_t p = 0; p < pixels.size(); p += 4) {
+    const int a = half ? 32 + next() % 223 : 255;
+    for (size_t c = 0; c < 3; ++c) {
+      pixels[p + c] = static_cast<uint8_t>((next() * a + 127) / 255);
+    }
+    pixels[p + 3] = static_cast<uint8_t>(a);
+  }
+  return pixels;
+}
+
+TEST(CanvasEdgeNoiseTest, PixelsPaintedOneByOneNeverMove) {
+  EdgeNoiseLayout layout;
+  layout.row_bytes = 8 * 4;
+  layout.covered = {0, 0, 8, 8};
+  layout.noised = layout.covered;
+  layout.canvas_width = 8;
+  layout.canvas_height = 8;
+  for (uint32_t seed = 1; seed <= 40; ++seed) {
+    for (const bool half : {false, true}) {
+      const std::vector<uint8_t> grid = RandomPixels(seed, half);
+      std::vector<uint8_t> noised = grid;
+      ApplyEdgeNoise(seed * 7919u, grid, noised, layout);
+      EXPECT_EQ(grid, noised) << seed << (half ? " half" : " opaque");
+    }
+  }
+}
+
+TEST(CanvasEdgeNoiseTest, OpaqueMixesOfNeighboursMove) {
+  const std::vector<uint8_t> scene = Scene();
+  const std::vector<uint8_t> noised = Noised(3, scene);
+  int moved = 0;
+  for (int y = 0; y < kSize; ++y) {
+    for (int x = 12; x < kSize; ++x) {
+      const size_t p = static_cast<size_t>(y) * kRowBytes + x * 4;
+      moved += scene[p] != noised[p] || scene[p + 1] != noised[p + 1] ||
+               scene[p + 2] != noised[p + 2];
+    }
+  }
+  EXPECT_GT(moved, 5);
 }
 
 TEST(CanvasEdgeNoiseTest, TransparentAndFlatPixelsNeverMove) {
