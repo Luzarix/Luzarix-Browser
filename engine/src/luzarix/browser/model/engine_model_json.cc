@@ -107,6 +107,13 @@ bool ReadDevice(const base::DictValue& device,
   out.memory_gb = *memory;
   out.storage_gb = device.FindInt("storage_gb").value_or(0);
   out.touch_points = device.FindInt("touch_points").value_or(0);
+  const base::DictValue* audio = device.FindDict("audio");
+  out.audio.sample_rate =
+      (audio ? audio->FindInt("sample_rate") : std::nullopt).value_or(48000);
+  out.audio.max_channel_count =
+      (audio ? audio->FindInt("max_channel_count") : std::nullopt).value_or(2);
+  out.audio.buffer_frames =
+      core::AudioBufferFrames(out.os.name == core::OsName::kMacOs);
   if (const base::DictValue* battery = device.FindDict("battery")) {
     out.battery = core::BatteryModel{
         battery->FindInt("level_percent").value_or(100),

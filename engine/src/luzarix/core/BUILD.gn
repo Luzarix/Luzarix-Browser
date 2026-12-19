@@ -5,6 +5,8 @@
 
 source_set("core") {
   sources = [
+    "audio/audio_output.cc",
+    "audio/audio_output.h",
     "device_model.cc",
     "device_model.h",
     "fonts/font_names.cc",
@@ -21,6 +23,8 @@ source_set("core") {
     "keyboard/layout_ru_ru.cc",
     "keyboard/layout_tables.cc",
     "keyboard/layout_tables.h",
+    "noise/audio_noise.cc",
+    "noise/audio_noise.h",
     "noise/canvas_edge_noise.cc",
     "noise/canvas_edge_noise.h",
     "noise/seed.cc",

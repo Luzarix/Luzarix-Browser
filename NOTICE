@@ -50,3 +50,9 @@ Third-party components are listed below as they are added, each with its licence
   (https://github.com/furyteamtop/fury-antidetect-browser, core/patches/0032-webgpu-adapter.patch,
   commit 53f7807cb762ff56aa787163de7e111c5c2a2241), Copyright 2026 The Fury Authors, licensed under the BSD 3-Clause
   License.
+- The audio sample noise in engine/src/luzarix/core/noise/audio_noise.{h,cc} and its reading points
+  (engine/src/luzarix/renderer/fingerprint/noise/audio_readback.cc, identity/audio_output.cc,
+  engine/patches/luzarix/20-fingerprint/noise/audio.patch) are ported from Fury
+  (https://github.com/furyteamtop/fury-antidetect-browser, core/patches/0040-audio-noise.patch,
+  commit 53f7807cb762ff56aa787163de7e111c5c2a2241), Copyright 2026 The Fury Authors, licensed under the BSD 3-Clause
+  License.

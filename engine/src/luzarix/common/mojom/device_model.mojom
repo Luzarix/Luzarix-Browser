@@ -66,6 +66,13 @@ struct ScreenModel {
   bool hdr;
 };
 
+struct AudioModel {
+  int32 sample_rate;
+  int32 max_channel_count;
+  // The OS audio stack's fixed buffer in frames; 0 for a 10 ms period.
+  int32 buffer_frames;
+};
+
 struct NoiseModel {
   // 32 bytes: the profile's noise seed.
   array<uint8> seed;
@@ -88,6 +95,7 @@ struct DeviceModel {
   int32 touch_points;
   array<ScreenModel> screens;
   GpuModel gpu;
+  AudioModel audio;
   NoiseModel noise;
   // Surfaces left native for diagnostics.
   array<string> disabled_surfaces;

@@ -13,6 +13,7 @@
     "touch_points": 0,
     "battery": "none",
     "storage_gb": 256,
+    "audio": {"sample_rate": 48000, "max_channel_count": 2},
     "theme": {"color_scheme": "dark", "reduced_motion": true}
   },
   "gpu": {

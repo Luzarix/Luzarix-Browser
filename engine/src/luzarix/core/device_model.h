@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "luzarix/core/speech/voices.h"
+#include "luzarix/core/audio/audio_output.h"
 #include "luzarix/core/gpu/gpu_set.h"
 
 namespace luzarix::core {
@@ -145,6 +146,7 @@ struct DeviceModel {
   // speechSynthesis.getVoices() (row 14): the model's voice set in its order;
   // empty when the model names none (the host's voices stay).
   std::vector<VoiceModel> voices;
+  AudioModel audio;
   NoiseModel noise;
   // Surfaces left native for diagnostics (names of docs/surfaces.md).
   std::vector<std::string> disabled_surfaces;
