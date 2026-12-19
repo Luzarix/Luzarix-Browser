@@ -27,7 +27,8 @@ mojom::DeviceModelPtr ToMojom(const core::DeviceModel& model) {
   result->touch_points = model.touch_points;
   for (const core::ScreenModel& screen : model.screens) {
     result->screens.push_back(mojom::ScreenModel::New(
-        static_cast<mojom::ColorGamut>(screen.gamut), screen.hdr));
+        static_cast<mojom::ColorGamut>(screen.gamut), screen.hdr,
+        screen.color_depth));
   }
   result->gpu = GpuToMojom(model.gpu);
   result->audio = mojom::AudioModel::New(model.audio.sample_rate,
@@ -61,6 +62,7 @@ std::optional<core::DeviceModel> FromMojom(const mojom::DeviceModel& model) {
     core::ScreenModel& out = result.screens.emplace_back();
     out.gamut = static_cast<core::ColorGamut>(screen->gamut);
     out.hdr = screen->hdr;
+    out.color_depth = screen->color_depth;
   }
   result.gpu = GpuFromMojom(*model.gpu);
   result.audio = {model.audio->sample_rate, model.audio->max_channel_count,
