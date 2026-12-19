@@ -4,13 +4,23 @@
 // Runs every registered probe in this context (a window or a worker) and posts the results to /report of the
 // context's own origin. Probes register in self.LUZARIX_PROBES: name -> async (context) => value.
 
+// A probe that does not settle in this time gives {error: "timeout"}: one stuck API (a GPU adapter while every
+// context asks for one) names itself instead of costing the context its whole report.
+const PROBE_TIMEOUT_MS = 20000;
+
 self.luzarixRun = async (context, extra = {}) => {
   const results = {};
   for (const name of Object.keys(self.LUZARIX_PROBES || {}).sort()) {
+    let timer;
+    const timeout = new Promise((resolve) => {
+      timer = setTimeout(() => resolve({error: 'timeout'}), PROBE_TIMEOUT_MS);
+    });
     try {
-      results[name] = await self.LUZARIX_PROBES[name](context);
+      results[name] = await Promise.race([self.LUZARIX_PROBES[name](context), timeout]);
     } catch (error) {
       results[name] = {error: String((error && error.stack) || error)};
+    } finally {
+      clearTimeout(timer);
     }
   }
   const body = JSON.stringify({context, origin: self.location.origin, ...extra, results});
