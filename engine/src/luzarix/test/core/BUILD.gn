@@ -5,6 +5,7 @@ import("//testing/test.gni")
 
 test("luzarix_core_unittests") {
   sources = [
+    "chrome/feature_switches_unittest.cc",
     "device_model_unittest.cc",
     "fonts/font_names_unittest.cc",
     "frames/ring_writer_unittest.cc",
