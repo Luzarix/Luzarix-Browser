@@ -145,9 +145,10 @@ bool ReadNoise(const base::DictValue& noise, core::NoiseModel& out) {
     return false;
   }
   out.seed = parsed->bytes();
-  out.canvas = noise.FindBool("canvas").value_or(true);
-  out.webgl = noise.FindBool("webgl").value_or(true);
-  out.audio = noise.FindBool("audio").value_or(true);
+  // Off unless the profile asks (ADR 0010): noise after rendering is detectable.
+  out.canvas = noise.FindBool("canvas").value_or(false);
+  out.webgl = noise.FindBool("webgl").value_or(false);
+  out.audio = noise.FindBool("audio").value_or(false);
   out.client_rects = noise.FindBool("client_rects").value_or(false);
   return true;
 }

@@ -10,6 +10,8 @@ source_set("core") {
     "chrome/feature_switches.cc",
     "chrome/feature_switches.h",
     "chrome/launches.h",
+    "cpu/processors.cc",
+    "cpu/processors.h",
     "device_model.cc",
     "device_model.h",
     "fonts/font_names.cc",

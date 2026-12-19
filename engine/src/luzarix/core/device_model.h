@@ -96,12 +96,14 @@ struct GpuModel {
   bool no_webgpu_adapter = false;
 };
 
-// The seed and the switches of the noise (lbp/1 "noise").
+// The seed and the switches of the noise (lbp/1 "noise"); every switch off
+// unless the profile asks (ADR 0010). The seed also places the profile's
+// renderers on the host's cores.
 struct NoiseModel {
   std::array<uint8_t, 32> seed = {};
-  bool canvas = true;
-  bool webgl = true;
-  bool audio = true;
+  bool canvas = false;
+  bool webgl = false;
+  bool audio = false;
   bool client_rects = false;
 };
 

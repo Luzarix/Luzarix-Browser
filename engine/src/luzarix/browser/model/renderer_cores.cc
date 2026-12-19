@@ -23,12 +23,13 @@ std::set<content::RenderProcessHost*>& WatchedHosts() {
 // Lives as long as its host: limits each launch of the process once it runs.
 class CoreBinder : public content::RenderProcessHostObserver {
  public:
-  CoreBinder(content::RenderProcessHost* host, int cores) : cores_(cores) {
+  CoreBinder(content::RenderProcessHost* host, int cores, uint64_t start)
+      : cores_(cores), start_(start) {
     host->AddObserver(this);
   }
 
   void RenderProcessReady(content::RenderProcessHost* host) override {
-    LimitProcessCores(host->GetProcess().Handle(), cores_);
+    LimitProcessCores(host->GetProcess().Handle(), cores_, start_);
   }
 
   void RenderProcessHostDestroyed(content::RenderProcessHost* host) override {
@@ -41,15 +42,18 @@ class CoreBinder : public content::RenderProcessHostObserver {
   ~CoreBinder() override = default;
 
   const int cores_;
+  const uint64_t start_;
 };
 
 }  // namespace
 
-void BindRendererCores(content::RenderProcessHost* host, int cores) {
+void BindRendererCores(content::RenderProcessHost* host,
+                       int cores,
+                       uint64_t start) {
   if (!host || cores <= 0 || !WatchedHosts().insert(host).second) {
     return;
   }
-  new CoreBinder(host, cores);
+  new CoreBinder(host, cores, start);
 }
 
 }  // namespace luzarix::model

@@ -10,6 +10,7 @@
 #include "luzarix/browser/model/context_models.h"
 #include "luzarix/browser/model/renderer_cores.h"
 #include "luzarix/common/device_model_mojom.h"
+#include "luzarix/core/cpu/processors.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 
 namespace luzarix::model {
@@ -35,7 +36,8 @@ void DeliverToRenderer(content::RenderProcessHost* host) {
   channel->GetRemoteAssociatedInterface(&renderer);
   renderer->SetDeviceModel(ToMojom(*model));
   if (core::SurfaceOn(*model, "hardware")) {
-    BindRendererCores(host, core::NavigatorHardwareConcurrency(*model));
+    BindRendererCores(host, core::NavigatorHardwareConcurrency(*model),
+                      core::ProcessorStart(model->noise.seed));
   }
 }
 
