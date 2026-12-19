@@ -27,4 +27,12 @@ std::optional<bool> ScreenHighDynamicRange() {
   return screen ? std::optional<bool>(screen->hdr) : std::nullopt;
 }
 
+std::optional<int> ScreenBitsPerComponent() {
+  const core::ScreenModel* screen = PrimaryScreen();
+  if (!screen) {
+    return std::nullopt;
+  }
+  return screen->color_depth >= 30 ? 10 : 8;
+}
+
 }  // namespace luzarix::fingerprint

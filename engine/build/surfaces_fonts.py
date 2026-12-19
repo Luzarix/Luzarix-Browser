@@ -5,7 +5,11 @@ the family its file is named by (Yu Gothic UI is in the file of Yu Gothic), the 
 
 from __future__ import annotations
 
+import sys
+
 from surfaces_run import results
+
+FONTS_KEY = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"
 
 # The probe's families (engine/tests/surfaces/fonts/probe.js) -> the family of the catalogue that names their file.
 FAMILY_FILES = {"Arial": "Arial", "Segoe UI": "Segoe UI", "Consolas": "Consolas", "Calibri": "Calibri",
@@ -19,21 +23,53 @@ LOCAL_FILES = {"Arial": "Arial", "ArialMT": "Arial", "Segoe UI": "Segoe UI", "Co
                "Segoe Fluent Icons": "Segoe Fluent Icons"}
 
 
-def expected_found(stock: dict, files: dict, model_fonts: list[str]) -> dict:
-    """What the model's device finds: what the host finds, where the model lists the font's file."""
+def host_faces() -> list[str] | None:
+    """The face names of the fonts installed on this computer (both Fonts keys of the registry); None off Windows."""
+    if sys.platform != "win32":
+        return None
+    import winreg
+    faces = []
+    for root in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
+        try:
+            with winreg.OpenKey(root, FONTS_KEY) as key:
+                for index in range(winreg.QueryInfoKey(key)[1]):
+                    name = winreg.EnumValue(key, index)[0].split(" (")[0]
+                    faces.extend(face.strip().lower() for face in name.split("&"))
+        except OSError:
+            continue
+    return faces
+
+
+def installed(family: str, faces: list[str] | None) -> bool:
+    """Whether the host has a file of `family` (a face named by it or one of its styles)."""
+    folded = family.lower()
+    return faces is None or any(face == folded or face.startswith(folded + " ") for face in faces)
+
+
+def expected_found(stock: dict, files: dict, model_fonts: list[str], faces: list[str] | None = None) -> dict:
+    """What the model's device finds: what the host finds, where the model lists the font's file. A family whose file
+    the host lacks is left out: Windows answers its name with another file (Arial Narrow with Arial's), which only
+    the engine sees, so a page finds it exactly when that other file is listed."""
     listed = {name.lower() for name in model_fonts}
-    return {name: bool(stock.get(name)) and files[name].lower() in listed for name in files}
+    return {name: bool(stock.get(name)) and files[name].lower() in listed for name in files
+            if installed(files[name], faces)}
+
+
+def judged(found: dict | None, expected: dict) -> dict:
+    """The part of a run's answer that `expected` judges."""
+    return {name: (found or {}).get(name) for name in expected}
 
 
 def check_fonts(checks, contexts: list[str], stock: dict, model_run: dict, disabled: dict, model: dict) -> None:
+    faces = host_faces()
     for context in contexts:
         base, mine = results(stock, context).get("fonts") or {}, results(model_run, context).get("fonts") or {}
         off = results(disabled, context).get("fonts") or {}
-        found = expected_found(base.get("found") or {}, FAMILY_FILES, model["fonts"])
-        checks.expect(f"model A: {context} fonts found are the model's", mine.get("found") == found,
+        found = expected_found(base.get("found") or {}, FAMILY_FILES, model["fonts"], faces)
+        checks.expect(f"model A: {context} fonts found are the model's", judged(mine.get("found"), found) == found,
                       [found, mine.get("found")])
-        local = expected_found(base.get("local") or {}, LOCAL_FILES, model["fonts"])
-        checks.expect(f"model A: {context} local() finds the model's fonts", mine.get("local") == local,
+        local = expected_found(base.get("local") or {}, LOCAL_FILES, model["fonts"], faces)
+        checks.expect(f"model A: {context} local() finds the model's fonts", judged(mine.get("local"), local) == local,
                       [local, mine.get("local")])
         checks.expect(f"model A: {context} fallback for characters renders as without a model",
                       mine.get("fallback") == base.get("fallback"), [base.get("fallback"), mine.get("fallback")])

@@ -37,9 +37,9 @@ def installed(folder: Path) -> Path | None:
     found = []
     for child in folder.glob("*") if folder.is_dir() else []:
         manifest = child / "manifest.json"
-        if VERSION.match(child.name) and manifest.is_file():
-            if json.loads(manifest.read_text(encoding="utf-8")).get("version") == child.name:
-                found.append(child)
+        if (VERSION.match(child.name) and manifest.is_file()
+                and json.loads(manifest.read_text(encoding="utf-8")).get("version") == child.name):
+            found.append(child)
     return max(found, key=lambda path: [int(part) for part in path.name.split(".")], default=None)
 
 
