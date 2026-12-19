@@ -64,6 +64,8 @@ enum ColorGamut {
 struct ScreenModel {
   ColorGamut gamut;
   bool hdr;
+  // Bits per pixel (24, 30): the `color` media feature.
+  int32 color_depth;
 };
 
 struct AudioModel {
