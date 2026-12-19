@@ -56,3 +56,10 @@ Third-party components are listed below as they are added, each with its licence
   (https://github.com/furyteamtop/fury-antidetect-browser, core/patches/0040-audio-noise.patch,
   commit 53f7807cb762ff56aa787163de7e111c5c2a2241), Copyright 2026 The Fury Authors, licensed under the BSD 3-Clause
   License.
+- The client-rect edge noise in engine/src/luzarix/core/noise/client_rect_noise.{h,cc} is ported from Fury
+  (https://github.com/furyteamtop/fury-antidetect-browser, core/patches/0001-fp-config-plumbing.patch and
+  0033-client-rects.patch, commit 53f7807cb762ff56aa787163de7e111c5c2a2241), Copyright 2026 The Fury Authors,
+  licensed under the BSD 3-Clause License; its reading points (engine/src/luzarix/renderer/fingerprint/noise/
+  client_rects.cc, engine/patches/luzarix/20-fingerprint/noise/client-rects.patch) follow fingerprint-chromium
+  (https://github.com/adryfish/fingerprint-chromium, patches/extra/fingerprint/014-client-rects.patch,
+  commit 13b89eae304123f0710f2d33fd0816a2f61d7ffc), licensed under the BSD 3-Clause License.

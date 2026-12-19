@@ -13,6 +13,7 @@ test("luzarix_core_unittests") {
     "keyboard/layout_tables_unittest.cc",
     "noise/audio_noise_unittest.cc",
     "noise/canvas_edge_noise_unittest.cc",
+    "noise/client_rect_noise_unittest.cc",
     "noise/seed_unittest.cc",
     "screen/input_class_unittest.cc",
     "speech/voices_unittest.cc",

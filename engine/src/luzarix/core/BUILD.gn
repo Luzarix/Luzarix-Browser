@@ -27,6 +27,8 @@ source_set("core") {
     "noise/audio_noise.h",
     "noise/canvas_edge_noise.cc",
     "noise/canvas_edge_noise.h",
+    "noise/client_rect_noise.cc",
+    "noise/client_rect_noise.h",
     "noise/seed.cc",
     "noise/seed.h",
     "noise/siphash_rounds.h",
