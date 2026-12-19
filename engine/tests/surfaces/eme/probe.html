@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- Row 17 (EME): the key systems a page gets, asked as the page loads and again three seconds later. With Widevine:
+     its access, a configuration with the requested video, the software robustness levels and a license request made
+     by the CDM itself from a Widevine PSSH. Reports one JSON object to POST /report. -->
+<script>
+const VIDEO = 'video/mp4; codecs="avc1.42E01E"';
+const AUDIO = 'audio/mp4; codecs="mp4a.40.2"';
+const PLAIN = [{initDataTypes: ['cenc'], videoCapabilities: [{contentType: VIDEO}], audioCapabilities: [{contentType: AUDIO}]}];
+const ROBUST = [{initDataTypes: ['cenc'], videoCapabilities: [{contentType: VIDEO, robustness: 'SW_SECURE_DECODE'}],
+                 audioCapabilities: [{contentType: AUDIO, robustness: 'SW_SECURE_CRYPTO'}]}];
+
+async function access(system, configs) {
+  try {
+    const granted = await navigator.requestMediaKeySystemAccess(system, configs);
+    return {ok: true, system: granted.keySystem, video: granted.getConfiguration().videoCapabilities.length, granted};
+  } catch (error) {
+    return {ok: false, error: error.name};
+  }
+}
+
+/** A `pssh` box of the Widevine system with a key id in its data. */
+function pssh() {
+  const system = [0xed, 0xef, 0x8b, 0xa9, 0x79, 0xd6, 0x4a, 0xce, 0xa3, 0xc8, 0x27, 0xdc, 0xd5, 0x1d, 0x21, 0xed];
+  const data = [0x12, 0x10, ...Array.from({length: 16}, (_, i) => i + 1)];
+  return new Uint8Array([0, 0, 0, 32 + data.length, 0x70, 0x73, 0x73, 0x68, 0, 0, 0, 0, ...system, 0, 0, 0, data.length, ...data]);
+}
+
+async function licenseRequest(granted) {
+  try {
+    const session = (await granted.createMediaKeys()).createSession();
+    const message = new Promise((resolve) => session.addEventListener('message',
+      (event) => resolve({type: event.messageType, bytes: event.message.byteLength}), {once: true}));
+    await session.generateRequest('cenc', pssh());
+    return await Promise.race([message, new Promise((resolve) => setTimeout(() => resolve(null), 10000))]);
+  } catch (error) {
+    return {error: String(error)};
+  }
+}
+
+const strip = ({granted, ...rest}) => rest;
+
+(async () => {
+  const early = await access('com.widevine.alpha', PLAIN);
+  await new Promise((resolve) => setTimeout(resolve, 3000));
+  const widevine = await access('com.widevine.alpha', PLAIN);
+  const result = {
+    early: strip(early),
+    widevine: strip(widevine),
+    robust: strip(await access('com.widevine.alpha', ROBUST)),
+    clearkey: strip(await access('org.w3.clearkey', PLAIN)),
+    request: widevine.ok ? await licenseRequest(widevine.granted) : null,
+  };
+  fetch('/report', {method: 'POST', body: JSON.stringify(result)});
+})();
+</script>

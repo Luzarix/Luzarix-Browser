@@ -103,6 +103,7 @@ async fn bring_up(
         .map_or("en-US", |tag| tag.0.as_str());
     launch::prepare_host_folder(&host_data, language)
         .map_err(|e| format!("the host's folder could not be prepared: {e}"))?;
+    crate::widevine::prepare_host(service, &host_data);
     let launch = launch::spec(
         install,
         &host_data,

@@ -17,14 +17,16 @@ export function Section({ title, children }: { title: string; children: React.Re
   );
 }
 
-export function SwitchRow({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (on: boolean) => void }) {
+export function SwitchRow({ label, hint, checked, onChange, testId }: {
+  label: string; hint: string; checked: boolean; onChange: (on: boolean) => void; testId?: string;
+}) {
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="flex flex-col gap-0.5">
         <span className="text-[13px]">{label}</span>
         <span className="text-[12px] text-text-3">{hint}</span>
       </div>
-      <Switch checked={checked} onCheckedChange={onChange} />
+      <Switch data-testid={testId} checked={checked} onCheckedChange={onChange} />
     </div>
   );
 }
@@ -45,7 +47,9 @@ export function NumberField({ label, hint, value, min, max, onChange }: {
   );
 }
 
-export function EngineSection({ draft, change, engines }: { draft: ServiceSettings; change: Change; engines: string[] }) {
+export function EngineSection({ draft, change, engines, widevine }: {
+  draft: ServiceSettings; change: Change; engines: string[]; widevine: string | null;
+}) {
   const { t } = useI18n();
   const options = [{ value: "latest", label: t("settings.engine_latest") }, { value: "dev", label: t("settings.engine_dev") },
     ...engines.map((version) => ({ value: version, label: version }))];
@@ -60,6 +64,8 @@ export function EngineSection({ draft, change, engines }: { draft: ServiceSettin
           {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </Select>
       </Field>
+      <SwitchRow testId="widevine-switch" label={t("settings.widevine")} checked={draft.widevine} onChange={(on) => change((d) => ({ ...d, widevine: on }))}
+        hint={`${t("settings.widevine_hint")} ${widevine ? t("settings.widevine_version", { version: widevine }) : t("settings.widevine_none")}`} />
     </Section>
   );
 }

@@ -46,6 +46,8 @@ export interface ServiceStatus {
   engines: string[];
   clients: { name: string; since: string }[];
   remote_access: boolean;
+  /** Version of the Widevine module the engines get (absent while off or not downloaded yet). */
+  widevine?: string;
 }
 
 export interface ServiceView {
@@ -220,4 +222,6 @@ export interface ServiceSettings {
   dns_over_https: { url: string; addresses?: string[] };
   geoip_database?: string;
   idle_exit_minutes: number;
+  /** Google's Widevine module: fetched by the service from Google, given to the engines. */
+  widevine: boolean;
 }

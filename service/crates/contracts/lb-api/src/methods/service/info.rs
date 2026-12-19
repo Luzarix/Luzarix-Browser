@@ -38,6 +38,9 @@ pub struct ServiceStatus {
     pub clients: Vec<ConnectedClient>,
     /// Remote access over WebSocket is on.
     pub remote_access: bool,
+    /// Version of the Widevine module the engines get; absent while the setting is off or before the first download.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub widevine: Option<String>,
 }
 
 /// A connected client.

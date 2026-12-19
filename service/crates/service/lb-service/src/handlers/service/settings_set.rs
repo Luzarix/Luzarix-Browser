@@ -24,5 +24,10 @@ fn handle(
     params: SettingsSetParams,
 ) -> ApiResult<ServiceSettings> {
     let _ = context;
-    service.set_settings(params.settings)
+    let widevine = service.settings().widevine;
+    let settings = service.set_settings(params.settings)?;
+    if settings.widevine != widevine {
+        service.widevine.wake();
+    }
+    Ok(settings)
 }

@@ -74,6 +74,29 @@ A local development build is installed as the channel `dev` (`engines.install {d
 it was built (nothing is copied) and reads its version from the `<version>.manifest` file a Windows build writes next
 to `chrome.exe`; removing it removes only the registration.
 
+## Widevine
+
+The engine is built with Widevine support, but Google's Widevine CDM is not part of a release: Google's license and
+its VMP signature keep it out (plan §16.4). The service fetches it on the user's computer, the way Chromium's
+component updater does and other Chromium-based browsers do:
+
+1. While `service.settings` `widevine` is on (the default), the service asks Google's component update server
+   (`https://update.googleapis.com/service/update2/json`, update protocol 3.1) for the component
+   `oimompecagnajdejgnnjijobebaeigek` under its own updater name `luzarix`, a minute after it starts and then once a
+   day (every hour while it has none). The service makes the request, not a profile: no profile traffic is involved.
+2. A newer package (CRX3) is checked against the SHA-256 the server names, unpacked safely and kept as
+   `components/WidevineCdm/<version>/` of the data folder; the older version is removed.
+3. Before a host starts, the service links the CDM into the host's own folder, `host-data/<profile>/WidevineCdm/<version>/`
+   (a copy where links fail). The engine's Widevine component installer registers it from there at start — before the
+   first page asks; the engine's own component updater never fetches anything.
+4. With the setting off, hosts get no CDM, the downloaded one is removed, and pages see a browser without Widevine
+   (`NotSupportedError`, as Chrome before its component arrives). A failed download leaves profiles without protected
+   media; it never stops a start. `service.info` names the version the engines get (`widevine`).
+
+Without the VMP signature some services may refuse protected HD video; the presence checks pass as in Chrome. If
+Google changes its terms or the way the component is fetched, a release turns the setting off by default.
+`engine/build/widevine_check.py` checks the engine side (blocking).
+
 ## Symbols
 
 The `symbols` asset holds the debug symbols of a build. Crash dumps stay local; a developer fetches the matching
