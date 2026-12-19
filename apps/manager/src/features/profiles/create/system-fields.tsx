@@ -4,6 +4,7 @@ import { Field } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
 import { Select } from "@/shared/ui/select";
 import { Switch } from "@/shared/ui/switch";
+import { ForeignOsNotice } from "../foreign-os";
 import { countryOptions } from "./describe";
 import type { Form, KindChoice, OsChoice } from "./form";
 
@@ -26,6 +27,7 @@ export function SystemFields({ form, onChange }: Props) {
       <div className="flex flex-col gap-1.5">
         <span className="text-[12px] font-medium tracking-wide text-text-2">{t("create.os")}</span>
         <Segmented value={form.os} options={systems} onChange={(os) => onChange({ os })} />
+        <ForeignOsNotice os={form.os === "host" ? null : form.os} />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label={t("create.kind")}>
