@@ -40,6 +40,7 @@ from surfaces_canvas import check_canvas
 from surfaces_fonts import check_fonts
 from surfaces_voices import check_voices
 from surfaces_media import check_media_devices, without_cameras
+from surfaces_media_caps import check_media_capabilities
 from surfaces_gpu import check_gpu_behaviour, check_gpu_values, check_webgl_noise, reduced_gpu
 from surfaces_expect import expected
 from surfaces_headers import check_headers
@@ -202,6 +203,7 @@ def main(argv: list[str] | None = None) -> int:
     check_fonts(checks, CONTEXTS, stock, first, disabled, model_a)
     check_voices(checks, stock, first, disabled, model_a)
     check_media_devices(checks, stock, [("model A", first, model_a), ("model B", other_seed, model_b)], disabled)
+    check_media_capabilities(checks, stock, first)
     for context in CONTEXTS:
         mine = without_screen(strip_pixels(results(first, context)))
         other = without_screen(strip_pixels(results(by_variable, context)))
