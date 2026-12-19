@@ -42,11 +42,24 @@ void ReadVoices(const base::DictValue* document, core::DeviceModel& out) {
   }
 }
 
+// device.media_devices: how many devices of each kind.
+void ReadMediaDevices(const base::DictValue* devices,
+                      core::DeviceModel& out) {
+  if (!devices) {
+    return;
+  }
+  out.media_devices = core::MediaDevicesModel{
+      devices->FindInt("cameras").value_or(1),
+      devices->FindInt("microphones").value_or(1),
+      devices->FindInt("speakers").value_or(1)};
+}
+
 }  // namespace
 
 void ReadCatalogueSets(const base::DictValue& model, core::DeviceModel& out) {
   ReadFonts(model.FindList("fonts"), out);
   ReadVoices(model.FindDict("voices"), out);
+  ReadMediaDevices(model.FindDictByDottedPath("device.media_devices"), out);
 }
 
 }  // namespace luzarix::model

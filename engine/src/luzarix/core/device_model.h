@@ -11,6 +11,7 @@
 #include <string_view>
 #include <vector>
 
+#include "luzarix/core/media/media_devices.h"
 #include "luzarix/core/speech/voices.h"
 #include "luzarix/core/audio/audio_output.h"
 #include "luzarix/core/gpu/gpu_set.h"
@@ -147,6 +148,9 @@ struct DeviceModel {
   // empty when the model names none (the host's voices stay).
   std::vector<VoiceModel> voices;
   AudioModel audio;
+  // enumerateDevices() (row 15); absent when the model names no counts (the
+  // host's devices stay).
+  std::optional<MediaDevicesModel> media_devices;
   NoiseModel noise;
   // Surfaces left native for diagnostics (names of docs/surfaces.md).
   std::vector<std::string> disabled_surfaces;

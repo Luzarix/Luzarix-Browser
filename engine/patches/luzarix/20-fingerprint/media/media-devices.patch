@@ -1,0 +1,41 @@
+diff --git a/content/browser/renderer_host/media/media_devices_manager.cc b/content/browser/renderer_host/media/media_devices_manager.cc
+--- a/content/browser/renderer_host/media/media_devices_manager.cc
++++ b/content/browser/renderer_host/media/media_devices_manager.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "content/browser/renderer_host/media/media_devices_manager.h"
++
++#include "luzarix/browser/hooks/media_devices_limit.h"  // Luzarix
+ 
+ #include <stddef.h>
+ #include <stdint.h>
+@@ -1324,6 +1326,10 @@
+     }
+   }
+ 
++  // Luzarix: as many devices of each kind as the device model has (row 15).
++  luzarix::hooks::LimitMediaDevices(
++      render_frame_host_id.child_id.GetUnsafeValue(), translation);
++
+   GetAudioInputCapabilities(request_id, video_input_capabilities_requested,
+                             audio_input_capabilities_requested,
+                             std::move(callback), enumeration, translation);
+@@ -2020,10 +2026,13 @@
+                          subscription_id, DeviceTypeToString(type)));
+ 
+   const SubscriptionRequest& request = it->second;
+-  request.listener_->OnDevicesChanged(
+-      type,
+-      TranslateMediaDeviceInfoArray(has_permission, salt_and_origin,
+-                                    enumeration[static_cast<size_t>(type)]));
++  blink::WebMediaDeviceInfoArray devices = TranslateMediaDeviceInfoArray(
++      has_permission, salt_and_origin, enumeration[static_cast<size_t>(type)]);
++  // Luzarix: as many devices of this kind as the device model has (row 15).
++  luzarix::hooks::LimitMediaDevicesOfType(
++      request.render_frame_host_id.child_id.GetUnsafeValue(),
++      static_cast<size_t>(type), devices);
++  request.listener_->OnDevicesChanged(type, devices);
+ }
+ 
+ #if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
