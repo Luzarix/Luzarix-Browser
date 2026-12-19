@@ -81,6 +81,7 @@ async fn resolve(service: &Service, id: &ProfileId, way: &Way) -> Result<(), Str
             .unwrap_or(time::OffsetDateTime::UNIX_EPOCH),
     ));
     state.resolved.exit = Some(located.exit);
+    state.resolved.webrtc = Some(auto_webrtc(udp));
     state.resolved.languages = Some(located.languages);
     state.resolved.timezone = Some(located.timezone);
     state.resolved.geolocation = located.geolocation;
@@ -88,6 +89,16 @@ async fn resolve(service: &Service, id: &ProfileId, way: &Way) -> Result<(), Str
         .profiles
         .write_state(&mut state)
         .map_err(|e| e.to_string())
+}
+
+/// What `webrtc: auto` means on a route (docs/network.md): real UDP where the route carries it (always without a
+/// proxy), else TCP only.
+pub(crate) fn auto_webrtc(udp: bool) -> lb_profile_schema::resolved::WebRtcEffective {
+    if udp {
+        lb_profile_schema::resolved::WebRtcEffective::ProxyUdp
+    } else {
+        lb_profile_schema::resolved::WebRtcEffective::TcpOnly
+    }
 }
 
 /// The user's own database when set, else the built-in DB-IP edition of this month (downloaded when missing).

@@ -63,11 +63,28 @@
 
   const blobBytes = async (blob) => new Uint8Array(await blob.arrayBuffer());
 
+  // CreepJS's trap: opaque colours painted pixel by pixel come back exactly in every rasteriser. Returns how many
+  // of the 64 pixels of an 8x8 canvas read back (one by one) otherwise.
+  const paintedColour = (i, channel) => (Math.imul(i * 3 + channel + 1, 2654435761) >>> 24) & 255;
+  const painted = (ctx) => {
+    for (let i = 0; i < 64; i++) {
+      ctx.fillStyle = `rgb(${paintedColour(i, 0)}, ${paintedColour(i, 1)}, ${paintedColour(i, 2)})`;
+      ctx.fillRect(i % 8, Math.floor(i / 8), 1, 1);
+    }
+    let changed = 0;
+    for (let i = 0; i < 64; i++) {
+      const [r, g, b, a] = ctx.getImageData(i % 8, Math.floor(i / 8), 1, 1).data;
+      changed += r !== paintedColour(i, 0) || g !== paintedColour(i, 1) || b !== paintedColour(i, 2) || a !== 255;
+    }
+    return changed;
+  };
+
   (self.LUZARIX_PROBES ||= {}).canvas = async () => {
     const offscreen = new OffscreenCanvas(WIDTH, HEIGHT);
     const offscreenContext = offscreen.getContext('2d');
     draw(offscreenContext);
     const result = {offscreen: await readBack(offscreenContext)};
+    result.offscreen.painted = painted(new OffscreenCanvas(8, 8).getContext('2d'));
     const png = await blobBytes(await offscreen.convertToBlob({type: 'image/png'}));
     const pngAgain = await blobBytes(await offscreen.convertToBlob({type: 'image/png'}));
     result.offscreen.png = luzarixBase64(png);
@@ -79,6 +96,9 @@
       const elementContext = element.getContext('2d');
       draw(elementContext);
       result.element = await readBack(elementContext);
+      const small = document.createElement('canvas');
+      small.width = small.height = 8;
+      result.element.painted = painted(small.getContext('2d'));
       result.element.png = element.toDataURL('image/png').split(',')[1];
       const blob = await new Promise((done) => element.toBlob(done, 'image/png'));
       result.element.blob_equals_data_url = luzarixBase64(await blobBytes(blob)) === result.element.png;

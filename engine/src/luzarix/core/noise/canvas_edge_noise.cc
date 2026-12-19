@@ -8,15 +8,11 @@
 
 #include "luzarix/core/noise/canvas_edge_noise.h"
 
-#include <array>
-#include <utility>
+#include "luzarix/core/noise/edge_grid.h"
 
 namespace luzarix::core {
 
 namespace {
-
-constexpr std::array<std::pair<int, int>, 4> kNeighbours = {
-    {{-1, 0}, {1, 0}, {0, -1}, {0, 1}}};
 
 uint64_t Mix(uint64_t z) {
   z += 0x9e3779b97f4a7c15ULL;
@@ -36,58 +32,6 @@ int Premultiply(int u, int a) {
 bool RoundTrips(int c, int a) {
   return (c * 255 % a) * 2 != a &&
          Premultiply(UnpremultiplyChannel(c, a), a) == c;
-}
-
-// The original pixels addressed by canvas coordinates.
-class Grid {
- public:
-  Grid(std::span<const uint8_t> pixels, const EdgeNoiseLayout& layout)
-      : pixels_(pixels), layout_(layout) {}
-
-  bool Usable(int x, int y) const {
-    const PixelRect& c = layout_.covered;
-    return x >= 0 && y >= 0 && x < layout_.canvas_width &&
-           y < layout_.canvas_height && x >= c.x && y >= c.y &&
-           x < c.x + c.width && y < c.y + c.height;
-  }
-  size_t At(int x, int y) const {
-    return static_cast<size_t>(y - layout_.covered.y) * layout_.row_bytes +
-           static_cast<size_t>(x - layout_.covered.x) * 4;
-  }
-  bool Holds(size_t p) const { return p + 3 < pixels_.size(); }
-  bool Equal(size_t a, size_t b) const {
-    return pixels_[a] == pixels_[b] && pixels_[a + 1] == pixels_[b + 1] &&
-           pixels_[a + 2] == pixels_[b + 2] && pixels_[a + 3] == pixels_[b + 3];
-  }
-  uint8_t Alpha(size_t p) const { return pixels_[p + 3]; }
-
- private:
-  std::span<const uint8_t> pixels_;
-  const EdgeNoiseLayout& layout_;
-};
-
-struct Neighbourhood {
-  bool all_equal = true;
-  bool none_equal = true;
-  bool all_opaque = true;
-};
-
-Neighbourhood Classify(const Grid& grid, int x, int y, size_t p) {
-  Neighbourhood result;
-  for (const auto& [dx, dy] : kNeighbours) {
-    if (!grid.Usable(x + dx, y + dy)) {
-      continue;
-    }
-    const size_t q = grid.At(x + dx, y + dy);
-    if (!grid.Holds(q)) {
-      continue;
-    }
-    const bool same = grid.Equal(p, q);
-    result.all_equal = result.all_equal && same;
-    result.none_equal = result.none_equal && !same;
-    result.all_opaque = result.all_opaque && grid.Alpha(q) == 255;
-  }
-  return result;
 }
 
 // Coverage one step up or down, the same colour at the new coverage.
@@ -145,7 +89,7 @@ void ApplyEdgeNoise(uint64_t key,
                     std::span<const uint8_t> original,
                     std::span<uint8_t> noised,
                     const EdgeNoiseLayout& layout) {
-  const Grid grid(original, layout);
+  const edge::Grid grid(original, layout);
   const PixelRect& area = layout.noised;
   for (int y = area.y; y < area.y + area.height; ++y) {
     for (int x = area.x; x < area.x + area.width; ++x) {
@@ -156,7 +100,7 @@ void ApplyEdgeNoise(uint64_t key,
       if (!grid.Holds(p) || p + 3 >= noised.size() || grid.Alpha(p) == 0) {
         continue;
       }
-      const Neighbourhood around = Classify(grid, x, y, p);
+      const edge::Neighbourhood around = edge::Classify(grid, x, y, p);
       if (around.all_equal) {
         continue;
       }
@@ -166,11 +110,11 @@ void ApplyEdgeNoise(uint64_t key,
         continue;
       }
       if (grid.Alpha(p) < 255) {
-        if (around.none_equal) {
+        if (around.none_equal && edge::EdgeOfShape(grid, x, y, p)) {
           MoveCoverage(original, noised, p, h);
         }
       } else if (layout.opaque_blends && around.none_equal &&
-                 around.all_opaque) {
+                 around.all_opaque && edge::BlendOfNeighbours(grid, x, y, p)) {
         MoveChannel(noised, p, h, layout.bgra);
       }
     }

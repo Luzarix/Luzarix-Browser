@@ -20,12 +20,16 @@ namespace luzarix::core {
 // differs between machines is coverage at edges and the arithmetic of blends,
 // so only those pixels move:
 //  - transparent pixels and flat areas (every neighbour equal) never move;
-//  - a partly covered pixel unlike every neighbour gets its coverage moved by
-//    one step with the same colour (premultiplied channels scale with alpha),
-//    and only when the result survives unpremultiplying and premultiplying
-//    again unchanged;
-//  - an opaque pixel unlike all four opaque neighbours (antialiased text over
-//    a fill, blended shapes) moves one level in one channel.
+//  - a partly covered pixel unlike every neighbour, at the edge of a shape (a
+//    more covered neighbour has its colour), gets its coverage moved by one
+//    step with the same colour (premultiplied channels scale with alpha), and
+//    only when the result survives unpremultiplying and premultiplying again
+//    unchanged;
+//  - an opaque pixel unlike all four opaque neighbours whose colour is a mix
+//    of two of them (antialiased text over a fill, blended shapes) moves one
+//    level in one channel.
+// Colours painted pixel by pixel are exact in every rasteriser and never move
+// (CreepJS reads back a grid of random pixels: edge::BlendOfNeighbours).
 // Pixels are premultiplied 8-bit RGBA or BGRA. Coordinates are absolute
 // canvas coordinates and a neighbour outside the canvas is not considered, so
 // a partial read decides every pixel exactly as a whole-canvas read does.

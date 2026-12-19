@@ -29,6 +29,8 @@ source_set("core") {
     "media/media_devices.h",
     "noise/canvas_edge_noise.cc",
     "noise/canvas_edge_noise.h",
+    "noise/edge_grid.cc",
+    "noise/edge_grid.h",
     "noise/client_rect_noise.cc",
     "noise/client_rect_noise.h",
     "noise/seed.cc",

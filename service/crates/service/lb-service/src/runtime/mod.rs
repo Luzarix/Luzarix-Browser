@@ -4,6 +4,7 @@ pub mod geo;
 mod host_task;
 mod launch;
 mod model;
+mod model_sets;
 pub(crate) mod network;
 pub mod pid_files;
 pub(crate) mod pointers;

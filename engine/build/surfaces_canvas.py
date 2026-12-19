@@ -29,6 +29,7 @@ def canvas_view(run_: dict) -> dict:
             view[(context, kind)] = {"sha": part["sha"], "pixels": pixels, "png_equals_pixels": png == pixels,
                                      "repeat_differs": set(part["repeat_differs"]),
                                      "region_differs": set(part["region_differs"]),
+                                     "painted": part.get("painted"),
                                      "encodings_agree": part.get("png_repeat_equal", True) and
                                      part.get("blob_equals_data_url", True)}
     return view
@@ -52,6 +53,8 @@ def check_canvas(checks, stock: dict, first: dict, again: dict, other_seed: dict
             for reads in ("repeat_differs", "region_differs"):
                 checks.expect(f"canvas {name}: {reads} only where Chrome itself differs", a[reads] <= base[reads],
                               [len(base[reads]), len(a[reads]), sorted(a[reads] - base[reads])[:10]])
+        checks.expect(f"canvas {name}: pixels painted one by one read back exactly", a["painted"] == 0,
+                      a["painted"])
         checks.expect(f"canvas {name}: same after a restart", a["sha"] == views["a_again"].get(key, {}).get("sha"))
         checks.expect(f"canvas {name}: another seed, other pixels", a["sha"] != views["b"].get(key, {}).get("sha"))
         if base:

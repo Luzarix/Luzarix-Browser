@@ -1,0 +1,158 @@
+//! The catalogue sets as the engine gets them in `contexts.open`: the GPU and voice sets as their catalogue records
+//! (the voices with Chrome's network voices after the system's), the fonts as the set's whole family list with the
+//! user's own fonts after it. A set the catalogue does not know goes as its reference, and the engine then leaves the
+//! surface native.
+
+use lb_control::model::CatalogDocument;
+use lb_profile_schema::device::Device;
+use lb_profile_schema::device::fonts::FontFamily;
+use serde_json::{Value, json};
+
+/// The network voices of desktop Google Chrome, in its order.
+const CHROME_NETWORK_VOICES: [(&str, &str); 19] = [
+    ("Google Deutsch", "de-DE"),
+    ("Google US English", "en-US"),
+    ("Google UK English Female", "en-GB"),
+    ("Google UK English Male", "en-GB"),
+    ("Google español", "es-ES"),
+    ("Google español de Estados Unidos", "es-US"),
+    ("Google français", "fr-FR"),
+    ("Google हिन्दी", "hi-IN"),
+    ("Google Bahasa Indonesia", "id-ID"),
+    ("Google italiano", "it-IT"),
+    ("Google 日本語", "ja-JP"),
+    ("Google 한국의", "ko-KR"),
+    ("Google Nederlands", "nl-NL"),
+    ("Google polski", "pl-PL"),
+    ("Google português do Brasil", "pt-BR"),
+    ("Google русский", "ru-RU"),
+    ("Google 普通话（中国大陆）", "zh-CN"),
+    ("Google 粤語（香港）", "zh-HK"),
+    ("Google 國語（臺灣）", "zh-TW"),
+];
+
+/// The GPU set's catalogue record (its reference alone when the catalogue has no such set).
+pub(super) fn gpu_document(device: &Device) -> CatalogDocument {
+    let record = crate::fingerprint::catalog()
+        .ok()
+        .and_then(|catalog| catalog.gpu(&device.gpu));
+    CatalogDocument(
+        record
+            .and_then(|r| serde_json::to_value(r).ok())
+            .unwrap_or_else(|| json!({"set": device.gpu})),
+    )
+}
+
+/// The voice set's catalogue record with Chrome's network voices after the system's (its reference alone when the
+/// catalogue has no such set).
+pub(super) fn voice_document(device: &Device) -> CatalogDocument {
+    let record = crate::fingerprint::catalog()
+        .ok()
+        .and_then(|catalog| catalog.voices(&device.voices));
+    CatalogDocument(
+        record
+            .and_then(|r| serde_json::to_value(r).ok())
+            .map(with_network_voices)
+            .unwrap_or_else(|| json!({"set": device.voices})),
+    )
+}
+
+/// Adds the network voices every desktop Google Chrome lists after the system's (`localService` false; Chromium
+/// builds without Google's speech extension, Chrome for Testing among them, lack them), unless the set has them.
+fn with_network_voices(mut record: Value) -> Value {
+    if let Some(voices) = record.get_mut("voices").and_then(Value::as_array_mut) {
+        for (name, lang) in CHROME_NETWORK_VOICES {
+            if !voices.iter().any(|voice| voice["name"] == *name) {
+                voices.push(
+                    json!({"name": name, "lang": lang, "local_service": false, "default": false}),
+                );
+            }
+        }
+    }
+    record
+}
+
+/// Every font family of the device: the font set's, then the user's own ones, without repeats.
+pub(super) fn font_families(device: &Device) -> Vec<FontFamily> {
+    let set = crate::fingerprint::catalog()
+        .ok()
+        .and_then(|catalog| catalog.font_families(&device.fonts))
+        .unwrap_or_default();
+    let mut seen = std::collections::BTreeSet::new();
+    set.into_iter()
+        .map(FontFamily)
+        .chain(device.user_fonts.iter().cloned())
+        .filter(|family| seen.insert(family.0.clone()))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lb_profile_schema::Profile;
+
+    fn example() -> Profile {
+        serde_json::from_str(include_str!(
+            "../../../../../../docs/examples/profile-windows11-desktop.json"
+        ))
+        .expect("the example profile reads")
+    }
+
+    #[test]
+    fn chrome_network_voices_follow_the_system_ones() {
+        let record = json!({"voices": [
+            {"name": "Microsoft David - English (United States)", "lang": "en-US", "local_service": true, "default": true},
+            {"name": "Google US English", "lang": "en-US", "local_service": false, "default": false}]});
+        let voices = with_network_voices(record)["voices"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
+        assert_eq!(voices.len(), 20);
+        assert_eq!(voices[0]["default"], true);
+        assert_eq!(
+            voices
+                .iter()
+                .filter(|v| v["local_service"] == false)
+                .count(),
+            19
+        );
+    }
+
+    #[test]
+    fn catalogue_sets_go_to_the_engine_expanded() {
+        let catalog = crate::fingerprint::catalog().expect("the built-in catalogue");
+        let gpu = catalog.gpu_sets.first().expect("a GPU set");
+        let mut profile = example();
+        profile.device.gpu = lb_profile_schema::catalog_ref::CatalogRef {
+            set: gpu.id.clone(),
+            version: gpu.version,
+        };
+        let fonts = catalog
+            .font_sets
+            .iter()
+            .find(|set| !set.families.is_empty())
+            .expect("a font set");
+        profile.device.fonts = lb_profile_schema::catalog_ref::CatalogRef {
+            set: fonts.id.clone(),
+            version: fonts.version,
+        };
+        let known = fonts.families[0].clone();
+        profile.device.user_fonts = vec![FontFamily("My Font".into()), FontFamily(known.clone())];
+        let gpu = gpu_document(&profile.device);
+        assert!(
+            gpu.0.as_object().is_some_and(|record| record.len() > 1),
+            "{}",
+            gpu.0
+        );
+        assert!(voice_document(&profile.device).0.get("voices").is_some());
+        let families = font_families(&profile.device);
+        assert_eq!(
+            families.last().map(|family| family.0.as_str()),
+            Some("My Font")
+        );
+        assert_eq!(
+            families.iter().filter(|family| family.0 == known).count(),
+            1
+        );
+    }
+}
