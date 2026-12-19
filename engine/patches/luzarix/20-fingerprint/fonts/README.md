@@ -14,6 +14,7 @@ hidden. The rules (narrowing only, the last resort exempt, `queryLocalFonts()` a
 | Patch | Hook | Calls | Row |
 |---|---|---|---|
 | `font-filter.patch` | `RenderProcessHostImpl::IOThreadHostImpl::BindHostReceiver()` (FontDataService: family lookup, the font for a character, the family list, the default typeface); `RenderProcessHostImpl::RegisterMojoInterfaces()` (the DirectWrite font proxy, which answers `local()`); `FontAccessManager::EnumerateLocalFonts()` (`queryLocalFonts()`) | `luzarix::hooks::BindModelFontData(process)`, `ModelFontProxyBinder(process, chrome)`, `ModelLocalFonts(process, callback)`; the process's fonts are set by `model::DeliverToRenderer()` (`hooks::SetProcessFonts`) | 12 |
+| `text-rendering.patch` | `renderer_preferences_util::UpdateFromSystemSettings()` (chrome/browser), right after the system's font settings are read into a page's or a worker's renderer preferences | `luzarix::hooks::ApplyModelRendererPreferences(profile, prefs)`: font smoothing, subpixel order, the ClearType tuner's contrast and gamma of the model (ADR 0010), carried by Chrome to every text raster, DOM and canvas. Written from `engine/patches/specs/text_rendering.py` | 10, 12 |
 
 The user's own fonts arrive in the model's list; fonts the user imported into the profile's data folder are not loaded
 by the engine yet (no `lbc/1` field names that folder).

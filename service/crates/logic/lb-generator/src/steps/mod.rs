@@ -8,3 +8,4 @@ pub mod os;
 pub mod screen;
 pub mod seeds;
 pub mod sets;
+pub mod text;
