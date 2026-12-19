@@ -39,6 +39,18 @@ source_set("dialogs") {
   public_deps = [ "//base" ]
 }
 
+# Chrome's field-trial launches that pages can see, for
+# //chrome/browser/metrics (before the feature list exists): //base and the
+# pure core only.
+source_set("chrome_launches") {
+  sources = [
+    "chrome_launches.cc",
+    "chrome_launches.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [ "//luzarix/core" ]
+}
+
 # The browser window of a context's model, for Chrome's window sizer:
 # //base only.
 source_set("window") {

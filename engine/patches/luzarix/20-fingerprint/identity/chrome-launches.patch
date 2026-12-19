@@ -1,0 +1,33 @@
+diff --git a/chrome/browser/metrics/chrome_feature_list_creator.cc b/chrome/browser/metrics/chrome_feature_list_creator.cc
+--- a/chrome/browser/metrics/chrome_feature_list_creator.cc
++++ b/chrome/browser/metrics/chrome_feature_list_creator.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/metrics/chrome_feature_list_creator.h"
++
++#include "luzarix/browser/hooks/chrome_launches.h"  // Luzarix
+ 
+ #include <memory>
+ #include <utility>
+@@ -237,6 +239,9 @@
+ }
+ 
+ void ChromeFeatureListCreator::SetUpFieldTrials() {
++  // Luzarix: Chrome's field-trial launches that pages can see, as the
++  // seed of a Google Chrome of this version switches them.
++  luzarix::hooks::AddChromeLaunches(*base::CommandLine::ForCurrentProcess());
+   browser_field_trials_ =
+       std::make_unique<ChromeBrowserFieldTrials>(local_state_.get());
+ 
+diff --git a/chrome/browser/metrics/BUILD.gn b/chrome/browser/metrics/BUILD.gn
+--- a/chrome/browser/metrics/BUILD.gn
++++ b/chrome/browser/metrics/BUILD.gn
+@@ -296,6 +296,7 @@
+     "//chrome/browser/resource_coordinator",
+     "//chrome/browser/resource_coordinator:mojo_bindings",
+     "//chrome/browser/resource_coordinator:utils",
++    "//luzarix/browser/hooks:chrome_launches",
+     "//chrome/browser/safe_browsing",
+     "//chrome/browser/search",
+     "//chrome/browser/site_isolation",

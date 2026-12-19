@@ -75,6 +75,10 @@ void ApplyModelWebPreferences(content::BrowserContext* context,
   if (!model) {
     return;
   }
+  // Google Chrome carries its API key and offers translation by default, so
+  // its pages have the translate service (HTMLAnchorElement.hrefTranslate);
+  // the keyless ungoogled-chromium build has none (row 36).
+  prefs.translate_service_available = true;
   if (core::SurfaceOn(*model, "touch")) {
     ApplyInputClass(*model, prefs);
   }
