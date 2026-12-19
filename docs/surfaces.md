@@ -7,7 +7,7 @@ of `diagnostics.disabled_surfaces`.
 
 Tests run every surface in every context: the main frame, same-origin and cross-origin iframes, dedicated, shared
 and service workers, worklets (`engine/tests/surfaces/<surface>/`, runner `WU-B2-15`). Until the runner exists,
-`engine/build/surfaces_check.py` runs the pages of rows 1–6, 8, 10, 12, 14, 19–28, 32 and 34 against device models
+`engine/build/surfaces_check.py` runs the pages of rows 1–6, 8–14, 19–28, 32 and 34 against device models
 ([`reports/A-06-surfaces.md`](reports/A-06-surfaces.md)). The model reaches the engine as ADR 0007 describes.
 
 Native signals count as much as API values (owner, 2026-12-04): a page can measure the real CPU and GPU through

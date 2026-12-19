@@ -15,7 +15,8 @@ canvas noise is deterministic per seed (same across runs and contexts), differs 
 pixels, and keeps getImageData equal to the decoded PNG; WebGL limits, extensions and precisions and the WebGPU
 adapter follow the GPU set, never above the host's, and are enforced (surfaces_gpu.py; model B claims a smaller
 GPU) and readPixels() carries the WebGL noise of the seed; the audio output follows the model and offline
-renders carry the audio noise (surfaces_audio.py; model B has another output); native signals (WebAssembly, WebGL
+renders carry the audio noise (surfaces_audio.py; model B has another output); client-rect noise is off by default
+and moves only returned text edges when on (surfaces_rects.py, model B); native signals (WebAssembly, WebGL
 output) stay the engine's own; disabled surfaces report Chrome's own values.
 
 Usage: python engine/build/surfaces_check.py --out <folder> [--exe <chrome.exe>]
@@ -34,6 +35,7 @@ import common
 from surfaces_run import CONTEXTS, SURFACES, first_scaling, results, run, strip_pixels
 from surfaces_storage import check_quota
 from surfaces_audio import check_audio, other_audio
+from surfaces_rects import check_client_rects, with_client_rects
 from surfaces_canvas import check_canvas
 from surfaces_fonts import check_fonts
 from surfaces_voices import check_voices
@@ -157,7 +159,8 @@ def main(argv: list[str] | None = None) -> int:
     model_a = json.loads((SURFACES / "models" / "windows10-gtx1650.json").read_text(encoding="utf-8"))
     model_b = copy.deepcopy(model_a)
     model_b["noise"]["seed"] = base64.b64encode(bytes(range(101, 133))).decode()
-    model_b = other_audio(reduced_gpu(model_b))  # a GPU set below the host's, another audio output
+    # A GPU set below the host's, another audio output, client-rect noise on.
+    model_b = with_client_rects(other_audio(reduced_gpu(model_b)))
     model_off = copy.deepcopy(model_a)
     model_off["disabled_surfaces"] = SIX + ["fonts", "voices"]
     # 8 GB already give a 64-bit Chrome the largest heap; a smaller model shows the limit going down.
@@ -185,6 +188,7 @@ def main(argv: list[str] | None = None) -> int:
     moved = check_canvas(checks, stock, first, again, other_seed, disabled)
     check_webgl_noise(checks, stock, first, again, other_seed, disabled)
     check_audio(checks, stock, first, again, other_seed, (model_a, model_b))
+    check_client_rects(checks, stock, first, other_seed)
     check_native(checks, stock, first, exp)
     check_hardware(checks, CONTEXTS, "model A", first, stock, model_a)
     check_hardware(checks, CONTEXTS, "model A with 4 GB", small, stock, model_small)

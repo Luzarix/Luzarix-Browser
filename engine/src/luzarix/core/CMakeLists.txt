@@ -42,6 +42,7 @@ add_library(luzarix_core STATIC
   keyboard/layout_tables.cc
   noise/audio_noise.cc
   noise/canvas_edge_noise.cc
+  noise/client_rect_noise.cc
   noise/seed.cc
   screen/input_class.cc
   speech/voices.cc
@@ -63,6 +64,7 @@ add_executable(luzarix_core_unittests
   ${LUZARIX_TEST_DIR}/keyboard/layout_tables_unittest.cc
   ${LUZARIX_TEST_DIR}/noise/audio_noise_unittest.cc
   ${LUZARIX_TEST_DIR}/noise/canvas_edge_noise_unittest.cc
+  ${LUZARIX_TEST_DIR}/noise/client_rect_noise_unittest.cc
   ${LUZARIX_TEST_DIR}/noise/seed_unittest.cc
   ${LUZARIX_TEST_DIR}/screen/input_class_unittest.cc
   ${LUZARIX_TEST_DIR}/speech/voices_unittest.cc
