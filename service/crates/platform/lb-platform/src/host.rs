@@ -72,10 +72,19 @@ pub fn facts() -> HostFacts {
     facts
 }
 
+/// The OS build (`26200`) alone, without asking for the rest of the facts.
+pub fn os_build() -> Option<String> {
+    sys::os_build()
+}
+
 #[cfg(windows)]
 mod sys {
     pub(super) fn facts() -> super::HostFacts {
         crate::win::host::facts()
+    }
+
+    pub(super) fn os_build() -> Option<String> {
+        crate::win::version::current_build()
     }
 }
 
@@ -86,5 +95,9 @@ mod sys {
             os: "macos",
             ..Default::default()
         }
+    }
+
+    pub(super) fn os_build() -> Option<String> {
+        None
     }
 }

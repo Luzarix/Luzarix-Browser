@@ -47,6 +47,8 @@ pub struct Service {
     pub(crate) geoip: Mutex<Option<crate::runtime::geo::OpenDatabase>>,
     /// Engine versions and updates.
     pub updates: Updates,
+    /// Google's Widevine module for the engines.
+    pub widevine: crate::widevine::Widevine,
     /// Video streams of pages.
     pub(crate) streams: crate::runtime::streams::Streams,
     /// Pointers of the running profiles (natural input).
@@ -73,6 +75,7 @@ impl Service {
         let registry = Registry::open(layout.root().join("owners.json")).map_err(from_store)?;
         let settings = read_settings(&layout);
         let engines = layout.engines();
+        let widevine = crate::widevine::Widevine::new(layout.widevine());
         let (shutdown, _) = watch::channel(false);
         let service = Service {
             proxies: ProxyStore::new(layout.clone()),
@@ -85,6 +88,7 @@ impl Service {
             target_names: Mutex::new(None),
             geoip: Mutex::new(None),
             updates: Updates::from_build(),
+            widevine,
             streams: crate::runtime::streams::Streams::default(),
             pointers: crate::runtime::pointers::Pointers::default(),
             events,

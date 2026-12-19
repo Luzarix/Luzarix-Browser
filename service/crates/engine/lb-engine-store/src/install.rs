@@ -183,7 +183,8 @@ fn remove_folder(root: &Path, install: &EngineInstall) -> Result<(), UpdateError
     std::fs::remove_dir_all(&trash).map_err(|e| UpdateError::io("the engine folder", &e))
 }
 
-fn dev_version(build_dir: &Path) -> Option<EngineVersion> {
+/// The version of a Windows build folder: the `<version>.manifest` file written next to the executable.
+pub fn dev_version(build_dir: &Path) -> Option<EngineVersion> {
     std::fs::read_dir(build_dir)
         .ok()?
         .filter_map(Result::ok)

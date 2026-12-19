@@ -1,0 +1,93 @@
+"""Row 17 (EME, plan §16.4): the engine registers the Widevine CDM the service places in a host's own folder
+(`<host user data>/WidevineCdm/<version>/`) without its component updater, and a host without one has none. The CDM
+is fetched from Google as the service fetches it (`widevine_fetch.py`) unless `--cdm` names a folder of versions.
+
+With the CDM, a page's first request already gets `com.widevine.alpha` with the requested video, the software
+robustness levels are granted and the CDM makes a license request from a Widevine PSSH; without it Widevine is
+refused as Chrome refuses it before its component arrives (`NotSupportedError`); Clear Key works in both.
+
+Usage: python engine/build/widevine_check.py --out <folder> [--exe <chrome.exe>] [--cdm <folder>]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+import common
+import widevine_fetch
+from engine_session import Pages
+from lbc_host import Host, Route
+
+MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
+PROBE = common.ENGINE / "tests" / "surfaces" / "eme" / "probe.html"
+PROFILE = "00000000-0000-4000-8000-00000000e17e"
+
+
+def run(exe: Path, cdm: Path | None) -> dict | None:
+    """One host (with the CDM placed in its folder, or none): the probe page's report."""
+    work = Path(tempfile.mkdtemp(prefix="lb-widevine-"))
+    host_dir = work / "host"
+    host_dir.mkdir()
+    if cdm:
+        shutil.copytree(cdm, host_dir / "WidevineCdm" / cdm.name)
+    pages = Pages({"/": PROBE.read_bytes()})
+    route = Route()
+    host = Host(exe, host_dir, route=route)
+    try:
+        host.start()
+        model = json.loads(MODEL.read_text(encoding="utf-8"))
+        host.open(PROFILE, model, work / "user-data", [pages.url("/")], restore_session=False)
+        return pages.reports[0] if pages.wait(1, 60) else None
+    finally:
+        host.stop()
+        route.close()
+        pages.close()
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def verdict(with_cdm: dict | None, without: dict | None) -> dict[str, bool]:
+    with_cdm, without = with_cdm or {}, without or {}
+    widevine = with_cdm.get("widevine", {})
+    request = with_cdm.get("request") or {}
+    return {
+        "a page with the CDM reported": bool(with_cdm),
+        "the first request of the first page gets Widevine": with_cdm.get("early", {}).get("ok") is True,
+        "Widevine is granted with the requested video": widevine.get("ok") is True
+        and widevine.get("system") == "com.widevine.alpha" and widevine.get("video") == 1,
+        "software robustness is granted": with_cdm.get("robust", {}).get("ok") is True,
+        "the CDM makes a license request": request.get("type") == "license-request" and request.get("bytes", 0) > 0,
+        "a page without the CDM reported": bool(without),
+        "without the CDM Widevine is refused as in Chrome":
+            without.get("widevine", {}).get("error") == "NotSupportedError",
+        "Clear Key works with and without the CDM": with_cdm.get("clearkey", {}).get("ok") is True
+        and without.get("clearkey", {}).get("ok") is True,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--exe", type=Path, help="the engine (default: the dev build of the work root)")
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--cdm", type=Path, help="a folder of CDM versions (default: fetched into <out>/cdm)")
+    args = parser.parse_args(argv)
+    args.exe = args.exe or common.dev_exe()
+    args.out.mkdir(parents=True, exist_ok=True)
+    cdm = widevine_fetch.installed(args.cdm) if args.cdm else None
+    cdm = cdm or widevine_fetch.fetch(args.out / "cdm", widevine_fetch.chrome_version(args.exe))
+    with_cdm = run(args.exe, cdm)
+    without = run(args.exe, None)
+    checks = verdict(with_cdm, without)
+    for name, passed in checks.items():
+        print(f"{'ok  ' if passed else 'FAIL'} {name}")
+    report = {"checks": checks, "cdm": cdm.name, "with_cdm": with_cdm, "without": without}
+    (args.out / "widevine.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    return 0 if all(checks.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -77,6 +77,11 @@ impl StoreLayout {
         self.root.join("catalog")
     }
 
+    /// Google's Widevine module, one folder per version (never part of a release: the service fetches it).
+    pub fn widevine(&self) -> PathBuf {
+        self.root.join("components").join("WidevineCdm")
+    }
+
     /// Logs.
     pub fn logs(&self) -> PathBuf {
         self.root.join("logs")

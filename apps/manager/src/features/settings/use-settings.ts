@@ -12,6 +12,8 @@ export interface SettingsState {
   dirty: boolean;
   /** Installed engine versions, newest first. */
   engines: string[];
+  /** Version of the Widevine module the engines get now. */
+  widevine: string | null;
   /** Grows at every reset and save: the form's text boxes start again from the draft. */
   round: number;
   change: (update: (draft: ServiceSettings) => ServiceSettings) => void;
@@ -23,12 +25,14 @@ type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
 
 /** Reads the settings and the installed engines once. */
 function useInitialRead(setStored: Setter<ServiceSettings | null>, setDraft: Setter<ServiceSettings | null>,
-  setError: Setter<CommandError | null>, setEngines: Setter<string[]>) {
+  setError: Setter<CommandError | null>, setEngines: Setter<string[]>, setWidevine: Setter<string | null>) {
   React.useEffect(() => {
     let live = true;
     serviceApi.info().then(
       (view) => {
-        if (live) setEngines(view.status.engines);
+        if (!live) return;
+        setEngines(view.status.engines);
+        setWidevine(view.status.widevine ?? null);
       },
       () => undefined,
     );
@@ -45,7 +49,7 @@ function useInitialRead(setStored: Setter<ServiceSettings | null>, setDraft: Set
     return () => {
       live = false;
     };
-  }, [setDraft, setEngines, setError, setStored]);
+  }, [setDraft, setEngines, setError, setStored, setWidevine]);
 }
 
 /** The service's settings as stored and as being edited; Save replaces them whole. */
@@ -55,8 +59,9 @@ export function useSettings(): SettingsState {
   const [error, setError] = React.useState<CommandError | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [engines, setEngines] = React.useState<string[]>([]);
+  const [widevine, setWidevine] = React.useState<string | null>(null);
   const [round, setRound] = React.useState(0);
-  useInitialRead(setStored, setDraft, setError, setEngines);
+  useInitialRead(setStored, setDraft, setError, setEngines, setWidevine);
   const save = async () => {
     if (!draft) return false;
     setSaving(true);
@@ -81,5 +86,5 @@ export function useSettings(): SettingsState {
   const dirty = !!stored && !!draft && JSON.stringify(stored) !== JSON.stringify(draft);
   const change = (update: (current: ServiceSettings) => ServiceSettings) =>
     setDraft((current) => (current ? update(current) : current));
-  return { stored, draft, error, saving, dirty, engines, round, change, reset, save };
+  return { stored, draft, error, saving, dirty, engines, widevine, round, change, reset, save };
 }

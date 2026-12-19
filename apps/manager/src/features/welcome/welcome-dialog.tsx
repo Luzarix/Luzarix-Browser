@@ -5,7 +5,7 @@ import { Dialog } from "@/shared/ui/dialog";
 
 /** The notice's version: a new point that every user must read (the Widevine download) raises it. */
 const SEEN_KEY = "luzarix-browser-manager.welcome-seen";
-const VERSION = "1";
+const VERSION = "2";
 
 function seen(): boolean {
   try {
@@ -23,7 +23,7 @@ function remember() {
   }
 }
 
-const POINTS = ["welcome.local", "welcome.lawful", "welcome.engine"] as const;
+const POINTS = ["welcome.local", "welcome.lawful", "welcome.engine", "welcome.widevine"] as const;
 
 /** The first-run notice (plan §11.2 item 7): what the program does with data, and the terms of use; shown once. */
 export function WelcomeDialog() {

@@ -22,3 +22,6 @@ sha2.workspace = true
 time.workspace = true
 tokio = { workspace = true, features = ["fs", "io-util", "rt"] }
 zip.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "net", "rt"] }

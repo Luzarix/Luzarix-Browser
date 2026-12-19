@@ -41,6 +41,10 @@ pub struct ServiceSettings {
     /// Minutes without clients and running profiles before the service exits; 0 keeps it running.
     #[serde(default = "default_idle_exit")]
     pub idle_exit_minutes: u32,
+    /// Google's Widevine module for protected media (`com.widevine.alpha`): the service fetches it from Google's
+    /// component update server — it is never shipped with the browser — keeps it up to date and gives it to the engines.
+    #[serde(default = "default_on")]
+    pub widevine: bool,
 }
 
 impl Default for ServiceSettings {
@@ -55,6 +59,7 @@ impl Default for ServiceSettings {
             dns_over_https: DohServer::default(),
             geoip_database: None,
             idle_exit_minutes: default_idle_exit(),
+            widevine: default_on(),
         }
     }
 }
@@ -65,6 +70,10 @@ fn default_pool_size() -> u8 {
 
 fn default_idle_exit() -> u32 {
     5
+}
+
+fn default_on() -> bool {
+    true
 }
 
 /// A DNS-over-HTTPS server (RFC 8484).

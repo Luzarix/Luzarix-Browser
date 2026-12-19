@@ -35,6 +35,7 @@ CHECKS: dict[str, list[str]] = {
     "profile_key": ["profile_key_check.py", "--exe", "{exe}", "--out", "{out}/profile_key.json"],
     "continuity": ["continuity_check.py", "--exe", "{exe}", "--out", "{out}"],
     "cookies": ["cookies_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "widevine": ["widevine_check.py", "--exe", "{exe}", "--out", "{out}"],
     "closed_network": ["closed_network_check.py", "--exe", "{exe}", "--out", "{out}", "--mode", "transparent"],
     "http3": ["http3_check.py", "--mode", "transparent", "--exe", "{exe}", "--out", "{out}"],
     "leaks": ["leak_check.py", "--exe", "{exe}", "--out", "{out}"],

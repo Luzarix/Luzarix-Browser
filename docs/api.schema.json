@@ -171,6 +171,13 @@
         "remote_access": {
           "type": "boolean",
           "description": "Remote access over WebSocket is on."
+        },
+        "widevine": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Version of the Widevine module the engines get; absent while the setting is off or before the first download."
         }
       },
       "required": [
@@ -318,6 +325,11 @@
           "minimum": 0,
           "description": "Minutes without clients and running profiles before the service exits; 0 keeps it running.",
           "default": 5
+        },
+        "widevine": {
+          "type": "boolean",
+          "description": "Google's Widevine module for protected media (`com.widevine.alpha`): the service fetches it from Google's\ncomponent update server — it is never shipped with the browser — keeps it up to date and gives it to the engines.",
+          "default": true
         }
       },
       "description": "Settings of the service (`service.json`)."

@@ -58,5 +58,6 @@ fn handle(
             })
             .collect(),
         remote_access: service.settings().remote_access.enabled,
+        widevine: crate::widevine::version(service),
     })
 }
