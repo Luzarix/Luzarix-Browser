@@ -23,8 +23,8 @@
     // Same origin, and another site (another renderer process under site isolation).
     frame('/frame.html?context=iframe-same');
     frame(query.get('other') + '/frame.html?context=iframe-cross');
-    new Worker('/worker.js');
-    new SharedWorker('/shared.js');
+    // Kept referenced: a shared worker whose last connection is collected may be stopped before it reports.
+    window.luzarixWorkers = [new Worker('/worker.js'), new SharedWorker('/shared.js')];
     navigator.serviceWorker.register('/sw.js');
     await luzarixRun('main', {first: window.LUZARIX_FIRST});
     if (query.get('scaling') === '1') {
