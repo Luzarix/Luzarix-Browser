@@ -391,6 +391,17 @@
             "forced_colors": false,
             "inverted_colors": false
           }
+        },
+        "text_rendering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TextRendering"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the system draws text (Windows; ADR 0010); absent: as the host draws it."
         }
       },
       "required": [
@@ -989,6 +1000,99 @@
         }
       ],
       "description": "Contrast preference."
+    },
+    "TextRendering": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "smoothing": {
+          "$ref": "#/$defs/Smoothing",
+          "description": "Font smoothing.",
+          "default": "cleartype"
+        },
+        "pixel_structure": {
+          "$ref": "#/$defs/PixelStructure",
+          "description": "The order of the screen's colour subpixels ClearType draws for.",
+          "default": "rgb"
+        },
+        "tuned": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TunedText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The ClearType tuner's choice; absent: never tuned (Skia's defaults, as on most PCs)."
+        }
+      },
+      "description": "The text settings of a Windows device."
+    },
+    "Smoothing": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "cleartype",
+          "description": "ClearType (subpixel)."
+        },
+        {
+          "type": "string",
+          "const": "standard",
+          "description": "Standard (greyscale) smoothing."
+        },
+        {
+          "type": "string",
+          "const": "off",
+          "description": "No smoothing."
+        }
+      ],
+      "description": "Font smoothing of Windows."
+    },
+    "PixelStructure": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "rgb",
+          "description": "Red, green, blue."
+        },
+        {
+          "type": "string",
+          "const": "bgr",
+          "description": "Blue, green, red."
+        },
+        {
+          "type": "string",
+          "const": "flat",
+          "description": "No subpixel order (greyscale ClearType)."
+        }
+      ],
+      "description": "The subpixel order of a screen."
+    },
+    "TunedText": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contrast": {
+          "type": "number",
+          "format": "double",
+          "description": "Enhanced contrast, 0 to 1.",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "gamma": {
+          "type": "number",
+          "format": "double",
+          "description": "Gamma, 1.0 to 2.2.",
+          "minimum": 1.0,
+          "maximum": 2.2
+        }
+      },
+      "required": [
+        "contrast",
+        "gamma"
+      ],
+      "description": "DirectWrite's rendering parameters the ClearType tuner leaves in the registry."
     },
     "CatalogDocument": {
       "description": "A document of the device catalogue (a GPU or voice set). Its format belongs to the catalogue; `lbc/1` carries\nit unchanged."

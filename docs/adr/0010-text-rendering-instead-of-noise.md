@@ -40,3 +40,8 @@ ClearType tuner, DirectWrite's enhanced contrast and gamma (`ui/gfx/font_render_
   text differently in both.
 - Uniqueness of the canvas alone is bounded by the real configurations; the other surfaces of the model add to it,
   and profiles that share a configuration look like two real PCs that share it.
+- 2026-12-19, the values themselves: the tuner writes `FontSmoothingGamma` 1000–2200 in steps of 200 and
+  `EnhancedContrastLevel` 0, 50, 100, 200, 300 or 400 (Chrome clamps the contrast to 0–1), starting from the current
+  settings, so its defaults (gamma 1.4, contrast 0.5) are the most common outcome; a PC that never ran it keeps RGB
+  order and Skia's values. The generator draws exactly these outcomes for about one profile in seven (an estimate):
+  a uniform spread over tenths (0.7 / 1.4 in the owner's test) is no real outcome and was labelled "Octo".
