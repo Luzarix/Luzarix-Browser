@@ -31,6 +31,7 @@ get_filename_component(LUZARIX_SRC_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSO
 set(LUZARIX_TEST_DIR "${LUZARIX_SRC_ROOT}/luzarix/test/core")
 
 add_library(luzarix_core STATIC
+  audio/audio_output.cc
   device_model.cc
   fonts/font_names.cc
   frames/ring_writer.cc
@@ -39,6 +40,7 @@ add_library(luzarix_core STATIC
   keyboard/layout_en_us.cc
   keyboard/layout_ru_ru.cc
   keyboard/layout_tables.cc
+  noise/audio_noise.cc
   noise/canvas_edge_noise.cc
   noise/seed.cc
   screen/input_class.cc
@@ -59,6 +61,7 @@ add_executable(luzarix_core_unittests
   ${LUZARIX_TEST_DIR}/gpu/webgl_parameters_unittest.cc
   ${LUZARIX_TEST_DIR}/gpu/webgpu_limits_unittest.cc
   ${LUZARIX_TEST_DIR}/keyboard/layout_tables_unittest.cc
+  ${LUZARIX_TEST_DIR}/noise/audio_noise_unittest.cc
   ${LUZARIX_TEST_DIR}/noise/canvas_edge_noise_unittest.cc
   ${LUZARIX_TEST_DIR}/noise/seed_unittest.cc
   ${LUZARIX_TEST_DIR}/screen/input_class_unittest.cc

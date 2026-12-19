@@ -30,6 +30,9 @@ mojom::DeviceModelPtr ToMojom(const core::DeviceModel& model) {
         static_cast<mojom::ColorGamut>(screen.gamut), screen.hdr));
   }
   result->gpu = GpuToMojom(model.gpu);
+  result->audio = mojom::AudioModel::New(model.audio.sample_rate,
+                                         model.audio.max_channel_count,
+                                         model.audio.buffer_frames);
   result->noise = mojom::NoiseModel::New(
       std::vector<uint8_t>(model.noise.seed.begin(), model.noise.seed.end()),
       model.noise.canvas, model.noise.webgl, model.noise.audio,
@@ -39,7 +42,7 @@ mojom::DeviceModelPtr ToMojom(const core::DeviceModel& model) {
 }
 
 std::optional<core::DeviceModel> FromMojom(const mojom::DeviceModel& model) {
-  if (!model.gpu || !model.noise ||
+  if (!model.gpu || !model.audio || !model.noise ||
       model.noise->seed.size() != core::NoiseModel().seed.size()) {
     return std::nullopt;
   }
@@ -60,6 +63,8 @@ std::optional<core::DeviceModel> FromMojom(const mojom::DeviceModel& model) {
     out.hdr = screen->hdr;
   }
   result.gpu = GpuFromMojom(*model.gpu);
+  result.audio = {model.audio->sample_rate, model.audio->max_channel_count,
+                  model.audio->buffer_frames};
   std::ranges::copy(model.noise->seed, result.noise.seed.begin());
   result.noise.canvas = model.noise->canvas;
   result.noise.webgl = model.noise->webgl;
