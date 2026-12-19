@@ -6,6 +6,7 @@ import type { CatalogSet, Finding, OsName } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
 import { Tooltip } from "@/shared/ui/tooltip";
 import { FieldInput, TimezoneList } from "./field-input";
+import { ForeignOsNotice } from "../foreign-os";
 import { GROUPS, needsStopped, type FieldDef } from "./fields";
 import { findingsAt, getAt, isLocked } from "./paths";
 import type { Editor } from "./use-editor";
@@ -97,6 +98,7 @@ export function FingerprintTab({ editor }: { editor: Editor }) {
       {GROUPS.map((group) => (
         <section key={group.id} className="flex flex-col">
           <h4 className="mb-1 text-[11px] font-semibold tracking-[0.08em] text-text-3 uppercase">{t(`group.${group.id}`)}</h4>
+          {group.id === "system" && <ForeignOsNotice os={editor.draft?.device.os.name} />}
           {group.fields.map((field) => <FieldRow key={field.path} field={field} editor={editor} catalog={catalog} />)}
         </section>
       ))}

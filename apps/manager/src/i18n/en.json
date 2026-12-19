@@ -45,6 +45,8 @@
   "os.windows": "Windows",
   "os.macos": "macOS",
   "os.host": "Like this computer",
+  "os.foreign_badge": "Not recommended",
+  "os.foreign_note": "This computer runs {host}. The {os} profile is created, but it is not a full {os} emulation: sites can see the real system through computation, so the risk of detection is high.",
   "folders.title": "Folders",
   "folders.all": "All profiles",
   "folders.root": "Without folder",
