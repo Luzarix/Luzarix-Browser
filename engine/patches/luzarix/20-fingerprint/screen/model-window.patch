@@ -10,14 +10,20 @@ diff --git a/chrome/browser/ui/window_sizer/window_sizer.cc b/chrome/browser/ui/
  
  #include <algorithm>
  #include <utility>
-@@ -245,6 +247,14 @@
+@@ -241,10 +243,20 @@
+ #else
+   WindowSizer sizer(std::move(state_provider), browser);
+ #endif
++  // Luzarix: read before `*bounds`, which `specified_bounds` may alias, is filled in.
++  const bool luzarix_given = !specified_bounds.IsEmpty();
+   // Pre-populate the window state with our default.
    *show_state = GetWindowDefaultShowState(browser);
    *bounds = specified_bounds;
    sizer.DetermineWindowBoundsAndShowState(specified_bounds, bounds, show_state);
-+  // Luzarix: a new window takes the device model's window (row 4).
++  // Luzarix: a new window without given bounds takes the device model's window (row 4).
 +  if (const auto window = luzarix::hooks::ModelWindowFor(
 +          browser ? browser->GetProfile() : nullptr);
-+      window && specified_bounds.IsEmpty()) {
++      window && !luzarix_given) {
 +    *bounds = gfx::Rect(window->x, window->y, window->width, window->height);
 +    *show_state = window->maximized ? ui::mojom::WindowShowState::kMaximized
 +                                    : ui::mojom::WindowShowState::kNormal;

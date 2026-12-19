@@ -18,6 +18,11 @@ std::optional<core::ColorGamut> ScreenColorGamut();
 // primary screen (row 24); nullopt leaves Chrome's own.
 std::optional<bool> ScreenHighDynamicRange();
 
+// The `color` media feature (bits per colour component) of the model's
+// primary screen (row 24): 10 for a 30-bit screen, as Chrome on an HDR display
+// of Windows, else 8; nullopt leaves Chrome's own.
+std::optional<int> ScreenBitsPerComponent();
+
 }  // namespace luzarix::fingerprint
 
 #endif  // LUZARIX_RENDERER_FINGERPRINT_SCREEN_SCREEN_COLORS_H_

@@ -29,6 +29,34 @@ def after(anchor: str, call: str) -> tuple[str, str]:
     return anchor, anchor + "  " + NOTE + call
 
 
+def attribute_checked(call: str, name: str) -> tuple[str, str]:
+    """`call` (a vertex attribute value set by index, which Blink leaves to the GPU process and so to the real GPU's
+    count) after the index is checked against the set's `MAX_VERTEX_ATTRIBS`."""
+    return call, ("  // Luzarix: the attribute count of the device model's GPU set (row 34).\n"
+                  "  if (index >= max_vertex_attribs_) {\n"
+                  f"    SynthesizeGLError(GL_INVALID_VALUE, \"{name}\", \"index out of range\");\n"
+                  "    return;\n"
+                  "  }\n" + call)
+
+
+VERTEX_ATTRIB_CALLS = [
+    ("  ContextGL()->VertexAttrib1f(index, v0);\n", "vertexAttrib1f"),
+    ("  ContextGL()->VertexAttrib1fv(index, v.data());\n", "vertexAttrib1fv"),
+    ("  ContextGL()->VertexAttrib2f(index, v0, v1);\n", "vertexAttrib2f"),
+    ("  ContextGL()->VertexAttrib2fv(index, v.data());\n", "vertexAttrib2fv"),
+    ("  ContextGL()->VertexAttrib3f(index, v0, v1, v2);\n", "vertexAttrib3f"),
+    ("  ContextGL()->VertexAttrib3fv(index, v.data());\n", "vertexAttrib3fv"),
+    ("  ContextGL()->VertexAttrib4f(index, v0, v1, v2, v3);\n", "vertexAttrib4f"),
+    ("  ContextGL()->VertexAttrib4fv(index, v.data());\n", "vertexAttrib4fv"),
+]
+VERTEX_ATTRIB_I_CALLS = [
+    ("  ContextGL()->VertexAttribI4i(index, x, y, z, w);\n", "vertexAttribI4i"),
+    ("  ContextGL()->VertexAttribI4iv(index, v.data());\n", "vertexAttribI4iv"),
+    ("  ContextGL()->VertexAttribI4ui(index, x, y, z, w);\n", "vertexAttribI4ui"),
+    ("  ContextGL()->VertexAttribI4uiv(index, v.data());\n", "vertexAttribI4uiv"),
+]
+
+
 EDITS = {
     BASE: [
         include_after("third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.h", OURS),
@@ -102,8 +130,23 @@ EDITS = {
               "  luzarix::fingerprint::WebGlShaderPrecision(IsWebGL2(), shader_type,\n"
               "                                             precision_type, range[0],\n"
               "                                             range[1], precision);\n"),
+        # Blink checks only that a renderbuffer size is not negative and leaves the rest to the real GPU.
+        ("  if (!ValidateSize(function_name, width, height))\n"
+         "    return;\n"
+         "  RenderbufferStorageImpl(target, 0, internalformat, width, height,\n",
+         "  if (!ValidateSize(function_name, width, height))\n"
+         "    return;\n"
+         "  " + NOTE +
+         "  if (width > max_renderbuffer_size_ || height > max_renderbuffer_size_) {\n"
+         "    SynthesizeGLError(GL_INVALID_VALUE, function_name,\n"
+         "                      \"dimensions too large\");\n"
+         "    return;\n"
+         "  }\n"
+         "  RenderbufferStorageImpl(target, 0, internalformat, width, height,\n"),
+        *(attribute_checked(call, name) for call, name in VERTEX_ATTRIB_CALLS),
     ],
     WEBGL2: [
+        *(attribute_checked(call, name) for call, name in VERTEX_ATTRIB_I_CALLS),
         include_after("third_party/blink/renderer/modules/webgl/webgl2_rendering_context_base.h", OURS),
         lowered("                           &num_combined_texture_image_units);\n",
                 "num_combined_texture_image_units", "GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS"),

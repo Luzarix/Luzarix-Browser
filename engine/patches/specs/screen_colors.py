@@ -1,5 +1,6 @@
-"""The anchored edits of `screen/screen-colors.patch` (row 24): the `color-gamut`, `dynamic-range` and
-`video-dynamic-range` media features of the model's primary screen. Reading points of Clearcote 141 (BSD-3)."""
+"""The anchored edits of `screen/screen-colors.patch` (row 24): the `color-gamut`, `dynamic-range`,
+`video-dynamic-range` and `color` media features of the model's primary screen. Reading points of Clearcote 141
+(BSD-3)."""
 
 PATCH = "luzarix/20-fingerprint/screen/screen-colors.patch"
 
@@ -21,6 +22,17 @@ EDITS = {
          "  if (const std::optional<bool> hdr =\n"
          "          luzarix::fingerprint::ScreenHighDynamicRange()) {\n"
          "    return *hdr;\n"
+         "  }\n"),
+        ("int MediaValues::CalculateColorBitsPerComponent(LocalFrame* frame) {\n"
+         "  DCHECK(frame);\n"
+         "  DCHECK(frame->GetPage());\n",
+         "int MediaValues::CalculateColorBitsPerComponent(LocalFrame* frame) {\n"
+         "  DCHECK(frame);\n"
+         "  DCHECK(frame->GetPage());\n"
+         "  // Luzarix: the bits per component of the model's screen (row 24).\n"
+         "  if (const std::optional<int> bits =\n"
+         "          luzarix::fingerprint::ScreenBitsPerComponent()) {\n"
+         "    return *bits;\n"
          "  }\n"),
         ("  return override_value.value_or(color_space_utilities::GetColorSpaceGamut(\n"
          "      frame->GetPage()->GetChromeClient().GetScreenInfo(*frame)));\n",

@@ -18,6 +18,8 @@ WEBGL_LIMITS = {
     "UNIFORM_BUFFER_OFFSET_ALIGNMENT": (LOWER,), "SUBPIXEL_BITS": (HIGHER,),
 }
 INVALID_ENUM, INVALID_VALUE, INVALID_OPERATION = 0x500, 0x501, 0x502
+# Parameters the webgl probe reads through an extension, by the extension.
+EXTENSION_PARAMETERS = {"MAX_TEXTURE_MAX_ANISOTROPY_EXT": "EXT_texture_filter_anisotropic"}
 
 
 def webgl_order(name: str) -> tuple | None:
@@ -48,6 +50,9 @@ def expected_webgl(view: dict | None, stock: dict) -> dict:
     out = dict(stock, parameters=expected_parameters(view, stock["parameters"]))
     if view:
         out["extensions"] = [e for e in stock["extensions"] if e in view["extensions"]]
+        # A parameter of an extension the set leaves out cannot be read (the probe reads it through the extension).
+        out["parameters"] = {name: value for name, value in out["parameters"].items()
+                             if EXTENSION_PARAMETERS.get(name) in (None, *out["extensions"])}
         precisions = dict(stock["precisions"])
         for key, value in view.get("shader_precision", {}).items():
             if key in precisions:

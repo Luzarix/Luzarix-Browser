@@ -21,7 +21,19 @@ diff --git a/third_party/blink/renderer/core/css/media_values.cc b/third_party/b
    return frame->GetPage()
        ->GetChromeClient()
        .GetScreenInfo(*frame)
-@@ -389,8 +395,19 @@
+@@ -208,6 +214,11 @@
+ int MediaValues::CalculateColorBitsPerComponent(LocalFrame* frame) {
+   DCHECK(frame);
+   DCHECK(frame->GetPage());
++  // Luzarix: the bits per component of the model's screen (row 24).
++  if (const std::optional<int> bits =
++          luzarix::fingerprint::ScreenBitsPerComponent()) {
++    return *bits;
++  }
+   const display::ScreenInfo& screen_info =
+       frame->GetPage()->GetChromeClient().GetScreenInfo(*frame);
+   if (screen_info.is_monochrome) {
+@@ -389,8 +400,19 @@
        frame->GetPage()->GetMediaFeatureOverrides();
    std::optional<ColorSpaceGamut> override_value =
        overrides ? overrides->GetColorGamut() : std::nullopt;

@@ -17,6 +17,9 @@ CONTEXTS = ["main", "iframe-same", "iframe-cross", "dedicated", "shared", "servi
 SIX = ["user_agent", "client_hints", "hardware", "timezone", "webgl", "canvas"]
 ARGS = ["--luzarix-window=offscreen", "--window-size=1280,800", "--do-not-de-elevate"]
 PROFILE = "00000000-0000-4000-8000-00000000b215"
+# How long a run waits for every context's report. The main page and its same-origin frame share one renderer thread,
+# so the frame reports last; on a busy computer that took over two minutes once. A run ends as soon as all reported.
+REPORT_WAIT_S = 300
 ACCEPT_CH = ("Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Arch, Sec-CH-UA-Bitness, "
              "Sec-CH-Device-Memory, Device-Memory")
 
@@ -42,11 +45,13 @@ def run(exe: Path, model: dict | None, scaling: bool = False, via: str = "lbc") 
     try:
         if model and via == "lbc":
             route = Route()
-            host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-surfaces-")), args=ARGS[:2], route=route)
+            # A model with its own window places it; `--window-size` would override it (as for Chrome itself).
+            args = ARGS[:1] if model["device"].get("window") else ARGS[:2]
+            host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-surfaces-")), args=args, route=route)
             try:
                 host.start()
                 host.open(PROFILE, model, host.host_dir.parent / "user-data", [url], restore_session=False)
-                server.wait(expected_reports, 120)
+                server.wait(expected_reports, REPORT_WAIT_S)
             finally:
                 host.stop()
                 route.close()
@@ -54,7 +59,7 @@ def run(exe: Path, model: dict | None, scaling: bool = False, via: str = "lbc") 
             session = Session(exe, ARGS, env={"LUZARIX_DEVICE_MODEL": json.dumps(model)} if model else None)
             try:
                 session.start(url)
-                server.wait(expected_reports, 120)
+                server.wait(expected_reports, REPORT_WAIT_S)
             finally:
                 session.stop()
     finally:
