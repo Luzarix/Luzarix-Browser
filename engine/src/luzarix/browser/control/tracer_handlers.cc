@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "base/functional/bind.h"
+#include "base/numerics/safe_conversions.h"
 #include "content/public/browser/web_contents.h"
 #include "luzarix/browser/control/page_lookup.h"
 #include "luzarix/browser/tracer/snapshot.h"
@@ -33,7 +34,8 @@ void OnSnapshot(std::unique_ptr<Answer> answer,
   }
   std::move(answer->reply)
       .Run(base::DictValue()
-               .Set("revision", static_cast<double>(answer->revision))
+               // An integer, as the model writes it: the service reads a u64.
+               .Set("revision", base::saturated_cast<int>(answer->revision))
                .Set("model", std::move(snapshot->model)));
 }
 
