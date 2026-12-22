@@ -5,6 +5,8 @@
 
 source_set("core") {
   sources = [
+    "ai/on_device_model.cc",
+    "ai/on_device_model.h",
     "audio/audio_output.cc",
     "audio/audio_output.h",
     "chrome/feature_switches.cc",

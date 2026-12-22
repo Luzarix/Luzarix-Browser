@@ -1,0 +1,135 @@
+diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
+--- a/chrome/browser/ai/ai_manager.cc
++++ b/chrome/browser/ai/ai_manager.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ai/ai_manager.h"
++
++#include "luzarix/browser/hooks/on_device_model.h"  // Luzarix
+ 
+ #include <algorithm>
+ #include <memory>
+@@ -932,6 +934,13 @@
+   CheckAndLogEligibility(
+       browser_context_, optimization_guide::mojom::OnDeviceFeature::kPromptApi);
+ 
++  // Luzarix: where the claimed hardware may download the model, the request
++  // waits for the download as in Chrome (WU-B2-22).
++  if (luzarix::hooks::TakeOnDeviceModelCreate(browser_context_, client,
++                                              monitor)) {
++    return;
++  }
++
+   if (!model_broker_client_) {
+     mojo::Remote<blink::mojom::AIManagerCreateLanguageModelClient>
+         client_remote(std::move(client));
+@@ -1218,6 +1227,13 @@
+   CheckAndLogEligibility(
+       browser_context_, optimization_guide::mojom::OnDeviceFeature::kSummarize);
+ 
++  // Luzarix: where the claimed hardware may download the model, the request
++  // waits for the download as in Chrome (WU-B2-22).
++  if (luzarix::hooks::TakeOnDeviceModelCreate(browser_context_, client,
++                                              monitor)) {
++    return;
++  }
++
+   if (!model_broker_client_) {
+     mojo::Remote<blink::mojom::AIManagerCreateSummarizerClient> client_remote(
+         std::move(client));
+@@ -1350,6 +1366,13 @@
+       browser_context_,
+       optimization_guide::mojom::OnDeviceFeature::kProofreaderApi);
+ 
++  // Luzarix: where the claimed hardware may download the model, the request
++  // waits for the download as in Chrome (WU-B2-22).
++  if (luzarix::hooks::TakeOnDeviceModelCreate(browser_context_, client,
++                                              monitor)) {
++    return;
++  }
++
+   if (!model_broker_client_) {
+     mojo::Remote<blink::mojom::AIManagerCreateProofreaderClient> client_remote(
+         std::move(client));
+@@ -1495,6 +1518,13 @@
+   CheckAndLogEligibility(
+       browser_context_,
+       optimization_guide::mojom::OnDeviceFeature::kWritingAssistanceApi);
++
++  // Luzarix: where the claimed hardware may download the model, the request
++  // waits for the download as in Chrome (WU-B2-22).
++  if (luzarix::hooks::TakeOnDeviceModelCreate(browser_context_, client,
++                                              monitor)) {
++    return;
++  }
+ 
+   if (!model_broker_client_) {
+     mojo::Remote<blink::mojom::AIManagerCreateWriterClient> client_remote(
+@@ -1598,6 +1628,13 @@
+       browser_context_,
+       optimization_guide::mojom::OnDeviceFeature::kWritingAssistanceApi);
+ 
++  // Luzarix: where the claimed hardware may download the model, the request
++  // waits for the download as in Chrome (WU-B2-22).
++  if (luzarix::hooks::TakeOnDeviceModelCreate(browser_context_, client,
++                                              monitor)) {
++    return;
++  }
++
+   if (!model_broker_client_) {
+     mojo::Remote<blink::mojom::AIManagerCreateRewriterClient> client_remote(
+         std::move(client));
+@@ -1644,6 +1681,13 @@
+     optimization_guide::mojom::OnDeviceFeature capability,
+     on_device_model::Capabilities capabilities,
+     CanCreateLanguageModelCallback callback) {
++  // Luzarix: the on-device model as the profile's claimed hardware makes it
++  // (WU-B2-22).
++  if (const auto claimed =
++          luzarix::hooks::OnDeviceModelAvailability(browser_context_)) {
++    std::move(callback).Run(*claimed);
++    return;
++  }
+   if (!model_broker_client_) {
+     std::move(callback).Run(blink::mojom::ModelAvailabilityCheckResult::
+                                 kUnavailableServiceNotRunning);
+@@ -1660,6 +1704,13 @@
+ void AIManager::CanCreateSession(const std::string& use_case_string,
+                                  on_device_model::Capabilities capabilities,
+                                  CanCreateLanguageModelCallback callback) {
++  // Luzarix: the on-device model as the profile's claimed hardware makes it
++  // (WU-B2-22).
++  if (const auto claimed =
++          luzarix::hooks::OnDeviceModelAvailability(browser_context_)) {
++    std::move(callback).Run(*claimed);
++    return;
++  }
+   if (!model_broker_client_) {
+     std::move(callback).Run(blink::mojom::ModelAvailabilityCheckResult::
+                                 kUnavailableServiceNotRunning);
+@@ -1696,6 +1747,13 @@
+     on_device_model::Capabilities capabilities,
+     CanCreateLanguageModelCallback callback,
+     UseCaseResolver resolver) {
++  // Luzarix: the on-device model as the profile's claimed hardware makes it
++  // (WU-B2-22).
++  if (const auto claimed =
++          luzarix::hooks::OnDeviceModelAvailability(browser_context_)) {
++    std::move(callback).Run(*claimed);
++    return;
++  }
+   if (!model_broker_client_) {
+     std::move(callback).Run(blink::mojom::ModelAvailabilityCheckResult::
+                                 kUnavailableServiceNotRunning);
+diff --git a/chrome/browser/ai/BUILD.gn b/chrome/browser/ai/BUILD.gn
+--- a/chrome/browser/ai/BUILD.gn
++++ b/chrome/browser/ai/BUILD.gn
+@@ -98,6 +98,7 @@
+     "//components/optimization_guide/proto:optimization_guide_proto",
+     "//components/passage_embeddings/core",
+     "//components/site_engagement/content",
++    "//luzarix/browser/hooks:on_device_model",
+     "//pdf:buildflags",
+     "//skia",
+     "//third_party/protobuf:protobuf_lite",

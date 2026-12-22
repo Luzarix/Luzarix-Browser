@@ -3,6 +3,7 @@
 
 #include "luzarix/browser/model/gpu_set_json.h"
 
+#include <algorithm>
 #include <cmath>
 #include <optional>
 #include <string>
@@ -122,6 +123,7 @@ void ReadGpuSet(const base::DictValue& gpu, core::GpuModel& out) {
   out.webgl2 = ReadWebGl(gpu.FindDict("webgl2"));
   out.webgpu = ReadWebGpu(gpu.FindDict("webgpu"));
   out.no_webgpu_adapter = out.webgl.has_value() && !out.webgpu.has_value();
+  out.vram_mb = std::max(gpu.FindInt("vram_mb").value_or(0), 0);
 }
 
 }  // namespace luzarix::model

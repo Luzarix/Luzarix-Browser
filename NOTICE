@@ -63,3 +63,6 @@ Third-party components are listed below as they are added, each with its licence
   client_rects.cc, engine/patches/luzarix/20-fingerprint/noise/client-rects.patch) follow fingerprint-chromium
   (https://github.com/adryfish/fingerprint-chromium, patches/extra/fingerprint/014-client-rects.patch,
   commit 13b89eae304123f0710f2d33fd0816a2f61d7ffc), licensed under the BSD 3-Clause License.
+- The language detection model engine/resources/language_detection.tflite is Chromium's
+  components/test/data/translate/valid_model.tflite (https://chromium.googlesource.com/chromium/src, tag
+  159.0.8154.58), Copyright The Chromium Authors, licensed under the BSD 3-Clause License.

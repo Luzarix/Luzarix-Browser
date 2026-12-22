@@ -30,6 +30,7 @@ luzarix/20-fingerprint/fonts/font-filter.patch
 luzarix/20-fingerprint/fonts/text-rendering.patch
 luzarix/20-fingerprint/media/speech-voices.patch
 luzarix/20-fingerprint/media/media-devices.patch
+luzarix/20-fingerprint/ai/on-device-model.patch
 luzarix/20-fingerprint/noise/webgl-readback.patch
 luzarix/20-fingerprint/noise/audio.patch
 luzarix/20-fingerprint/noise/client-rects.patch
