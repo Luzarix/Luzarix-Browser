@@ -15,8 +15,12 @@ source_set("model") {
     "engine_model_text.h",
     "gpu_set_json.cc",
     "gpu_set_json.h",
+    "language_detection_model.cc",
+    "language_detection_model.h",
     "model_location.cc",
     "model_location.h",
+    "on_device_model.cc",
+    "on_device_model.h",
     "page_preferences.cc",
     "page_preferences.h",
     "text_rendering.cc",
@@ -38,6 +42,7 @@ source_set("model") {
   public_deps = [
     "//base",
     "//luzarix/browser/hooks",
+    "//luzarix/browser/hooks:on_device_model",
     "//luzarix/core",
   ]
   deps = [

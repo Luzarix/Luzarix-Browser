@@ -12,8 +12,12 @@ include_rules = [
   "+luzarix/browser/hooks",
   "+luzarix/core/chrome",
   "+luzarix/core/media",
+  "+mojo/public/cpp/bindings/pending_remote.h",
+  "+mojo/public/cpp/system/message_pipe.h",
+  "+services/on_device_model/public/mojom/download_observer.mojom.h",
   "+services/device/public/cpp/geolocation",
   "+third_party/blink/public/common/mediastream/media_devices.h",
   "+third_party/blink/public/common/user_agent",
+  "+third_party/blink/public/mojom/ai/ai_manager.mojom-shared.h",
   "+third_party/blink/public/mojom/speech/speech_synthesis.mojom-forward.h",
 ]

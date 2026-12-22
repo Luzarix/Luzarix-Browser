@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>built-in AI</title>
+<!-- Row 37 (WU-B2-22): what a page sees of Chrome's built-in AI before and after a trusted click. -->
+<button id="go" style="position:fixed;left:0;top:0;width:400px;height:200px">go</button>
+<script>
+'use strict';
+const EN_ES = { sourceLanguage: 'en', targetLanguage: 'es' };
+const EN_FR = { sourceLanguage: 'en', targetLanguage: 'fr' };
+
+function report(body) {
+  return fetch('/report', { method: 'POST', body: JSON.stringify(body) });
+}
+
+async function availability() {
+  const read = async (fn) => { try { return await fn(); } catch (e) { return 'throw ' + e.name; } };
+  return {
+    language_model: await read(() => LanguageModel.availability()),
+    summarizer: await read(() => Summarizer.availability()),
+    detector: await read(() => LanguageDetector.availability()),
+    translator_en_es: await read(() => Translator.availability(EN_ES)),
+    translator_en_fr: await read(() => Translator.availability(EN_FR)),
+  };
+}
+
+// create() with a download monitor: progress values, the result or error, the time; stops waiting after |limit| ms.
+function create(api, options, limit) {
+  return new Promise((resolve) => {
+    const out = { progress: [], started: performance.now() };
+    let done = false;
+    const end = (result, session) => {
+      if (done) return;
+      done = true;
+      out.ms = Math.round(performance.now() - out.started);
+      out.result = result;
+      delete out.started;
+      resolve({ out, session });
+    };
+    const monitor = (m) => m.addEventListener('downloadprogress', (e) => out.progress.push(e.loaded));
+    try {
+      self[api].create(Object.assign({ monitor }, options)).then((s) => end('ok', s), (e) => end(e.name + ': ' + e.message));
+    } catch (e) {
+      end('throw ' + e.name + ': ' + e.message);
+    }
+    setTimeout(() => end('pending'), limit);
+  });
+}
+
+async function unavailableError() {
+  try { await LanguageModel.create(); return 'created'; } catch (e) { return e.name + ': ' + e.message; }
+}
+
+document.getElementById('go').addEventListener('click', async (event) => {
+  const result = { phase: 'click', trusted: event.isTrusted };
+  const model = create('LanguageModel', {}, 6000);
+  const detector = create('LanguageDetector', {}, 20000);
+  const translator = create('Translator', EN_ES, 45000);
+  const [m, d, t] = await Promise.all([model, detector, translator]);
+  result.language_model = m.out;
+  result.detector = d.out;
+  result.translator = t.out;
+  try {
+    if (d.session) result.detected = (await d.session.detect('Bonjour tout le monde, comment allez-vous aujourd\'hui ?'))[0];
+    if (t.session) result.translated = await t.session.translate('Hello, how are you today?');
+  } catch (e) {
+    result.use_error = e.name + ': ' + e.message;
+  }
+  result.after = await availability();
+  report(result);
+});
+
+(async () => {
+  const before = await availability();
+  report({ phase: 'load', before, create_error: before.language_model === 'unavailable' ? await unavailableError() : null });
+})();
+</script>

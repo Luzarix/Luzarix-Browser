@@ -38,6 +38,7 @@ CHECKS: dict[str, list[str]] = {
     "widevine": ["widevine_check.py", "--exe", "{exe}", "--out", "{out}"],
     "text_rendering": ["text_rendering_check.py", "--exe", "{exe}", "--out", "{out}"],
     "chrome_surface": ["chrome_surface_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "built_in_ai": ["built_in_ai_check.py", "--exe", "{exe}", "--out", "{out}"],
     "closed_network": ["closed_network_check.py", "--exe", "{exe}", "--out", "{out}", "--mode", "transparent"],
     "http3": ["http3_check.py", "--mode", "transparent", "--exe", "{exe}", "--out", "{out}"],
     "leaks": ["leak_check.py", "--exe", "{exe}", "--out", "{out}"],

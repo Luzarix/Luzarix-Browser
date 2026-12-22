@@ -20,6 +20,8 @@ from common import ENGINE, Pins, layout_for, log, sha256_file, ungoogled_utils, 
 from signing import UNSIGNED, sign
 
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)
+# Files of engine/resources/ the engine reads beside chrome.exe, in `luzarix/` (engine/resources/README.md).
+RESOURCES = ["language_detection.tflite"]
 # A GitHub release holds files up to 2 GiB; the symbols are optional, so a larger archive of them is left out.
 MAX_ASSET_BYTES = 2**31 - 2**20
 
@@ -89,6 +91,14 @@ def files_from_cfg(layout, out_dir: Path) -> list[str]:
     return [p.as_posix() for p in filescfg.filescfg_generator(cfg, out_dir, "64bit")]
 
 
+def resource_files(out_dir: Path) -> list[str]:
+    """Copies the engine's own resources into `<out>/luzarix/` and names them for the package."""
+    (out_dir / "luzarix").mkdir(exist_ok=True)
+    for name in RESOURCES:
+        shutil.copy2(ENGINE / "resources" / name, out_dir / "luzarix" / name)
+    return [f"luzarix/{name}" for name in RESOURCES]
+
+
 def read_seed(path: str | None) -> bytes | None:
     if not path:
         return None
@@ -111,8 +121,8 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = layout.out(args.config)
     version = Pins.read().chromium
     url_base = asset_base(args.repository, version, args.build) if args.repository else args.url_base
-    manifest = package(out_dir, files_from_cfg(layout, out_dir), Path(args.out), version, args.build, url_base,
-                       read_seed(args.signing_key))
+    files = files_from_cfg(layout, out_dir) + resource_files(out_dir)
+    manifest = package(out_dir, files, Path(args.out), version, args.build, url_base, read_seed(args.signing_key))
     log(f"manifest {manifest}" + ("" if args.signing_key else " (unsigned)"))
     return 0
 

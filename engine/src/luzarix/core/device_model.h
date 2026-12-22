@@ -85,6 +85,9 @@ struct GpuModel {
   std::string unmasked_vendor;
   // UNMASKED_RENDERER_WEBGL: the ANGLE string of the OS.
   std::string unmasked_renderer;
+  // Dedicated video memory in MiB; 0 when the set names none. No page reads
+  // it: it decides whether Chrome offers its on-device model.
+  int vram_mb = 0;
   // The set's WebGL 1 and WebGL 2 views; absent while the set arrives
   // unexpanded (then WebGL stays Chrome's own apart from the strings).
   std::optional<WebGlView> webgl;
