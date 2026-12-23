@@ -29,6 +29,8 @@ pub struct Context {
     pub frames: Vec<crate::frames::FrameSource>,
     /// Number for the next frame delivery id.
     pub next_frames: u32,
+    /// Extensions.
+    pub extensions: crate::extensions::Extensions,
     /// `network.request` events asked for (`network.log.subscribe`).
     pub network_log: bool,
 }
