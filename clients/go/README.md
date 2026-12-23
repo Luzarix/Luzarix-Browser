@@ -25,7 +25,11 @@ for event := range client.Events() { /* event.Name == lb.EventProfileState … e
   (`go run ./tools/generate`, `-check` in CI), so a misspelt name does not compile.
 - **The service starts on demand** (`StartService: true`; `lbd` from `LB_LBD` or the PATH); `LB_API_ENDPOINT` names
   another endpoint.
-- Typed params and results per method, and the frame ring readers, follow in a later part of WU-B7-03.
+- **Frames** of a page, straight from shared memory (Windows): `ring, err := lb.OpenFrameRing(delivery.Name)`, then
+  `ring.Read(ctx, &frame)` waits for the next picture (B, G, R, X) and reports the rectangles that changed; see
+  [`docs/frames.md`](../../docs/frames.md) and `examples/saveframes`. Texture frames (`kind: "texture"`, D3D11 shared
+  textures) are not read by this library.
+- Typed params and results per method follow in a later part of WU-B7-03.
 
 The module path is a placeholder until the repository has its public address; programs in other repositories use a
 `replace` directive for now.
