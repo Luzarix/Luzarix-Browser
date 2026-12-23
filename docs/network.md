@@ -112,7 +112,8 @@ with another exit country gets a warning at import).
 2. **Place**: the exit IP in the GeoIP database — the user's own MaxMind-format file (`geoip_database`) or DB-IP
    Lite City (CC BY 4.0, attribution in `NOTICE` and the About screen), downloaded to `<data>/catalog/geoip/` when
    first needed and replaced by each month's edition; while a download fails the newest copy on disk serves.
-3. **From the place**: `navigator.languages` of the country (e.g. `de-DE, de, en-US, en`), the time zone (the
+3. **From the place**: `navigator.languages` and the keyboard of the country (`lb-locale`: what Chrome starts with on
+   the usual computer there, e.g. `de-DE, de, en-US, en`), the font and voice sets of that language, the time zone (the
    database's own, else the country's zone nearest to the place from the IANA `zone.tab`), and a position near the
    city centre — a random offset within the database's accuracy (at most 25 km), the same for the same profile seed,
    reported with a Wi-Fi-like accuracy of 25–150 m.

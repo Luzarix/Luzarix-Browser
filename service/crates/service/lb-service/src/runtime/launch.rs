@@ -43,10 +43,11 @@ pub(super) fn spec(
     }
 }
 
-/// The host's own folder before its start: Chrome's interface language (`intl.app_locale` of `Local State`) is the
-/// model's first language, as on a computer set up in that language — it shows in the browser's own words a page can
-/// measure (the file chooser button, form controls). Whatever else Chrome keeps there stays.
-pub(super) fn prepare_host_folder(host_data: &Path, interface_language: &str) -> io::Result<()> {
+/// The host's own folder before its start: Chrome's interface locale (`intl.app_locale` of `Local State`) is the one
+/// Chrome has on a computer set up in the model's first language (`de-DE` → `de`). A page sees it in the default
+/// locale of `Intl`, in the browser's own words (the file chooser button, form controls) and in the default fonts and
+/// encoding. Whatever else Chrome keeps there stays.
+pub(super) fn prepare_host_folder(host_data: &Path, language: &str) -> io::Result<()> {
     std::fs::create_dir_all(host_data)?;
     let path = host_data.join("Local State");
     let mut state: Value = std::fs::read(&path)
@@ -57,6 +58,6 @@ pub(super) fn prepare_host_folder(host_data: &Path, interface_language: &str) ->
     if !state["intl"].is_object() {
         state["intl"] = json!({});
     }
-    state["intl"]["app_locale"] = json!(interface_language);
+    state["intl"]["app_locale"] = json!(lb_locale::interface_locale(language));
     std::fs::write(path, serde_json::to_vec(&state)?)
 }

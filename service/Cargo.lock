@@ -1789,6 +1789,7 @@ dependencies = [
  "jsonschema",
  "lb-api",
  "lb-catalog",
+ "lb-locale",
  "lb-platform",
  "lb-profile-schema",
  "lb-validator",
@@ -1800,7 +1801,7 @@ name = "lb-geo"
 version = "0.1.0"
 dependencies = [
  "flate2",
- "lb-generator",
+ "lb-locale",
  "lb-profile-schema",
  "lb-socks",
  "lb-upstream",
@@ -1832,6 +1833,13 @@ dependencies = [
  "lb-platform",
  "tokio",
  "uuid",
+]
+
+[[package]]
+name = "lb-locale"
+version = "0.1.0"
+dependencies = [
+ "lb-profile-schema",
 ]
 
 [[package]]
@@ -1942,6 +1950,7 @@ dependencies = [
  "lb-geo",
  "lb-humanize",
  "lb-launcher",
+ "lb-locale",
  "lb-platform",
  "lb-profile-schema",
  "lb-proxy-check",
@@ -2081,6 +2090,7 @@ name = "lb-validator"
 version = "0.1.0"
 dependencies = [
  "lb-catalog",
+ "lb-locale",
  "lb-platform",
  "lb-profile-schema",
  "serde_json",

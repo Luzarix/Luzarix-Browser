@@ -1,6 +1,6 @@
 [package]
 name = "lb-geo"
-description = "Geo values of a route from its exit IP: exit IP by majority vote, GeoIP database, languages, time zone, position"
+description = "Geo values of a route from its exit IP: exit IP by majority vote, GeoIP database, languages, keyboard, time zone, position"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,7 +12,7 @@ workspace = true
 
 [dependencies]
 flate2.workspace = true
-lb-generator.workspace = true
+lb-locale.workspace = true
 lb-profile-schema.workspace = true
 lb-socks.workspace = true
 lb-upstream.workspace = true

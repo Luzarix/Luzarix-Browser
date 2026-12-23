@@ -39,6 +39,10 @@ pub const FILES: &[(&str, &str)] = &[
         "voice_sets/owner-devices.json",
         include_str!("../data/voice_sets/owner-devices.json"),
     ),
+    (
+        "voice_sets/windows-languages.json",
+        include_str!("../data/voice_sets/windows-languages.json"),
+    ),
 ];
 
 /// The built-in catalogue.

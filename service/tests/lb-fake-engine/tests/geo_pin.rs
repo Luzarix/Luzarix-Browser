@@ -10,6 +10,16 @@ use lb_test_proxies::ip_echo::ip_echo;
 use serde_json::json;
 use support::{client, service, wait_states};
 
+/// The interface locale the host of a profile starts with.
+fn interface_locale(service: &lb_service::Service, id: &lb_profile_schema::ProfileId) -> String {
+    let state = std::fs::read(service.layout.host_data(id).join("Local State")).expect("state");
+    let state: serde_json::Value = serde_json::from_slice(&state).expect("json");
+    state["intl"]["app_locale"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string()
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn geo_values_are_pinned_at_the_first_start() {
     let (service, server) = service("geo");
@@ -51,7 +61,12 @@ async fn geo_values_are_pinned_at_the_first_start() {
             resolved.languages.as_ref().expect("languages").0[0].0,
             "de-DE"
         );
+        assert_eq!(resolved.keyboard.as_ref().expect("keyboard").0, "de-DE");
         assert!(resolved.geolocation.is_some());
+        let (profile, _) = service.profiles.get(&id).expect("profile");
+        assert_eq!(profile.device.fonts.set.0, "windows-11/de-DE");
+        assert_eq!(profile.device.voices.set.0, "windows-11/de-DE");
+        assert_eq!(interface_locale(&service, &id), "de");
         if let Some(first) = &pinned {
             assert_eq!(first, &resolved, "pinned values stay");
         }
