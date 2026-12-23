@@ -11,6 +11,7 @@
 #include "base/strings/utf_string_conversions.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/web_contents.h"
+#include "luzarix/browser/input/ime_input.h"
 #include "luzarix/browser/input/key_input.h"
 #include "luzarix/browser/input/key_mapping.h"
 #include "luzarix/browser/input/native_input.h"
@@ -103,6 +104,22 @@ std::optional<std::string> PlayMouse(content::RenderWidgetHostView* view,
   return std::nullopt;
 }
 
+std::optional<std::u16string> TextOf(const base::DictValue& dict,
+                                     std::string_view name) {
+  const std::string* text = dict.FindString(name);
+  return text ? std::make_optional(base::UTF8ToUTF16(*text)) : std::nullopt;
+}
+
+std::optional<input::ImeStep> ImeStepOf(const base::DictValue& event) {
+  const base::DictValue* ime = event.FindDict("ime");
+  if (!ime) {
+    return std::nullopt;
+  }
+  return input::ImeStep{.commit = TextOf(*ime, "commit"),
+                        .composition = TextOf(*ime, "composition"),
+                        .passes = ime->FindBool("passes").value_or(false)};
+}
+
 std::optional<std::string> PlayKey(content::RenderWidgetHostView* view,
                                    const base::DictValue& event,
                                    const core::KeyboardLayout& layout) {
@@ -116,9 +133,10 @@ std::optional<std::string> PlayKey(content::RenderWidgetHostView* view,
   }
   int keys = ModifierFlags(event);
   const std::optional<input::MappedKey> key =
-      code    ? input::MapKey(*code, layout, keys)
-      : value ? input::MapKeyValue(*value, layout)
-              : std::nullopt;
+      code && value ? input::MapKeyTyping(*code, *value, layout, keys)
+      : code        ? input::MapKey(*code, layout, keys)
+      : value       ? input::MapKeyValue(*value, layout)
+                    : std::nullopt;
   if (!key) {
     // A character no key gives is committed as an IME does, at the press.
     const std::u16string text = value ? base::UTF8ToUTF16(*value) : u"";
@@ -133,8 +151,11 @@ std::optional<std::string> PlayKey(content::RenderWidgetHostView* view,
   }
   keys |= key->flags;
   const bool up = press || !down;
-  const bool played = (!down || input::KeyDown(view, *key, keys, layout)) &&
-                      (!up || input::KeyUp(view, *key, keys));
+  const std::optional<input::ImeStep> ime = ImeStepOf(event);
+  const bool kept = ime && !ime->passes;
+  const bool played = (!down || input::KeyDown(view, *key, keys, layout,
+                                               ime ? &*ime : nullptr)) &&
+                      (!up || input::KeyUp(view, *key, keys, kept));
   return played ? std::nullopt
                 : std::make_optional<std::string>("the page has no window");
 }

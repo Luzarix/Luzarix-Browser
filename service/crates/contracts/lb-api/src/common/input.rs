@@ -92,6 +92,24 @@ pub struct KeyEvent {
     /// Held modifiers.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub modifiers: Vec<Modifier>,
+    /// What an input method (Japanese, Chinese, Korean) makes of the key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ime: Option<ImeStep>,
+}
+
+/// What an input method makes of a key press. The page sees the key as `Process`, as Windows gives it to Chrome.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ImeStep {
+    /// Text the press commits, in place of the composition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commit: Option<String>,
+    /// The composition after the press.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub composition: Option<String>,
+    /// The page gets the key itself too, as the space after a Korean word.
+    #[serde(default)]
+    pub passes: bool,
 }
 
 /// Unit of wheel deltas.

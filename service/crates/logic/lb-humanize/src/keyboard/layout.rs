@@ -1,18 +1,27 @@
 //! How a character is typed on the profile's keyboard, by the layout of the device catalogue: the key, with Shift or
 //! AltGr where the character is above it, after a dead key where the layout makes it of two. A character the layout
-//! has no key for is typed on the American one, as a person who switches layouts does.
+//! has no key for is typed on the American one, else on one of its script (plain or with Shift), as a person who
+//! switches layouts does.
 
 use lb_catalog::records::keyboard::{TypedKey, Typing};
 use lb_profile_schema::device::os::OsName;
 
+use crate::ime::Method;
+
 const AMERICAN: &str = "en-US";
+/// Layouts a person adds for the characters of another script or language, the commonest first.
+const OTHERS: [&str; 24] = [
+    "ru-RU", "uk-UA", "be-BY", "kk-KZ", "sr-RS", "bg-BG", "el-GR", "he-IL", "ar-SA", "th-TH",
+    "hi-IN", "ka-GE", "de-DE", "fr-FR", "es-ES", "pt-BR", "pl-PL", "tr-TR", "cs-CZ", "hu-HU",
+    "ro-RO", "sv-SE", "hr-HR", "vi-VN",
+];
 /// `KeyboardEvent.key` of a dead key.
 const DEAD: &str = "Dead";
 
 /// One press of a writing key.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeyPress {
-    /// The physical key; absent when another layout types it and the engine finds it by `key`.
+    /// The physical key; absent for a key the engine finds by its name.
     pub code: Option<String>,
     /// `KeyboardEvent.key`: the character, `Dead` for a dead key.
     pub key: String,
@@ -27,21 +36,23 @@ pub struct KeyPress {
 pub struct Keyboard {
     own: Option<&'static Typing>,
     american: Option<&'static Typing>,
+    method: Option<Method>,
 }
 
 impl Keyboard {
     /// The keyboard `layout` (`de-DE`); one the catalogue does not know types as the American one.
     pub fn of(layout: &str) -> Keyboard {
-        let typing = |layout: &str| {
-            let catalog = lb_catalog::builtin::catalog().ok()?;
-            let record = catalog.keyboard(OsName::Windows, layout)?;
-            record.typing.as_ref()
-        };
         let american = typing(AMERICAN);
         Keyboard {
             own: typing(layout).or(american),
             american,
+            method: Method::of(layout),
         }
+    }
+
+    /// The input method of its computer.
+    pub fn method(&self) -> Option<Method> {
+        self.method
     }
 
     /// The presses that type `c`; none when no key gives it (an emoji, Chinese).
@@ -49,15 +60,26 @@ impl Keyboard {
         if c == ' ' {
             return Some(vec![space()]);
         }
-        let own = self.own?;
-        if let Some((code, _, level)) = key_of(own, c, false) {
-            return Some(vec![press(Some(code), c.to_string(), level)]);
+        let mut near = [self.own, self.american].into_iter().flatten();
+        near.find_map(|typing| direct(typing, c).or_else(|| composed(typing, c)))
+            .or_else(|| {
+                let mut others = OTHERS.into_iter().filter_map(typing);
+                others.find_map(|typing| direct(typing, c).filter(|keys| !keys[0].alt_graph))
+            })
+    }
+
+    /// The key an input method knows by the character `c` (`\n` for Enter), where the American keyboard has it when
+    /// `american`.
+    pub fn key(&self, c: char, american: bool) -> Option<KeyPress> {
+        let own = self.own.filter(|_| !american);
+        match c {
+            ' ' => Some(space()),
+            '\n' => Some(press(Some("Enter"), "Enter".into(), 0)),
+            _ => [own, self.american]
+                .into_iter()
+                .flatten()
+                .find_map(|typing| direct(typing, c)?.pop()),
         }
-        if let Some(both) = composed(own, c) {
-            return Some(both);
-        }
-        let (_, _, level) = key_of(self.american?, c, false)?;
-        Some(vec![press(None, c.to_string(), level)])
     }
 
     /// The letters of the keys `codes`, in the case and the layout `letter` is typed in.
@@ -78,6 +100,13 @@ impl Keyboard {
             .filter(|c| c.is_alphabetic())
             .collect()
     }
+}
+
+/// What the keys of `layout` type, when the catalogue knows it.
+fn typing(layout: &str) -> Option<&'static Typing> {
+    let catalog = lb_catalog::builtin::catalog().ok()?;
+    let record = catalog.keyboard(OsName::Windows, layout)?;
+    record.typing.as_ref()
 }
 
 fn space() -> KeyPress {
@@ -103,6 +132,12 @@ fn key_of(typing: &Typing, c: char, dead: bool) -> Option<(&str, &TypedKey, usiz
         })
         .map(|(code, key)| (code.as_str(), key, level))
     })
+}
+
+/// The key that gives `c` by itself.
+fn direct(typing: &Typing, c: char) -> Option<Vec<KeyPress>> {
+    let (code, _, level) = key_of(typing, c, false)?;
+    Some(vec![press(Some(code), c.to_string(), level)])
 }
 
 /// A dead key and the one after it that together give `c` (`^`, `e` → `ê`; `^`, Space → `^`).
@@ -147,14 +182,21 @@ mod tests {
             ("de-AT", '@', vec!["AltGr+KeyQ=@"]),
             ("fr-FR", '1', vec!["Shift+Digit1=1"]),
             ("fr-FR", 'ê', vec!["BracketLeft=Dead", "KeyE=e"]),
-            ("fr-FR", '^', vec!["BracketLeft=Dead", "Space= "]),
+            ("fr-FR", '^', vec!["AltGr+Digit9=^"]),
+            ("fr-FR", '¨', vec!["Shift+BracketLeft=Dead", "Space= "]),
             ("ru-RU", 'ф', vec!["KeyA=ф"]),
             ("ru-RU", ',', vec!["Shift+Slash=,"]),
-            ("ru-RU", 'Q', vec!["Shift+=Q"]),
+            ("ru-RU", 'Q', vec!["Shift+KeyQ=Q"]),
+            ("fr-FR", 'ж', vec!["Semicolon=ж"]),
+            ("en-US", 'ñ', vec!["Semicolon=ñ"]),
             ("xx-XX", 'a', vec!["KeyA=a"]),
         ] {
             assert_eq!(typed(layout, c), expected, "{c} on {layout}");
         }
         assert!(Keyboard::of("en-US").presses('你').is_none());
+        let bracket = Keyboard::of("ja-JP")
+            .key('[', false)
+            .and_then(|key| key.code);
+        assert_eq!(bracket.as_deref(), Some("BracketRight"));
     }
 }

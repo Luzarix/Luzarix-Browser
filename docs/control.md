@@ -161,8 +161,15 @@ profile's keyboard layout (or else in the US one). The layouts are Windows' own 
 each key has its virtual key, what it types alone, with Shift, with AltGr and with both, and the characters its dead
 keys compose. In what the service sends Shift and AltGr are keys of their own and `é` on a German keyboard is two
 presses, the dead accent and the letter; AltGr goes as Windows sends it, a left Ctrl with the right Alt
-(`alt_graph` of `modifiers`). A character no key gives is committed as an input method does
-(`engine/build/input_check.py`).
+(`alt_graph` of `modifiers`). A character of another script comes from the key a second layout has it on (`code` and
+`key` together say so); one no key gives (an emoji) comes at once (`engine/build/input_check.py`).
+
+**Input methods.** Chinese, Japanese and Korean text is typed as a person types it: Pinyin, Bopomofo in Taiwan, Latin
+letters to kana to kanji, the two-set Korean keyboard (`lb-humanize` `ime/`; readings from the Unicode Han Database).
+`ime` of a key event says what the press makes of the composition: `composition` after it, text it `commit`s, `passes`
+when the page gets the key too. The page sees what Chrome on Windows shows it (`ui::TSFTextStore`): `Process` with key
+code 229 at the press and the release, the composition events, and the space or Enter that ends it once more as
+itself.
 
 ## Fake engine
 

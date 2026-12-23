@@ -1822,6 +1822,8 @@ dependencies = [
  "lb-catalog",
  "lb-generator",
  "lb-profile-schema",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

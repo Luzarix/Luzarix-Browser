@@ -6,6 +6,8 @@ source_set("input") {
   sources = [
     "drag_session.cc",
     "drag_session.h",
+    "ime_input.cc",
+    "ime_input.h",
     "key_input.cc",
     "key_input.h",
     "key_mapping.cc",
@@ -34,5 +36,6 @@ source_set("input") {
     "//ui/base/ime",
     "//ui/events",
     "//ui/gfx",
+    "//ui/gfx/range",
   ]
 }

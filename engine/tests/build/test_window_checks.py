@@ -10,6 +10,7 @@ import pytest
 
 import input_check
 import input_layouts
+import input_methods
 import offscreen_popups
 import parity
 
@@ -53,7 +54,7 @@ def test_input_latency_takes_the_first_handler_after_each_step():
 
 
 def test_input_steps_type_in_both_layouts_and_commit_chinese_and_russian_text():
-    assert set(input_check.EXPECTED) == {"en-US", "ru-RU", "fr-FR", "values"}
+    assert set(input_check.EXPECTED) == {"en-US", "ru-RU", "fr-FR", "ja-JP", "values"}
     texts = [params["text"] for method, params in input_check.STEPS_EN if method == "input.text"]
     assert texts == ["你好", "здравствуйте"]
     assert all(method == "input.key" for method, _ in input_check.STEPS_RU[1:])
@@ -63,6 +64,20 @@ def test_the_layouts_come_from_the_device_catalogue():
     french = input_layouts.document("fr-FR")
     assert french["typing"]["keys"]["KeyQ"] == {"vk": 65, "types": ["a", "A"]}
     assert input_layouts.document("de-AT")["id"] == "windows/de-DE"
+
+
+def ime_log(events: list) -> list[dict]:
+    keys = ("type", "key", "code", "keyCode", "composing")
+    return [{**dict(zip(keys if len(e) == 5 else ("type", "data"), e)), "trusted": True} for e in events]
+
+
+def test_a_repeated_composition_counts_once():
+    log = ime_log(input_methods.EVENTS)
+    end = next(i for i, e in enumerate(log) if e["type"] == "compositionend")
+    log.insert(end, {"type": "compositionupdate", "data": "木", "trusted": True})
+    assert input_methods.checks({"log": log}) == {"keys of an input method": True}
+    log[0]["keyCode"] = 75
+    assert input_methods.checks({"log": log}) == {"keys of an input method": False}
 
 
 def test_input_verdict_needs_every_kind_of_event():
@@ -77,6 +92,7 @@ def test_input_verdict_needs_every_kind_of_event():
     runs = {"en-US": {"log": clicks, "value": input_check.EXPECTED["en-US"], "scrollTop": 200, "windows_on_screen": []},
             "ru-RU": {"log": [], "value": input_check.EXPECTED["ru-RU"], "scrollTop": 0, "windows_on_screen": []},
             "fr-FR": {"log": french, "value": input_check.EXPECTED["fr-FR"], "scrollTop": 0, "windows_on_screen": []},
+            "ja-JP": {"log": ime_log(input_methods.EVENTS), "value": input_methods.TYPED, "windows_on_screen": []},
             "values": {"log": by_value, "value": input_check.EXPECTED["values"], "selected": [0, 4], "scrollTop": 0,
                        "windows_on_screen": []}}
     assert all(input_check.verdict(runs).values())

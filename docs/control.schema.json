@@ -234,6 +234,17 @@
           "$ref": "#/$defs/KeyboardLayout",
           "description": "Keyboard layout in effect."
         },
+        "keyboard_keys": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CatalogDocument"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What its keys type: a document of the device catalogue. Absent for a layout the catalogue does not know, which\nthen types as the US one."
+        },
         "noise": {
           "$ref": "#/$defs/Noise",
           "description": "The profile's seed."
@@ -1095,7 +1106,7 @@
       "description": "DirectWrite's rendering parameters the ClearType tuner leaves in the registry."
     },
     "CatalogDocument": {
-      "description": "A document of the device catalogue (a GPU or voice set). Its format belongs to the catalogue; `lbc/1` carries\nit unchanged."
+      "description": "A document of the device catalogue (a GPU or voice set, a keyboard layout). Its format belongs to the catalogue; `lbc/1` carries\nit unchanged."
     },
     "LanguageList": {
       "type": "array",
@@ -3224,6 +3235,7 @@
       "type": "string",
       "enum": [
         "alt",
+        "alt_graph",
         "control",
         "meta",
         "shift"
@@ -3273,14 +3285,14 @@
             "string",
             "null"
           ],
-          "description": "Physical key (`KeyA`, `Enter`, `ArrowLeft`)."
+          "description": "Physical key (`KeyA`, `Enter`, `ArrowLeft`), on the profile's layout."
         },
         "key": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Key value (`a`, `Enter`)."
+          "description": "Key value (`a`, `Enter`): the key that gives it is found by the layout, or by the US one; with `code`, it says\nwhat that key gives."
         },
         "modifiers": {
           "type": "array",
@@ -3288,6 +3300,17 @@
             "$ref": "#/$defs/Modifier"
           },
           "description": "Held modifiers."
+        },
+        "ime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ImeStep"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What an input method (Japanese, Chinese, Korean) makes of the key."
         }
       },
       "required": [
@@ -3314,6 +3337,32 @@
         }
       ],
       "description": "What a key event does."
+    },
+    "ImeStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Text the press commits, in place of the composition."
+        },
+        "composition": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The composition after the press."
+        },
+        "passes": {
+          "type": "boolean",
+          "description": "The page gets the key itself too, as the space after a Korean word.",
+          "default": false
+        }
+      },
+      "description": "What an input method makes of a key press. The page sees the key as `Process`, as Windows gives it to Chrome."
     },
     "TextParams": {
       "type": "object",
@@ -3731,14 +3780,14 @@
                 "string",
                 "null"
               ],
-              "description": "Physical key (`KeyA`, `Enter`, `ArrowLeft`)."
+              "description": "Physical key (`KeyA`, `Enter`, `ArrowLeft`), on the profile's layout."
             },
             "key": {
               "type": [
                 "string",
                 "null"
               ],
-              "description": "Key value (`a`, `Enter`)."
+              "description": "Key value (`a`, `Enter`): the key that gives it is found by the layout, or by the US one; with `code`, it says\nwhat that key gives."
             },
             "modifiers": {
               "type": "array",
@@ -3746,6 +3795,17 @@
                 "$ref": "#/$defs/Modifier"
               },
               "description": "Held modifiers."
+            },
+            "ime": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ImeStep"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What an input method (Japanese, Chinese, Korean) makes of the key."
             }
           },
           "required": [

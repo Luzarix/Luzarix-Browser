@@ -36,6 +36,14 @@ std::optional<MappedKey> MapKey(std::string_view code,
                                 const core::KeyboardLayout& layout,
                                 int flags);
 
+// The same key when it gives the character |value|: where |layout| has another
+// one there, the person types on a second layout. Other values ("Dead") change
+// nothing.
+std::optional<MappedKey> MapKeyTyping(std::string_view code,
+                                      std::string_view value,
+                                      const core::KeyboardLayout& layout,
+                                      int flags);
+
 // The key that gives |value| (KeyboardEvent.key): a character by the layout,
 // else by the US one, as a person switches to it; a named key ("Enter",
 // "Shift", "AltGraph") where every keyboard has it. Nothing when no key gives
