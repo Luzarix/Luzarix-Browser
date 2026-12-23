@@ -131,6 +131,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `start` | `{profile, window_mode?, engine?, confirm_errors?}` → `ProfileInfo` | Returns once `starting`; `profile.state` follows |
 | | `stop` | `{profile, force?, timeout_ms?}` → `ProfileInfo` | Clean: cookies and storage flushed, session kept; killed after `timeout_ms` (30 s) |
 | | `kill` | `{profile, force?}` → `ProfileInfo` | Immediate |
+| | `check_leaks` | `{profile}` → `LeakReport` | Whether anything of a running profile goes past its route: connections, WebRTC, DNS (docs/network.md) |
 | `fingerprint` | `generate` | `{os?, like_host?, country?, class?, seed?, constraints?}` → `{device, noise, report}` | Deterministic for a given seed |
 | | `validate` | `{device, locale?, network?, diagnostics?, exit_country?}` → `ValidationReport` | Score and findings |
 | | `catalog.list` | `{kind?, os?}` → `CatalogList` | GPU, font and voice sets |

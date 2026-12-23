@@ -86,6 +86,7 @@ fn window_handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         commands::data::cookies_export,
         commands::data::storage_clear,
         commands::pages::pages_open,
+        commands::pages::profile_check_leaks,
         commands::transfer::transfer_export,
         commands::transfer::transfer_preview,
         commands::transfer::transfer_import,

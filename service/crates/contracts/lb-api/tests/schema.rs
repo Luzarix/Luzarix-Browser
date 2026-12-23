@@ -52,6 +52,7 @@ const REQUIRED: &[&str] = &[
     "profiles.start",
     "profiles.stop",
     "profiles.kill",
+    "profiles.check_leaks",
     "fingerprint.generate",
     "fingerprint.validate",
     "fingerprint.catalog.list",

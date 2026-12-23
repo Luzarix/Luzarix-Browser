@@ -1,5 +1,6 @@
 //! `lbctl profiles ...`: one file per command.
 
+mod check_leaks;
 mod create;
 mod delete;
 mod export;
@@ -30,6 +31,8 @@ pub(crate) enum ProfileCommand {
     Stop(stop::StopArgs),
     /// End a profile's engine at once.
     Kill(kill::KillArgs),
+    /// Look for ways past the route of a running profile.
+    CheckLeaks(check_leaks::CheckLeaksArgs),
     /// Delete a profile and its data.
     Delete(delete::DeleteArgs),
     /// Write stopped profiles to one encrypted, signed `.lbprofile` file.
@@ -52,6 +55,7 @@ impl ProfileCommand {
             ProfileCommand::Start(args) => args.request(),
             ProfileCommand::Stop(args) => args.request(),
             ProfileCommand::Kill(args) => args.request(),
+            ProfileCommand::CheckLeaks(args) => args.request(),
             ProfileCommand::Delete(args) => args.request(),
             ProfileCommand::Export(args) => args.request(),
             ProfileCommand::ImportPreview(args) => args.request(),
