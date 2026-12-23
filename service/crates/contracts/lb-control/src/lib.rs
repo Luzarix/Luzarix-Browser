@@ -18,6 +18,7 @@ pub mod contexts;
 pub mod digest;
 pub mod element;
 pub mod host;
+pub mod marked;
 pub mod model;
 pub mod passthrough;
 pub mod route;

@@ -147,7 +147,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `navigate` | `{profile, page?, url, referrer?, wait?, timeout_ms?}` → `NavigationResult` | `wait`: `commit`, `dom_content_loaded`, `load` (default), `network_idle` (nothing loaded for 500 ms after `load`). `timeout`: it takes longer than `timeout_ms`; `navigation_failed`: with Chrome's error (`net::ERR_…`). A server's own error page is a page, with its `status` |
 | | `reload`, `back`, `forward` | `{profile, page?, wait?, ...}` → `NavigationResult` | `invalid_state` without an entry to go to |
 | | `resize` | `{profile, page?, width, height}` → `WindowBounds` | Outer size, kept within the display |
-| | `screenshot` | `{profile, page?, full_page?, clip?, format?, quality?, to?}` → `ImageResult` | From the window's own frames, of a tab in the background too; `full_page` is `not_supported` so far: resizing the page to its full height would show in the page |
+| | `screenshot` | `{profile, page?, full_page?, clip?, format?, quality?, to?}` → `ImageResult` | From the window's own frames, of a tab in the background too. `full_page`: the whole document, drawn from what the page paints (frames of other sites included) without a resize or a scroll the page could notice; what the page loads only on scrolling is not there yet, and WebP ends at 16383 pixels |
 | | `pdf` | `{profile, page?, landscape?, print_background?, scale?, paper_*?, to?}` → `BlobResult` | |
 | `input` | `mouse`, `key`, `wheel`, `touch` | `{profile, page?, event, raw?}` → `{}` | Native, trusted input; a press is preceded by movement unless `raw` |
 | | `text` | `{profile, page?, text, humanize?}` → `{}` | Key by key with natural rhythm, or one IME commit |
@@ -155,7 +155,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `schedule` | `{profile, page?, events: [{at_ms, event}]}` → `{played, duration_ms}` | Played by the engine itself, with exact timing |
 | | `drag` | `{profile, page?, from, to, button?, files?, humanize?}` → `{}` | Also drops files |
 | `clipboard` | `get`, `set` | `{profile}` / `{profile, content}` | What the profile's pages see: an offscreen profile has a clipboard of its own, a visible one uses the computer's |
-| `tracer` | `snapshot` | `{profile, page?, scope?, root?, format?, marks?, max_nodes?}` → `{revision, model? \| text?, marks?}` | `scope`: `interactive`, `full`, `text`; `format` `text`: one line per actionable element, or the readable text (scope `text`) |
+| `tracer` | `snapshot` | `{profile, page?, scope?, root?, format?, marks?, max_nodes?}` → `{revision, model? \| text?, marks?}` | `scope`: `interactive`, `full`, `text`; `format` `text`: one line per actionable element, or the readable text (scope `text`); `marks`: also a WebP picture of the viewport, one pixel to a CSS pixel, with a box and the `ref` at each element that can be acted on and seen |
 | | `at_point`, `query` | `{x, y}` / `{query, limit?}` → `{node?}` / `{nodes}` | Through every frame and shadow tree |
 | | `diff` | `{profile, page?, since}` → `{revision, diff}` | Between the snapshot `since` names and the page now |
 | | `watch`, `unwatch` | `{profile, page?, min_interval_ms?}` → `{watch}` / `{profile, watch}` → `{}` | `tracer.changed` events |

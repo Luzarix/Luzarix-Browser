@@ -52,6 +52,7 @@ constexpr auto kMethods = base::MakeFixedFlatMap<std::string_view, Method>({
     {"pages.forward", {&GoForward}},
     {"pages.resize", {&ResizePage}},
     {"pages.screenshot", {&TakeScreenshot}},
+    {"pages.marked", {&TakeScreenshot}},
     {"pages.pdf", {&PrintPage}},
     {"script.evaluate", {&EvaluateScript}},
 });

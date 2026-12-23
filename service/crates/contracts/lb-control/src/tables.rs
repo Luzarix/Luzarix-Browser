@@ -16,6 +16,7 @@ use crate::host::{
     HostChildCrashed, HostHello, HostLogLevel, HostReady, HostShutdown, HostStats, HostWarning,
     HostWindowsClosed,
 };
+use crate::marked::PagesMarked;
 use crate::{CONTROL_VERSION, passthrough};
 
 /// The service's own calls on the engine; the passed-through groups follow them.
@@ -31,6 +32,7 @@ pub const SERVICE_METHODS: &[CatalogEntry] = &[
     CatalogEntry::method::<ElementLocate>(),
     CatalogEntry::method::<ElementFiles>(),
     CatalogEntry::method::<InputCarry>(),
+    CatalogEntry::method::<PagesMarked>(),
 ];
 
 /// The engine's calls on the service.

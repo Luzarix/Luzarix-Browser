@@ -2766,7 +2766,7 @@
         },
         "full_page": {
           "type": "boolean",
-          "description": "The whole page instead of the viewport.",
+          "description": "The whole document instead of the viewport, without a resize or a scroll.",
           "default": false
         },
         "clip": {
@@ -3929,7 +3929,7 @@
         },
         "marks": {
           "type": "boolean",
-          "description": "Also a screenshot with numbered boxes around the actionable elements.",
+          "description": "Also a picture of the viewport with boxes around the actionable elements, labelled with their refs.",
           "default": false
         },
         "max_nodes": {
@@ -4019,7 +4019,7 @@
               "type": "null"
             }
           ],
-          "description": "Screenshot with numbered boxes (`marks`)."
+          "description": "The picture with labelled boxes (`marks`), one pixel to a CSS pixel."
         }
       },
       "required": [

@@ -128,8 +128,7 @@ def pictures(browser: Browser, page: str, out: Path) -> dict:
     return {"size": [whole["width"], whole["height"]], "colour": pixel(browser, page, whole["data"]),
             "clip size": [clip["width"], clip["height"]], "clip colour": pixel(browser, page, clip["data"]),
             "files": files,
-            "clip outside": browser.refusal("pages.screenshot", page=page, clip={**CLIP, "x": 9000}),
-            "full page": browser.refusal("pages.screenshot", page=page, full_page=True)}
+            "clip outside": browser.refusal("pages.screenshot", page=page, clip={**CLIP, "x": 9000})}
 
 
 def printed(browser: Browser, page: str, out: Path) -> dict:
@@ -173,8 +172,7 @@ def failures(seen: dict) -> list[str]:
                  "activated": True, "active one": True, "left": True, "closed page": "not_found"},
         "pictures": {"size": [round(side * density) for side in sizes[2:]], "colour": COLOUR,
                      "clip size": [round(CLIP[side] * density) for side in ("width", "height")],
-                     "clip colour": COLOUR, "files": dict.fromkeys(MAGIC, True), "clip outside": "invalid_params",
-                     "full page": "not_supported"},
+                     "clip colour": COLOUR, "files": dict.fromkeys(MAGIC, True), "clip outside": "invalid_params"},
         "pdf": {"inline": True, "file": True},
     }
     found = [f"{group}, {name}: {seen[group].get(name)!r} instead of {value!r}"

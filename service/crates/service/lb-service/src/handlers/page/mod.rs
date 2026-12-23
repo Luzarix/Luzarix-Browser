@@ -10,6 +10,7 @@ mod cookies;
 mod drag;
 mod elements;
 mod forward;
+mod marks;
 mod natural;
 mod network_log;
 mod snapshots;
