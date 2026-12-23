@@ -573,5 +573,9 @@
   "live.reload": "Reload",
   "live.address": "Address or search",
   "live.failed": "The page could not be shown.",
-  "action.live": "Live view"
+  "action.live": "Live view",
+  "view.table": "Table",
+  "view.screens": "Screens",
+  "screens.none_title": "No running profiles",
+  "screens.none_text": "Start a profile: a small live picture of its page appears here."
 }

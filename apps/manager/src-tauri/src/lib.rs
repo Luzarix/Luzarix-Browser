@@ -13,6 +13,7 @@ pub mod error;
 pub mod live;
 pub mod program;
 pub mod service;
+pub mod thumbs;
 pub mod window;
 
 use tauri::{Manager, RunEvent};
@@ -37,6 +38,7 @@ pub fn run() {
             app.manage(ServiceLink::default());
             app.manage(Operations::default());
             app.manage(live::LiveViews::default());
+            app.manage(thumbs::Thumbs::default());
             app.manage(OpenedFiles::default());
             app.manage(ProgramUpdates::default());
             service::events::listen(app.handle().clone());
@@ -88,6 +90,8 @@ fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         live::commands::live_bounds,
         live::commands::live_navigate,
         live::commands::live_history,
+        thumbs::commands::thumbs_show,
+        thumbs::commands::thumb_picture,
         commands::operations::bulk_cancel,
         commands::profiles::profiles_all,
         commands::profiles::profiles_create,

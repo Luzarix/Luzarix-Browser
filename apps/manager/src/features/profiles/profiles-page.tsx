@@ -15,6 +15,7 @@ import { ProxyDialog } from "./proxy-dialog";
 import { OperationsStrip } from "./operations/operations-strip";
 import { OperationsProvider } from "./operations/use-operations";
 import { RowMenu } from "./row-menu";
+import { ScreensGrid } from "./screens/screens-grid";
 import { EMPTY_SELECTION } from "./selection";
 import { ProfileTable } from "./table";
 import { Toolbar } from "./toolbar";
@@ -39,6 +40,9 @@ function Content({ page }: { page: PageState }) {
   if (visible.length === 0) {
     const reset = <Button size="sm" variant="secondary" onClick={() => page.setFilter({ ...NO_FILTER, folder: page.filter.folder })}>{t("empty.filtered_action")}</Button>;
     return <EmptyState icon={SearchX} title={t("empty.filtered_title")} text={t("empty.filtered_text")} action={reset} />;
+  }
+  if (page.view === "screens") {
+    return <ScreensGrid rows={visible} handlers={page.handlers} onLive={(row) => void liveApi.open(row.id, row.name)} />;
   }
   return <ProfileTable rows={visible} proxies={data.proxies} selection={page.selection} handlers={page.handlers} onToggleAll={page.toggleAll} />;
 }
@@ -95,6 +99,8 @@ function ProfilesScreen() {
       <FoldersPanel rows={page.data.rows} folder={page.filter.folder} onFolder={(folder) => page.setFilter({ ...page.filter, folder })} />
       <section className="relative flex min-w-0 flex-1 flex-col">
         <Toolbar
+          view={page.view}
+          onView={page.setView}
           filter={page.filter}
           onFilter={page.setFilter}
           shown={page.visible.length}
