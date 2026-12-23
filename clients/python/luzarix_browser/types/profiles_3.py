@@ -4,14 +4,106 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal, TypedDict
 
-from .common import Cursor
-from .common_2 import Device, Diagnostics, EngineChoice, EngineVersion, FieldPath
-from .common_3 import Locale, MessageKey, Network, Noise, ProfileId, ProfileSelector
-from .profiles import Automation, Behavior, ProfileSummary, RunStatus, WindowMode
-from .profiles_2 import Profile, ProfileMeta, ProfileState, Start
+from .common import Coordinates, Cursor, FilePath, KeyboardLayout, LanguageList, TimeZoneName
+from .common_2 import Device, Diagnostics, EngineChoice, EngineVersion, Exit, FieldPath
+from .common_3 import Locale, Network, Noise, ProfileId, ProfileSelector, Timestamp
+from .profiles import Automation, Behavior, ContinuityReport, Counters, ExportInclude, RunStatus, TransferMode
+from .profiles_2 import Profile, ProfileMeta, ProfileSummary, Protection, Start, WindowMode
 
 if TYPE_CHECKING:
     from typing_extensions import NotRequired
+
+
+# Params of `profiles.export`.
+class ProfileExportParams(TypedDict):
+    # The profiles (all stopped).
+    profiles: list[ProfileSelector]
+    # File to write.
+    to: FilePath
+    # Optional parts.
+    include: NotRequired[ExportInclude]
+    # How the file is encrypted.
+    protect: Protection
+    # Hand the profiles over (the sender's copy stops working until reclaimed) or send a copy.
+    mode: NotRequired[TransferMode]
+    # Sites whose data is left out (their sign-ins will most likely be lost).
+    exclude_sites: NotRequired[list[str]]
+
+
+# `profile.export_progress`: progress of `profiles.export`.
+class ProfileExportProgress(TypedDict):
+    # The file being written.
+    path: FilePath
+    # Bytes done.
+    done_bytes: int
+    # Bytes in all, when known.
+    total_bytes: NotRequired[int | None]
+
+
+# `profile.import_progress`: progress of `profiles.import`.
+class ProfileImportProgress(TypedDict):
+    # The file being read.
+    path: FilePath
+    # Bytes done.
+    done_bytes: int
+    # Bytes in all, when known.
+    total_bytes: NotRequired[int | None]
+
+
+# Format tag of `state.json`.
+StateFormat = Literal["lbp-state/1"]
+
+
+# WebRTC mode in effect after `"auto"` is resolved.
+WebRtcEffective = Literal["proxy_udp", "tcp_only", "disabled", "direct"]
+
+
+# Pinned values of the `"auto"` settings. They travel with the profile and are not recomputed by themselves: a changed
+# exit country is reported and the user decides.
+class Resolved(TypedDict):
+    # When the values were resolved.
+    at: NotRequired[Timestamp | None]
+    # The proxy exit the values were resolved from.
+    exit: NotRequired[Exit | None]
+    # Languages.
+    languages: NotRequired[LanguageList | None]
+    # Time zone.
+    timezone: NotRequired[TimeZoneName | None]
+    # Geolocation.
+    geolocation: NotRequired[Coordinates | None]
+    # Keyboard layout.
+    keyboard: NotRequired[KeyboardLayout | None]
+    # WebRTC mode in effect.
+    webrtc: NotRequired[WebRtcEffective | None]
+    # QUIC in effect.
+    quic: NotRequired[bool | None]
+
+
+# A hand-over of the profile to another user ("move" mode of a transfer).
+class Transferred(TypedDict):
+    # When the transfer file was written.
+    at: Timestamp
+    # Who received it: the contact name or the recipient code, when known.
+    to: NotRequired[str | None]
+
+
+# State of a profile (`state.json`). Written by the service only; travels with the profile.
+class ProfileState(TypedDict):
+    # Format tag, always `"lbp-state/1"`.
+    schema: StateFormat
+    # The profile this state belongs to.
+    profile_id: ProfileId
+    # Grows by one on every write of this file.
+    revision: NotRequired[int]
+    # Pinned values of the `"auto"` settings.
+    resolved: NotRequired[Resolved]
+    # The highest engine version that ever ran the profile; an older engine never runs it (sites would see the browser
+    # get younger).
+    highest_engine: NotRequired[EngineVersion | None]
+    # Usage counters.
+    counters: NotRequired[Counters]
+    # Set when the profile was handed over to another user: it does not start until it is reclaimed.
+    transferred: NotRequired[Transferred | None]
 
 
 # A profile with its state and run status.
@@ -32,6 +124,8 @@ class ProfileInfo(TypedDict):
     error: NotRequired[str | None]
     # WebSocket URL of the CDP endpoint while it is enabled.
     cdp_url: NotRequired[str | None]
+    # How an imported profile compared with the sender's at its first start here.
+    continuity: NotRequired[ContinuityReport | None]
 
 
 # Result of `profiles.list`.
@@ -146,15 +240,3 @@ class ProfileUpdated(TypedDict):
 
 # What raised a warning.
 WarningSource = Literal["validator", "network", "engine"]
-
-
-# `profile.warning`: something the user should know about a profile.
-class ProfileWarning(TypedDict):
-    # The profile.
-    id: ProfileId
-    # What raised it.
-    source: WarningSource
-    # Key of the message in the message catalogues.
-    message_key: MessageKey
-    # Values for the message's placeholders.
-    args: NotRequired[dict[str, str]]

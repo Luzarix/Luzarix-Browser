@@ -10,10 +10,14 @@ type AnswerParams struct {
 	Profile ProfileSelector `json:"profile"`
 	// The page; absent means the active page.
 	Page *PageId `json:"page,omitzero"`
-	// OK (true) or Cancel (false).
+	// OK, Sign in or Allow (true); Cancel or Block (false).
 	Accept bool `json:"accept"`
 	// Text entered into a `prompt`.
 	Text *string `json:"text,omitzero"`
+	// The name a `login` dialog asks for.
+	Username *string `json:"username,omitzero"`
+	// The password a `login` dialog asks for.
+	Password *string `json:"password,omitzero"`
 }
 
 // DialogKind: Kind of dialog.
@@ -27,8 +31,12 @@ type DialogOpened struct {
 	Page PageId `json:"page"`
 	// Kind.
 	Kind DialogKind `json:"kind"`
-	// Its message.
+	// Its message; what a `login` dialog or a `permission` prompt says, in the browser's language.
 	Message string `json:"message"`
 	// Default text of a `prompt`.
 	DefaultText *string `json:"default_text,omitzero"`
+	// Who asks for a `login` or a `permission` (`https://example.com`).
+	Origin *string `json:"origin,omitzero"`
+	// What a `permission` prompt asks for: a name of `permissions.set`, or Chrome's own (`pointer_lock`).
+	Permissions []string `json:"permissions,omitzero"`
 }

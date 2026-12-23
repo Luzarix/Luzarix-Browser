@@ -4,6 +4,126 @@ package api
 
 // Types of `profiles`.
 
+// ProfileCreateParams: Params of `profiles.create`.
+type ProfileCreateParams struct {
+	// Name, folder, tags, labels, colour, notes.
+	Meta ProfileMeta `json:"meta"`
+	// Where the device model comes from; a model like this computer's by default.
+	Device DeviceSource `json:"device,omitzero"`
+	// Locale; all `auto` by default.
+	Locale Locale `json:"locale,omitzero"`
+	// Network settings.
+	Network Network `json:"network,omitzero"`
+	// A proxy to add to the proxy list and use (overrides `network.proxy`).
+	ProxyURL *ProxyUrl `json:"proxy_url,omitzero"`
+	// Input behaviour.
+	Behavior Behavior `json:"behavior,omitzero"`
+	// Start settings.
+	Start Start `json:"start,omitzero"`
+	// Automation settings.
+	Automation Automation `json:"automation,omitzero"`
+	// Fields fixed by hand from the beginning (ADR 0009).
+	Locks []FieldPath `json:"locks,omitzero"`
+}
+
+// Protection: How a transfer file is encrypted.
+// Set exactly one member.
+type Protection struct {
+	// For these recipients only: their recipient codes.
+	Recipients []RecipientCode `json:"recipients,omitzero"`
+	// With a password passed on by another channel.
+	Password string `json:"password,omitzero"`
+}
+
+// ProfileExportParams: Params of `profiles.export`.
+type ProfileExportParams struct {
+	// The profiles (all stopped).
+	Profiles []ProfileSelector `json:"profiles"`
+	// File to write.
+	To FilePath `json:"to"`
+	// Optional parts.
+	Include ExportInclude `json:"include,omitzero"`
+	// How the file is encrypted.
+	Protect Protection `json:"protect"`
+	// Hand the profiles over (the sender's copy stops working until reclaimed) or send a copy.
+	Mode TransferMode `json:"mode,omitzero"`
+	// Sites whose data is left out (their sign-ins will most likely be lost).
+	ExcludeSites []string `json:"exclude_sites,omitzero"`
+}
+
+// ProfileExportProgress: `profile.export_progress`: progress of `profiles.export`.
+type ProfileExportProgress struct {
+	// The file being written.
+	Path FilePath `json:"path"`
+	// Bytes done.
+	DoneBytes uint64 `json:"done_bytes"`
+	// Bytes in all, when known.
+	TotalBytes *uint64 `json:"total_bytes,omitzero"`
+}
+
+// ProfileImportProgress: `profile.import_progress`: progress of `profiles.import`.
+type ProfileImportProgress struct {
+	// The file being read.
+	Path FilePath `json:"path"`
+	// Bytes done.
+	DoneBytes uint64 `json:"done_bytes"`
+	// Bytes in all, when known.
+	TotalBytes *uint64 `json:"total_bytes,omitzero"`
+}
+
+// StateFormat: Format tag of `state.json`.
+type StateFormat string
+
+// Values of StateFormat.
+const (
+	// `lbp-state/1`.
+	StateFormatLbpState1 StateFormat = "lbp-state/1"
+)
+
+// WebRtcEffective: WebRTC mode in effect after `"auto"` is resolved.
+type WebRtcEffective string
+
+// Values of WebRtcEffective.
+const (
+	// Real UDP through the proxy.
+	WebRtcEffectiveProxyUDP WebRtcEffective = "proxy_udp"
+	// TCP only.
+	WebRtcEffectiveTcpOnly WebRtcEffective = "tcp_only"
+	// No candidates.
+	WebRtcEffectiveDisabled WebRtcEffective = "disabled"
+	// Plain WebRTC without a proxy.
+	WebRtcEffectiveDirect WebRtcEffective = "direct"
+)
+
+// Resolved: Pinned values of the `"auto"` settings. They travel with the profile and are not recomputed by
+// themselves: a changed exit country is reported and the user decides.
+type Resolved struct {
+	// When the values were resolved.
+	At *Timestamp `json:"at,omitzero"`
+	// The proxy exit the values were resolved from.
+	Exit *Exit `json:"exit,omitzero"`
+	// Languages.
+	Languages LanguageList `json:"languages,omitzero"`
+	// Time zone.
+	Timezone *TimeZoneName `json:"timezone,omitzero"`
+	// Geolocation.
+	Geolocation *Coordinates `json:"geolocation,omitzero"`
+	// Keyboard layout.
+	Keyboard *KeyboardLayout `json:"keyboard,omitzero"`
+	// WebRTC mode in effect.
+	Webrtc *WebRtcEffective `json:"webrtc,omitzero"`
+	// QUIC in effect.
+	Quic *bool `json:"quic,omitzero"`
+}
+
+// Transferred: A hand-over of the profile to another user ("move" mode of a transfer).
+type Transferred struct {
+	// When the transfer file was written.
+	At Timestamp `json:"at"`
+	// Who received it: the contact name or the recipient code, when known.
+	To *string `json:"to,omitzero"`
+}
+
 // ProfileState: State of a profile (`state.json`). Written by the service only; travels with the profile.
 type ProfileState struct {
 	// Format tag, always `"lbp-state/1"`.
@@ -41,6 +161,8 @@ type ProfileInfo struct {
 	Error *string `json:"error,omitzero"`
 	// WebSocket URL of the CDP endpoint while it is enabled.
 	CDPURL *string `json:"cdp_url,omitzero"`
+	// How an imported profile compared with the sender's at its first start here.
+	Continuity *ContinuityReport `json:"continuity,omitzero"`
 }
 
 // ProfileList: Result of `profiles.list`.
@@ -113,67 +235,4 @@ type ProfileStopParams struct {
 	Force bool `json:"force,omitzero"`
 	// Time for a clean stop (30 s by default).
 	TimeoutMs *uint32 `json:"timeout_ms,omitzero"`
-}
-
-// ProfileUpdateParams: Params of `profiles.update`.
-type ProfileUpdateParams struct {
-	// The profile.
-	Profile ProfileSelector `json:"profile"`
-	// Act on a profile created by another client.
-	Force bool `json:"force,omitzero"`
-	// Fail with `conflict` unless the stored revision equals this one.
-	IfRevision *uint64 `json:"if_revision,omitzero"`
-	// Name, folder, tags, labels, colour, notes.
-	Meta *ProfileMeta `json:"meta,omitzero"`
-	// Device model.
-	Device *Device `json:"device,omitzero"`
-	// Locale.
-	Locale *Locale `json:"locale,omitzero"`
-	// Network.
-	Network *Network `json:"network,omitzero"`
-	// The profile's seed.
-	Noise *Noise `json:"noise,omitzero"`
-	// Behaviour.
-	Behavior *Behavior `json:"behavior,omitzero"`
-	// Start settings.
-	Start *Start `json:"start,omitzero"`
-	// Automation settings.
-	Automation *Automation `json:"automation,omitzero"`
-	// Diagnostic switches.
-	Diagnostics *Diagnostics `json:"diagnostics,omitzero"`
-	// Fields the user fixed by hand (ADR 0009), replacing the stored list.
-	Locks []FieldPath `json:"locks,omitzero"`
-}
-
-// ProfileUpdated: `profile.updated`: a profile was changed.
-type ProfileUpdated struct {
-	// The profile after the change.
-	Profile ProfileSummary `json:"profile"`
-	// Client whose call caused it; absent when the service itself did.
-	By *string `json:"by,omitzero"`
-}
-
-// WarningSource: What raised a warning.
-type WarningSource string
-
-// Values of WarningSource.
-const (
-	// The validator.
-	WarningSourceValidator WarningSource = "validator"
-	// Network protection (a refused connection, a changed exit country).
-	WarningSourceNetwork WarningSource = "network"
-	// The engine.
-	WarningSourceEngine WarningSource = "engine"
-)
-
-// ProfileWarning: `profile.warning`: something the user should know about a profile.
-type ProfileWarning struct {
-	// The profile.
-	ID ProfileId `json:"id"`
-	// What raised it.
-	Source WarningSource `json:"source"`
-	// Key of the message in the message catalogues.
-	MessageKey MessageKey `json:"message_key"`
-	// Values for the message's placeholders.
-	Args map[string]string `json:"args,omitzero"`
 }

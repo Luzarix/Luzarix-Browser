@@ -25,6 +25,8 @@ type CatalogSet struct {
 type CatalogList struct {
 	// The sets.
 	Sets []CatalogSet `json:"sets"`
+	// The keyboards `device.keyboard` may name, in alphabetical order; empty when `kind` asks for sets only.
+	Keyboards []KeyboardLayout `json:"keyboards,omitzero"`
 }
 
 // CatalogListParams: Params of `fingerprint.catalog.list`.

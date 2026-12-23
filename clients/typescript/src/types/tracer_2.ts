@@ -16,7 +16,7 @@ export interface SnapshotParams {
   root?: NodeRef | null;
   /** JSON model or compact text. */
   format?: SnapshotFormat;
-  /** Also a screenshot with numbered boxes around the actionable elements. */
+  /** Also a picture of the viewport with boxes around the actionable elements, labelled with their refs. */
   marks?: boolean;
   /** Largest number of nodes. */
   max_nodes?: number | null;
@@ -30,7 +30,7 @@ export interface SnapshotResult {
   model?: PageModel | null;
   /** The text form (format `text`). */
   text?: string | null;
-  /** Screenshot with numbered boxes (`marks`). */
+  /** The picture with labelled boxes (`marks`), one pixel to a CSS pixel. */
   marks?: ImageResult | null;
 }
 

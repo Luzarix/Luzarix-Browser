@@ -2,7 +2,7 @@
 
 import type { FilePath, OsName } from './common.ts';
 import type { Device, EngineVersion, ExtensionId, FingerprintRequest, MessageKey, ProxyId } from './common_2.ts';
-import type { ProfileId, Timestamp } from './common_3.ts';
+import type { ProfileId, ProfileSelector, Timestamp } from './common_3.ts';
 
 /** Automation settings. The service drives the engine over its own control channel; CDP is extra and opt-in. */
 export interface Automation {
@@ -20,6 +20,20 @@ export type InputMode = 'natural' | 'direct';
 export interface Behavior {
   /** How pointer and keyboard actions of the API become input events. */
   input?: InputMode;
+}
+
+/** One difference. */
+export interface ContinuityDifference {
+  /** Key of the message in the message catalogues (`transfer.difference.proxy`). */
+  message_key: MessageKey;
+  /** Values for the message's placeholders. */
+  args?: Record<string, string>;
+}
+
+/** The first-start comparison of an imported profile (`docs/transfer.md`, "Continuity differences"). */
+export interface ContinuityReport {
+  /** What differs; empty: moved completely. */
+  differences: ContinuityDifference[];
 }
 
 /** Usage counters of a profile. */
@@ -49,6 +63,33 @@ export interface ExportInclude {
   extensions?: boolean;
   /** HTTP, code and GPU caches ("exact copy"; the file gets much larger). */
   caches?: boolean;
+}
+
+/** Name of a profile: 1–128 characters, no line breaks. */
+export type ProfileName = string;
+
+/** What one profile holds that an export can take. */
+export interface ExportPreviewProfile {
+  /** Id. */
+  id: ProfileId;
+  /** Name. */
+  name: ProfileName;
+  /** Bytes on disk of every part an export can include, before compaction and compression. */
+  parts: Record<string, number>;
+  /** Bytes by site, of the data that `exclude_sites` can leave out. */
+  sites?: Record<string, number>;
+}
+
+/** Result of `profiles.export_preview`. */
+export interface ExportPreview {
+  /** One entry per asked profile, in their order. */
+  profiles: ExportPreviewProfile[];
+}
+
+/** Params of `profiles.export_preview`. */
+export interface ExportPreviewParams {
+  /** The profiles. */
+  profiles: ProfileSelector[];
 }
 
 /** Result of `profiles.export`. */
@@ -91,13 +132,12 @@ export interface Sender {
   known: boolean;
   /** A contact marked as trusted. */
   trusted: boolean;
+  /** The key of this computer: the file was written here. */
+  own?: boolean;
 }
 
 /** Hand over or copy. */
 export type TransferMode = 'move' | 'copy';
-
-/** Name of a profile: 1–128 characters, no line breaks. */
-export type ProfileName = string;
 
 /** One profile of a transfer file. */
 export interface PreviewProfile {
@@ -200,27 +240,3 @@ export interface ImportResult {
 
 /** Value of a label: up to 256 characters. */
 export type LabelValue = string;
-
-/** Format tag of `profile.json`. */
-export type ProfileFormat = 'lbp/1';
-
-/** Where the browser window lives. There is no headless mode. */
-export type WindowMode = 'offscreen' | 'visible';
-
-/** An `http` or `https` URL, up to 2048 characters. */
-export type StartUrl = string;
-
-/** Start settings of a profile. */
-export interface Start {
-  /** Where the window lives. */
-  window_mode?: WindowMode;
-  /**
-   * Continue where the profile stopped: tabs come back and session cookies survive a stop. Keep it on: without
-   * it Chromium deletes session cookies at exit, and many sites lose the sign-in after a stop or a transfer.
-   */
-  restore_session?: boolean;
-  /** Pages opened at start (after the restored tabs). */
-  urls?: StartUrl[];
-  /** Installed extensions that are enabled. */
-  extensions?: ExtensionId[];
-}

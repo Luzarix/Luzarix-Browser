@@ -229,7 +229,7 @@ export interface Locale {
 export type MessageKey = string;
 
 /** A modifier key held during an event. */
-export type Modifier = 'alt' | 'control' | 'meta' | 'shift';
+export type Modifier = 'alt' | 'alt_graph' | 'control' | 'meta' | 'shift';
 
 /** A mouse button. */
 export type MouseButton = 'left' | 'right' | 'middle' | 'back' | 'forward';

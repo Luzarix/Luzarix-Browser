@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal, TypedDict
 
-from .common import CatalogRef, CountryCode, OsName
+from .common import CatalogRef, CountryCode, KeyboardLayout, OsName
 from .common_2 import Device, Diagnostics, FieldPath
 from .common_3 import Locale, MessageKey, Network, Noise
 
@@ -34,6 +34,8 @@ class CatalogSet(TypedDict):
 class CatalogList(TypedDict):
     # The sets.
     sets: list[CatalogSet]
+    # The keyboards `device.keyboard` may name, in alphabetical order; empty when `kind` asks for sets only.
+    keyboards: NotRequired[list[KeyboardLayout]]
 
 
 # Params of `fingerprint.catalog.list`.

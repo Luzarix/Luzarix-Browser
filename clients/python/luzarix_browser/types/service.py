@@ -48,9 +48,9 @@ UpdatePolicy = Literal["auto", "notify", "off"]
 
 # Settings of the service (`service.json`).
 class ServiceSettings(TypedDict):
-    # How profiles share engine processes.
+    # How profiles share engine processes. Every profile runs in a process of its own for now, whatever this says.
     host_mode: NotRequired[HostMode]
-    # Profiles per engine host in the pooled mode.
+    # Profiles per engine host in the pooled mode (reserved, see `host_mode`).
     pool_size: NotRequired[int]
     # How engine updates are installed.
     engine_updates: NotRequired[UpdatePolicy]

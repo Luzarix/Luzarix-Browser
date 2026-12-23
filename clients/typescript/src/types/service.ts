@@ -38,9 +38,9 @@ export type UpdatePolicy = 'auto' | 'notify' | 'off';
 
 /** Settings of the service (`service.json`). */
 export interface ServiceSettings {
-  /** How profiles share engine processes. */
+  /** How profiles share engine processes. Every profile runs in a process of its own for now, whatever this says. */
   host_mode?: HostMode;
-  /** Profiles per engine host in the pooled mode. */
+  /** Profiles per engine host in the pooled mode (reserved, see `host_mode`). */
   pool_size?: number;
   /** How engine updates are installed. */
   engine_updates?: UpdatePolicy;

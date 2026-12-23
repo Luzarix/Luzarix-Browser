@@ -29,6 +29,21 @@ type Behavior struct {
 	Input InputMode `json:"input,omitzero"`
 }
 
+// ContinuityDifference: One difference.
+type ContinuityDifference struct {
+	// Key of the message in the message catalogues (`transfer.difference.proxy`).
+	MessageKey MessageKey `json:"message_key"`
+	// Values for the message's placeholders.
+	Args map[string]string `json:"args,omitzero"`
+}
+
+// ContinuityReport: The first-start comparison of an imported profile (`docs/transfer.md`, "Continuity
+// differences").
+type ContinuityReport struct {
+	// What differs; empty: moved completely.
+	Differences []ContinuityDifference `json:"differences"`
+}
+
 // Counters: Usage counters of a profile.
 type Counters struct {
 	// Completed starts.
@@ -62,6 +77,33 @@ type ExportInclude struct {
 	Extensions *bool `json:"extensions,omitzero"`
 	// HTTP, code and GPU caches ("exact copy"; the file gets much larger).
 	Caches bool `json:"caches,omitzero"`
+}
+
+// ProfileName: Name of a profile: 1–128 characters, no line breaks.
+type ProfileName = string
+
+// ExportPreviewProfile: What one profile holds that an export can take.
+type ExportPreviewProfile struct {
+	// Id.
+	ID ProfileId `json:"id"`
+	// Name.
+	Name ProfileName `json:"name"`
+	// Bytes on disk of every part an export can include, before compaction and compression.
+	Parts map[string]uint64 `json:"parts"`
+	// Bytes by site, of the data that `exclude_sites` can leave out.
+	Sites map[string]uint64 `json:"sites,omitzero"`
+}
+
+// ExportPreview: Result of `profiles.export_preview`.
+type ExportPreview struct {
+	// One entry per asked profile, in their order.
+	Profiles []ExportPreviewProfile `json:"profiles"`
+}
+
+// ExportPreviewParams: Params of `profiles.export_preview`.
+type ExportPreviewParams struct {
+	// The profiles.
+	Profiles []ProfileSelector `json:"profiles"`
 }
 
 // ExportResult: Result of `profiles.export`.
@@ -112,6 +154,8 @@ type Sender struct {
 	Known bool `json:"known"`
 	// A contact marked as trusted.
 	Trusted bool `json:"trusted"`
+	// The key of this computer: the file was written here.
+	Own bool `json:"own,omitzero"`
 }
 
 // TransferMode: Hand over or copy.
@@ -124,9 +168,6 @@ const (
 	// The sender keeps a working copy (both copies may then be used from two places).
 	TransferModeCopy TransferMode = "copy"
 )
-
-// ProfileName: Name of a profile: 1–128 characters, no line breaks.
-type ProfileName = string
 
 // PreviewProfile: One profile of a transfer file.
 type PreviewProfile struct {
@@ -187,59 +228,3 @@ type Tag = string
 
 // ProfileColor: Colour mark of a profile in the manager.
 type ProfileColor = string
-
-// RunStatus: Run status of a profile.
-type RunStatus string
-
-// Values of RunStatus.
-const (
-	// Not running.
-	RunStatusStopped RunStatus = "stopped"
-	// Engine starting.
-	RunStatusStarting RunStatus = "starting"
-	// Running.
-	RunStatusRunning RunStatus = "running"
-	// Stopping cleanly.
-	RunStatusStopping RunStatus = "stopping"
-	// The engine stopped unexpectedly.
-	RunStatusCrashed RunStatus = "crashed"
-)
-
-// ProfileSummary: One row of a profile list.
-type ProfileSummary struct {
-	// Id.
-	ID ProfileId `json:"id"`
-	// Name.
-	Name ProfileName `json:"name"`
-	// Folder.
-	Folder *FolderName `json:"folder,omitzero"`
-	// Tags.
-	Tags []Tag `json:"tags,omitzero"`
-	// Labels.
-	Labels map[string]string `json:"labels,omitzero"`
-	// Colour mark.
-	Color *ProfileColor `json:"color,omitzero"`
-	// OS of the device model.
-	OS OsName `json:"os"`
-	// Proxy.
-	Proxy *ProxyId `json:"proxy,omitzero"`
-	// Run status.
-	Status RunStatus `json:"status"`
-	// Revision of `profile.json`.
-	Revision uint64 `json:"revision"`
-	// Handed over to another user; does not start until reclaimed.
-	Transferred bool `json:"transferred,omitzero"`
-	// Last start.
-	LastStartedAt *Timestamp `json:"last_started_at,omitzero"`
-}
-
-// ImportResult: Result of `profiles.import`.
-type ImportResult struct {
-	// Imported or updated profiles.
-	Profiles []ProfileSummary `json:"profiles"`
-	// Engine installed because the file needed it.
-	EngineInstalled *EngineVersion `json:"engine_installed,omitzero"`
-}
-
-// LabelValue: Value of a label: up to 256 characters.
-type LabelValue = string
