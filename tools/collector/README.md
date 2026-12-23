@@ -19,5 +19,13 @@ serves the page on 127.0.0.1 only, opens it in Chrome without a window (fresh te
 ANGLE / D3D11, no sandbox because it opens only this local page) and saves what the page posts back to the same local
 server. Chrome for Testing works (unpack it anywhere and pass its `chrome.exe`).
 
+A page cannot read the GPU's dedicated video memory, so the runner asks the OS and adds it to the result as the
+top-level `vram_mb` (MiB). Windows: DXGI (`DedicatedVideoMemory`, the same number a program sees through
+`IDXGIAdapter1::GetDesc1`; the adapter is the one whose PCI device id the ANGLE renderer string names). macOS: the
+`system_profiler` VRAM of a card with its own memory; Apple silicon shares the system's memory and gets no value. The
+key is left out when the value cannot be told. `python tools/collector/video_memory.py` lists the adapters and their
+memory; with a hand-run page (the page's own "save" button) add `vram_mb` to the file by hand. The catalogue's GPU
+set takes it as `vram_mb`; the engine decides Chrome's built-in AI by it (more than 4 GiB: the GPU path).
+
 `samples/` keeps results of the owner's devices without personal fields (time zone, languages); the catalogue files
 `data/*/owner-devices.json` are made from them (`LB_WRITE_CATALOG=1 cargo test -p lb-catalog --test collected`).
