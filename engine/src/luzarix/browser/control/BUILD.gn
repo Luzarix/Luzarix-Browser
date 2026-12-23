@@ -4,6 +4,8 @@
 
 source_set("control") {
   sources = [
+    "chrome_defaults.cc",
+    "chrome_defaults.h",
     "clipboard_handlers.cc",
     "clipboard_handlers.h",
     "closed_windows.cc",
@@ -129,6 +131,7 @@ source_set("control") {
     "//components/keep_alive_registry",
     "//components/language/core/browser",
     "//components/page_content_annotations/content",
+    "//components/payments/core",
     "//components/permissions",
     "//components/prefs",
     "//components/printing/browser/print_to_pdf",

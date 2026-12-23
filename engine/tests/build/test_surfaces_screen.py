@@ -99,7 +99,13 @@ def test_chrome_values_pass_on_chrome_defaults():
     connection = {"effective_type": "4g", "rtt": 0, "downlink": 10, "save_data": False, "type": None,
                   "downlink_max": None}
     reports = {context: {"results": {"network_information": connection}} for context in native.CONTEXTS}
-    reports["main"]["results"].update(main)
+    reports["main"]["results"].update(main, chrome_defaults={"cookies": True, "storage_access": True, "pays": False})
+    frame = {"cookies": True, "storage_access": True, "pays": None}
+    reports["iframe-cross"]["results"] = {"network_information": connection, "chrome_defaults": frame}
     checks = Checks()
     native.check_chrome_values(checks, "model", {"reports": reports})
     assert checks.items and all(ok for _, ok in checks.items)
+    frame["storage_access"] = False   # third-party cookies blocked, as ungoogled-chromium has it
+    checks = Checks()
+    native.check_chrome_values(checks, "model", {"reports": reports})
+    assert [name for name, ok in checks.items if not ok] == ["model: another site's frame has its cookies"]

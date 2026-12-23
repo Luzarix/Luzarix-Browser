@@ -9,7 +9,8 @@ Checks: every context reports the model's user agent, Client Hints, hardware con
 zone and WebGL strings, already in the first script of the first page and in request headers; the JavaScript heap
 limit and worker scaling follow the model's memory and cores (surfaces_hardware.py); screen, window, touch and media
 features follow the model (surfaces_screen.py; the 4 GB model also has a touch screen, a second screen, a window and
-an HDR P3 display); Network Information, permissions, plugins and window.chrome are Chrome's own (surfaces_native.py);
+an HDR P3 display); Network Information, permissions, plugins, window.chrome and the settings a page can notice are
+Chrome's own (surfaces_native.py);
 the API functions stay native;
 nothing changes after rendering (ADR 0010): canvas read-backs agree with each other and with what was drawn (pixels
 painted one by one read back exactly, getImageData equals the decoded PNG), the same across runs, contexts and seeds;

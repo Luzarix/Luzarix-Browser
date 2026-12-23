@@ -13,6 +13,7 @@ include_rules = [
   "+components/keep_alive_registry",
   "+components/language/core/browser",
   "+components/page_content_annotations/content",
+  "+components/payments/core",
   "+components/permissions",
   "+components/prefs",
   "+components/printing/browser/print_to_pdf",
