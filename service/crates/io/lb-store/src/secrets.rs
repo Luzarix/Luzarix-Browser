@@ -10,7 +10,7 @@ use lb_diag::Secret;
 use lb_profile_schema::ProfileId;
 use serde::{Deserialize, Serialize};
 
-use crate::atomic_write::{read_with_fallback, write_atomic};
+use crate::atomic_write::{read_with_fallback, write_twice};
 use crate::error::{StoreError, StoreResult};
 use crate::layout::StoreLayout;
 
@@ -36,6 +36,13 @@ pub struct SecretStore {
     changing: Mutex<()>,
 }
 
+fn unseal(sealed: &[u8]) -> StoreResult<SecretFile> {
+    let plain = lb_platform::protect::unprotect(sealed, ENTROPY)
+        .map_err(|error| StoreError::Protection(error.to_string()))?;
+    serde_json::from_slice(&plain)
+        .map_err(|_| StoreError::Protection("secrets.bin is damaged".into()))
+}
+
 impl SecretStore {
     /// The secrets of `layout`.
     pub fn new(layout: StoreLayout) -> SecretStore {
@@ -54,11 +61,8 @@ impl SecretStore {
         if !path.exists() && !crate::atomic_write::previous_of(&path).exists() {
             return Ok(SecretFile::default());
         }
-        let sealed = read_with_fallback(&path)?;
-        let plain = lb_platform::protect::unprotect(&sealed, ENTROPY)
-            .map_err(|error| StoreError::Protection(error.to_string()))?;
-        serde_json::from_slice(&plain)
-            .map_err(|_| StoreError::Protection("secrets.bin is damaged".into()))
+        let sealed = read_with_fallback(&path, |sealed| unseal(sealed).is_ok())?;
+        unseal(&sealed)
     }
 
     fn save(&self, file: &SecretFile) -> StoreResult<()> {
@@ -66,7 +70,7 @@ impl SecretStore {
             serde_json::to_vec(file).map_err(|error| StoreError::Format(error.to_string()))?;
         let sealed = lb_platform::protect::protect(&plain, ENTROPY)
             .map_err(|error| StoreError::Protection(error.to_string()))?;
-        Ok(write_atomic(&self.layout.secrets(), &sealed)?)
+        Ok(write_twice(&self.layout.secrets(), &sealed)?)
     }
 
     /// The data key of a profile, created (32 random bytes) when it has none.

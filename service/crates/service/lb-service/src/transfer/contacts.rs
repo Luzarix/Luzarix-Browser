@@ -2,7 +2,7 @@
 
 use lb_api::methods::transfer::contact::Contact;
 use lb_api::methods::transfer::contacts_add::ContactAddParams;
-use lb_store::atomic_write::{read_with_fallback, write_atomic};
+use lb_store::atomic_write::{is_json, read_with_fallback, write_atomic};
 use serde::{Deserialize, Serialize};
 
 use crate::errors::{ApiResult, from_store};
@@ -19,7 +19,7 @@ fn path(service: &Service) -> std::path::PathBuf {
 
 /// Every contact.
 pub fn all(service: &Service) -> Vec<Contact> {
-    read_with_fallback(&path(service))
+    read_with_fallback(&path(service), is_json)
         .ok()
         .and_then(|bytes| serde_json::from_slice::<ContactFile>(&bytes).ok())
         .unwrap_or_default()
