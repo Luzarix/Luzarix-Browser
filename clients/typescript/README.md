@@ -20,13 +20,16 @@ await browser.close();
   method's params. Names come from the generated table (`src/methods.ts`, from `docs/api.schema.json`:
   `node tools/generate-methods.mjs`, `--check` in CI); a misspelt name throws at once. `browser.call('x.y', params)`
   reaches a method a newer service has.
+- **Typed params and results**: `browser.api` is typed by `Api` (`src/types/`, generated from the schema, types only),
+  and every params, result and event payload type is exported (`import type { ProfileInfo, EventParams } from
+  '@luzarix/browser'`).
 - **Errors**: an error answer rejects with an `ApiError` (`kind`, `code`, `retryable`, `detail`); `isKind(error,
   'not_found')`. A dead connection is `ConnectionClosed`; no service is `ServiceUnavailable`.
 - **Events**: list them in `connect({ events })`, then `waitEvent(name, where, timeoutMs)` or `onEvent(listener)`; the
   listener also gets `session.closed` when the session ends.
 - **The service starts on demand** (`lbd` from `LB_LBD` or the PATH, 10 s); `startService: false` turns it off;
   `LB_API_ENDPOINT` names another endpoint.
-- The browser transport (WebSocket, WU-B7-06), typed params and results per method and the frame readers follow.
+- The browser transport (WebSocket, WU-B7-06) follows.
 
 ## Tests
 
