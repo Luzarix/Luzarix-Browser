@@ -5,8 +5,10 @@
 
 #include <tuple>
 
+#include "base/no_destructor.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "luzarix/browser/input/page_drag.h"
+#include "luzarix/browser/input/pointer_route.h"
 #include "luzarix/browser/input/view_host.h"
 #include "ui/aura/window.h"
 #include "ui/aura/window_tree_host.h"
@@ -63,6 +65,22 @@ bool Drag(aura::Window* root,
   }
 }
 
+// Where the contact goes: the first finger's press holds the others too.
+PointerTarget Target(content::RenderWidgetHostView* view,
+                     TouchAction action,
+                     const gfx::Point& at) {
+  static base::NoDestructor<PointerRoute> route;
+  switch (action) {
+    case TouchAction::kStart:
+      return route->Press(view, at);
+    case TouchAction::kMove:
+      return route->Move(view, at, /*held=*/true);
+    case TouchAction::kEnd:
+    case TouchAction::kCancel:
+      return route->Release(view, at);
+  }
+}
+
 }  // namespace
 
 bool Touch(content::RenderWidgetHostView* view,
@@ -76,7 +94,12 @@ bool Touch(content::RenderWidgetHostView* view,
   if (Drag(host->window(), action, RootPoint(view, contact.at), modifiers)) {
     return true;
   }
-  const gfx::Point at = HostPoint(view, contact.at);
+  const PointerTarget target = Target(view, action, contact.at);
+  host = HostOf(target.view);
+  if (!host) {
+    return false;
+  }
+  const gfx::Point at = HostPoint(target.view, target.at);
   if (contact.tilt) {
     const int changed =
         action == TouchAction::kMove ? 0 : ui::EF_LEFT_MOUSE_BUTTON;

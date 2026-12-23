@@ -125,7 +125,7 @@ class Host:
         self.call("contexts.open", open_params(profile, model, user_data, urls, network=network, **options))
 
     def wait_event(self, method: str, timeout: float = 60, where=lambda params: True) -> dict:
-        """The next event `method` whose params pass `where`; other events are kept in `seen`."""
+        """The next event `method` whose params pass `where`; the events before it are gone."""
         end = time.monotonic() + timeout
         while (left := end - time.monotonic()) > 0:
             try:
@@ -135,6 +135,10 @@ class Host:
             if name == method and where(params):
                 return params
         raise TimeoutError(f"no {method} in {timeout} s")
+
+    def received(self) -> list[tuple[str, dict]]:
+        """The events that came and that nobody waited for."""
+        return [self.events.get_nowait() for _ in range(self.events.qsize())]
 
     def stop(self, timeout_ms: int = 10000) -> None:
         """`host.shutdown`, then ends whatever is left of the host's processes."""

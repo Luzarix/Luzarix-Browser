@@ -98,6 +98,8 @@ source_set("hooks") {
     "location_source.h",
     "media_devices_limit.cc",
     "media_devices_limit.h",
+    "page_cursors.cc",
+    "page_cursors.h",
     "page_drags.cc",
     "page_drags.h",
     "renderer_preferences_source.cc",
@@ -117,6 +119,7 @@ source_set("hooks") {
     "//luzarix/core",
     "//third_party/blink/public/common",
     "//services/device/public/cpp/geolocation",
+    "//ui/base/cursor/mojom:cursor_type",
     "//ui/gfx/geometry",
   ]
 }

@@ -8,7 +8,8 @@ the same kind of key codes; another one types the way the service does: keys go 
 Pass: every event trusted; the text area holds what was typed in each layout and by characters, Shift being a key of
 its own there; AltGr and the dead keys of the French layout and the keys of an input method come as from a real
 keyboard; the wheel scrolled; the click, the double click, the right and the middle button reached the target, a click
-with Control held says so; no engine window on the desktop.
+with Control held says so; `page.cursor` tells the cursor over the text area and over the target; no engine window on
+the desktop.
 
 Usage: python engine/build/input_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -32,7 +33,7 @@ MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.jso
 PROFILE = "00000000-0000-4000-8000-00000000a03a"
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>input</title>
 <style>body{margin:0;font:16px Arial}#t{position:absolute;left:20px;top:20px;width:400px;height:80px}
-#z{position:absolute;left:300px;top:200px;width:300px;height:200px;background:#cde;overflow:auto}
+#z{position:absolute;left:300px;top:200px;width:300px;height:200px;background:#cde;overflow:auto;cursor:pointer}
 #z div{height:1200px}</style><textarea id="t"></textarea><div id="z"><div id="d">target</div></div><script>
 const log = [];
 const at = () => performance.timeOrigin + performance.now();
@@ -136,12 +137,13 @@ def play(exe: Path, route: Route, layout: str, steps: list) -> dict:
         time.sleep(1)
         answer = host.call("script.evaluate", {"profile": PROFILE, "page": page, "expression": "report()",
                                                "world": "main"})
+        cursors = [params["cursor"] for name, params in host.received() if name == "page.cursor"]
         pids = {p["ProcessId"] for p in processes(host.host_dir.name)}
         on_screen = [w.__dict__ for w in top_level_windows(pids) if w.on_screen]
     finally:
         host.stop()
         pages.close()
-    return {**json.loads(answer["value"]), "marks": marks, "windows_on_screen": on_screen}
+    return {**json.loads(answer["value"]), "marks": marks, "cursors": cursors, "windows_on_screen": on_screen}
 
 
 def by_value_checks(run: dict) -> dict:
@@ -154,6 +156,7 @@ def by_value_checks(run: dict) -> dict:
         "a symbol is typed on its key": ["keypress", "!", "Digit1", True] in keys,
         "Control and A select all": run["selected"] == [0, len(EXPECTED["values"])],
         "the pointer moved": [TARGET_AT["x"], TARGET_AT["y"]] in moves,
+        "the cursor of the page": run["cursors"] == ["text", "pointer"],
         "a click with Control held": any(e["type"] == "click" and e["ctrl"] for e in log),
     }
 

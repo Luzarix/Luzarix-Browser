@@ -40,7 +40,7 @@ def test_the_page_runs_the_collector_and_measures_the_frame_rate():
 
 def test_every_popup_scenario_opens_with_native_input_and_names_what_the_page_must_see():
     for name, (steps, wanted) in offscreen_popups.SCENARIOS.items():
-        assert all(method in ("input.mouse", "input.key", "answer_dialog") for method, _ in steps), name
+        assert all(method in ("input.mouse", "input.key", "answer_dialog", "look") for method, _ in steps), name
         if name in ("select", "date"):
             assert wanted["type"] == "change" and steps[-1] == offscreen_popups.key("Enter"), name
     assert offscreen_popups.SCENARIOS["context"][0][0][1]["event"]["button"] == "right"
@@ -94,6 +94,7 @@ def test_input_verdict_needs_every_kind_of_event():
             "fr-FR": {"log": french, "value": input_check.EXPECTED["fr-FR"], "scrollTop": 0, "windows_on_screen": []},
             "ja-JP": {"log": ime_log(input_methods.EVENTS), "value": input_methods.TYPED, "windows_on_screen": []},
             "values": {"log": by_value, "value": input_check.EXPECTED["values"], "selected": [0, 4], "scrollTop": 0,
+                       "cursors": ["text", "pointer"],
                        "windows_on_screen": []}}
     assert all(input_check.verdict(runs).values())
     runs["en-US"]["log"] = clicks[:2]

@@ -5,8 +5,10 @@
 
 #include <tuple>
 
+#include "base/no_destructor.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "luzarix/browser/input/page_drag.h"
+#include "luzarix/browser/input/pointer_route.h"
 #include "luzarix/browser/input/view_host.h"
 #include "ui/aura/window.h"
 #include "ui/aura/window_tree_host.h"
@@ -33,17 +35,21 @@ int ButtonFlag(MouseButton button) {
   }
 }
 
-void SendMouse(content::RenderWidgetHostView* view,
+PointerRoute& Route() {
+  static base::NoDestructor<PointerRoute> route;
+  return *route;
+}
+
+void SendMouse(const PointerTarget& target,
                ui::EventType type,
-               const gfx::Point& at,
                int flags,
                int changed,
                int click_count) {
-  aura::WindowTreeHost* host = HostOf(view);
+  aura::WindowTreeHost* host = HostOf(target.view);
   if (!host) {
     return;
   }
-  const gfx::Point point = HostPoint(view, at);
+  const gfx::Point point = HostPoint(target.view, target.at);
   ui::MouseEvent event(type, point, point, ui::EventTimeForNow(), flags,
                        changed);
   if (click_count > 0) {
@@ -63,10 +69,14 @@ void MouseMove(content::RenderWidgetHostView* view,
                                    buttons_down | modifiers)) {
     return;
   }
+  const PointerTarget target = Route().Move(view, at, buttons_down != 0);
+  if (const auto left = Route().Leave(view, at, target)) {
+    SendMouse(*left, ui::EventType::kMouseExited, modifiers, 0, 0);
+  }
   SendMouse(
-      view,
+      target,
       buttons_down ? ui::EventType::kMouseDragged : ui::EventType::kMouseMoved,
-      at, buttons_down | modifiers, 0, 0);
+      buttons_down | modifiers, 0, 0);
 }
 
 void MousePress(content::RenderWidgetHostView* view,
@@ -75,11 +85,12 @@ void MousePress(content::RenderWidgetHostView* view,
                 int click_count,
                 int modifiers) {
   const int flag = ButtonFlag(button);
+  const PointerTarget target = Route().Press(view, at);
   if (aura::WindowTreeHost* host = HostOf(view);
-      host && button == MouseButton::kLeft) {
+      host && button == MouseButton::kLeft && target.view == view) {
     PageDrag::Get().Press(host->window(), RootPoint(view, at));
   }
-  SendMouse(view, ui::EventType::kMousePressed, at, flag | modifiers, flag,
+  SendMouse(target, ui::EventType::kMousePressed, flag | modifiers, flag,
             click_count);
 }
 
@@ -89,12 +100,13 @@ void MouseRelease(content::RenderWidgetHostView* view,
                   int click_count,
                   int modifiers) {
   const int flag = ButtonFlag(button);
+  const PointerTarget target = Route().Release(view, at);
   aura::WindowTreeHost* host = HostOf(view);
   if (host && button == MouseButton::kLeft &&
       PageDrag::Get().Release(host->window(), RootPoint(view, at), modifiers)) {
     return;
   }
-  SendMouse(view, ui::EventType::kMouseReleased, at, flag | modifiers, flag,
+  SendMouse(target, ui::EventType::kMouseReleased, flag | modifiers, flag,
             click_count);
 }
 
@@ -110,11 +122,12 @@ void Wheel(content::RenderWidgetHostView* view,
            const gfx::Point& at,
            const gfx::Vector2d& delta,
            int modifiers) {
-  aura::WindowTreeHost* host = HostOf(view);
+  const PointerTarget target = TargetAt(view, at);
+  aura::WindowTreeHost* host = HostOf(target.view);
   if (!host) {
     return;
   }
-  const gfx::Point point = HostPoint(view, at);
+  const gfx::Point point = HostPoint(target.view, target.at);
   // Platform offsets point up and left: a wheel turned towards the user is
   // negative, and the page reads it as a positive deltaY.
   ui::MouseWheelEvent event(gfx::Vector2d(-delta.x(), -delta.y()), point, point,
