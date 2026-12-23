@@ -109,6 +109,7 @@ base::expected<OpenRequest, OpenProblem> ParseOpenRequest(
   request.restore_session =
       settings->FindBool("restore_session").value_or(true);
   request.start_urls = StartUrls(*settings);
+  request.extensions = profile_extensions::ParseExtensionSettings(*settings);
   request.catalog_refs = CatalogRefs(*model);
   request.webrtc_policy = WebRtcPolicy(*model);
   request.quic = model->FindBool("quic").value_or(true);
