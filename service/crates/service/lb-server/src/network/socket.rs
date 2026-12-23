@@ -77,7 +77,7 @@ impl Outgoing for SocketWriter {
 
     async fn ping(&mut self) -> io::Result<()> {
         self.0
-            .send(Message::Ping(Vec::new().into()))
+            .send(Message::Ping(Default::default()))
             .await
             .map_err(io::Error::other)
     }

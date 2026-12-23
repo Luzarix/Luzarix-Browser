@@ -131,9 +131,8 @@ async fn a_client_that_takes_nothing_is_given_up() {
     let mut stuck = client(&access, &[]).await;
     // Far more than the system keeps for a client that does not read.
     for id in 0..400 {
-        stuck
-            .send(json!({"jsonrpc": "2.0", "id": id, "method": "test.large"}))
-            .await;
+        let call = json!({"jsonrpc": "2.0", "id": id, "method": "test.large"});
+        let _ = stuck.0.send(Message::text(call.to_string())).await;
     }
     let mut active = client(&access, &[]).await;
     let answer = active.call(1, "no.method", json!({})).await;

@@ -217,6 +217,7 @@ impl Entrance {
     }
 
     /// The handshakes; `None` when the client is not let in.
+    #[allow(clippy::result_large_err)] // the shape of tungstenite's callback
     async fn open(&self, socket: TcpStream) -> Option<Socket> {
         let _ = socket.set_nodelay(true);
         let bytes: Box<dyn Bytes> = match &self.tls {
