@@ -94,7 +94,8 @@ def publish(package: Path, repository: str, notes: Path | None) -> str:
     signed = sign_manifest(manifests[0], seed, public)
     tag = channel.release_tag(version, build)
     files = [str(p) for p in sorted(package.iterdir()) if p.is_file() and p.suffix in (".zip", ".json")]
-    arguments = ["release", "create", tag, *files, "--repo", repository, "--title", f"Engine {version}-lb{build}"]
+    arguments = ["release", "create", tag, *files, "--repo", repository, "--latest=false",
+                 "--title", f"Engine {version}-lb{build}"]
     arguments += ["--notes-file", str(notes)] if notes else ["--notes", tag]
     gh(*arguments)
     update_channel(repository, version, build)

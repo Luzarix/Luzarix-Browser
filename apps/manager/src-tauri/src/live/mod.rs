@@ -51,6 +51,26 @@ struct LiveView {
 #[derive(Debug, Default)]
 pub struct LiveViews(Mutex<HashMap<String, LiveView>>);
 
+/// How every command of the live views begins.
+pub const COMMANDS: &str = "live_";
+
+/// The commands of the live views.
+pub fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        commands::live_open,
+        commands::live_attach,
+        commands::live_bounds,
+        commands::live_navigate,
+        commands::live_history,
+        dialogs::live_dialog_answer,
+        pages::live_pages,
+        pages::live_page_open,
+        pages::live_page_activate,
+        pages::live_page_close,
+        pages::live_picture,
+    ]
+}
+
 fn failure(message: impl Into<String>) -> AppError {
     AppError {
         kind: "internal_error".into(),
