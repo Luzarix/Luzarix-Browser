@@ -54,7 +54,7 @@ const COMPUTERS: &[(&str, &str, &[&str])] = &[
     ("el-GR", "el-GR", &["GR", "CY"]),
     ("hr-HR", "hr-HR", &["HR", "BA"]),
     ("sl-SI", "sl-SI", &["SI"]),
-    ("sr-Latn-RS", "sr-Latn-RS", &["RS", "ME"]),
+    ("sr-Latn-RS", "sr-RS-latin", &["RS", "ME"]),
     ("sv-SE", "sv-SE", &["SE", "AX"]),
     ("da-DK", "da-DK", &["DK", "FO", "GL"]),
     ("nb-NO", "nb-NO", &["NO", "SJ"]),
@@ -106,9 +106,12 @@ pub fn computer(country: Option<&CountryCode>) -> Computer {
         })
 }
 
-/// The keyboard of a language alone (`de-AT` → `de-AT`, `ja` → `ja-JP`, `es-419` → `es-MX`): its own region's, else
-/// that of the computers that show it, else American.
+/// The keyboard of a language alone (`de-AT` → `de-AT`, `zh-CN` → `en-US`, `ja` → `ja-JP`, `es-419` → `es-MX`): that
+/// of the computers in it, else its own region's, else that of the computers that show it so, else American.
 pub fn keyboard_of_language(language: &str) -> &str {
+    if let Some((_, keyboard, _)) = COMPUTERS.iter().find(|(shown, _, _)| *shown == language) {
+        return keyboard;
+    }
     let region = language.split('-').nth(1);
     if region.is_some_and(|part| part.len() == 2 && part.bytes().all(|b| b.is_ascii_uppercase())) {
         return language;

@@ -64,8 +64,9 @@ fn a_language_alone_has_its_keyboard() {
         ("ja", "ja-JP"),
         ("ar", "ar-SA"),
         ("es-419", "es-MX"),
-        ("zh-TW", "zh-TW"),
-        ("sr", "sr-Latn-RS"),
+        ("zh-TW", "en-US"),
+        ("en-GB", "en-GB"),
+        ("sr", "sr-RS-latin"),
         ("en", "en-US"),
         ("ka", "en-US"),
     ] {

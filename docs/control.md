@@ -73,8 +73,9 @@ One browser context per profile, named by the **profile's id** in every later ca
 - **`model`** — the resolved device model: the profile's `device` section ([`profile.md`](profile.md)) with every
   `"auto"` resolved (`languages`, `timezone`, `geolocation` — absent when blocked, `keyboard`, `webrtc` in effect,
   `public_ips`, `quic`), the catalogue sets expanded (`gpu` and `voices` as catalogue documents — the GPU set carries
-  `vram_mb`, its dedicated video memory in MiB as DXGI reports it, which decides Chrome's built-in AI —, `fonts` as the
-  full family list including the user's own fonts), `noise`, `behavior` and `disabled_surfaces`. The engine computes every
+  `vram_mb`, its dedicated video memory in MiB as DXGI reports it, which decides Chrome's built-in AI —, `keyboard_keys`: what
+  every key of the layout types, dead keys and AltGr included —, `fonts` as the full family list including the user's
+  own fonts), `noise`, `behavior` and `disabled_surfaces`. The engine computes every
   surface from this and from nothing else.
 - **`network`** — `{gateway, token}`: the gateway's `127.0.0.1:<port>` and the SOCKS5 user name of the profile's
   route. The engine opens TCP and UDP sockets to this address only and never resolves names itself.
@@ -156,8 +157,12 @@ takes no part. One drag at a time in an engine host; Escape ends it. Fingers and
 as the system's do, so taps, scrolling and pinching are Chrome's own. Check: `engine/build/drag_check.py`.
 
 **Keys by value.** `input.key` and the keys of a schedule name a key by `code` or by `key`, the value it gives in the
-profile's keyboard layout (or else in the US one). Shift is a key of its own in what the service sends; a character no
-key gives is committed as an input method does (`engine/build/input_check.py`).
+profile's keyboard layout (or else in the US one). The layouts are Windows' own (`tools/collector/keyboard_layouts.py`):
+each key has its virtual key, what it types alone, with Shift, with AltGr and with both, and the characters its dead
+keys compose. In what the service sends Shift and AltGr are keys of their own and `é` on a German keyboard is two
+presses, the dead accent and the letter; AltGr goes as Windows sends it, a left Ctrl with the right Alt
+(`alt_graph` of `modifiers`). A character no key gives is committed as an input method does
+(`engine/build/input_check.py`).
 
 ## Fake engine
 

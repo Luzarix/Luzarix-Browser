@@ -12,7 +12,7 @@ fingerprint databases are never used (plan §1.4, §5.3). A new file must be add
 | `screens/` | `screens` | screen sizes with available area and shares | Apify fingerprint-suite network, Chrome desktop per OS (Apache-2.0, `NOTICE`), 2026-12-04 |
 | `hardware/` | `hardware` | shares of core counts, `deviceMemory` and WebGL renderers per OS | the same network |
 | `codecs/` | `codecs` | `canPlayType` / `MediaSource.isTypeSupported` per OS and GPU class | `owner-devices.json` (collector) |
-| `keyboard_layouts/` | `keyboard_layouts` | `getLayoutMap()` per layout | `owner-devices.json` (collector) |
+| `keyboard_layouts/` | `keyboard_layouts` | what the keys of a layout type, and `getLayoutMap()` | `windows.json` (`tools/collector/keyboard_layouts.py`) |
 
 macOS font sets come from a collector run on a real Mac: Apple's public lists ("Fonts included with macOS …") mix
 installed and downloadable faces and do not say which families a default installation shows.

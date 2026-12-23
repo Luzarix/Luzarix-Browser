@@ -9,6 +9,10 @@
 
 namespace luzarix::core {
 
+const KeyboardLayout& LayoutOf(const DeviceModel& model) {
+  return model.keyboard_keys ? *model.keyboard_keys : AmericanLayout();
+}
+
 double NavigatorDeviceMemory(int memory_gb) {
   if (memory_gb <= 0) {
     return 2.0;

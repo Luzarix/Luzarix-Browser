@@ -27,20 +27,18 @@ namespace luzarix::control {
 
 namespace {
 
-constexpr char kDefaultLayout[] = "en-US";
-
 // Plays a checked schedule: each event at its `at_ms` after the start, on the
 // UI thread; answers with {played, duration_ms} once the last one ran.
 class SchedulePlayer {
  public:
   SchedulePlayer(content::WebContents* page,
                  base::ListValue events,
-                 std::string layout,
+                 const core::KeyboardLayout& layout,
                  RpcReplyCallback reply,
                  RpcErrorCallback fail)
       : page_(page->GetWeakPtr()),
         events_(std::move(events)),
-        layout_(std::move(layout)),
+        layout_(layout),
         reply_(std::move(reply)),
         fail_(std::move(fail)),
         start_(base::TimeTicks::Now()) {}
@@ -88,7 +86,7 @@ class SchedulePlayer {
 
   base::WeakPtr<content::WebContents> page_;
   base::ListValue events_;
-  std::string layout_;
+  core::KeyboardLayout layout_;
   RpcReplyCallback reply_;
   RpcErrorCallback fail_;
   base::TimeTicks start_;
@@ -142,10 +140,9 @@ bool ScheduleIsValid(const base::ListValue& events) {
   return true;
 }
 
-std::string LayoutOf(OpenContext& ctx) {
+const core::KeyboardLayout& LayoutOf(OpenContext& ctx) {
   const core::DeviceModel* model = model::ModelFor(ctx.profile);
-  return model && !model->keyboard_layout.empty() ? model->keyboard_layout
-                                                  : kDefaultLayout;
+  return model ? core::LayoutOf(*model) : core::AmericanLayout();
 }
 
 }  // namespace

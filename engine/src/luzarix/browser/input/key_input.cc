@@ -5,6 +5,7 @@
 
 #include <optional>
 #include <tuple>
+#include <utility>
 
 #include "luzarix/browser/input/page_drag.h"
 #include "luzarix/browser/input/view_host.h"
@@ -48,8 +49,11 @@ ui::InputMethod* KeyboardOf(content::RenderWidgetHostView* view) {
   return host ? host->GetInputMethod() : nullptr;
 }
 
-int ModifierFlagOf(ui::KeyboardCode key_code) {
-  switch (key_code) {
+int ModifierFlagOf(const MappedKey& key) {
+  if (key.dom_key == ui::DomKey::ALT_GRAPH) {
+    return ui::EF_ALTGR_DOWN;
+  }
+  switch (key.key_code) {
     case ui::VKEY_SHIFT:
       return ui::EF_SHIFT_DOWN;
     case ui::VKEY_CONTROL:
@@ -63,6 +67,35 @@ int ModifierFlagOf(ui::KeyboardCode key_code) {
   }
 }
 
+// The left Control of an AltGr press or release (Windows makes AltGr of
+// both), with the modifiers held around it.
+void DispatchControlOfAltGraph(ui::InputMethod* input_method,
+                               ui::EventType type,
+                               int flags) {
+  DispatchKey(input_method,
+              ui::KeyEvent(type, ui::VKEY_CONTROL, ui::DomCode::CONTROL_LEFT,
+                           flags, ui::DomKey::CONTROL, ui::EventTimeForNow()));
+}
+
+// The characters a press types: with the accent of the dead key before it,
+// what both make, or one after the other when they make nothing. The platform
+// keeps that accent for the whole keyboard.
+std::u16string TypedBy(const MappedKey& key,
+                       const core::KeyboardLayout& layout) {
+  static char16_t waiting_accent = 0;
+  const char16_t accent = std::exchange(waiting_accent, 0);
+  if (!accent) {
+    if (key.dead) {
+      waiting_accent = key.character;
+      return std::u16string();
+    }
+    return std::u16string(1, key.character);
+  }
+  const char16_t composed = core::Compose(layout, accent, key.character);
+  return composed ? std::u16string(1, composed)
+                  : std::u16string({accent, key.character});
+}
+
 ui::TextInputClient* TextClientOf(content::RenderWidgetHostView* view) {
   aura::WindowTreeHost* host = HostOf(view);
   return host ? host->GetInputMethod()->GetTextInputClient() : nullptr;
@@ -72,7 +105,8 @@ ui::TextInputClient* TextClientOf(content::RenderWidgetHostView* view) {
 
 bool KeyDown(content::RenderWidgetHostView* view,
              const MappedKey& key,
-             int modifiers) {
+             int modifiers,
+             const core::KeyboardLayout& layout) {
   if (key.key_code == ui::VKEY_ESCAPE && PageDrag::Get().Escape()) {
     return true;
   }
@@ -81,17 +115,25 @@ bool KeyDown(content::RenderWidgetHostView* view,
     return false;
   }
   // A modifier key's own press already counts as held.
-  const int flags = modifiers | ModifierFlagOf(key.key_code);
+  const int flags = modifiers | ModifierFlagOf(key);
+  if (key.dom_key == ui::DomKey::ALT_GRAPH) {
+    DispatchControlOfAltGraph(
+        input_method, ui::EventType::kKeyPressed,
+        (modifiers & ~ui::EF_ALTGR_DOWN) | ui::EF_CONTROL_DOWN);
+  }
   DispatchKey(input_method, ui::KeyEvent(ui::EventType::kKeyPressed,
                                          key.key_code, key.dom_code, flags,
                                          key.dom_key, ui::EventTimeForNow()));
-  // The platform's WM_CHAR: the typed character, unless a shortcut.
+  // The platform's WM_CHAR: the typed characters, unless a shortcut.
   const bool shortcut = flags & (ui::EF_CONTROL_DOWN | ui::EF_ALT_DOWN);
   if (key.character && !shortcut) {
-    DispatchKey(input_method,
-                ui::KeyEvent(ui::EventType::kKeyPressed, key.key_code,
-                             key.dom_code, flags, key.dom_key,
-                             ui::EventTimeForNow(), /*is_char=*/true));
+    for (const char16_t character : TypedBy(key, layout)) {
+      DispatchKey(
+          input_method,
+          ui::KeyEvent(ui::EventType::kKeyPressed, key.key_code, key.dom_code,
+                       flags, ui::DomKey::FromCharacter(character),
+                       ui::EventTimeForNow(), /*is_char=*/true));
+    }
   }
   return true;
 }
@@ -103,21 +145,24 @@ bool KeyUp(content::RenderWidgetHostView* view,
   if (!input_method) {
     return false;
   }
-  DispatchKey(
-      input_method,
-      ui::KeyEvent(ui::EventType::kKeyReleased, key.key_code, key.dom_code,
-                   modifiers & ~ModifierFlagOf(key.key_code), key.dom_key,
-                   ui::EventTimeForNow()));
+  if (key.dom_key == ui::DomKey::ALT_GRAPH) {
+    DispatchControlOfAltGraph(input_method, ui::EventType::kKeyReleased,
+                              modifiers | ui::EF_ALTGR_DOWN);
+  }
+  DispatchKey(input_method,
+              ui::KeyEvent(ui::EventType::kKeyReleased, key.key_code,
+                           key.dom_code, modifiers & ~ModifierFlagOf(key),
+                           key.dom_key, ui::EventTimeForNow()));
   return true;
 }
 
 bool PressKey(content::RenderWidgetHostView* view,
               std::string_view code,
-              std::string_view layout,
+              const core::KeyboardLayout& layout,
               int modifiers) {
-  const std::optional<MappedKey> key =
-      MapKey(code, layout, modifiers & ui::EF_SHIFT_DOWN);
-  return key && KeyDown(view, *key, modifiers) && KeyUp(view, *key, modifiers);
+  const std::optional<MappedKey> key = MapKey(code, layout, modifiers);
+  return key && KeyDown(view, *key, modifiers, layout) &&
+         KeyUp(view, *key, modifiers);
 }
 
 void ComposeText(content::RenderWidgetHostView* view,

@@ -57,11 +57,12 @@ int ModifierFlags(const base::DictValue& event) {
   if (const base::ListValue* list = event.FindList("modifiers")) {
     for (const base::Value& item : *list) {
       const std::string name = item.is_string() ? item.GetString() : "";
-      flags |= name == "shift"     ? ui::EF_SHIFT_DOWN
-               : name == "control" ? ui::EF_CONTROL_DOWN
-               : name == "alt"     ? ui::EF_ALT_DOWN
-               : name == "meta"    ? ui::EF_COMMAND_DOWN
-                                   : ui::EF_NONE;
+      flags |= name == "shift"       ? ui::EF_SHIFT_DOWN
+               : name == "control"   ? ui::EF_CONTROL_DOWN
+               : name == "alt"       ? ui::EF_ALT_DOWN
+               : name == "alt_graph" ? ui::EF_ALTGR_DOWN
+               : name == "meta"      ? ui::EF_COMMAND_DOWN
+                                     : ui::EF_NONE;
     }
   }
   return flags;
@@ -104,7 +105,7 @@ std::optional<std::string> PlayMouse(content::RenderWidgetHostView* view,
 
 std::optional<std::string> PlayKey(content::RenderWidgetHostView* view,
                                    const base::DictValue& event,
-                                   std::string_view layout) {
+                                   const core::KeyboardLayout& layout) {
   const std::string* code = event.FindString("code");
   const std::string* value = event.FindString("key");
   const std::string* action = event.FindString("action");
@@ -115,7 +116,7 @@ std::optional<std::string> PlayKey(content::RenderWidgetHostView* view,
   }
   int keys = ModifierFlags(event);
   const std::optional<input::MappedKey> key =
-      code    ? input::MapKey(*code, layout, keys & ui::EF_SHIFT_DOWN)
+      code    ? input::MapKey(*code, layout, keys)
       : value ? input::MapKeyValue(*value, layout)
               : std::nullopt;
   if (!key) {
@@ -130,9 +131,9 @@ std::optional<std::string> PlayKey(content::RenderWidgetHostView* view,
     }
     return std::nullopt;
   }
-  keys |= key->shift ? ui::EF_SHIFT_DOWN : ui::EF_NONE;
+  keys |= key->flags;
   const bool up = press || !down;
-  const bool played = (!down || input::KeyDown(view, *key, keys)) &&
+  const bool played = (!down || input::KeyDown(view, *key, keys, layout)) &&
                       (!up || input::KeyUp(view, *key, keys));
   return played ? std::nullopt
                 : std::make_optional<std::string>("the page has no window");
@@ -192,7 +193,7 @@ std::optional<std::string> PlayTouch(content::RenderWidgetHostView* view,
 std::optional<std::string> PlayInputEvent(content::WebContents* contents,
                                           std::string_view kind,
                                           const base::DictValue& event,
-                                          std::string_view layout,
+                                          const core::KeyboardLayout& layout,
                                           int& held_buttons) {
   content::RenderWidgetHostView* view =
       contents ? contents->GetRenderWidgetHostView() : nullptr;

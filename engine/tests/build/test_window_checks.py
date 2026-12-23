@@ -9,6 +9,7 @@ import sys
 import pytest
 
 import input_check
+import input_layouts
 import offscreen_popups
 import parity
 
@@ -52,10 +53,16 @@ def test_input_latency_takes_the_first_handler_after_each_step():
 
 
 def test_input_steps_type_in_both_layouts_and_commit_chinese_and_russian_text():
-    assert set(input_check.EXPECTED) == {"en-US", "ru-RU", "values"}
+    assert set(input_check.EXPECTED) == {"en-US", "ru-RU", "fr-FR", "values"}
     texts = [params["text"] for method, params in input_check.STEPS_EN if method == "input.text"]
     assert texts == ["你好", "здравствуйте"]
     assert all(method == "input.key" for method, _ in input_check.STEPS_RU[1:])
+
+
+def test_the_layouts_come_from_the_device_catalogue():
+    french = input_layouts.document("fr-FR")
+    assert french["typing"]["keys"]["KeyQ"] == {"vk": 65, "types": ["a", "A"]}
+    assert input_layouts.document("de-AT")["id"] == "windows/de-DE"
 
 
 def test_input_verdict_needs_every_kind_of_event():
@@ -65,13 +72,18 @@ def test_input_verdict_needs_every_kind_of_event():
     by_value = [{"type": t, "trusted": True, "key": k, "code": c, "shift": s} for t, k, c, s in keys]
     by_value += [{"type": "mousemove", "trusted": True, "x": 450, "y": 300},
                  {"type": "click", "trusted": True, "detail": 1, "ctrl": True}]
+    french = [{"type": t, "trusted": True, "key": k, "code": c, "keyCode": n, "ctrl": held, "altGraph": alt_graph}
+              for t, k, c, n, held, alt_graph in input_layouts.EVENTS_FR]
     runs = {"en-US": {"log": clicks, "value": input_check.EXPECTED["en-US"], "scrollTop": 200, "windows_on_screen": []},
             "ru-RU": {"log": [], "value": input_check.EXPECTED["ru-RU"], "scrollTop": 0, "windows_on_screen": []},
+            "fr-FR": {"log": french, "value": input_check.EXPECTED["fr-FR"], "scrollTop": 0, "windows_on_screen": []},
             "values": {"log": by_value, "value": input_check.EXPECTED["values"], "selected": [0, 4], "scrollTop": 0,
                        "windows_on_screen": []}}
     assert all(input_check.verdict(runs).values())
     runs["en-US"]["log"] = clicks[:2]
     assert not input_check.verdict(runs)["right button"]
+    runs["fr-FR"]["log"] = french[:-1]
+    assert not input_check.verdict(runs)["keys of a French keyboard"]
     runs["values"]["log"] = by_value[1:]
     assert not input_check.verdict(runs)["a capital is typed with the Shift key"]
 

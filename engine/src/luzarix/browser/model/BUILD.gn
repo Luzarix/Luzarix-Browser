@@ -15,6 +15,8 @@ source_set("model") {
     "engine_model_text.h",
     "gpu_set_json.cc",
     "gpu_set_json.h",
+    "keyboard_layout_json.cc",
+    "keyboard_layout_json.h",
     "language_detection_model.cc",
     "language_detection_model.h",
     "model_location.cc",

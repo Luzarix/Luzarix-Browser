@@ -12,20 +12,20 @@
 #include "luzarix/browser/hooks/keyboard_layout_source.h"
 #include "luzarix/browser/hooks/location_source.h"
 #include "luzarix/browser/hooks/on_device_model.h"
+#include "luzarix/browser/hooks/renderer_preferences_source.h"
 #include "luzarix/browser/hooks/speech_voice_source.h"
 #include "luzarix/browser/hooks/user_agent_source.h"
-#include "luzarix/browser/hooks/renderer_preferences_source.h"
 #include "luzarix/browser/hooks/web_preferences_source.h"
 #include "luzarix/browser/hooks/window_source.h"
 #include "luzarix/browser/input/layout_map.h"
 #include "luzarix/browser/model/context_models.h"
 #include "luzarix/browser/model/language_detection_model.h"
 #include "luzarix/browser/model/model_location.h"
+#include "luzarix/browser/model/model_voices.h"
 #include "luzarix/browser/model/on_device_model.h"
 #include "luzarix/browser/model/page_preferences.h"
-#include "luzarix/browser/model/text_rendering.h"
-#include "luzarix/browser/model/model_voices.h"
 #include "luzarix/browser/model/renderer_delivery.h"
+#include "luzarix/browser/model/text_rendering.h"
 #include "luzarix/browser/model/user_agent.h"
 
 namespace luzarix {
@@ -40,7 +40,7 @@ std::optional<hooks::KeyboardLayoutMap> KeyboardLayoutOfContext(
       !core::SurfaceOn(*model, "keyboard")) {
     return std::nullopt;
   }
-  return input::ModelLayoutMap(model->keyboard_layout);
+  return input::ModelLayoutMap(core::LayoutOf(*model));
 }
 
 }  // namespace

@@ -103,8 +103,7 @@ bool RunInputStep(const base::DictValue& step) {
     input::Wheel(view, PointOf(step.FindList("at")),
                  gfx::Vector2d(d.x(), d.y()));
   } else if (const std::string* code = step.FindString("key")) {
-    const std::string* layout = step.FindString("layout");
-    if (!input::PressKey(view, *code, layout ? *layout : "en-US",
+    if (!input::PressKey(view, *code, core::AmericanLayout(),
                          ModifiersOf(step))) {
       LOG(ERROR) << "luzarix dev driver: unknown key " << *code;
     }

@@ -1801,6 +1801,7 @@ name = "lb-geo"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "lb-generator",
  "lb-locale",
  "lb-profile-schema",
  "lb-socks",
@@ -1818,6 +1819,7 @@ name = "lb-humanize"
 version = "0.1.0"
 dependencies = [
  "lb-api",
+ "lb-catalog",
  "lb-generator",
  "lb-profile-schema",
 ]

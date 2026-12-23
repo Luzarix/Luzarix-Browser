@@ -79,6 +79,7 @@ fn engine_model(profile: &Profile, state: &ProfileState) -> EngineModel {
             .or_else(|| resolved.timezone.clone())
             .unwrap_or_else(|| TimeZoneName("UTC".into())),
         geolocation,
+        keyboard_keys: model_sets::keyboard_document(device.os.name, &keyboard),
         keyboard,
         noise: profile.noise.clone(),
         behavior: profile.behavior,

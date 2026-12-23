@@ -22,6 +22,7 @@ pub enum MouseButton {
 #[allow(missing_docs)]
 pub enum Modifier {
     Alt,
+    AltGraph,
     Control,
     Meta,
     Shift,
@@ -81,10 +82,11 @@ pub enum KeyAction {
 pub struct KeyEvent {
     /// What it does.
     pub action: KeyAction,
-    /// Physical key (`KeyA`, `Enter`, `ArrowLeft`).
+    /// Physical key (`KeyA`, `Enter`, `ArrowLeft`), on the profile's layout.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<String>,
-    /// Key value (`a`, `Enter`).
+    /// Key value (`a`, `Enter`): the key that gives it is found by the layout, or by the US one; with `code`, it says
+    /// what that key gives.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
     /// Held modifiers.

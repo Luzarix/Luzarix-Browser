@@ -3,34 +3,24 @@
 
 #include "luzarix/browser/input/layout_map.h"
 
-#include <optional>
-
-#include "luzarix/browser/input/key_mapping.h"
-#include "ui/events/keycodes/dom/dom_keyboard_layout.h"
-#include "ui/events/keycodes/dom/keycode_converter.h"
-
 namespace luzarix::input {
 
 namespace {
 
-constexpr char kLatinLayout[] = "en-US";
+// ui::DomKeyboardLayout::IsAsciiCapable(): the A key types a Latin letter.
+bool TypesAscii(const core::KeyboardLayout& layout) {
+  const auto found = layout.shown.find("KeyA");
+  return found != layout.shown.end() && found->second.size() == 1 &&
+         found->second[0] >= 'a' && found->second[0] <= 'z';
+}
 
 }  // namespace
 
 base::flat_map<std::string, std::string> ModelLayoutMap(
-    std::string_view layout_id) {
-  ui::DomKeyboardLayout layout;
-  for (const ui::DomCode code : ui::kWritingSystemKeyDomCodes) {
-    const std::optional<MappedKey> key = MapKey(
-        ui::KeycodeConverter::DomCodeToCodeString(code), layout_id, false);
-    if (key && key->character != 0) {
-      layout.AddKeyMapping(code, key->character);
-    }
-  }
-  if (!layout.IsAsciiCapable() && layout_id != kLatinLayout) {
-    return ModelLayoutMap(kLatinLayout);
-  }
-  return layout.GetMap();
+    const core::KeyboardLayout& layout) {
+  const core::KeyboardLayout& reported =
+      TypesAscii(layout) ? layout : core::AmericanLayout();
+  return {reported.shown.begin(), reported.shown.end()};
 }
 
 }  // namespace luzarix::input

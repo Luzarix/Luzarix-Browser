@@ -1,8 +1,10 @@
 //! The loaded catalogue and its lookups.
 
 use lb_profile_schema::CatalogRef;
+use lb_profile_schema::device::os::OsName;
 
 use crate::check;
+use crate::collected::os_key;
 use crate::load::{CatalogError, CatalogFile, parse};
 use crate::records::Record;
 use crate::records::codecs::CodecSetRecord;
@@ -83,6 +85,15 @@ impl Catalog {
     /// A voice set.
     pub fn voices(&self, reference: &CatalogRef) -> Option<&VoiceSetRecord> {
         find(&self.voice_sets, reference)
+    }
+
+    /// The keyboard layout of `os` for a keyboard (`de-AT`).
+    pub fn keyboard(&self, os: OsName, keyboard: &str) -> Option<&KeyboardLayoutRecord> {
+        let prefix = format!("{}/", os_key(os));
+        self.keyboard_layouts
+            .iter()
+            .filter(|r| r.id.0.starts_with(&prefix) && r.locales.iter().any(|l| l == keyboard))
+            .max_by_key(|r| r.version)
     }
 
     /// The font families of a font set, its includes first, without duplicates.

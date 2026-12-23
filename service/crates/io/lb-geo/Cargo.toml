@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 flate2.workspace = true
+lb-generator.workspace = true
 lb-locale.workspace = true
 lb-profile-schema.workspace = true
 lb-socks.workspace = true

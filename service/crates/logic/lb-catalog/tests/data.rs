@@ -5,6 +5,7 @@ use std::path::Path;
 use lb_catalog::{Catalog, builtin};
 use lb_profile_schema::CatalogRef;
 use lb_profile_schema::catalog_ref::SetId;
+use lb_profile_schema::device::os::OsName;
 
 fn reference(id: &str) -> CatalogRef {
     CatalogRef {
@@ -109,4 +110,28 @@ fn broken_data_is_refused() {
         )])
         .is_err()
     );
+}
+
+/// Every layout says what its keys type, and what its dead keys make of the next one.
+#[test]
+fn the_keyboards_know_what_their_keys_type() {
+    let catalog = builtin::catalog().expect("catalogue");
+    for layout in &catalog.keyboard_layouts {
+        let id = &layout.id.0;
+        let typing = layout
+            .typing
+            .as_ref()
+            .unwrap_or_else(|| panic!("{id} types nothing"));
+        assert!(typing.keys.len() >= 46, "{id}");
+        for (code, key) in &typing.keys {
+            assert!(key.types.len() <= 4, "{id} {code}");
+            for level in &key.dead {
+                let accent = key.types[*level].unwrap_or_else(|| panic!("{id} {code}: no accent"));
+                assert!(typing.dead.contains_key(&accent), "{id} {code}: {accent}");
+            }
+        }
+    }
+    let german = catalog.keyboard(OsName::Windows, "de-AT").expect("German");
+    assert_eq!(german.id.0, "windows/de-DE");
+    assert_eq!(german.keys["KeyY"], "z");
 }

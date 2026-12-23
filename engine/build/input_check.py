@@ -2,11 +2,11 @@
 route opens a page served from memory, and the check sends `input.mouse`, `input.key`, `input.wheel` and `input.text`
 (clicks with click counts, the right and middle buttons, wheel, keys by the model's keyboard layout, committed text in
 Chinese and Russian). The page logs every event with the time its handler ran; each call's send time against the first
-handler after it gives the API-to-page latency. A second context, with a ru-RU keyboard in its model, types by the
-same kind of key codes; a third one types the way the service does: keys go down and up by the character they give.
+handler after it gives the API-to-page latency. Contexts with a Russian and a French keyboard in their models type by
+the same kind of key codes; another one types the way the service does: keys go down and up by the character they give.
 
 Pass: every event trusted; the text area holds what was typed in each layout and by characters, Shift being a key of
-its own there; the wheel scrolled; the click, the double click, the right and the middle button reached the target, a
+its own there; AltGr and the dead keys of the French layout come as from a real keyboard; the wheel scrolled; the click, the double click, the right and the middle button reached the target, a
 click with Control held says so; no engine window on the desktop.
 
 Usage: python engine/build/input_check.py --out <folder> [--exe <chrome.exe>]
@@ -23,6 +23,7 @@ from pathlib import Path
 
 import common
 from engine_session import Pages, processes, top_level_windows
+from input_layouts import STEPS_FR, TYPED_FR, by_value, document, french_checks, key
 from lbc_host import Host, Route
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
@@ -45,6 +46,7 @@ for (const type of ["pointermove", "mousemove", "pointerover", "mouseover", "poi
 addEventListener("wheel", (e) => record(e, {deltaX: e.deltaX, deltaY: e.deltaY, deltaMode: e.deltaMode}), true);
 for (const type of ["keydown", "keypress", "keyup"]) {
   addEventListener(type, (e) => record(e, {code: e.code, key: e.key, keyCode: e.keyCode, shift: e.shiftKey,
+                                           ctrl: e.ctrlKey, altGraph: e.getModifierState("AltGraph"),
                                            repeat: e.repeat}), true);
 }
 addEventListener("beforeinput", (e) => record(e, {inputType: e.inputType, data: e.data, composing: e.isComposing}),
@@ -59,14 +61,6 @@ fetch("/report", {method: "POST", body: JSON.stringify({ready: true})});
 
 TEXT_AT = {"x": 120, "y": 60}
 TARGET_AT = {"x": 450, "y": 300}
-
-
-def key(code: str, *modifiers: str) -> tuple[str, dict]:
-    return "input.key", {"event": {"action": "press", "code": code, "modifiers": list(modifiers)}}
-
-
-def by_value(action: str, value: str, *modifiers: str) -> tuple[str, dict]:
-    return "input.key", {"event": {"action": action, "key": value, "modifiers": list(modifiers)}}
 
 
 def mouse(action: str, at: dict, button: str = "left", count: int = 1, *modifiers: str) -> tuple[str, dict]:
@@ -95,7 +89,7 @@ STEPS_VALUES = [
     by_value("down", "Control", "control"), by_value("press", "a", "control"), by_value("up", "Control"),
     ("input.move_to", TARGET_AT), mouse("click", TARGET_AT, "left", 1, "control"),
 ]
-EXPECTED = {"en-US": "Hi 你好здравствуйте\n", "ru-RU": "привет", "values": "Hi!€"}
+EXPECTED = {"en-US": "Hi 你好здравствуйте\n", "ru-RU": "привет", "fr-FR": TYPED_FR, "values": "Hi!€"}
 # Keys as the page must see them: type, key, code, Shift held.
 CAPITAL = [["keydown", "Shift", "ShiftLeft", True], ["keydown", "H", "KeyH", True], ["keypress", "H", "KeyH", True],
            ["keyup", "H", "KeyH", True], ["keyup", "Shift", "ShiftLeft", False]]
@@ -118,6 +112,7 @@ def play(exe: Path, route: Route, layout: str, steps: list) -> dict:
     and the engine's windows on the desktop."""
     model = json.loads(MODEL.read_text(encoding="utf-8"))
     model["keyboard"] = model["device"]["keyboard"] = layout
+    model["keyboard_keys"] = document(layout)
     pages = Pages({"/": PAGE})
     host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-input-")), route=route)
     marks: list[float] = []
@@ -172,6 +167,7 @@ def verdict(runs: dict[str, dict]) -> dict:
         "wheel scrolled": runs["en-US"]["scrollTop"] > 0,
         "no window on the desktop": not any(run["windows_on_screen"] for run in runs.values()),
         **by_value_checks(runs["values"]),
+        **french_checks(runs["fr-FR"]),
     })
     return checks
 
@@ -186,6 +182,7 @@ def main(argv: list[str] | None = None) -> int:
     route = Route()
     try:
         runs = {"en-US": play(args.exe, route, "en-US", STEPS_EN), "ru-RU": play(args.exe, route, "ru-RU", STEPS_RU),
+                "fr-FR": play(args.exe, route, "fr-FR", [mouse("click", TEXT_AT), *STEPS_FR]),
                 "values": play(args.exe, route, "en-US", STEPS_VALUES)}
     finally:
         route.close()

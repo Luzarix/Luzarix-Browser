@@ -13,7 +13,7 @@ test("luzarix_core_unittests") {
     "frames/ring_writer_unittest.cc",
     "gpu/webgl_parameters_unittest.cc",
     "gpu/webgpu_limits_unittest.cc",
-    "keyboard/layout_tables_unittest.cc",
+    "keyboard/keyboard_layout_unittest.cc",
     "media/media_devices_unittest.cc",
     "screen/input_class_unittest.cc",
     "seed/seed_unittest.cc",
