@@ -5,6 +5,7 @@ import { ServiceUnavailable } from './errors.ts';
 import { Connection, openSocket, type ServiceEvent } from './connection.ts';
 import { lbdPath, startDetached } from './launch.ts';
 import { API_VERSION, Methods } from './methods.ts';
+import type { Api } from './types/index.ts';
 
 /** A group of the API as an object: `client.profiles.start({ profile: 'Shop' })` calls `profiles.start`. */
 export type Group = { [name: string]: Group & ((params?: object) => Promise<any>) };
@@ -64,14 +65,15 @@ export class Client {
   /** The result of `session.hello`: the chosen version, the service, the methods and events it offers. */
   readonly hello: { version: string; service: string; client: string; methods: string[]; events: string[] };
   /** The groups of the API: `profiles`, `pages`, `tracer`, ... */
-  readonly api: Group;
+  readonly api: Api;
 
   private readonly connection: Connection;
 
   private constructor(connection: Connection, hello: Client['hello']) {
     this.connection = connection;
     this.hello = hello;
-    this.api = groupOf((method, params) => connection.call(method, params), '');
+    // The proxy answers to the names of the generated table, which are the members of `Api`.
+    this.api = groupOf((method, params) => connection.call(method, params), '') as unknown as Api;
   }
 
   static async connect(options: ConnectOptions = {}): Promise<Client> {
