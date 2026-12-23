@@ -30,6 +30,9 @@ await browser.close();
 - **The service starts on demand** (`lbd` from `LB_LBD` or the PATH, 10 s); `startService: false` turns it off;
   `LB_API_ENDPOINT` names another endpoint.
 - The browser transport (WebSocket, WU-B7-06) follows.
+- **Frames**: this library reads no shared memory. A viewer takes the H.264 stream of `stream.start`
+  ([`docs/frames.md`](../../docs/frames.md), "Video stream"): `node examples/viewer.ts` starts a profile, opens a
+  stream and serves `examples/viewer.html`, which decodes it with WebCodecs.
 
 ## Tests
 
