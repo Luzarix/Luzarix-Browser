@@ -13,6 +13,7 @@ once to switch it on.
 | `engine-release` | after every finished build; by hand to repeat it | Checks the package; signs it and publishes the release and the update channel only when publishing is on (below). |
 | `engine-supervisor` | every half hour and after every build run | Starts the next job of a chain that died on the way. |
 | `chrome-watch` | every six hours | Moves the engine to every new stable Chrome. |
+| `program-build` | a push that changes how the installer is made; by hand | Builds the installer of the program ([installer.md](installer.md)), installs, updates and removes it on the temporary machine, keeps it as the artifact `program`; signs and publishes it only when asked to and publishing is on (below). |
 | `runner-probe` | by hand | Measures a runner image: drives, cores, memory. |
 
 The disks named in the workflows (`D:\lb`) are those of the temporary Windows machine GitHub gives to a job, not of

@@ -20,7 +20,7 @@ import { ProfileTable } from "./table";
 import { Toolbar } from "./toolbar";
 import { ExportDialog } from "./transfer/export-dialog";
 import { ImportDialog } from "./transfer/import-dialog";
-import { useDroppedTransferFile } from "./transfer/use-import";
+import { useDroppedTransferFile, useOpenedTransferFile } from "./transfer/use-import";
 import { usePage, type PageState } from "./use-page";
 
 /** What the table area shows: the table, or the one state that explains why there is none. */
@@ -89,6 +89,7 @@ function ProfilesScreen() {
   const page = usePage();
   const { selected, actions } = page;
   useDroppedTransferFile(page.setImporting);
+  useOpenedTransferFile(page.setImporting);
   return (
     <div className="flex h-full">
       <FoldersPanel rows={page.data.rows} folder={page.filter.folder} onFolder={(folder) => page.setFilter({ ...page.filter, folder })} />

@@ -1,0 +1,55 @@
+# Installer and updates of the program
+
+One installer brings the whole program for the current user, without administrator rights: the manager, the service
+`lbd`, the command line `lbctl` and the MCP server `lb-mcp`. They carry one version (`ci/program_version.py`) and are
+updated together. Engines are not part of it: the service downloads them itself ([engines.md](engines.md)).
+
+## Where things are
+
+| What | Folder |
+|---|---|
+| The program | `%LOCALAPPDATA%\Programs\Luzarix Browser` |
+| Profiles, settings, engines | `%LOCALAPPDATA%\Luzarix Browser` (or `LB_DATA_DIR`) |
+
+The installer is Tauri's NSIS template with the additions of `apps/manager/src-tauri/installer/hooks.nsh`. The first of
+them is the program's folder: Tauri's default one is the folder of the profiles.
+
+Files `*.lbprofile` ([transfer.md](transfer.md)) open in the manager, which shows the import with the file chosen.
+
+## Updates
+
+The manager asks for `latest.json` of the rolling release `program-channel` 15 seconds after it starts and every six
+hours. The request carries the program's version and nothing else about the computer or the person. What happens with a
+newer version is chosen in Settings:
+
+| Choice | A newer version is |
+|---|---|
+| Install automatically (default) | downloaded, checked, and installed when the manager closes |
+| Ask first | announced; downloaded on request |
+| Do not look | looked for only by the button in Settings |
+
+An installer is accepted only with a signature of the update key, and only when it was signed for the version announced:
+a forged answer cannot offer an older release under a new number. The key is derived from the release seed that signs
+engines (`ci/program_key.py`); its public half goes into the program when it is built. A build without the seed has no
+key and looks for no updates. Before the seed is replaced, one more version signed with the old one has to carry the new
+public key: installed programs know only the key they were built with.
+
+**Running profiles go on.** Windows does not replace a program that runs, but lets it be renamed. The installer renames
+a running `lbd`, `lbctl` or `lb-mcp` to `<name>.<n>.old` and puts the new one in its place; a later installation deletes
+the old files. The older service keeps the profiles it started. When the manager starts, it asks an older service to
+end as soon as no profile runs, and the next connection starts the installed one.
+
+## Removing it
+
+The uninstaller stops the running profiles with their data saved, ends the service and deletes the program. The folder
+of the profiles stays: installing again brings them back.
+
+## Building it
+
+`python ci/program_build.py --out <folder>` builds the installer and, when `LB_RELEASE_SEED` is set, `latest.json`. The
+workflow `program-build` ([ci.md](ci.md)) does it on GitHub and tries the result there with `ci/program_try.py`: install,
+start, update from an older version while its service runs, remove. The script installs programs for the current user,
+so it refuses to run outside a GitHub job.
+
+A new version: `python ci/program_version.py set <version>`, commit, then run `program-build` with `publish`. It
+signs and publishes only when `LB_PUBLISH_RELEASES` is `true`.
