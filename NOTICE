@@ -15,6 +15,9 @@ Third-party components are listed below as they are added, each with its licence
 - IP geolocation by DB-IP (https://db-ip.com): the "IP to City Lite" database, downloaded by the service at run
   time (not shipped), licensed under the Creative Commons Attribution 4.0 International License. The About screen of
   the manager shows the same attribution.
+- Readings of Chinese and Japanese characters in service/crates/logic/lb-humanize/data/readings/ are derived from the
+  Unicode Han Database (Unihan, Unicode 17.0.0), Copyright 1991-2026 Unicode, Inc., licensed under the Unicode License
+  V3 (LICENSE-UNICODE.txt beside them).
 - Time zone table service/crates/io/lb-geo/data/zone.tab is taken from the IANA time zone database (tzdata 2026d),
   in the public domain.
 - The reading points of the colour-gamut and dynamic-range media features in

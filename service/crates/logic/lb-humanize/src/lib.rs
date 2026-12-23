@@ -4,6 +4,7 @@
 //! - [`pointer`]: paths with a bell-shaped speed (minimum jerk), a slight curve (Bézier), the duration of Fitts' law,
 //!   an overshoot with its correction on long moves;
 //! - [`keyboard`]: key hold and flight times of real typists, slower word starts, optional typos with corrections;
+//! - [`ime`]: Chinese, Japanese and Korean text through the input methods of Windows;
 //! - [`scroll`]: wheel notches of a mouse, or the pixel deltas and inertia of a trackpad;
 //! - [`schedule`]: the actions in order, as `ScheduledEvent`s; a drag rests over its target before the release.
 //!
@@ -14,6 +15,7 @@
 
 mod drag;
 pub mod geometry;
+pub mod ime;
 pub mod keyboard;
 pub mod noise;
 pub mod pointer;

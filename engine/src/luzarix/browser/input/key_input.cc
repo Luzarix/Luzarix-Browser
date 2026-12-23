@@ -13,9 +13,7 @@
 #include "ui/aura/env.h"
 #include "ui/aura/window.h"
 #include "ui/aura/window_tree_host.h"
-#include "ui/base/ime/composition_text.h"
 #include "ui/base/ime/input_method.h"
-#include "ui/base/ime/text_input_client.h"
 #include "ui/events/event.h"
 #include "ui/events/event_utils.h"
 
@@ -96,17 +94,13 @@ std::u16string TypedBy(const MappedKey& key,
                   : std::u16string({accent, key.character});
 }
 
-ui::TextInputClient* TextClientOf(content::RenderWidgetHostView* view) {
-  aura::WindowTreeHost* host = HostOf(view);
-  return host ? host->GetInputMethod()->GetTextInputClient() : nullptr;
-}
-
 }  // namespace
 
 bool KeyDown(content::RenderWidgetHostView* view,
              const MappedKey& key,
              int modifiers,
-             const core::KeyboardLayout& layout) {
+             const core::KeyboardLayout& layout,
+             const ImeStep* ime) {
   if (key.key_code == ui::VKEY_ESCAPE && PageDrag::Get().Escape()) {
     return true;
   }
@@ -116,6 +110,10 @@ bool KeyDown(content::RenderWidgetHostView* view,
   }
   // A modifier key's own press already counts as held.
   const int flags = modifiers | ModifierFlagOf(key);
+  ProcessKeyDown(input_method, key, flags, ime);
+  if (ime && !ime->passes) {
+    return true;
+  }
   if (key.dom_key == ui::DomKey::ALT_GRAPH) {
     DispatchControlOfAltGraph(
         input_method, ui::EventType::kKeyPressed,
@@ -140,10 +138,15 @@ bool KeyDown(content::RenderWidgetHostView* view,
 
 bool KeyUp(content::RenderWidgetHostView* view,
            const MappedKey& key,
-           int modifiers) {
+           int modifiers,
+           bool kept) {
   ui::InputMethod* input_method = KeyboardOf(view);
   if (!input_method) {
     return false;
+  }
+  ProcessKeyUp(input_method, key, modifiers & ~ModifierFlagOf(key));
+  if (kept) {
+    return true;
   }
   if (key.dom_key == ui::DomKey::ALT_GRAPH) {
     DispatchControlOfAltGraph(input_method, ui::EventType::kKeyReleased,
@@ -163,29 +166,6 @@ bool PressKey(content::RenderWidgetHostView* view,
   const std::optional<MappedKey> key = MapKey(code, layout, modifiers);
   return key && KeyDown(view, *key, modifiers, layout) &&
          KeyUp(view, *key, modifiers);
-}
-
-void ComposeText(content::RenderWidgetHostView* view,
-                 const std::u16string& text) {
-  ui::TextInputClient* client = TextClientOf(view);
-  if (!client) {
-    return;
-  }
-  ui::CompositionText composition;
-  composition.text = text;
-  composition.selection = gfx::Range(text.size());
-  client->SetCompositionText(composition);
-}
-
-void CommitText(content::RenderWidgetHostView* view,
-                const std::u16string& text) {
-  ui::TextInputClient* client = TextClientOf(view);
-  if (!client) {
-    return;
-  }
-  client->InsertText(
-      text,
-      ui::TextInputClient::InsertTextCursorBehavior::kMoveCursorAfterText);
 }
 
 }  // namespace luzarix::input

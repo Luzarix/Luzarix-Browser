@@ -6,8 +6,9 @@ handler after it gives the API-to-page latency. Contexts with a Russian and a Fr
 the same kind of key codes; another one types the way the service does: keys go down and up by the character they give.
 
 Pass: every event trusted; the text area holds what was typed in each layout and by characters, Shift being a key of
-its own there; AltGr and the dead keys of the French layout come as from a real keyboard; the wheel scrolled; the click, the double click, the right and the middle button reached the target, a
-click with Control held says so; no engine window on the desktop.
+its own there; AltGr and the dead keys of the French layout and the keys of an input method come as from a real
+keyboard; the wheel scrolled; the click, the double click, the right and the middle button reached the target, a click
+with Control held says so; no engine window on the desktop.
 
 Usage: python engine/build/input_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -22,6 +23,7 @@ import time
 from pathlib import Path
 
 import common
+import input_methods
 from engine_session import Pages, processes, top_level_windows
 from input_layouts import STEPS_FR, TYPED_FR, by_value, document, french_checks, key
 from lbc_host import Host, Route
@@ -47,7 +49,10 @@ addEventListener("wheel", (e) => record(e, {deltaX: e.deltaX, deltaY: e.deltaY, 
 for (const type of ["keydown", "keypress", "keyup"]) {
   addEventListener(type, (e) => record(e, {code: e.code, key: e.key, keyCode: e.keyCode, shift: e.shiftKey,
                                            ctrl: e.ctrlKey, altGraph: e.getModifierState("AltGraph"),
-                                           repeat: e.repeat}), true);
+                                           repeat: e.repeat, composing: e.isComposing}), true);
+}
+for (const type of ["compositionstart", "compositionupdate", "compositionend"]) {
+  addEventListener(type, (e) => record(e, {data: e.data}), true);
 }
 addEventListener("beforeinput", (e) => record(e, {inputType: e.inputType, data: e.data, composing: e.isComposing}),
                  true);
@@ -89,7 +94,8 @@ STEPS_VALUES = [
     by_value("down", "Control", "control"), by_value("press", "a", "control"), by_value("up", "Control"),
     ("input.move_to", TARGET_AT), mouse("click", TARGET_AT, "left", 1, "control"),
 ]
-EXPECTED = {"en-US": "Hi 你好здравствуйте\n", "ru-RU": "привет", "fr-FR": TYPED_FR, "values": "Hi!€"}
+EXPECTED = {"en-US": "Hi 你好здравствуйте\n", "ru-RU": "привет", "fr-FR": TYPED_FR, "values": "Hi!€",
+            "ja-JP": input_methods.TYPED}
 # Keys as the page must see them: type, key, code, Shift held.
 CAPITAL = [["keydown", "Shift", "ShiftLeft", True], ["keydown", "H", "KeyH", True], ["keypress", "H", "KeyH", True],
            ["keyup", "H", "KeyH", True], ["keyup", "Shift", "ShiftLeft", False]]
@@ -168,6 +174,7 @@ def verdict(runs: dict[str, dict]) -> dict:
         "no window on the desktop": not any(run["windows_on_screen"] for run in runs.values()),
         **by_value_checks(runs["values"]),
         **french_checks(runs["fr-FR"]),
+        **input_methods.checks(runs["ja-JP"]),
     })
     return checks
 
@@ -183,6 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         runs = {"en-US": play(args.exe, route, "en-US", STEPS_EN), "ru-RU": play(args.exe, route, "ru-RU", STEPS_RU),
                 "fr-FR": play(args.exe, route, "fr-FR", [mouse("click", TEXT_AT), *STEPS_FR]),
+                "ja-JP": play(args.exe, route, "ja-JP", [mouse("click", TEXT_AT), *input_methods.STEPS]),
                 "values": play(args.exe, route, "en-US", STEPS_VALUES)}
     finally:
         route.close()

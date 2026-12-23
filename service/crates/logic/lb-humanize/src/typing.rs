@@ -1,7 +1,7 @@
 //! The keys of a [`Schedule`]: text key by key and shortcuts. Shift and AltGr are keys of their own, held from before
 //! the first character that needs them to after the last, and never into a key that is typed without them.
 
-use lb_api::common::input::{InputEvent, KeyAction, KeyEvent, Modifier, TextEvent};
+use lb_api::common::input::{ImeStep, InputEvent, KeyAction, KeyEvent, Modifier, TextEvent};
 
 use crate::keyboard::layout::KeyPress;
 use crate::keyboard::{Key, plan_text};
@@ -39,7 +39,7 @@ impl Schedule {
                 Key::Commit(text) => self
                     .events
                     .push((self.now_ms, InputEvent::Text(TextEvent { text }))),
-                Key::Press(press) => self.key_pair(press, release),
+                Key::Press(press) => self.key_pair(press, stroke.ime, release),
                 Key::Named(name) => {
                     let plain = KeyPress {
                         code: None,
@@ -47,7 +47,7 @@ impl Schedule {
                         shift: false,
                         alt_graph: false,
                     };
-                    self.key_pair(plain, release);
+                    self.key_pair(plain, stroke.ime, release);
                 }
             }
         }
@@ -86,8 +86,11 @@ impl Schedule {
             .push((self.now_ms, named_key(action, name, modifiers)));
     }
 
-    /// A key press now and its release at `release`, with Shift and AltGr around it when it needs them.
-    fn key_pair(&mut self, press: KeyPress, release: f64) {
+    /// A key press now and its release at `release`, with Shift and AltGr around it when it needs them. A key that
+    /// leaves something composed is the input method's until its release.
+    fn key_pair(&mut self, press: KeyPress, ime: Option<ImeStep>, release: f64) {
+        let kept = ime.as_ref().is_some_and(|step| step.composition.is_some());
+        let after = kept.then(ImeStep::default);
         for (level, needed) in [press.shift, press.alt_graph].into_iter().enumerate() {
             if needed {
                 self.hold_level(level, release);
@@ -98,12 +101,16 @@ impl Schedule {
                 *up = up.min(latest);
             }
         }
-        for (at, action) in [(self.now_ms, KeyAction::Down), (release, KeyAction::Up)] {
+        for (at, action, ime) in [
+            (self.now_ms, KeyAction::Down, ime),
+            (release, KeyAction::Up, after),
+        ] {
             let event = KeyEvent {
                 action,
                 code: press.code.clone(),
                 key: Some(press.key.clone()),
                 modifiers: Vec::new(),
+                ime,
             };
             self.events.push((at, InputEvent::Key(event)));
         }
@@ -172,5 +179,6 @@ fn named_key(action: KeyAction, key: &str, modifiers: &[Modifier]) -> InputEvent
         code: None,
         key: Some(key.to_string()),
         modifiers: modifiers.to_vec(),
+        ime: None,
     })
 }

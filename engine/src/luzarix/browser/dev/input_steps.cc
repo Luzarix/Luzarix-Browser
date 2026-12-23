@@ -8,6 +8,7 @@
 #include "base/logging.h"
 #include "base/strings/utf_string_conversions.h"
 #include "luzarix/browser/dev/shown_page.h"
+#include "luzarix/browser/input/ime_input.h"
 #include "luzarix/browser/input/key_input.h"
 #include "luzarix/browser/input/native_input.h"
 #include "ui/events/event_constants.h"

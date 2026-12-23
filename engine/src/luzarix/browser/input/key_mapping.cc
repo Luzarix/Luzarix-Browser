@@ -81,6 +81,25 @@ std::optional<MappedKey> MapKey(std::string_view code,
   return key;
 }
 
+std::optional<MappedKey> MapKeyTyping(std::string_view code,
+                                      std::string_view value,
+                                      const core::KeyboardLayout& layout,
+                                      int flags) {
+  const std::u16string text = base::UTF8ToUTF16(value);
+  std::optional<MappedKey> key = MapKey(code, layout, flags);
+  if (!key || text.size() != 1 || key->character == text[0]) {
+    return key;
+  }
+  // The virtual keys of a second layout stand where the American ones do.
+  key = MapKey(code, core::AmericanLayout(), flags);
+  if (key) {
+    key->character = text[0];
+    key->dead = false;
+    key->dom_key = ui::DomKey::FromCharacter(text[0]);
+  }
+  return key;
+}
+
 std::optional<MappedKey> MapKeyValue(std::string_view value,
                                      const core::KeyboardLayout& layout) {
   if (const auto code = kCodeOfValue.find(value); code != kCodeOfValue.end()) {

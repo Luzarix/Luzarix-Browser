@@ -4,9 +4,9 @@
 #ifndef LUZARIX_BROWSER_INPUT_KEY_INPUT_H_
 #define LUZARIX_BROWSER_INPUT_KEY_INPUT_H_
 
-#include <string>
 #include <string_view>
 
+#include "luzarix/browser/input/ime_input.h"
 #include "luzarix/browser/input/key_mapping.h"
 
 namespace content {
@@ -19,13 +19,19 @@ namespace luzarix::input {
 // when it has one and no shortcut is held, a dead key's together with the
 // next. AltGr comes with the left Control Windows presses before it. False
 // when the page has no window.
+//
+// A key pressed or released while the page has a composition, or taken by the
+// input method (|ime|), first comes as "Process", as ui::TSFTextStore sends
+// it; one the method keeps (|kept| at its release) comes as nothing else.
 bool KeyDown(content::RenderWidgetHostView* view,
              const MappedKey& key,
              int modifiers,
-             const core::KeyboardLayout& layout);
+             const core::KeyboardLayout& layout,
+             const ImeStep* ime = nullptr);
 bool KeyUp(content::RenderWidgetHostView* view,
            const MappedKey& key,
-           int modifiers);
+           int modifiers,
+           bool kept = false);
 
 // Press and release of the key |code| on |layout| with |modifiers|
 // (ui::EF_SHIFT_DOWN ...), typing its character when it has one; false for
@@ -35,12 +41,6 @@ bool PressKey(content::RenderWidgetHostView* view,
               std::string_view code,
               const core::KeyboardLayout& layout,
               int modifiers);
-
-// IME: the composition shown while typing, then the committed text.
-void ComposeText(content::RenderWidgetHostView* view,
-                 const std::u16string& text);
-void CommitText(content::RenderWidgetHostView* view,
-                const std::u16string& text);
 
 }  // namespace luzarix::input
 
