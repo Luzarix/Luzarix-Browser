@@ -8,6 +8,7 @@ export type FieldKind =
   | { kind: "text"; pattern: RegExp }
   | { kind: "auto_text"; pattern: RegExp; list?: "timezones" }
   | { kind: "languages" }
+  | { kind: "keyboard" }
   | { kind: "geolocation" };
 
 export type FieldDef = { id: string; path: string } & FieldKind;
@@ -70,7 +71,7 @@ export const GROUPS: FieldGroup[] = [
     fields: [
       { id: "fonts", path: "device.fonts", kind: "catalog", catalog: "fonts" },
       { id: "voices", path: "device.voices", kind: "catalog", catalog: "voices" },
-      choice("keyboard", "device.keyboard", ["auto", "en-US", "ru-RU"]),
+      { id: "keyboard", path: "device.keyboard", kind: "keyboard" },
     ],
   },
   {

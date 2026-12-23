@@ -182,6 +182,12 @@ export interface CatalogSet {
   title: string;
 }
 
+/** The device catalogue of one system: its sets and the keyboards a profile may have. */
+export interface Catalog {
+  sets: CatalogSet[];
+  keyboards: string[];
+}
+
 /** New profiles: one per name; each gets its own seed. */
 export interface Draft {
   names: string[];

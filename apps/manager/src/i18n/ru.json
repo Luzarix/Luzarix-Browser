@@ -320,8 +320,6 @@
   "value.light": "Светлая",
   "value.dark": "Тёмная",
   "value.auto": "Авто",
-  "value.en-US": "Английская (США)",
-  "value.ru-RU": "Русская",
   "value.block": "Запрещена",
   "value.fixed": "Вручную",
   "value.proxy_udp": "Через прокси (UDP)",

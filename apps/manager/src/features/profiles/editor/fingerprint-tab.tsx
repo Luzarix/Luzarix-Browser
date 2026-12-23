@@ -2,7 +2,7 @@ import * as React from "react";
 import { CircleAlert, Info, Lock, LockOpen, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { editorApi } from "@/shared/api/editor";
-import type { CatalogSet, Finding, OsName } from "@/shared/api/types";
+import type { Catalog, Finding, OsName } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
 import { Tooltip } from "@/shared/ui/tooltip";
 import { FieldInput, TimezoneList } from "./field-input";
@@ -14,15 +14,17 @@ import type { Editor } from "./use-editor";
 const LEVEL_ICON = { error: CircleAlert, warning: TriangleAlert, info: Info } as const;
 const LEVEL_TONE = { error: "text-danger", warning: "text-warning", info: "text-text-2" } as const;
 
-/** The catalogue sets of an OS, read once per OS while the tab is open. */
-function useCatalog(os: OsName | undefined): CatalogSet[] {
-  const [sets, setSets] = React.useState<{ os: OsName; sets: CatalogSet[] } | null>(null);
+const NO_CATALOG: Catalog = { sets: [], keyboards: [] };
+
+/** The catalogue of an OS, read once per OS while the tab is open. */
+function useCatalog(os: OsName | undefined): Catalog {
+  const [catalog, setCatalog] = React.useState<(Catalog & { os: OsName }) | null>(null);
   React.useEffect(() => {
     if (!os) return;
     let live = true;
     editorApi.catalog(os).then(
       (read) => {
-        if (live) setSets({ os, sets: read });
+        if (live) setCatalog({ os, ...read });
       },
       () => undefined,
     );
@@ -30,7 +32,7 @@ function useCatalog(os: OsName | undefined): CatalogSet[] {
       live = false;
     };
   }, [os]);
-  return sets && sets.os === os ? sets.sets : [];
+  return catalog && catalog.os === os ? catalog : NO_CATALOG;
 }
 
 export function FindingLines({ findings }: { findings: Finding[] }) {
@@ -66,7 +68,7 @@ function LockButton({ locked, disabled, onToggle }: { locked: boolean; disabled:
   );
 }
 
-function FieldRow({ field, editor, catalog }: { field: FieldDef; editor: Editor; catalog: CatalogSet[] }) {
+function FieldRow({ field, editor, catalog }: { field: FieldDef; editor: Editor; catalog: Catalog }) {
   const { t } = useI18n();
   const draft = editor.draft;
   if (!draft) return null;
