@@ -5,6 +5,7 @@ mod clone;
 mod create;
 mod delete;
 mod export;
+mod export_preview;
 mod get;
 mod import;
 mod import_preview;
@@ -34,6 +35,7 @@ pub(super) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     kill::register(table, service);
     check_leaks::register(table, service);
     export::register(table, service);
+    export_preview::register(table, service);
     import_preview::register(table, service);
     import::register(table, service);
     reclaim::register(table, service);

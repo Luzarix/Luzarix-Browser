@@ -12,6 +12,8 @@ export const proxiesApi = {
     call<ProxyImportResult>("proxies_import", { params: { text, default_protocol: defaultProtocol, tags: [] } }),
   /** A failed check is a result (`last_check.ok` false), not an error. */
   check: (ids: string[], operation?: Operation) => call<Outcome[]>("proxies_check", { ids, operation }),
+  /** Sets the name (empty: shown by its address) and the tags. */
+  label: (id: string, name: string, tags: string[]) => call<ProxyInfo>("proxies_label", { id, name, tags }),
   rotate: (id: string) => call<unknown>("proxies_rotate", { id }),
   remove: (ids: string[], detach = false) => call<Outcome[]>("proxies_delete", { ids, detach }),
   /** Gives the profiles `proxy` (null: none). */

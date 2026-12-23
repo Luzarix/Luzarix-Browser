@@ -119,13 +119,14 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `remove` | `{version, channel?}` → `{}` | `conflict` while profiles run on it |
 | | `check_updates` | — → `EngineUpdates` | |
 | `profiles` | `list` | `{status?, labels?, folder?, tags?, search?, after?, limit?}` → `ProfileList` | Summaries, paged |
-| | `get` | `{profile}` → `ProfileInfo` | `profile.json` + `state.json` + run status, creator, engine, CDP URL |
+| | `get` | `{profile}` → `ProfileInfo` | `profile.json` + `state.json` + run status, creator, engine, CDP URL; `continuity` of an imported profile after its first start |
 | | `create` | `{meta, device?, locale?, network?, proxy_url?, behavior?, start?, automation?}` → `ProfileInfo` | `device`: `{"generate": {...}}` (default: like this computer) or `{"model": {...}}`; a fresh seed; `conflict` on a taken name |
 | | `update` | `{profile, force?, if_revision?, meta?, device?, locale?, network?, noise?, behavior?, start?, automation?, diagnostics?, locks?}` → `ProfileInfo` | Each given section replaces the stored one; `device` / `noise` need the profile stopped; `locks`: fields fixed by hand (ADR 0009) |
 | | `delete` | `{profile, force?}` → `{}` | A running profile is stopped first |
 | | `clone` | `{profile, name, copy_data?, fresh_fingerprint?}` → `ProfileInfo` | Source stopped |
 | | `export` | `{profiles, to, include?, protect, mode?, exclude_sites?}` → `ExportResult` | One encrypted, signed `.lbprofile` file ([`transfer.md`](transfer.md)); `protect`: `{"recipients": [...]}` or `{"password": "..."}`; `mode` `move` (default) or `copy`; stopped profiles only |
-| | `import_preview` | `{path, password?}` → `ImportPreview` | Sender, profiles, part and site sizes, warnings; nothing is written |
+| | `export_preview` | `{profiles}` → `ExportPreview` | What an export would take: bytes on disk by part (every optional part counted) and by site; nothing is written |
+| | `import_preview` | `{path, password?}` → `ImportPreview` | Sender (`own`: written on this computer), profiles, part and site sizes, warnings; nothing is written |
 | | `import` | `{path, password?, on_conflict?, enable_extensions?}` → `ImportResult` | Updates the engine first when the file needs a newer one; atomic |
 | | `reclaim` | `{profile, force?}` → `ProfileInfo` | A handed-over profile may start here again |
 | | `start` | `{profile, window_mode?, engine?, confirm_errors?}` → `ProfileInfo` | Returns once `starting`; `profile.state` follows |

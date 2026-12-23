@@ -60,6 +60,9 @@ pub struct Sender {
     pub known: bool,
     /// A contact marked as trusted.
     pub trusted: bool,
+    /// The key of this computer: the file was written here.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub own: bool,
 }
 
 /// One profile of a transfer file.
