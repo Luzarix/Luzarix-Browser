@@ -150,8 +150,9 @@ impl Service {
             .collect()
     }
 
-    /// Asks the service to stop (the main loop watches [`Service::shutdown_requested`]).
-    pub fn request_shutdown(&self) {
+    /// Stops every profile cleanly and lets the service end (the main loop watches [`Service::shutdown_requested`]).
+    pub async fn end(self: &Arc<Self>) {
+        crate::runtime::stop::stop_all(self).await;
         let _ = self.shutdown.send(true);
     }
 
