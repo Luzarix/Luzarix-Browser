@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "clients" / "python"))
 from luzarix_browser import Client, ServiceUnavailable  # noqa: E402
+from luzarix_browser.errors import Timeout  # noqa: E402,F401 (for the callers)
 
 CLIENT_NAME = "detection-check/1"
 PIPE_FOLDER = "\\\\.\\pipe"

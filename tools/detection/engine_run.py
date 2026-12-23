@@ -10,7 +10,7 @@ import time
 import pagetext
 import profile_info
 import rundata
-from own_service import OwnService
+from own_service import OwnService, Timeout
 from sites import Site
 
 SNAPSHOT = {"scope": "full", "max_nodes": 40000}
@@ -31,7 +31,10 @@ def wait_for_running(client, profile: str, seconds: float = 240) -> None:
     end = time.monotonic() + seconds
     status = None
     while time.monotonic() < end:
-        info = client.call("profiles.get", {"profile": profile}, timeout=30)
+        try:
+            info = client.call("profiles.get", {"profile": profile}, timeout=30)
+        except Timeout:
+            continue  # a busy computer: the service answers late while the engine starts
         if info.get("status") != status:
             status = info.get("status")
             print("profile", status, flush=True)
