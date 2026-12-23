@@ -4,16 +4,96 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal, TypedDict, Union
 
-from .common import Coordinates, FilePath, KeyboardLayout, LanguageList, TimeZoneName
-from .common_2 import Device, Diagnostics, EngineVersion, Exit, ExtensionId, FieldPath
-from .common_3 import Locale, Network, Noise, ProfileId, ProfileSelector, ProxyUrl, RecipientCode, Timestamp
-from .profiles import (
-    Automation, Behavior, Counters, DeviceSource, ExportInclude, FolderName, LabelValue, ProfileColor, ProfileFormat,
-    ProfileName, ProfileSummary, StartUrl, Tag, TransferMode, WindowMode,
-)
+from .common import OsName
+from .common_2 import Device, Diagnostics, EngineVersion, ExtensionId, FieldPath
+from .common_3 import Locale, Network, Noise, ProfileId, ProfileSelector, ProxyId, ProxyUrl, RecipientCode, Timestamp
+from .profiles import Automation, Behavior, DeviceSource, FolderName, ProfileColor, ProfileName, RunStatus, Tag
 
 if TYPE_CHECKING:
     from typing_extensions import NotRequired
+
+
+# One row of a profile list.
+class ProfileSummary(TypedDict):
+    # Id.
+    id: ProfileId
+    # Name.
+    name: ProfileName
+    # Folder.
+    folder: NotRequired[FolderName | None]
+    # Tags.
+    tags: NotRequired[list[Tag]]
+    # Labels.
+    labels: NotRequired[dict[str, str]]
+    # Colour mark.
+    color: NotRequired[ProfileColor | None]
+    # OS of the device model.
+    os: OsName
+    # Proxy.
+    proxy: NotRequired[ProxyId | None]
+    # Run status.
+    status: RunStatus
+    # Revision of `profile.json`.
+    revision: int
+    # Handed over to another user; does not start until reclaimed.
+    transferred: NotRequired[bool]
+    # Last start.
+    last_started_at: NotRequired[Timestamp | None]
+
+
+# Result of `profiles.import`.
+class ImportResult(TypedDict):
+    # Imported or updated profiles.
+    profiles: list[ProfileSummary]
+    # Engine installed because the file needed it.
+    engine_installed: NotRequired[EngineVersion | None]
+
+
+# Value of a label: up to 256 characters.
+LabelValue = str
+
+
+# A check for leaks.
+LeakCheck = Literal["connections", "webrtc", "dns"]
+
+
+# Verdict of a check.
+LeakVerdict = Literal["ok", "differs", "leak", "unknown"]
+
+
+# What one check found.
+class LeakFinding(TypedDict):
+    # The check.
+    check: LeakCheck
+    # Its verdict.
+    verdict: LeakVerdict
+    # The addresses or names the verdict rests on: the leaked ones for `leak`, the differing ones for `differs`, for
+    # `ok` what WebRTC shows.
+    values: NotRequired[list[str]]
+    # Why there is no verdict (`unknown`).
+    reason: NotRequired[str | None]
+
+
+# Result of `profiles.check_leaks`.
+class LeakReport(TypedDict):
+    # When it was checked.
+    checked_at: Timestamp
+    # The addresses sites see now (empty when no IP service answered).
+    exit_ips: list[str]
+    # One finding per check, always all of them.
+    findings: list[LeakFinding]
+
+
+# Format tag of `profile.json`.
+ProfileFormat = Literal["lbp/1"]
+
+
+# Where the browser window lives. There is no headless mode.
+WindowMode = Literal["offscreen", "visible"]
+
+
+# An `http` or `https` URL, up to 2048 characters.
+StartUrl = str
 
 
 # Start settings of a profile.
@@ -65,8 +145,8 @@ class Profile(TypedDict):
     automation: NotRequired[Automation]
     # Switches for finding engine problems; empty in normal use.
     diagnostics: NotRequired[Diagnostics]
-    # Fields the user fixed by hand (ADR 0009): a tool that generates the model again keeps them. The service and the
-    # engine do not read them.
+    # Fields the user fixed by hand (ADR 0009): a tool that generates the model again keeps them, and so does the
+    # service when it gives a profile the fonts and voices of its exit's language.
     locks: NotRequired[list[FieldPath]]
 
 
@@ -132,6 +212,8 @@ class ProfileCreateParams(TypedDict):
     start: NotRequired[Start]
     # Automation settings.
     automation: NotRequired[Automation]
+    # Fields fixed by hand from the beginning (ADR 0009).
+    locks: NotRequired[list[FieldPath]]
 
 
 # For these recipients only: their recipient codes.
@@ -146,95 +228,3 @@ class ProtectionPassword(TypedDict):
 
 # How a transfer file is encrypted.
 Protection = Union[ProtectionRecipients, ProtectionPassword]
-
-
-# Params of `profiles.export`.
-class ProfileExportParams(TypedDict):
-    # The profiles (all stopped).
-    profiles: list[ProfileSelector]
-    # File to write.
-    to: FilePath
-    # Optional parts.
-    include: NotRequired[ExportInclude]
-    # How the file is encrypted.
-    protect: Protection
-    # Hand the profiles over (the sender's copy stops working until reclaimed) or send a copy.
-    mode: NotRequired[TransferMode]
-    # Sites whose data is left out (their sign-ins will most likely be lost).
-    exclude_sites: NotRequired[list[str]]
-
-
-# `profile.export_progress`: progress of `profiles.export`.
-class ProfileExportProgress(TypedDict):
-    # The file being written.
-    path: FilePath
-    # Bytes done.
-    done_bytes: int
-    # Bytes in all, when known.
-    total_bytes: NotRequired[int | None]
-
-
-# `profile.import_progress`: progress of `profiles.import`.
-class ProfileImportProgress(TypedDict):
-    # The file being read.
-    path: FilePath
-    # Bytes done.
-    done_bytes: int
-    # Bytes in all, when known.
-    total_bytes: NotRequired[int | None]
-
-
-# Format tag of `state.json`.
-StateFormat = Literal["lbp-state/1"]
-
-
-# WebRTC mode in effect after `"auto"` is resolved.
-WebRtcEffective = Literal["proxy_udp", "tcp_only", "disabled", "direct"]
-
-
-# Pinned values of the `"auto"` settings. They travel with the profile and are not recomputed by themselves: a changed
-# exit country is reported and the user decides.
-class Resolved(TypedDict):
-    # When the values were resolved.
-    at: NotRequired[Timestamp | None]
-    # The proxy exit the values were resolved from.
-    exit: NotRequired[Exit | None]
-    # Languages.
-    languages: NotRequired[LanguageList | None]
-    # Time zone.
-    timezone: NotRequired[TimeZoneName | None]
-    # Geolocation.
-    geolocation: NotRequired[Coordinates | None]
-    # Keyboard layout.
-    keyboard: NotRequired[KeyboardLayout | None]
-    # WebRTC mode in effect.
-    webrtc: NotRequired[WebRtcEffective | None]
-    # QUIC in effect.
-    quic: NotRequired[bool | None]
-
-
-# A hand-over of the profile to another user ("move" mode of a transfer).
-class Transferred(TypedDict):
-    # When the transfer file was written.
-    at: Timestamp
-    # Who received it: the contact name or the recipient code, when known.
-    to: NotRequired[str | None]
-
-
-# State of a profile (`state.json`). Written by the service only; travels with the profile.
-class ProfileState(TypedDict):
-    # Format tag, always `"lbp-state/1"`.
-    schema: StateFormat
-    # The profile this state belongs to.
-    profile_id: ProfileId
-    # Grows by one on every write of this file.
-    revision: NotRequired[int]
-    # Pinned values of the `"auto"` settings.
-    resolved: NotRequired[Resolved]
-    # The highest engine version that ever ran the profile; an older engine never runs it (sites would see the browser
-    # get younger).
-    highest_engine: NotRequired[EngineVersion | None]
-    # Usage counters.
-    counters: NotRequired[Counters]
-    # Set when the profile was handed over to another user: it does not start until it is reclaimed.
-    transferred: NotRequired[Transferred | None]

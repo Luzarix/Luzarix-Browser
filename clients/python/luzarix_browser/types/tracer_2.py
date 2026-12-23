@@ -37,7 +37,7 @@ class SnapshotParams(TypedDict):
     root: NotRequired[NodeRef | None]
     # JSON model or compact text.
     format: NotRequired[SnapshotFormat]
-    # Also a screenshot with numbered boxes around the actionable elements.
+    # Also a picture of the viewport with boxes around the actionable elements, labelled with their refs.
     marks: NotRequired[bool]
     # Largest number of nodes.
     max_nodes: NotRequired[int | None]
@@ -51,7 +51,7 @@ class SnapshotResult(TypedDict):
     model: NotRequired[PageModel | None]
     # The text form (format `text`).
     text: NotRequired[str | None]
-    # Screenshot with numbered boxes (`marks`).
+    # The picture with labelled boxes (`marks`), one pixel to a CSS pixel.
     marks: NotRequired[ImageResult | None]
 
 

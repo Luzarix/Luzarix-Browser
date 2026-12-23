@@ -30,11 +30,15 @@ import type {
   ReloadParams, ResizeParams, ScreenshotParams, WindowBounds,
 } from './pages.ts';
 import type { PermissionSetParams } from './permissions.ts';
-import type { ExportResult, ImportParams, ImportPreview, ImportPreviewParams, ImportResult } from './profiles.ts';
 import type {
-  ProfileAction, ProfileCloneParams, ProfileCreateParams, ProfileExportParams, ProfileInfo, ProfileList,
+  ExportPreview, ExportPreviewParams, ExportResult, ImportParams, ImportPreview, ImportPreviewParams, ImportResult,
+} from './profiles.ts';
+import type {
+  LeakReport, ProfileAction, ProfileCloneParams, ProfileCreateParams, ProfileExportParams,
 } from './profiles_2.ts';
-import type { ProfileListParams, ProfileStartParams, ProfileStopParams, ProfileUpdateParams } from './profiles_3.ts';
+import type {
+  ProfileInfo, ProfileList, ProfileListParams, ProfileStartParams, ProfileStopParams, ProfileUpdateParams,
+} from './profiles_3.ts';
 import type {
   ProxyAddParams, ProxyCheck, ProxyCheckParams, ProxyDeleteParams, ProxyImportParams, ProxyImportResult, ProxyInfo,
   ProxyList, ProxyListParams, ProxyRotateParams, ProxyUpdateParams,
@@ -164,10 +168,12 @@ export interface PermissionsCalls {
 }
 
 export interface ProfilesCalls {
+  check_leaks(params: ProfileTarget): Promise<LeakReport>;
   clone(params: ProfileCloneParams): Promise<ProfileInfo>;
   create(params: ProfileCreateParams): Promise<ProfileInfo>;
   delete(params: ProfileAction): Promise<Empty>;
   export(params: ProfileExportParams): Promise<ExportResult>;
+  export_preview(params: ExportPreviewParams): Promise<ExportPreview>;
   get(params: ProfileTarget): Promise<ProfileInfo>;
   import(params: ImportParams): Promise<ImportResult>;
   import_preview(params: ImportPreviewParams): Promise<ImportPreview>;

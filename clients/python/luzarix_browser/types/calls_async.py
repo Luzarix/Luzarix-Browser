@@ -20,18 +20,19 @@ from .engines import EngineInfo, EngineInstallParams, EngineList, EngineRemovePa
 from .extensions import ExtensionInfo, ExtensionList, InstallParams, RemoveParams
 from .fingerprint import CatalogList, CatalogListParams, GeneratedFingerprint, ValidateParams, ValidationReport
 from .frames import FramesCloseParams, FramesHandle, FramesOpenParams
-from .input import DragParams, KeyParams, MouseParams, MoveToParams, ScheduleParams, ScheduleResult, TextParams
-from .input_2 import TouchParams, WheelParams
+from .input import DragParams, KeyParams, MouseParams, MoveToParams, ScheduleParams, ScheduleResult
+from .input_2 import TextParams, TouchParams, WheelParams
 from .network import LogSubscribeParams, RulesSetParams
 from .pages import (
     HistoryParams, NavigateParams, NavigationResult, PageInfo, PageList, PageOpenParams, PageRef, PdfParams,
     ReloadParams, ResizeParams, ScreenshotParams, WindowBounds,
 )
 from .permissions import PermissionSetParams
-from .profiles import ExportResult, ImportPreview, ImportPreviewParams
-from .profiles_2 import ProfileAction, ProfileCloneParams, ProfileCreateParams, ProfileExportParams
+from .profiles import ExportPreview, ExportPreviewParams, ExportResult, ImportPreview, ImportPreviewParams
+from .profiles_2 import LeakReport, ProfileAction, ProfileCloneParams, ProfileCreateParams
 from .profiles_3 import (
-    ProfileInfo, ProfileList, ProfileListParams, ProfileStartParams, ProfileStopParams, ProfileUpdateParams,
+    ProfileExportParams, ProfileInfo, ProfileList, ProfileListParams, ProfileStartParams, ProfileStopParams,
+    ProfileUpdateParams,
 )
 from .proxies import (
     ProxyAddParams, ProxyCheck, ProxyCheckParams, ProxyDeleteParams, ProxyInfo, ProxyList, ProxyListParams,
@@ -163,10 +164,12 @@ class AsyncPermissionsCalls(Protocol):
 
 
 class AsyncProfilesCalls(Protocol):
+    async def check_leaks(self, **params: Unpack[ProfileTarget]) -> LeakReport: ...
     async def clone(self, **params: Unpack[ProfileCloneParams]) -> ProfileInfo: ...
     async def create(self, **params: Unpack[ProfileCreateParams]) -> ProfileInfo: ...
     async def delete(self, **params: Unpack[ProfileAction]) -> Empty: ...
     async def export(self, **params: Unpack[ProfileExportParams]) -> ExportResult: ...
+    async def export_preview(self, **params: Unpack[ExportPreviewParams]) -> ExportPreview: ...
     async def get(self, **params: Unpack[ProfileTarget]) -> ProfileInfo: ...
     async def import_preview(self, **params: Unpack[ImportPreviewParams]) -> ImportPreview: ...
     async def kill(self, **params: Unpack[ProfileAction]) -> ProfileInfo: ...

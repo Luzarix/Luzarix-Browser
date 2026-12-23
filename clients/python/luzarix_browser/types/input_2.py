@@ -11,6 +11,18 @@ if TYPE_CHECKING:
     from typing_extensions import NotRequired
 
 
+# Params of `input.text`.
+class TextParams(TypedDict):
+    # The profile.
+    profile: ProfileSelector
+    # The page; absent means the active page.
+    page: NotRequired[PageId | None]
+    # The text.
+    text: str
+    # Key by key with natural timing; the profile's behaviour by default.
+    humanize: NotRequired[bool | None]
+
+
 # A touch event.
 class TouchEvent(TypedDict):
     # What it does.

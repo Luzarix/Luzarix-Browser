@@ -49,7 +49,7 @@ MessageKey = str
 
 
 # A modifier key held during an event.
-Modifier = Literal["alt", "control", "meta", "shift"]
+Modifier = Literal["alt", "alt_graph", "control", "meta", "shift"]
 
 
 # A mouse button.
