@@ -16,6 +16,7 @@ use crate::transfer::continuity::save_digest;
 /// Stops the profile's host and waits for its exit; all of it takes at most `timeout_ms`, then the host is killed.
 pub(crate) async fn stop(service: &Arc<Service>, id: &ProfileId, timeout_ms: u32) {
     service.pointers.forget(id);
+    service.page_models.forget(id);
     let Some((link, mut exited)) = service.runtime.request_stop(id) else {
         return;
     };

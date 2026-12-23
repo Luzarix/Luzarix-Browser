@@ -15,6 +15,7 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "luzarix/browser/control/context_registry.h"
+#include "luzarix/browser/control/tracer_watch.h"
 
 namespace luzarix::control {
 
@@ -111,6 +112,7 @@ void PageEvents::OnClosed(content::WebContents* page) {
   watchers_.erase(found);
   ctx_->pages.erase(id);
   ctx_->tracer_revisions.erase(id);
+  ctx_->watches.erase(id);
   registry_->emitter().Run(
       "page.closed",
       base::DictValue().Set("profile", ctx_->profile_id).Set("page", id));

@@ -157,7 +157,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `clipboard` | `get`, `set` | `{profile}` / `{profile, content}` | What the profile's pages see: an offscreen profile has a clipboard of its own, a visible one uses the computer's |
 | `tracer` | `snapshot` | `{profile, page?, scope?, root?, format?, marks?, max_nodes?}` → `{revision, model? \| text?, marks?}` | `scope`: `interactive`, `full`, `text`; `format` `text`: one line per actionable element, or the readable text (scope `text`) |
 | | `at_point`, `query` | `{x, y}` / `{query, limit?}` → `{node?}` / `{nodes}` | Through every frame and shadow tree |
-| | `diff` | `{profile, page?, since}` → `{revision, diff}` | |
+| | `diff` | `{profile, page?, since}` → `{revision, diff}` | Between the snapshot `since` names and the page now |
 | | `watch`, `unwatch` | `{profile, page?, min_interval_ms?}` → `{watch}` / `{profile, watch}` → `{}` | `tracer.changed` events |
 | `element` | `click`, `type`, `select`, `hover`, `focus`, `scroll_into_view`, `upload`, `screenshot` | `{profile, page?, element, ...}` | Native input; `not_actionable` when hidden, covered or disabled; `timeout_ms` waits for actionability (5 s). `type` writes after what the field holds, or `clear`s it first; `select` takes values or labels; `upload` clicks the input, or its label when the input is hidden; `screenshot` shows the part in view |
 | `frames` | `open`, `close` | `{profile, page?, kind, max_fps?, max_size?}` → `FramesHandle` / `{profile, frames}` → `{}` | `kind`: `ring` (shared memory, `lfr/1` layout) or `texture` (D3D11 shared textures, `lfr` 1.1, [`frames.md`](frames.md)) |

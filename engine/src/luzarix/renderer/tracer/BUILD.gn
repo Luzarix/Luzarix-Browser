@@ -4,6 +4,8 @@
 
 source_set("tracer") {
   sources = [
+    "change_watch.cc",
+    "change_watch.h",
     "selectors.cc",
     "selectors.h",
     "tracer_agent.cc",

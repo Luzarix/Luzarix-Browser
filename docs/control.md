@@ -112,7 +112,7 @@ The engine serves these groups of `lba/1` with **the same method names, params a
 resolved the client's selector) and `page` holds the host's page id. The engine sends the matching events unchanged:
 `page.*`, `dialog.opened`, `download.*`, `tracer.changed`, `frames.stats`, `network.request`.
 
-`tracer.snapshot` is always asked for as JSON: the service makes the text forms from the model
+`tracer.snapshot` is always asked for as JSON: the service makes the text forms and the diffs from the model
 ([`tracer.md`](tracer.md)). An offscreen host has a clipboard of its own, taken before anything asks for one; visible
 windows use the computer's (`settings.system_clipboard` says which). The page methods and events are checked by
 `engine/build/pages_check.py`.

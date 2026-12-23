@@ -11,6 +11,7 @@ mod elements;
 mod forward;
 mod natural;
 mod network_log;
+mod snapshots;
 mod tracer;
 
 use std::sync::Arc;

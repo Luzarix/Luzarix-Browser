@@ -30,6 +30,7 @@ namespace luzarix::control {
 class ClosedWindowsWatcher;
 class FramesDelivery;
 class PageEvents;
+class TracerWatch;
 
 using RpcReplyCallback = base::OnceCallback<void(base::DictValue)>;
 using RpcErrorCallback =
@@ -54,6 +55,10 @@ struct OpenContext {
   int held_buttons = 0;
   // Revision of the last tracer snapshot of each page.
   std::map<std::string, uint64_t> tracer_revisions;
+  // Open `tracer.watch`es by the id of their page, then by their own (`w1`).
+  int next_watch_seq = 1;
+  std::map<std::string, std::map<std::string, std::unique_ptr<TracerWatch>>>
+      watches;
   // Open `frames.open` deliveries by id (`fr-1`, ...).
   int next_frames_seq = 1;
   std::map<std::string, std::unique_ptr<FramesDelivery>> frames;

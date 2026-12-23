@@ -4,6 +4,7 @@
 
 mod support;
 
+use serde_json::json;
 use support::command_line::{Environment, sibling};
 
 /// A running profile `Web` of a fresh service.
@@ -124,10 +125,10 @@ fn tracer_and_elements_over_the_command_line() {
         env.lbctl(&["tracer", "at", "Web", "700", "450"])["node"]["ref"],
         "f0:n10"
     );
-    assert_eq!(
-        env.lbctl(&["tracer", "diff", "Web", "7"])["diff"]["reset"],
-        false
-    );
+    let diff = env.lbctl(&["tracer", "diff", "Web", "7"])["diff"].clone();
+    assert_eq!((&diff["reset"], &diff["to"]), (&json!(false), &json!(7)));
+    let unknown = env.lbctl(&["tracer", "diff", "Web", "3"])["diff"].clone();
+    assert_eq!(unknown["reset"], true, "nobody was given revision 3");
     elements_over_the_command_line(&env);
     env.lbctl(&["profiles", "stop", "Web"]);
     env.lbctl(&["service", "shutdown"]);
