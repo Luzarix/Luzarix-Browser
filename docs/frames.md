@@ -105,6 +105,8 @@ Writer and reader follow `lfr/1` exactly:
 
 With three slots a reader has two frame periods to copy the newest frame.
 
+A window that shows a page in a Rust program: [`guides/embedding-rust.md`](guides/embedding-rust.md).
+
 Ring readers: `lb-frames` (Rust), `luzarix_browser.FrameRing` (Python) and `luzarixbrowser.FrameRing` (Go). The
 Python and Go libraries read pixel rings only, not texture frames.
 
