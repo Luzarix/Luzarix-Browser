@@ -46,6 +46,10 @@ def check_chrome_values(checks, label: str, run_: dict) -> None:
     checks.expect(f"{label}: main permission defaults of Chrome", main.get("permissions") == CHROME_PERMISSIONS,
                   main.get("permissions"))
     checks.expect(f"{label}: main plugins of Chrome", main.get("plugins") == CHROME_PLUGINS, main.get("plugins"))
+    defaults = {context: results(run_, context).get("chrome_defaults") or {} for context in ("main", "iframe-cross")}
+    checks.expect(f"{label}: another site's frame has its cookies", defaults["iframe-cross"].get("cookies") is True and
+                  defaults["iframe-cross"].get("storage_access") is True, defaults)
+    checks.expect(f"{label}: no app for an unknown payment method", defaults["main"].get("pays") is False, defaults)
     automation = main.get("automation_signals") or {}
     checks.expect(f"{label}: main window.chrome and no automation keys",
                   automation.get("chrome_keys") == CHROME_OBJECT_KEYS and automation.get("cdc_keys") == [] and

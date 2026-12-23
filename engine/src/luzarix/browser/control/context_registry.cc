@@ -25,6 +25,7 @@
 #include "components/language/core/browser/pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/web_contents.h"
+#include "luzarix/browser/control/chrome_defaults.h"
 #include "luzarix/browser/control/closed_windows.h"
 #include "luzarix/browser/control/context_downloads.h"
 #include "luzarix/browser/control/continuity_digest.h"
@@ -153,6 +154,7 @@ void ContextRegistry::OnProfileLoaded(OpenRequest request,
     std::move(fail).Run("internal_error", "failed to load profile");
     return;
   }
+  RestoreChromeDefaults(*loaded->GetPrefs());
   loaded->GetPrefs()->SetFilePath(prefs::kDownloadDefaultDirectory,
                                   request.downloads);
   // ungoogled-chromium's own default differs from Chrome's: the model decides.
