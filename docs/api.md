@@ -160,14 +160,14 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `diff` | `{profile, page?, since}` → `{revision, diff}` | Between the snapshot `since` names and the page now |
 | | `watch`, `unwatch` | `{profile, page?, min_interval_ms?}` → `{watch}` / `{profile, watch}` → `{}` | `tracer.changed` events |
 | `element` | `click`, `type`, `select`, `hover`, `focus`, `scroll_into_view`, `upload`, `screenshot` | `{profile, page?, element, ...}` | Native input; `not_actionable` when hidden, covered or disabled; `timeout_ms` waits for actionability (5 s). `type` writes after what the field holds, or `clear`s it first; `select` takes values or labels; `upload` clicks the input, or its label when the input is hidden; `screenshot` shows the part in view |
-| `frames` | `open`, `close` | `{profile, page?, kind, max_fps?, max_size?}` → `FramesHandle` / `{profile, frames}` → `{}` | `kind`: `ring` (shared memory, `lfr/1` layout) or `texture` (D3D11 shared textures, `lfr` 1.1, [`frames.md`](frames.md)) |
+| `frames` | `open`, `close` | `{profile, page?, kind, max_fps?, max_size?}` → `FramesHandle` / `{profile, frames}` → `{}` | `kind`: `ring` (shared memory, `lfr/1` layout) or `texture` (D3D11 shared textures, `lfr` 1.1, [`frames.md`](frames.md)). A delivery ends with the connection that opened it |
 | `stream` | `start`, `stop` | `{profile, page?, codec?, fps?, max_size?, to?}` → `{stream, url?}` / `{profile, stream}` → `{frames, bytes}` | Hardware H.264 to a loopback WebSocket (WebCodecs) or a file; HEVC and AV1 later ([`frames.md`](frames.md)) |
 | `cookies` | `get`, `set`, `delete`, `import`, `export` | see schema | Running profile. Every attribute (partition, creation and access times); `set` counts the cookies stored (invalid ones are left out); import / export as JSON (`Cookie` objects; import also reads the exports of cookie extensions and automation tools: `expirationDate`, `httpOnly`, `sameSite`, `hostOnly`) or Netscape `cookies.txt` |
 | `storage` | `clear` | `{profile, types, origins?}` → `{count}` | `count`: the kinds cleared; session storage goes with local storage; with `origins`, cookies, HTTP cache and history of their registrable domains |
 | `downloads` | `list`, `set_dir`, `cancel` | `{profile}` / `{profile, path}` / `{profile, download}` | |
 | `dialogs` | `answer` | `{profile, page?, accept, text?}` → `{}` | After `dialog.opened`; for a permission `accept` is Allow or Block, kept for the site as Chrome keeps it |
 | `permissions` | `set` | `{profile, origin, name, state}` → `{}` | The origin's site setting, as the user changes it in Chrome's settings; `prompt` returns it to the browser's default |
-| `network` | `log.subscribe` | `{profile, enabled, url_contains?}` → `{}` | `network.request` events: URL, method, status, timings — never bodies |
+| `network` | `log.subscribe` | `{profile, enabled, url_contains?}` → `{}` | `network.request` events: URL, method, status, timings — never bodies; ends with the connection |
 | | `rules.set` | `{profile, rules}` → `{count}` | Block, or set request headers |
 | `script` | `evaluate` | `{profile, page?, expression, world?, await_promise?, timeout_ms?}` → `{value, type, exception?}` | `world`: `isolated` (default) or `main` (visible to careful pages) |
 | `automation` | `cdp.enable`, `cdp.disable` | `{profile}` → `{ws_url}` / `{}` | Hardened CDP on 127.0.0.1 with a token path; leaves more traces than the native API |
@@ -183,7 +183,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `profile.warning` | `{id, source, message_key, args?}` | Validator, network protection, engine |
 | `profile.export_progress`, `profile.import_progress` | `{path, done_bytes, total_bytes?}` | During a transfer |
 | `page.created` | `{profile, page: PageInfo}` | A tab opened (by a call, a link or a script) |
-| `page.closed`, `page.navigated`, `page.loaded`, `page.title`, `page.cursor` | `{profile, page, ...}` | `cursor`: the CSS cursor, for embedding applications that draw their own |
+| `page.closed`, `page.navigated`, `page.loaded`, `page.title`, `page.cursor` | `{profile, page, ...}` | `cursor`: the CSS name of the cursor the page wants under the pointer (`url`: a picture of the page's own), told when it changes, for embedding applications that draw their own |
 | `dialog.opened` | `{profile, page, kind, message, default_text?, origin?, permissions?}` | Answer with `dialogs.answer`. `kind`: `alert`, `confirm`, `prompt`, `beforeunload`, or `permission`: `origin` asks for `permissions`; unanswered it stays open, as with a person who ignores it |
 | `download.started`, `download.progress`, `download.finished` | `{profile, download \| id, ...}` | |
 | `tracer.changed` | `{profile, page, watch, revision}` | Watched model changed |

@@ -71,12 +71,14 @@ fn other_page_groups_over_the_command_line() {
     env.lbctl(&["clipboard", "set", "Web", "copied"]);
     let clipboard = env.lbctl(&["clipboard", "get", "Web"]);
     assert_eq!(clipboard["text"], "copied", "{clipboard}");
-    let frames = env.lbctl(&["frames", "open", "Web", "--fps", "15"]);
+    let (mut watching, frames) = env.lbctl_staying(&["frames", "open", "Web", "--fps", "15"]);
     let id = frames["frames"]
         .as_str()
         .expect("a frame delivery")
         .to_string();
     env.lbctl(&["frames", "close", "Web", &id]);
+    watching.kill().expect("it was still there");
+    watching.wait().expect("ended");
     let stream = env.lbctl(&["stream", "start", "Web", "--fps", "15"]);
     assert!(
         stream["url"]

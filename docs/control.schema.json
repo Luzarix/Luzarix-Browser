@@ -5908,7 +5908,7 @@
         },
         "cursor": {
           "type": "string",
-          "description": "CSS cursor name (`pointer`, `text`, `default`)."
+          "description": "CSS name of the cursor (`pointer`, `text`, `default`); `url` for a picture of the page's own."
         }
       },
       "required": [

@@ -1,4 +1,5 @@
-//! `lbctl`: every command is one call of the service API; `--json` prints the answer as it is.
+//! `lbctl`: every command is one call of the service API; `--json` prints the answer as it is. `frames open` stays
+//! until Ctrl+C: a frame delivery ends with the connection that opened it.
 
 #![forbid(unsafe_code)]
 
@@ -36,6 +37,9 @@ async fn main() -> std::process::ExitCode {
     match api.raw(method, params).await {
         Ok(result) => {
             output::print(method, &result, cli.json);
+            if method == "frames.open" {
+                let _ = tokio::signal::ctrl_c().await;
+            }
             std::process::ExitCode::SUCCESS
         }
         Err(problem) => {
