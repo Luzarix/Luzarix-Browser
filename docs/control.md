@@ -114,7 +114,8 @@ resolved the client's selector) and `page` holds the host's page id. The engine 
 
 `tracer.snapshot` is always asked for as JSON: the service makes the text forms from the model
 ([`tracer.md`](tracer.md)). An offscreen host has a clipboard of its own, taken before anything asks for one; visible
-windows use the computer's (`settings.system_clipboard` says which).
+windows use the computer's (`settings.system_clipboard` says which). The page methods and events are checked by
+`engine/build/pages_check.py`.
 
 A handler of `lba/1` in the service is therefore: check the call → resolve the profile to its host → pass the call on
 `lbc/1` → return the answer. One exception: `input.move_to`, `input.mouse`, `input.text` and `input.wheel` of a profile

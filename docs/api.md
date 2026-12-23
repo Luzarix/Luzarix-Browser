@@ -143,10 +143,10 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `pages` | `list` | `{profile}` → `{pages}` | |
 | | `open` | `{profile, url?, background?, wait?, timeout_ms?}` → `PageInfo` | |
 | | `close`, `activate` | `{profile, page}` → `{}` / `PageInfo` | |
-| | `navigate` | `{profile, page?, url, referrer?, wait?, timeout_ms?}` → `NavigationResult` | `wait`: `commit`, `dom_content_loaded`, `load` (default), `network_idle` |
-| | `reload`, `back`, `forward` | `{profile, page?, wait?, ...}` → `NavigationResult` | |
+| | `navigate` | `{profile, page?, url, referrer?, wait?, timeout_ms?}` → `NavigationResult` | `wait`: `commit`, `dom_content_loaded`, `load` (default), `network_idle` (nothing loaded for 500 ms after `load`). `timeout`: it takes longer than `timeout_ms`; `navigation_failed`: with Chrome's error (`net::ERR_…`). A server's own error page is a page, with its `status` |
+| | `reload`, `back`, `forward` | `{profile, page?, wait?, ...}` → `NavigationResult` | `invalid_state` without an entry to go to |
 | | `resize` | `{profile, page?, width, height}` → `WindowBounds` | Outer size, kept within the display |
-| | `screenshot` | `{profile, page?, full_page?, clip?, format?, quality?, to?}` → `ImageResult` | From the window's own frames |
+| | `screenshot` | `{profile, page?, full_page?, clip?, format?, quality?, to?}` → `ImageResult` | From the window's own frames, of a tab in the background too; `full_page` is `not_supported` so far: resizing the page to its full height would show in the page |
 | | `pdf` | `{profile, page?, landscape?, print_background?, scale?, paper_*?, to?}` → `BlobResult` | |
 | `input` | `mouse`, `key`, `wheel`, `touch` | `{profile, page?, event, raw?}` → `{}` | Native, trusted input; a press is preceded by movement unless `raw` |
 | | `text` | `{profile, page?, text, humanize?}` → `{}` | Key by key with natural rhythm, or one IME commit |

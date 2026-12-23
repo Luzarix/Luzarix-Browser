@@ -29,6 +29,7 @@ namespace luzarix::control {
 
 class ClosedWindowsWatcher;
 class FramesDelivery;
+class PageEvents;
 
 using RpcReplyCallback = base::OnceCallback<void(base::DictValue)>;
 using RpcErrorCallback =
@@ -39,8 +40,8 @@ using RpcEventCallback =
 struct OpenContext {
   OpenContext();
   ~OpenContext();
-  OpenContext(OpenContext&&);
-  OpenContext& operator=(OpenContext&&);
+  OpenContext(const OpenContext&) = delete;
+  OpenContext& operator=(const OpenContext&) = delete;
 
   std::string profile_id;
   base::FilePath profile_path;
@@ -56,7 +57,9 @@ struct OpenContext {
   // Open `frames.open` deliveries by id (`fr-1`, ...).
   int next_frames_seq = 1;
   std::map<std::string, std::unique_ptr<FramesDelivery>> frames;
+  // The open pages of all its windows by id; |events| keeps them current.
   std::map<std::string, raw_ptr<content::WebContents>> pages;
+  std::unique_ptr<PageEvents> events;
 };
 
 // Manages open `lbc/1` browser contexts (`contexts.open / close / flush /
