@@ -8,7 +8,7 @@ once to switch it on.
 
 | Workflow | When | What it does |
 |---|---|---|
-| `checks` | every push and pull request | `ci/check.ps1`: Rust service (rustfmt, clippy for Windows and macOS, tests), the engine component's C++ core, code rules, documents, tests of the build scripts, the three client libraries. No Chromium. |
+| `checks` | every push to `main`, every pull request, by hand on any branch | `ci/check.ps1`: Rust service (rustfmt, clippy for Windows and macOS, tests), the engine component's C++ core, code rules, documents, tests of the build scripts, the three client libraries. No Chromium. A failed run also keeps the contract schemas the code makes (artifact `contract-schemas`). |
 | `engine-build` | every night, by hand, and from `chrome-watch` | Builds the engine (a chain of runs) and packages it; then calls `engine-release`. |
 | `engine-release` | after every finished build; by hand to repeat it | Checks the package; signs it and publishes the release and the update channel only when publishing is on (below). |
 | `engine-supervisor` | every half hour and after every build run | Starts the next job of a chain that died on the way. |

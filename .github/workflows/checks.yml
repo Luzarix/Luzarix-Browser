@@ -47,3 +47,16 @@ jobs:
       - name: ci/check.ps1
         shell: pwsh
         run: ./ci/check.ps1
+      # A changed contract without its schema fails the schema tests; the schemas the code makes are kept to be taken over.
+      - name: Contract schemas as the code makes them
+        if: failure()
+        shell: bash
+        env:
+          LB_WRITE_SCHEMAS: '1'
+        run: cargo test --manifest-path service/Cargo.toml --workspace --test schema --test formats
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: contract-schemas
+          path: docs/*.schema.json
+          retention-days: 3
