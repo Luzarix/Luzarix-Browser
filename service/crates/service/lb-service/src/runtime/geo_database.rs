@@ -11,6 +11,7 @@ use tokio::time::Instant;
 
 const KEPT: Duration = Duration::from_secs(60);
 
+#[derive(Debug)]
 struct Held {
     path: PathBuf,
     database: Arc<GeoIpDb>,
@@ -18,7 +19,7 @@ struct Held {
 }
 
 /// The database used last, while it is needed.
-#[derive(Clone, Default)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct GeoDatabase(Arc<Mutex<Option<Held>>>);
 
 impl GeoDatabase {

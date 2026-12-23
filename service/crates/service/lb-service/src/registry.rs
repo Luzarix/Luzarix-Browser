@@ -7,7 +7,7 @@ use std::sync::Mutex;
 
 use lb_api::methods::profiles::info::RunStatus;
 use lb_profile_schema::{ProfileId, Timestamp};
-use lb_store::atomic_write::{read_with_fallback, write_atomic};
+use lb_store::atomic_write::{is_json, read_with_fallback, write_atomic};
 use lb_store::error::StoreResult;
 
 /// Runtime knowledge about profiles and clients.
@@ -22,7 +22,7 @@ pub struct Registry {
 impl Registry {
     /// Loads the creators from `owners_file`.
     pub fn open(owners_file: PathBuf) -> StoreResult<Registry> {
-        let owners = read_with_fallback(&owners_file)
+        let owners = read_with_fallback(&owners_file, is_json)
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default();
