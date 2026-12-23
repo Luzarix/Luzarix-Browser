@@ -2,7 +2,7 @@ import * as React from "react";
 import { asCommandError } from "@/shared/api/invoke";
 import { transferApi, type ExportInclude, type ExportResult, type TransferMode } from "@/shared/api/transfer";
 import type { CommandError } from "@/shared/api/types";
-import { recipientCodes, strongPassword } from "./transfer";
+import { recipientCodes, strongPassword, totalsOf, type Totals } from "./transfer";
 
 export type Protect = "recipients" | "password";
 
@@ -12,6 +12,8 @@ export interface ExportForm {
   password: string;
   mode: TransferMode;
   include: ExportInclude;
+  /** Sites whose data stays home. */
+  excluded: ReadonlySet<string>;
 }
 
 const DEFAULTS: Omit<ExportForm, "password"> = {
@@ -19,6 +21,7 @@ const DEFAULTS: Omit<ExportForm, "password"> = {
   codes: "",
   mode: "move",
   include: { history: true, passwords: true, proxy: true, extensions: true, caches: false },
+  excluded: new Set<string>(),
 };
 
 export interface ExportState {
@@ -29,6 +32,8 @@ export interface ExportState {
   busy: boolean;
   result: ExportResult | null;
   error: CommandError | null;
+  /** Sizes by part and site; null until the service has measured them. */
+  totals: Totals | null;
   run: (ids: string[], fileName: string) => Promise<void>;
 }
 
@@ -39,8 +44,31 @@ function problemOf(form: ExportForm): string | null {
   return codes.length === 0 ? "transfer.code_needed" : null;
 }
 
+/** What the chosen profiles hold, measured each time the dialog opens. */
+function useTotals(ids: string[] | null): Totals | null {
+  const [measured, setMeasured] = React.useState<{ key: string; totals: Totals } | null>(null);
+  const key = ids?.join(",") ?? "";
+  React.useEffect(() => {
+    if (!key) return;
+    let live = true;
+    // Without the sizes the file can still be written.
+    transferApi.sizes(key.split(",")).then(
+      (preview) => {
+        if (live) setMeasured({ key, totals: totalsOf(preview) });
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  return measured && measured.key === key ? measured.totals : null;
+}
+
 /** The Transfer dialog's form (a fresh strong password each time it opens) and the export itself. */
-export function useExport(open: boolean): ExportState {
+export function useExport(ids: string[] | null): ExportState {
+  const open = ids !== null;
+  const totals = useTotals(ids);
   const [form, setForm] = React.useState<ExportForm>(() => ({ ...DEFAULTS, password: strongPassword() }));
   const [busy, setBusy] = React.useState(false);
   const [result, setResult] = React.useState<ExportResult | null>(null);
@@ -59,12 +87,12 @@ export function useExport(open: boolean): ExportState {
     setBusy(true);
     setError(null);
     try {
-      setResult(await transferApi.export(ids, fileName, form.include, protect, form.mode));
+      setResult(await transferApi.export(ids, fileName, form.include, protect, form.mode, [...form.excluded]));
     } catch (thrown) {
       setError(asCommandError(thrown));
     } finally {
       setBusy(false);
     }
   };
-  return { form, change: (patch) => setForm((current) => ({ ...current, ...patch })), problem: problemOf(form), busy, result, error, run };
+  return { form, change: (patch) => setForm((current) => ({ ...current, ...patch })), problem: problemOf(form), busy, result, error, totals, run };
 }
