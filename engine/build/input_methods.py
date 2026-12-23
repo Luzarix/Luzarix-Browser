@@ -1,6 +1,7 @@
 """Input methods in `input_check.py`: the steps of a Japanese word and a Korean syllable as the service sends them, a
 character of a second keyboard layout, and what a page sees of them in Chrome on Windows (`ui::TSFTextStore`): a key
-while there is a composition comes as "Process", one the method does not keep comes a second time as itself."""
+while there is a composition comes as "Process", one the method does not keep comes a second time as itself; but
+Chrome drops a release of Return whose press the method took (`RenderWidgetHostViewEventHandler::OnKeyEvent`)."""
 
 from __future__ import annotations
 
@@ -38,7 +39,7 @@ EVENTS = [
     process("keydown", "KeyI", True), ["compositionupdate", "き"], process("keyup", "KeyI", True),
     process("keydown", "Space", True), ["compositionupdate", "木"], process("keyup", "Space", True),
     process("keydown", "Enter", True), ["compositionend", "木"],
-    process("keyup", "Enter", False), ["keyup", "Enter", "Enter", 13, False],
+    process("keyup", "Enter", False),
     process("keydown", "KeyR", False), ["compositionstart", ""], ["compositionupdate", "ㄱ"],
     process("keyup", "KeyR", True),
     process("keydown", "KeyK", True), ["compositionupdate", "가"], process("keyup", "KeyK", True),

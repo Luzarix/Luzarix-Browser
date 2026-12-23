@@ -14,6 +14,7 @@
 #include "ui/aura/window.h"
 #include "ui/aura/window_tree_host.h"
 #include "ui/base/ime/input_method.h"
+#include "ui/base/ime/text_input_client.h"
 #include "ui/events/event.h"
 #include "ui/events/event_utils.h"
 
@@ -23,6 +24,21 @@ namespace {
 
 void DispatchKey(ui::InputMethod* input_method, ui::KeyEvent event) {
   std::ignore = input_method->DispatchKeyEvent(&event);
+}
+
+// What the platform's WM_CHAR brings to a page. Not through DispatchKeyEvent():
+// it makes a message of the event and takes the modifiers back from the
+// computer's own keyboard, on which another person may be typing.
+void InsertCharacter(ui::InputMethod* input_method,
+                     const MappedKey& key,
+                     int flags,
+                     char16_t character) {
+  if (ui::TextInputClient* client = input_method->GetTextInputClient()) {
+    client->InsertChar(ui::KeyEvent(
+        ui::EventType::kKeyPressed, key.key_code, key.dom_code, flags,
+        ui::DomKey::FromCharacter(character), ui::EventTimeForNow(),
+        /*is_char=*/true));
+  }
 }
 
 // The window that has the keyboard, as on the platform: the newest shown
@@ -126,11 +142,7 @@ bool KeyDown(content::RenderWidgetHostView* view,
   const bool shortcut = flags & (ui::EF_CONTROL_DOWN | ui::EF_ALT_DOWN);
   if (key.character && !shortcut) {
     for (const char16_t character : TypedBy(key, layout)) {
-      DispatchKey(
-          input_method,
-          ui::KeyEvent(ui::EventType::kKeyPressed, key.key_code, key.dom_code,
-                       flags, ui::DomKey::FromCharacter(character),
-                       ui::EventTimeForNow(), /*is_char=*/true));
+      InsertCharacter(input_method, key, flags, character);
     }
   }
   return true;

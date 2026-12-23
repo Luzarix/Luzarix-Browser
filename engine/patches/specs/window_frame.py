@@ -1,14 +1,21 @@
 """The anchored edits of `40-window/window-frame.patch`: an offscreen window has the sizes Windows gives a window on a
 monitor of the model's scale. Headless Chromium multiplies the frame of a 100 % monitor (8 px at 125 % is 10, Windows
 has 9), keeps a frame inside a maximised window (Windows puts it outside the screen), rounds the scaled screen up
-twice (1707 px become 1708), leaves the taskbar's strip free in fullscreen and forgets there that the window was
-maximised."""
+twice (1707 px become 1708), leaves the taskbar's strip free in fullscreen, forgets there that the window was
+maximised, asks Windows for no metric of the monitor's DPI (the frame stays 8 px at every scale) and does not lay out
+a window again that was maximised at its start."""
 
 PATCH = "luzarix/40-window/window-frame.patch"
 
 HANDLER = "ui/views/win/hwnd_message_handler_headless"
 
 EDITS = {
+    "ui/display/win/screen_win.cc": [
+        ("  if (!PerProcessDPIAwarenessDisabledForTesting()) {\n    static const auto get_system_metrics_for_dpi",
+         "  // Luzarix: also for the headless screen, which is made as in unit tests.\n"
+         "  if (!PerProcessDPIAwarenessDisabledForTesting() || IsHeadless()) {\n"
+         "    static const auto get_system_metrics_for_dpi"),
+    ],
     "ui/display/win/screen_win_headless.cc": [
         ("  if (display.device_scale_factor() != 1.0f) {\n"
          "    bounds_in_pixels = gfx::ScaleToEnclosingRect(bounds_in_pixels,\n"
@@ -26,6 +33,11 @@ EDITS = {
          "  return GetSystemMetricsForScaleFactor(display.device_scale_factor(), metric);\n"),
     ],
     f"{HANDLER}.cc": [
+        ("  gfx::Rect bounds = GetZoomedWindowBounds();\n\n  auto weak_ptr = GetWeakPtr();\n\n"
+         "  SetBoundsInternal(bounds, /*force_size_changed=*/false);\n",
+         "  gfx::Rect bounds = GetZoomedWindowBounds();\n\n  auto weak_ptr = GetWeakPtr();\n\n"
+         "  // Luzarix: the state alone changes the client area, which has no frame now.\n"
+         "  SetBoundsInternal(bounds, /*force_size_changed=*/true);\n"),
         ("  gfx::Insets client_insets;\n  const int frame_thickness",
          "  // Luzarix: the frame of a maximized window lies outside the work area.\n"
          "  if (IsMaximized()) {\n    return bounds_;\n  }\n\n"

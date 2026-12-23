@@ -25,6 +25,12 @@ void SetHostPosition(std::optional<core::GeoModel> position);
 // lbc/1, so Chrome keeps its own providers in development runs.
 std::unique_ptr<device::LocationProvider> MakeModelLocationProvider();
 
+// The system lets the browser use the location, whatever the settings of this
+// PC say: a page would read "prompt" for a site that has the permission, and
+// Chrome would open the system's settings on the screen. Call before Chrome
+// installs its own reader of these settings (`PreProfileInit`).
+void AllowSystemLocation();
+
 }  // namespace luzarix::model
 
 #endif  // LUZARIX_BROWSER_MODEL_MODEL_LOCATION_H_

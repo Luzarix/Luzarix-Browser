@@ -1,3 +1,16 @@
+diff --git a/ui/display/win/screen_win.cc b/ui/display/win/screen_win.cc
+--- a/ui/display/win/screen_win.cc
++++ b/ui/display/win/screen_win.cc
+@@ -1337,7 +1337,8 @@
+ 
+ int ScreenWin::GetSystemMetricsForScaleFactor(float scale_factor,
+                                               int metric) const {
+-  if (!PerProcessDPIAwarenessDisabledForTesting()) {
++  // Luzarix: also for the headless screen, which is made as in unit tests.
++  if (!PerProcessDPIAwarenessDisabledForTesting() || IsHeadless()) {
+     static const auto get_system_metrics_for_dpi =
+         reinterpret_cast<decltype(&::GetSystemMetricsForDpi)>(
+             base::win::GetUser32FunctionPointer("GetSystemMetricsForDpi"));
 diff --git a/ui/display/win/screen_win_headless.cc b/ui/display/win/screen_win_headless.cc
 --- a/ui/display/win/screen_win_headless.cc
 +++ b/ui/display/win/screen_win_headless.cc
@@ -42,7 +55,17 @@ diff --git a/ui/views/win/hwnd_message_handler_headless.cc b/ui/views/win/hwnd_m
    gfx::Insets client_insets;
    const int frame_thickness = ui::GetFrameThicknessFromScreenRect(bounds_);
    if (!GetClientAreaInsets(&client_insets, frame_thickness)) {
-@@ -452,6 +457,7 @@
+@@ -304,7 +309,8 @@
+ 
+   auto weak_ptr = GetWeakPtr();
+ 
+-  SetBoundsInternal(bounds, /*force_size_changed=*/false);
++  // Luzarix: the state alone changes the client area, which has no frame now.
++  SetBoundsInternal(bounds, /*force_size_changed=*/true);
+   if (!weak_ptr) {
+     return;
+   }
+@@ -452,6 +458,7 @@
        return;
      }
  
@@ -50,7 +73,7 @@ diff --git a/ui/views/win/hwnd_message_handler_headless.cc b/ui/views/win/hwnd_m
      if (window_state_ != WindowState::kMaximized) {
        restored_bounds_ = bounds_;
      }
-@@ -463,6 +469,14 @@
+@@ -463,6 +470,14 @@
  
    } else {
      if (window_state_ != WindowState::kFullscreen) {
@@ -65,7 +88,7 @@ diff --git a/ui/views/win/hwnd_message_handler_headless.cc b/ui/views/win/hwnd_m
        return;
      }
  
-@@ -543,6 +557,14 @@
+@@ -543,6 +558,14 @@
  }
  
  gfx::Rect HWNDMessageHandlerHeadless::GetZoomedWindowBounds() {
