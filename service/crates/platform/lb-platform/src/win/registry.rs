@@ -1,11 +1,11 @@
-//! Reading the registry: string and multi-string values, the names of a key's values and subkeys.
+//! Reading the registry: string, multi-string and 64-bit values, the names of a key's values and subkeys.
 
 use std::ptr;
 
 use windows_sys::Win32::Foundation::ERROR_SUCCESS;
 use windows_sys::Win32::System::Registry::{
-    HKEY, KEY_READ, RRF_RT_REG_MULTI_SZ, RRF_RT_REG_SZ, RegCloseKey, RegEnumKeyExW, RegEnumValueW,
-    RegGetValueW, RegOpenKeyExW,
+    HKEY, KEY_READ, RRF_RT_REG_MULTI_SZ, RRF_RT_REG_QWORD, RRF_RT_REG_SZ, RegCloseKey,
+    RegEnumKeyExW, RegEnumValueW, RegGetValueW, RegOpenKeyExW,
 };
 
 use super::wide::wide;
@@ -52,6 +52,18 @@ fn raw(root: HKEY, key: &str, value: &str, kind: u32) -> Option<Vec<u16>> {
 /// A string value.
 pub(crate) fn string(root: HKEY, key: &str, value: &str) -> Option<String> {
     raw(root, key, value, RRF_RT_REG_SZ).map(|b| utf16(&b))
+}
+
+/// A 64-bit value.
+pub(crate) fn quad(root: HKEY, key: &str, value: &str) -> Option<u64> {
+    let words = raw(root, key, value, RRF_RT_REG_QWORD)?;
+    let parts = words.get(..4)?;
+    Some(
+        parts
+            .iter()
+            .rev()
+            .fold(0, |number, word| (number << 16) | u64::from(*word)),
+    )
 }
 
 /// A multi-string value.
