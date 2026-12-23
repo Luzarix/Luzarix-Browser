@@ -1,8 +1,9 @@
-//! Writers of one file in the same process do not stand in each other's way.
+//! Writers of one file in the same process do not stand in each other's way; a damaged file gives way to its previous
+//! version.
 
 mod support;
 
-use lb_store::atomic_write::{read_with_fallback, write_atomic};
+use lb_store::atomic_write::{is_json, previous_of, read_with_fallback, write_atomic};
 use support::scratch;
 
 #[test]
@@ -27,6 +28,25 @@ fn many_writers_of_one_file_all_succeed_and_leave_one_whole_version() {
             worker.join().expect("writer");
         }
     });
-    let kept = read_with_fallback(&path).expect("the file");
+    let kept = read_with_fallback(&path, is_json).expect("the file");
     assert!(versions.contains(&kept), "one writer's complete content");
+}
+
+#[test]
+fn a_damaged_file_gives_way_to_its_previous_version() {
+    let path = scratch("damaged").join("state.json");
+    let read = || read_with_fallback(&path, is_json).expect("the file");
+    write_atomic(&path, b"{\"n\":1}").expect("first");
+    std::fs::write(&path, [0; 7]).expect("damage");
+    assert_eq!(read(), [0; 7], "nothing to fall back to");
+    write_atomic(&path, b"{\"n\":2}").expect("second");
+    write_atomic(&path, b"{\"n\":3}").expect("third");
+    std::fs::write(&path, [0; 7]).expect("damage");
+    assert_eq!(read(), b"{\"n\":2}");
+    assert_eq!(std::fs::read(&path).expect("put back"), b"{\"n\":2}");
+    let damaged = path.with_file_name("state.json.damaged");
+    assert_eq!(std::fs::read(damaged).expect("set aside"), [0; 7]);
+    std::fs::remove_file(&path).expect("missing");
+    assert_eq!(read(), b"{\"n\":2}", "a missing file too");
+    assert!(previous_of(&path).exists());
 }

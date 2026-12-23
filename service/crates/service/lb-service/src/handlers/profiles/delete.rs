@@ -20,11 +20,15 @@ pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     let service = service.clone();
     table.register::<ProfilesDelete, _, _>(move |context, params| {
         let service = service.clone();
-        async move { handle(&service, &context, params) }
+        async move { handle(&service, &context, params).await }
     });
 }
 
-fn handle(service: &Service, context: &CallContext, params: ProfileAction) -> ApiResult<Empty> {
+async fn handle(
+    service: &Arc<Service>,
+    context: &CallContext,
+    params: ProfileAction,
+) -> ApiResult<Empty> {
     let id = service
         .profiles
         .resolve(&params.profile.0)
@@ -36,7 +40,11 @@ fn handle(service: &Service, context: &CallContext, params: ProfileAction) -> Ap
             "stop the profile before deleting it",
         ));
     }
-    service.profiles.delete(&id).map_err(from_store)?;
+    let store = service.clone();
+    tokio::task::spawn_blocking(move || store.profiles.delete(&id))
+        .await
+        .map_err(|problem| error(ErrorKind::InternalError, problem.to_string()))?
+        .map_err(from_store)?;
     service
         .secrets
         .remove_profile_key(&id)

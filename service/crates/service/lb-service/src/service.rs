@@ -9,7 +9,7 @@ use lb_profile_schema::ProfileId;
 use lb_api::methods::service::settings::ServiceSettings;
 use lb_server::{EventHub, MethodTable};
 use lb_store::StoreLayout;
-use lb_store::atomic_write::{read_with_fallback, write_atomic};
+use lb_store::atomic_write::{is_json, read_with_fallback, write_atomic};
 use lb_store::profiles::ProfileStore;
 use lb_store::proxies::ProxyStore;
 use lb_store::secrets::SecretStore;
@@ -166,7 +166,7 @@ fn default_settings() -> ServiceSettings {
 }
 
 fn read_settings(layout: &StoreLayout) -> ServiceSettings {
-    read_with_fallback(&layout.service_settings())
+    read_with_fallback(&layout.service_settings(), is_json)
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .unwrap_or_else(default_settings)
