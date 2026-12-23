@@ -4,6 +4,8 @@
 #ifndef LUZARIX_BROWSER_CONTROL_PAGE_LOAD_H_
 #define LUZARIX_BROWSER_CONTROL_PAGE_LOAD_H_
 
+#include <cstdint>
+#include <optional>
 #include <string>
 
 #include "base/functional/callback.h"
@@ -46,10 +48,14 @@ class PageLoad : public content::WebContentsObserver {
   PageLoad& operator=(const PageLoad&) = delete;
 
  private:
-  PageLoad(content::WebContents* page, Until until, Done done);
+  PageLoad(content::WebContents* page,
+           Until until,
+           bool already_started,
+           Done done);
   ~PageLoad() override;
 
   // content::WebContentsObserver:
+  void DidStartNavigation(content::NavigationHandle* handle) override;
   void DidFinishNavigation(content::NavigationHandle* handle) override;
   void DOMContentLoaded(content::RenderFrameHost* frame) override;
   void DocumentOnLoadCompletedInPrimaryMainFrame() override;
@@ -71,6 +77,9 @@ class PageLoad : public content::WebContentsObserver {
   const Until until_;
   Done done_;
   Outcome outcome_;
+  // The first navigation that is waited for: one under way before (a new tab's
+  // own page) is not. Ids grow with every navigation.
+  std::optional<int64_t> first_;
   bool committed_ = false;
   bool loaded_ = false;
   bool reached_ = false;

@@ -1,8 +1,8 @@
 """Drags, touch and pen of the API (WU-B4-06): what a page starts to drag follows the API's pointer inside the engine,
 on an offscreen context of a gateway route.
 
-Pass: an element is dragged onto another, also into a frame of another site, with the events, the data and the screen
-points a person's drag has; a resting pointer is told again and again; Escape ends a drag without a drop; dragging
+Pass: an element is dragged onto another with the events, the data and the screen points a person's drag has; a frame of
+another site is not told of it (Chrome keeps a page's own drags out of there) but takes files from outside; a resting pointer is told again and again; Escape ends a drag without a drop; dragging
 over text selects it; files dropped by `input.carry` are read by the page; a finger taps and scrolls, a pen presses
 with its pressure and tilt.
 
@@ -118,6 +118,9 @@ def play(page: Page, out: Path) -> dict:
     seen["busy"] = page.refusal("input.carry", files=[str(file.resolve())], x=380, y=0)
     page.play(*way((380, 0), HERE, 0), (500, mouse("up", HERE)))
     seen["files"] = page.taken()
+    page.ask("input.carry", files=[str(file.resolve())], x=380, y=0)
+    page.play(*way((380, 0), FRAME, 0), (500, mouse("up", FRAME)))
+    seen["frame files"] = page.taken()
     page.play((0, finger("start", TAP)), (80, finger("end", TAP)))
     seen["tap"] = page.taken()
     page.play((0, finger("start", TAP, tilt=[20, 0], force=0.5)), (80, finger("end", TAP, tilt=[20, 0])))
@@ -136,7 +139,7 @@ def run(exe: Path, out: Path, route: Route) -> dict:
         host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))
         other = f"http://localhost:{site.server.server_port}"
-        host.open(PROFILE, model, host.host_dir.parent / "user-data", [site.url(f"/?other={other}")],
+        host.open(PROFILE, model, host.profile_dir, [site.url(f"/?other={other}")],
                   restore_session=False)
         page = Page(host)
         if not site.wait(1, 30):
@@ -172,7 +175,10 @@ def failures(seen: dict) -> list[str]:
         "no click after a drop": not {"mouseup", "click"} & set(kinds(element)),
         "the button is up after a drop": one(seen["after"], "mousemove").get("buttons") == 0,
         "a resting pointer is told": kinds(seen["rest"], "zone").count("dragover") >= 10,
-        "a frame of another site takes a drop": dropped(seen["frame"], "frame dropped").get("text") == "card 1",
+        "a frame of another site is not told": not seen["frame"]["told"]
+        and one(seen["frame"], "dragend").get("effect") == "none",
+        "a frame of another site takes files": dropped(seen["frame files"], "frame dropped").get("files")
+        == [["dropped.txt", "from a file"]],
         "Escape drops nothing": not seen["escape"]["told"] and one(seen["escape"], "dragend").get("effect") == "none",
         "a drag over text selects it": seen["selection"].startswith("some words"),
         "one drag at a time": seen["busy"] == "conflict",

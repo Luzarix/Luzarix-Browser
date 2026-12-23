@@ -159,7 +159,7 @@ def run(exe: Path, route: Route, out: Path) -> dict:
     try:
         host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))
-        host.open(PROFILE, model, host.host_dir.parent / "user-data", [site.url("/first")], restore_session=False)
+        host.open(PROFILE, model, host.profile_dir, [site.url("/first")], restore_session=False)
         page = host.wait_event("page.created", 30)["page"]["id"]
         host.wait_event("page.loaded", 30)
         browser = Browser(host)

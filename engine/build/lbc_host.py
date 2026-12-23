@@ -136,6 +136,11 @@ class Host:
                 return params
         raise TimeoutError(f"no {method} in {timeout} s")
 
+    @property
+    def profile_dir(self) -> Path:
+        """The folder of a check's one profile, its own: what a run leaves (permissions, files) must not meet the next."""
+        return self.host_dir.with_name(f"{self.host_dir.name}-profile")
+
     def received(self) -> list[tuple[str, dict]]:
         """The events that came and that nobody waited for."""
         return [self.events.get_nowait() for _ in range(self.events.qsize())]

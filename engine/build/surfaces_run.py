@@ -50,7 +50,7 @@ def run(exe: Path, model: dict | None, scaling: bool = False, via: str = "lbc") 
             host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-surfaces-")), args=args, route=route)
             try:
                 host.start()
-                host.open(PROFILE, model, host.host_dir.parent / "user-data", [url], restore_session=False)
+                host.open(PROFILE, model, host.profile_dir, [url], restore_session=False)
                 server.wait(expected_reports, REPORT_WAIT_S)
             finally:
                 host.stop()

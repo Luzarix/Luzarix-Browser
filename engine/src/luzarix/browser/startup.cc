@@ -53,6 +53,9 @@ void OnBrowserProcessStarting() {
   hooks::SetDeviceMemorySource(&model::DeviceMemoryOfContext);
   hooks::SetKeyboardLayoutSource(&KeyboardLayoutOfContext);
   hooks::SetLocationProviderSource(&model::MakeModelLocationProvider);
+  if (control::IsControlledHost()) {
+    model::AllowSystemLocation();
+  }
   hooks::SetWebPreferencesSource(&model::ApplyModelWebPreferences);
   hooks::SetRendererPreferencesSource(&model::ApplyModelTextRendering);
   hooks::SetModelWindowSource(&model::ModelWindowOfContext);

@@ -116,14 +116,22 @@ def network_log(ctx: Context, site: str) -> dict:
     return seen
 
 
+def click(ctx: Context, name: str) -> None:
+    """A click of the pointer: without one Chrome asks before a page starts its second download."""
+    x, y = ctx.value(f"(({{x, y, width, height}}) => [x + width / 2, y + height / 2])"
+                     f"(document.getElementById('{name}').getBoundingClientRect())")
+    ctx.ask("input.mouse", page=ctx.page, event={"action": "click", "x": x, "y": y, "button": "left"})
+
+
 def downloads(ctx: Context, folder: Path) -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     ctx.ask("downloads.set_dir", path=str(folder))
-    seen: dict = {"relative folder": ctx.refused("downloads.set_dir", path="downloads")}
+    seen: dict = {"relative folder": ctx.refused("downloads.set_dir", path="downloads"), "progress": None,
+                  "cancelled twice": None}
     for name in ("file", "tool", "slow"):
         def of(event: dict, part=f"/{name}.") -> bool:
             return part in event["download"]["url"]
-        ctx.value(f"document.getElementById('{name}').click()")
+        click(ctx, name)
         started = ctx.wait("download.started", of)
         if name == "slow" and started:
             identity = started["download"]["id"]
@@ -132,6 +140,8 @@ def downloads(ctx: Context, folder: Path) -> dict:
             seen["cancelled twice"] = ctx.refused("downloads.cancel", download=identity)
         seen[name] = {"started": started, "finished": ctx.wait("download.finished", of)}
     seen["list"] = ctx.ask("downloads.list")["downloads"]
+    # What is left of a cancelled file goes a moment later.
+    time.sleep(1)
     seen["files"] = {file.name: file.read_bytes() in (FILE, TOOL) for file in folder.iterdir()}
     return seen
 
@@ -160,11 +170,10 @@ def run(exe: Path, route: Route) -> dict:
     host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-context-")), route=route)
     try:
         host.start()
-        base = host.host_dir.parent
-        host.open(PROFILE, json.loads(MODEL.read_text(encoding="utf-8")), base / "user-data", ["about:blank"],
+        host.open(PROFILE, json.loads(MODEL.read_text(encoding="utf-8")), host.profile_dir, ["about:blank"],
                   restore_session=False)
         ctx = Context(host, host.wait_event("page.created", 30)["page"]["id"])
-        return {"log": network_log(ctx, site), "downloads": downloads(ctx, base / "saved"),
+        return {"log": network_log(ctx, site), "downloads": downloads(ctx, host.profile_dir / "saved"),
                 "permissions": permissions(ctx, site)}
     finally:
         host.stop()

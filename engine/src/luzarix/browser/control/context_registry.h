@@ -14,9 +14,11 @@
 #include "base/files/file_path.h"
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
+#include "base/memory/ref_counted.h"
 #include "base/memory/weak_ptr.h"
 #include "base/values.h"
 #include "luzarix/browser/control/open_request.h"
+#include "luzarix/browser/control/pointer_events.h"
 
 class BrowserWindowInterface;
 class Profile;
@@ -53,8 +55,7 @@ struct OpenContext {
   base::ListValue catalog_refs;
   bool restore_session = true;
   int next_page_seq = 1;
-  // Mouse buttons held by input of the API (ui::EF_*_MOUSE_BUTTON).
-  int held_buttons = 0;
+  scoped_refptr<Pointer> pointer = base::MakeRefCounted<Pointer>();
   // Revision of the last tracer snapshot of each page.
   std::map<std::string, uint64_t> tracer_revisions;
   // Open `tracer.watch`es by the id of their page, then by their own (`w1`).
