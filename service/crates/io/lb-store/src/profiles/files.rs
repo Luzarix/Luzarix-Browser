@@ -6,13 +6,14 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use super::index::{ProfileIndex, ProfileRow};
-use crate::atomic_write::{read_with_fallback, write_atomic};
+use super::removal::{REPLACED, finish_interrupted, patiently};
+use crate::atomic_write::{is_json, read_with_fallback, write_atomic};
 use crate::error::{StoreError, StoreResult};
 use crate::layout::StoreLayout;
 use crate::migrations::check_format;
 
 fn read_document<T: DeserializeOwned>(path: &std::path::Path, what: &str) -> StoreResult<T> {
-    let bytes = read_with_fallback(path).map_err(|error| match error.kind() {
+    let bytes = read_with_fallback(path, is_json).map_err(|error| match error.kind() {
         std::io::ErrorKind::NotFound => StoreError::NotFound(what.to_string()),
         _ => StoreError::Io(error),
     })?;
@@ -45,9 +46,9 @@ pub(super) fn move_in(
     if !replace {
         return Ok(std::fs::rename(staged, &target)?);
     }
-    let aside = target.with_file_name(format!("{}.replaced", id.0));
+    let aside = target.with_file_name(format!("{}{REPLACED}", id.0));
     let _ = std::fs::remove_dir_all(&aside);
-    std::fs::rename(&target, &aside)?;
+    patiently(|| std::fs::rename(&target, &aside))?;
     if let Err(error) = std::fs::rename(staged, &target) {
         let _ = std::fs::rename(&aside, &target);
         return Err(error.into());
@@ -85,19 +86,6 @@ pub(super) fn initial_state(id: ProfileId) -> ProfileState {
     }
 }
 
-pub(super) fn remove_profile(layout: &StoreLayout, id: &ProfileId) -> StoreResult<()> {
-    let folder = layout.profile(id);
-    let removed = folder.with_file_name(format!("{}.removing", id.0));
-    std::fs::rename(&folder, &removed)?;
-    std::fs::remove_dir_all(removed)?;
-    // The engine host's own folder of the profile's runs goes too; it holds nothing of the profile.
-    let host = layout.host_data(id);
-    if host.exists() {
-        std::fs::remove_dir_all(host)?;
-    }
-    Ok(())
-}
-
 /// Builds the index from every `profiles/<id>/profile.json`; returns the problems of unreadable folders.
 pub(super) fn scan(layout: &StoreLayout) -> StoreResult<(ProfileIndex, Vec<String>)> {
     let mut index = ProfileIndex::default();
@@ -105,6 +93,9 @@ pub(super) fn scan(layout: &StoreLayout) -> StoreResult<(ProfileIndex, Vec<Strin
     let folder = layout.profiles();
     if !folder.exists() {
         return Ok((index, problems));
+    }
+    if let Err(error) = finish_interrupted(&folder) {
+        problems.push(format!("an interrupted removal: {error}"));
     }
     for entry in std::fs::read_dir(folder)? {
         let name = entry?.file_name().to_string_lossy().into_owned();

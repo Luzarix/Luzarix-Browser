@@ -9,7 +9,7 @@ use lb_profile_schema::ProfileId;
 use lb_api::methods::service::settings::ServiceSettings;
 use lb_server::{EventHub, MethodTable};
 use lb_store::StoreLayout;
-use lb_store::atomic_write::{read_with_fallback, write_atomic};
+use lb_store::atomic_write::{is_json, read_with_fallback, write_atomic};
 use lb_store::profiles::ProfileStore;
 use lb_store::proxies::ProxyStore;
 use lb_store::secrets::SecretStore;
@@ -43,8 +43,8 @@ pub struct Service {
     pub gateway: lb_gateway::Gateway,
     /// The DNS-over-HTTPS resolver of target names, for the server it was made for.
     pub(crate) target_names: Mutex<Option<crate::runtime::TargetNames>>,
-    /// The open GeoIP database.
-    pub(crate) geoip: Mutex<Option<crate::runtime::geo::OpenDatabase>>,
+    /// The GeoIP database, while it is needed.
+    pub(crate) geoip: crate::runtime::geo_database::GeoDatabase,
     /// Engine versions and updates.
     pub updates: Updates,
     /// Google's Widevine module for the engines.
@@ -96,7 +96,7 @@ impl Service {
             runtime: Runtime::new(lb_engine_store::EngineStore::new(engines)),
             gateway: lb_gateway::Gateway::new(lb_gateway::Limits::default()),
             target_names: Mutex::new(None),
-            geoip: Mutex::new(None),
+            geoip: crate::runtime::geo_database::GeoDatabase::default(),
             updates: Updates::from_build(),
             widevine,
             translation_models,
@@ -164,8 +164,9 @@ impl Service {
             .collect()
     }
 
-    /// Asks the service to stop (the main loop watches [`Service::shutdown_requested`]).
-    pub fn request_shutdown(&self) {
+    /// Stops every profile cleanly and lets the service end (the main loop watches [`Service::shutdown_requested`]).
+    pub async fn end(self: &Arc<Self>) {
+        crate::runtime::stop::stop_all(self).await;
         let _ = self.shutdown.send(true);
     }
 
@@ -180,7 +181,7 @@ fn default_settings() -> ServiceSettings {
 }
 
 fn read_settings(layout: &StoreLayout) -> ServiceSettings {
-    read_with_fallback(&layout.service_settings())
+    read_with_fallback(&layout.service_settings(), is_json)
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .unwrap_or_else(default_settings)

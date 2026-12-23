@@ -27,7 +27,15 @@ with Client.connect(events=["profile.*", "page.*"]) as browser:
   and waits up to 10 s. `connect(start_service=False)` raises `ServiceUnavailable` instead.
 - `LB_API_ENDPOINT` names another endpoint (a second service for development); `connect(endpoint=...)` too.
 
-Frames (the shared-memory ring and texture readers) come with the frame readers of the clients (WU-B7-01, later part).
+- **Frames** of a page, straight from shared memory (Windows): `FrameRing(name).read(timeout)` gives the newest picture
+  as bytes, or as a numpy array when numpy is there.
+
+```python
+delivery = browser.frames.open(profile="Shop", kind="ring", max_fps=30)
+with FrameRing(delivery["name"]) as ring:
+    while frame := ring.read(timeout=5):
+        show(frame.pixels, frame.width, frame.height, frame.stride)   # B, G, R, X
+```
 
 ## Tests
 

@@ -37,7 +37,8 @@ versions it speaks in `session.hello`; the service picks the highest common one 
   `session.hello`, loopback by default, TLS whenever it listens beyond loopback.
 - **Starting the service.** A client that finds no endpoint starts `lbd` (installed next to the client programs) and
   retries for up to 10 s. A second `lbd` finds the endpoint taken and exits. The service exits after a quiet period
-  (`idle_exit_minutes`, 5 by default) with no running profile and no connected client; profiles keep running when
+  (`idle_exit_minutes`, 5 by default) with no running profile and no connected client; when the user signs out or the
+  computer shuts down, it stops the running profiles cleanly first. Profiles keep running when
   their client disconnects.
 
 ## Session
@@ -112,7 +113,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `session` | `hello` | `HelloParams` → `HelloResult` | First on every connection |
 | `service` | `info` | — → `ServiceStatus` | Version, OS, data folder, counts, engines, clients, the Widevine module and the translation models the engines get |
 | | `settings.get`, `settings.set` | — / `{settings}` → `ServiceSettings` | Host mode, pool size, engine updates, default engine, remote access, IP-check services, GeoIP database, idle exit, Widevine, translation models |
-| | `shutdown` | `{stop_profiles?}` → `{}` | `busy` while profiles run, unless `stop_profiles` |
+| | `shutdown` | `{stop_profiles?}` → `{}` | `busy` while profiles run, unless `stop_profiles`: they stop as with `profiles.stop`, all at once, and the answer comes when they have (30 s at most); nothing starts meanwhile |
 | `engines` | `list` | — → `EngineList` | Installed engines, newest first |
 | | `install` | `{version? \| dev_path?}` → `EngineInfo` | A signed release (latest by default) or a local development build as `dev`; `engine.install_progress` |
 | | `remove` | `{version, channel?}` → `{}` | `conflict` while profiles run on it |
