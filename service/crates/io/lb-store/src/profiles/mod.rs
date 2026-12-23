@@ -2,6 +2,7 @@
 
 mod files;
 pub mod index;
+mod removal;
 
 use std::sync::RwLock;
 
@@ -128,13 +129,15 @@ impl ProfileStore {
         files::write_state(&self.layout, state)
     }
 
-    /// Deletes a profile and its folder.
+    /// Deletes a profile and its folder; a profile whose files somebody holds for longer stays whole. Takes as long
+    /// as the folder is big.
     pub fn delete(&self, id: &ProfileId) -> StoreResult<()> {
-        let mut index = self.index_mut();
-        if index.remove(id).is_none() {
+        if self.index().get(id).is_none() {
             return Err(StoreError::NotFound(format!("profile {}", id.0)));
         }
-        files::remove_profile(&self.layout, id)
+        removal::remove_profile(&self.layout, id)?;
+        self.index_mut().remove(id);
+        Ok(())
     }
 
     /// Moves a prepared profile folder (`profile.json`, `state.json`, `user-data/`) in by renaming it; a profile

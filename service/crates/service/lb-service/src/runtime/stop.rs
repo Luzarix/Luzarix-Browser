@@ -10,6 +10,20 @@ use lb_profile_schema::ProfileId;
 
 use crate::service::Service;
 
+/// How long an engine may take to write its data and exit, unless the caller says otherwise.
+pub(crate) const PATIENCE_MS: u32 = 30_000;
+
+/// Stops every profile, all at the same time, and lets none start any more: the service is about to end, and engines
+/// that end with it lose the cookies of the last seconds and their session.
+pub(crate) async fn stop_all(service: &Arc<Service>) {
+    let mut stops = tokio::task::JoinSet::new();
+    for id in service.runtime.end() {
+        let service = service.clone();
+        stops.spawn(async move { stop(&service, &id, PATIENCE_MS).await });
+    }
+    while stops.join_next().await.is_some() {}
+}
+
 /// Stops the profile's host and waits for its exit (at most `timeout_ms`, then it is killed).
 pub(crate) async fn stop(service: &Arc<Service>, id: &ProfileId, timeout_ms: u32) {
     service.pointers.forget(id);

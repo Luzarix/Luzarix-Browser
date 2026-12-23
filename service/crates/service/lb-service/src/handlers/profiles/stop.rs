@@ -9,6 +9,7 @@ use lb_server::{CallContext, MethodTable};
 use crate::convert::profile_info;
 use crate::errors::{ApiResult, from_store};
 use crate::ownership::check;
+use crate::runtime::stop::{self, PATIENCE_MS};
 use crate::service::Service;
 
 pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
@@ -29,7 +30,7 @@ async fn handle(
         .resolve(&params.profile.0)
         .map_err(from_store)?;
     check(context, &service.registry.creator(&id), params.force)?;
-    crate::runtime::stop::stop(service, &id, params.timeout_ms.unwrap_or(30_000)).await;
+    stop::stop(service, &id, params.timeout_ms.unwrap_or(PATIENCE_MS)).await;
     let (profile, state) = service.profiles.get(&id).map_err(from_store)?;
     Ok(profile_info(service, profile, state))
 }

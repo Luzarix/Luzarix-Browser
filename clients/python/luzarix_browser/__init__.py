@@ -18,6 +18,7 @@ from . import errors  # noqa: E402
 from .aio import AsyncClient  # noqa: E402
 from .connection import Event  # noqa: E402
 from .errors import *  # noqa: E402,F401,F403
+from .frames import Frame, FrameRing  # noqa: E402
 from .sync import Client  # noqa: E402
 
-__all__ = ["AsyncClient", "Client", "Event", "errors", "__version__", *errors.__all__]
+__all__ = ["AsyncClient", "Client", "Event", "Frame", "FrameRing", "errors", "__version__", *errors.__all__]

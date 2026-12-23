@@ -6,7 +6,7 @@ use lb_api::methods::proxies::info::ProxyCheck;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::atomic_write::{read_with_fallback, write_atomic};
+use crate::atomic_write::{is_json, read_with_fallback, write_atomic};
 use crate::error::{StoreError, StoreResult};
 use crate::layout::StoreLayout;
 
@@ -71,7 +71,7 @@ impl ProxyStore {
         if !path.exists() && !crate::atomic_write::previous_of(&path).exists() {
             return Ok(Vec::new());
         }
-        let file: ProxyFile = serde_json::from_slice(&read_with_fallback(&path)?)
+        let file: ProxyFile = serde_json::from_slice(&read_with_fallback(&path, is_json)?)
             .map_err(|error| StoreError::Format(format!("proxies.json: {error}")))?;
         if file.format != FORMAT {
             return Err(StoreError::Format(format!(
