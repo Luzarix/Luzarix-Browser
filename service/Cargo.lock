@@ -1645,6 +1645,7 @@ dependencies = [
  "lb-api",
  "lb-profile-schema",
  "lb-rpc",
+ "lb-tracer-model",
  "schemars",
  "serde",
  "serde_json",
