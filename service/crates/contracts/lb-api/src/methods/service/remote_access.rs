@@ -34,11 +34,37 @@ pub struct RemoteAccessStatus {
     /// Where the service listens; absent while it does not.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub listening: Option<RemoteEndpoint>,
-    /// Why it does not listen although the setting is on (a port in use, for example).
+    /// Why it does not listen although the setting is on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub error: Option<String>,
+    pub error: Option<RemoteAccessError>,
     /// Connected network clients.
     pub clients: u32,
+}
+
+/// Why the service does not listen.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RemoteAccessError {
+    /// The reason, for programs.
+    pub reason: RemoteAccessProblem,
+    /// English text; may change between versions.
+    pub message: String,
+}
+
+/// What keeps the service from listening.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum RemoteAccessProblem {
+    /// Another program uses the port.
+    PortInUse,
+    /// The computer does not have the address.
+    AddressMissing,
+    /// The system does not let the service use the port.
+    NotPermitted,
+    /// This build of the service has no TLS: only a loopback address can be used.
+    NoTls,
+    /// Anything else; the message says it.
+    Other,
 }
 
 /// Where the service listens to the network.
