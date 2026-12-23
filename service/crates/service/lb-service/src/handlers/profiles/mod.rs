@@ -10,6 +10,7 @@ mod import;
 mod import_preview;
 mod kill;
 mod list;
+mod locks;
 mod reclaim;
 mod start;
 mod stop;

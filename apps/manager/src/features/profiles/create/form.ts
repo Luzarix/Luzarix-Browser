@@ -56,8 +56,8 @@ export function problem(form: Form, preview: DeviceModel | null): string | null 
   return form.count >= 1 && form.count <= MAX_COUNT ? null : "create.count";
 }
 
-/** The draft of the form: one profile with the model the user looked at, or `count` profiles with their own. */
-export function buildDraft(form: Form, existing: string[], preview: DeviceModel | null): Draft {
+/** The draft of the form: one profile with the model the user looked at and the values fixed in it, or `count` profiles with their own. */
+export function buildDraft(form: Form, existing: string[], preview: DeviceModel | null, locks: string[] = []): Draft {
   const common = {
     folder: form.folder.trim() || undefined,
     tags: readTags(form.tags),
@@ -65,7 +65,7 @@ export function buildDraft(form: Form, existing: string[], preview: DeviceModel 
   };
   if (form.mode === "single") {
     const proxy = form.proxy.trim() ? proxyUrl(form.proxy, form.protocol) : null;
-    return { ...common, names: draftNames(form.name, 1, existing), device: preview ?? undefined, proxies: proxy ? [proxy] : [] };
+    return { ...common, names: draftNames(form.name, 1, existing), device: preview ?? undefined, locks, proxies: proxy ? [proxy] : [] };
   }
   const { urls } = readProxyLines(form.proxies, form.protocol);
   return { ...common, names: draftNames(form.name, form.count, existing), proxies: urls };

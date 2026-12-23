@@ -196,6 +196,8 @@ export interface Draft {
   fingerprint?: FingerprintRequest;
   /** A model the user looked at, used as it is (one profile). */
   device?: DeviceModel;
+  /** Field paths of that model the user fixed. */
+  locks?: string[];
   /** Proxy URLs, given to the profiles in turn. */
   proxies?: string[];
 }
