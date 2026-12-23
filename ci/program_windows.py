@@ -8,6 +8,7 @@ import subprocess
 from ctypes import wintypes
 
 WM_CLOSE = 0x0010
+WINDOW_CLASS = "Tauri Window"
 
 
 def processes(name: str) -> list[int]:
@@ -17,7 +18,8 @@ def processes(name: str) -> list[int]:
 
 
 def windows(process: int) -> list[int]:
-    """The visible top-level windows of a process."""
+    """The windows of the program that a process shows (not the hidden helpers of its event loop: closing those breaks
+    it)."""
     user = ctypes.WinDLL("user32")
     found: list[int] = []
 
@@ -25,7 +27,9 @@ def windows(process: int) -> list[int]:
     def look(window: int, _: int) -> bool:
         owner = wintypes.DWORD()
         user.GetWindowThreadProcessId(wintypes.HWND(window), ctypes.byref(owner))
-        if owner.value == process and user.IsWindowVisible(wintypes.HWND(window)):
+        kind = ctypes.create_unicode_buffer(64)
+        user.GetClassNameW(wintypes.HWND(window), kind, len(kind))
+        if owner.value == process and kind.value == WINDOW_CLASS:
             found.append(window)
         return True
 
@@ -34,7 +38,7 @@ def windows(process: int) -> list[int]:
 
 
 def close(process: int) -> None:
-    """Asks the windows of a process to close, as their close button does."""
+    """Asks the program's windows to close, as their close button does."""
     user = ctypes.WinDLL("user32")
     for window in windows(process):
         user.PostMessageW(wintypes.HWND(window), WM_CLOSE, 0, 0)
