@@ -44,7 +44,7 @@ versions it speaks in `session.hello`; the service picks the highest common one 
 ## Remote access
 
 For web pages and for programs on other computers ([guide](guides/remote-access.md),
-[ADR 0012](adr/0012-remote-access.md)). Settings (`remote_access`): `enabled`, `port` (a free one when absent), `address`
+[ADR 0014](adr/0014-remote-access.md)). Settings (`remote_access`): `enabled`, `port` (a free one when absent), `address`
 (one address of the computer) or `all_interfaces`, `origins`. `service.remote_access.status` tells where the service
 listens, or why it does not.
 

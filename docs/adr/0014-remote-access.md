@@ -1,4 +1,4 @@
-# 0012 — The API over the network: a WebSocket, a token, a pinned certificate
+# 0014 — The API over the network: a WebSocket, a token, a pinned certificate
 
 - Status: accepted
 - Date: 2026-12-23
