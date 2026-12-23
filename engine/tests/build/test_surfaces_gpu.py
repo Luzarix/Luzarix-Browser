@@ -98,14 +98,14 @@ def test_python_orders_match_the_engines_table():
     assert {n for n in names if gpu.webgl_order(n)} <= engine
 
 
-def test_webgl_noise_is_per_seed_and_off_when_native():
-    def run(sha):
-        return {"reports": {"main": {"results": {"webgl_noise": {"sha": sha, "repeat_equal": True,
-                                                                 "partial_pixels": 30}}}}}
+def test_webgl_readback_is_chromes_own_under_every_model():
+    def run(sha, repeat_equal=True):
+        return {"reports": {"main": {"results": {"webgl_readback": {"sha": sha, "repeat_equal": repeat_equal,
+                                                                    "partial_pixels": 30}}}}}
     checks = Checks()
-    gpu.check_webgl_noise(checks, run("s"), run("a"), run("a"), run("b"), run("s"))
+    gpu.check_webgl_readback(checks, run("s"), {"model A": run("s"), "model B": run("s")})
     assert checks.items and all(ok for _, ok in checks.items)
     checks = Checks()
-    gpu.check_webgl_noise(checks, run("s"), run("s"), run("s"), run("b"), run("a"))
+    gpu.check_webgl_readback(checks, run("s"), {"model A": run("a"), "model B": run("s", repeat_equal=False)})
     assert sorted(name for name, ok in checks.items if not ok) == [
-        "webgl noise main: moves Chrome's pixels", "webgl noise main: none when WebGL is native"]
+        "webgl read-back model A main: Chrome's own pixels", "webgl read-back model B main: two reads agree"]

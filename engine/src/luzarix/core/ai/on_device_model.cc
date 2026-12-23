@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cstdint>
 
-#include "luzarix/core/noise/seed.h"
+#include "luzarix/core/seed/seed.h"
 
 namespace luzarix::core {
 
@@ -34,7 +34,7 @@ bool OnDeviceModelEligible(const DeviceModel& model) {
 
 double OnDeviceModelDownloadedShare(const std::array<uint8_t, 32>& seed,
                                     double seconds) {
-  NoiseStream stream(Seed(seed), "on-device-model", "download");
+  SeedStream stream(Seed(seed), "on-device-model", "download");
   const double megabytes_per_second = 3 + stream.NextUnit() * 21;
   const double stall = 0.04 + stream.NextUnit() * 0.56;
   const double share =

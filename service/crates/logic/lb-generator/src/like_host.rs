@@ -1,6 +1,7 @@
 //! "Like this computer": the model takes this computer's real values (plan §5.3) — OS build, cores, memory, screens
 //! from the OS, the catalogue's GPU set of its display adapter (collected on it with `tools/collector`), font and
-//! voice sets of its language. Noise stays on, so profiles of one computer still differ.
+//! voice sets of its language. Only the seed is the profile's own: two such profiles draw alike, as two browsers of
+//! one PC.
 
 use lb_catalog::Catalog;
 use lb_catalog::collected::gpu_name;

@@ -169,11 +169,7 @@
             "quic": "auto"
           },
           "noise": {
-            "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0=",
-            "canvas": true,
-            "webgl": true,
-            "audio": true,
-            "client_rects": false
+            "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0="
           },
           "behavior": {
             "input": "natural"
@@ -308,11 +304,7 @@
             "quic": "auto"
           },
           "noise": {
-            "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0=",
-            "canvas": true,
-            "webgl": true,
-            "audio": true,
-            "client_rects": false
+            "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0="
           },
           "behavior": {
             "input": "natural"
@@ -585,11 +577,7 @@
             "quic": "auto"
           },
           "noise": {
-            "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0=",
-            "canvas": true,
-            "webgl": true,
-            "audio": true,
-            "client_rects": false
+            "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0="
           },
           "behavior": {
             "input": "natural"

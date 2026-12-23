@@ -18,7 +18,7 @@ use crate::error::AppResult;
 use crate::service::ServiceLink;
 
 /// New profiles as the window describes them; everything not named takes the service's safe defaults. Each profile
-/// gets its own seed and noise from the service, so no two are alike even with the same model.
+/// gets its own seed from the service.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Draft {
     /// One profile per name.

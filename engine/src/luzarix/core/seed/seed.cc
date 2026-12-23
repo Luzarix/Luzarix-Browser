@@ -1,12 +1,12 @@
 // Copyright 2026 The Luzarix Browser Authors
 // SPDX-License-Identifier: Apache-2.0
 
-#include "luzarix/core/noise/seed.h"
+#include "luzarix/core/seed/seed.h"
 
 #include <string>
 #include <vector>
 
-#include "luzarix/core/noise/siphash_rounds.h"
+#include "luzarix/core/seed/siphash_rounds.h"
 
 namespace luzarix::core {
 
@@ -87,9 +87,9 @@ uint64_t SipHash24(const std::array<uint64_t, 2>& key,
   return state.Finish();
 }
 
-NoiseStream::NoiseStream(const Seed& seed,
-                         std::string_view domain,
-                         std::string_view context) {
+SeedStream::SeedStream(const Seed& seed,
+                       std::string_view domain,
+                       std::string_view context) {
   const std::span<const uint8_t> bytes(seed.bytes());
   key_ = {ReadWord(bytes.subspan(0, 8)) ^ ReadWord(bytes.subspan(16, 8)),
           ReadWord(bytes.subspan(8, 8)) ^ ReadWord(bytes.subspan(24, 8))};
@@ -99,18 +99,18 @@ NoiseStream::NoiseStream(const Seed& seed,
   prefix_ = SipHash24(key_, message);
 }
 
-uint64_t NoiseStream::Next() {
+uint64_t SeedStream::Next() {
   std::vector<uint8_t> message;
   AppendWord(message, prefix_);
   AppendWord(message, counter_++);
   return SipHash24(key_, message);
 }
 
-double NoiseStream::NextUnit() {
+double SeedStream::NextUnit() {
   return static_cast<double>(Next() >> 11) * 0x1.0p-53;
 }
 
-int64_t NoiseStream::NextInRange(int64_t low, int64_t high) {
+int64_t SeedStream::NextInRange(int64_t low, int64_t high) {
   const uint64_t span = static_cast<uint64_t>(high - low) + 1;
   if (span == 0) {
     return static_cast<int64_t>(Next());

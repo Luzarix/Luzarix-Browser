@@ -1,8 +1,8 @@
 // Copyright 2026 The Luzarix Browser Authors
 // SPDX-License-Identifier: Apache-2.0
-// Row 8: readPixels() noise. An antialiased triangle over a transparent framebuffer (edges with partial coverage) is
-// read whole, again, and as a region; the runner checks the noise is the same in every run of a seed, differs
-// between seeds and from Chrome's own pixels, and that two reads of the same pixels agree.
+// Row 8: readPixels(). An antialiased triangle over a transparent framebuffer (edges with partial coverage) is read
+// whole and again; the runner checks the pixels are Chrome's own under every model and seed (nothing is changed after
+// rendering, ADR 0010) and that two reads of the same pixels agree.
 
 (() => {
   const SIZE = 48;
@@ -22,7 +22,7 @@
     return pixels;
   };
 
-  (self.LUZARIX_PROBES ||= {}).webgl_noise = async () => {
+  (self.LUZARIX_PROBES ||= {}).webgl_readback = async () => {
     const canvas = self.document ? document.createElement('canvas') : new OffscreenCanvas(SIZE, SIZE);
     canvas.width = SIZE;
     canvas.height = SIZE;

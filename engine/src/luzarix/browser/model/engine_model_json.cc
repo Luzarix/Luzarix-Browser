@@ -8,7 +8,7 @@
 #include "luzarix/browser/model/engine_model_sets.h"
 #include "luzarix/browser/model/engine_model_text.h"
 #include "luzarix/browser/model/gpu_set_json.h"
-#include "luzarix/core/noise/seed.h"
+#include "luzarix/core/seed/seed.h"
 
 namespace luzarix::model {
 
@@ -135,7 +135,9 @@ bool ReadDevice(const base::DictValue& device,
   return true;
 }
 
-bool ReadNoise(const base::DictValue& noise, core::NoiseModel& out) {
+// The profile's seed (lbp/1 noise.seed). The retired noise switches of older
+// profiles (ADR 0010) are not read.
+bool ReadSeed(const base::DictValue& noise, std::array<uint8_t, 32>& out) {
   const std::string* seed = noise.FindString("seed");
   if (!seed) {
     return false;
@@ -144,12 +146,7 @@ bool ReadNoise(const base::DictValue& noise, core::NoiseModel& out) {
   if (!parsed) {
     return false;
   }
-  out.seed = parsed->bytes();
-  // Off unless the profile asks (ADR 0010): noise after rendering is detectable.
-  out.canvas = noise.FindBool("canvas").value_or(false);
-  out.webgl = noise.FindBool("webgl").value_or(false);
-  out.audio = noise.FindBool("audio").value_or(false);
-  out.client_rects = noise.FindBool("client_rects").value_or(false);
+  out = parsed->bytes();
   return true;
 }
 
@@ -217,7 +214,7 @@ std::optional<core::DeviceModel> ParseEngineModel(
     error = "timezone / keyboard";
     return std::nullopt;
   }
-  if (!noise || !ReadNoise(*noise, result.noise)) {
+  if (!noise || !ReadSeed(*noise, result.seed)) {
     error = "noise";
     return std::nullopt;
   }

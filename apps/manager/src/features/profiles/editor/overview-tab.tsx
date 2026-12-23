@@ -35,7 +35,7 @@ function Summary({ profile }: { profile: Profile }) {
       <Row label={t("preview.gpu")} value={gpuName(device.gpu.set)} />
       {screen && <Row label={t("preview.screen")} value={`${screen.width} × ${screen.height} · ${screen.dpr}x · ${screen.refresh_hz} Hz`} />}
       <Row label={t("group.place")} value={`${languages} · ${locale.timezone === "auto" ? t("value.auto") : locale.timezone}`} />
-      <Row label={t("preview.noise")} value={t("preview.seed", { seed: shortSeed(noise.seed) })} />
+      <Row label={t("preview.seed")} value={shortSeed(noise.seed)} />
     </div>
   );
 }

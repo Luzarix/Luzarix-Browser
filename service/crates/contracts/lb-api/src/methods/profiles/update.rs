@@ -46,7 +46,7 @@ pub struct ProfileUpdateParams {
     /// Network.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub network: Option<Network>,
-    /// Noise.
+    /// The profile's seed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub noise: Option<Noise>,
     /// Behaviour.

@@ -9,7 +9,5 @@ include_rules = [
   "+base",
   "+luzarix/core",
   "+luzarix/renderer/fingerprint",
-  "+third_party/skia/include/core",
-  "+ui/gfx/geometry",
   "+v8/include",
 ]

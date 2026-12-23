@@ -1,8 +1,8 @@
 // Copyright 2026 The Luzarix Browser Authors
 // SPDX-License-Identifier: Apache-2.0
 
-#ifndef LUZARIX_CORE_NOISE_SIPHASH_ROUNDS_H_
-#define LUZARIX_CORE_NOISE_SIPHASH_ROUNDS_H_
+#ifndef LUZARIX_CORE_SEED_SIPHASH_ROUNDS_H_
+#define LUZARIX_CORE_SEED_SIPHASH_ROUNDS_H_
 
 #include <array>
 #include <cstdint>
@@ -59,4 +59,4 @@ class SipState {
 
 }  // namespace luzarix::core
 
-#endif  // LUZARIX_CORE_NOISE_SIPHASH_ROUNDS_H_
+#endif  // LUZARIX_CORE_SEED_SIPHASH_ROUNDS_H_

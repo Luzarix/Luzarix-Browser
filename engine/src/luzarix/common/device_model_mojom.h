@@ -11,10 +11,10 @@
 
 namespace luzarix {
 
-// The renderer's part of |model|.
+// The renderer's part of |model| (never the seed).
 mojom::DeviceModelPtr ToMojom(const core::DeviceModel& model);
 
-// Back to the core struct; nullopt when |model| is malformed (seed size).
+// Back to the core struct; nullopt when |model| is malformed.
 std::optional<core::DeviceModel> FromMojom(const mojom::DeviceModel& model);
 
 }  // namespace luzarix

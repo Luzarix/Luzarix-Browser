@@ -1,29 +1,47 @@
-//! Deterministic noise of readback surfaces.
+//! The profile's seed (`noise`): its salt and the root of every choice drawn for it.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::seed::Seed;
 
-/// The seed and the switches of the noise. Noise is deterministic: the same seed, page and input give the same
-/// output, in every frame and worker, on every computer. Every switch is off by default (ADR 0010): noise after
-/// rendering is detectable (read-back paths disagree, exact scenes and bit-exact audio graphs change).
+/// The profile's seed. The engine adds no noise after rendering (ADR 0010): the seed is the profile's salt and draws
+/// its own choices (where its renderers run, the on-device model's download, the position near the exit's city, the
+/// rhythm of human-like input), the same on every computer. Older files may still carry the retired noise switches;
+/// they are read and ignored, and never written.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, from = "NoiseFile")]
 pub struct Noise {
-    /// Root of every noise stream and identifier salt of the profile.
+    /// The profile's salt and the root of its seeded choices.
     pub seed: Seed,
-    /// Canvas 2D and OffscreenCanvas readback (`getImageData`, `toDataURL`, `toBlob`, `convertToBlob`).
-    #[serde(default)]
-    pub canvas: bool,
-    /// WebGL `readPixels`.
-    #[serde(default)]
-    pub webgl: bool,
-    /// `OfflineAudioContext` results and `AnalyserNode` data.
-    #[serde(default)]
-    pub audio: bool,
-    /// Rectangles returned by `getBoundingClientRect` and `getClientRects` (never the layout itself).
-    #[serde(default)]
-    pub client_rects: bool,
 }
 
+/// `noise` as files carry it: the seed and the switches of the post-render noise retired by ADR 0010.
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct NoiseFile {
+    /// The profile's salt and the root of its seeded choices.
+    seed: Seed,
+    /// Retired (ADR 0010): canvas read-back noise. Read and ignored, never written.
+    #[serde(default, rename = "canvas")]
+    #[schemars(extend("deprecated" = true))]
+    _canvas: bool,
+    /// Retired (ADR 0010): WebGL `readPixels` noise. Read and ignored, never written.
+    #[serde(default, rename = "webgl")]
+    #[schemars(extend("deprecated" = true))]
+    _webgl: bool,
+    /// Retired (ADR 0010): audio noise. Read and ignored, never written.
+    #[serde(default, rename = "audio")]
+    #[schemars(extend("deprecated" = true))]
+    _audio: bool,
+    /// Retired (ADR 0010): client-rect noise. Read and ignored, never written.
+    #[serde(default, rename = "client_rects")]
+    #[schemars(extend("deprecated" = true))]
+    _client_rects: bool,
+}
+
+impl From<NoiseFile> for Noise {
+    fn from(file: NoiseFile) -> Self {
+        Self { seed: file.seed }
+    }
+}

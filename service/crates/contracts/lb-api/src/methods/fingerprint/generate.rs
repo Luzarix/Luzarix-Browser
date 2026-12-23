@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::common::geometry::Size;
 
 lb_rpc::method!(
-    /// Generates a plausible device model and noise settings; the same request with the same seed gives the same
+    /// Generates a plausible device model and its seed; the same request with the same seed gives the same
     /// model. The validator's report comes with it.
     FingerprintGenerate, "fingerprint.generate", FingerprintRequest => GeneratedFingerprint
 );
@@ -23,7 +23,7 @@ pub struct FingerprintRequest {
     /// Target OS; absent means the OS of this computer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub os: Option<OsName>,
-    /// Take this computer's real values (noise stays on, so profiles of one computer still differ).
+    /// Take this computer's real values; such profiles look like one computer to a site.
     #[serde(default)]
     pub like_host: bool,
     /// Country the device should fit (usually the proxy's exit country).
@@ -32,7 +32,7 @@ pub struct FingerprintRequest {
     /// Desktop or laptop.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub class: Option<DeviceClass>,
-    /// Seed of the generator and of the profile's noise; random when absent.
+    /// Seed of the generator, kept as the profile's seed; random when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seed: Option<Seed>,
     /// Values the result must have.
@@ -86,7 +86,7 @@ pub enum GpuVendor {
 pub struct GeneratedFingerprint {
     /// The model.
     pub device: Device,
-    /// Seed and noise switches.
+    /// The profile's seed.
     pub noise: Noise,
     /// The validator's report of the model.
     pub report: ValidationReport,

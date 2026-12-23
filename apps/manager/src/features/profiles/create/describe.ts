@@ -28,7 +28,7 @@ export function countryOptions(language: string): { code: string; name: string }
   return COUNTRIES.map((code) => ({ code, name: names.of(code) ?? code })).sort((a, b) => collator.compare(a.name, b.name));
 }
 
-/** A short form of a noise seed for the eye (the first characters). */
+/** A short form of a profile's seed for the eye (the first characters). */
 export function shortSeed(seed: string): string {
   return seed.replace(/[^A-Za-z0-9]/g, "").slice(0, 10);
 }
