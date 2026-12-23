@@ -22,7 +22,8 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 120
     env:
-      CARGO_TARGET_DIR: C:/cargo-target
+      # C: of a runner has about 25 GB free, less than the build and its cache grow to; D: has 220 GB.
+      CARGO_TARGET_DIR: D:/cargo-target
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/engine-env
@@ -43,7 +44,7 @@ jobs:
           workspaces: |
             service
             apps/manager/src-tauri
-          cache-directories: C:/cargo-target
+          cache-directories: D:/cargo-target
       - name: ci/check.ps1
         shell: pwsh
         run: ./ci/check.ps1
