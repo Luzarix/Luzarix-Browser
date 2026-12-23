@@ -43,13 +43,9 @@ add_library(luzarix_core STATIC
   keyboard/layout_en_us.cc
   keyboard/layout_ru_ru.cc
   keyboard/layout_tables.cc
-  noise/audio_noise.cc
   media/media_devices.cc
-  noise/canvas_edge_noise.cc
-  noise/edge_grid.cc
-  noise/client_rect_noise.cc
-  noise/seed.cc
   screen/input_class.cc
+  seed/seed.cc
   speech/voices.cc
   strings/angle_renderer.cc
   strings/client_hints.cc
@@ -70,12 +66,9 @@ add_executable(luzarix_core_unittests
   ${LUZARIX_TEST_DIR}/gpu/webgl_parameters_unittest.cc
   ${LUZARIX_TEST_DIR}/gpu/webgpu_limits_unittest.cc
   ${LUZARIX_TEST_DIR}/keyboard/layout_tables_unittest.cc
-  ${LUZARIX_TEST_DIR}/noise/audio_noise_unittest.cc
   ${LUZARIX_TEST_DIR}/media/media_devices_unittest.cc
-  ${LUZARIX_TEST_DIR}/noise/canvas_edge_noise_unittest.cc
-  ${LUZARIX_TEST_DIR}/noise/client_rect_noise_unittest.cc
-  ${LUZARIX_TEST_DIR}/noise/seed_unittest.cc
   ${LUZARIX_TEST_DIR}/screen/input_class_unittest.cc
+  ${LUZARIX_TEST_DIR}/seed/seed_unittest.cc
   ${LUZARIX_TEST_DIR}/speech/voices_unittest.cc
   ${LUZARIX_TEST_DIR}/strings/angle_renderer_unittest.cc
   ${LUZARIX_TEST_DIR}/strings/client_hints_unittest.cc

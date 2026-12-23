@@ -37,7 +37,7 @@ void DeliverToRenderer(content::RenderProcessHost* host) {
   renderer->SetDeviceModel(ToMojom(*model));
   if (core::SurfaceOn(*model, "hardware")) {
     BindRendererCores(host, core::NavigatorHardwareConcurrency(*model),
-                      core::ProcessorStart(model->noise.seed));
+                      core::ProcessorStart(model->seed));
   }
 }
 

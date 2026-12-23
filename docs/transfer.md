@@ -56,7 +56,7 @@ profiles/<id>/data/...               "data" files of the file map (and "cache" f
   (`1a2b-3c4d-5e6f-7081`). Recipients are classic X25519 (age v1) for short codes; a post-quantum code would be a new
   code version.
 - **Fingerprint template** `lbm1:<base64url(zstd(json))>`: a [`FingerprintTemplate`](transfer.schema.json) — the
-  device model, the noise seed and switches, locale and behaviour, without any site data. Pasted into another manager
+  device model, the seed, locale and behaviour, without any site data. Pasted into another manager
   it creates "the same computer", clean, without sessions. A few kilobytes of text.
 
 ## Manifest

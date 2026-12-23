@@ -4,7 +4,6 @@
 export type FieldKind =
   | { kind: "number"; min: number; max: number }
   | { kind: "choice"; options: readonly (string | number)[] }
-  | { kind: "switch" }
   | { kind: "catalog"; catalog: "gpu" | "fonts" | "voices" }
   | { kind: "text"; pattern: RegExp }
   | { kind: "auto_text"; pattern: RegExp; list?: "timezones" }
@@ -20,7 +19,6 @@ export interface FieldGroup {
 
 const num = (id: string, path: string, min: number, max: number): FieldDef => ({ id, path, kind: "number", min, max });
 const choice = (id: string, path: string, options: readonly (string | number)[]): FieldDef => ({ id, path, kind: "choice", options });
-const toggle = (id: string, path: string): FieldDef => ({ id, path, kind: "switch" });
 
 const SCREEN = "device.screens[0]";
 
@@ -83,18 +81,9 @@ export const GROUPS: FieldGroup[] = [
       { id: "geolocation", path: "locale.geolocation", kind: "geolocation" },
     ],
   },
-  {
-    id: "noise",
-    fields: [
-      toggle("noise_canvas", "noise.canvas"),
-      toggle("noise_webgl", "noise.webgl"),
-      toggle("noise_audio", "noise.audio"),
-      toggle("noise_rects", "noise.client_rects"),
-    ],
-  },
 ];
 
-/** Fields of the model and the noise: they change only while the profile is stopped. */
+/** Fields of the model and the seed: they change only while the profile is stopped. */
 export function needsStopped(path: string): boolean {
   return path.startsWith("device") || path.startsWith("noise");
 }

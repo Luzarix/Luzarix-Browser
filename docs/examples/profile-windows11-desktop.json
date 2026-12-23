@@ -40,11 +40,7 @@
   "locale": { "languages": "auto", "timezone": "auto", "geolocation": "auto" },
   "network": { "proxy": "73040319-08e9-40f2-80cf-f7d2c4cc2c97", "webrtc": "auto", "quic": "auto" },
   "noise": {
-    "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0=",
-    "canvas": true,
-    "webgl": true,
-    "audio": true,
-    "client_rects": false
+    "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0="
   },
   "behavior": { "input": "natural" },
   "start": { "window_mode": "offscreen", "restore_session": true, "urls": ["https://example.com/"] },

@@ -3,8 +3,8 @@
 The Luzarix component of the engine. `engine/build/apply.py` copies this folder to `src/luzarix` of the Chromium
 tree; Chromium files only get short hooks that call into it (`engine/patches/luzarix/`).
 
-- `core/` — pure C++ (standard library only): device model structs, deterministic noise, user agent, Client Hints
-  and ANGLE strings, keyboard layouts. Built and tested without Chromium:
+- `core/` — pure C++ (standard library only): device model structs, the profile seed's streams, user agent, Client
+  Hints and ANGLE strings, keyboard layouts. Built and tested without Chromium:
 
   ```
   cmake -S engine/src/luzarix/core -B <build dir> -G "Visual Studio 18 2026" -A x64

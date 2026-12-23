@@ -72,8 +72,9 @@ One browser context per profile, named by the **profile's id** in every later ca
 
 - **`model`** — the resolved device model: the profile's `device` section ([`profile.md`](profile.md)) with every
   `"auto"` resolved (`languages`, `timezone`, `geolocation` — absent when blocked, `keyboard`, `webrtc` in effect,
-  `public_ips`, `quic`), the catalogue sets expanded (`gpu` and `voices` as catalogue documents, `fonts` as the full
-  family list including the user's own fonts), `noise`, `behavior` and `disabled_surfaces`. The engine computes every
+  `public_ips`, `quic`), the catalogue sets expanded (`gpu` and `voices` as catalogue documents — the GPU set carries
+  `vram_mb`, its dedicated video memory in MiB as DXGI reports it, which decides Chrome's built-in AI —, `fonts` as the
+  full family list including the user's own fonts), `noise`, `behavior` and `disabled_surfaces`. The engine computes every
   surface from this and from nothing else.
 - **`network`** — `{gateway, token}`: the gateway's `127.0.0.1:<port>` and the SOCKS5 user name of the profile's
   route. The engine opens TCP and UDP sockets to this address only and never resolves names itself.

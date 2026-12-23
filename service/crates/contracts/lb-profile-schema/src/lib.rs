@@ -1,6 +1,6 @@
 //! `lbp/1` — the profile and device model contract of Luzarix Browser.
 //!
-//! A profile (`profile.json`, [`Profile`]) holds the device model, the noise seed and the settings of one browser
+//! A profile (`profile.json`, [`Profile`]) holds the device model, the seed and the settings of one browser
 //! profile; its state (`state.json`, [`ProfileState`]) holds the values the service resolved for it; the validator
 //! reports its findings as a [`ValidationReport`]. These types are the contract: the JSON Schema
 //! `docs/profile.schema.json` is generated from them ([`profile_schema`]) and every reader and writer of profile files

@@ -134,18 +134,17 @@ def reduced_gpu(model: dict) -> dict:
     return out
 
 
-def check_webgl_noise(checks, stock: dict, first: dict, again: dict, other: dict, disabled: dict) -> None:
-    """readPixels() noise: the same for a seed in every run, another for another seed, none when WebGL is left native,
-    and two reads of the same pixels agree."""
+def check_webgl_readback(checks, stock: dict, runs: dict[str, dict]) -> None:
+    """readPixels() returns what the GPU drew (ADR 0010): Chrome's own pixels under every model and seed, antialiased
+    edges included, and two reads of the same pixels agree."""
     for context in CONTEXTS:
-        base = results(stock, context).get("webgl_noise")
+        base = results(stock, context).get("webgl_readback")
         if not base:
             continue
-        a, a2, b = (results(r, context).get("webgl_noise") or {} for r in (first, again, other))
-        off = results(disabled, context).get("webgl_noise") or {}
-        checks.expect(f"webgl noise {context}: edges to move", base["partial_pixels"] > 0, base)
-        checks.expect(f"webgl noise {context}: same in every run of a seed", a.get("sha") == a2.get("sha"), [a, a2])
-        checks.expect(f"webgl noise {context}: moves Chrome's pixels", a.get("sha") != base["sha"], [base, a])
-        checks.expect(f"webgl noise {context}: differs between seeds", a.get("sha") != b.get("sha"), [a, b])
-        checks.expect(f"webgl noise {context}: two reads agree", a.get("repeat_equal") is True, a)
-        checks.expect(f"webgl noise {context}: none when WebGL is native", off.get("sha") == base["sha"], [base, off])
+        checks.expect(f"webgl read-back {context}: the scene has antialiased edges", base["partial_pixels"] > 0, base)
+        for label, run_ in runs.items():
+            mine = results(run_, context).get("webgl_readback") or {}
+            checks.expect(f"webgl read-back {label} {context}: Chrome's own pixels", mine.get("sha") == base["sha"],
+                          [base, mine])
+            checks.expect(f"webgl read-back {label} {context}: two reads agree", mine.get("repeat_equal") is True,
+                          mine)

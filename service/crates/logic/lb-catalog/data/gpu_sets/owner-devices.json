@@ -17,6 +17,7 @@
       ],
       "unmasked_vendor": "Google Inc. (NVIDIA)",
       "unmasked_renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 (0x00002184) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "vram_mb": 5966,
       "webgl": {
         "parameters": {
           "ALIASED_LINE_WIDTH_RANGE": [
