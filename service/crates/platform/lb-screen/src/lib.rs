@@ -8,4 +8,4 @@ mod win;
 
 pub use input::{Button, Modifiers, NOTCH_PIXELS, Point, ScreenInput, dom_code, wheel_pixels};
 #[cfg(windows)]
-pub use win::{Presenter, ScreenWindow, Sink, place_window};
+pub use win::{Presenter, ScreenWindow, Sink, place_window, show_cursor};

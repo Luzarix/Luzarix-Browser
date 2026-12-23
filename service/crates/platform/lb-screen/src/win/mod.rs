@@ -1,5 +1,7 @@
 //! Windows: the screen window ([`window`]) and its Direct3D 11 presenter ([`presenter`]).
 
+mod cursor;
+mod messages;
 mod presenter;
 mod window;
 
@@ -44,6 +46,11 @@ impl ScreenWindow {
             let _ = DestroyWindow(window::handle(self.hwnd));
         }
     }
+}
+
+/// Shows the cursor with this CSS name over the screen window `hwnd`; call on the parent's thread.
+pub fn show_cursor(hwnd: isize, name: &str) {
+    window::show_cursor(window::handle(hwnd), cursor::load(name));
 }
 
 /// Places the screen window `hwnd` (from [`ScreenWindow::hwnd`]) as [`ScreenWindow::place`] does, for an owner that

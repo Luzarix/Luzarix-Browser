@@ -590,5 +590,18 @@
   "live.reload": "Обновить",
   "live.address": "Адрес или поиск",
   "live.failed": "Не удалось показать страницу.",
+  "live.new_page": "Новая вкладка",
+  "live.close_page": "Закрыть вкладку",
+  "live.picture": "Сохранить снимок страницы",
+  "live.picture_saved": "Сохранено: {path}",
+  "live.ok": "ОК",
+  "live.allow": "Разрешить",
+  "live.block": "Запретить",
+  "live.leave": "Покинуть",
+  "live.stay": "Остаться",
+  "live.leave_page": "Покинуть страницу? Внесённые изменения могут не сохраниться.",
+  "live.sign_in": "Войти",
+  "live.username": "Имя пользователя",
+  "live.password": "Пароль",
   "action.live": "Живой просмотр"
 }

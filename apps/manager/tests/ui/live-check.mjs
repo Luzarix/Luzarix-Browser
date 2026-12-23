@@ -1,6 +1,6 @@
 // The live view in a running debug build, driven over DevTools and window messages (never the real mouse): a running
 // profile's live window opens, attaches its page's frames without an error, and a click and a key posted to its
-// native screen window reach the fake engine as raw input calls.
+// native screen window reach the fake engine as raw input calls; a new tab appears in its tabs.
 //
 //   node tests/ui/live-check.mjs [--shots <folder>]
 //
@@ -47,6 +47,10 @@ async function main() {
   await until(live, `!!document.querySelector('[data-testid=live-slot]')`);
   await new Promise((resolve) => setTimeout(resolve, 2500));
   const failed = await evaluate(live, `document.querySelector('[data-testid=live-slot]').textContent`);
+  const tabs = `document.querySelectorAll('[data-testid=live-tab]').length`;
+  const before = await evaluate(live, tabs);
+  await evaluate(main, invoke("live_page_open", { id }));
+  const opened = await until(live, `${tabs} === ${before + 1}`, 5000).then(() => true, () => false);
   if (shots) writeFileSync(join(shots, "live.png"), await screenshot(live));
   execFileSync("powershell", ["-NoProfile", "-File", join(HERE, "post-input.ps1"), "-Title", NAME], { stdio: "pipe" });
   await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -54,6 +58,7 @@ async function main() {
   const methods = inputs.map((entry) => `${entry.method}${entry.params?.raw ? ":raw" : ""}`);
   const checks = {
     "the live window attaches the page without an error": failed.trim() === "",
+    "a tab opened elsewhere appears in the window": before >= 1 && opened,
     "a click reaches the page as raw mouse input": methods.filter((method) => method === "input.mouse:raw").length >= 2,
     "a key reaches the page as its physical code": inputs.some((entry) => entry.method === "input.key" && entry.params?.event?.code === "KeyA"),
   };
