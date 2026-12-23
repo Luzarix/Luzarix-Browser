@@ -20,20 +20,33 @@ or correct them once, after that they only change by an ADR.
 | Fingerprint checks | CreepJS without "lies"; BrowserScan 100 %; Pixelscan "consistent"; sannysoft-style page all green; fingerprint.com visitor id stable per profile and different between profiles | detection suite | WU-B9-05 |
 | Parity of `offscreen` and `visible` | 0 differences in the signal set | parity check | WU-B4-01 |
 | Reliability | 24 h × 50 profiles: service memory growth ≤ 5 %; 1000 start/stop cycles without orphan processes | long run, failure tests | WU-B9-01 |
-| Idle | service < 0.5 % CPU and < 40 MB | bench | WU-B9-02 |
+| Idle | service < 0.5 % CPU and < 40 MB (the GeoIP database, 130 MB, leaves the memory a minute after its last use) | bench | WU-B9-02 |
 
 ## Bench
 
-`tests/perf/` measures memory per profile (private working set of every process of a host, per profile), start
-times, frame and input latency, tracer time, idle CPU, and the throughput of the gateway, the frame ring and the
-validator (`service/benches/`, criterion).
+`tools/bench/bench.py` runs an own service with five profiles on pages it serves itself and measures the start of a
+profile (its first one, which also looks up where its route comes out, apart from the later ones), the memory of a
+profile (private working set of every process of its engine, from one system snapshot), the latency of input, frames and
+the tracer, and what the service takes when idle, before and after the profiles. The targets are those of `isolated`,
+the process model in use. The throughput of the gateway, the frame ring and the validator is measured apart
+(`service/benches/`, criterion).
 
-- Runs on one reference machine with nothing else running; its description (CPU, memory, GPU, OS build, power plan)
-  is stored with the results.
-- Every measurement is repeated (at least 10 runs; latencies as p50 / p95 over at least 1000 events) after one
-  warm-up run.
-- Results are JSON, one file per engine version and service version (`tests/perf/results/<engine>-<service>.json`),
-  kept in the repository, so every change has a baseline.
+```
+python tools/bench/bench.py --out <folder> --hidden <folder>/bench.log --lbd <lbd.exe> --engine-exe <chrome.exe>
+                            [--before <an earlier bench.json>]
+```
+
+- Everything runs on a hidden desktop; the data folder and the endpoint are the run's own.
+- Runs on one reference machine with nothing else running: figures of a busy computer mean nothing.
+- The result is `bench.json`: the engine version, the figures, the targets, and what missed them or became worse.
+
+## Long run
+
+`tools/bench/soak.py` keeps many profiles browsing for hours (`--hours 24 --profiles 50`): pages, second tabs, the tracer,
+and every minute one profile that stops and starts again. A sample a minute goes to `samples.jsonl`; at the end `soak.json`
+says how much the service and the engines grew (last tenth of the run against the first, after ten minutes of warm-up),
+how many profiles crashed, and whether an engine process stayed behind. It ends early when less than 10 % of the
+computer's memory is free.
 
 ## Regression rule
 
