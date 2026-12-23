@@ -18,7 +18,9 @@ WebGL limits, extensions and precisions and the WebGPU adapter follow the GPU se
 enforced (surfaces_gpu.py; model B claims a smaller GPU) while readPixels() returns Chrome's own pixels; the audio
 output follows the model while offline renders stay Chrome's own (surfaces_audio.py; model B has another output);
 client rects are Chrome's own (surfaces_rects.py); native signals (WebAssembly, WebGL output) stay the engine's own;
-disabled surfaces report Chrome's own values.
+disabled surfaces report Chrome's own values; the position is the model's (surfaces_geolocation.py); lie detectors and
+timers see what they see without a model (surfaces_lies.py). The surface report of the model (surfaces_report.py) goes
+into the same folder as report.json and report.html.
 
 Usage: python engine/build/surfaces_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -34,7 +36,7 @@ from pathlib import Path
 
 import common
 import surfaces_report
-from surfaces_run import CONTEXTS, SURFACES, first_scaling, results, run, strip_pixels
+from surfaces_run import CONTEXTS, SIX, SURFACES, first_scaling, results, run, strip_pixels
 from surfaces_storage import check_quota
 from surfaces_audio import check_audio, other_audio
 from surfaces_rects import check_client_rects
