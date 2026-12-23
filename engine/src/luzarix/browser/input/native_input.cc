@@ -15,6 +15,7 @@
 #include "ui/events/event.h"
 #include "ui/events/event_sink.h"
 #include "ui/events/event_utils.h"
+#include "ui/views/controls/menu/menu_controller.h"
 
 namespace luzarix::input {
 
@@ -58,6 +59,15 @@ void SendMouse(const PointerTarget& target,
   std::ignore = host->GetEventSink()->OnEventFromSource(&event);
 }
 
+// A press outside an open menu of the browser (the context menu) closes it; an
+// offscreen window's menu, which nobody sees, would stay open for good.
+void CloseBrowserMenu() {
+  if (views::MenuController* menu =
+          views::MenuController::GetActiveInstance()) {
+    menu->Cancel(views::MenuController::ExitType::kAll);
+  }
+}
+
 }  // namespace
 
 void MouseMove(content::RenderWidgetHostView* view,
@@ -84,6 +94,7 @@ void MousePress(content::RenderWidgetHostView* view,
                 MouseButton button,
                 int click_count,
                 int modifiers) {
+  CloseBrowserMenu();
   const int flag = ButtonFlag(button);
   const PointerTarget target = Route().Press(view, at);
   if (aura::WindowTreeHost* host = HostOf(view);

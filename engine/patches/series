@@ -45,3 +45,4 @@ luzarix/60-input/page-drags.patch
 luzarix/70-tracer/node-tree-info.patch
 luzarix/70-tracer/select-options.patch
 luzarix/90-automation/navigator-webdriver.patch
+luzarix/90-automation/inspector-reads.patch

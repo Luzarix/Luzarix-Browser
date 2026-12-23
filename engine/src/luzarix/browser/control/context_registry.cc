@@ -25,6 +25,7 @@
 #include "components/language/core/browser/pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/web_contents.h"
+#include "luzarix/browser/control/cdp_connections.h"
 #include "luzarix/browser/control/chrome_defaults.h"
 #include "luzarix/browser/control/closed_windows.h"
 #include "luzarix/browser/control/context_downloads.h"

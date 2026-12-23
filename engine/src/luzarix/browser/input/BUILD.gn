@@ -40,5 +40,6 @@ source_set("input") {
     "//ui/events",
     "//ui/gfx",
     "//ui/gfx/range",
+    "//ui/views",
   ]
 }

@@ -1,6 +1,6 @@
 """The anchored edits of `10-profile/profile-context.patch`: a profile folder that `contexts.open` names lives outside
-the host's own user data folder, keeps its session cookies by the context's choice and encrypts its cookies with its
-own data key."""
+the host's own user data folder, is Chrome's last used profile, keeps its session cookies by the context's choice and
+encrypts its cookies with its own data key."""
 
 import sys
 from pathlib import Path
@@ -19,6 +19,13 @@ EDITS = {
          "  // Luzarix: a profile folder that lbc/1 `contexts.open` registered.\n"
          "  return path.DirName() == user_data_dir() ||\n"
          "         luzarix::profile::IsAllowedExternalProfilePath(path);\n"),
+        ("base::FilePath ProfileManager::GetLastUsedProfileDir() {\n",
+         "base::FilePath ProfileManager::GetLastUsedProfileDir() {\n"
+         "  // Luzarix: the open context, so that nothing starts an empty profile.\n"
+         "  if (const std::optional<base::FilePath> opened =\n"
+         "          luzarix::profile::OpenedProfilePath()) {\n"
+         "    return *opened;\n"
+         "  }\n"),
         ("  TRACE_EVENT0(\"browser\", \"ProfileManager::AddProfileToCache\");\n"
          "  if (profile->IsGuestSession() || profile->IsSystemProfile())\n"
          "    return;\n",

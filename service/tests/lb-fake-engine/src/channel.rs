@@ -30,6 +30,7 @@ fn hello(token: &str) -> Value {
             Capability::RingFrames,
             Capability::Tracer,
             Capability::InputSchedule,
+            Capability::Cdp,
         ],
         pid: std::process::id(),
     };

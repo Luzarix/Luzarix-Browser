@@ -170,7 +170,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `network` | `log.subscribe` | `{profile, enabled, url_contains?}` → `{}` | `network.request` events: URL, method, status, timings — never bodies; ends with the connection |
 | | `rules.set` | `{profile, rules}` → `{count}` | Block, or set request headers |
 | `script` | `evaluate` | `{profile, page?, expression, world?, await_promise?, timeout_ms?}` → `{value, type, exception?}` | `world`: `isolated` (default) or `main` (visible to careful pages) |
-| `automation` | `cdp.enable`, `cdp.disable` | `{profile}` → `{ws_url}` / `{}` | Hardened CDP on 127.0.0.1 with a token path; leaves more traces than the native API |
+| `automation` | `cdp.enable`, `cdp.disable` | `{profile}` → `{ws_url}` / `{}` | CDP for Playwright and Puppeteer: a WebSocket of the service on 127.0.0.1 with a secret in its path, for as long as the profile runs; leaves more traces than the native API ([`guides/playwright.md`](guides/playwright.md)) |
 | `extensions` | `list`, `install`, `remove` | `{profile}` / `{profile, path, enable?}` / `{profile, extension}` | Stopped profile for install and remove |
 
 ## Events (1.0)

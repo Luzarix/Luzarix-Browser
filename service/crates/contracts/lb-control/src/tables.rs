@@ -8,6 +8,7 @@ use schemars::generate::SchemaSettings;
 use serde_json::{Value, json};
 
 use crate::carry::InputCarry;
+use crate::cdp::{CdpClose, CdpClosed, CdpMessage, CdpOpen, CdpSend};
 use crate::contexts::{
     ContextsClose, ContextsCompact, ContextsDigest, ContextsFlush, ContextsOpen,
 };
@@ -33,6 +34,9 @@ pub const SERVICE_METHODS: &[CatalogEntry] = &[
     CatalogEntry::method::<ElementFiles>(),
     CatalogEntry::method::<InputCarry>(),
     CatalogEntry::method::<PagesMarked>(),
+    CatalogEntry::method::<CdpOpen>(),
+    CatalogEntry::method::<CdpSend>(),
+    CatalogEntry::method::<CdpClose>(),
 ];
 
 /// The engine's calls on the service.
@@ -44,6 +48,8 @@ pub const HOST_EVENTS: &[CatalogEntry] = &[
     CatalogEntry::event::<HostChildCrashed>(),
     CatalogEntry::event::<HostWarning>(),
     CatalogEntry::event::<HostWindowsClosed>(),
+    CatalogEntry::event::<CdpMessage>(),
+    CatalogEntry::event::<CdpClosed>(),
 ];
 
 /// `$id` of the schema.

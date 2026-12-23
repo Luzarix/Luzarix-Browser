@@ -31,6 +31,7 @@ class WebContents;
 namespace luzarix::control {
 
 class ClosedWindowsWatcher;
+class CdpConnection;
 class ContextDownloads;
 class FramesDelivery;
 class PageEvents;
@@ -69,6 +70,8 @@ struct OpenContext {
   std::map<std::string, raw_ptr<content::WebContents>> pages;
   std::unique_ptr<PageEvents> events;
   std::unique_ptr<ContextDownloads> downloads;
+  // Open DevTools connections (`cdp.open`) by the id the service gave them.
+  std::map<std::string, std::unique_ptr<CdpConnection>> cdp;
   // `network.request` is on, for URLs containing this text.
   std::optional<std::string> network_log;
 };

@@ -58,6 +58,7 @@ pub(crate) async fn run(
         Ok(host) => watch_host(&service, &id, host).await,
         Err(problem) => Err(problem),
     };
+    service.cdp.close(&id);
     let stopping = service
         .runtime
         .hosts()
@@ -152,6 +153,7 @@ async fn watch_host(service: &Arc<Service>, id: &ProfileId, host: Host) -> Resul
     while let Ok(event) = events.try_recv() {
         publish(service, event);
     }
+    open_cdp(service, id).await;
     set_status(service, id, RunStatus::Running, None);
     forward_events(service.clone(), *id, events);
     first_start_check(service, id);
@@ -165,8 +167,21 @@ async fn watch_host(service: &Arc<Service>, id: &ProfileId, host: Host) -> Resul
     Err(format!("the engine host exited on its own (code {code:?})"))
 }
 
+/// Opens the DevTools endpoint of a profile whose settings ask for it (`automation.cdp`).
+async fn open_cdp(service: &Arc<Service>, id: &ProfileId) {
+    let wanted = service
+        .profiles
+        .get(id)
+        .is_ok_and(|(profile, _)| profile.automation.cdp);
+    if wanted {
+        let _ = super::cdp::open(service, id).await;
+    }
+}
+
 fn publish(service: &Service, event: EngineEvent) {
-    if !event.method.starts_with("host.") {
+    if event.method.starts_with("cdp.") {
+        service.cdp.deliver(&event.method, event.params);
+    } else if !event.method.starts_with("host.") {
         service.events.publish_raw(&event.method, event.params);
     }
 }
