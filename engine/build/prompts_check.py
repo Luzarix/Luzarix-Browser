@@ -3,7 +3,8 @@ context of a gateway route.
 
 Pass: a script's `confirm` and `prompt` are told with their texts and take the answer given; a request for a permission
 is told once with the site and the permission's name, stays open until it is answered, and the page gets what "Allow"
-and "Block" give; a page with nothing open refuses an answer.
+and "Block" give; a server that asks for a name and a password gets the ones given, or none after "Cancel"; a page
+with nothing open refuses an answer.
 
 Usage: python engine/build/prompts_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -11,6 +12,7 @@ Usage: python engine/build/prompts_check.py --out <folder> [--exe <chrome.exe>]
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import sys
 import tempfile
@@ -33,10 +35,35 @@ const ask = {
   geolocation: () => navigator.geolocation.getCurrentPosition(() => 0, () => 0),
   midi: () => later("midi", () => navigator.requestMIDIAccess({sysex: true}).then(() => "given", (e) => e.name)),
 };
+const enter = (name) => later(name, () => fetch("/login").then((response) => response.status));
 const state = (name) => navigator.permissions.query({name}).then((status) => status.state);
 </script>"""
 ASKED = {"confirm": {"accept": True}, "refuse": {"accept": False}, "prompt": {"accept": True, "text": "Eve"},
          "geolocation": {"accept": True}, "midi": {"accept": False}}
+
+
+LOGIN = ("ann", "se:cret")
+
+
+class Site(Pages):
+    """A site with the page `/login` for one name and password (Basic)."""
+
+    def __init__(self):
+        super().__init__({"/": PAGE, "/login": b"in"})
+        expected = "Basic " + base64.b64encode(":".join(LOGIN).encode()).decode()
+        handler = self.server.RequestHandlerClass
+        serve = handler.do_GET
+
+        def do_get(request) -> None:
+            if request.path != "/login" or request.headers.get("Authorization") == expected:
+                serve(request)
+                return
+            request.send_response(401)
+            request.send_header("WWW-Authenticate", 'Basic realm="Members"')
+            request.send_header("Content-Length", "0")
+            request.end_headers()
+
+        handler.do_GET = do_get
 
 
 class Page:
@@ -56,17 +83,35 @@ class Page:
             return None
 
 
+def log_in(page: Page) -> dict:
+    """The login dialog: cancelled, then answered wrongly (asked again), then rightly."""
+    seen = {}
+    page.value("void enter('cancelled')")
+    seen["login"] = told_of(page)
+    page.ask("dialogs.answer", accept=False)
+    page.value("void enter('entered')")
+    seen["login again"] = told_of(page).get("kind")
+    page.ask("dialogs.answer", accept=True, username=LOGIN[0], password="wrong")
+    seen["login after a wrong one"] = told_of(page).get("kind")
+    page.ask("dialogs.answer", accept=True, username=LOGIN[0], password=LOGIN[1])
+    return seen
+
+
+def told_of(page: Page) -> dict:
+    return {key: value for key, value in (page.opened(15) or {}).items() if key not in ("profile", "page")}
+
+
 def play(page: Page) -> dict:
     seen: dict = {}
     for name, answer in ASKED.items():
         page.value(f"void ask.{name}()")
-        told = page.opened(15)
-        seen[name] = {key: value for key, value in (told or {}).items() if key not in ("profile", "page")}
+        told = seen[name] = told_of(page)
         if name == "geolocation":
             seen["asked twice"] = page.opened(2)
             seen["before"] = page.value("state('geolocation')")
         if told:
             page.ask("dialogs.answer", **answer)
+    seen |= log_in(page)
     time.sleep(1)
     seen["answers"] = page.value("answers")
     seen["after"] = page.value("state('geolocation')")
@@ -78,7 +123,7 @@ def play(page: Page) -> dict:
 
 
 def run(exe: Path, route: Route) -> dict:
-    site = Pages({"/": PAGE})
+    site = Site()
     host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-prompts-")), route=route)
     try:
         host.start()
@@ -98,15 +143,19 @@ def failures(seen: dict) -> list[str]:
         return (told.get("kind") == "permission" and told.get("permissions") == [name] and bool(told.get("message"))
                 and told.get("origin") == seen["site"].rstrip("/"))
 
+    login = seen["login"]
     checks = {
         "a confirm is told": seen["confirm"] == {"kind": "confirm", "message": "Sure?"},
         "a prompt is told": seen["prompt"] == {"kind": "prompt", "message": "Your name?", "default_text": "Ann"},
         "a request for the location is told": permission("geolocation"),
         "a request for MIDI is told": permission("midi"),
+        "a login is told": (login.get("kind") == "login" and login.get("origin") == seen["site"].rstrip("/")
+                            and bool(login.get("message"))),
+        "a login is told each time": seen["login again"] == seen["login after a wrong one"] == "login",
         "a request is told once": seen["asked twice"] is None,
         "it stays open until the answer": seen["before"] == "prompt",
         "the page gets the answers": seen["answers"] == {"confirm": True, "refuse": False, "prompt": "Eve",
-                                                         "midi": "NotAllowedError"},
+                                                         "midi": "NotAllowedError", "cancelled": 401, "entered": 200},
         "the location is allowed": seen["after"] == "granted",
         "nothing open": seen.get("nothing open") == "not_found",
     }
