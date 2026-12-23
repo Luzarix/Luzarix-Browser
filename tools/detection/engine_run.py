@@ -85,7 +85,7 @@ def close_profile(client, profile: str | None) -> None:
 
 
 def run_engine(settings, sites: list[Site]) -> int:
-    """`settings`: lbd, exe, version, folder, pipe, data_dir, window_mode, widevine_seconds, settle_factor."""
+    """`settings`: lbd, exe, version, folder, pipe, data_dir, profile, window_mode, widevine_seconds, settle_factor."""
     run = rundata.RunFolder(settings.folder, "engine", browser=settings.version)
     profile = None
     with OwnService(settings.lbd, settings.exe, settings.version, settings.pipe, settings.data_dir,
@@ -93,7 +93,8 @@ def run_engine(settings, sites: list[Site]) -> int:
         client = service.connect()
         try:
             run.set_meta(widevine=wait_for_widevine(client, settings.widevine_seconds))
-            info = client.call("profiles.create", {"meta": {"name": f"detection-check-{int(time.time())}"}}, timeout=60)
+            name = {"name": f"detection-check-{int(time.time())}"}
+            info = client.call("profiles.create", {**settings.profile, "meta": name}, timeout=60)
             profile = profile_info.profile_id(info)
             (settings.folder / "profile.json").write_text(rundata.dumps(info), encoding="utf-8", newline="\n")
             run.set_meta(profile=profile_info.profile_summary(info))
