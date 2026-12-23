@@ -36,6 +36,10 @@ class TracerAgent : public content::RenderFrameObserver,
   void DescribeNodes(const std::vector<int32_t>& dom_node_ids,
                      bool with_selectors,
                      DescribeNodesCallback callback) override;
+  void FindElements(bool xpath,
+                    const std::string& expression,
+                    uint32_t limit,
+                    FindElementsCallback callback) override;
 
   mojo::AssociatedReceiver<mojom::TracerAgent> receiver_{this};
 };

@@ -15,7 +15,8 @@ collecting every frame, cross-origin ones included; actions go through native in
   [`tracer-diff-login-error.json`](examples/tracer-diff-login-error.json).
 - Used by `lba/1` (`tracer.*`, element locators — [`api.md`](api.md)).
 - Engine side: Chromium's Annotated Page Content plus a C++ helper in every render frame (tag, attributes, shadow
-  tree, selectors); spike report [`reports/A-08-tracer.md`](reports/A-08-tracer.md), check `engine/build/tracer_check.py`.
+  tree, selectors); spike report [`reports/A-08-tracer.md`](reports/A-08-tracer.md), checks
+  `engine/build/tracer_check.py` and `engine/build/reading_check.py`.
 
 ## Version
 
@@ -39,8 +40,9 @@ ADR.
 | `truncated` | The model was cut at `max_nodes` or by the time budget; ask again with a `root` |
 
 The scope of `tracer.snapshot` decides which nodes are present: `interactive` (actionable elements and their context
-— the default), `full` (every element and text run), `text` (readable text only). Large documents are built in parts
-within a time budget on the renderer's main thread.
+— the default), `full` (every element), `text` (readable text only: every text run a person could read, whole, without
+tags, selectors or actions; a password is never one). Large documents are built in parts within a time budget on the
+renderer's main thread.
 
 ## Frames
 
@@ -56,7 +58,7 @@ within a time budget on the renderer's main thread.
 | `role` | ARIA role (`button`, `link`, `textbox`, …); `generic` for an element without one; `text` for a text run |
 | `name` | Accessible name |
 | `tag` | Lowercase tag name; absent for a text run |
-| `text` | Own text, whitespace collapsed, at most 1000 characters |
+| `text` | Own text, whitespace collapsed: whole in scope `text`, at most 1000 characters in the others |
 | `attributes` | Only `id`, `name`, `type`, `href`, `src`, `alt`, `placeholder`, `title`, `for`, `role`, `data-testid`, `aria-*` |
 | `state` | `value` (a password is never reported: `"••••"` when not empty), `checked` (`true` / `false` / `mixed`), `selected`, `expanded`, `disabled`, `focused`, `editable`, `readonly`, `required`, `invalid`; left out when nothing is set |
 | `geometry` | `viewport` and `page` rectangles, `visible_ratio` (0–1), `occluded` (hit testing at the centre finds another element) |
@@ -68,7 +70,12 @@ within a time budget on the renderer's main thread.
 
 A query is one of `{"css": "…"}`, `{"xpath": "…"}`, `{"text": {"text": "…", "exact": false}}` (text or accessible
 name contains — or equals — the text, ignoring case and extra spaces), `{"role": {"role": "button", "name": "…"}}`.
-Every frame and shadow tree (open and closed) is searched; results come in document order.
+Every frame and shadow tree (open and closed) is searched; results come in document order, frame by frame, at most
+`limit` (100 when absent). A selector or expression that does not parse is `invalid_params`.
+
+- `css` matches inside one tree, as `querySelectorAll` does there: a selector does not reach across a shadow root.
+- `xpath` runs on each frame's document; XPath knows no shadow trees.
+- `text` answers with the innermost nodes: an element is left out when only the text of a found descendant matches.
 
 ## Diffs
 
@@ -100,3 +107,19 @@ f1:n4 button "Play"
   actionable nodes gets no line.
 - Quoted text: whitespace collapsed to single spaces, `"` and `\` escaped, cut at 80 characters with `…`.
 - A last line `truncated` when the model was cut.
+
+### Readable text
+
+With scope `text` the text form is what a person reads, line by line, uncut and without references:
+
+```text
+page "Sign in — Example" https://example.com/login rev 7
+Welcome back
+Forgot your password? Reset it.
+frame f1 https://ads.example/slot cross-origin
+Shoes for everyone
+```
+
+A sentence with a link or a bold word in it is several text runs; runs next to each other on the page (at least half
+of the lower one's height in common, a gap no wider than a line is high) share a line. The first line, the frame lines
+and `truncated` are those of the form above.

@@ -5,6 +5,7 @@
 include_rules = [
   "+chrome/browser",
   "+chrome/common",
+  "+components/headless/clipboard",
   "+components/keep_alive_registry",
   "+components/language/core/browser",
   "+components/prefs",
