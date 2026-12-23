@@ -91,7 +91,7 @@ async fn bring_up(
     way: lb_gateway::Way,
 ) -> Result<Host, String> {
     geo::pin(service, id, &way).await;
-    let network = network::open(service, id.0.to_string(), way).await?;
+    let network = network::open(service, id, way).await?;
     let params =
         model::open_params(service, id, request, network.route()).map_err(|e| e.message)?;
     let host_data = service.layout.host_data(id);

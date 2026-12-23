@@ -4,16 +4,18 @@
 //! always give the same model.
 //!
 //! - [`random`]: the deterministic draws; [`steps`]: one module per part of the model; [`generate()`]: the whole;
-//! - [`like_host()`]: the model of this computer.
+//! - [`like_host()`]: the model of this computer; [`lan_address()`]: a profile's address in its home network.
 
 #![forbid(unsafe_code)]
 
 pub mod error;
 pub mod generate;
+pub mod lan_address;
 pub mod like_host;
 pub mod random;
 pub mod steps;
 
 pub use error::GenerateError;
 pub use generate::{Generated, generate};
+pub use lan_address::lan_address;
 pub use like_host::like_host;

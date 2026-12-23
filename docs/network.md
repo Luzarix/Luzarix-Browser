@@ -86,8 +86,19 @@ QUIC (quinn) through the gateway and a UDP-capable test proxy in `service/tests/
 | `disabled` | no candidates, as Chrome under an enterprise policy | by choice |
 | `direct` | plain WebRTC | only without a proxy |
 
-Local candidates are masked by `.local` mDNS names, as in normal Chrome. With an IPv6 exit, WebRTC addresses and the
-IP agree.
+**The local network as in Chrome.** A page without permissions sees one host candidate behind a random `<uuid>.local`
+name. The names live in the engine's network process and are resolved there, for every page of the profile; nothing is
+announced or asked for in the local network. Once the microphone or the camera is allowed, Chrome shows local
+addresses: the page then gets the profile's own one — drawn from its seed out of the default pools of home routers, the
+same on every computer — and never an interface of this computer. Two connections of one profile reach each other
+through these candidates (the datagrams stay on loopback). With an IPv6 exit, WebRTC addresses and the IP agree. Checked
+by `engine/build/webrtc_check.py` against the candidates of a real Chrome.
+
+## Reports to sites
+
+A site may ask browsers for reports (Reporting API, network error logging) and Chrome sends them. ungoogled-chromium is
+built without both, which a site can tell: the report never comes. The engine is built with them as Chrome is
+(`enable_reporting`), the reports go through the profile's route. Checked by `engine/build/reporting_check.py`.
 
 ## Geo values
 
@@ -132,7 +143,7 @@ What must never happen, and the engine change that prevents it (patches `30-netw
 | A DNS query by the engine (system resolver, built-in resolver, DoH, mDNS resolution) | resolver, built-in DoH and mDNS resolution off; names travel inside SOCKS5 |
 | A proxy setting from the system (PAC, WPAD, system proxy) | the route is fixed by the service; proxy auto-detection off |
 | Background services that phone home (component updates, variations, Safe Browsing, GCM / push, sync, translation, spelling dictionaries, network time, captive portal detection, domain reliability) | off (ungoogled-chromium plus our list); whatever remains still goes through the gateway |
-| The real IP through WebRTC | the modes above; candidates only with the exit IP |
+| The real IP through WebRTC | the modes above; candidates only with the exit IP and the profile's own local address |
 | The real IPv6 address | no direct sockets at all, so nothing of the host's addresses is reachable |
 | One profile's route used by another | per-profile token; the token never leaves the service and the engine |
 
@@ -144,7 +155,8 @@ In CI and behind the manager's "Check" button (`tests/leaks/`, WU-B3-09):
   macOS `proc_pidinfo`) by the PIDs of the engine's processes: only the gateway's address is allowed.
 - **DNS**: in a test build the counter of system resolver calls is 0; DNS, DoT and DoH attempts are caught by the
   socket audit.
-- **WebRTC**: a local STUN server reached through the proxy: candidates carry only the exit IP.
+- **WebRTC**: a local STUN server reached through the proxy: candidates carry only the exit IP; with the microphone
+  allowed, only the profile's local address.
 - **Online** (on demand and nightly): WebRTC and DNS leak pages of public test sites.
 
 Run: `python engine/build/leak_check.py --out <folder> [--minutes 10]` — the engine as the service runs it
