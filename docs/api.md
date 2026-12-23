@@ -70,6 +70,7 @@ listens, or why it does not.
 | `pages.open`, `pages.navigate`, `profiles.create`, `profiles.update` | with an address that is not `http`, `https`, `data` or `about:blank` |
 | `frames.open`, `automation.cdp.enable` | always: shared memory, an endpoint on 127.0.0.1 |
 | `stream.start` | from another computer: the stream is served on 127.0.0.1 |
+| `profiles.create`, `profiles.update` | with `automation.cdp` on |
 | `service.shutdown`, `service.remote_access.token`, `replace_token` | always |
 | `service.settings.set` | with another `remote_access` or `geoip_database` |
 

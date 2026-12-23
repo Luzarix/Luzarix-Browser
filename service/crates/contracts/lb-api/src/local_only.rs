@@ -19,6 +19,8 @@ enum When {
     With(&'static [&'static str]),
     /// A URL at one of these JSON pointers is not a web address (a list is checked whole).
     LocalUrl(&'static [&'static str]),
+    /// The member at this JSON pointer is `true`.
+    On(&'static str),
     /// The client is on another computer.
     Elsewhere,
 }
@@ -38,6 +40,8 @@ const PATH: &str = "it takes a path on that computer";
 const FILE: &str =
     "a file target is a path on that computer; leave `to` out to get the result in the answer";
 const LOCAL_URL: &str = "only http, https and data addresses can be opened over the network";
+/// CDP opens any address, `file:` too, so a profile's own settings must not switch it on either.
+const CDP: &str = "its endpoint is served on 127.0.0.1";
 const SECRET: &str = "the token is shown there only";
 
 const RULES: &[Rule] = &[
@@ -59,6 +63,8 @@ const RULES: &[Rule] = &[
         When::LocalUrl(&["/start/urls"]),
         LOCAL_URL,
     ),
+    rule("profiles.create", When::On("/automation/cdp"), CDP),
+    rule("profiles.update", When::On("/automation/cdp"), CDP),
     rule("profiles.export", When::Always, PATH),
     rule("profiles.import_preview", When::Always, PATH),
     rule("profiles.import", When::Always, PATH),
@@ -82,11 +88,7 @@ const RULES: &[Rule] = &[
     ),
     rule("cookies.export", When::With(&["/to/file"]), FILE),
     rule("downloads.set_dir", When::Always, PATH),
-    rule(
-        "automation.cdp.enable",
-        When::Always,
-        "its endpoint is served on 127.0.0.1",
-    ),
+    rule("automation.cdp.enable", When::Always, CDP),
     rule("extensions.install", When::Always, PATH),
 ];
 
@@ -125,6 +127,7 @@ fn refuses(when: When, params: &Value, same_computer: bool) -> bool {
             .iter()
             .filter_map(|pointer| params.pointer(pointer))
             .any(has_local_url),
+        When::On(pointer) => params.pointer(pointer) == Some(&Value::Bool(true)),
         When::Elsewhere => !same_computer,
     }
 }

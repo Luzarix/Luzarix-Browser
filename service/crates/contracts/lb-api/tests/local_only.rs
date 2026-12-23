@@ -70,6 +70,16 @@ fn the_same_methods_without_a_path_pass() {
 }
 
 #[test]
+fn cdp_is_not_switched_on_from_the_network() {
+    let with = |on: bool| json!({"profile": "Shop", "automation": {"cdp": on}});
+    assert!(always("automation.cdp.enable"));
+    for method in ["profiles.create", "profiles.update"] {
+        assert!(refusal(method, &with(true), true).is_some(), "{method}");
+        assert!(refusal(method, &with(false), true).is_none(), "{method}");
+    }
+}
+
+#[test]
 fn a_stream_is_for_clients_on_the_same_computer() {
     let to_websocket = json!({"profile": "Shop", "to": "websocket"});
     assert!(refusal("stream.start", &to_websocket, true).is_none());

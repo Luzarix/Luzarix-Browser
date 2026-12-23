@@ -1,7 +1,7 @@
 //! Shared state of the service.
 
 use std::collections::BTreeSet;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use lb_api::methods::profiles::info::RunStatus;
 use lb_profile_schema::ProfileId;
@@ -124,12 +124,22 @@ impl Service {
 
     /// Replaces the settings and stores them.
     pub fn set_settings(&self, settings: ServiceSettings) -> ApiResult<ServiceSettings> {
+        self.change_settings(settings.clone(), |_| Ok(()))?;
+        Ok(settings)
+    }
+
+    /// Replaces the settings when `allows` agrees with the ones they replace, and answers those. Nobody changes them
+    /// between the two.
+    pub(crate) fn change_settings(
+        &self,
+        settings: ServiceSettings,
+        allows: impl FnOnce(&ServiceSettings) -> ApiResult<()>,
+    ) -> ApiResult<ServiceSettings> {
+        let mut current = self.settings.lock().unwrap_or_else(PoisonError::into_inner);
+        allows(&current)?;
         let bytes = serde_json::to_vec_pretty(&settings).unwrap_or_default();
         write_atomic(&self.layout.service_settings(), &bytes).map_err(|e| from_store(e.into()))?;
-        if let Ok(mut current) = self.settings.lock() {
-            *current = settings.clone();
-        }
-        Ok(settings)
+        Ok(std::mem::replace(&mut *current, settings))
     }
 
     /// Number of profiles that are starting, running or stopping.
