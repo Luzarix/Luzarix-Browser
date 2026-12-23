@@ -6,6 +6,7 @@
 use lb_control::contexts::ContextOpenParams;
 use lb_control::model::EngineModel;
 use lb_control::route::{ContextPaths, ContextSettings, DataKey, NetworkRoute};
+use lb_extensions::pending::Pending;
 use lb_profile_schema::device::keyboard::KeyboardLayout;
 use lb_profile_schema::geolocation::Geolocation;
 use lb_profile_schema::locale::{LanguageList, LanguageTag, TimeZoneName};
@@ -33,7 +34,7 @@ pub(crate) fn open_params(
         restore_session: profile.start.restore_session,
         urls: profile.start.urls.clone(),
         extensions: profile.start.extensions.clone(),
-        extension_changes: None,
+        extension_changes: Pending::of(&service.layout.user_data(id)).changes(),
         blocking: profile.network.blocking,
         system_clipboard: window_mode == WindowMode::Visible,
     };

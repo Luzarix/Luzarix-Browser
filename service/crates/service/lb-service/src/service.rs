@@ -61,6 +61,8 @@ pub struct Service {
     pub(crate) page_models: crate::runtime::page_models::PageModels,
     /// What the connections keep going in the engines.
     pub(crate) holdings: crate::runtime::holdings::Holdings,
+    /// Held while the waiting extension changes of a closed profile are read and written.
+    pub(crate) extension_work: tokio::sync::Mutex<()>,
     /// Events to clients.
     pub events: Arc<EventHub>,
     settings: Mutex<ServiceSettings>,
@@ -105,6 +107,7 @@ impl Service {
             pointers: crate::runtime::pointers::Pointers::default(),
             page_models: crate::runtime::page_models::PageModels::default(),
             holdings: crate::runtime::holdings::Holdings::default(),
+            extension_work: tokio::sync::Mutex::new(()),
             events,
             settings: Mutex::new(settings),
             shutdown,

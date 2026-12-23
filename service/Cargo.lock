@@ -1703,6 +1703,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "lb-extensions"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "lb-api",
+ "lb-control",
+ "lb-profile-schema",
+ "lb-store",
+ "lb-transfer",
+ "ring",
+ "serde",
+ "serde_json",
+ "sha2",
+ "uuid",
+ "zip",
+]
+
+[[package]]
 name = "lb-fake-engine"
 version = "0.1.0"
 dependencies = [
@@ -1948,6 +1966,7 @@ dependencies = [
  "lb-encoder",
  "lb-engine-link",
  "lb-engine-store",
+ "lb-extensions",
  "lb-formats",
  "lb-gateway",
  "lb-generator",

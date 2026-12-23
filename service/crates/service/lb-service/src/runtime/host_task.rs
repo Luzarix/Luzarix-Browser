@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use lb_api::events::profile::ProfileStateChanged;
 use lb_api::methods::profiles::info::RunStatus;
@@ -10,9 +10,10 @@ use lb_control::contexts::ContextsOpen;
 use lb_engine_link::EngineEvent;
 use lb_engine_store::EngineInstall;
 use lb_launcher::Host;
-use lb_profile_schema::{ProfileId, Timestamp};
+use lb_profile_schema::ProfileId;
 use tokio::sync::{mpsc, watch};
 
+use super::counters::{record_start, record_stop};
 use super::{StartRequest, geo, launch, model, network, pid_files};
 use crate::service::Service;
 
@@ -119,6 +120,9 @@ async fn bring_up(
         .call::<ContextsOpen>(&params)
         .await
         .map_err(|e| format!("the engine refused the profile: {}", e.message))?;
+    if params.settings.extension_changes.is_some() {
+        lb_extensions::pending::clear(&service.layout.user_data(id));
+    }
     if let Some(pid) = host.process.id() {
         let _ = pid_files::write(&service.layout, &host.id, pid, &install.executable);
     }
@@ -179,6 +183,7 @@ async fn open_cdp(service: &Arc<Service>, id: &ProfileId) {
 }
 
 fn publish(service: &Service, event: EngineEvent) {
+    crate::extensions::observe(service, &event);
     if event.method.starts_with("cdp.") {
         service.cdp.deliver(&event.method, event.params);
     } else if !event.method.starts_with("host.") {
@@ -202,38 +207,6 @@ fn forward_events(service: Arc<Service>, id: ProfileId, mut events: mpsc::Receiv
             publish(&service, event);
         }
     });
-}
-
-fn now() -> Timestamp {
-    Timestamp(
-        time::OffsetDateTime::now_utc()
-            .replace_nanosecond(0)
-            .unwrap_or(time::OffsetDateTime::UNIX_EPOCH),
-    )
-}
-
-fn record_start(service: &Service, id: &ProfileId) {
-    if let Ok((_, mut state)) = service.profiles.get(id) {
-        state.counters.starts += 1;
-        state.counters.last_started_at = Some(now());
-        if let Some(engine) = service.runtime.describe(id).0
-            && state
-                .highest_engine
-                .as_ref()
-                .is_none_or(|h| lb_engine_store::versions::older(h, &engine))
-        {
-            state.highest_engine = Some(engine);
-        }
-        let _ = service.profiles.write_state(&mut state);
-    }
-}
-
-fn record_stop(service: &Service, id: &ProfileId, ran: Duration) {
-    if let Ok((_, mut state)) = service.profiles.get(id) {
-        state.counters.run_seconds += ran.as_secs();
-        state.counters.last_stopped_at = Some(now());
-        let _ = service.profiles.write_state(&mut state);
-    }
 }
 
 /// After an import, the first run compares the profile with the sender's digest.

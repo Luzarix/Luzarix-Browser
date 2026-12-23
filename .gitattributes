@@ -7,4 +7,5 @@
 *.jpg binary
 *.ico binary
 *.bin binary
+*.crx binary
 *.tflite binary
