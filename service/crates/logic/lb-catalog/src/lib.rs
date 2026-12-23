@@ -15,6 +15,7 @@ pub mod catalog;
 pub mod check;
 pub mod collected;
 pub mod load;
+mod names;
 pub mod records;
 
 pub use catalog::Catalog;
