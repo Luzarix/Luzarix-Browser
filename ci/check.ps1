@@ -46,7 +46,7 @@ if ($hasCrates) {
         cargo clippy --workspace --all-targets --locked --target aarch64-apple-darwin -- -D warnings
     }
     Invoke-Step 'build' $service { cargo build --workspace --locked }
-    Invoke-Step 'unit tests' $service { cargo test --workspace --locked --quiet }
+    Invoke-Step 'unit tests' $service { cargo test --workspace --locked --quiet --no-fail-fast }
 }
 else {
     Write-Host '==> Rust steps skipped: the workspace has no crates yet' -ForegroundColor Yellow
@@ -127,7 +127,7 @@ Invoke-Step 'manager (typecheck, lint, tests)' $manager {
 $managerCrate = Join-Path $manager 'src-tauri'
 Invoke-Step 'manager (rustfmt)' $managerCrate { cargo fmt --check }
 Invoke-Step 'manager (clippy)' $managerCrate { cargo clippy --all-targets --locked -- -D warnings }
-Invoke-Step 'manager (tests)' $managerCrate { cargo test --locked --quiet }
+Invoke-Step 'manager (tests)' $managerCrate { cargo test --locked --quiet --no-fail-fast }
 
 if ($script:failed.Count -gt 0) {
     Write-Host "Failed: $($script:failed -join ', ')" -ForegroundColor Red

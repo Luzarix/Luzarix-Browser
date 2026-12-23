@@ -33,9 +33,8 @@ pub(super) fn wanted(options: &[ListOption], values: &[String]) -> ApiResult<Vec
                 .with_detail(value.as_str()));
         };
         if options[index].disabled {
-            return Err(
-                error(ErrorKind::NotActionable, "the option is disabled").with_detail(&*value)
-            );
+            return Err(error(ErrorKind::NotActionable, "the option is disabled")
+                .with_detail(value.as_str()));
         }
         found.push(index);
     }
