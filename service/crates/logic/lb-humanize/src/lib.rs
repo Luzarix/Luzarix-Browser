@@ -19,6 +19,7 @@ pub mod pointer;
 pub mod preset;
 pub mod schedule;
 pub mod scroll;
+mod typing;
 
 pub use geometry::Point;
 pub use preset::Preset;

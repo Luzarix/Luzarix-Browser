@@ -91,7 +91,8 @@ void Locate(content::WebContents* page,
 }
 
 // `element.files`: gives |files| to the file dialog the page has open or opens
-// within `wait_ms`; `answered` says whether there was one.
+// within `wait_ms`, `choosing_ms` after it opened; `answered` says whether
+// there was one.
 void GiveFiles(content::WebContents* page,
                const base::DictValue& params,
                RpcReplyCallback reply,
@@ -111,6 +112,7 @@ void GiveFiles(content::WebContents* page,
   FileChooser::Of(*page).Give(
       std::move(files),
       base::Milliseconds(params.FindInt("wait_ms").value_or(0)),
+      base::Milliseconds(params.FindInt("choosing_ms").value_or(0)),
       base::BindOnce(
           [](RpcReplyCallback reply, bool answered) {
             std::move(reply).Run(base::DictValue().Set("answered", answered));

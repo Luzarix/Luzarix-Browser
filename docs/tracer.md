@@ -73,6 +73,10 @@ name contains — or equals — the text, ignoring case and extra spaces), `{"ro
 Every frame and shadow tree (open and closed) is searched; results come in document order, frame by frame, at most
 `limit` (100 when absent). A selector or expression that does not parse is `invalid_params`.
 
+`tracer.at_point` gives the topmost element at a point of the viewport, through frames: Blink's own hit test order of
+the whole page is part of what the model is built from. `occluded` and the place to press an element come from the same
+order (`engine/build/elements_check.py`).
+
 - `css` matches inside one tree, as `querySelectorAll` does there: a selector does not reach across a shadow root.
 - `xpath` runs on each frame's document; XPath knows no shadow trees.
 - `text` answers with the innermost nodes: an element is left out when only the text of a found descendant matches.

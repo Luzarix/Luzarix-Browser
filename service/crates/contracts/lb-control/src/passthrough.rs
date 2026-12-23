@@ -5,18 +5,17 @@
 use lb_api::events::tracer as tracer_events;
 use lb_api::events::{dialog, download, frames as frame_events, network as network_events, page};
 use lb_api::methods::{
-    automation, clipboard, cookies, dialogs, downloads, element, frames, input, network, pages,
-    permissions, script, storage, tracer,
+    automation, clipboard, cookies, dialogs, downloads, frames, input, network, pages, permissions,
+    script, storage, tracer,
 };
 use lb_rpc::CatalogEntry;
 
-/// Method groups of `lba/1` the engine serves.
+/// Method groups of `lba/1` the engine serves (`element` is the service's own: [`crate::element`]).
 pub const GROUPS: &[&[CatalogEntry]] = &[
     pages::METHODS,
     input::METHODS,
     clipboard::METHODS,
     tracer::METHODS,
-    element::METHODS,
     frames::METHODS,
     cookies::METHODS,
     storage::METHODS,

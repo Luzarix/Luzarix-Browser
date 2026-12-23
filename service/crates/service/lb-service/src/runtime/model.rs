@@ -57,22 +57,8 @@ pub(crate) fn open_params(
 
 fn engine_model(profile: &Profile, state: &ProfileState) -> EngineModel {
     let resolved = &state.resolved;
-    let languages = profile
-        .locale
-        .languages
-        .value()
-        .cloned()
-        .or_else(|| resolved.languages.clone())
-        .unwrap_or_else(|| {
-            LanguageList(vec![LanguageTag("en-US".into()), LanguageTag("en".into())])
-        });
-    let keyboard = profile
-        .device
-        .keyboard
-        .value()
-        .cloned()
-        .or_else(|| resolved.keyboard.clone())
-        .unwrap_or_else(|| layout_of(&languages.0[0]));
+    let languages = languages_of(profile, resolved);
+    let keyboard = keyboard_of(profile, resolved);
     let geolocation = match profile.locale.geolocation {
         Geolocation::Fixed(coordinates) => Some(coordinates),
         Geolocation::Mode(lb_profile_schema::geolocation::GeolocationMode::Block) => None,
@@ -105,6 +91,21 @@ fn engine_model(profile: &Profile, state: &ProfileState) -> EngineModel {
         quic: resolved.quic.unwrap_or(false),
         disabled_surfaces: profile.diagnostics.disabled_surfaces.clone(),
     }
+}
+
+fn languages_of(profile: &Profile, resolved: &Resolved) -> LanguageList {
+    let set = profile.locale.languages.value().cloned();
+    set.or_else(|| resolved.languages.clone())
+        .unwrap_or_else(|| {
+            LanguageList(vec![LanguageTag("en-US".into()), LanguageTag("en".into())])
+        })
+}
+
+/// The keyboard layout in effect: the profile's, the pinned one, or that of its first language.
+pub(crate) fn keyboard_of(profile: &Profile, resolved: &Resolved) -> KeyboardLayout {
+    let set = profile.device.keyboard.value().cloned();
+    set.or_else(|| resolved.keyboard.clone())
+        .unwrap_or_else(|| layout_of(&languages_of(profile, resolved).0[0]))
 }
 
 /// The mode in effect; `auto` is the pinned one, or follows the exit's UDP for a profile pinned before the mode was.

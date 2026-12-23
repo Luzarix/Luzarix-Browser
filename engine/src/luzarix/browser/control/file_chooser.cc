@@ -54,42 +54,46 @@ bool FileChooser::OnAsked(content::RenderFrameHost* frame,
     return false;
   }
   chooser.Cancel();
-  if (prepared) {
-    chooser.Return(*listener, std::exchange(chooser.prepared_, {}),
-                   params.mode);
-    chooser.Done(true);
-    return true;
-  }
   chooser.open_ = base::WrapRefCounted(listener);
   chooser.mode_ = params.mode;
+  if (prepared) {
+    chooser.Choose();
+  }
   return true;
 }
 
 void FileChooser::Give(std::vector<base::FilePath> files,
                        base::TimeDelta wait,
+                       base::TimeDelta choosing,
                        Answered answered) {
   Done(false);
+  prepared_ = std::move(files);
+  choosing_ = choosing;
   answered_ = std::move(answered);
   if (open_) {
-    Return(*std::exchange(open_, nullptr), std::move(files), mode_);
-    Done(true);
+    Choose();
     return;
   }
   if (!wait.is_positive()) {
     Done(false);
     return;
   }
-  prepared_ = std::move(files);
   wait_.Start(FROM_HERE, wait,
               base::BindOnce(&FileChooser::Done, base::Unretained(this),
                              /*answered=*/false));
 }
 
-void FileChooser::Return(content::FileSelectListener& listener,
-                         std::vector<base::FilePath> files,
-                         Mode mode) {
+void FileChooser::Choose() {
+  wait_.Start(FROM_HERE, choosing_,
+              base::BindOnce(&FileChooser::Return, base::Unretained(this)));
+}
+
+void FileChooser::Return() {
+  const scoped_refptr<content::FileSelectListener> open =
+      std::exchange(open_, nullptr);
+  std::vector<base::FilePath> files = std::exchange(prepared_, {});
   // One file for an input without `multiple`, as its dialog lets choose.
-  if (mode != Mode::kOpenMultiple && files.size() > 1) {
+  if (mode_ != Mode::kOpenMultiple && files.size() > 1) {
     files.resize(1);
   }
   std::vector<blink::mojom::FileChooserFileInfoPtr> chosen;
@@ -98,7 +102,8 @@ void FileChooser::Return(content::FileSelectListener& listener,
         blink::mojom::NativeFileInfo::New(file, file.BaseName().AsUTF16Unsafe(),
                                           std::vector<std::u16string>())));
   }
-  listener.FileSelected(std::move(chosen), base::FilePath(), mode);
+  open->FileSelected(std::move(chosen), base::FilePath(), mode_);
+  Done(true);
 }
 
 void FileChooser::Cancel() {

@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use super::{parse, value};
 use crate::dispatch::{Outcome, not_found, unsupported};
 use crate::fixtures::title;
+use crate::page_view::PageView;
 use crate::state::{Context, Engine};
 
 /// Adds a page to a context and makes it active.
@@ -168,6 +169,7 @@ fn navigate(engine: &mut Engine, params: Value) -> Outcome {
     };
     page.url = p.url.clone();
     page.title = title(&p.url);
+    context.view = PageView::default();
     let event = json!({"profile": p.profile.0, "page": page.id, "url": page.url});
     let request = document_request(&p.profile.0, &page.id.0, &page.url);
     let result = value(NavigationResult {

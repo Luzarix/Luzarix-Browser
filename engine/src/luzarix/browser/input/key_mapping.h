@@ -21,6 +21,8 @@ struct MappedKey {
   ui::DomKey dom_key = ui::DomKey::NONE;
   // The character the key types, 0 for none.
   char16_t character = 0;
+  // Shift is needed to type it (MapKeyValue).
+  bool shift = false;
 };
 
 // The key |code| (KeyboardEvent.code) typed on |layout_id| ("en-US",
@@ -30,6 +32,12 @@ struct MappedKey {
 std::optional<MappedKey> MapKey(std::string_view code,
                                 std::string_view layout_id,
                                 bool shift);
+
+// The key that gives |value| (KeyboardEvent.key): a character by the layout,
+// else by the US one, as a person switches to it; a named key ("Enter",
+// "Shift") where every keyboard has it. Nothing when no key gives it.
+std::optional<MappedKey> MapKeyValue(std::string_view value,
+                                     std::string_view layout_id);
 
 }  // namespace luzarix::input
 

@@ -2,26 +2,27 @@
 //! always comes after a move to its point (unless `raw`), and keeps one draw stream for all its actions.
 
 use lb_api::common::input::{
-    DeltaMode, InputEvent, KeyAction, KeyEvent, Modifier, MouseAction, MouseButton, MouseEvent,
-    TextEvent, WheelEvent,
+    DeltaMode, InputEvent, Modifier, MouseAction, MouseButton, MouseEvent, WheelEvent,
 };
 use lb_api::methods::input::schedule::ScheduledEvent;
 
 use crate::geometry::Point;
-use crate::keyboard::{Key, plan_text};
 use crate::noise::Noise;
 use crate::pointer::plan_move;
 use crate::preset::Preset;
 use crate::scroll::{ScrollDevice, plan_scroll};
+use crate::typing::{HeldShift, held_modifiers};
 
 /// A schedule being built.
 #[derive(Debug, Clone)]
 pub struct Schedule {
-    preset: Preset,
-    noise: Noise,
+    pub(crate) preset: Preset,
+    pub(crate) noise: Noise,
+    pub(crate) layout: String,
     pointer: Point,
-    now_ms: f64,
-    events: Vec<(f64, InputEvent)>,
+    pub(crate) now_ms: f64,
+    pub(crate) events: Vec<(f64, InputEvent)>,
+    pub(crate) shift: Option<HeldShift>,
 }
 
 impl Schedule {
@@ -30,10 +31,18 @@ impl Schedule {
         Schedule {
             preset,
             noise,
+            layout: "en-US".into(),
             pointer,
             now_ms: 0.0,
             events: Vec::new(),
+            shift: None,
         }
+    }
+
+    /// The same, typing on the keyboard layout `layout` (`en-US` without it).
+    pub fn on_layout(mut self, layout: &str) -> Schedule {
+        self.layout = layout.into();
+        self
     }
 
     /// Where the pointer is after the actions so far.
@@ -62,7 +71,22 @@ impl Schedule {
         self.pointer = to;
     }
 
-    /// Clicks `button` `count` times at `at` (a target `width` px wide), moving there first unless `raw`.
+    /// Where to press in a box: presses gather around its middle (direct input takes the middle).
+    pub fn aim(&mut self, left: f64, top: f64, width: f64, height: f64) -> Point {
+        let middle = Point::at(left + width / 2.0, top + height / 2.0);
+        if !self.preset.natural {
+            return middle;
+        }
+        let mut aside = |size: f64| {
+            let off = self.noise.gaussian() * size / 5.0;
+            off.clamp(-size / 2.0, size / 2.0)
+        };
+        let dx = aside(width);
+        middle.offset(dx, aside(height))
+    }
+
+    /// Clicks `button` `count` times at `at` (a target `width` px wide) with the keys of `modifiers` held, moving there
+    /// first unless `raw`.
     pub fn click(
         &mut self,
         at: Point,
@@ -76,6 +100,7 @@ impl Schedule {
             self.move_to(at, width);
         }
         self.pointer = at;
+        self.hold(modifiers);
         let natural = self.preset.natural;
         if natural {
             let pause = self.noise.lognormal(self.preset.aim_pause_ms, 0.35);
@@ -99,45 +124,51 @@ impl Schedule {
                 mouse(MouseAction::Up, at, button, press, modifiers),
             ));
         }
+        self.release(modifiers);
     }
 
-    /// Types `text` key by key (direct input commits it at once); `typos` lets some letters slip and be corrected.
-    pub fn type_text(&mut self, text: &str, typos: bool) {
-        if !self.preset.natural {
-            self.events.push((
-                self.now_ms,
-                InputEvent::Text(TextEvent {
-                    text: text.to_string(),
-                }),
-            ));
-            return;
-        }
-        let strokes = plan_text(text, typos, &self.preset, &mut self.noise);
-        for stroke in strokes {
-            self.now_ms += stroke.timing.flight_ms;
-            let release = self.now_ms + stroke.timing.hold_ms;
-            match stroke.key {
-                Key::Commit(text) => self
-                    .events
-                    .push((self.now_ms, InputEvent::Text(TextEvent { text }))),
-                Key::Char(c) => self.key_pair(c.to_string(), c.is_uppercase(), release),
-                Key::Named(name) => self.key_pair(name.to_string(), false, release),
-            }
+    /// Waits as long as a person does between two actions, `median_ms` in the middle; direct input goes on at once.
+    pub fn pause(&mut self, median_ms: f64) {
+        if self.preset.natural {
+            let ms = self.noise.lognormal(median_ms, 0.3);
+            self.wait(ms);
         }
     }
 
     /// Scrolls by `delta_y` px with the profile's scrolling device, the pointer where it is.
     pub fn scroll(&mut self, delta_y: f64, device: ScrollDevice) {
+        self.wheel(delta_y, device, &[], |delta| (0.0, delta));
+    }
+
+    /// Scrolls sideways by `delta_x` px: a mouse does it with Shift held.
+    pub fn scroll_sideways(&mut self, delta_x: f64, device: ScrollDevice) {
+        let held: &[Modifier] = match device {
+            ScrollDevice::WheelMouse => &[Modifier::Shift],
+            ScrollDevice::Trackpad => &[],
+        };
+        self.hold(held);
+        self.wheel(delta_x, device, held, |delta| (delta, 0.0));
+        self.release(held);
+    }
+
+    fn wheel(
+        &mut self,
+        distance: f64,
+        device: ScrollDevice,
+        held: &[Modifier],
+        axes: fn(f64) -> (f64, f64),
+    ) {
         let begin = self.now_ms;
-        for (at, delta) in plan_scroll(delta_y, device, &self.preset, &mut self.noise) {
+        for (at, delta) in plan_scroll(distance, device, &self.preset, &mut self.noise) {
             self.now_ms = begin + at;
+            let (delta_x, delta_y) = axes(delta);
             let event = InputEvent::Wheel(WheelEvent {
                 x: self.pointer.x,
                 y: self.pointer.y,
-                delta_x: 0.0,
-                delta_y: delta,
+                delta_x,
+                delta_y,
                 delta_mode: DeltaMode::Pixel,
-                modifiers: Vec::new(),
+                modifiers: held.to_vec(),
             });
             self.events.push((self.now_ms, event));
         }
@@ -148,6 +179,7 @@ impl Schedule {
     pub fn finish(self) -> (Vec<ScheduledEvent>, Noise) {
         let mut events = self.events;
         events.sort_by(|a, b| a.0.total_cmp(&b.0));
+        held_modifiers(&mut events);
         let scheduled = events
             .into_iter()
             .map(|(at, event)| ScheduledEvent {
@@ -156,27 +188,6 @@ impl Schedule {
             })
             .collect();
         (scheduled, self.noise)
-    }
-
-    /// A key press now and its release at `release`; a capital is typed with Shift held around it.
-    fn key_pair(&mut self, key: String, shifted: bool, release: f64) {
-        let modifiers = if shifted {
-            vec![Modifier::Shift]
-        } else {
-            Vec::new()
-        };
-        if shifted {
-            let lead = self.noise.lognormal(70.0, 0.3);
-            self.events
-                .push((self.now_ms - lead, named_key(KeyAction::Down, "Shift", &[])));
-            let lag = self.noise.lognormal(40.0, 0.3);
-            self.events
-                .push((release + lag, named_key(KeyAction::Up, "Shift", &[])));
-        }
-        self.events
-            .push((self.now_ms, named_key(KeyAction::Down, &key, &modifiers)));
-        self.events
-            .push((release, named_key(KeyAction::Up, &key, &modifiers)));
     }
 }
 
@@ -193,15 +204,6 @@ fn mouse(
         y: at.y,
         button,
         click_count: count,
-        modifiers: modifiers.to_vec(),
-    })
-}
-
-fn named_key(action: KeyAction, key: &str, modifiers: &[Modifier]) -> InputEvent {
-    InputEvent::Key(KeyEvent {
-        action,
-        code: None,
-        key: Some(key.to_string()),
         modifiers: modifiers.to_vec(),
     })
 }
