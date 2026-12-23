@@ -40,6 +40,11 @@ impl UpdateError {
     pub(crate) fn io(what: &str, error: &std::io::Error) -> UpdateError {
         UpdateError::new(UpdateProblem::Io, format!("{what}: {error}"))
     }
+
+    /// The same error, its message prefixed with what it is about (`Widevine: …`).
+    pub(crate) fn about(self, subject: &str) -> UpdateError {
+        UpdateError::new(self.problem, format!("{subject}: {}", self.message))
+    }
 }
 
 impl std::fmt::Display for UpdateError {

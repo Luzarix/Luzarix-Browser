@@ -48,6 +48,8 @@ export interface ServiceStatus {
   remote_access: boolean;
   /** Version of the Widevine module the engines get (absent while off or not downloaded yet). */
   widevine?: string;
+  /** Chrome's on-device translation as the engines get it (absent while off or not downloaded yet). */
+  translation_models?: { library: string; language_packs: string[] };
 }
 
 export interface ServiceView {
@@ -224,4 +226,6 @@ export interface ServiceSettings {
   idle_exit_minutes: number;
   /** Google's Widevine module: fetched by the service from Google, given to the engines. */
   widevine: boolean;
+  /** Chrome's on-device translation: Google's library and language packs, fetched by the service. */
+  translation_models: boolean;
 }

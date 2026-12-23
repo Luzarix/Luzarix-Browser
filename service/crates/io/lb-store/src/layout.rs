@@ -82,6 +82,11 @@ impl StoreLayout {
         self.root.join("components").join("WidevineCdm")
     }
 
+    /// Google's TranslateKit library and language packs (never part of a release: the service fetches them).
+    pub fn translate_kit(&self) -> PathBuf {
+        self.root.join("components").join("TranslateKit")
+    }
+
     /// Logs.
     pub fn logs(&self) -> PathBuf {
         self.root.join("logs")

@@ -45,6 +45,11 @@ pub struct ServiceSettings {
     /// component update server — it is never shipped with the browser — keeps it up to date and gives it to the engines.
     #[serde(default = "default_on")]
     pub widevine: bool,
+    /// Chrome's on-device translation (`Translator`): the service fetches Google's TranslateKit library and the language
+    /// packs of the profiles' languages (about 60 MB each) from Google's component update server, as Chrome does, keeps
+    /// them up to date and gives them to the engines.
+    #[serde(default = "default_on")]
+    pub translation_models: bool,
 }
 
 impl Default for ServiceSettings {
@@ -60,6 +65,7 @@ impl Default for ServiceSettings {
             geoip_database: None,
             idle_exit_minutes: default_idle_exit(),
             widevine: default_on(),
+            translation_models: default_on(),
         }
     }
 }
