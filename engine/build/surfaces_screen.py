@@ -21,8 +21,9 @@ TOUCH_LAPTOP = {
 }
 
 
-def expected_screen(model: dict) -> dict:
-    """screen.* and the CSS device features of the model's primary screen (offscreen host)."""
+def expected_screen(model: dict, context: str = "main") -> dict:
+    """screen.* and the CSS device features of the model's primary screen (offscreen host). A cross-site frame is not
+    told of a second screen: Chrome's `window-management` permissions policy allows it to the page's own origin."""
     screens = model["device"]["screens"]
     primary = screens[0]
     depth = primary.get("color_depth", 24)
@@ -30,8 +31,8 @@ def expected_screen(model: dict) -> dict:
             "avail_height": primary["avail_height"],
             "avail_left": primary.get("left", 0) + primary.get("avail_left", 0),
             "avail_top": primary.get("top", 0) + primary.get("avail_top", 0),
-            "color_depth": depth, "pixel_depth": depth, "dpr": primary["dpr"], "is_extended": len(screens) > 1,
-            "device_width": True, "device_height": True, "resolution": True, "color_bits": True}
+            "color_depth": depth, "pixel_depth": depth, "dpr": primary["dpr"],
+            "is_extended": len(screens) > 1 and context != "iframe-cross", "device_width": True, "device_height": True, "resolution": True, "color_bits": True}
 
 
 def expected_window(model: dict) -> dict | None:
@@ -78,13 +79,13 @@ def same(actual: dict | None, expected: dict) -> bool:
 
 def check_page(checks, label: str, run_: dict, model: dict) -> None:
     """Screen, window, input class and media features of every window context against the model."""
-    screen, window = expected_screen(model), expected_window(model)
+    window = expected_window(model)
     touch, media = expected_touch(model), expected_media(model)
     outer = None
     for context in WINDOWS:
         res = results(run_, context)
         got = res.get("screen")
-        checks.expect(f"{label}: {context} screen", same(got, screen), got)
+        checks.expect(f"{label}: {context} screen", same(got, expected_screen(model, context)), got)
         checks.expect(f"{label}: {context} window inside the available area", got and window_inside(got), got)
         if window is not None:
             checks.expect(f"{label}: {context} window of the model", same(got, window), got)

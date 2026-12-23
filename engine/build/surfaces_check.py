@@ -134,8 +134,9 @@ def check_native(checks: Checks, stock: dict, model_run: dict, exp: dict) -> Non
                       mine["gpu_behaviour"]["webgl_output"])
     host = results(stock, "main")
     host_gl = (host.get("webgl") or {}).get("webgl") or {}
-    checks.expect("claimed GPU of the host GPU's vendor", host_gl.get("unmasked_vendor") == exp["webgl_vendor"],
-                  host_gl)
+    # A computer without a GPU (a CI runner) shows no WebGL of its own: nothing to compare with.
+    checks.expect("claimed GPU of the host GPU's vendor",
+                  not host_gl or host_gl.get("unmasked_vendor") == exp["webgl_vendor"], host_gl)
     host_gpu = (host.get("webgpu") or {}).get("info", {})
     checks.expect("claimed WebGPU adapter of the host GPU's vendor",
                   not host_gpu or host_gpu.get("vendor") == exp["webgpu_vendor"], host_gpu)

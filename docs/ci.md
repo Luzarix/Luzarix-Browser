@@ -50,8 +50,8 @@ so a build is a chain of runs of `engine-build`:
 4. The run in which ninja finishes packages the engine (`package.py`: zip, symbols, profile file map, manifest), keeps
    it as the artifact `engine-package`, and keeps the finished tree as the build cache (below).
 5. `engine-release` unpacks the package as a user gets it and runs the engine checks of the `ci` profile
-   (`engine_checks.py --profile ci`): on a runner without a GPU, `surfaces` and `frame_textures` are run and reported
-   but do not fail the run. When all pass and publishing is on, it signs the manifest with the release key, creates the
+   (`engine_checks.py --profile ci`): on a runner without a GPU, `frame_textures` is run and reported
+   but does not fail the run. When all pass and publishing is on, it signs the manifest with the release key, creates the
    release `engine-<chromium version>-lb<build>` with the files, and puts it at the head of `channel.json` in the release
    `engine-channel` (`ci_release.py`).
 
