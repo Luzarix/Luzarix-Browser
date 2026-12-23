@@ -6,33 +6,32 @@ use std::ffi::c_void;
 use std::sync::Once;
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
-use windows::Win32::Graphics::Gdi::{ScreenToClient, ValidateRect};
+use windows::Win32::Graphics::Gdi::ValidateRect;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyState, ReleaseCapture, SetCapture, SetFocus, VK_CONTROL, VK_F4, VK_LWIN, VK_MENU,
-    VK_RWIN, VK_SHIFT,
-};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CS_DBLCLKS, CreateWindowExW, DLGC_WANTALLKEYS, DefWindowProcW, GWLP_USERDATA,
-    GetWindowLongPtrW, HMENU, IDC_ARROW, LoadCursorW, MA_ACTIVATE, RegisterClassExW,
-    SetWindowLongPtrW, WINDOW_EX_STYLE, WM_ERASEBKGND, WM_GETDLGCODE, WM_KEYDOWN, WM_KEYUP,
-    WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDBLCLK, WM_MBUTTONDOWN, WM_MBUTTONUP,
-    WM_MOUSEACTIVATE, WM_MOUSEHWHEEL, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY, WM_PAINT,
-    WM_RBUTTONDBLCLK, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSEXW,
-    WS_CHILD, WS_CLIPSIBLINGS,
+    CS_DBLCLKS, CreateWindowExW, DLGC_WANTALLKEYS, DefWindowProcW, GWLP_USERDATA, GetClassNameW,
+    GetCursorPos, GetWindowLongPtrW, HCURSOR, HMENU, HTCLIENT, IDC_ARROW, LoadCursorW, MA_ACTIVATE,
+    RegisterClassExW, SetCursor, SetWindowLongPtrW, WINDOW_EX_STYLE, WM_ERASEBKGND, WM_GETDLGCODE,
+    WM_KEYDOWN, WM_KEYUP, WM_MOUSEACTIVATE, WM_MOUSEHWHEEL, WM_MOUSEMOVE, WM_MOUSEWHEEL,
+    WM_NCDESTROY, WM_PAINT, WM_SETCURSOR, WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSEXW, WS_CHILD,
+    WS_CLIPSIBLINGS, WindowFromPoint,
 };
 use windows::core::{PCWSTR, Result, w};
 
-use crate::input::{Button, Modifiers, Point, ScreenInput, dom_code, wheel_pixels};
+use super::messages::{key, modifiers, mouse_button, point, wheel};
+use crate::input::{Point, ScreenInput};
 
 const CLASS: PCWSTR = w!("LuzarixBrowserScreen");
 
 /// Where the window's events go; called on the window's thread.
 pub type Sink = Box<dyn Fn(ScreenInput)>;
 
-struct WindowState {
-    sink: Sink,
-    held: Cell<u8>,
+pub(super) struct WindowState {
+    pub(super) sink: Sink,
+    /// Mouse buttons down now.
+    pub(super) held: Cell<u8>,
+    /// What the page wants under the pointer; `None` hides it.
+    cursor: Cell<Option<HCURSOR>>,
 }
 
 /// Creates the (hidden) screen window as a child of `parent`. Call on the parent's thread.
@@ -70,6 +69,7 @@ pub(super) fn create(parent: HWND, sink: Sink) -> Result<HWND> {
         let state = Box::new(WindowState {
             sink,
             held: Cell::new(0),
+            cursor: Cell::new(super::cursor::load("default")),
         });
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(state) as isize);
         Ok(hwnd)
@@ -81,94 +81,19 @@ fn state<'a>(hwnd: HWND) -> Option<&'a WindowState> {
     unsafe { (GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *const WindowState).as_ref() }
 }
 
-fn point(lparam: LPARAM) -> (i32, i32) {
-    let value = lparam.0 as u32;
-    (
-        i32::from((value & 0xffff) as u16 as i16),
-        i32::from((value >> 16) as u16 as i16),
-    )
-}
-
-fn modifiers() -> Modifiers {
-    // SAFETY: plain queries of this thread's keyboard state.
-    let down = |key: u16| unsafe { GetKeyState(i32::from(key)) } < 0;
-    Modifiers {
-        shift: down(VK_SHIFT.0),
-        control: down(VK_CONTROL.0),
-        alt: down(VK_MENU.0),
-        meta: down(VK_LWIN.0) || down(VK_RWIN.0),
-    }
-}
-
-fn button(message: u32) -> Option<(Button, bool, u8)> {
-    Some(match message {
-        WM_LBUTTONDOWN => (Button::Left, true, 1),
-        WM_LBUTTONDBLCLK => (Button::Left, true, 2),
-        WM_LBUTTONUP => (Button::Left, false, 1),
-        WM_MBUTTONDOWN => (Button::Middle, true, 1),
-        WM_MBUTTONDBLCLK => (Button::Middle, true, 2),
-        WM_MBUTTONUP => (Button::Middle, false, 1),
-        WM_RBUTTONDOWN => (Button::Right, true, 1),
-        WM_RBUTTONDBLCLK => (Button::Right, true, 2),
-        WM_RBUTTONUP => (Button::Right, false, 1),
-        _ => return None,
-    })
-}
-
-fn mouse_button(hwnd: HWND, state: &WindowState, message: u32, lparam: LPARAM) -> bool {
-    let Some((which, down, clicks)) = button(message) else {
-        return false;
+/// Changes the cursor of the window, at once when the pointer is over it.
+pub(super) fn show_cursor(hwnd: HWND, cursor: Option<HCURSOR>) {
+    let Some(state) = is_ours(hwnd).then(|| state(hwnd)).flatten() else {
+        return;
     };
-    let (x, y) = point(lparam);
-    let modifiers = modifiers();
-    // SAFETY (each call): Win32 calls on our own window from its thread.
-    if down {
-        if state.held.replace(state.held.get() + 1) == 0 {
-            unsafe { SetCapture(hwnd) };
+    state.cursor.set(cursor);
+    let mut at = POINT::default();
+    // SAFETY: plain queries of the pointer, then its shape, from the window's thread.
+    unsafe {
+        if GetCursorPos(&mut at).is_ok() && WindowFromPoint(at) == hwnd {
+            SetCursor(cursor);
         }
-        let _ = unsafe { SetFocus(Some(hwnd)) };
-        (state.sink)(ScreenInput::Down(Point { x, y }, which, clicks, modifiers));
-    } else {
-        if state.held.replace(state.held.get().saturating_sub(1)) <= 1 {
-            let _ = unsafe { ReleaseCapture() };
-        }
-        (state.sink)(ScreenInput::Up(Point { x, y }, which, modifiers));
     }
-    true
-}
-
-fn wheel(hwnd: HWND, state: &WindowState, horizontal: bool, wparam: WPARAM, lparam: LPARAM) {
-    let raw = (wparam.0 >> 16) as u16 as i16;
-    let (sx, sy) = point(lparam);
-    let mut at = POINT { x: sx, y: sy };
-    // SAFETY: converts a point of the screen into our window's client area.
-    let _ = unsafe { ScreenToClient(hwnd, &mut at) };
-    let pixels = wheel_pixels(raw);
-    let (delta_x, delta_y) = if horizontal {
-        (-pixels, 0.0)
-    } else {
-        (0.0, pixels)
-    };
-    (state.sink)(ScreenInput::Wheel(
-        Point { x: at.x, y: at.y },
-        delta_x,
-        delta_y,
-        modifiers(),
-    ));
-}
-
-/// Reports a key; Alt+F4 still closes the application window.
-fn key(state: &WindowState, down: bool, wparam: WPARAM, lparam: LPARAM) -> bool {
-    let modifiers = modifiers();
-    if modifiers.alt && wparam.0 == usize::from(VK_F4.0) {
-        return false;
-    }
-    let scan = (lparam.0 as u32 >> 16) & 0xff;
-    let extended = (lparam.0 as u32 >> 24) & 1 == 1;
-    if let Some(code) = dom_code(scan, extended) {
-        (state.sink)(ScreenInput::Key(down, code, modifiers));
-    }
-    true
 }
 
 extern "system" fn procedure(hwnd: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
@@ -189,6 +114,11 @@ extern "system" fn procedure(hwnd: HWND, message: u32, wparam: WPARAM, lparam: L
         }
         WM_KEYDOWN | WM_SYSKEYDOWN if key(state, true, wparam, lparam) => LRESULT(0),
         WM_KEYUP | WM_SYSKEYUP if key(state, false, wparam, lparam) => LRESULT(0),
+        WM_SETCURSOR if lparam.0 as u32 & 0xffff == HTCLIENT => {
+            // SAFETY: a shared system cursor, or none.
+            unsafe { SetCursor(state.cursor.get()) };
+            LRESULT(1)
+        }
         WM_GETDLGCODE => LRESULT(DLGC_WANTALLKEYS as isize),
         WM_MOUSEACTIVATE => LRESULT(MA_ACTIVATE as isize),
         WM_ERASEBKGND => LRESULT(1),
@@ -208,6 +138,16 @@ extern "system" fn procedure(hwnd: HWND, message: u32, wparam: WPARAM, lparam: L
         // SAFETY: default handling of a message of our window.
         _ => unsafe { DefWindowProcW(hwnd, message, wparam, lparam) },
     }
+}
+
+/// Whether the handle is still a window of this class: a late call may come after its end.
+fn is_ours(hwnd: HWND) -> bool {
+    let mut name = [0u16; 32];
+    // SAFETY: a plain query; it fails for a window that is gone.
+    let length = unsafe { GetClassNameW(hwnd, &mut name) };
+    // SAFETY: a constant text with its end.
+    let class = unsafe { CLASS.as_wide() };
+    usize::try_from(length).is_ok_and(|length| name[..length] == *class)
 }
 
 /// The raw handle as the owner keeps it.

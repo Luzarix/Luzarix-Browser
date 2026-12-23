@@ -556,5 +556,18 @@
   "live.reload": "Reload",
   "live.address": "Address or search",
   "live.failed": "The page could not be shown.",
+  "live.new_page": "New tab",
+  "live.close_page": "Close tab",
+  "live.picture": "Save a picture of the page",
+  "live.picture_saved": "Saved: {path}",
+  "live.ok": "OK",
+  "live.allow": "Allow",
+  "live.block": "Block",
+  "live.leave": "Leave",
+  "live.stay": "Stay",
+  "live.leave_page": "Leave the page? Changes you made may not be saved.",
+  "live.sign_in": "Sign in",
+  "live.username": "Username",
+  "live.password": "Password",
   "action.live": "Live view"
 }
