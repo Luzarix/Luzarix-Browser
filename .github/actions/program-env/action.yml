@@ -1,0 +1,25 @@
+name: Program build environment
+description: Python, Node and Rust for the installer of the program, with cargo building on the runner's large disk
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/engine-env
+    - uses: actions/setup-node@v7
+      with:
+        node-version: '22'
+        cache: npm
+        cache-dependency-path: apps/manager/package-lock.json
+    - name: Packages of the manager
+      shell: bash
+      run: npm ci --no-audit --no-fund --prefix apps/manager
+    - name: Rust toolchain
+      shell: bash
+      run: |
+        rustup show active-toolchain
+        echo "CARGO_TARGET_DIR=$RUNNER_TEMP/cargo-target" >> "$GITHUB_ENV"
+    - uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: |
+          service
+          apps/manager/src-tauri
+        cache-directories: ${{ runner.temp }}/cargo-target

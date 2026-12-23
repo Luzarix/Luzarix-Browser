@@ -1,6 +1,8 @@
 import * as React from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { subscribe } from "@/shared/api/events";
 import { asCommandError } from "@/shared/api/invoke";
+import { programApi } from "@/shared/api/program";
 import { transferApi, type ImportPreview, type ImportResult, type OnConflict } from "@/shared/api/transfer";
 import type { CommandError } from "@/shared/api/types";
 
@@ -54,6 +56,24 @@ export function useImport(initialPath: string | null): ImportState {
     }
   };
   return { ...fields, set: (patch) => update({ ...patch, ...("path" in patch || "password" in patch ? { preview: null } : {}) }), open, add };
+}
+
+/** Calls `onFile` with the path of a `.lbprofile` file the system opened with the manager, before or while it runs. */
+export function useOpenedTransferFile(onFile: (path: string) => void) {
+  const latest = React.useRef(onFile);
+  React.useEffect(() => {
+    latest.current = onFile;
+  });
+  React.useEffect(() => {
+    const take = () => {
+      programApi.openedFiles().then((files) => {
+        const newest = files.at(-1);
+        if (newest) latest.current(newest);
+      }, () => undefined);
+    };
+    take();
+    return subscribe(() => programApi.onFilesOpened(take));
+  }, []);
 }
 
 /** Calls `onFile` with the path of a `.lbprofile` file dropped onto the window. */

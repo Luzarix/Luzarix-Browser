@@ -16,6 +16,7 @@ use tokio::time::{Instant, sleep, timeout_at};
 
 use super::CLIENT;
 use crate::live;
+use crate::program::older_service;
 
 /// Name of the link event.
 pub const EVENT_LINK: &str = "lbd-link";
@@ -54,6 +55,9 @@ pub fn listen(app: AppHandle) {
         loop {
             if let Ok(client) = lb_api_client::connect(CLIENT, &EVENTS, true).await {
                 let service = client.hello["service"].as_str().map(str::to_string);
+                if let Some(service) = service.clone() {
+                    tauri::async_runtime::spawn(older_service::give_way(service));
+                }
                 let _ = app.emit(
                     EVENT_LINK,
                     Link {
