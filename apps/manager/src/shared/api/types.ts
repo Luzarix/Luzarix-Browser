@@ -213,6 +213,15 @@ export interface Link {
   service: string | null;
 }
 
+/** `service.remote_access.status`: where the service listens to the network now, or why it does not. */
+export interface RemoteAccessStatus {
+  enabled: boolean;
+  /** `fingerprint`: SHA-256 of the certificate; absent on a loopback address, which has no TLS. */
+  listening?: { address: string; port: number; fingerprint?: string };
+  error?: { reason: "port_in_use" | "address_missing" | "not_permitted" | "no_tls" | "other"; message: string };
+  clients: number;
+}
+
 /** `service.settings` (`service.json`). */
 export interface ServiceSettings {
   host_mode: "auto" | "isolated" | "pooled";
@@ -220,7 +229,7 @@ export interface ServiceSettings {
   engine_updates: "auto" | "notify" | "off";
   /** `"latest"`, `"dev"` or an installed version. */
   default_engine: string;
-  remote_access: { enabled: boolean; port?: number; all_interfaces: boolean };
+  remote_access: { enabled: boolean; port?: number; all_interfaces: boolean; address?: string; origins?: string[] };
   ip_check_services?: string[];
   dns_over_https: { url: string; addresses?: string[] };
   geoip_database?: string;
