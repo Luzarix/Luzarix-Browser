@@ -16,15 +16,20 @@ fn placed(host: &Path) -> BTreeSet<String> {
         .collect()
 }
 
+/// Puts the pack `folder` into the store as if it had been fetched.
+fn install_pack(store: &TranslateKitStore, folder: &str, version: &str) {
+    store
+        .pack(pack(folder))
+        .install(version, &language_pack(version, folder))
+        .expect(folder);
+}
+
 #[test]
 fn a_host_gets_the_library_and_the_packs() {
     let work = scratch("place");
     let store = TranslateKitStore::new(work.join("service"));
     let host = work.join("host");
-    store
-        .pack(pack("en_es"))
-        .install("2024.9.9.1", &language_pack("2024.9.9.1", "en_es"))
-        .expect("en_es");
+    install_pack(&store, "en_es", "2024.9.9.1");
     assert_eq!(
         store.installed(),
         None,
@@ -34,10 +39,7 @@ fn a_host_gets_the_library_and_the_packs() {
         .library()
         .install("2025.11.24.0", &library("2025.11.24.0"))
         .expect("library");
-    store
-        .pack(pack("en_ru"))
-        .install("2024.10.8.1", &language_pack("2024.10.8.1", "en_ru"))
-        .expect("en_ru");
+    install_pack(&store, "en_ru", "2024.10.8.1");
     let models = store.installed().expect("installed");
     assert_eq!(models.library.version, "2025.11.24.0");
     assert_eq!(
@@ -80,19 +82,13 @@ fn a_running_host_only_gets_what_it_lacks() {
         .library()
         .install("2025.11.24.0", &library("2025.11.24.0"))
         .expect("library");
-    store
-        .pack(pack("en_es"))
-        .install("2024.9.9.1", &language_pack("2024.9.9.1", "en_es"))
-        .expect("en_es");
+    install_pack(&store, "en_es", "2024.9.9.1");
     place(store.installed().as_ref(), &host).expect("placed");
     store
         .pack(pack("en_es"))
         .install("2024.9.9.2", &language_pack("2024.9.9.2", "en_es"))
         .expect("a newer en_es");
-    store
-        .pack(pack("en_ru"))
-        .install("2024.10.8.1", &language_pack("2024.10.8.1", "en_ru"))
-        .expect("en_ru");
+    install_pack(&store, "en_ru", "2024.10.8.1");
     add(&store.installed().expect("installed"), &host).expect("added");
     let models = host.join(HOST_FOLDER).join("models");
     assert!(models.join("en_ru/2024.10.8.1/manifest.json").is_file());
