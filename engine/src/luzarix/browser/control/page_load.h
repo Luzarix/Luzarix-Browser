@@ -8,6 +8,7 @@
 
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
+#include "base/memory/weak_ptr.h"
 #include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "base/values.h"
@@ -61,6 +62,9 @@ class PageLoad : public content::WebContentsObserver {
   void WebContentsDestroyed() override;
 
   void Loaded();
+  // The page got where the caller wanted it. A shown page then draws once:
+  // until it has, Chrome drops the clicks and keys sent to it.
+  void Reached();
   void OnTimeout();
   void Finish();
 
@@ -69,9 +73,12 @@ class PageLoad : public content::WebContentsObserver {
   Outcome outcome_;
   bool committed_ = false;
   bool loaded_ = false;
+  bool reached_ = false;
   base::OneShotTimer timeout_;
   // Restarted by every finished request once the page has loaded.
   base::OneShotTimer quiet_;
+  base::OneShotTimer drawing_;
+  base::WeakPtrFactory<PageLoad> weak_factory_{this};
 };
 
 // `wait` and `timeout_ms` of a call.

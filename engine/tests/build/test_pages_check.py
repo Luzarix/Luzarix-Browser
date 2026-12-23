@@ -11,6 +11,7 @@ SEEN = {
     "navigation": {"waits": {wait: ["/first", 200] for wait in WAITS}, "back": "/first", "forward": "/second",
                    "no later entry": "invalid_state", "reloads": 1, "slow load": "timeout",
                    "failed load": "navigation_failed"},
+    "keyboard": {"focus": True, "keys": 1},
     "tabs": {"opened": ["third", False], "background picture": COLOUR, "events": True, "listed": True,
              "activated": True, "active one": True, "left": True, "closed page": "not_found"},
     "window": {"width": 900, "height": 700, "inner_width": 884, "inner_height": 580},

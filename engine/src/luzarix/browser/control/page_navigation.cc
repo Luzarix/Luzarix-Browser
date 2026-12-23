@@ -103,6 +103,11 @@ void NavigatePage(PageCall call) {
     referrer.url = GURL(*from);
   }
   content::WebContents* page = call.page;
+  // As the address bar does with an entered address: it gives the keyboard,
+  // which it has in an empty tab, to the page.
+  if (IsActiveTab(*call.ctx, page)) {
+    page->Focus();
+  }
   WatchLoad(call, page, /*already_started=*/false, Answer::kNavigation);
   page->GetController().LoadURL(url, referrer, ui::PAGE_TRANSITION_TYPED,
                                 std::string());
