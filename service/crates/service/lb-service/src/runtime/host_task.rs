@@ -1,4 +1,4 @@
-//! The background task of a running profile: launch, open the context, forward events, watch the exit.
+//! The background task of a running profile: launch, open the context, watch the exit.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -7,14 +7,12 @@ use std::time::Instant;
 use lb_api::events::profile::ProfileStateChanged;
 use lb_api::methods::profiles::info::RunStatus;
 use lb_control::contexts::ContextsOpen;
-use lb_engine_link::EngineEvent;
 use lb_engine_store::EngineInstall;
 use lb_launcher::Host;
 use lb_profile_schema::ProfileId;
-use tokio::sync::{mpsc, watch};
+use tokio::sync::watch;
 
-use super::counters::{record_start, record_stop};
-use super::{StartRequest, geo, launch, model, network, pid_files};
+use super::{StartRequest, counters, geo, host_events, launch, model, network, pid_files};
 use crate::service::Service;
 
 /// What a run needs besides the profile: how it was asked for, its engine and its way out.
@@ -152,18 +150,18 @@ async fn watch_host(service: &Arc<Service>, id: &ProfileId, host: Host) -> Resul
         None => return Ok(()),
     };
     let started = Instant::now();
-    record_start(service, id);
+    counters::started(service, id);
     let mut events = events;
     while let Ok(event) = events.try_recv() {
-        publish(service, event);
+        host_events::publish(service, event);
     }
     open_cdp(service, id).await;
     set_status(service, id, RunStatus::Running, None);
-    forward_events(service.clone(), *id, events);
+    host_events::forward(service.clone(), *id, events);
     first_start_check(service, id);
     let status = process.wait().await;
     pid_files::remove(&service.layout, &host_id);
-    record_stop(service, id, started.elapsed());
+    counters::stopped(service, id, started.elapsed());
     if stopping.load(Ordering::SeqCst) {
         return Ok(());
     }
@@ -180,33 +178,6 @@ async fn open_cdp(service: &Arc<Service>, id: &ProfileId) {
     if wanted {
         let _ = super::cdp::open(service, id).await;
     }
-}
-
-fn publish(service: &Service, event: EngineEvent) {
-    crate::extensions::observe(service, &event);
-    if event.method.starts_with("cdp.") {
-        service.cdp.deliver(&event.method, event.params);
-    } else if !event.method.starts_with("host.") {
-        service.events.publish_raw(&event.method, event.params);
-    }
-}
-
-/// Publishes the host's events; `host.windows_closed` (the user closed the profile's last window) stops the profile,
-/// a page with another document has no models to continue from.
-fn forward_events(service: Arc<Service>, id: ProfileId, mut events: mpsc::Receiver<EngineEvent>) {
-    tokio::spawn(async move {
-        while let Some(event) = events.recv().await {
-            if event.method == "host.windows_closed" {
-                let service = service.clone();
-                tokio::spawn(async move { super::stop::stop(&service, &id, 30_000).await });
-            }
-            if matches!(event.method.as_str(), "page.navigated" | "page.closed") {
-                let page = event.params["page"].as_str().unwrap_or_default();
-                service.page_models.forget_page(&id, page);
-            }
-            publish(&service, event);
-        }
-    });
 }
 
 /// After an import, the first run compares the profile with the sender's digest.

@@ -1,4 +1,4 @@
-//! What `state.json` counts about the runs of a profile.
+//! The counters a profile keeps about its runs: how often, how long, when last, and the newest engine it has seen.
 
 use std::time::Duration;
 
@@ -14,8 +14,8 @@ fn now() -> Timestamp {
     )
 }
 
-/// Counts a start and remembers the newest engine the profile ran on.
-pub(super) fn record_start(service: &Service, id: &ProfileId) {
+/// A run began.
+pub(super) fn started(service: &Service, id: &ProfileId) {
     if let Ok((_, mut state)) = service.profiles.get(id) {
         state.counters.starts += 1;
         state.counters.last_started_at = Some(now());
@@ -31,8 +31,8 @@ pub(super) fn record_start(service: &Service, id: &ProfileId) {
     }
 }
 
-/// Adds the time of a run.
-pub(super) fn record_stop(service: &Service, id: &ProfileId, ran: Duration) {
+/// A run ended after `ran`.
+pub(super) fn stopped(service: &Service, id: &ProfileId, ran: Duration) {
     if let Ok((_, mut state)) = service.profiles.get(id) {
         state.counters.run_seconds += ran.as_secs();
         state.counters.last_stopped_at = Some(now());
