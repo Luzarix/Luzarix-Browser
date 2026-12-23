@@ -39,6 +39,18 @@ source_set("dialogs") {
   public_deps = [ "//base" ]
 }
 
+# A page's file dialog, for //chrome/browser.
+source_set("file_dialogs") {
+  sources = [
+    "file_dialogs.cc",
+    "file_dialogs.h",
+  ]
+  public_deps = [
+    "//base",
+    "//third_party/blink/public/mojom:mojom_platform",
+  ]
+}
+
 # Chrome's field-trial launches that pages can see, for
 # //chrome/browser/metrics (before the feature list exists): //base and the
 # pure core only.
