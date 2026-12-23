@@ -42,6 +42,14 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     write_atomic_observed(path, bytes, |_| Ok(()))
 }
 
+/// [`write_atomic`] for what nothing else can give back (keys): the second copy follows at once, so a damaged file loses
+/// not even its last change.
+pub fn write_twice(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    write_atomic(path, bytes)?;
+    let _writing = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
+    save_previous(path)
+}
+
 /// [`write_atomic`] that calls `observe` at each stage (an error stops the write there, as a crash would).
 pub fn write_atomic_observed(
     path: &Path,
