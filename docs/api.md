@@ -165,7 +165,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `cookies` | `get`, `set`, `delete`, `import`, `export` | see schema | Running profile. Every attribute (partition, creation and access times); `set` counts the cookies stored (invalid ones are left out); import / export as JSON (`Cookie` objects; import also reads the exports of cookie extensions and automation tools: `expirationDate`, `httpOnly`, `sameSite`, `hostOnly`) or Netscape `cookies.txt` |
 | `storage` | `clear` | `{profile, types, origins?}` → `{count}` | `count`: the kinds cleared; session storage goes with local storage; with `origins`, cookies, HTTP cache and history of their registrable domains |
 | `downloads` | `list`, `set_dir`, `cancel` | `{profile}` / `{profile, path}` / `{profile, download}` | |
-| `dialogs` | `answer` | `{profile, page?, accept, text?}` → `{}` | After `dialog.opened` |
+| `dialogs` | `answer` | `{profile, page?, accept, text?}` → `{}` | After `dialog.opened`; for a permission `accept` is Allow or Block, kept for the site as Chrome keeps it |
 | `permissions` | `set` | `{profile, origin, name, state}` → `{}` | The origin's site setting, as the user changes it in Chrome's settings; `prompt` returns it to the browser's default |
 | `network` | `log.subscribe` | `{profile, enabled, url_contains?}` → `{}` | `network.request` events: URL, method, status, timings — never bodies |
 | | `rules.set` | `{profile, rules}` → `{count}` | Block, or set request headers |
@@ -184,7 +184,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `profile.export_progress`, `profile.import_progress` | `{path, done_bytes, total_bytes?}` | During a transfer |
 | `page.created` | `{profile, page: PageInfo}` | A tab opened (by a call, a link or a script) |
 | `page.closed`, `page.navigated`, `page.loaded`, `page.title`, `page.cursor` | `{profile, page, ...}` | `cursor`: the CSS cursor, for embedding applications that draw their own |
-| `dialog.opened` | `{profile, page, kind, message, default_text?}` | Answer with `dialogs.answer` |
+| `dialog.opened` | `{profile, page, kind, message, default_text?, origin?, permissions?}` | Answer with `dialogs.answer`. `kind`: `alert`, `confirm`, `prompt`, `beforeunload`, or `permission`: `origin` asks for `permissions`; unanswered it stays open, as with a person who ignores it |
 | `download.started`, `download.progress`, `download.finished` | `{profile, download \| id, ...}` | |
 | `tracer.changed` | `{profile, page, watch, revision}` | Watched model changed |
 | `frames.stats` | `{profile, frames, fps, dropped, latency_ms}` | Once a second per frame delivery |

@@ -14,6 +14,7 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_delegate.h"
 #include "luzarix/browser/control/page_lookup.h"
+#include "luzarix/browser/control/permission_prompts.h"
 #include "luzarix/browser/hooks/dialog_events.h"
 
 namespace luzarix::control {
@@ -80,9 +81,10 @@ void DispatchDialogMethod(ContextRegistry& registry,
           : nullptr;
   const std::string* text = params.FindString("text");
   const std::u16string answer = text ? base::UTF8ToUTF16(*text) : u"";
-  if (!manager ||
-      !manager->HandleJavaScriptDialog(page, *accept,
-                                       text ? &answer : nullptr)) {
+  const bool answered = manager && manager->HandleJavaScriptDialog(
+                                       page, *accept, text ? &answer : nullptr);
+  // A script's dialog holds the page, so it goes first.
+  if (!answered && !AnswerPermissionPrompt(*page, *accept)) {
     std::move(fail).Run("not_found", "no dialog is open on the page");
     return;
   }

@@ -71,6 +71,8 @@ source_set("control") {
     "page_window.h",
     "permission_handlers.cc",
     "permission_handlers.h",
+    "permission_prompts.cc",
+    "permission_prompts.h",
     "result_delivery.cc",
     "result_delivery.h",
     "rpc_errors.cc",

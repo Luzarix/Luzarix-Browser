@@ -21,7 +21,8 @@ void StopReportingDialogs();
 bool IsDialogMethod(std::string_view method);
 
 // `dialogs.answer` {profile, page?, accept, text?}: closes the page's open
-// dialog as a click would (`text` is a prompt's answer).
+// dialog as a click would (`text` is a prompt's answer), or else its permission
+// prompt.
 void DispatchDialogMethod(ContextRegistry& registry,
                           std::string_view method,
                           const base::DictValue& params,
