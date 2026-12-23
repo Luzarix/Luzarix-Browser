@@ -33,6 +33,8 @@ source_set("core") {
     "keyboard/layout_en_us.cc",
     "media/media_devices.cc",
     "media/media_devices.h",
+    "network/request_rules.cc",
+    "network/request_rules.h",
     "screen/input_class.cc",
     "screen/input_class.h",
     "seed/seed.cc",

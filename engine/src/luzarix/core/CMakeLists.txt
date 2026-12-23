@@ -44,6 +44,7 @@ add_library(luzarix_core STATIC
   keyboard/keyboard_layout.cc
   keyboard/layout_en_us.cc
   media/media_devices.cc
+  network/request_rules.cc
   screen/input_class.cc
   seed/seed.cc
   speech/voices.cc
@@ -68,6 +69,7 @@ add_executable(luzarix_core_unittests
   ${LUZARIX_TEST_DIR}/gpu/webgpu_limits_unittest.cc
   ${LUZARIX_TEST_DIR}/keyboard/keyboard_layout_unittest.cc
   ${LUZARIX_TEST_DIR}/media/media_devices_unittest.cc
+  ${LUZARIX_TEST_DIR}/network/request_rules_unittest.cc
   ${LUZARIX_TEST_DIR}/screen/input_class_unittest.cc
   ${LUZARIX_TEST_DIR}/seed/seed_unittest.cc
   ${LUZARIX_TEST_DIR}/speech/voices_unittest.cc
