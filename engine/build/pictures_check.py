@@ -105,7 +105,7 @@ def run(exe: Path, route: Route, out: Path) -> dict:
         host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))
         address = site.url(f"/?other=http://localhost:{site.server.server_port}")
-        host.open(PROFILE, model, host.host_dir.parent / "user-data", [address], restore_session=False)
+        host.open(PROFILE, model, host.profile_dir, [address], restore_session=False)
         page = Page(host, host.wait_event("page.created", 30)["page"]["id"])
         if not site.wait(1, 30):
             raise SystemExit("the page did not load")

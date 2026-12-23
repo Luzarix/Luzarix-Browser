@@ -81,6 +81,8 @@ source_set("control") {
     "permission_handlers.h",
     "permission_prompts.cc",
     "permission_prompts.h",
+    "pointer_events.cc",
+    "pointer_events.h",
     "result_delivery.cc",
     "result_delivery.h",
     "rpc_errors.cc",

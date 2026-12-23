@@ -3,6 +3,7 @@
 
 #include "luzarix/browser/model/model_location.h"
 
+#include <memory>
 #include <utility>
 
 #include "base/functional/bind.h"
@@ -11,7 +12,12 @@
 #include "base/synchronization/lock.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/time.h"
+#include "build/build_config.h"
+#include "services/device/public/cpp/device_features.h"
+#include "services/device/public/cpp/geolocation/geolocation_system_permission_manager.h"
 #include "services/device/public/cpp/geolocation/location_provider.h"
+#include "services/device/public/cpp/geolocation/location_system_permission_status.h"
+#include "services/device/public/cpp/geolocation/system_geolocation_source.h"
 #include "services/device/public/mojom/geoposition.mojom.h"
 
 namespace luzarix::model {
@@ -85,6 +91,17 @@ class ModelLocationProvider : public device::LocationProvider {
   base::WeakPtrFactory<ModelLocationProvider> weak_factory_{this};
 };
 
+#if BUILDFLAG(IS_WIN)
+class AllowedSystemLocation : public device::SystemGeolocationSource {
+ public:
+  void RegisterPermissionUpdateCallback(
+      PermissionUpdateCallback callback) override {
+    callback.Run(device::LocationSystemPermissionStatus::kAllowed);
+  }
+  void RequestPermission() override {}
+};
+#endif
+
 }  // namespace
 
 void SetHostPosition(std::optional<core::GeoModel> position) {
@@ -103,6 +120,16 @@ std::unique_ptr<device::LocationProvider> MakeModelLocationProvider() {
     return nullptr;
   }
   return std::make_unique<ModelLocationProvider>(state.position);
+}
+
+void AllowSystemLocation() {
+#if BUILDFLAG(IS_WIN)
+  if (features::IsOsLevelGeolocationPermissionSupportEnabled()) {
+    device::GeolocationSystemPermissionManager::SetInstance(
+        std::make_unique<device::GeolocationSystemPermissionManager>(
+            std::make_unique<AllowedSystemLocation>()));
+  }
+#endif
 }
 
 }  // namespace luzarix::model

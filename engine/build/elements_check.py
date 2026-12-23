@@ -126,7 +126,7 @@ def run(exe: Path, route: Route, out: Path) -> dict:
         host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))
         other = f"http://localhost:{site.server.server_port}"
-        host.open(PROFILE, model, host.host_dir.parent / "user-data", [site.url(f"/?other={other}")],
+        host.open(PROFILE, model, host.profile_dir, [site.url(f"/?other={other}")],
                   restore_session=False)
         page = Page(host)
         if not site.wait(1, 30):
