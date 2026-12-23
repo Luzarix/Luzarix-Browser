@@ -3,8 +3,6 @@
 
 #include "luzarix/browser/control/control_server.h"
 
-#include <algorithm>
-#include <iterator>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -19,53 +17,17 @@
 #include "chrome/browser/lifetime/application_lifetime.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
-#include "luzarix/browser/control/clipboard_handlers.h"
-#include "luzarix/browser/control/data_handlers.h"
-#include "luzarix/browser/control/dialog_handlers.h"
-#include "luzarix/browser/control/download_handlers.h"
-#include "luzarix/browser/control/element_handlers.h"
 #include "luzarix/browser/control/file_chooser.h"
-#include "luzarix/browser/control/frames_handlers.h"
 #include "luzarix/browser/control/host_methods.h"
-#include "luzarix/browser/control/input_handlers.h"
-#include "luzarix/browser/control/network_log.h"
-#include "luzarix/browser/control/network_rules.h"
-#include "luzarix/browser/control/page_handlers.h"
-#include "luzarix/browser/control/permission_handlers.h"
+#include "luzarix/browser/control/method_groups.h"
 #include "luzarix/browser/control/pipe_client_win.h"
 #include "luzarix/browser/control/rpc_errors.h"
-#include "luzarix/browser/control/tracer_handlers.h"
 
 namespace luzarix::control {
 
 namespace {
 
 constexpr int kHelloRequestId = 1;
-
-// The handlers of the page-level groups of lba/1.
-struct MethodGroup {
-  bool (*serves)(std::string_view method);
-  void (*dispatch)(ContextRegistry& registry,
-                   std::string_view method,
-                   const base::DictValue& params,
-                   RpcReplyCallback reply,
-                   RpcErrorCallback fail);
-};
-
-constexpr MethodGroup kGroups[] = {
-    {&IsInputMethod, &DispatchInputMethod},
-    {&IsClipboardMethod, &DispatchClipboardMethod},
-    {&IsDataMethod, &DispatchDataMethod},
-    {&IsDialogMethod, &DispatchDialogMethod},
-    {&IsDownloadMethod, &DispatchDownloadMethod},
-    {&IsPermissionMethod, &DispatchPermissionMethod},
-    {&IsNetworkLogMethod, &DispatchNetworkLogMethod},
-    {&IsNetworkRulesMethod, &DispatchNetworkRulesMethod},
-    {&IsFramesMethod, &DispatchFramesMethod},
-    {&IsElementMethod, &DispatchElementMethod},
-    {&IsTracerMethod, &DispatchTracerMethod},
-    {&IsPageMethod, &DispatchPageMethod},
-};
 
 // Whole numbers have no fraction: base::Value keeps counts of bytes as doubles.
 std::optional<std::string> Write(const base::DictValue& message) {
@@ -175,10 +137,7 @@ void ControlServer::DispatchRequest(base::Value id,
         weak_factory_.GetWeakPtr(), std::move(reply)));
   } else if (contexts_.Dispatch(method, params, &reply, &fail)) {
     return;
-  } else if (const auto* group = std::ranges::find_if(
-                 kGroups,
-                 [&method](const MethodGroup& g) { return g.serves(method); });
-             group != std::end(kGroups)) {
+  } else if (const MethodGroup* group = GroupOf(method)) {
     group->dispatch(contexts_, method, params, std::move(reply),
                     std::move(fail));
   } else {

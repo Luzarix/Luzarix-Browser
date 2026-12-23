@@ -126,6 +126,13 @@ location switch does not count: a site with the permission gets the profile's po
 another way because of the log. Requests of shared and service workers are not in it. Check:
 `engine/build/context_check.py`.
 
+`network.rules.set` replaces the profile's rules; the first one whose `url_pattern` is the whole address counts (`*` is
+any text). They live in Chrome's own service for an administrator's headers and act where requests go to the network,
+after extensions and out of a page's sight: `block` ends one with `ERR_BLOCKED_BY_CLIENT`, `set_headers` sets a header
+or removes it with an empty value; frames, workers and web sockets too. A page keeps the way to the network it was
+loaded with, so the first rules of a profile count for the pages loaded after them. Without rules nothing stands
+between a page and the network. Check: `engine/build/rules_check.py`.
+
 A handler of `lba/1` in the service is therefore: check the call → resolve the profile to its host → pass the call on
 `lbc/1` → return the answer. Two exceptions: `input.move_to`, `input.mouse`, `input.text` and `input.wheel` of a
 profile with natural behaviour (`behavior.input`), and every `input.drag`, reach the engine as an `input.schedule`
