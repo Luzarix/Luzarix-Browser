@@ -62,6 +62,13 @@ class Case:
         """The engine processes seen last that still run."""
         return [p.id for p in processes.snapshot() if p.id in self.engines and p.name == name]
 
+    def left(self, seconds: float) -> int:
+        """How many engine processes are still there after `seconds`: Windows ends them a moment after the service."""
+        until = time.monotonic() + seconds
+        while (left := len(self.running(self.settings.exe.name))) and time.monotonic() < until:
+            time.sleep(0.2)
+        return left
+
     def status(self, profile: str) -> str:
         return self.browser.call("profiles.get", profile=profile)["status"]
 
@@ -129,17 +136,10 @@ def service(case: Case) -> dict:
     """The service: its engines end with it, and nothing of the profiles is lost."""
     profile = case.new_profile()
     left = []
-
-    def ended() -> None:
-        until = time.monotonic() + 20
-        while time.monotonic() < until and case.running(case.settings.exe.name):
-            time.sleep(0.2)
-        left.extend(case.running(case.settings.exe.name))
-
-    case.service_again(ended)
+    case.service_again(lambda: left.append(case.left(20)))
     status = case.status(profile)
     case.browser.start(profile)
-    return {"left": len(left), "status": status, "data": case.data(profile)}
+    return {"left": left[0], "status": status, "data": case.data(profile)}
 
 
 def ended_with(case: Case, end_service) -> dict:
@@ -149,7 +149,7 @@ def ended_with(case: Case, end_service) -> dict:
     case.browser.evaluate(profile, "document.cookie = 'last=moment; max-age=86400'; localStorage.last = 'moment'")
     end_service()
     case.browser.service.process.wait(60)
-    left = len(case.running(case.settings.exe.name))
+    left = case.left(5)
     case.browser = Browser(case.settings, keep=True).__enter__()
     case.browser.start(profile)
     case.go(profile)
