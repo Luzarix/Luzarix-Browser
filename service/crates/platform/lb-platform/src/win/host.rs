@@ -15,7 +15,7 @@ use windows_sys::Win32::UI::HiDpi::{
 };
 
 use super::registry;
-use crate::host::{HostFacts, HostScreen};
+use crate::host::{HostFacts, HostGpu, HostScreen};
 
 const ADAPTERS: &str =
     r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
@@ -59,21 +59,23 @@ fn memory_gb() -> u16 {
     ((status.ullTotalPhys as f64) / (1u64 << 30) as f64).round() as u16
 }
 
-fn gpus() -> Vec<String> {
-    let mut names: Vec<String> = registry::subkeys(HKEY_LOCAL_MACHINE, ADAPTERS)
+fn gpus() -> Vec<HostGpu> {
+    let mut found: Vec<HostGpu> = registry::subkeys(HKEY_LOCAL_MACHINE, ADAPTERS)
         .into_iter()
         .filter(|k| k.len() == 4 && k.bytes().all(|b| b.is_ascii_digit()))
         .filter_map(|k| {
-            registry::string(
-                HKEY_LOCAL_MACHINE,
-                &format!(r"{ADAPTERS}\{k}"),
-                "DriverDesc",
-            )
+            let key = format!(r"{ADAPTERS}\{k}");
+            let bytes =
+                registry::quad(HKEY_LOCAL_MACHINE, &key, "HardwareInformation.qwMemorySize");
+            Some(HostGpu {
+                name: registry::string(HKEY_LOCAL_MACHINE, &key, "DriverDesc")?,
+                memory_mb: bytes.and_then(|b| u32::try_from(b >> 20).ok()),
+            })
         })
         .collect();
-    names.sort_by_key(|n| n.starts_with("Microsoft"));
-    names.dedup();
-    names
+    found.sort_by_key(|gpu| gpu.name.starts_with("Microsoft"));
+    found.dedup();
+    found
 }
 
 fn voices() -> Vec<String> {
