@@ -28,7 +28,10 @@ with Client.connect(events=["profile.*", "page.*"]) as browser:
 - `LB_API_ENDPOINT` names another endpoint (a second service for development); `connect(endpoint=...)` too.
 
 - **Frames** of a page, straight from shared memory (Windows): `FrameRing(name).read(timeout)` gives the newest picture
-  as bytes, or as a numpy array when numpy is there.
+  as bytes (B, G, R, X) with the rectangles that changed, or as a numpy array when numpy is there. The reader takes a
+  consumer entry of the ring and sleeps until the writer signals a new picture
+  ([`docs/frames.md`](../../docs/frames.md)); `examples/save_frames.py` saves a few as PNG files. Texture frames
+  (`kind="texture"`, D3D11 shared textures) are not read by this library.
 
 ```python
 delivery = browser.frames.open(profile="Shop", kind="ring", max_fps=30)
