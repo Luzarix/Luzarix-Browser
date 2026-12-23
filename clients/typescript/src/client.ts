@@ -1,48 +1,23 @@
-// The client: connect (starting `lbd` when none runs), call methods by group, wait for events.
+// The client: calls by group and events of one session, over any transport. How it connects is the matter of the entry:
+// node.ts (the local endpoint, the network) and browser.ts (the network).
 
-import { apiEndpoint } from './endpoint.ts';
-import { ServiceUnavailable } from './errors.ts';
-import { Connection, openSocket, type ServiceEvent } from './connection.ts';
-import { lbdPath, startDetached } from './launch.ts';
+import { Connection, type ServiceEvent } from './connection.ts';
 import { API_VERSION, Methods } from './methods.ts';
+import type { Transport } from './transport.ts';
 
 /** A group of the API as an object: `client.profiles.start({ profile: 'Shop' })` calls `profiles.start`. */
 export type Group = { [name: string]: Group & ((params?: object) => Promise<any>) };
 
-export interface ConnectOptions {
+export interface SessionOptions {
   /** `name/version`; the name is recorded as the creator of the profiles this client creates. */
   client?: string;
   /** Events to receive: exact names (`profile.state`) or groups (`page.*`). */
   events?: string[];
-  /** Another endpoint than the current user's (also `LB_API_ENDPOINT`). */
-  endpoint?: string;
-  /** Start `lbd` when none listens (default true). */
-  startService?: boolean;
   /** Token for remote access (docs/api.md "Session"); none on the local endpoint. */
   token?: string;
 }
 
-const START_TIMEOUT_MS = 10_000;
 const KNOWN = new Set<string>(Methods);
-
-function pause(milliseconds: number): Promise<void> {
-  return new Promise((done) => setTimeout(done, milliseconds));
-}
-
-/** Dials, retrying every 100 ms until `milliseconds` pass. */
-async function connectWithin(address: string, milliseconds: number) {
-  const end = Date.now() + milliseconds;
-  for (;;) {
-    try {
-      return await openSocket(address);
-    } catch (problem) {
-      if (Date.now() >= end) {
-        throw problem;
-      }
-      await pause(100);
-    }
-  }
-}
 
 function groupOf(call: (method: string, params: object) => Promise<unknown>, prefix: string): Group {
   const target = ((params: object = {}) => call(prefix, params)) as Group & ((params?: object) => Promise<any>);
@@ -68,29 +43,15 @@ export class Client {
 
   private readonly connection: Connection;
 
-  private constructor(connection: Connection, hello: Client['hello']) {
+  protected constructor(connection: Connection, hello: Client['hello']) {
     this.connection = connection;
     this.hello = hello;
     this.api = groupOf((method, params) => connection.call(method, params), '');
   }
 
-  static async connect(options: ConnectOptions = {}): Promise<Client> {
-    const address = options.endpoint ?? apiEndpoint();
-    let socket;
-    try {
-      socket = await connectWithin(address, 250);
-    } catch {
-      if (options.startService === false) {
-        throw new ServiceUnavailable(`no service answers at ${address}`);
-      }
-      startDetached(lbdPath());
-      try {
-        socket = await connectWithin(address, START_TIMEOUT_MS);
-      } catch {
-        throw new ServiceUnavailable(`the service did not come up at ${address}`);
-      }
-    }
-    const connection = new Connection(socket);
+  /** Opens the session over a connected transport. */
+  static async over(transport: Transport, options: SessionOptions = {}): Promise<Client> {
+    const connection = new Connection(transport);
     const params: Record<string, unknown> = {
       client: options.client ?? 'luzarix-browser-ts/0.1.0', versions: [API_VERSION], events: options.events ?? [],
     };
@@ -98,7 +59,7 @@ export class Client {
       params.token = options.token;
     }
     try {
-      return new Client(connection, (await connection.call('session.hello', params)) as Client['hello']);
+      return new this(connection, (await connection.call('session.hello', params)) as Client['hello']);
     } catch (problem) {
       await connection.close();
       throw problem;
