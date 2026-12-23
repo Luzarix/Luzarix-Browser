@@ -1,0 +1,89 @@
+name: program-build
+run-name: program ${{ github.ref_name }}${{ inputs.publish && ' (publish)' || '' }}
+
+# The program people install: the manager, `lbd`, `lbctl` and `lb-mcp` in one installer (docs/installer.md). `program`
+# builds it and tries it; `update` builds two versions with a key of the moment and lets the older one update itself.
+# Both install on the temporary machine of the job. Runs by hand and when a push changes how the installer is made.
+# Published, and signed with the release key, only by hand and only when LB_PUBLISH_RELEASES is `true`.
+
+on:
+  push:
+    paths:
+      - .github/workflows/program-build.yml
+      - .github/actions/program-env/**
+      - ci/program_*.py
+      - apps/manager/src-tauri/installer/**
+      - apps/manager/src-tauri/tauri*.conf.json
+      - apps/manager/src-tauri/src/program/**
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the release (without it the installer is built, tried and kept as an artifact)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: program-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  program:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/program-env
+      - name: Build the installer
+        shell: bash
+        env:
+          LB_RELEASE_SEED: ${{ inputs.publish && vars.LB_PUBLISH_RELEASES == 'true' && secrets.LB_RELEASE_SEED || '' }}
+        run: python ci/program_build.py --out "$RUNNER_TEMP/program" --repository "$GITHUB_REPOSITORY"
+      - name: Install, start, remove
+        shell: bash
+        run: python ci/program_try.py install "$RUNNER_TEMP/program"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: program
+          path: ${{ runner.temp }}/program
+          if-no-files-found: error
+          retention-days: 14
+
+  update:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/program-env
+      - name: Build two versions
+        shell: bash
+        run: |
+          export LB_RELEASE_SEED="$(python -c 'import base64, os; print(base64.b64encode(os.urandom(32)).decode())')"
+          endpoint="$(python -c 'import sys; sys.path.insert(0, "ci"); import program_try; print(program_try.ENDPOINT)')"
+          python ci/program_build.py --debug --endpoint "$endpoint" --out "$RUNNER_TEMP/older"
+          python ci/program_version.py set 99.0.0
+          python ci/program_build.py --debug --endpoint "$endpoint" --out "$RUNNER_TEMP/newer"
+      - name: Install the older, let it update itself, remove
+        shell: bash
+        run: python ci/program_try.py update "$RUNNER_TEMP/older" "$RUNNER_TEMP/newer"
+
+  publish:
+    needs: [program, update]
+    if: inputs.publish && vars.LB_PUBLISH_RELEASES == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: program
+          path: program
+      - name: Publish the release and move the channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m pip install --disable-pip-version-check -r engine/build/requirements.txt
+          python ci/program_release.py --folder program --repository "$GITHUB_REPOSITORY"

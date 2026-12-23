@@ -54,9 +54,14 @@ base::DictValue PageModel(const ContentTree& tree,
   node_context.scroll_x = main ? main->scroll_x : 0;
   node_context.scroll_y = main ? main->scroll_y : 0;
   base::ListValue nodes;
+  bool truncated = false;
   for (const TreeNode& node : tree.nodes) {
     if (!node.actionable && !context.all_nodes) {
       continue;
+    }
+    if (nodes.size() >= context.max_nodes) {
+      truncated = true;
+      break;
     }
     const auto& known = details[node.frame].nodes;
     const auto found = known.find(node.dom_node_id);
@@ -65,7 +70,8 @@ base::DictValue PageModel(const ContentTree& tree,
         tree.frames[node.frame].document_token == tree.focused_document_token;
     const auto label = tree.labels.find({node.frame, node.dom_node_id});
     node_context.label = label == tree.labels.end() ? nullptr : &label->second;
-    nodes.Append(NodeModel(node, found == known.end() ? nullptr : found->second.get(),
+    nodes.Append(NodeModel(node,
+                           found == known.end() ? nullptr : found->second.get(),
                            node_context));
   }
   base::DictValue viewport;
@@ -81,7 +87,7 @@ base::DictValue PageModel(const ContentTree& tree,
   page.Set("scroll", Scroll(main));
   page.Set("frames", Frames(tree, details));
   page.Set("nodes", std::move(nodes));
-  page.Set("truncated", false);
+  page.Set("truncated", truncated);
   return page;
 }
 

@@ -7,6 +7,7 @@ Usage: python tools/detection/check.py {engine,control,report,all,sites} [option
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -60,6 +61,8 @@ def add_engine(parser: argparse.ArgumentParser) -> None:
                         help="endpoint of the check's own service (never the one a person uses)")
     parser.add_argument("--data-dir", default=env_default("LB_DETECTION_DATA_DIR") or default_data_dir(),
                         help="data folder of the check's own service (keeps the downloaded Widevine module)")
+    parser.add_argument("--profile", type=Path,
+                        help="JSON file with parameters of `profiles.create` (default: the generator's defaults)")
     parser.add_argument("--window-mode", default="offscreen")
     parser.add_argument("--widevine-seconds", type=float, default=180)
 
@@ -105,6 +108,7 @@ def engine_settings(args) -> SimpleNamespace:
         lbd=Path(require(args.lbd, "--lbd", "LB_DETECTION_LBD")), exe=exe, folder=args.out / "engine",
         version=args.engine_version or browser_info.browser_version(exe), pipe=args.pipe,
         data_dir=Path(args.data_dir), window_mode=args.window_mode, widevine_seconds=args.widevine_seconds,
+        profile=json.loads(args.profile.read_text(encoding="utf-8")) if args.profile else {},
         settle_factor=args.settle_factor)
 
 

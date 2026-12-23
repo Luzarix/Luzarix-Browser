@@ -1,10 +1,11 @@
 //! "Like this computer": the model takes this computer's real values (plan §5.3) — OS build, cores, memory, screens
 //! from the OS, the catalogue's GPU set of its display adapter (collected on it with `tools/collector`), font and
-//! voice sets of its language. Noise stays on, so profiles of one computer still differ.
+//! voice sets of its language. Only the seed is the profile's own: two such profiles draw alike, as two browsers of
+//! one PC.
 
 use lb_catalog::Catalog;
 use lb_catalog::collected::gpu_name;
-use lb_platform::host::HostFacts;
+use lb_platform::host::{HostFacts, HostGpu};
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::{Device, Seed};
 use serde_json::{Value, json};
@@ -17,9 +18,9 @@ use crate::steps;
 fn gpu_set<'a>(
     catalog: &'a Catalog,
     os: OsName,
-    adapters: &[String],
+    adapters: &[HostGpu],
 ) -> GenerateResult<&'a lb_catalog::records::gpu::GpuSetRecord> {
-    let wanted: Vec<String> = adapters.iter().map(|a| a.to_lowercase()).collect();
+    let wanted: Vec<String> = adapters.iter().map(|a| a.name.to_lowercase()).collect();
     catalog
         .gpu_sets
         .iter()
@@ -32,8 +33,7 @@ fn gpu_set<'a>(
         .ok_or_else(|| {
             let adapter = adapters
                 .first()
-                .cloned()
-                .unwrap_or_else(|| "this computer's GPU".into());
+                .map_or("this computer's GPU", |adapter| adapter.name.as_str());
             GenerateError(format!(
                 "the catalogue has no GPU set of {adapter}: run tools/collector on this computer"
             ))

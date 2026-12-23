@@ -49,7 +49,8 @@ mojom::NodeDetailsPtr Describe(const blink::WebNode& node,
   for (const auto& [name, value] : blink::GetElementAttributes(element)) {
     const std::string key = name.Utf8();
     if (core::IsReportedAttribute(key)) {
-      out->attributes[key] = core::CollapseWhitespace(value.Utf8(), kMaxValueChars);
+      out->attributes[key] =
+          core::CollapseWhitespace(value.Utf8(), kMaxValueChars);
     }
   }
   if (with_selectors) {
@@ -95,10 +96,25 @@ void TracerAgent::DescribeNodes(const std::vector<int32_t>& dom_node_ids,
   const gfx::Size size = frame->DocumentSize();
   std::move(callback).Run(
       std::move(nodes),
-      mojom::FrameDetails::New(frame->AssignedName().Utf8(),
-                               static_cast<int32_t>(scroll.x()),
-                               static_cast<int32_t>(scroll.y()), size.width(),
-                               size.height()));
+      mojom::FrameDetails::New(
+          frame->AssignedName().Utf8(), static_cast<int32_t>(scroll.x()),
+          static_cast<int32_t>(scroll.y()), size.width(), size.height()));
+}
+
+void TracerAgent::FindElements(bool xpath,
+                               const std::string& expression,
+                               uint32_t limit,
+                               FindElementsCallback callback) {
+  std::vector<int32_t> ids;
+  const std::optional<std::vector<blink::WebElement>> found =
+      blink::FindElements(render_frame()->GetWebFrame()->GetDocument(),
+                          blink::WebString::FromUtf8(expression), xpath, limit);
+  if (found) {
+    for (const blink::WebElement& element : *found) {
+      ids.push_back(element.GetDomNodeId());
+    }
+  }
+  std::move(callback).Run(found.has_value(), std::move(ids));
 }
 
 }  // namespace luzarix::renderer

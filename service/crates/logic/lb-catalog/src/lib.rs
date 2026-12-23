@@ -14,7 +14,9 @@ pub mod builtin;
 pub mod catalog;
 pub mod check;
 pub mod collected;
+pub mod host_gpu;
 pub mod load;
+mod names;
 pub mod records;
 
 pub use catalog::Catalog;

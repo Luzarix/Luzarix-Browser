@@ -38,10 +38,11 @@ def test_the_summary_table_has_a_row_per_check():
 
 
 def test_the_ci_profile_reports_the_gpu_bound_checks_without_failing_the_run():
-    results = [{"check": "surfaces", "passed": False, "minutes": 3.0}, {"check": "leaks", "passed": True, "minutes": 1.0}]
+    results = [{"check": "frame_textures", "passed": False, "minutes": 3.0},
+               {"check": "leaks", "passed": True, "minutes": 1.0}]
     assert engine_checks.blocking_failures(results, ci=True) == []
-    assert engine_checks.blocking_failures(results, ci=False) == ["surfaces"]
-    assert "| surfaces | FAIL (reported only) | 3.0 |" in engine_checks.table(results, "159.0.8154.58", ci=True)
+    assert engine_checks.blocking_failures(results, ci=False) == ["frame_textures"]
+    assert "| frame_textures | FAIL (reported only) | 3.0 |" in engine_checks.table(results, "159.0.8154.58", ci=True)
 
 
 def test_every_check_of_the_ci_profile_exists_and_only_real_checks_are_exempt():

@@ -40,7 +40,7 @@
     "geolocation": { "latitude": 51.5072, "longitude": -0.1276, "accuracy_m": 35 }
   },
   "network": { "webrtc": "direct", "quic": "auto" },
-  "noise": { "seed": "5yiqWG3MidPKpYQzHb3snSx9MPhytS+yS4Hi0YeoHbo=", "client_rects": true },
+  "noise": { "seed": "5yiqWG3MidPKpYQzHb3snSx9MPhytS+yS4Hi0YeoHbo=" },
   "start": { "window_mode": "visible", "restore_session": true },
   "automation": { "cdp": true }
 }

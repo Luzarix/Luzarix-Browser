@@ -3,9 +3,9 @@
 use lb_api::methods::tracer::at_point::{AtPointParams, NodeAtPoint};
 use lb_api::methods::tracer::diff::{DiffParams, DiffResult};
 use lb_api::methods::tracer::query::{QueryParams, QueryResult};
-use lb_api::methods::tracer::snapshot::{SnapshotFormat, SnapshotParams, SnapshotResult};
+use lb_api::methods::tracer::snapshot::{SnapshotParams, SnapshotResult};
 use lb_api::methods::tracer::watch::{WatchId, WatchParams, WatchResult};
-use lb_tracer_model::{ModelDiff, PageModel, text_form};
+use lb_tracer_model::{ModelDiff, PageModel};
 use serde_json::{Value, json};
 
 use super::{parse, value};
@@ -103,26 +103,17 @@ fn diff(model: &PageModel, since: u64) -> DiffResult {
     }
 }
 
+/// Always the model: the service makes the text forms.
 fn snapshot(engine: &mut Engine, p: SnapshotParams) -> Result<Value, lb_api::ErrorObject> {
     let model = model_of(
         engine,
         &p.profile.0,
         p.page.as_ref().map(|id| id.0.as_str()),
     )?;
-    let revision = model.revision;
-    let result = match p.format {
-        SnapshotFormat::Text => SnapshotResult {
-            revision,
-            model: None,
-            text: Some(text_form::format(&model)),
-            marks: None,
-        },
-        SnapshotFormat::Json => SnapshotResult {
-            revision,
-            model: Some(model),
-            text: None,
-            marks: None,
-        },
-    };
-    Ok(value(result))
+    Ok(value(SnapshotResult {
+        revision: model.revision,
+        model: Some(model),
+        text: None,
+        marks: None,
+    }))
 }

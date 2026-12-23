@@ -97,6 +97,25 @@ Without the VMP signature some services may refuse protected HD video; the prese
 Google changes its terms or the way the component is fetched, a release turns the setting off by default.
 `engine/build/widevine_check.py` checks the engine side (blocking).
 
+## Translation models
+
+Chrome translates on the device (`Translator`): when a page first asks, its component updater downloads Google's
+TranslateKit library and the language pack of the pair. The engine has no component updater, so the service does it, the
+same way as for Widevine:
+
+1. While `service.settings` `translation_models` is on (the default), the service keeps the library
+   (`lbimbicckdokpoicboneldipejkhjgdg`, about 20 MB) and the packs profiles need: English with Spanish and with French
+   always, and English with every language of every profile (its own list, else the one pinned from its exit). A pack has
+   about 60 MB. Chrome's table of packs is `lb-engine-store` `translate_kit/packs.rs`.
+2. The first check comes a minute after the start, then once a day; a profile that starts without a pack of its languages
+   has it fetched at once. Packages are checked as Widevine's are and kept as `components/TranslateKit/lib/<version>/` and
+   `components/TranslateKit/models/<pair>/<version>/`; a pack no profile needs any more is removed.
+3. A host gets hard links to every installed pack in its own folder (`host-data/<profile>/TranslateKit/`) before it starts,
+   and a running host gets packs that arrive later. Chrome's own installers register them when a page asks.
+4. With the setting off, hosts get none and the downloaded files are removed; `Translator.create()` then waits for a
+   download that never ends. A failed download never stops a start. `service.info` names what the engines get
+   (`translation_models`).
+
 ## Symbols
 
 The `symbols` asset holds the debug symbols of a build. Crash dumps stay local; a developer fetches the matching

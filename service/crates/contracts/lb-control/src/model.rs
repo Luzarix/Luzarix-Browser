@@ -36,7 +36,7 @@ pub struct EngineModel {
     pub geolocation: Option<Coordinates>,
     /// Keyboard layout in effect.
     pub keyboard: KeyboardLayout,
-    /// Seed and noise switches.
+    /// The profile's seed.
     pub noise: Noise,
     /// Input behaviour.
     pub behavior: Behavior,

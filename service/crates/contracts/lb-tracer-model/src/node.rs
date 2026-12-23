@@ -37,7 +37,7 @@ pub struct Node {
     /// Lowercase tag name; absent for a text run.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tag: Option<String>,
-    /// Own text, whitespace collapsed, at most 1000 characters.
+    /// Own text, whitespace collapsed: whole in scope `text`, at most 1000 characters in the others.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
     /// A subset of attributes: `id`, `name`, `type`, `href`, `src`, `alt`, `placeholder`, `title`, `for`, `role`,

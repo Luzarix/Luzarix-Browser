@@ -8,11 +8,12 @@ once to switch it on.
 
 | Workflow | When | What it does |
 |---|---|---|
-| `checks` | every push and pull request | `ci/check.ps1`: Rust service (rustfmt, clippy for Windows and macOS, tests), the engine component's C++ core, code rules, documents, tests of the build scripts, the three client libraries. No Chromium. |
+| `checks` | every push to `main`, every pull request, by hand on any branch | `ci/check.ps1`: Rust service (rustfmt, clippy for Windows and macOS, tests), the engine component's C++ core, code rules, documents, tests of the build scripts, the three client libraries. No Chromium. A failed run also keeps the contract schemas the code makes (artifact `contract-schemas`). |
 | `engine-build` | every night, by hand, and from `chrome-watch` | Builds the engine (a chain of runs) and packages it; then calls `engine-release`. |
 | `engine-release` | after every finished build; by hand to repeat it | Checks the package; signs it and publishes the release and the update channel only when publishing is on (below). |
 | `engine-supervisor` | every half hour and after every build run | Starts the next job of a chain that died on the way. |
 | `chrome-watch` | every six hours | Moves the engine to every new stable Chrome. |
+| `program-build` | a push that changes how the installer is made; by hand | Builds the installer of the program ([installer.md](installer.md)), installs, updates and removes it on the temporary machine, keeps it as the artifact `program`; signs and publishes it only when asked to and publishing is on (below). |
 | `runner-probe` | by hand | Measures a runner image: drives, cores, memory. |
 
 The disks named in the workflows (`D:\lb`) are those of the temporary Windows machine GitHub gives to a job, not of
@@ -50,8 +51,8 @@ so a build is a chain of runs of `engine-build`:
 4. The run in which ninja finishes packages the engine (`package.py`: zip, symbols, profile file map, manifest), keeps
    it as the artifact `engine-package`, and keeps the finished tree as the build cache (below).
 5. `engine-release` unpacks the package as a user gets it and runs the engine checks of the `ci` profile
-   (`engine_checks.py --profile ci`): on a runner without a GPU, `surfaces` and `frame_textures` are run and reported
-   but do not fail the run. When all pass and publishing is on, it signs the manifest with the release key, creates the
+   (`engine_checks.py --profile ci`): on a runner without a GPU, `frame_textures` is run and reported
+   but does not fail the run. When all pass and publishing is on, it signs the manifest with the release key, creates the
    release `engine-<chromium version>-lb<build>` with the files, and puts it at the head of `channel.json` in the release
    `engine-channel` (`ci_release.py`).
 

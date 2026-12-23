@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import socket
 import subprocess
@@ -39,9 +40,11 @@ Promise.all(Object.values(tries)).then(([example, rtc]) => fetch("/report", {met
 
 
 def start_gateway(seconds: int = GATEWAY_SECONDS) -> tuple[subprocess.Popen, str, str, str]:
-    """The gateway example, running `seconds`: process, SOCKS5 address, route token, DNS endpoint."""
-    process = subprocess.Popen(["cargo", "run", "-q", "-p", "lb-gateway", "--example", "gateway_direct", "--",
-                                str(seconds)], cwd=REPO / "service", stdout=subprocess.PIPE, text=True)
+    """The gateway example, running `seconds`: process, SOCKS5 address, route token, DNS endpoint. A built one named
+    in `LB_GATEWAY_DIRECT` starts without cargo."""
+    built = os.environ.get("LB_GATEWAY_DIRECT")
+    command = [built] if built else ["cargo", "run", "-q", "-p", "lb-gateway", "--example", "gateway_direct", "--"]
+    process = subprocess.Popen([*command, str(seconds)], cwd=REPO / "service", stdout=subprocess.PIPE, text=True)
     first = json.loads(process.stdout.readline())
     return process, first["address"], first["token"], first["dns"]
 

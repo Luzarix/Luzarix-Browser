@@ -4,8 +4,8 @@ each check runs as its own process into `<out>/<name>/`, its exit code and time 
 
 Usage: python engine/build/engine_checks.py --out <folder> [--exe <chrome.exe>] [--only name ...] [--skip name ...]
                                             [--profile full|ci]
-The `ci` profile is for a hosted runner, which has no GPU: the checks that compare the claimed graphics hardware with
-the real one, or need a GPU texture, are run and reported but do not fail the run.
+The `ci` profile is for a hosted runner, which has no GPU: a check that needs a GPU texture is run and reported but
+does not fail the run.
 """
 
 from __future__ import annotations
@@ -32,6 +32,8 @@ CHECKS: dict[str, list[str]] = {
     "input": ["input_check.py", "--exe", "{exe}", "--out", "{out}"],
     "surfaces": ["surfaces_check.py", "--exe", "{exe}", "--out", "{out}"],
     "tracer": ["tracer_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "reading": ["reading_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "clipboard": ["clipboard_check.py", "--exe", "{exe}", "--out", "{out}"],
     "profile_key": ["profile_key_check.py", "--exe", "{exe}", "--out", "{out}/profile_key.json"],
     "continuity": ["continuity_check.py", "--exe", "{exe}", "--out", "{out}"],
     "cookies": ["cookies_check.py", "--exe", "{exe}", "--out", "{out}"],
@@ -41,10 +43,12 @@ CHECKS: dict[str, list[str]] = {
     "built_in_ai": ["built_in_ai_check.py", "--exe", "{exe}", "--out", "{out}"],
     "closed_network": ["closed_network_check.py", "--exe", "{exe}", "--out", "{out}", "--mode", "transparent"],
     "http3": ["http3_check.py", "--mode", "transparent", "--exe", "{exe}", "--out", "{out}"],
+    "webrtc": ["webrtc_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "reporting": ["reporting_check.py", "--exe", "{exe}", "--out", "{out}"],
     "leaks": ["leak_check.py", "--exe", "{exe}", "--out", "{out}"],
 }
 
-REPORT_ONLY_IN_CI = {"surfaces", "frame_textures"}
+REPORT_ONLY_IN_CI = {"frame_textures"}
 # Arguments a check takes on a CI runner only: nobody looks at its desktop, so the visible parity reference runs there.
 CI_ARGS = {"parity": ["--on-desktop"]}
 

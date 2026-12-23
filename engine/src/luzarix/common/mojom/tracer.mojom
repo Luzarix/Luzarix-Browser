@@ -46,4 +46,10 @@ interface TracerAgent {
   // left out. Selectors only when asked: they cost the most.
   DescribeNodes(array<int32> dom_node_ids, bool with_selectors)
       => (array<NodeDetails> nodes, FrameDetails frame);
+
+  // The elements of this frame's document a CSS selector (open and closed
+  // shadow trees included) or an XPath expression finds, in document order, at
+  // most |limit|. |valid| is false when |expression| does not parse.
+  FindElements(bool xpath, string expression, uint32 limit)
+      => (bool valid, array<int32> dom_node_ids);
 };

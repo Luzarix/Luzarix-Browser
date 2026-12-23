@@ -4,6 +4,7 @@
 #ifndef LUZARIX_BROWSER_TRACER_CONTENT_TREE_H_
 #define LUZARIX_BROWSER_TRACER_CONTENT_TREE_H_
 
+#include <cstddef>
 #include <map>
 #include <string>
 #include <utility>
@@ -26,6 +27,7 @@ struct TreeFrame {
 };
 
 struct TreeNode {
+  // Never null: a node the extraction does not know has empty attributes.
   const optimization_guide::proto::ContentAttributes* attributes = nullptr;
   int frame = 0;
   int dom_node_id = 0;
@@ -33,7 +35,15 @@ struct TreeNode {
   std::string text;
   // A control, a link, or anything clickable, editable or focusable.
   bool actionable = false;
+  // One past the node's last descendant in ContentTree::nodes.
+  size_t end = 0;
+  // A run of text instead of an element (scope `text`).
+  bool text_run = false;
 };
+
+// What becomes a node: elements, or the runs of readable text with their whole
+// text.
+enum class TreeContent { kElements, kTextRuns };
 
 struct ContentTree {
   std::vector<TreeFrame> frames;
@@ -49,10 +59,15 @@ struct ContentTree {
 
 // Flattens |page|; the result points into |page|, which must outlive it.
 ContentTree FlattenPageContent(
-    const optimization_guide::proto::AnnotatedPageContent& page);
+    const optimization_guide::proto::AnnotatedPageContent& page,
+    TreeContent content);
+
+// A node of |frame| the extraction left out (an element without a box).
+TreeNode BareNode(int frame, int dom_node_id);
 
 // The lbt/1 role of a node's Chromium accessibility role; empty when none.
-std::string AriaRoleOf(const optimization_guide::proto::ContentAttributes& attributes);
+std::string AriaRoleOf(
+    const optimization_guide::proto::ContentAttributes& attributes);
 
 }  // namespace luzarix::tracer
 

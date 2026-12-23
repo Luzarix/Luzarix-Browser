@@ -121,7 +121,8 @@
           },
           "gpu": {
             "unmasked_vendor": "Google Inc. (NVIDIA)",
-            "unmasked_renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+            "unmasked_renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+            "vram_mb": 12020
           },
           "fonts": [
             "Arial",
@@ -153,11 +154,7 @@
           },
           "keyboard": "de-DE",
           "noise": {
-            "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0=",
-            "canvas": true,
-            "webgl": true,
-            "audio": true,
-            "client_rects": false
+            "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0="
           },
           "behavior": {
             "input": "natural"

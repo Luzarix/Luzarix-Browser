@@ -4,7 +4,7 @@
 //! lb-parity collect Shop-EU-014 --out visible.json         # start the profile with --window visible first
 //! lb-parity collect Shop-EU-014 --out offscreen.json       # … and again with --window offscreen
 //! lb-parity diff visible.json offscreen.json --markdown parity.md
-//! lb-parity diff host-profile.json chrome.json --noise-allowed
+//! lb-parity diff host-profile.json chrome.json
 //! ```
 
 #![forbid(unsafe_code)]
@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use lb_parity::{Options, Signals, compare, request, signals};
+use lb_parity::{Signals, compare, request, signals};
 
 /// The parity tool of Luzarix Browser.
 #[derive(Debug, Parser)]
@@ -42,9 +42,6 @@ enum Command {
         first: PathBuf,
         /// Second collection.
         second: PathBuf,
-        /// The noise signals may differ (a profile against real Chrome).
-        #[arg(long)]
-        noise_allowed: bool,
         /// Also write the report to this Markdown file.
         #[arg(long)]
         markdown: Option<PathBuf>,
@@ -58,14 +55,8 @@ async fn main() -> ExitCode {
         Command::Diff {
             first,
             second,
-            noise_allowed,
             markdown,
-        } => diff(
-            &first,
-            &second,
-            Options { noise_allowed },
-            markdown.as_ref(),
-        ),
+        } => diff(&first, &second, markdown.as_ref()),
     };
     match outcome {
         Ok(code) => code,
@@ -90,17 +81,12 @@ async fn collect(profile: &str, page: Option<&str>, out: &PathBuf) -> Result<Exi
     Ok(ExitCode::SUCCESS)
 }
 
-fn diff(
-    first: &PathBuf,
-    second: &PathBuf,
-    options: Options,
-    markdown: Option<&PathBuf>,
-) -> Result<ExitCode, String> {
+fn diff(first: &PathBuf, second: &PathBuf, markdown: Option<&PathBuf>) -> Result<ExitCode, String> {
     let read = |path: &PathBuf| -> Result<Signals, String> {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
     };
-    let report = compare(&read(first)?, &read(second)?, options);
+    let report = compare(&read(first)?, &read(second)?);
     let name = |path: &PathBuf| {
         path.file_stem()
             .map_or_else(String::new, |s| s.to_string_lossy().into_owned())

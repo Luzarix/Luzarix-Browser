@@ -5,6 +5,7 @@
 
 #include <optional>
 
+#include "luzarix/browser/control/clipboard_handlers.h"
 #include "luzarix/browser/control/control_endpoint.h"
 #include "luzarix/browser/dev/dev_driver.h"
 #include "luzarix/browser/hooks/device_memory_source.h"
@@ -46,6 +47,7 @@ std::optional<hooks::KeyboardLayoutMap> KeyboardLayoutOfContext(
 
 void OnBrowserProcessStarting() {
   control::TakeControlEnvironment();
+  control::SetUpHostClipboard();
   model::LoadHostModel();
   hooks::SetUserAgentSource(&model::UserAgentOfContext);
   hooks::SetDeviceMemorySource(&model::DeviceMemoryOfContext);

@@ -99,17 +99,6 @@ struct GpuModel {
   bool no_webgpu_adapter = false;
 };
 
-// The seed and the switches of the noise (lbp/1 "noise"); every switch off
-// unless the profile asks (ADR 0010). The seed also places the profile's
-// renderers on the host's cores.
-struct NoiseModel {
-  std::array<uint8_t, 32> seed = {};
-  bool canvas = false;
-  bool webgl = false;
-  bool audio = false;
-  bool client_rects = false;
-};
-
 // The position the Geolocation API reports (lbp/1 coordinates in effect).
 struct GeoModel {
   double latitude = 0;
@@ -171,7 +160,10 @@ struct DeviceModel {
   // enumerateDevices() (row 15); absent when the model names no counts (the
   // host's devices stay).
   std::optional<MediaDevicesModel> media_devices;
-  NoiseModel noise;
+  // The profile's salt (lbp/1 noise.seed, core/seed/seed.h): places the
+  // profile's renderers on the host's cores and draws the on-device model's
+  // download. Browser process only: a renderer's copy is all zeros.
+  std::array<uint8_t, 32> seed = {};
   // Surfaces left native for diagnostics (names of docs/surfaces.md).
   std::vector<std::string> disabled_surfaces;
 };

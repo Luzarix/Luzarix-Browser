@@ -17,6 +17,8 @@
 #include "content/public/browser/web_contents.h"
 #include "luzarix/browser/tracer/content_tree.h"
 #include "luzarix/browser/tracer/frame_details.h"
+#include "luzarix/browser/tracer/frame_finds.h"
+#include "luzarix/browser/tracer/node_query.h"
 #include "luzarix/browser/tracer/page_model.h"
 #include "third_party/blink/public/mojom/content_extraction/ai_page_content.mojom.h"
 
@@ -34,26 +36,38 @@ struct Pending {
   ContentTree tree;
 };
 
+PageContext ContextOf(content::WebContents& contents,
+                      const SnapshotRequest& request) {
+  PageContext context;
+  context.url = contents.GetLastCommittedURL().spec();
+  context.title = base::UTF16ToUTF8(contents.GetTitle());
+  context.revision = request.revision;
+  context.all_nodes = request.scope != Scope::kInteractive;
+  context.max_nodes = request.max_nodes;
+  if (content::RenderWidgetHostView* view =
+          contents.GetRenderWidgetHostView()) {
+    context.dpr = view->GetDeviceScaleFactor();
+    context.viewport_width = view->GetVisibleViewportSize().width();
+    context.viewport_height = view->GetVisibleViewportSize().height();
+  }
+  return context;
+}
+
+void Fail(std::unique_ptr<Pending> pending, SnapshotProblem problem) {
+  std::move(pending->done).Run(base::unexpected(problem));
+}
+
 void OnDetails(std::unique_ptr<Pending> pending,
                std::vector<FrameDetails> details) {
   const base::TimeTicks described = base::TimeTicks::Now();
   content::WebContents* contents = pending->contents.get();
   if (!contents) {
-    std::move(pending->done).Run(std::nullopt);
+    Fail(std::move(pending), SnapshotProblem::kNoContent);
     return;
   }
-  PageContext context;
-  context.url = contents->GetLastCommittedURL().spec();
-  context.title = base::UTF16ToUTF8(contents->GetTitle());
-  context.revision = pending->request.revision;
-  context.all_nodes = pending->request.scope == Scope::kFull;
-  if (content::RenderWidgetHostView* view = contents->GetRenderWidgetHostView()) {
-    context.dpr = view->GetDeviceScaleFactor();
-    context.viewport_width = view->GetVisibleViewportSize().width();
-    context.viewport_height = view->GetVisibleViewportSize().height();
-  }
   Snapshot snapshot;
-  snapshot.model = PageModel(pending->tree, details, context);
+  snapshot.model =
+      PageModel(pending->tree, details, ContextOf(*contents, pending->request));
   snapshot.extraction = pending->extracted - pending->started;
   snapshot.details = described - pending->extracted;
   snapshot.build = base::TimeTicks::Now() - described;
@@ -61,22 +75,75 @@ void OnDetails(std::unique_ptr<Pending> pending,
   std::move(pending->done).Run(std::move(snapshot));
 }
 
+// Asks the frames about the nodes of the tree and builds the model of them.
+void Describe(std::unique_ptr<Pending> pending) {
+  Pending* raw = pending.get();
+  const bool selectors =
+      raw->request.with_selectors && raw->request.scope != Scope::kText;
+  CollectFrameDetails(raw->tree, raw->content.document_identifiers,
+                      raw->request.scope == Scope::kInteractive, selectors,
+                      base::BindOnce(&OnDetails, std::move(pending)));
+}
+
+void OnFound(std::unique_ptr<Pending> pending,
+             std::optional<std::vector<std::vector<int32_t>>> ids_by_frame) {
+  if (!ids_by_frame) {
+    Fail(std::move(pending), SnapshotProblem::kInvalidQuery);
+    return;
+  }
+  pending->tree.nodes =
+      FoundNodes(pending->tree, *ids_by_frame, pending->request.max_nodes);
+  Describe(std::move(pending));
+}
+
+// A text or role query: names and roles need the details of every node (no
+// selectors, they cost the most), then only what was found is described.
+void OnAllDetails(std::unique_ptr<Pending> pending,
+                  std::vector<FrameDetails> details) {
+  PageContext context;
+  context.all_nodes = true;
+  context.max_nodes = pending->tree.nodes.size();
+  const base::DictValue model = PageModel(pending->tree, details, context);
+  pending->tree.nodes =
+      MatchingNodes(pending->tree, *model.FindList("nodes"),
+                    *pending->request.query, pending->request.max_nodes);
+  Describe(std::move(pending));
+}
+
+void Find(std::unique_ptr<Pending> pending) {
+  Pending* raw = pending.get();
+  const NodeQuery& query = *raw->request.query;
+  if (query.RunsInFrames()) {
+    FindInFrames(raw->tree, raw->content.document_identifiers,
+                 query.kind == NodeQuery::Kind::kXpath, query.value,
+                 static_cast<uint32_t>(raw->request.max_nodes),
+                 base::BindOnce(&OnFound, std::move(pending)));
+    return;
+  }
+  CollectFrameDetails(raw->tree, raw->content.document_identifiers,
+                      /*actionable_only=*/false, /*with_selectors=*/false,
+                      base::BindOnce(&OnAllDetails, std::move(pending)));
+}
+
 void OnContent(std::unique_ptr<Pending> pending,
                optimization_guide::AIPageContentResultOrError result) {
   if (!result.has_value() || !pending->contents) {
     LOG(ERROR) << "luzarix tracer: no page content"
                << (result.has_value() ? "" : ": " + result.error().message);
-    std::move(pending->done).Run(std::nullopt);
+    Fail(std::move(pending), SnapshotProblem::kNoContent);
     return;
   }
   pending->extracted = base::TimeTicks::Now();
   pending->content = std::move(*result);
-  pending->tree = FlattenPageContent(pending->content.proto);
-  Pending* raw = pending.get();
-  CollectFrameDetails(raw->tree, raw->content.document_identifiers,
-                      raw->request.scope == Scope::kInteractive,
-                      raw->request.with_selectors,
-                      base::BindOnce(&OnDetails, std::move(pending)));
+  pending->tree = FlattenPageContent(pending->content.proto,
+                                     pending->request.scope == Scope::kText
+                                         ? TreeContent::kTextRuns
+                                         : TreeContent::kElements);
+  if (pending->request.query) {
+    Find(std::move(pending));
+  } else {
+    Describe(std::move(pending));
+  }
 }
 
 }  // namespace

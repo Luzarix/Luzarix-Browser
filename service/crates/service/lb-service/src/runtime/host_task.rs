@@ -103,7 +103,7 @@ async fn bring_up(
     way: lb_gateway::Way,
 ) -> Result<Host, String> {
     geo::pin(service, id, &way).await;
-    let network = network::open(service, id.0.to_string(), way).await?;
+    let network = network::open(service, id, way).await?;
     let params =
         model::open_params(service, id, request, network.route()).map_err(|e| e.message)?;
     let host_data = service.layout.host_data(id);
@@ -117,6 +117,7 @@ async fn bring_up(
         .map_err(|e| format!("the host's folder could not be prepared: {e}"))?;
     crate::widevine::prepare_host(service, &host_data);
     in_use::until_free(&service.layout.user_data(id)).await?;
+    crate::translation_models::prepare_host(service, &host_data, &params.model.languages.0);
     let launch = launch::spec(
         install,
         &host_data,

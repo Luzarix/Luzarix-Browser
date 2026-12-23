@@ -1949,6 +1949,7 @@ dependencies = [
  "lb-socks",
  "lb-store",
  "lb-supervisor",
+ "lb-tracer-model",
  "lb-transfer",
  "lb-udp-relay",
  "lb-upstream",

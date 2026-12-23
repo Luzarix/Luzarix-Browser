@@ -246,7 +246,7 @@
             "string",
             "null"
           ],
-          "description": "Own text, whitespace collapsed, at most 1000 characters."
+          "description": "Own text, whitespace collapsed: whole in scope `text`, at most 1000 characters in the others."
         },
         "attributes": {
           "type": "object",

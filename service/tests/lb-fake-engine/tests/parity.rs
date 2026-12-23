@@ -5,7 +5,7 @@ mod support;
 
 use std::time::Duration;
 
-use lb_parity::{Options, Signals, compare, request, signals};
+use lb_parity::{Signals, compare, request, signals};
 use serde_json::json;
 use support::{Client, client, service, wait_states};
 
@@ -45,7 +45,7 @@ async fn a_profile_compares_equal_in_both_window_modes() {
         .await;
     let offscreen = collect_in(&server, &mut calls, "Twin", "offscreen").await;
     let visible = collect_in(&server, &mut calls, "Twin", "visible").await;
-    let report = compare(&visible, &offscreen, Options::default());
+    let report = compare(&visible, &offscreen);
     assert!(
         report.passed(),
         "{}",

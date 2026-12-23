@@ -2,7 +2,7 @@ diff --git a/third_party/blink/public/web/web_node_tree_info.h b/third_party/bli
 new file mode 100644
 --- /dev/null
 +++ b/third_party/blink/public/web/web_node_tree_info.h
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,45 @@
 +// Copyright 2026 The Luzarix Browser Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -10,6 +10,8 @@ new file mode 100644
 +#ifndef THIRD_PARTY_BLINK_PUBLIC_WEB_WEB_NODE_TREE_INFO_H_
 +#define THIRD_PARTY_BLINK_PUBLIC_WEB_WEB_NODE_TREE_INFO_H_
 +
++#include <cstddef>
++#include <optional>
 +#include <utility>
 +#include <vector>
 +
@@ -18,6 +20,7 @@ new file mode 100644
 +
 +namespace blink {
 +
++class WebDocument;
 +class WebElement;
 +class WebNode;
 +
@@ -32,6 +35,16 @@ new file mode 100644
 +BLINK_EXPORT std::vector<std::pair<WebString, WebString>> GetElementAttributes(
 +    const WebElement& element);
 +
++// The elements of |document| that |expression| finds, in document order, at
++// most |limit|: a CSS selector in the document and in every open or closed
++// author shadow tree (a host's tree right after the host), or an XPath
++// expression in the document. Nothing when it does not parse. No script runs.
++BLINK_EXPORT std::optional<std::vector<WebElement>> FindElements(
++    const WebDocument& document,
++    const WebString& expression,
++    bool xpath,
++    size_t limit);
++
 +}  // namespace blink
 +
 +#endif  // THIRD_PARTY_BLINK_PUBLIC_WEB_WEB_NODE_TREE_INFO_H_
@@ -39,20 +52,69 @@ diff --git a/third_party/blink/renderer/core/exported/web_node_tree_info.cc b/th
 new file mode 100644
 --- /dev/null
 +++ b/third_party/blink/renderer/core/exported/web_node_tree_info.cc
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,110 @@
 +// Copyright 2026 The Luzarix Browser Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
 +
 +#include "third_party/blink/public/web/web_node_tree_info.h"
 +
++#include "third_party/blink/public/web/web_document.h"
 +#include "third_party/blink/public/web/web_element.h"
 +#include "third_party/blink/public/web/web_node.h"
++#include "third_party/blink/renderer/bindings/core/v8/script_value.h"
++#include "third_party/blink/renderer/core/css/selector_query.h"
 +#include "third_party/blink/renderer/core/dom/attribute.h"
++#include "third_party/blink/renderer/core/dom/document.h"
 +#include "third_party/blink/renderer/core/dom/element.h"
++#include "third_party/blink/renderer/core/dom/element_traversal.h"
 +#include "third_party/blink/renderer/core/dom/shadow_root.h"
++#include "third_party/blink/renderer/core/xml/document_xpath_evaluator.h"
++#include "third_party/blink/renderer/core/xml/xpath_result.h"
++#include "third_party/blink/renderer/platform/bindings/exception_state.h"
 +
 +namespace blink {
++
++namespace {
++
++void CollectMatches(ContainerNode& scope,
++                    const SelectorQuery& query,
++                    size_t limit,
++                    std::vector<WebElement>& out) {
++  for (Element& element : ElementTraversal::DescendantsOf(scope)) {
++    if (out.size() >= limit) {
++      return;
++    }
++    if (query.Matches(element)) {
++      out.emplace_back(&element);
++    }
++    if (ShadowRoot* root = element.AuthorShadowRoot()) {
++      CollectMatches(*root, query, limit, out);
++    }
++  }
++}
++
++std::optional<std::vector<WebElement>> EvaluateXPath(Document& document,
++                                                     const String& expression,
++                                                     size_t limit) {
++  ExceptionState problem(nullptr);
++  XPathResult* result = DocumentXPathEvaluator::evaluate(
++      document, expression, &document, nullptr,
++      XPathResult::kOrderedNodeSnapshotType, ScriptValue(), problem);
++  if (!result || problem.HadException()) {
++    return std::nullopt;
++  }
++  std::vector<WebElement> out;
++  const unsigned count = result->snapshotLength(problem);
++  for (unsigned i = 0; i < count && out.size() < limit; ++i) {
++    if (auto* element = DynamicTo<Element>(result->snapshotItem(i, problem))) {
++      out.emplace_back(element);
++    }
++  }
++  return out;
++}
++
++}  // namespace
 +
 +WebShadowTreeKind GetShadowTreeKind(const WebNode& node) {
 +  const Node* inner = node.ConstUnwrap<Node>();
@@ -74,6 +136,29 @@ new file mode 100644
 +    out.emplace_back(WebString(attribute.LocalName().GetString()),
 +                     WebString(attribute.Value().GetString()));
 +  }
++  return out;
++}
++
++std::optional<std::vector<WebElement>> FindElements(const WebDocument& document,
++                                                    const WebString& expression,
++                                                    bool xpath,
++                                                    size_t limit) {
++  // Queries change nothing a page can see: the caches they fill are internal.
++  Document* inner = const_cast<Document*>(document.ConstUnwrap<Document>());
++  if (!inner) {
++    return std::vector<WebElement>();
++  }
++  if (xpath) {
++    return EvaluateXPath(*inner, expression, limit);
++  }
++  ExceptionState problem(nullptr);
++  const SelectorQuery* query = inner->GetSelectorQueryCache().Add(
++      AtomicString(String(expression)), *inner, problem);
++  if (!query) {
++    return std::nullopt;
++  }
++  std::vector<WebElement> out;
++  CollectMatches(*inner, *query, limit, out);
 +  return out;
 +}
 +

@@ -1,0 +1,74 @@
+diff --git a/third_party/blink/renderer/modules/webaudio/audio_context.cc b/third_party/blink/renderer/modules/webaudio/audio_context.cc
+--- a/third_party/blink/renderer/modules/webaudio/audio_context.cc
++++ b/third_party/blink/renderer/modules/webaudio/audio_context.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "third_party/blink/renderer/modules/webaudio/audio_context.h"
++
++#include "luzarix/renderer/fingerprint/identity/audio_output.h"  // Luzarix
+ 
+ #include <algorithm>
+ #include <atomic>
+@@ -509,6 +511,12 @@
+     }
+   }
+ 
++  // Luzarix: without a sample rate of the page's own, the context runs at
++  // the device model's (row 11).
++  if (!sample_rate.has_value()) {
++    sample_rate = luzarix::fingerprint::AudioSampleRate();
++  }
++
+   // Validate options before trying to construct the actual context.
+   if (sample_rate.has_value() &&
+       !audio_utilities::IsValidAudioBufferSampleRate(sample_rate.value())) {
+@@ -698,6 +706,11 @@
+   base_latency_ = context_sample_rate > 0.0
+                       ? base_latency_frames / context_sample_rate
+                       : 0.0;
++  // Luzarix: the interactive latency of the device model's OS (row 11).
++  if (latency_hint.Category() == WebAudioLatencyHint::kCategoryInteractive) {
++    base_latency_ = luzarix::fingerprint::AudioBaseLatency(context_sample_rate)
++                        .value_or(base_latency_);
++  }
+   SendLogMessage(__func__,
+                  Format("=> (base latency={:.3f} seconds))", base_latency_));
+ 
+diff --git a/third_party/blink/renderer/modules/webaudio/realtime_audio_destination_handler.cc b/third_party/blink/renderer/modules/webaudio/realtime_audio_destination_handler.cc
+--- a/third_party/blink/renderer/modules/webaudio/realtime_audio_destination_handler.cc
++++ b/third_party/blink/renderer/modules/webaudio/realtime_audio_destination_handler.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "third_party/blink/renderer/modules/webaudio/realtime_audio_destination_handler.h"
++
++#include "luzarix/renderer/fingerprint/identity/audio_output.h"  // Luzarix
+ 
+ #include "base/feature_list.h"
+ #include "base/metrics/histogram_macros.h"
+@@ -213,7 +215,12 @@
+ uint32_t RealtimeAudioDestinationHandler::MaxChannelCount() const {
+   // `platform_destination_` is null when its creation failed. The context is
+   // then rejected, but the inspector can still query it during teardown.
+-  return platform_destination_ ? platform_destination_->MaxChannelCount() : 0;
++  // Luzarix: the channels of the device model's output, never more than
++  // the output has (row 11).
++  return platform_destination_
++             ? luzarix::fingerprint::AudioMaxChannelCount(
++                   platform_destination_->MaxChannelCount())
++             : 0;
+ }
+ 
+ double RealtimeAudioDestinationHandler::SampleRate() const {
+diff --git a/third_party/blink/renderer/modules/webaudio/BUILD.gn b/third_party/blink/renderer/modules/webaudio/BUILD.gn
+--- a/third_party/blink/renderer/modules/webaudio/BUILD.gn
++++ b/third_party/blink/renderer/modules/webaudio/BUILD.gn
+@@ -193,6 +193,7 @@
+     sources += [ "cpu/arm/oscillator_kernel_neon.cc" ]
+   }
+   deps = [
++    "//luzarix/renderer/fingerprint",
+     "//services/metrics/public/cpp:ukm_builders",
+     "//third_party/blink/renderer/modules/mediastream",
+     "//third_party/blink/renderer/modules/peerconnection",

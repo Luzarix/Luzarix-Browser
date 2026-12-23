@@ -5,23 +5,18 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Duration;
 
-use lb_engine_store::widevine::{self, Installed, Requester, WidevineStore};
+use lb_engine_store::component::ComponentStore;
+use lb_engine_store::widevine::{self, Installed};
 use tokio::sync::Notify;
 
+use crate::components::{CHECK_INTERVAL, TICK, requester};
 use crate::service::Service;
-
-/// How often the service asks Google for a newer module.
-pub const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
-
-/// How often the loop looks whether a check is due.
-const TICK: Duration = Duration::from_secs(60 * 60);
 
 /// The module's folder and the wake-up of its loop.
 #[derive(Debug)]
 pub struct Widevine {
-    store: WidevineStore,
+    store: ComponentStore,
     wake: Notify,
 }
 
@@ -29,7 +24,7 @@ impl Widevine {
     /// The module kept in `folder` (`StoreLayout::widevine`).
     pub fn new(folder: PathBuf) -> Widevine {
         Widevine {
-            store: WidevineStore::new(folder),
+            store: widevine::store(folder),
             wake: Notify::new(),
         }
     }
@@ -87,25 +82,4 @@ pub async fn round(service: &Service) {
         Ok(None) => {}
         Err(problem) => tracing::warn!(%problem, "Widevine update check"),
     }
-}
-
-/// The request names the Chrome version of the newest installed engine, or of the one `LB_ENGINE_EXECUTABLE` names
-/// (no engine yet: nothing to ask for).
-fn requester(service: &Service) -> Option<Requester> {
-    let named = std::env::var_os(lb_engine_store::EXECUTABLE_OVERRIDE).and_then(|executable| {
-        let folder = PathBuf::from(executable).parent()?.to_path_buf();
-        lb_engine_store::install::dev_version(&folder)
-    });
-    let chrome_version = service
-        .runtime
-        .engines
-        .installs()
-        .first()
-        .map(|install| install.version.clone())
-        .or(named)?
-        .0;
-    Some(Requester {
-        chrome_version,
-        os_build: lb_platform::host::os_build(),
-    })
 }

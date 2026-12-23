@@ -9,8 +9,8 @@
 #include "luzarix/core/device_model.h"
 
 // Values of the fingerprint surfaces in a renderer process. Blink's hooks
-// call the functions of this folder; it depends on //base, //skia and the
-// core only, never on content.
+// call the functions of this folder; it depends on //base, V8's headers and
+// the core only, never on content.
 namespace luzarix::fingerprint {
 
 // Stores the device model of this renderer process's profile (a renderer

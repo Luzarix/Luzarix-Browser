@@ -16,7 +16,7 @@ use crate::noise::Noise;
 use crate::start::Start;
 use crate::validation::FieldPath;
 
-/// A browser profile (`profile.json`): the device model, the noise seed and the settings. Holds no secrets.
+/// A browser profile (`profile.json`): the device model, the seed and the settings. Holds no secrets.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Profile {
@@ -55,7 +55,7 @@ pub struct Profile {
     /// Proxy and UDP behaviour.
     #[serde(default)]
     pub network: Network,
-    /// Seed and switches of the deterministic noise.
+    /// The profile's seed (its salt); the noise switches of older files are read and ignored (ADR 0010).
     pub noise: Noise,
     /// How input is delivered.
     #[serde(default)]

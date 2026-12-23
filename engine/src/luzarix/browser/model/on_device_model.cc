@@ -112,7 +112,7 @@ void DownloadModelOfContext(
   }
   auto* download = static_cast<Download*>(context->GetUserData(kDownloadKey));
   if (!download) {
-    auto created = std::make_unique<Download>(model->noise.seed);
+    auto created = std::make_unique<Download>(model->seed);
     download = created.get();
     context->SetUserData(kDownloadKey, std::move(created));
   }

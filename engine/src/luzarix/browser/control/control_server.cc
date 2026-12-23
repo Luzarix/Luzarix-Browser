@@ -19,6 +19,7 @@
 #include "luzarix/browser/control/dialog_handlers.h"
 #include "luzarix/browser/control/frames_handlers.h"
 #include "luzarix/browser/control/host_methods.h"
+#include "luzarix/browser/control/clipboard_handlers.h"
 #include "luzarix/browser/control/input_handlers.h"
 #include "luzarix/browser/control/page_handlers.h"
 #include "luzarix/browser/control/pipe_client_win.h"
@@ -135,6 +136,9 @@ void ControlServer::DispatchRequest(base::Value id,
   } else if (IsInputMethod(method)) {
     DispatchInputMethod(contexts_, method, params, std::move(reply),
                         std::move(fail));
+  } else if (IsClipboardMethod(method)) {
+    DispatchClipboardMethod(contexts_, method, params, std::move(reply),
+                            std::move(fail));
   } else if (IsDataMethod(method)) {
     DispatchDataMethod(contexts_, method, params, std::move(reply),
                        std::move(fail));

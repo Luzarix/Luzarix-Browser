@@ -7,18 +7,9 @@ import { useToast } from "@/shared/ui/toaster";
 import { AboutSection } from "./about-section";
 import { ComputerSection } from "./computer-section";
 import { AccessSection, NetworkSection } from "./network-sections";
-import { EngineSection, ProcessSection, Section } from "./sections";
+import { ProgramSection } from "./program-section";
+import { EngineSection, ProcessSection } from "./sections";
 import { useSettings } from "./use-settings";
-
-/** Program updates come with the installer (WU-B6-08); until a release exists there is nothing to update. */
-function ProgramSection() {
-  const { t } = useI18n();
-  return (
-    <Section title={t("settings.program")}>
-      <p className="text-[13px] text-text-2">{t("settings.program_none")}</p>
-    </Section>
-  );
-}
 
 /** The service's settings (engine updates and default, processes, network, API access; Save replaces them all) and
  * this computer's language, data folder and recipient code. */
@@ -45,7 +36,7 @@ export function SettingsPage() {
         </div>
       </div>
       <div key={state.round} className="grid min-h-0 flex-1 auto-rows-min grid-cols-1 gap-4 overflow-y-auto px-6 pb-6 xl:grid-cols-2">
-        <EngineSection draft={state.draft} change={state.change} engines={engines} widevine={state.widevine} />
+        <EngineSection draft={state.draft} change={state.change} engines={engines} components={state.components} />
         <ProcessSection draft={state.draft} change={state.change} />
         <NetworkSection draft={state.draft} change={state.change} />
         <AccessSection draft={state.draft} change={state.change} />

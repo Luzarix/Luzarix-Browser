@@ -1,7 +1,6 @@
 {
   "name": "luzarix-browser-manager",
   "private": true,
-  "version": "0.1.0",
   "description": "Luzarix Browser Manager: create, start and watch browser profiles of the lbd service.",
   "license": "Apache-2.0",
   "type": "module",

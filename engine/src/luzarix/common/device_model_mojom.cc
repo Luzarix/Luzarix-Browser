@@ -3,10 +3,6 @@
 
 #include "luzarix/common/device_model_mojom.h"
 
-#include <algorithm>
-#include <cstdint>
-#include <vector>
-
 #include "luzarix/common/gpu_set_mojom.h"
 
 namespace luzarix {
@@ -34,17 +30,12 @@ mojom::DeviceModelPtr ToMojom(const core::DeviceModel& model) {
   result->audio = mojom::AudioModel::New(model.audio.sample_rate,
                                          model.audio.max_channel_count,
                                          model.audio.buffer_frames);
-  result->noise = mojom::NoiseModel::New(
-      std::vector<uint8_t>(model.noise.seed.begin(), model.noise.seed.end()),
-      model.noise.canvas, model.noise.webgl, model.noise.audio,
-      model.noise.client_rects);
   result->disabled_surfaces = model.disabled_surfaces;
   return result;
 }
 
 std::optional<core::DeviceModel> FromMojom(const mojom::DeviceModel& model) {
-  if (!model.gpu || !model.audio || !model.noise ||
-      model.noise->seed.size() != core::NoiseModel().seed.size()) {
+  if (!model.gpu || !model.audio) {
     return std::nullopt;
   }
   core::DeviceModel result;
@@ -67,11 +58,6 @@ std::optional<core::DeviceModel> FromMojom(const mojom::DeviceModel& model) {
   result.gpu = GpuFromMojom(*model.gpu);
   result.audio = {model.audio->sample_rate, model.audio->max_channel_count,
                   model.audio->buffer_frames};
-  std::ranges::copy(model.noise->seed, result.noise.seed.begin());
-  result.noise.canvas = model.noise->canvas;
-  result.noise.webgl = model.noise->webgl;
-  result.noise.audio = model.noise->audio;
-  result.noise.client_rects = model.noise->client_rects;
   result.disabled_surfaces = model.disabled_surfaces;
   return result;
 }
