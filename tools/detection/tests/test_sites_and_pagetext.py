@@ -25,18 +25,12 @@ def test_parse_list_drops_blanks():
     assert sites.parse_list(None) == []
 
 
-def test_model_lines_are_the_text_runs_in_order_without_repeats():
-    model = {"nodes": [
-        {"ref": "f0:n1", "role": "generic", "tag": "body", "text": "Title Value 1 Value 1"},
-        {"ref": "f0:n2", "role": "text", "text": "Title"},
-        {"ref": "f0:n3", "role": "text", "text": "  Value\n  1 "},
-        {"ref": "f0:n4", "role": "text", "text": "Value 1"},
-        {"ref": "f0:n5", "role": "button", "name": "Restart", "text": "Restart"},
-        {"ref": "f0:n6", "role": "textbox", "name": "Search"},
-        {"ref": "f0:n7", "role": "text", "text": ""},
-    ]}
-    assert pagetext.model_lines(model) == ["Title", "Value 1", "Search"]
-    assert pagetext.model_lines({}) == []
+def test_the_readable_text_gives_the_main_document():
+    text = ('page "Scan" https://scan.example/ rev 3\nTitle\n  Value\t1 \n\nframe rates differ\n'
+            "frame f1 https://ads.example/slot cross-origin\nShoes\n")
+    assert pagetext.reading_lines(text) == (["Title", "Value 1", "frame rates differ"], False)
+    assert pagetext.reading_lines('page "" about:blank rev 1\nTitle\ntruncated\n') == (["Title"], True)
+    assert pagetext.reading_lines("") == ([], False)
 
 
 def test_inner_text_lines_and_blob_collapse_whitespace():
@@ -46,7 +40,6 @@ def test_inner_text_lines_and_blob_collapse_whitespace():
 
 
 def test_the_two_sources_give_the_same_blob_when_they_only_cut_lines_differently():
-    runs = pagetext.model_lines({"nodes": [{"role": "text", "text": "Browser:"},
-                                           {"role": "text", "text": "Chrome 159.0.8154.58"}]})
+    runs, _ = pagetext.reading_lines('page "" https://scan.example/ rev 1\nBrowser: Chrome 159.0.8154.58\n')
     inner = pagetext.inner_text_lines("Browser:\nChrome 159.0.8154.58")
     assert pagetext.blob(runs) == pagetext.blob(inner)

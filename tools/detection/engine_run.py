@@ -13,7 +13,7 @@ import rundata
 from own_service import OwnService, Timeout
 from sites import Site
 
-SNAPSHOT = {"scope": "full", "max_nodes": 40000}
+SNAPSHOT = {"scope": "text", "format": "text", "max_nodes": 40000}
 
 
 def wait_for_widevine(client, seconds: float) -> str:
@@ -49,8 +49,7 @@ def wait_for_running(client, profile: str, seconds: float = 240) -> None:
 def read_page(client, profile: str) -> tuple[list[str], bool]:
     """The page's text lines and whether the model was cut at `max_nodes`."""
     snapshot = client.call("tracer.snapshot", {"profile": profile, **SNAPSHOT}, timeout=90)
-    model = snapshot.get("model") or {}
-    return pagetext.model_lines(model), bool(model.get("truncated"))
+    return pagetext.reading_lines(snapshot.get("text") or "")
 
 
 def visit(client, profile: str, site: Site, run: rundata.RunFolder, settle_factor: float) -> None:
