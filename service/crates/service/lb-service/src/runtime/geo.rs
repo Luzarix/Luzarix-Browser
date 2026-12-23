@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::{Arc, PoisonError};
+use std::sync::Arc;
 use std::time::Duration;
 
 use lb_api::events::profile::{ProfileWarning, WarningSource};
@@ -22,9 +22,6 @@ use crate::service::Service;
 
 /// Set in tests of the service: no lookups on the internet.
 pub const OFFLINE: &str = "LB_GEO_OFFLINE";
-
-/// The GeoIP database in use and the file it came from.
-pub(crate) type OpenDatabase = (PathBuf, Arc<GeoIpDb>);
 
 /// Resolves and pins the profile's geo values unless they are pinned already; reports a failure.
 pub(crate) async fn pin(service: &Service, id: &ProfileId, way: &Way) {
@@ -116,13 +113,5 @@ pub(crate) async fn database(
                 .map_err(|e| e.to_string())?
         }
     };
-    let mut open = service.geoip.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some((from, database)) = open.as_ref()
-        && *from == path
-    {
-        return Ok(database.clone());
-    }
-    let database = Arc::new(GeoIpDb::open(&path).map_err(|e| e.to_string())?);
-    *open = Some((path, database.clone()));
-    Ok(database)
+    service.geoip.open(&path)
 }

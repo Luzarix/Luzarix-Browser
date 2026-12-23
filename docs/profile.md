@@ -35,8 +35,10 @@ The engine host of a run gets its own user data folder `host-data/<id>/` in the 
 start profile and writes `Local State` there before the service opens the profile's context); it is never part of the
 profile and is removed with it.
 
-Both JSON files are written atomically (temporary file + rename) and the previous version is kept. Both travel with
-the profile when it is transferred to another user, so the recipient gets the same fingerprint.
+Both JSON files are written atomically (temporary file + rename) and the previous version is kept; when a file cannot
+be read (a power cut left it full of zeros), that version takes its place and the damaged file stays beside it as
+`<name>.damaged`. Both travel with the profile when it is transferred to another user, so the recipient gets the same
+fingerprint.
 
 ## `profile.json`
 

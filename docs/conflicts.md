@@ -15,7 +15,7 @@ Owner and test: a work unit id (`WU-…`) of the implementation plan, and the pa
 | 4 | No Mac yet (macOS last) | macOS untested | platform layer and capabilities from the start; acceptance on a Mac | WU-E-07 | G-mac acceptance (WU-E-07) |
 | 5 | `offscreen` differs from `visible` | detection | parity check gates every engine version | WU-B4-01 | `tests/parity/` (WU-B4-01) |
 | 6 | `pooled`: shared caches (GPU shaders, fonts), shared `Local State` | profiles linked | caches per profile; linking tests; `isolated` by default if a risk cannot be removed | WU-A-04, WU-B9-04 | `tests/linking/` (WU-B9-04) |
-| 7 | A `pooled` host crashes | N profiles fall | limit N, restore tabs, `isolated` mode | WU-B1-07 | `tests/failures/` host crash (WU-B9-03) |
+| 7 | A `pooled` host crashes | N profiles fall | limit N, restore tabs, `isolated` mode | WU-B1-07 | `tools/bench/failures.py` case `engine` (WU-B9-03) |
 | 8 | New detection techniques | detection | surface register, nightly online checks, quick releases | WU-B9-05 | detection suite (WU-B9-05) |
 | 9 | A profile of another OS is weaker | detection | validator score and honest warnings (`host.foreign_os`) | WU-B2-03 | `lb-validator` rule tests (WU-B2-03) |
 | 10 | Proxy without UDP | QUIC / WebRTC behave unlike Chrome | `auto` modes as Chrome under policies (QUIC off, WebRTC `tcp_only`) | WU-B3-04, WU-B3-08 | `tests/leaks/` WebRTC and QUIC modes (WU-B3-09) |

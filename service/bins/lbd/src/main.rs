@@ -1,5 +1,6 @@
 //! `lbd`, the per-user service of Luzarix Browser: one copy per user, the API on the user's endpoint, profiles under
-//! it; it exits on `service.shutdown` or after a quiet period without clients and running profiles.
+//! it; it exits on `service.shutdown`, when the user's session ends, or after a quiet period without clients and running
+//! profiles.
 
 #![forbid(unsafe_code)]
 
@@ -19,6 +20,21 @@ async fn main() -> std::process::ExitCode {
             eprintln!("lbd: {problem}");
             std::process::ExitCode::FAILURE
         }
+    }
+}
+
+/// The profiles are stopped cleanly before the computer shuts down or the user signs out.
+fn end_with_the_session(service: &Arc<Service>) {
+    let (service, runtime) = (service.clone(), tokio::runtime::Handle::current());
+    let listening = lb_platform::session_end::listen(
+        "Luzarix Browser is saving the open profiles",
+        move || {
+            tracing::info!("the session of the user ends");
+            runtime.block_on(service.end());
+        },
+    );
+    if let Err(problem) = listening {
+        tracing::warn!(%problem, "the end of the user's session will not be heard");
     }
 }
 
@@ -44,6 +60,7 @@ async fn run() -> std::io::Result<()> {
     );
     let endpoint = lb_platform::pipe::PipeServer::bind(&lb_platform::paths::api_endpoint()?)?;
     tracing::info!(data = %data.display(), "lbd started");
+    end_with_the_session(&service);
     let serving = {
         let server = server.clone();
         tokio::spawn(async move { server.run(endpoint).await })

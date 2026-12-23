@@ -8,6 +8,7 @@
 //! - [`pipe`]: local endpoints open to the current user only (named pipes on Windows, Unix sockets on macOS);
 //! - [`process_group`]: a group of processes that ends with its owner (job object / process group);
 //! - [`protect`]: data protection bound to the user (DPAPI / Keychain);
+//! - [`session_end`]: the end of the user's session (sign-out, restart), heard before the program is ended;
 //! - [`single_instance`]: one copy of a program per user.
 //!
 //! Parts marked "Verified on macOS: no" compile for macOS but have not run there yet.
@@ -21,6 +22,7 @@ pub mod pipe;
 pub mod process_check;
 pub mod process_group;
 pub mod protect;
+pub mod session_end;
 pub mod shared;
 pub mod single_instance;
 
