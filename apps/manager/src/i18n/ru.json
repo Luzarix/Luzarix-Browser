@@ -636,5 +636,9 @@
   "transfer.difference.site_settings": "Разрешения сайтов или запомненные настройки отличаются.",
   "transfer.difference.catalog": "Наборы каталога в отпечатке отличаются.",
   "transfer.difference.proxy": "Другой прокси: был {before}, сейчас {after}.",
-  "transfer.difference.exit_country": "Прокси теперь выходит в {after}, было {before}."
+  "transfer.difference.exit_country": "Прокси теперь выходит в {after}, было {before}.",
+  "proxies.label_title": "Имя и метки",
+  "proxies.name": "Имя",
+  "proxies.name_hint": "Пусто — показывается адрес.",
+  "proxies.save": "Сохранить"
 }

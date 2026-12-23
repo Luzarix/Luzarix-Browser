@@ -106,6 +106,7 @@ fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         commands::proxies::proxies_import,
         commands::proxies::proxies_check,
         commands::proxies::proxies_rotate,
+        commands::proxies::proxies_label,
         commands::proxies::proxies_delete,
         commands::proxies::profiles_assign_proxy,
     ]
