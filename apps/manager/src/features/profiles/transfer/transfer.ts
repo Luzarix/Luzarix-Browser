@@ -1,6 +1,6 @@
 /** The Transfer and Import dialogs' rules: recipient codes, a strong password, file names, sizes. */
 
-import type { ImportPreview } from "@/shared/api/transfer";
+import type { ExportInclude, ExportPreview, ImportPreview } from "@/shared/api/transfer";
 
 const RECIPIENT = /^lbr1[02-9ac-hj-np-z]{20,200}$/;
 
@@ -46,4 +46,35 @@ export function sizeText(bytes: number): string {
 /** Every part of a previewed profile together. */
 export function profileSize(profile: ImportPreview["profiles"][number]): number {
   return Object.values(profile.parts).reduce((sum, size) => sum + size, 0);
+}
+
+/** The sizes of several profiles together, by part and by site. */
+export interface Totals {
+  parts: Record<string, number>;
+  sites: [string, number][];
+}
+
+function add(into: Record<string, number>, from: Record<string, number>) {
+  for (const [key, size] of Object.entries(from)) into[key] = (into[key] ?? 0) + size;
+}
+
+export function totalsOf(preview: ExportPreview): Totals {
+  const parts: Record<string, number> = {};
+  const sites: Record<string, number> = {};
+  for (const profile of preview.profiles) {
+    add(parts, profile.parts);
+    add(sites, profile.sites ?? {});
+  }
+  return { parts, sites: Object.entries(sites).sort(([, a], [, b]) => b - a) };
+}
+
+/** Parts that always travel. */
+const ALWAYS = ["passport", "state", "key", "site_data"];
+
+/** About how large the chosen parts are without the sites left out (before the file is compressed). */
+export function chosenSize(totals: Totals, include: ExportInclude, excluded: ReadonlySet<string>): number {
+  const chosen = [...ALWAYS, ...Object.entries(include).filter(([, on]) => on).map(([part]) => part)];
+  const all = chosen.reduce((sum, part) => sum + (totals.parts[part] ?? 0), 0);
+  const left = totals.sites.reduce((sum, [site, size]) => sum + (excluded.has(site) ? size : 0), 0);
+  return Math.max(0, all - left);
 }

@@ -12,11 +12,12 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { Input } from "@/shared/ui/input";
 import { useToast } from "@/shared/ui/toaster";
 import { AddDialog } from "./add-dialog";
+import { LabelDialog } from "./label-dialog";
 import { PROXY_COLUMNS, ProxyRow, type RowActions } from "./proxy-row";
 import { useProxies, type ProxiesState } from "./use-proxies";
 
 function matches(proxy: ProxyInfo, search: string): boolean {
-  const text = `${proxy.name ?? ""} ${proxy.host}:${proxy.port} ${proxy.protocol} ${proxy.last_check?.exit?.country ?? ""}`;
+  const text = `${proxy.name ?? ""} ${proxy.host}:${proxy.port} ${proxy.protocol} ${proxy.last_check?.exit?.country ?? ""} ${proxy.tags?.join(" ") ?? ""}`;
   return text.toLowerCase().includes(search.trim().toLowerCase());
 }
 
@@ -53,11 +54,12 @@ function Toolbar({ state, search, onSearch, onAdd, shown }: {
   );
 }
 
-function useRowActions(state: ProxiesState): RowActions {
+function useRowActions(state: ProxiesState, label: RowActions["label"]): RowActions {
   const { t } = useI18n();
   const toast = useToast();
   const confirm = useConfirm();
   return {
+    label,
     check: (proxy) => void state.check([proxy.id]),
     rotate: (proxy) =>
       void proxiesApi.rotate(proxy.id).then(state.reload, (thrown) => toast(errorText(t, asCommandError(thrown)))),
@@ -78,7 +80,8 @@ export function ProxiesPage() {
   const state = useProxies();
   const [search, setSearch] = React.useState("");
   const [adding, setAdding] = React.useState(false);
-  const actions = useRowActions(state);
+  const [labelled, setLabelled] = React.useState<ProxyInfo | null>(null);
+  const actions = useRowActions(state, setLabelled);
   const shown = state.proxies.filter((proxy) => matches(proxy, search));
   const add = <Button size="sm" onClick={() => setAdding(true)}><Plus />{t("proxies.add")}</Button>;
   return (
@@ -97,6 +100,7 @@ export function ProxiesPage() {
           <ProxyRow key={proxy.id} proxy={proxy} checking={!!state.checking?.ids.has(proxy.id)} actions={actions} />
         ))}
       </div>
+      <LabelDialog proxy={labelled} onClose={() => setLabelled(null)} onSaved={() => void state.reload()} />
       <AddDialog open={adding} onClose={() => setAdding(false)} onAdded={() => void state.reload()} />
     </div>
   );

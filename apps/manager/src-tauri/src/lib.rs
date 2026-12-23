@@ -13,6 +13,7 @@ pub mod error;
 pub mod live;
 pub mod program;
 pub mod service;
+pub mod thumbs;
 pub mod window;
 
 use tauri::ipc::Invoke;
@@ -38,6 +39,7 @@ pub fn run() {
             app.manage(ServiceLink::default());
             app.manage(Operations::default());
             app.manage(live::LiveViews::default());
+            app.manage(thumbs::Thumbs::default());
             app.manage(OpenedFiles::default());
             app.manage(ProgramUpdates::default());
             service::events::listen(app.handle().clone());
@@ -88,6 +90,7 @@ fn window_handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         commands::pages::pages_open,
         commands::pages::profile_check_leaks,
         commands::transfer::transfer_export,
+        commands::transfer::transfer_sizes,
         commands::transfer::transfer_preview,
         commands::transfer::transfer_import,
         opened::opened_files,
@@ -96,6 +99,8 @@ fn window_handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         program::commands::program_check,
         program::commands::program_download,
         program::commands::program_install,
+        thumbs::commands::thumbs_show,
+        thumbs::commands::thumb_picture,
         commands::operations::bulk_cancel,
         commands::profiles::profiles_all,
         commands::profiles::profiles_create,
@@ -109,6 +114,7 @@ fn window_handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         commands::proxies::proxies_import,
         commands::proxies::proxies_check,
         commands::proxies::proxies_rotate,
+        commands::proxies::proxies_label,
         commands::proxies::proxies_delete,
         commands::proxies::profiles_assign_proxy,
     ]
