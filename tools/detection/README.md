@@ -51,7 +51,8 @@ python tools/detection/check.py all --out <folder> --hidden <folder>\check.log
 ## What a run does
 
 **Engine.** Starts the service, waits until `service.info.widevine` appears (a real Chrome always has the module),
-creates one profile with the generator's defaults ("like this computer"), starts it in the given window mode
+creates one profile with the generator's defaults ("like this computer") or the `profiles.create` parameters of
+`--profile <file>` (to try one value at a time), starts it in the given window mode
 (`offscreen` by default), then for every site: `pages.navigate` (wait for `load`), the site's settle time (the sites
 run their own tests and show the verdict late), `tracer.snapshot` with scope and format `text`; the page text is what a
 person reads in the main document (no page script runs). Then it stops and deletes the profile and shuts the service down;
