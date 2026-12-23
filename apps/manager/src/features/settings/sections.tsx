@@ -5,6 +5,7 @@ import { Field, Input } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
 import { Select } from "@/shared/ui/select";
 import { Switch } from "@/shared/ui/switch";
+import type { EngineComponents } from "./use-settings";
 
 export type Change = (update: (draft: ServiceSettings) => ServiceSettings) => void;
 
@@ -47,10 +48,11 @@ export function NumberField({ label, hint, value, min, max, onChange }: {
   );
 }
 
-export function EngineSection({ draft, change, engines, widevine }: {
-  draft: ServiceSettings; change: Change; engines: string[]; widevine: string | null;
+export function EngineSection({ draft, change, engines, components }: {
+  draft: ServiceSettings; change: Change; engines: string[]; components: EngineComponents;
 }) {
   const { t } = useI18n();
+  const { widevine, packs } = components;
   const options = [{ value: "latest", label: t("settings.engine_latest") }, { value: "dev", label: t("settings.engine_dev") },
     ...engines.map((version) => ({ value: version, label: version }))];
   return (
@@ -66,6 +68,9 @@ export function EngineSection({ draft, change, engines, widevine }: {
       </Field>
       <SwitchRow testId="widevine-switch" label={t("settings.widevine")} checked={draft.widevine} onChange={(on) => change((d) => ({ ...d, widevine: on }))}
         hint={`${t("settings.widevine_hint")} ${widevine ? t("settings.widevine_version", { version: widevine }) : t("settings.widevine_none")}`} />
+      <SwitchRow testId="translation-switch" label={t("settings.translation")} checked={draft.translation_models}
+        onChange={(on) => change((d) => ({ ...d, translation_models: on }))}
+        hint={`${t("settings.translation_hint")} ${packs.length ? t("settings.translation_packs", { packs: packs.map((pack) => pack.replace("_", "–")).join(", ") }) : t("settings.translation_none")}`} />
     </Section>
   );
 }

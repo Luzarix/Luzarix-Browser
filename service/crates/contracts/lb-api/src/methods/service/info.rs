@@ -41,6 +41,19 @@ pub struct ServiceStatus {
     /// Version of the Widevine module the engines get; absent while the setting is off or before the first download.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub widevine: Option<String>,
+    /// Chrome's on-device translation as the engines get it; absent while the setting is off or before the first download.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub translation_models: Option<TranslationModels>,
+}
+
+/// Chrome's on-device translation (`Translator`) as the engines get it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TranslationModels {
+    /// Version of Google's TranslateKit library.
+    pub library: String,
+    /// Installed language packs by Chrome's name of the pair (`en_es`).
+    pub language_packs: Vec<String>,
 }
 
 /// A connected client.

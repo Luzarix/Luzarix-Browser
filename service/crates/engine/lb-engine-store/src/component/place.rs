@@ -1,6 +1,6 @@
-//! The CDM in a host's own user data folder, `<host>/WidevineCdm/<version>/`, where the engine's Widevine component
-//! installer registers it at start: hard links to the service's files (copies where a link fails), built under a
-//! `.part` name and renamed when whole; any other version there is removed.
+//! A component in a host's own user data folder, `<host>/<component folder>/<version>/`, where the engine's component
+//! installer registers it: hard links to the service's files (copies where a link fails), built under a `.part` name
+//! and renamed when whole; any other version there is removed.
 
 use std::collections::BTreeMap;
 use std::io;
@@ -8,14 +8,11 @@ use std::path::{Path, PathBuf};
 
 use super::Installed;
 
-/// The folder of the CDM inside a host's user data folder.
-pub const HOST_FOLDER: &str = "WidevineCdm";
-
-/// Gives the host folder `host_data` the CDM `installed`, or takes it away (`None`). Returns whether the host has it.
-pub fn place(installed: Option<&Installed>, host_data: &Path) -> io::Result<bool> {
-    let root = host_data.join(HOST_FOLDER);
+/// Gives the component's folder of a host, `root`, the version `installed`, or takes the component away (`None`).
+/// Returns whether the host has it.
+pub fn place(installed: Option<&Installed>, root: &Path) -> io::Result<bool> {
     let keep = installed.map(|i| i.version.as_str());
-    for entry in std::fs::read_dir(&root).into_iter().flatten().flatten() {
+    for entry in std::fs::read_dir(root).into_iter().flatten().flatten() {
         if Some(entry.file_name().to_string_lossy().as_ref()) != keep {
             remove(&entry.path())?;
         }
@@ -98,15 +95,14 @@ mod tests {
 
     #[test]
     fn a_host_gets_the_version_and_loses_others() {
-        let work = std::env::temp_dir().join(format!("lb-widevine-place-{}", std::process::id()));
+        let work = std::env::temp_dir().join(format!("lb-component-place-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&work);
-        let host = work.join("host");
+        let placed = work.join("host").join("WidevineCdm");
         let old = cdm(&work.join("service"), "4.10.3000.0");
-        assert!(place(Some(&old), &host).expect("placed"));
+        assert!(place(Some(&old), &placed).expect("placed"));
         let new = cdm(&work.join("service"), "4.10.3112.0");
-        std::fs::write(host.join(HOST_FOLDER).join("stray.part"), b"").expect("a leftover");
-        assert!(place(Some(&new), &host).expect("placed again"));
-        let placed = host.join(HOST_FOLDER);
+        std::fs::write(placed.join("stray.part"), b"").expect("a leftover");
+        assert!(place(Some(&new), &placed).expect("placed again"));
         let names: Vec<String> = std::fs::read_dir(&placed)
             .expect("the host folder")
             .flatten()
@@ -115,8 +111,8 @@ mod tests {
         assert_eq!(names, ["4.10.3112.0"]);
         let dll = placed.join("4.10.3112.0/_platform_specific/win_x64/widevinecdm.dll");
         assert_eq!(std::fs::read(dll).ok(), Some(b"dll".to_vec()));
-        assert!(place(Some(&new), &host).expect("already there"));
-        assert!(!place(None, &host).expect("taken away"));
+        assert!(place(Some(&new), &placed).expect("already there"));
+        assert!(!place(None, &placed).expect("taken away"));
         assert_eq!(std::fs::read_dir(&placed).map(|d| d.count()).ok(), Some(0));
         let _ = std::fs::remove_dir_all(&work);
     }
