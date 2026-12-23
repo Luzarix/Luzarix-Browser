@@ -11,8 +11,10 @@
 #include "base/strings/utf_string_conversions.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/web_contents.h"
+#include "luzarix/browser/input/key_input.h"
 #include "luzarix/browser/input/key_mapping.h"
 #include "luzarix/browser/input/native_input.h"
+#include "luzarix/browser/input/touch_input.h"
 #include "ui/events/event_constants.h"
 #include "ui/gfx/geometry/point.h"
 #include "ui/gfx/geometry/vector2d.h"
@@ -25,6 +27,17 @@ namespace {
 constexpr double kUnitsPerPixel = 1.2;
 constexpr double kUnitsPerLine = 40.0;
 constexpr double kUnitsPerPage = 360.0;
+
+// Half the width of a fingertip on the glass, in CSS pixels.
+constexpr double kFingerRadius = 12.0;
+
+constexpr auto kTouchActions =
+    base::MakeFixedFlatMap<std::string_view, input::TouchAction>({
+        {"cancel", input::TouchAction::kCancel},
+        {"end", input::TouchAction::kEnd},
+        {"move", input::TouchAction::kMove},
+        {"start", input::TouchAction::kStart},
+    });
 
 struct Button {
   input::MouseButton button;
@@ -140,6 +153,40 @@ std::optional<std::string> PlayWheel(content::RenderWidgetHostView* view,
   return std::nullopt;
 }
 
+input::TouchContact ContactOf(const base::DictValue& point) {
+  input::TouchContact contact{
+      .id = point.FindInt("id").value_or(0),
+      .at = At(point),
+      .radius = static_cast<float>(
+          point.FindDouble("radius").value_or(kFingerRadius)),
+      .force = static_cast<float>(point.FindDouble("force").value_or(0)),
+  };
+  const base::ListValue* tilt = point.FindList("tilt");
+  if (tilt && tilt->size() == 2) {
+    contact.tilt = input::PenTilt{.x = (*tilt)[0].GetIfDouble().value_or(0),
+                                  .y = (*tilt)[1].GetIfDouble().value_or(0)};
+  }
+  return contact;
+}
+
+std::optional<std::string> PlayTouch(content::RenderWidgetHostView* view,
+                                     const base::DictValue& event) {
+  const std::string* name = event.FindString("action");
+  const auto action = kTouchActions.find(name ? *name : "");
+  const base::ListValue* points = event.FindList("points");
+  if (action == kTouchActions.end() || !points || points->empty()) {
+    return "a touch needs an action and points";
+  }
+  for (const base::Value& point : *points) {
+    if (!point.is_dict() ||
+        !input::Touch(view, action->second, ContactOf(point.GetDict()),
+                      ModifierFlags(event))) {
+      return "the page takes no touch";
+    }
+  }
+  return std::nullopt;
+}
+
 }  // namespace
 
 std::optional<std::string> PlayInputEvent(content::WebContents* contents,
@@ -160,6 +207,9 @@ std::optional<std::string> PlayInputEvent(content::WebContents* contents,
   }
   if (kind == "wheel") {
     return PlayWheel(view, event);
+  }
+  if (kind == "touch") {
+    return PlayTouch(view, event);
   }
   if (kind == "text") {
     const std::string* text = event.FindString("text");

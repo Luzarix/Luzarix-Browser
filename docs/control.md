@@ -125,10 +125,10 @@ another way because of the log. Requests of shared and service workers are not i
 
 A handler of `lba/1` in the service is therefore: check the call → resolve the profile to its host → pass the call on
 `lbc/1` → return the answer. Two exceptions: `input.move_to`, `input.mouse`, `input.text` and `input.wheel` of a
-profile with natural behaviour (`behavior.input`) reach the engine as an `input.schedule` the service builds from the
-profile's seed (`lb-humanize`, plan §8); and `element.*` is the service's own (below). The service keeps each profile's
-pointer position. Methods about profiles, proxies, engines, fingerprints, transfer and the service itself never reach
-an engine.
+profile with natural behaviour (`behavior.input`), and every `input.drag`, reach the engine as an `input.schedule`
+the service builds from the profile's seed (`lb-humanize`, plan §8); and `element.*` is the service's own (below).
+The service keeps each profile's pointer position. Methods about profiles, proxies, engines, fingerprints, transfer
+and the service itself never reach an engine.
 
 ### Acting on elements
 
@@ -140,12 +140,19 @@ script runs in the page and nothing is scrolled, focused or chosen from outside.
 | Method | Params → result | Notes |
 |---|---|---|
 | `element.locate` | `{profile, page?, element}` → `{node, viewport, press?, scroller?, options}` | Where the element is now. `press`: a point a press reaches it at, by hit testing through frames, and the `area` around it where any press does (without a size only the point is sure); absent when it is out of view, covered or has no box. `scroller`: the visible box of the innermost scroller or frame around it. `options` of a `<select>`: `{value, label, selected, disabled}` |
+| `input.carry` | `{profile, page?, files, x, y}` → `{}` | The pointer comes into the page's window at this point with files, its left button held, as from a file manager: the moves of an `input.schedule` drag them on, the release drops them. `conflict` while something else is dragged |
 | `element.files` | `{profile, page?, files, wait_ms?, choosing_ms?}` → `{answered}` | Gives files to the file dialog the page has open or opens within `wait_ms`, `choosing_ms` after it opened. The service asks before the click, so the dialog never appears; without this call Chrome's own dialog opens in a visible window, and an offscreen page's waits unseen |
 
 The service looks at the element until it stands ready (`timeout_ms`), looks again when the pointer has arrived — an
 element that moved meanwhile is followed — and only then presses. A list is opened by a click and chosen from with
 the arrows or its first letters, then asked what it has taken. Checks: `engine/build/elements_check.py` (the engine),
 `service/tests/lb-fake-engine/tests/element_actions.rs` (the service).
+
+**Drags.** `input.drag` is a schedule of the service: a press, the way, a rest over the target, the release; files come
+in with `input.carry` first. What a page starts to drag follows the pointer inside the engine, through Chrome's own
+drag-and-drop code: the page gets the events of a person's drag, with the pointer's points, and the computer's mouse
+takes no part. One drag at a time in an engine host; Escape ends it. Fingers and pens (`input.touch`) enter the window
+as the system's do, so taps, scrolling and pinching are Chrome's own. Check: `engine/build/drag_check.py`.
 
 **Keys by value.** `input.key` and the keys of a schedule name a key by `code` or by `key`, the value it gives in the
 profile's keyboard layout (or else in the US one). Shift is a key of its own in what the service sends; a character no

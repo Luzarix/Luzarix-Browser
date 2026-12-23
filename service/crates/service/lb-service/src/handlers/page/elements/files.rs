@@ -48,7 +48,8 @@ pub(super) async fn upload(service: Arc<Service>, params: UploadParams) -> ApiRe
     Err(not_actionable("not one that opens a file dialog"))
 }
 
-fn check(files: &[FilePath]) -> ApiResult<()> {
+/// Every file is there.
+pub(in crate::handlers::page) fn check(files: &[FilePath]) -> ApiResult<()> {
     for file in files {
         if !Path::new(&file.0).is_file() {
             return Err(

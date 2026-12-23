@@ -21,4 +21,5 @@ include_rules = [
   "+third_party/blink/public/mojom/ai/ai_manager.mojom-shared.h",
   "+third_party/blink/public/mojom/choosers/file_chooser.mojom-forward.h",
   "+third_party/blink/public/mojom/speech/speech_synthesis.mojom-forward.h",
+  "+ui/gfx/geometry",
 ]
