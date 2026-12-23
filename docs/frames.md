@@ -97,11 +97,16 @@ Writer and reader follow `lfr/1` exactly:
   stores `state` = 2 and a ring of the same name follows.
 - **Reader**: opens by name, checks `magic` and `major`; registers by creating its event `<ring>-c<k>` and storing
   its pid (with bit 32 for a texture consumer) into a free `consumers[k]` with a compare-exchange from 0 — the entry
-  of a process that has ended may be taken over —, or polls `published`; on a wake reads `latest`, reads `seq`
-  (acquire), copies pixels and metadata, re-reads `seq` — a changed or odd value means the frame was being
-  overwritten: skip it. At the end it clears its entry; `state` = 2 means reopen by name.
+  of a process that has ended may be taken over —, or polls `published`. A reader whose language has no
+  compare-exchange takes entries from the last one down, its readers taking turns through a named mutex. On a wake it
+  reads `latest`, reads `seq` (acquire), copies pixels and metadata, re-reads `seq` — a changed or odd value means the
+  frame was being overwritten: skip it. At the end it clears its entry; `state` = 2 means reopen by name, after
+  unmapping the closed ring (a larger ring of the same name cannot be created while a reader holds it).
 
 With three slots a reader has two frame periods to copy the newest frame.
+
+Ring readers: `lb-frames` (Rust), `luzarix_browser.FrameRing` (Python) and `luzarixbrowser.FrameRing` (Go). The
+Python and Go libraries read pixel rings only, not texture frames.
 
 ## Texture (`lfr` 1.1)
 

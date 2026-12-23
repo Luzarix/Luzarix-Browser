@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Luzarix Browser stream viewer</title>
+<style>
+  body { margin: 0; background: #111; color: #ddd; font: 13px system-ui, sans-serif; }
+  canvas { display: block; max-width: 100vw; max-height: calc(100vh - 28px); margin: 0 auto; }
+  p { margin: 0; padding: 0 10px; height: 28px; line-height: 28px; overflow: hidden; white-space: nowrap; }
+</style>
+</head>
+<body>
+<p id="status">connecting</p>
+<canvas id="screen" width="0" height="0"></canvas>
+<script type="module">
+  // Decodes a `stream.start` WebSocket stream with WebCodecs. The address of the stream is the query `stream`.
+  import { parseUnit } from './stream-unit.js';
+
+  const status = document.getElementById('status');
+  const canvas = document.getElementById('screen');
+  const context = canvas.getContext('2d');
+  let decoder;
+  let shown = 0;
+  let expected;
+  // A decoder starts, and restarts after missed units, at a key frame.
+  let waiting = true;
+
+  function show(frame) {
+    context.drawImage(frame, 0, 0, canvas.width, canvas.height);
+    frame.close();
+    shown += 1;
+    status.textContent = `${canvas.width}x${canvas.height}, ${shown} frames shown`;
+  }
+
+  function configure(config) {
+    decoder?.close();
+    canvas.width = config.width;
+    canvas.height = config.height;
+    decoder = new VideoDecoder({ output: show, error: (problem) => { status.textContent = String(problem); } });
+    // No `description`: the units are Annex-B, with their parameter sets before every key frame.
+    decoder.configure({
+      codec: config.codec, codedWidth: config.width, codedHeight: config.height, optimizeForLatency: true,
+    });
+    waiting = true;
+  }
+
+  function decode(unit) {
+    if (expected !== undefined && unit.index !== expected) {
+      waiting = true;
+    }
+    expected = unit.index + 1;
+    if (!decoder || decoder.state !== 'configured' || (waiting && !unit.key)) {
+      return;
+    }
+    waiting = false;
+    decoder.decode(new EncodedVideoChunk({
+      type: unit.key ? 'key' : 'delta', timestamp: unit.timestamp, data: unit.data,
+    }));
+  }
+
+  const address = new URLSearchParams(location.search).get('stream') ?? '';
+  // Only the service's own loopback address is opened, whatever the page's link says.
+  if (!address.startsWith('ws://127.0.0.1:')) {
+    status.textContent = 'open this page with ?stream=<url of stream.start>';
+  } else {
+    const socket = new WebSocket(address);
+    socket.binaryType = 'arraybuffer';
+    socket.onmessage = ({ data }) => {
+      if (typeof data === 'string') {
+        configure(JSON.parse(data));
+      } else {
+        decode(parseUnit(data));
+      }
+    };
+    socket.onclose = () => { status.textContent += ' (stream ended)'; };
+  }
+</script>
+</body>
+</html>
