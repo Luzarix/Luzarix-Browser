@@ -4,6 +4,7 @@ pub(crate) mod cdp;
 mod counters;
 pub mod geo;
 pub(crate) mod holdings;
+mod host_events;
 mod host_task;
 mod language_sets;
 mod launch;
