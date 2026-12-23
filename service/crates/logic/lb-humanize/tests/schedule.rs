@@ -134,6 +134,29 @@ fn symbols_above_the_keys_are_typed_with_shift() {
 }
 
 #[test]
+fn alt_graph_and_dead_keys_type_what_the_layout_has_there() {
+    for (layout, text, expected) in [
+        (
+            "de-DE",
+            "@",
+            vec!["down +AltGraph", "down +@", "up +@", "up AltGraph"],
+        ),
+        ("fr-FR", "ê", vec!["down Dead", "up Dead", "down e", "up e"]),
+    ] {
+        let noise = Noise::for_schedule(&Seed::from_bytes([9; Seed::LEN]), 0);
+        let mut schedule =
+            Schedule::new(Preset::natural(), noise, Point::default()).on_layout(layout);
+        schedule.type_text(text, false);
+        let mut pressed = keys(schedule);
+        let mut expected: Vec<String> = expected.into_iter().map(String::from).collect();
+        // A typist's next key may come before the last one is up.
+        pressed.sort();
+        expected.sort();
+        assert_eq!(pressed, expected, "{layout}");
+    }
+}
+
+#[test]
 fn shift_stays_down_over_capitals_and_is_up_before_other_keys() {
     for index in 0..50 {
         let noise = Noise::for_schedule(&Seed::from_bytes([8; Seed::LEN]), index);

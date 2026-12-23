@@ -40,9 +40,8 @@ add_library(luzarix_core STATIC
   frames/ring_writer.cc
   gpu/webgl_parameters.cc
   gpu/webgpu_limits.cc
+  keyboard/keyboard_layout.cc
   keyboard/layout_en_us.cc
-  keyboard/layout_ru_ru.cc
-  keyboard/layout_tables.cc
   media/media_devices.cc
   screen/input_class.cc
   seed/seed.cc
@@ -65,7 +64,7 @@ add_executable(luzarix_core_unittests
   ${LUZARIX_TEST_DIR}/frames/ring_writer_unittest.cc
   ${LUZARIX_TEST_DIR}/gpu/webgl_parameters_unittest.cc
   ${LUZARIX_TEST_DIR}/gpu/webgpu_limits_unittest.cc
-  ${LUZARIX_TEST_DIR}/keyboard/layout_tables_unittest.cc
+  ${LUZARIX_TEST_DIR}/keyboard/keyboard_layout_unittest.cc
   ${LUZARIX_TEST_DIR}/media/media_devices_unittest.cc
   ${LUZARIX_TEST_DIR}/screen/input_class_unittest.cc
   ${LUZARIX_TEST_DIR}/seed/seed_unittest.cc

@@ -3,11 +3,11 @@
 
 #include "luzarix/browser/input/key_mapping.h"
 
+#include <array>
 #include <string>
 
 #include "base/containers/fixed_flat_map.h"
 #include "base/strings/utf_string_conversions.h"
-#include "luzarix/core/keyboard/layout_tables.h"
 #include "ui/events/event_constants.h"
 #include "ui/events/keycodes/dom/keycode_converter.h"
 #include "ui/events/keycodes/keyboard_code_conversion.h"
@@ -16,69 +16,93 @@ namespace luzarix::input {
 
 namespace {
 
-constexpr char kUsLayout[] = "en-US";
-
 // Keys whose value is not their code: the left one of each pair.
 constexpr auto kCodeOfValue =
     base::MakeFixedFlatMap<std::string_view, std::string_view>({
         {" ", "Space"},
         {"Alt", "AltLeft"},
+        {"AltGraph", "AltRight"},
         {"Control", "ControlLeft"},
         {"Meta", "MetaLeft"},
         {"Shift", "ShiftLeft"},
     });
 
+size_t LevelOf(int flags) {
+  return (flags & ui::EF_SHIFT_DOWN ? core::kShiftLevel : 0) +
+         (flags & ui::EF_ALTGR_DOWN ? core::kAltGraphLevel : 0);
+}
+
+int FlagsOf(size_t level) {
+  return (level & core::kShiftLevel ? ui::EF_SHIFT_DOWN : ui::EF_NONE) |
+         (level & core::kAltGraphLevel ? ui::EF_ALTGR_DOWN : ui::EF_NONE);
+}
+
+// What the writing key |entry| gives on |level|. Where AltGr types nothing
+// the key still has the value it has without it, as in Chrome.
+void TakeCharacter(const core::LayoutKey& entry, size_t level, MappedKey& key) {
+  key.key_code = static_cast<ui::KeyboardCode>(entry.windows_key);
+  key.character = entry.types[level];
+  key.dead = entry.dead[level];
+  key.dom_key = ui::DomKey::UNIDENTIFIED;
+  for (const size_t shown : {level, level & core::kShiftLevel, size_t{0}}) {
+    if (const char16_t character = entry.types[shown]) {
+      key.dom_key = entry.dead[shown]
+                        ? ui::DomKey::DeadKeyFromCombiningCharacter(character)
+                        : ui::DomKey::FromCharacter(character);
+      return;
+    }
+  }
+}
+
 }  // namespace
 
 std::optional<MappedKey> MapKey(std::string_view code,
-                                std::string_view layout_id,
-                                bool shift) {
+                                const core::KeyboardLayout& layout,
+                                int flags) {
   MappedKey key;
   key.dom_code = ui::KeycodeConverter::CodeStringToDomCode(code);
-  if (key.dom_code == ui::DomCode::NONE ||
-      !ui::DomCodeToUsLayoutDomKey(key.dom_code,
-                                   shift ? ui::EF_SHIFT_DOWN : ui::EF_NONE,
+  if (key.dom_code == ui::DomCode::NONE) {
+    return std::nullopt;
+  }
+  if (const core::LayoutKey* entry = core::FindKey(layout, code)) {
+    TakeCharacter(*entry, LevelOf(flags), key);
+    return key;
+  }
+  if (!ui::DomCodeToUsLayoutDomKey(key.dom_code, flags & ui::EF_SHIFT_DOWN,
                                    &key.dom_key, &key.key_code)) {
     return std::nullopt;
   }
-  const core::KeyboardLayoutTable* layout = core::FindLayout(layout_id);
-  const std::optional<core::KeyEntry> entry =
-      layout ? core::LookupCode(*layout, code) : std::nullopt;
-  if (entry) {
-    const std::u16string typed =
-        base::UTF8ToUTF16(shift ? entry->shift_key : entry->key);
-    if (typed.size() == 1) {
-      key.character = typed[0];
-      key.dom_key = ui::DomKey::FromCharacter(typed[0]);
-    }
-  } else if (key.dom_key.IsCharacter()) {
+  if (key.dom_code == ui::DomCode::ALT_RIGHT && core::UsesAltGraph(layout)) {
+    key.dom_key = ui::DomKey::ALT_GRAPH;
+  } else if (key.dom_key.IsCharacter() && key.dom_key != ui::DomKey::DEL) {
     // Delete types nothing, though its key has a character.
-    key.character = key.dom_key == ui::DomKey::DEL
-                        ? 0
-                        : static_cast<char16_t>(key.dom_key.ToCharacter());
+    key.character = static_cast<char16_t>(key.dom_key.ToCharacter());
   }
   return key;
 }
 
 std::optional<MappedKey> MapKeyValue(std::string_view value,
-                                     std::string_view layout_id) {
+                                     const core::KeyboardLayout& layout) {
   if (const auto code = kCodeOfValue.find(value); code != kCodeOfValue.end()) {
-    return MapKey(code->second, layout_id, /*shift=*/false);
+    return MapKey(code->second, layout, ui::EF_NONE);
   }
-  for (std::string_view id : {layout_id, std::string_view(kUsLayout)}) {
-    const core::KeyboardLayoutTable* layout = core::FindLayout(id);
+  const std::u16string text = base::UTF8ToUTF16(value);
+  const std::array<const core::KeyboardLayout*, 2> layouts = {
+      &layout, &core::AmericanLayout()};
+  for (const core::KeyboardLayout* typed_on : layouts) {
     const std::optional<core::KeyForCharacter> found =
-        layout ? core::LookupCharacter(*layout, value) : std::nullopt;
+        text.size() == 1 ? core::FindCharacter(*typed_on, text[0])
+                         : std::nullopt;
     if (found) {
-      std::optional<MappedKey> key =
-          MapKey(found->entry.code, id, found->shift);
+      const int flags = FlagsOf(found->level);
+      std::optional<MappedKey> key = MapKey(found->code, *typed_on, flags);
       if (key) {
-        key->shift = found->shift;
+        key->flags = flags;
       }
       return key;
     }
   }
-  return MapKey(value, layout_id, /*shift=*/false);
+  return MapKey(value, layout, ui::EF_NONE);
 }
 
 }  // namespace luzarix::input

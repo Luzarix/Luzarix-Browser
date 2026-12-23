@@ -9,6 +9,7 @@
 #include <string_view>
 
 #include "base/values.h"
+#include "luzarix/core/keyboard/keyboard_layout.h"
 
 namespace content {
 class WebContents;
@@ -24,7 +25,7 @@ namespace luzarix::control {
 std::optional<std::string> PlayInputEvent(content::WebContents* contents,
                                           std::string_view kind,
                                           const base::DictValue& event,
-                                          std::string_view layout,
+                                          const core::KeyboardLayout& layout,
                                           int& held_buttons);
 
 }  // namespace luzarix::control

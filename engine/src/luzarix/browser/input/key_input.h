@@ -15,11 +15,14 @@ class RenderWidgetHostView;
 
 namespace luzarix::input {
 
-// One half of a key stroke; the press types the key's character when it has
-// one and no shortcut is held. False when the page has no window.
+// One half of a key stroke on |layout|; the press types the key's character
+// when it has one and no shortcut is held, a dead key's together with the
+// next. AltGr comes with the left Control Windows presses before it. False
+// when the page has no window.
 bool KeyDown(content::RenderWidgetHostView* view,
              const MappedKey& key,
-             int modifiers);
+             int modifiers,
+             const core::KeyboardLayout& layout);
 bool KeyUp(content::RenderWidgetHostView* view,
            const MappedKey& key,
            int modifiers);
@@ -30,7 +33,7 @@ bool KeyUp(content::RenderWidgetHostView* view,
 // an open menu or popup of the page's window before the page itself.
 bool PressKey(content::RenderWidgetHostView* view,
               std::string_view code,
-              std::string_view layout,
+              const core::KeyboardLayout& layout,
               int modifiers);
 
 // IME: the composition shown while typing, then the committed text.

@@ -14,7 +14,7 @@ namespace luzarix::dev {
 //   {"click": [x, y], "button": "left" | "middle" | "right", "clicks": 1}
 //   {"mouse": "move" | "down" | "up", "at": [x, y], "button": ..., "clicks": 1}
 //   {"wheel": [dx, dy], "at": [x, y]}           wheel units, 120 per notch
-//   {"key": "KeyQ", "layout": "ru-RU", "shift": false, "ctrl": false}
+//   {"key": "KeyQ", "shift": false, "ctrl": false}   on the US layout
 //   {"compose": "ni"}  {"commit": "..."}        IME composition, committed text
 bool RunInputStep(const base::DictValue& step);
 

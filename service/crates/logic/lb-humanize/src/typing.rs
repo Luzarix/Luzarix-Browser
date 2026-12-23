@@ -1,18 +1,21 @@
-//! The keys of a [`Schedule`]: text key by key and shortcuts. Shift is a key of its own, held from before the first
-//! capital of a word to after its last, and never into a key that is typed without it.
+//! The keys of a [`Schedule`]: text key by key and shortcuts. Shift and AltGr are keys of their own, held from before
+//! the first character that needs them to after the last, and never into a key that is typed without them.
 
 use lb_api::common::input::{InputEvent, KeyAction, KeyEvent, Modifier, TextEvent};
 
-use crate::keyboard::shift::needs_shift;
+use crate::keyboard::layout::KeyPress;
 use crate::keyboard::{Key, plan_text};
 use crate::schedule::Schedule;
 
-/// Shift as the last typed capital left it.
+/// The modifiers characters are typed with, in the order of [`Schedule::held`].
+const LEVELS: [Modifier; 2] = [Modifier::Shift, Modifier::AltGraph];
+
+/// Shift or AltGr as the last character typed with it left it.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct HeldShift {
+pub(crate) struct Held {
     /// The event that releases it.
     release: usize,
-    /// When the capital was pressed, ms.
+    /// When that character was pressed, ms.
     pressed_ms: f64,
 }
 
@@ -28,7 +31,7 @@ impl Schedule {
             ));
             return;
         }
-        let strokes = plan_text(text, typos, &self.preset, &mut self.noise);
+        let strokes = plan_text(text, typos, self.keyboard, &self.preset, &mut self.noise);
         for stroke in strokes {
             self.now_ms += stroke.timing.flight_ms;
             let release = self.now_ms + stroke.timing.hold_ms;
@@ -36,11 +39,16 @@ impl Schedule {
                 Key::Commit(text) => self
                     .events
                     .push((self.now_ms, InputEvent::Text(TextEvent { text }))),
-                Key::Char(c) => {
-                    let shifted = needs_shift(c, &self.layout);
-                    self.key_pair(c.to_string(), shifted, release);
+                Key::Press(press) => self.key_pair(press, release),
+                Key::Named(name) => {
+                    let plain = KeyPress {
+                        code: None,
+                        key: name.to_string(),
+                        shift: false,
+                        alt_graph: false,
+                    };
+                    self.key_pair(plain, release);
                 }
-                Key::Named(name) => self.key_pair(name.to_string(), false, release),
             }
         }
     }
@@ -78,60 +86,71 @@ impl Schedule {
             .push((self.now_ms, named_key(action, name, modifiers)));
     }
 
-    /// A key press now and its release at `release`, with Shift around it when `shifted`.
-    fn key_pair(&mut self, key: String, shifted: bool, release: f64) {
-        if shifted {
-            self.hold_shift(release);
-        } else if let Some(shift) = self.shift.take() {
-            // Shift is up before a key that is typed without it.
-            let latest = shift.pressed_ms + (self.now_ms - shift.pressed_ms) * 0.6;
-            let up = &mut self.events[shift.release].0;
-            *up = up.min(latest);
+    /// A key press now and its release at `release`, with Shift and AltGr around it when it needs them.
+    fn key_pair(&mut self, press: KeyPress, release: f64) {
+        for (level, needed) in [press.shift, press.alt_graph].into_iter().enumerate() {
+            if needed {
+                self.hold_level(level, release);
+            } else if let Some(held) = self.held[level].take() {
+                // Up before a key that is typed without it.
+                let latest = held.pressed_ms + (self.now_ms - held.pressed_ms) * 0.6;
+                let up = &mut self.events[held.release].0;
+                *up = up.min(latest);
+            }
         }
-        self.events
-            .push((self.now_ms, named_key(KeyAction::Down, &key, &[])));
-        self.events
-            .push((release, named_key(KeyAction::Up, &key, &[])));
+        for (at, action) in [(self.now_ms, KeyAction::Down), (release, KeyAction::Up)] {
+            let event = KeyEvent {
+                action,
+                code: press.code.clone(),
+                key: Some(press.key.clone()),
+                modifiers: Vec::new(),
+            };
+            self.events.push((at, InputEvent::Key(event)));
+        }
     }
 
-    /// Shift down before the key pressed now and up after `release`; one that is still held stays down.
-    fn hold_shift(&mut self, release: f64) {
+    /// The modifier of `level` down before the key pressed now and up after `release`; one that is still held stays
+    /// down.
+    fn hold_level(&mut self, level: usize, release: f64) {
         let down = self.now_ms - self.noise.lognormal(70.0, 0.3);
         let up = release + self.noise.lognormal(40.0, 0.3);
-        let held = self.shift.filter(|s| self.events[s.release].0 >= down);
+        let held = self.held[level].filter(|h| self.events[h.release].0 >= down);
         let index = match held {
-            Some(shift) => {
-                self.events[shift.release].0 = up;
-                shift.release
+            Some(held) => {
+                self.events[held.release].0 = up;
+                held.release
             }
             None => {
+                let name = modifier_name(LEVELS[level]);
                 self.events
-                    .push((down, named_key(KeyAction::Down, "Shift", &[])));
-                self.events
-                    .push((up, named_key(KeyAction::Up, "Shift", &[])));
+                    .push((down, named_key(KeyAction::Down, name, &[])));
+                self.events.push((up, named_key(KeyAction::Up, name, &[])));
                 self.events.len() - 1
             }
         };
-        self.shift = Some(HeldShift {
+        self.held[level] = Some(Held {
             release: index,
             pressed_ms: self.now_ms,
         });
     }
 }
 
-/// Gives the key events of a schedule in time order the Shift that is held at that moment (their own press included).
+/// Gives the key events of a schedule in time order the Shift and AltGr that are held at that moment (their own press
+/// included).
 pub(crate) fn held_modifiers(events: &mut [(f64, InputEvent)]) {
-    let mut shift = false;
+    let mut held = [false; LEVELS.len()];
     for (_, event) in events {
         let InputEvent::Key(key) = event else {
             continue;
         };
-        if key.key.as_deref() == Some("Shift") {
-            shift = key.action == KeyAction::Down;
-        }
-        key.modifiers.retain(|m| *m != Modifier::Shift);
-        if shift {
-            key.modifiers.push(Modifier::Shift);
+        for (modifier, held) in LEVELS.into_iter().zip(&mut held) {
+            if key.key.as_deref() == Some(modifier_name(modifier)) {
+                *held = key.action == KeyAction::Down;
+            }
+            key.modifiers.retain(|m| *m != modifier);
+            if *held {
+                key.modifiers.push(modifier);
+            }
         }
     }
 }
@@ -140,6 +159,7 @@ pub(crate) fn held_modifiers(events: &mut [(f64, InputEvent)]) {
 fn modifier_name(modifier: Modifier) -> &'static str {
     match modifier {
         Modifier::Alt => "Alt",
+        Modifier::AltGraph => "AltGraph",
         Modifier::Control => "Control",
         Modifier::Meta => "Meta",
         Modifier::Shift => "Shift",

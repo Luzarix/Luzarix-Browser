@@ -216,3 +216,16 @@ fn the_sets_are_those_of_the_country_s_language() {
         assert_eq!(device.voices.set.0, voices, "{country}");
     }
 }
+
+#[test]
+fn the_catalogue_has_the_keyboard_of_every_country() {
+    let catalog = catalogue();
+    for first in 'A'..='Z' {
+        for second in 'A'..='Z' {
+            let country = CountryCode(format!("{first}{second}"));
+            let keyboard = lb_locale::computer(Some(&country)).keyboard;
+            let layout = catalog.keyboard(OsName::Windows, keyboard);
+            assert!(layout.is_some(), "{}: {keyboard}", country.0);
+        }
+    }
+}

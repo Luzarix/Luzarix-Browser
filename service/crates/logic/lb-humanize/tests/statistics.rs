@@ -2,6 +2,7 @@
 //! per cent longer than straight, bell-shaped speed peaking before half time, clicks held 60–140 ms, typing at
 //! 120–350 ms per key with ~100 ms holds and a human spread, wheel notches and trackpad deltas that add up.
 
+use lb_humanize::keyboard::layout::Keyboard;
 use lb_humanize::keyboard::plan_text;
 use lb_humanize::noise::Noise;
 use lb_humanize::pointer::{Sample, fitts, plan_move};
@@ -106,7 +107,13 @@ fn paths_bow_slightly_and_speed_is_bell_shaped() {
 fn typing_has_the_rhythm_of_a_typist() {
     let mut noise = noise(13);
     let text = "the quick brown fox jumps over the lazy dog, then it rests. ".repeat(20);
-    let strokes = plan_text(&text, false, &Preset::natural(), &mut noise);
+    let strokes = plan_text(
+        &text,
+        false,
+        Keyboard::of("en-US"),
+        &Preset::natural(),
+        &mut noise,
+    );
     let flights: Vec<f64> = strokes.iter().skip(1).map(|s| s.timing.flight_ms).collect();
     let holds: Vec<f64> = strokes.iter().map(|s| s.timing.hold_ms).collect();
     let interval = mean(&flights);
@@ -130,7 +137,13 @@ fn typing_has_the_rhythm_of_a_typist() {
 fn typos_are_rare_and_corrected() {
     let mut noise = noise(14);
     let text = "natural typing with an occasional slip ".repeat(25);
-    let strokes = plan_text(&text, true, &Preset::natural(), &mut noise);
+    let strokes = plan_text(
+        &text,
+        true,
+        Keyboard::of("en-US"),
+        &Preset::natural(),
+        &mut noise,
+    );
     let backspaces = strokes
         .iter()
         .filter(|s| s.key == lb_humanize::keyboard::Key::Named("Backspace"))
@@ -143,7 +156,7 @@ fn typos_are_rare_and_corrected() {
     );
     let typed: usize = strokes
         .iter()
-        .filter(|s| matches!(s.key, lb_humanize::keyboard::Key::Char(_)))
+        .filter(|s| matches!(s.key, lb_humanize::keyboard::Key::Press(_)))
         .count();
     assert_eq!(
         typed - backspaces,

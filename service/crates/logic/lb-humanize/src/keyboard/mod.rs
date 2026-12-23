@@ -1,20 +1,21 @@
-//! Typed text as key strokes: each character a key press with the [`rhythm`] of a typist, optional [`typos`]
-//! corrected with Backspace. Characters a keyboard cannot type (emoji, CJK, …) are committed as text, the way an
-//! IME commits them.
+//! Typed text as key strokes: each character the key presses its [`layout`] takes, with the [`rhythm`] of a typist,
+//! optional [`typos`] corrected with Backspace. Characters the keyboard cannot type (emoji, CJK, …) are committed as
+//! text, the way an IME commits them.
 
+pub mod layout;
 pub mod rhythm;
-pub mod shift;
 pub mod typos;
 
 use crate::noise::Noise;
 use crate::preset::Preset;
+use layout::{KeyPress, Keyboard};
 use rhythm::{Timing, timing};
 
 /// What a stroke presses.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Key {
-    /// A character key; the profile's layout finds its code.
-    Char(char),
+    /// A writing key.
+    Press(KeyPress),
     /// A named key (`Backspace`, `Enter`, `Tab`).
     Named(&'static str),
     /// Text committed at once (IME).
@@ -30,18 +31,17 @@ pub struct Stroke {
     pub timing: Timing,
 }
 
-/// Whether a keyboard types `c` directly (Latin, Cyrillic and Greek letters, digits, ASCII punctuation, spaces).
-pub fn typable(c: char) -> bool {
-    c.is_ascii_graphic()
-        || c == ' '
-        || matches!(c, '\n' | '\t')
-        || (c.is_alphabetic() && matches!(c as u32, 0x00c0..=0x024f | 0x0370..=0x04ff))
-}
-
-/// The strokes of `text`; with `typos`, some letters slip and are corrected.
-pub fn plan_text(text: &str, typos: bool, preset: &Preset, noise: &mut Noise) -> Vec<Stroke> {
+/// The strokes of `text` on `keyboard`; with `typos`, some letters slip and are corrected.
+pub fn plan_text(
+    text: &str,
+    typos: bool,
+    keyboard: Keyboard,
+    preset: &Preset,
+    noise: &mut Noise,
+) -> Vec<Stroke> {
     let chars: Vec<char> = text.chars().collect();
     let mut typist = Typist {
+        keyboard,
         preset,
         noise,
         out: Vec::new(),
@@ -51,7 +51,8 @@ pub fn plan_text(text: &str, typos: bool, preset: &Preset, noise: &mut Noise) ->
     let mut checked = 0;
     while at < chars.len() {
         let c = chars[at];
-        if typos && at >= checked && typos::slip(c, preset.typo_chance, typist.noise).is_some() {
+        let chance = preset.typo_chance;
+        if typos && at >= checked && typos::slip(c, chance, keyboard, typist.noise).is_some() {
             checked = typist.slip_and_correct(&chars, at);
             continue;
         }
@@ -62,6 +63,7 @@ pub fn plan_text(text: &str, typos: bool, preset: &Preset, noise: &mut Noise) ->
 }
 
 struct Typist<'a> {
+    keyboard: Keyboard,
     preset: &'a Preset,
     noise: &'a mut Noise,
     out: Vec<Stroke>,
@@ -70,21 +72,25 @@ struct Typist<'a> {
 
 impl Typist<'_> {
     fn press(&mut self, c: char) {
-        let key = match c {
-            '\n' => Key::Named("Enter"),
-            '\t' => Key::Named("Tab"),
-            c if typable(c) => Key::Char(c),
-            c => Key::Commit(c.to_string()),
+        let keys = match c {
+            '\n' => vec![Key::Named("Enter")],
+            '\t' => vec![Key::Named("Tab")],
+            c => match self.keyboard.presses(c) {
+                Some(presses) => presses.into_iter().map(Key::Press).collect(),
+                None => vec![Key::Commit(c.to_string())],
+            },
         };
-        let timing = timing(self.previous, c, self.preset, self.noise);
-        self.out.push(Stroke { key, timing });
-        self.previous = Some(c);
+        for key in keys {
+            let timing = timing(self.previous, c, self.preset, self.noise);
+            self.out.push(Stroke { key, timing });
+            self.previous = Some(c);
+        }
     }
 
     /// Types a neighbour of `chars[at]` and up to two more letters, notices, deletes them; returns the index up to
     /// which the retyped letters are not slipped again.
     fn slip_and_correct(&mut self, chars: &[char], at: usize) -> usize {
-        let wrong = typos::slip(chars[at], 1.0, self.noise).unwrap_or(chars[at]);
+        let wrong = typos::slip(chars[at], 1.0, self.keyboard, self.noise).unwrap_or(chars[at]);
         let more = ((self.noise.unit() * 3.0) as usize).min(chars.len() - at - 1);
         self.press(wrong);
         for &c in &chars[at + 1..=at + more] {
@@ -115,18 +121,17 @@ mod tests {
     #[test]
     fn text_becomes_keys_and_commits() {
         let mut noise = Noise::from_seed(&Seed::from_bytes([2; Seed::LEN]));
-        let strokes = plan_text("Hi ж\n😀", false, &Preset::natural(), &mut noise);
-        let keys: Vec<Key> = strokes.into_iter().map(|s| s.key).collect();
-        assert_eq!(
-            keys,
-            [
-                Key::Char('H'),
-                Key::Char('i'),
-                Key::Char(' '),
-                Key::Char('ж'),
-                Key::Named("Enter"),
-                Key::Commit("😀".into())
-            ]
-        );
+        let keyboard = Keyboard::of("fr-FR");
+        let strokes = plan_text("Hî ж\n😀", false, keyboard, &Preset::natural(), &mut noise);
+        let keys: Vec<String> = strokes
+            .into_iter()
+            .map(|stroke| match stroke.key {
+                Key::Press(press) => press.key,
+                Key::Named(name) => name.to_string(),
+                Key::Commit(text) => format!("commit {text}"),
+            })
+            .collect();
+        let expected = ["H", "Dead", "i", " ", "commit ж", "Enter", "commit 😀"];
+        assert_eq!(keys, expected);
     }
 }

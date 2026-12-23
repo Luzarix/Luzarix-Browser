@@ -7,22 +7,24 @@ use lb_api::common::input::{
 use lb_api::methods::input::schedule::ScheduledEvent;
 
 use crate::geometry::Point;
+use crate::keyboard::layout::Keyboard;
 use crate::noise::Noise;
 use crate::pointer::plan_move;
 use crate::preset::Preset;
 use crate::scroll::{ScrollDevice, plan_scroll};
-use crate::typing::{HeldShift, held_modifiers};
+use crate::typing::{Held, held_modifiers};
 
 /// A schedule being built.
 #[derive(Debug, Clone)]
 pub struct Schedule {
     pub(crate) preset: Preset,
     pub(crate) noise: Noise,
-    pub(crate) layout: String,
+    pub(crate) keyboard: Keyboard,
     pub(crate) pointer: Point,
     pub(crate) now_ms: f64,
     pub(crate) events: Vec<(f64, InputEvent)>,
-    pub(crate) shift: Option<HeldShift>,
+    /// Shift and AltGr, when a typed character left them down.
+    pub(crate) held: [Option<Held>; 2],
 }
 
 impl Schedule {
@@ -31,17 +33,17 @@ impl Schedule {
         Schedule {
             preset,
             noise,
-            layout: "en-US".into(),
+            keyboard: Keyboard::of("en-US"),
             pointer,
             now_ms: 0.0,
             events: Vec::new(),
-            shift: None,
+            held: [None; 2],
         }
     }
 
     /// The same, typing on the keyboard layout `layout` (`en-US` without it).
     pub fn on_layout(mut self, layout: &str) -> Schedule {
-        self.layout = layout.into();
+        self.keyboard = Keyboard::of(layout);
         self
     }
 
