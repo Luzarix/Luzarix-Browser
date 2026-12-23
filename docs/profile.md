@@ -131,7 +131,8 @@ the processors its renderers run on, the pace of the on-device model's download.
 - `start.restore_session` (default `true`): tabs come back and session cookies survive a stop. Without it Chromium
   deletes session cookies at exit and many sites lose the sign-in after a stop or a transfer.
 - `start.urls`: pages opened after the restored tabs; `start.extensions`: ids of installed extensions that are on.
-- `automation.cdp`: opens the hardened Chrome DevTools Protocol endpoint for this profile (off by default).
+- `automation.cdp`: opens the DevTools endpoint for Playwright and Puppeteer at every start (off by default); its URL
+  is `cdp_url` of `profiles.get`.
 - `diagnostics.disabled_surfaces`: surfaces (names as in [`surfaces.md`](surfaces.md)) the engine leaves native —
   for bisecting an engine problem only; the validator reports any entry as an error.
 

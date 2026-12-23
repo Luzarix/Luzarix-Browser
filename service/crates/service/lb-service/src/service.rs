@@ -53,6 +53,8 @@ pub struct Service {
     pub translation_models: crate::translation_models::TranslationModels,
     /// Video streams of pages.
     pub(crate) streams: crate::runtime::streams::Streams,
+    /// DevTools endpoints of the running profiles.
+    pub(crate) cdp: crate::runtime::cdp::CdpEndpoints,
     /// Pointers of the running profiles (natural input).
     pub(crate) pointers: crate::runtime::pointers::Pointers,
     /// Page models the clients were given last (`tracer.diff`).
@@ -99,6 +101,7 @@ impl Service {
             widevine,
             translation_models,
             streams: crate::runtime::streams::Streams::default(),
+            cdp: crate::runtime::cdp::CdpEndpoints::default(),
             pointers: crate::runtime::pointers::Pointers::default(),
             page_models: crate::runtime::page_models::PageModels::default(),
             holdings: crate::runtime::holdings::Holdings::default(),

@@ -79,6 +79,23 @@ impl EngineLink {
             .map_err(|e| ErrorObject::new(ErrorKind::InternalError, format!("engine answer: {e}")))
     }
 
+    /// Sends a call without waiting for its answer: calls of one task reach the engine in their order.
+    pub async fn post<M: Method>(&self, params: &M::Params) -> Result<(), ErrorObject> {
+        let value = serde_json::to_value(params)
+            .map_err(|e| ErrorObject::new(ErrorKind::InternalError, e.to_string()))?;
+        let id = self.next_id.fetch_add(1, Ordering::Relaxed);
+        self.send_line(id, M::NAME, value).await
+    }
+
+    async fn send_line(&self, id: i64, method: &str, params: Value) -> Result<(), ErrorObject> {
+        let mut line = serde_json::to_vec(
+            &json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}),
+        )
+        .unwrap_or_default();
+        line.push(b'\n');
+        self.outgoing.send(line).await.map_err(|_| unavailable())
+    }
+
     /// Calls a method by name with raw params (calls passed through from `lba/1`).
     pub async fn call_raw(&self, method: &str, params: Value) -> Result<Value, ErrorObject> {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
@@ -86,14 +103,7 @@ impl EngineLink {
         if let Ok(mut pending) = self.pending.lock() {
             pending.insert(id, sender);
         }
-        let mut line = serde_json::to_vec(
-            &json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}),
-        )
-        .unwrap_or_default();
-        line.push(b'\n');
-        if self.outgoing.send(line).await.is_err() {
-            return Err(unavailable());
-        }
+        self.send_line(id, method, params).await?;
         match tokio::time::timeout(CALL_TIMEOUT, receiver).await {
             Ok(Ok(result)) => result,
             Ok(Err(_)) => Err(unavailable()),

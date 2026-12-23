@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <iterator>
 
+#include "luzarix/browser/control/cdp_connections.h"
 #include "luzarix/browser/control/clipboard_handlers.h"
 #include "luzarix/browser/control/data_handlers.h"
 #include "luzarix/browser/control/dialog_handlers.h"
@@ -36,6 +37,7 @@ constexpr MethodGroup kGroups[] = {
     {&IsElementMethod, &DispatchElementMethod},
     {&IsTracerMethod, &DispatchTracerMethod},
     {&IsPageMethod, &DispatchPageMethod},
+    {&IsCdpMethod, &DispatchCdpMethod},
 };
 
 }  // namespace

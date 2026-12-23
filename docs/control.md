@@ -108,8 +108,8 @@ The service writes it into a transfer file and compares it with a digest taken a
 
 The engine serves these groups of `lba/1` with **the same method names, params and results**: `pages`, `input`,
 `clipboard`, `tracer`, `frames`, `cookies`, `storage`, `downloads`, `dialogs`, `permissions`,
-`network`, `script`, `automation`. `stream` is the service's own: it opens a ring with `frames.open` and encodes it
-([`frames.md`](frames.md), "Video stream"). In `lbc/1` their `profile` member always holds the profile's id (the service has
+`network`, `script`. Two groups are the service's own: `stream` opens a ring with `frames.open` and encodes it
+([`frames.md`](frames.md), "Video stream"), `automation` keeps the sockets of DevTools clients (below). In `lbc/1` their `profile` member always holds the profile's id (the service has
 resolved the client's selector) and `page` holds the host's page id. The engine sends the matching events unchanged:
 `page.*`, `dialog.opened`, `download.*`, `tracer.changed`, `frames.stats`, `network.request`.
 
@@ -180,6 +180,29 @@ letters to kana to kanji, the two-set Korean keyboard (`lb-humanize` `ime/`; rea
 when the page gets the key too. The page sees what Chrome on Windows shows it (`ui::TSFTextStore`): `Process` with key
 code 229 at the press and the release, the composition events, and the space or Enter that ends it once more as
 itself.
+
+## DevTools clients
+
+`automation.cdp.enable` gives a client of the Chrome DevTools Protocol (Playwright, Puppeteer) a WebSocket of the
+**service**. The engine opens no port and gets no debugging switch: every client is a connection on this channel, and
+its messages are passed on unread.
+
+| Method / event | Direction | Params → result | Notes |
+|---|---|---|---|
+| `cdp.open` | service → engine | `{profile, connection}` → `{}` | Attaches a client to the browser target; the service chooses the id |
+| `cdp.send` | service → engine | `{profile, connection, message, more?}` → `{}` | One command as JSON text; longer than 512 KB it goes in parts, all but the last with `more` |
+| `cdp.close` | service → engine | `{profile, connection}` → `{}` | Detaches it: emulation and interception it asked for end |
+| `cdp.message` | event | `{connection, message}` | An answer or an event of the protocol |
+| `cdp.closed` | event | `{connection}` | The browser ended the connection |
+
+The service answers `Browser.close` itself and stops the profile as `profiles.stop` does, with its data flushed. Tabs
+and contexts a client opens belong to the profile and carry its device model.
+
+What a page could notice of a client is closed in the engine: `navigator.webdriver` stays false, and V8 describes what
+a page logs without running the page's code (`Error.prepareStackTrace`, getters planted on errors, lists and logged
+objects — in Chrome they are called once a client listens to the console). Check: `engine/build/cdp_check.py`. What a
+client itself does in the page's own world (`page.evaluate` of Playwright and Puppeteer, `exposeBinding`, an emulated
+viewport) stays visible to a careful page: see [`guides/playwright.md`](guides/playwright.md).
 
 ## Fake engine
 

@@ -2555,6 +2555,58 @@
       ],
       "description": "An image result."
     },
+    "CdpConnectionParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "connection": {
+          "$ref": "#/$defs/CdpConnection",
+          "description": "The connection."
+        }
+      },
+      "required": [
+        "profile",
+        "connection"
+      ],
+      "description": "Params of `cdp.open` and `cdp.close`."
+    },
+    "CdpConnection": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Id of a connection, given by the service."
+    },
+    "CdpSendParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "connection": {
+          "$ref": "#/$defs/CdpConnection",
+          "description": "The connection."
+        },
+        "message": {
+          "type": "string",
+          "description": "The message (JSON text of the DevTools protocol), or a part of it."
+        },
+        "more": {
+          "type": "boolean",
+          "description": "Another part of the same message follows."
+        }
+      },
+      "required": [
+        "profile",
+        "connection",
+        "message"
+      ],
+      "description": "Params of `cdp.send`."
+    },
     "ProfileTarget": {
       "type": "object",
       "additionalProperties": false,
@@ -5554,20 +5606,6 @@
       ],
       "description": "Result of `script.evaluate`."
     },
-    "CdpEndpoint": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "ws_url": {
-          "type": "string",
-          "description": "WebSocket URL for Playwright, Puppeteer and the like."
-        }
-      },
-      "required": [
-        "ws_url"
-      ],
-      "description": "Result of `automation.cdp.enable`."
-    },
     "HostHelloParams": {
       "type": "object",
       "additionalProperties": false,
@@ -5797,6 +5835,39 @@
         "profile"
       ],
       "description": "`host.windows_closed`: the user closed the last window of a profile in a visible host; the service stops the\nprofile as `profiles.stop` does (the engine keeps the closed window for the next start's session)."
+    },
+    "CdpMessage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "connection": {
+          "$ref": "#/$defs/CdpConnection",
+          "description": "The connection."
+        },
+        "message": {
+          "type": "string",
+          "description": "The message (JSON text of the DevTools protocol)."
+        }
+      },
+      "required": [
+        "connection",
+        "message"
+      ],
+      "description": "`cdp.message`: a message of the browser to a client."
+    },
+    "CdpClosed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "connection": {
+          "$ref": "#/$defs/CdpConnection",
+          "description": "The connection."
+        }
+      },
+      "required": [
+        "connection"
+      ],
+      "description": "`cdp.closed`: the browser ended a connection."
     },
     "PageCreated": {
       "type": "object",
@@ -6628,6 +6699,30 @@
         "$ref": "#/$defs/ImageResult"
       }
     },
+    "cdp.open": {
+      "params": {
+        "$ref": "#/$defs/CdpConnectionParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "cdp.send": {
+      "params": {
+        "$ref": "#/$defs/CdpSendParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "cdp.close": {
+      "params": {
+        "$ref": "#/$defs/CdpConnectionParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
     "pages.list": {
       "params": {
         "$ref": "#/$defs/ProfileTarget"
@@ -6971,22 +7066,6 @@
       "result": {
         "$ref": "#/$defs/EvaluateResult"
       }
-    },
-    "automation.cdp.enable": {
-      "params": {
-        "$ref": "#/$defs/ProfileTarget"
-      },
-      "result": {
-        "$ref": "#/$defs/CdpEndpoint"
-      }
-    },
-    "automation.cdp.disable": {
-      "params": {
-        "$ref": "#/$defs/ProfileTarget"
-      },
-      "result": {
-        "$ref": "#/$defs/Empty"
-      }
     }
   },
   "x-lbc-engine-methods": {
@@ -7018,6 +7097,16 @@
     "host.windows_closed": {
       "params": {
         "$ref": "#/$defs/HostWindowsClosed"
+      }
+    },
+    "cdp.message": {
+      "params": {
+        "$ref": "#/$defs/CdpMessage"
+      }
+    },
+    "cdp.closed": {
+      "params": {
+        "$ref": "#/$defs/CdpClosed"
       }
     },
     "page.created": {

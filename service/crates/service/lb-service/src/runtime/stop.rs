@@ -17,6 +17,7 @@ use crate::transfer::continuity::save_digest;
 pub(crate) async fn stop(service: &Arc<Service>, id: &ProfileId, timeout_ms: u32) {
     service.pointers.forget(id);
     service.page_models.forget(id);
+    service.cdp.close(id);
     let Some((link, mut exited)) = service.runtime.request_stop(id) else {
         return;
     };

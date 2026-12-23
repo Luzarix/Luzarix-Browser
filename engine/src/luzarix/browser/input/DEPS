@@ -13,4 +13,5 @@ include_rules = [
   "+ui/base/ime",
   "+ui/events",
   "+ui/gfx",
+  "+ui/views/controls/menu",
 ]

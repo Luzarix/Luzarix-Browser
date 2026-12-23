@@ -25,6 +25,11 @@ bool IsExternalProfilePath(const base::FilePath& profile_path,
                            const base::FilePath& user_data_dir);
 std::optional<bool> RestoreSessionFor(const base::FilePath& profile_path);
 
+// The folder of the open context, if any. Chrome's "last used profile" is this
+// one: DevTools clients and Chrome's own services open tabs and contexts in
+// it, never in an empty profile of the host's user data folder.
+std::optional<base::FilePath> OpenedProfilePath();
+
 }  // namespace luzarix::profile
 
 #endif  // LUZARIX_BROWSER_PROFILE_PROFILE_CONTEXT_OPTIONS_H_

@@ -40,6 +40,8 @@ pub struct Engine {
     pub contexts: BTreeMap<ProfileId, Context>,
     /// Log levels by category.
     pub log_levels: BTreeMap<String, String>,
+    /// Open DevTools connections with the parts of an unfinished command.
+    pub cdp: BTreeMap<String, String>,
     /// Set by `host.shutdown`.
     pub shutting_down: bool,
 }

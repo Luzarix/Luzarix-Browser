@@ -4,6 +4,8 @@
 
 source_set("control") {
   sources = [
+    "cdp_connections.cc",
+    "cdp_connections.h",
     "chrome_defaults.cc",
     "chrome_defaults.h",
     "clipboard_handlers.cc",
