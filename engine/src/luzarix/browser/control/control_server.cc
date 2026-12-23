@@ -3,6 +3,10 @@
 
 #include "luzarix/browser/control/control_server.h"
 
+#include <algorithm>
+#include <iterator>
+#include <optional>
+#include <string_view>
 #include <utility>
 
 #include "base/json/json_reader.h"
@@ -18,12 +22,15 @@
 #include "luzarix/browser/control/clipboard_handlers.h"
 #include "luzarix/browser/control/data_handlers.h"
 #include "luzarix/browser/control/dialog_handlers.h"
+#include "luzarix/browser/control/download_handlers.h"
 #include "luzarix/browser/control/element_handlers.h"
 #include "luzarix/browser/control/file_chooser.h"
 #include "luzarix/browser/control/frames_handlers.h"
 #include "luzarix/browser/control/host_methods.h"
 #include "luzarix/browser/control/input_handlers.h"
+#include "luzarix/browser/control/network_log.h"
 #include "luzarix/browser/control/page_handlers.h"
+#include "luzarix/browser/control/permission_handlers.h"
 #include "luzarix/browser/control/pipe_client_win.h"
 #include "luzarix/browser/control/rpc_errors.h"
 #include "luzarix/browser/control/tracer_handlers.h"
@@ -33,6 +40,36 @@ namespace luzarix::control {
 namespace {
 
 constexpr int kHelloRequestId = 1;
+
+// The handlers of the page-level groups of lba/1.
+struct MethodGroup {
+  bool (*serves)(std::string_view method);
+  void (*dispatch)(ContextRegistry& registry,
+                   std::string_view method,
+                   const base::DictValue& params,
+                   RpcReplyCallback reply,
+                   RpcErrorCallback fail);
+};
+
+constexpr MethodGroup kGroups[] = {
+    {&IsInputMethod, &DispatchInputMethod},
+    {&IsClipboardMethod, &DispatchClipboardMethod},
+    {&IsDataMethod, &DispatchDataMethod},
+    {&IsDialogMethod, &DispatchDialogMethod},
+    {&IsDownloadMethod, &DispatchDownloadMethod},
+    {&IsPermissionMethod, &DispatchPermissionMethod},
+    {&IsNetworkLogMethod, &DispatchNetworkLogMethod},
+    {&IsFramesMethod, &DispatchFramesMethod},
+    {&IsElementMethod, &DispatchElementMethod},
+    {&IsTracerMethod, &DispatchTracerMethod},
+    {&IsPageMethod, &DispatchPageMethod},
+};
+
+// Whole numbers have no fraction: base::Value keeps counts of bytes as doubles.
+std::optional<std::string> Write(const base::DictValue& message) {
+  return base::WriteJsonWithOptions(
+      message, base::OPTIONS_OMIT_DOUBLE_TYPE_PRESERVATION);
+}
 
 }  // namespace
 
@@ -83,7 +120,7 @@ void ControlServer::SendHello(const std::string& token) {
   msg.Set("id", kHelloRequestId);
   msg.Set("method", "host.hello");
   msg.Set("params", std::move(params));
-  if (auto json = base::WriteJson(msg)) {
+  if (auto json = Write(msg)) {
     pipe_->SendLine(std::move(*json));
   }
 }
@@ -136,30 +173,12 @@ void ControlServer::DispatchRequest(base::Value id,
         weak_factory_.GetWeakPtr(), std::move(reply)));
   } else if (contexts_.Dispatch(method, params, &reply, &fail)) {
     return;
-  } else if (IsInputMethod(method)) {
-    DispatchInputMethod(contexts_, method, params, std::move(reply),
-                        std::move(fail));
-  } else if (IsClipboardMethod(method)) {
-    DispatchClipboardMethod(contexts_, method, params, std::move(reply),
-                            std::move(fail));
-  } else if (IsDataMethod(method)) {
-    DispatchDataMethod(contexts_, method, params, std::move(reply),
-                       std::move(fail));
-  } else if (IsDialogMethod(method)) {
-    DispatchDialogMethod(contexts_, method, params, std::move(reply),
-                         std::move(fail));
-  } else if (IsFramesMethod(method)) {
-    DispatchFramesMethod(contexts_, method, params, std::move(reply),
-                         std::move(fail));
-  } else if (IsElementMethod(method)) {
-    DispatchElementMethod(contexts_, method, params, std::move(reply),
-                          std::move(fail));
-  } else if (IsTracerMethod(method)) {
-    DispatchTracerMethod(contexts_, method, params, std::move(reply),
-                         std::move(fail));
-  } else if (IsPageMethod(method)) {
-    DispatchPageMethod(contexts_, method, params, std::move(reply),
-                       std::move(fail));
+  } else if (const auto* group = std::ranges::find_if(
+                 kGroups,
+                 [&method](const MethodGroup& g) { return g.serves(method); });
+             group != std::end(kGroups)) {
+    group->dispatch(contexts_, method, params, std::move(reply),
+                    std::move(fail));
   } else {
     std::move(fail).Run("method_not_found", "unsupported method: " + method);
   }
@@ -173,7 +192,7 @@ void ControlServer::SendReply(base::Value id, base::DictValue result) {
   msg.Set("jsonrpc", "2.0");
   msg.Set("id", std::move(id));
   msg.Set("result", std::move(result));
-  if (auto json = base::WriteJson(msg)) {
+  if (auto json = Write(msg)) {
     pipe_->SendLine(std::move(*json));
   }
 }
@@ -188,7 +207,7 @@ void ControlServer::SendError(base::Value id,
   msg.Set("jsonrpc", "2.0");
   msg.Set("id", std::move(id));
   msg.Set("error", RpcError(kind, std::move(message)));
-  if (auto json = base::WriteJson(msg)) {
+  if (auto json = Write(msg)) {
     pipe_->SendLine(std::move(*json));
   }
 }
@@ -201,7 +220,7 @@ void ControlServer::SendEvent(std::string method, base::DictValue params) {
   msg.Set("jsonrpc", "2.0");
   msg.Set("method", std::move(method));
   msg.Set("params", std::move(params));
-  if (auto json = base::WriteJson(msg)) {
+  if (auto json = Write(msg)) {
     pipe_->SendLine(std::move(*json));
   }
 }

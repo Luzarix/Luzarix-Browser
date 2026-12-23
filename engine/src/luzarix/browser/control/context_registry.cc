@@ -26,6 +26,7 @@
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/web_contents.h"
 #include "luzarix/browser/control/closed_windows.h"
+#include "luzarix/browser/control/context_downloads.h"
 #include "luzarix/browser/control/continuity_digest.h"
 #include "luzarix/browser/control/frames_handlers.h"
 #include "luzarix/browser/control/open_request.h"
@@ -176,6 +177,7 @@ void ContextRegistry::OnProfileLoaded(OpenRequest request,
   OpenContext& ref = *ctx;
   contexts_[request.profile_id] = std::move(ctx);
   ref.events = std::make_unique<PageEvents>(*this, ref);
+  ref.downloads = std::make_unique<ContextDownloads>(*this, ref);
   LaunchContextTabs(ref, request.start_urls);
   std::move(reply).Run(base::DictValue());
 }

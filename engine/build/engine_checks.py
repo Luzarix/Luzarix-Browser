@@ -37,6 +37,7 @@ CHECKS: dict[str, list[str]] = {
     "pages": ["pages_check.py", "--exe", "{exe}", "--out", "{out}"],
     "elements": ["elements_check.py", "--exe", "{exe}", "--out", "{out}"],
     "watch": ["watch_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "context": ["context_check.py", "--exe", "{exe}", "--out", "{out}"],
     "profile_key": ["profile_key_check.py", "--exe", "{exe}", "--out", "{out}/profile_key.json"],
     "continuity": ["continuity_check.py", "--exe", "{exe}", "--out", "{out}"],
     "cookies": ["cookies_check.py", "--exe", "{exe}", "--out", "{out}"],

@@ -6,6 +6,7 @@
 
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -28,6 +29,7 @@ class WebContents;
 namespace luzarix::control {
 
 class ClosedWindowsWatcher;
+class ContextDownloads;
 class FramesDelivery;
 class PageEvents;
 class TracerWatch;
@@ -65,6 +67,9 @@ struct OpenContext {
   // The open pages of all its windows by id; |events| keeps them current.
   std::map<std::string, raw_ptr<content::WebContents>> pages;
   std::unique_ptr<PageEvents> events;
+  std::unique_ptr<ContextDownloads> downloads;
+  // `network.request` is on, for URLs containing this text.
+  std::optional<std::string> network_log;
 };
 
 // Manages open `lbc/1` browser contexts (`contexts.open / close / flush /

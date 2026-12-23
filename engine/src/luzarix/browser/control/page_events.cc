@@ -3,6 +3,7 @@
 
 #include "luzarix/browser/control/page_events.h"
 
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -11,11 +12,15 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
+#include "content/public/browser/global_request_id.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "luzarix/browser/control/context_registry.h"
+#include "luzarix/browser/control/network_log.h"
 #include "luzarix/browser/control/tracer_watch.h"
+#include "third_party/blink/public/mojom/loader/resource_load_info.mojom.h"
+#include "url/gurl.h"
 
 namespace luzarix::control {
 
@@ -44,6 +49,19 @@ class PageEvents::Watcher : public content::WebContentsObserver {
     if (title != title_) {
       title_ = title;
       Emit("page.title", "title", title);
+    }
+  }
+
+  void ResourceLoadComplete(
+      content::RenderFrameHost* frame,
+      const content::GlobalRequestID& request_id,
+      const GURL& original_url,
+      const blink::mojom::ResourceLoadInfo& load) override {
+    const std::optional<std::string>& part = owner_->ctx_->network_log;
+    if (part && load.final_url.spec().contains(*part)) {
+      owner_->registry_->emitter().Run(
+          "network.request",
+          NetworkRequestValue(owner_->ctx_->profile_id, id_, load));
     }
   }
 
