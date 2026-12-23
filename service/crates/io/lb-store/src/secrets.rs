@@ -10,7 +10,7 @@ use lb_diag::Secret;
 use lb_profile_schema::ProfileId;
 use serde::{Deserialize, Serialize};
 
-use crate::atomic_write::{read_with_fallback, write_atomic};
+use crate::atomic_write::{read_with_fallback, write_twice};
 use crate::error::{StoreError, StoreResult};
 use crate::layout::StoreLayout;
 
@@ -70,7 +70,7 @@ impl SecretStore {
             serde_json::to_vec(file).map_err(|error| StoreError::Format(error.to_string()))?;
         let sealed = lb_platform::protect::protect(&plain, ENTROPY)
             .map_err(|error| StoreError::Protection(error.to_string()))?;
-        Ok(write_atomic(&self.layout.secrets(), &sealed)?)
+        Ok(write_twice(&self.layout.secrets(), &sealed)?)
     }
 
     /// The data key of a profile, created (32 random bytes) when it has none.
