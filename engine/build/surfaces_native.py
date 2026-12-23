@@ -40,17 +40,22 @@ def check_chrome_values(checks, label: str, run_: dict) -> None:
     """Chrome's own values of rows 19 and 26-28 in a run with a model."""
     for context in CONTEXTS:
         value = results(run_, context).get("network_information")
+        checks.surface = "network_information"
         checks.expect(f"{label}: {context} network information as Chrome rounds it", network_information_ok(value),
                       value)
     main = results(run_, "main")
+    checks.surface = "permissions"
     checks.expect(f"{label}: main permission defaults of Chrome", main.get("permissions") == CHROME_PERMISSIONS,
                   main.get("permissions"))
+    checks.surface = "plugins"
     checks.expect(f"{label}: main plugins of Chrome", main.get("plugins") == CHROME_PLUGINS, main.get("plugins"))
     defaults = {context: results(run_, context).get("chrome_defaults") or {} for context in ("main", "iframe-cross")}
+    checks.surface = "chrome_defaults"
     checks.expect(f"{label}: another site's frame has its cookies", defaults["iframe-cross"].get("cookies") is True and
                   defaults["iframe-cross"].get("storage_access") is True, defaults)
     checks.expect(f"{label}: no app for an unknown payment method", defaults["main"].get("pays") is False, defaults)
     automation = main.get("automation_signals") or {}
+    checks.surface = "automation_signals"
     checks.expect(f"{label}: main window.chrome and no automation keys",
                   automation.get("chrome_keys") == CHROME_OBJECT_KEYS and automation.get("cdc_keys") == [] and
                   automation.get("webdriver") is False, automation)
