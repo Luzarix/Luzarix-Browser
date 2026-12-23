@@ -21,12 +21,13 @@ from pathlib import Path
 import common
 from engine_session import Pages
 from lbc_host import Host, Route
+from menus_extension import EXTENSION_COLOUR, write_extension
 from offscreen_popups import on_screen
 from ring_picture import RingPicture, newest
 from tracer_check import MODEL
 
 PROFILE = "00000000-0000-4000-8000-00000000b423"
-PAGE_COLOUR, EXTENSION_COLOUR = [10, 90, 200], [200, 30, 90]
+PAGE_COLOUR = [10, 90, 200]
 # The field is at a fixed place, so no step needs the layout. Every press the page sees is posted.
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>menus</title>
 <style>html{background:#0a5ac8}#f{position:absolute;left:20px;top:20px;width:240px;height:30px;box-sizing:border-box}</style>
@@ -38,24 +39,6 @@ addEventListener("hashchange", () => post({type: "extension", said: location.has
 addEventListener("input", (e) => post({type: "input", value: e.target.value}), true);
 post({type: "ready"});
 </script>"""
-# The extension opens its popup when the page asks for it by its address; the popup answers the same way.
-MANIFEST = {"manifest_version": 3, "name": "Menus check", "version": "1.0", "permissions": ["tabs"],
-            "action": {"default_popup": "popup.html"}, "background": {"service_worker": "worker.js"}}
-WORKER = """chrome.tabs.onUpdated.addListener((id, change) => {
-  if (change.url?.endsWith("#open")) chrome.action.openPopup();
-});
-"""
-POPUP = """<!doctype html><meta charset="utf-8">
-<style>body{margin:0;width:240px;height:160px;background:#c81e5a}</style><script src="popup.js"></script>
-"""
-POPUP_SCRIPT = """const say = async (what) => {
-  const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
-  chrome.tabs.update(tab.id, {url: tab.url.split("#")[0] + "#" + what});
-};
-addEventListener("load", () => say("shown"));
-addEventListener("mousedown", () => say("pressed"));
-"""
-
 MENU_AT = (400, 300)
 # "Reload" is the third entry: 28 px high here, 24 to 32 in other looks of Chrome, all of them at this distance.
 RELOAD_AT = (MENU_AT[0] + 40, MENU_AT[1] + 78)
@@ -65,15 +48,8 @@ FIELD_AT = (120, 35)
 SUGGESTION_AT = (90, 80)
 WORD = "Luzarix"
 SETTLE_SECONDS = 1.5
+EXTENSION_SECONDS = 30
 STEP_SECONDS = 0.8
-
-
-def write_extension(folder: Path) -> Path:
-    folder.mkdir(parents=True)
-    files = {"manifest.json": json.dumps(MANIFEST), "worker.js": WORKER, "popup.html": POPUP, "popup.js": POPUP_SCRIPT}
-    for name, text in files.items():
-        (folder / name).write_text(text, encoding="utf-8")
-    return folder
 
 
 def is_colour(seen: list[int], wanted: list[int]) -> bool:
@@ -122,6 +98,16 @@ class Stage:
     def reports(self, kind: str) -> list[dict]:
         return [report for report in self.pages.reports if report.get("type") == kind]
 
+    def said(self) -> list[str]:
+        return [report["said"] for report in self.reports("extension")]
+
+    def wait_said(self, what: str) -> bool:
+        """Waits for a word of the extension: a busy computer starts its worker late."""
+        end = time.monotonic() + EXTENSION_SECONDS
+        while what not in self.said() and time.monotonic() < end:
+            time.sleep(0.1)
+        return what in self.said()
+
     def pressed_at(self) -> list[list[int]]:
         return [[report["x"], report["y"]] for report in self.reports("mousedown") if report["trusted"]]
 
@@ -169,7 +155,7 @@ def suggestions(stage: Stage) -> dict:
 
 def extension(stage: Stage) -> dict:
     stage.ask("script.evaluate", expression="void (location.hash = 'open')", world="main")
-    time.sleep(SETTLE_SECONDS)
+    stage.wait_said("shown")
     stage.settle()
     middle = middle_of(stage.picture(), EXTENSION_COLOUR)
     seen: dict = {"the extension's popup": middle}
@@ -177,7 +163,7 @@ def extension(stage: Stage) -> dict:
         stage.click(middle)
         stage.click(BESIDE)
         seen["after a press on the page"] = middle_of(stage.picture(), EXTENSION_COLOUR)
-    seen["the extension said"] = [report["said"] for report in stage.reports("extension")]
+    seen["the extension said"] = stage.said()
     return seen
 
 
@@ -195,6 +181,7 @@ def run(exe: Path, route: Route, out: Path) -> dict:
         pages.wait(1, 30)
         time.sleep(SETTLE_SECONDS)
         stage = Stage(host, pages, page)
+        stage.wait_said("ready")
         seen = {**menu(stage), **suggestions(stage), **extension(stage)}
         return {**seen, "on the desktop": stage.on_desktop}
     finally:
@@ -216,7 +203,7 @@ def failures(seen: dict) -> list[str]:
         "a suggestion is taken with the mouse": WORD.lower() in seen["suggested"],
         "a suggestion closes the list": not seen["after a suggestion"],
         "the extension's popup is in the frames": bool(seen["the extension's popup"]),
-        "it gets its own presses": seen["the extension said"] == ["open", "shown", "pressed"],
+        "it gets its own presses": seen["the extension said"] == ["ready", "open", "shown", "pressed"],
         "a press on the page closes it": seen.get("after a press on the page", True) is None,
         "nothing on the desktop": not seen["on the desktop"],
     }
