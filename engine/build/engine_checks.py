@@ -50,6 +50,7 @@ CHECKS: dict[str, list[str]] = {
     "cookies": ["cookies_check.py", "--exe", "{exe}", "--out", "{out}"],
     "widevine": ["widevine_check.py", "--exe", "{exe}", "--out", "{out}"],
     "text_rendering": ["text_rendering_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "texture_filtering": ["texture_filtering_check.py", "--exe", "{exe}", "--out", "{out}"],
     "chrome_surface": ["chrome_surface_check.py", "--exe", "{exe}", "--out", "{out}"],
     "built_in_ai": ["built_in_ai_check.py", "--exe", "{exe}", "--out", "{out}"],
     "closed_network": ["closed_network_check.py", "--exe", "{exe}", "--out", "{out}", "--mode", "transparent"],
