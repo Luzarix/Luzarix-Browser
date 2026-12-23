@@ -27,6 +27,25 @@ pub struct HostScreen {
     pub primary: bool,
 }
 
+/// A display adapter.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HostGpu {
+    /// Its name (`NVIDIA GeForce GTX 1660`).
+    pub name: String,
+    /// Dedicated video memory, MiB; absent when the driver does not say.
+    pub memory_mb: Option<u32>,
+}
+
+impl HostGpu {
+    /// An adapter `name` with `memory_mb` of its own.
+    pub fn new(name: &str, memory_mb: Option<u32>) -> HostGpu {
+        HostGpu {
+            name: name.into(),
+            memory_mb,
+        }
+    }
+}
+
 /// What the OS says about this computer.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct HostFacts {
@@ -43,7 +62,7 @@ pub struct HostFacts {
     /// Memory, GB (rounded).
     pub memory_gb: u16,
     /// Display adapters, real ones first.
-    pub gpus: Vec<String>,
+    pub gpus: Vec<HostGpu>,
     /// Screens, the primary one first.
     pub screens: Vec<HostScreen>,
     /// Preferred languages (BCP 47).
@@ -54,6 +73,16 @@ pub struct HostFacts {
     pub voices: Vec<String>,
     /// Installed font families.
     pub font_families: Vec<String>,
+}
+
+impl HostFacts {
+    /// The display adapters as (name, dedicated memory in MiB).
+    pub fn adapters(&self) -> Vec<(&str, Option<u32>)> {
+        self.gpus
+            .iter()
+            .map(|gpu| (gpu.name.as_str(), gpu.memory_mb))
+            .collect()
+    }
 }
 
 fn cores() -> u16 {

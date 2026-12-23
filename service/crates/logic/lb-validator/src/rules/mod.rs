@@ -35,6 +35,7 @@ pub fn all() -> &'static [&'static dyn Check] {
         &fonts::set_matches_os::This,
         &gpu::angle_backend_matches_os::This,
         &gpu::set_matches_os::This,
+        &hardware::gpu_memory_within_host::This,
         &hardware::within_host::This,
         &locale::matches_exit_country::This,
         &memory::plausible_for_cores::This,
