@@ -39,6 +39,7 @@ CHECKS: dict[str, list[str]] = {
     "watch": ["watch_check.py", "--exe", "{exe}", "--out", "{out}"],
     "context": ["context_check.py", "--exe", "{exe}", "--out", "{out}"],
     "prompts": ["prompts_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "frame": ["frame_check.py", "--exe", "{exe}", "--out", "{out}"],
     "locale": ["locale_check.py", "--exe", "{exe}", "--out", "{out}"],
     "pictures": ["pictures_check.py", "--exe", "{exe}", "--out", "{out}"],
     "drag": ["drag_check.py", "--exe", "{exe}", "--out", "{out}"],

@@ -1,0 +1,58 @@
+"""The anchored edits of `40-window/window-frame.patch`: an offscreen window has the sizes Windows gives a window on a
+monitor of the model's scale. Headless Chromium multiplies the frame of a 100 % monitor (8 px at 125 % is 10, Windows
+has 9), keeps a frame inside a maximised window (Windows puts it outside the screen), rounds the scaled screen up
+twice (1707 px become 1708), leaves the taskbar's strip free in fullscreen and forgets there that the window was
+maximised."""
+
+PATCH = "luzarix/40-window/window-frame.patch"
+
+HANDLER = "ui/views/win/hwnd_message_handler_headless"
+
+EDITS = {
+    "ui/display/win/screen_win_headless.cc": [
+        ("  if (display.device_scale_factor() != 1.0f) {\n"
+         "    bounds_in_pixels = gfx::ScaleToEnclosingRect(bounds_in_pixels,\n"
+         "                                                 display.device_scale_factor());\n  }\n",
+         "  if (display.device_scale_factor() != 1.0f) {\n"
+         "    // Luzarix: rounded down, the way back to DIPs (which rounds up) gives the\n"
+         "    // same size.\n"
+         "    const float scale = display.device_scale_factor();\n"
+         "    bounds_in_pixels =\n"
+         "        gfx::Rect(gfx::ScaleToFlooredPoint(bounds_in_pixels.origin(), scale),\n"
+         "                  gfx::ScaleToFlooredSize(bounds_in_pixels.size(), scale));\n  }\n"),
+        ("  return base::ClampRound(::GetSystemMetrics(metric) *\n"
+         "                          display.device_scale_factor());\n",
+         "  // Luzarix: as Windows has it for the monitor's DPI, not a multiple.\n"
+         "  return GetSystemMetricsForScaleFactor(display.device_scale_factor(), metric);\n"),
+    ],
+    f"{HANDLER}.cc": [
+        ("  gfx::Insets client_insets;\n  const int frame_thickness",
+         "  // Luzarix: the frame of a maximized window lies outside the work area.\n"
+         "  if (IsMaximized()) {\n    return bounds_;\n  }\n\n"
+         "  gfx::Insets client_insets;\n  const int frame_thickness"),
+        ("    if (window_state_ != WindowState::kMaximized) {\n      restored_bounds_ = bounds_;\n    }\n",
+         "    maximized_before_fullscreen_ = window_state_ == WindowState::kMaximized;\n"
+         "    if (window_state_ != WindowState::kMaximized) {\n      restored_bounds_ = bounds_;\n    }\n"),
+        ("    window_state_ = WindowState::kNormal;\n\n    RestoreBounds();\n  }\n}\n",
+         "    // Luzarix: a window that was maximized is so again.\n"
+         "    if (maximized_before_fullscreen_) {\n"
+         "      maximized_before_fullscreen_ = false;\n"
+         "      window_state_ = WindowState::kMaximized;\n"
+         "      SetBoundsInternal(GetZoomedWindowBounds(), /*force_size_changed=*/false);\n"
+         "      return;\n    }\n\n"
+         "    window_state_ = WindowState::kNormal;\n\n    RestoreBounds();\n  }\n}\n"),
+        ("gfx::Rect HWNDMessageHandlerHeadless::GetZoomedWindowBounds() {\n",
+         "gfx::Rect HWNDMessageHandlerHeadless::GetZoomedWindowBounds() {\n"
+         "  // Luzarix: the monitor's own pixels, all of them in fullscreen.\n"
+         "  if (const auto monitor = display::win::GetScreenWinHeadless()\n"
+         "                               ->MonitorInfoFromScreenRect(bounds_)) {\n"
+         "    return gfx::Rect(window_state_ == WindowState::kFullscreen\n"
+         "                         ? monitor->rcMonitor\n"
+         "                         : monitor->rcWork);\n  }\n\n"),
+    ],
+    f"{HANDLER}.h": [
+        ("  bool was_active_before_minimize_ = false;\n",
+         "  bool was_active_before_minimize_ = false;\n"
+         "  bool maximized_before_fullscreen_ = false;  // Luzarix\n"),
+    ],
+}

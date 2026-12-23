@@ -1,0 +1,93 @@
+diff --git a/ui/display/win/screen_win_headless.cc b/ui/display/win/screen_win_headless.cc
+--- a/ui/display/win/screen_win_headless.cc
++++ b/ui/display/win/screen_win_headless.cc
+@@ -83,8 +83,12 @@
+   // Display maintains its bounds scaled, so convert it to physical pixels.
+   gfx::Rect bounds_in_pixels = display.bounds();
+   if (display.device_scale_factor() != 1.0f) {
+-    bounds_in_pixels = gfx::ScaleToEnclosingRect(bounds_in_pixels,
+-                                                 display.device_scale_factor());
++    // Luzarix: rounded down, the way back to DIPs (which rounds up) gives the
++    // same size.
++    const float scale = display.device_scale_factor();
++    bounds_in_pixels =
++        gfx::Rect(gfx::ScaleToFlooredPoint(bounds_in_pixels.origin(), scale),
++                  gfx::ScaleToFlooredSize(bounds_in_pixels.size(), scale));
+   }
+   monitor_info.rcMonitor = bounds_in_pixels.ToRECT();
+ 
+@@ -138,8 +142,8 @@
+ 
+ int ScreenWinHeadless::GetSystemMetricsForDisplayId(int64_t id, int metric) {
+   const Display display = GetScreenWinDisplayWithDisplayId(id).display();
+-  return base::ClampRound(::GetSystemMetrics(metric) *
+-                          display.device_scale_factor());
++  // Luzarix: as Windows has it for the monitor's DPI, not a multiple.
++  return GetSystemMetricsForScaleFactor(display.device_scale_factor(), metric);
+ }
+ 
+ void ScreenWinHeadless::SetCursorScreenPointForTesting(
+diff --git a/ui/views/win/hwnd_message_handler_headless.cc b/ui/views/win/hwnd_message_handler_headless.cc
+--- a/ui/views/win/hwnd_message_handler_headless.cc
++++ b/ui/views/win/hwnd_message_handler_headless.cc
+@@ -111,6 +111,11 @@
+ }
+ 
+ gfx::Rect HWNDMessageHandlerHeadless::GetClientAreaBoundsInScreen() const {
++  // Luzarix: the frame of a maximized window lies outside the work area.
++  if (IsMaximized()) {
++    return bounds_;
++  }
++
+   gfx::Insets client_insets;
+   const int frame_thickness = ui::GetFrameThicknessFromScreenRect(bounds_);
+   if (!GetClientAreaInsets(&client_insets, frame_thickness)) {
+@@ -452,6 +457,7 @@
+       return;
+     }
+ 
++    maximized_before_fullscreen_ = window_state_ == WindowState::kMaximized;
+     if (window_state_ != WindowState::kMaximized) {
+       restored_bounds_ = bounds_;
+     }
+@@ -463,6 +469,14 @@
+ 
+   } else {
+     if (window_state_ != WindowState::kFullscreen) {
++      return;
++    }
++
++    // Luzarix: a window that was maximized is so again.
++    if (maximized_before_fullscreen_) {
++      maximized_before_fullscreen_ = false;
++      window_state_ = WindowState::kMaximized;
++      SetBoundsInternal(GetZoomedWindowBounds(), /*force_size_changed=*/false);
+       return;
+     }
+ 
+@@ -543,6 +557,14 @@
+ }
+ 
+ gfx::Rect HWNDMessageHandlerHeadless::GetZoomedWindowBounds() {
++  // Luzarix: the monitor's own pixels, all of them in fullscreen.
++  if (const auto monitor = display::win::GetScreenWinHeadless()
++                               ->MonitorInfoFromScreenRect(bounds_)) {
++    return gfx::Rect(window_state_ == WindowState::kFullscreen
++                         ? monitor->rcMonitor
++                         : monitor->rcWork);
++  }
++
+   gfx::Rect zoomed_bounds = display::win::GetScreenWinHeadless()
+                                 ->GetDisplayMatching(bounds_)
+                                 .work_area();
+diff --git a/ui/views/win/hwnd_message_handler_headless.h b/ui/views/win/hwnd_message_handler_headless.h
+--- a/ui/views/win/hwnd_message_handler_headless.h
++++ b/ui/views/win/hwnd_message_handler_headless.h
+@@ -115,6 +115,7 @@
+   bool is_active_ = false;
+   bool is_always_on_top_ = false;
+   bool was_active_before_minimize_ = false;
++  bool maximized_before_fullscreen_ = false;  // Luzarix
+ 
+   enum class WindowState {
+     kNormal,
