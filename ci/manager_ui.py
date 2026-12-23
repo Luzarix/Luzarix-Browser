@@ -93,8 +93,12 @@ def main(arguments: list[str]) -> int:
     program = subprocess.Popen("npm run app:try", cwd=MANAGER, shell=True)
     try:
         wait_for_window(program)
-        many_profiles(environment)
-        failed = [name for name, script in CHECKS.items() if not check(name, script, environment, out)]
+        failed = []
+        for name, script in CHECKS.items():
+            if MANY in script:   # only now: they would push the others' profiles off the screen
+                many_profiles(environment)
+            if not check(name, script, environment, out):
+                failed.append(name)
     finally:
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(program.pid)], check=False, capture_output=True)
     print(f"failed: {', '.join(failed)}" if failed else f"{len(CHECKS)} checks passed", flush=True)

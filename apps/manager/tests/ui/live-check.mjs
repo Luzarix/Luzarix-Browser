@@ -65,7 +65,8 @@ async function main() {
   await evaluate(main, invoke("profiles_stop", { ids: [id], force: false }));
   for (const [name, passed] of Object.entries(checks)) console.log(`${passed ? "ok  " : "FAIL"} ${name}`);
   if (!Object.values(checks).every(Boolean)) console.log(JSON.stringify(methods));
-  live.close();
+  // An open live window would cover the main one, and a covered window draws nothing.
+  await evaluate(live, `(window.__TAURI_INTERNALS__.invoke("plugin:window|close"), true)`);
   main.close();
   process.exit(Object.values(checks).every(Boolean) ? 0 : 1);
 }
