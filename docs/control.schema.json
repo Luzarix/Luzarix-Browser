@@ -2347,6 +2347,203 @@
       ],
       "description": "Result of `element.files`."
     },
+    "CarryParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FilePath"
+          },
+          "description": "The files.",
+          "minItems": 1
+        },
+        "x": {
+          "type": "number",
+          "format": "double",
+          "description": "Viewport x where the pointer comes in."
+        },
+        "y": {
+          "type": "number",
+          "format": "double",
+          "description": "Viewport y where the pointer comes in."
+        }
+      },
+      "required": [
+        "profile",
+        "files",
+        "x",
+        "y"
+      ],
+      "description": "Params of `input.carry`."
+    },
+    "MarkedParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "marks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PageMark"
+          },
+          "description": "The boxes."
+        },
+        "format": {
+          "$ref": "#/$defs/ImageFormat",
+          "description": "Format.",
+          "default": "png"
+        },
+        "to": {
+          "$ref": "#/$defs/Delivery",
+          "description": "Inline or to a file.",
+          "default": "inline"
+        }
+      },
+      "required": [
+        "profile",
+        "marks"
+      ],
+      "description": "Params of `pages.marked`."
+    },
+    "PageMark": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "What is written at the box."
+        },
+        "box": {
+          "$ref": "#/$defs/Rect",
+          "description": "Where it is in the viewport."
+        }
+      },
+      "required": [
+        "label",
+        "box"
+      ],
+      "description": "One box of a marked picture."
+    },
+    "ImageFormat": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "png",
+          "description": "PNG."
+        },
+        {
+          "type": "string",
+          "const": "jpeg",
+          "description": "JPEG."
+        },
+        {
+          "type": "string",
+          "const": "webp",
+          "description": "WebP."
+        }
+      ],
+      "description": "Image format."
+    },
+    "Delivery": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "inline",
+          "description": "In the response, base64 (`resource` when it would exceed the 4 MiB message limit)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "file": {
+              "$ref": "#/$defs/FilePath"
+            }
+          },
+          "required": [
+            "file"
+          ],
+          "additionalProperties": false,
+          "description": "Written to this file; the response carries the path."
+        }
+      ],
+      "description": "Where a binary result goes."
+    },
+    "ImageResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "#/$defs/ImageFormat",
+          "description": "Format."
+        },
+        "width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Width in device pixels."
+        },
+        "height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Height in device pixels."
+        },
+        "data": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Base64 data when delivered inline."
+        },
+        "path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FilePath"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The file when delivered to a file."
+        }
+      },
+      "required": [
+        "format",
+        "width",
+        "height"
+      ],
+      "description": "An image result."
+    },
     "ProfileTarget": {
       "type": "object",
       "additionalProperties": false,
@@ -2805,95 +3002,6 @@
         "profile"
       ],
       "description": "Params of `pages.screenshot`."
-    },
-    "ImageFormat": {
-      "oneOf": [
-        {
-          "type": "string",
-          "const": "png",
-          "description": "PNG."
-        },
-        {
-          "type": "string",
-          "const": "jpeg",
-          "description": "JPEG."
-        },
-        {
-          "type": "string",
-          "const": "webp",
-          "description": "WebP."
-        }
-      ],
-      "description": "Image format."
-    },
-    "Delivery": {
-      "oneOf": [
-        {
-          "type": "string",
-          "const": "inline",
-          "description": "In the response, base64 (`resource` when it would exceed the 4 MiB message limit)."
-        },
-        {
-          "type": "object",
-          "properties": {
-            "file": {
-              "$ref": "#/$defs/FilePath"
-            }
-          },
-          "required": [
-            "file"
-          ],
-          "additionalProperties": false,
-          "description": "Written to this file; the response carries the path."
-        }
-      ],
-      "description": "Where a binary result goes."
-    },
-    "ImageResult": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "format": {
-          "$ref": "#/$defs/ImageFormat",
-          "description": "Format."
-        },
-        "width": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0,
-          "description": "Width in device pixels."
-        },
-        "height": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0,
-          "description": "Height in device pixels."
-        },
-        "data": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Base64 data when delivered inline."
-        },
-        "path": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/FilePath"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The file when delivered to a file."
-        }
-      },
-      "required": [
-        "format",
-        "width",
-        "height"
-      ],
-      "description": "An image result."
     },
     "PdfParams": {
       "type": "object",
@@ -5117,7 +5225,7 @@
         },
         "accept": {
           "type": "boolean",
-          "description": "OK (true) or Cancel (false)."
+          "description": "OK or Allow (true), Cancel or Block (false)."
         },
         "text": {
           "type": [
@@ -5768,7 +5876,7 @@
         },
         "message": {
           "type": "string",
-          "description": "Its message."
+          "description": "Its message; what a `permission` prompt says the site wants, in the browser's language."
         },
         "default_text": {
           "type": [
@@ -5776,6 +5884,20 @@
             "null"
           ],
           "description": "Default text of a `prompt`."
+        },
+        "origin": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Who asks for a `permission` (`https://example.com`)."
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What a `permission` prompt asks for: a name of `permissions.set`, or Chrome's own (`pointer_lock`)."
         }
       },
       "required": [
@@ -5792,7 +5914,8 @@
         "alert",
         "confirm",
         "prompt",
-        "beforeunload"
+        "beforeunload",
+        "permission"
       ],
       "description": "Kind of dialog."
     },
@@ -6412,6 +6535,22 @@
       },
       "result": {
         "$ref": "#/$defs/FilesGiven"
+      }
+    },
+    "input.carry": {
+      "params": {
+        "$ref": "#/$defs/CarryParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "pages.marked": {
+      "params": {
+        "$ref": "#/$defs/MarkedParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ImageResult"
       }
     },
     "pages.list": {
