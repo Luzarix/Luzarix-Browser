@@ -178,6 +178,17 @@
             "null"
           ],
           "description": "Version of the Widevine module the engines get; absent while the setting is off or before the first download."
+        },
+        "translation_models": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TranslationModels"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Chrome's on-device translation as the engines get it; absent while the setting is off or before the first download."
         }
       },
       "required": [
@@ -252,6 +263,28 @@
       "description": "A point in time, RFC 3339.",
       "type": "string",
       "format": "date-time"
+    },
+    "TranslationModels": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "library": {
+          "type": "string",
+          "description": "Version of Google's TranslateKit library."
+        },
+        "language_packs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Installed language packs by Chrome's name of the pair (`en_es`)."
+        }
+      },
+      "required": [
+        "library",
+        "language_packs"
+      ],
+      "description": "Chrome's on-device translation (`Translator`) as the engines get it."
     },
     "ServiceSettings": {
       "type": "object",
@@ -329,6 +362,11 @@
         "widevine": {
           "type": "boolean",
           "description": "Google's Widevine module for protected media (`com.widevine.alpha`): the service fetches it from Google's\ncomponent update server — it is never shipped with the browser — keeps it up to date and gives it to the engines.",
+          "default": true
+        },
+        "translation_models": {
+          "type": "boolean",
+          "description": "Chrome's on-device translation (`Translator`): the service fetches Google's TranslateKit library and the language\npacks of the profiles' languages (about 60 MB each) from Google's component update server, as Chrome does, keeps\nthem up to date and gives them to the engines.",
           "default": true
         }
       },

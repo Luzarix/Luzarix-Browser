@@ -3,9 +3,9 @@ import { useI18n } from "@/i18n/i18n";
 import { Button } from "@/shared/ui/button";
 import { Dialog } from "@/shared/ui/dialog";
 
-/** The notice's version: a new point that every user must read (the Widevine download) raises it. */
+/** The notice's version: a new point that every user must read (a download from Google) raises it. */
 const SEEN_KEY = "luzarix-browser-manager.welcome-seen";
-const VERSION = "2";
+const VERSION = "3";
 
 function seen(): boolean {
   try {

@@ -109,8 +109,8 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | Group | Method | Params → result | Notes |
 |---|---|---|---|
 | `session` | `hello` | `HelloParams` → `HelloResult` | First on every connection |
-| `service` | `info` | — → `ServiceStatus` | Version, OS, data folder, counts, engines, clients |
-| | `settings.get`, `settings.set` | — / `{settings}` → `ServiceSettings` | Host mode, pool size, engine updates, default engine, remote access, IP-check services, GeoIP database, idle exit |
+| `service` | `info` | — → `ServiceStatus` | Version, OS, data folder, counts, engines, clients, the Widevine module and the translation models the engines get |
+| | `settings.get`, `settings.set` | — / `{settings}` → `ServiceSettings` | Host mode, pool size, engine updates, default engine, remote access, IP-check services, GeoIP database, idle exit, Widevine, translation models |
 | | `shutdown` | `{stop_profiles?}` → `{}` | `busy` while profiles run, unless `stop_profiles` |
 | `engines` | `list` | — → `EngineList` | Installed engines, newest first |
 | | `install` | `{version? \| dev_path?}` → `EngineInfo` | A signed release (latest by default) or a local development build as `dev`; `engine.install_progress` |
