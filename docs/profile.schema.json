@@ -1783,7 +1783,7 @@
           "items": {
             "$ref": "#/$defs/ExtensionId"
           },
-          "description": "Installed extensions that are enabled.",
+          "description": "Installed extensions that are on; every other installed one is off.",
           "maxItems": 64
         }
       },
