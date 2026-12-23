@@ -5285,7 +5285,7 @@
         },
         "accept": {
           "type": "boolean",
-          "description": "OK or Allow (true), Cancel or Block (false)."
+          "description": "OK, Sign in or Allow (true); Cancel or Block (false)."
         },
         "text": {
           "type": [
@@ -5293,6 +5293,20 @@
             "null"
           ],
           "description": "Text entered into a `prompt`."
+        },
+        "username": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The name a `login` dialog asks for."
+        },
+        "password": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The password a `login` dialog asks for."
         }
       },
       "required": [
@@ -5936,7 +5950,7 @@
         },
         "message": {
           "type": "string",
-          "description": "Its message; what a `permission` prompt says the site wants, in the browser's language."
+          "description": "Its message; what a `login` dialog or a `permission` prompt says, in the browser's language."
         },
         "default_text": {
           "type": [
@@ -5950,7 +5964,7 @@
             "string",
             "null"
           ],
-          "description": "Who asks for a `permission` (`https://example.com`)."
+          "description": "Who asks for a `login` or a `permission` (`https://example.com`)."
         },
         "permissions": {
           "type": "array",
@@ -5975,6 +5989,7 @@
         "confirm",
         "prompt",
         "beforeunload",
+        "login",
         "permission"
       ],
       "description": "Kind of dialog."

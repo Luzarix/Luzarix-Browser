@@ -11,18 +11,18 @@
 
 namespace luzarix::control {
 
-// Reports a JavaScript dialog of a page of an open context as lbc/1
-// `dialog.opened` ({profile, page, kind, message, default_text?}) through
-// |emit|; |registry| must outlive StopReportingDialogs().
+// Reports a JavaScript or login dialog of a page of an open context as lbc/1
+// `dialog.opened` ({profile, page, kind, message, default_text?, origin?})
+// through |emit|; |registry| must outlive StopReportingDialogs().
 void ReportDialogs(ContextRegistry& registry, RpcEventCallback emit);
 void StopReportingDialogs();
 
 // Whether |method| is `dialogs.answer`.
 bool IsDialogMethod(std::string_view method);
 
-// `dialogs.answer` {profile, page?, accept, text?}: closes the page's open
-// dialog as a click would (`text` is a prompt's answer), or else its permission
-// prompt.
+// `dialogs.answer` {profile, page?, accept, text?, username?, password?}:
+// closes the page's open dialog as a click would (`text` is a prompt's answer),
+// or else its login dialog, or its permission prompt.
 void DispatchDialogMethod(ContextRegistry& registry,
                           std::string_view method,
                           const base::DictValue& params,
