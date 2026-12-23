@@ -55,6 +55,8 @@ pub struct Service {
     pub(crate) streams: crate::runtime::streams::Streams,
     /// Pointers of the running profiles (natural input).
     pub(crate) pointers: crate::runtime::pointers::Pointers,
+    /// Access to the API over the network.
+    pub remote_access: crate::remote_access::RemoteAccess,
     /// Events to clients.
     pub events: Arc<EventHub>,
     settings: Mutex<ServiceSettings>,
@@ -96,6 +98,7 @@ impl Service {
             translation_models,
             streams: crate::runtime::streams::Streams::default(),
             pointers: crate::runtime::pointers::Pointers::default(),
+            remote_access: crate::remote_access::RemoteAccess::default(),
             events,
             settings: Mutex::new(settings),
             shutdown,
