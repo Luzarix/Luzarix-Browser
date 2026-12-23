@@ -4,7 +4,7 @@
 //! lb-parity collect Shop-EU-014 --out visible.json         # start the profile with --window visible first
 //! lb-parity collect Shop-EU-014 --out offscreen.json       # … and again with --window offscreen
 //! lb-parity diff visible.json offscreen.json --markdown parity.md
-//! lb-parity diff host-profile.json chrome.json --noise-allowed
+//! lb-parity diff host-profile.json chrome.json
 //! ```
 
 #![forbid(unsafe_code)]
