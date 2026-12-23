@@ -62,6 +62,11 @@ int RelayUdpSocket::Listen(const net::IPEndPoint& address) {
   if (bound != net::OK) {
     return bound;
   }
+  net::IPEndPoint local;
+  if (udp_->GetLocalAddress(&local) == net::OK &&
+      model_address_.AssignFromIPLiteral(ModelLanAddress())) {
+    KnowLocalPort(local.port());
+  }
   control_ = std::make_unique<net::TCPClientSocket>(
       net::AddressList(net::IPEndPoint(gateway, port)), nullptr, nullptr,
       net_log_.net_log(), net_log_.source(),

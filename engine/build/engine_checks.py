@@ -41,6 +41,8 @@ CHECKS: dict[str, list[str]] = {
     "built_in_ai": ["built_in_ai_check.py", "--exe", "{exe}", "--out", "{out}"],
     "closed_network": ["closed_network_check.py", "--exe", "{exe}", "--out", "{out}", "--mode", "transparent"],
     "http3": ["http3_check.py", "--mode", "transparent", "--exe", "{exe}", "--out", "{out}"],
+    "webrtc": ["webrtc_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "reporting": ["reporting_check.py", "--exe", "{exe}", "--out", "{out}"],
     "leaks": ["leak_check.py", "--exe", "{exe}", "--out", "{out}"],
 }
 

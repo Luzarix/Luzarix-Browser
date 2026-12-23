@@ -32,6 +32,23 @@ source_set("relay_udp") {
   ]
 }
 
+# WebRTC's `.local` names and interface list (//services/network uses it).
+source_set("local_names") {
+  sources = [
+    "local_names.cc",
+    "local_names.h",
+  ]
+  public_deps = [
+    "//mojo/public/cpp/bindings",
+    "//net",
+    "//services/network/public/mojom",
+  ]
+  deps = [
+    ":network",
+    "//base",
+  ]
+}
+
 # The transparent mode's socket factory (ADR 0006); //services/network uses it.
 source_set("transparent") {
   sources = [
