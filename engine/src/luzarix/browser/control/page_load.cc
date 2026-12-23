@@ -10,6 +10,7 @@
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/render_frame_host.h"
+#include "content/public/browser/visibility.h"
 #include "content/public/browser/web_contents.h"
 #include "net/http/http_response_headers.h"
 
@@ -18,6 +19,8 @@ namespace luzarix::control {
 namespace {
 
 constexpr base::TimeDelta kQuiet = base::Milliseconds(500);
+// Chrome itself takes input after half a second without a first paint.
+constexpr base::TimeDelta kLongestDrawing = base::Milliseconds(700);
 constexpr int kDefaultTimeoutMs = 30000;
 
 }  // namespace
@@ -86,7 +89,7 @@ void PageLoad::DidFinishNavigation(content::NavigationHandle* handle) {
 void PageLoad::DOMContentLoaded(content::RenderFrameHost* frame) {
   if (until_ == Until::kDomContentLoaded && committed_ &&
       frame->IsInPrimaryMainFrame()) {
-    Finish();
+    Reached();
   }
 }
 
@@ -120,11 +123,33 @@ void PageLoad::WebContentsDestroyed() {
 void PageLoad::Loaded() {
   loaded_ = true;
   if (until_ != Until::kNetworkIdle) {
-    Finish();
+    Reached();
   } else if (!quiet_.IsRunning()) {
     quiet_.Start(FROM_HERE, kQuiet,
-                 base::BindOnce(&PageLoad::Finish, base::Unretained(this)));
+                 base::BindOnce(&PageLoad::Reached, base::Unretained(this)));
   }
+}
+
+void PageLoad::Reached() {
+  if (reached_) {
+    return;
+  }
+  reached_ = true;
+  timeout_.Stop();
+  if (web_contents()->GetVisibility() != content::Visibility::VISIBLE) {
+    Finish();
+    return;
+  }
+  drawing_.Start(FROM_HERE, kLongestDrawing,
+                 base::BindOnce(&PageLoad::Finish, base::Unretained(this)));
+  web_contents()->GetPrimaryMainFrame()->InsertVisualStateCallback(
+      base::BindOnce(
+          [](base::WeakPtr<PageLoad> load, bool drawn) {
+            if (load) {
+              load->Finish();
+            }
+          },
+          weak_factory_.GetWeakPtr()));
 }
 
 void PageLoad::OnTimeout() {
@@ -140,6 +165,7 @@ void PageLoad::Finish() {
   Observe(nullptr);
   timeout_.Stop();
   quiet_.Stop();
+  drawing_.Stop();
   // Not from inside the observer's call: the answer may close the page.
   base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
       FROM_HERE, base::BindOnce(

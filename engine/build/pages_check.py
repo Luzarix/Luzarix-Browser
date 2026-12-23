@@ -1,9 +1,10 @@
 """The page methods of `lbc/1` (`pages.*`, WU-B4-08) and the page events, asked the service's way on an
 offscreen context of a gateway route.
 
-Pass: every way of waiting ends, history goes back and forward and says when it cannot, a failed and a slow load are
-told apart; tabs open, activate and close with their events; the window takes the asked size and the page sees it; a
-picture holds the page's own pixels at the screen's density, of a tab in the background too; the PDF is one.
+Pass: every way of waiting ends, a page opened from an empty tab has the keyboard and gets the first key; history goes
+back and forward and says when it cannot, a failed and a slow load are told apart; tabs open, activate and close with
+their events; the window takes the asked size and the page sees it; a picture holds the page's own pixels at the
+screen's density, of a tab in the background too; the PDF is one.
 
 Usage: python engine/build/pages_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -28,6 +29,7 @@ COLOUR = [10, 120, 200]
 SITE = {f"/{name}": f"""<!doctype html><meta charset="utf-8"><title>{name}</title>
 <style>html {{ background: rgb({", ".join(map(str, COLOUR))}) }}</style><p>{name}</p>""".encode()
         for name in ("first", "second", "third")}
+SITE["/keys"] = b"<!doctype html><title>keys</title><script>let keys = 0; onkeydown = () => { keys += 1; };</script>"
 WAITS = ("commit", "dom_content_loaded", "load", "network_idle")
 SIZE = (900, 700)
 CLIP = {"x": 20, "y": 200, "width": 100, "height": 50}
@@ -86,6 +88,17 @@ def navigation(browser: Browser, site: Pages, page: str) -> dict:
     seen["slow load"] = browser.refusal("pages.navigate", page=page, url=site.url("/first"), timeout_ms=1)
     seen["failed load"] = browser.refusal("pages.navigate", page=page, url="http://127.0.0.1:1/")
     browser.ask("pages.navigate", page=page, url=site.url("/first"))
+    return seen
+
+
+def keyboard(browser: Browser, site: Pages) -> dict:
+    """An empty tab's keyboard belongs to the address bar until an address is opened; Chrome drops keys before the
+    first paint."""
+    page = browser.ask("pages.open")["id"]
+    browser.ask("pages.navigate", page=page, url=site.url("/keys"))
+    browser.ask("input.key", page=page, event={"action": "press", "code": "KeyA"})
+    seen = {"focus": browser.evaluate(page, "document.hasFocus()"), "keys": browser.evaluate(page, "keys")}
+    browser.ask("pages.close", page=page)
     return seen
 
 
@@ -150,7 +163,8 @@ def run(exe: Path, route: Route, out: Path) -> dict:
         page = host.wait_event("page.created", 30)["page"]["id"]
         host.wait_event("page.loaded", 30)
         browser = Browser(host)
-        seen = {"navigation": navigation(browser, site, page), "tabs": tabs(browser, site, page)}
+        seen = {"navigation": navigation(browser, site, page), "keyboard": keyboard(browser, site),
+                "tabs": tabs(browser, site, page)}
         seen["window"] = browser.ask("pages.resize", page=page, width=SIZE[0], height=SIZE[1])
         time.sleep(1)
         seen["page sees"] = browser.evaluate(page, "[outerWidth, outerHeight, innerWidth, innerHeight]")
@@ -168,6 +182,7 @@ def failures(seen: dict) -> list[str]:
         "navigation": {"waits": {wait: ["/first", 200] for wait in WAITS}, "back": "/first", "forward": "/second",
                        "no later entry": "invalid_state", "reloads": 1, "slow load": "timeout",
                        "failed load": "navigation_failed"},
+        "keyboard": {"focus": True, "keys": 1},
         "tabs": {"opened": ["third", False], "background picture": COLOUR, "events": True, "listed": True,
                  "activated": True, "active one": True, "left": True, "closed page": "not_found"},
         "pictures": {"size": [round(side * density) for side in sizes[2:]], "colour": COLOUR,
