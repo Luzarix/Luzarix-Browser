@@ -176,7 +176,10 @@ fn navigate(engine: &mut Engine, params: Value) -> Outcome {
         page: page.clone(),
         status: Some(200),
     });
-    let mut events = vec![("page.loaded".into(), event)];
+    let mut events = vec![
+        ("page.navigated".into(), event.clone()),
+        ("page.loaded".into(), event),
+    ];
     if context.network_log {
         events.push(request);
     }

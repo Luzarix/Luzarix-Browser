@@ -40,6 +40,12 @@ struct FrameDetails {
   int32 scroll_height;
 };
 
+// Implemented by the browser process.
+interface ChangeListener {
+  // The document changed since the last time.
+  OnChanged();
+};
+
 // Implemented by every render frame (frame-associated).
 interface TracerAgent {
   // Details of the nodes of this frame's document; ids it does not know are
@@ -52,4 +58,9 @@ interface TracerAgent {
   // most |limit|. |valid| is false when |expression| does not parse.
   FindElements(bool xpath, string expression, uint32 limit)
       => (bool valid, array<int32> dom_node_ids);
+
+  // Tells |listener| while it is connected when the DOM, the styles or the
+  // scroll position of this frame's document changed, at most once in
+  // |interval_ms|.
+  Watch(uint32 interval_ms, pending_remote<ChangeListener> listener);
 };

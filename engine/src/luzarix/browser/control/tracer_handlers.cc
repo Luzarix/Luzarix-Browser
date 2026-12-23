@@ -15,6 +15,7 @@
 #include "base/numerics/safe_conversions.h"
 #include "content/public/browser/web_contents.h"
 #include "luzarix/browser/control/page_lookup.h"
+#include "luzarix/browser/control/tracer_watch.h"
 #include "luzarix/browser/tracer/snapshot.h"
 #include "ui/gfx/geometry/point_f.h"
 
@@ -179,6 +180,15 @@ void DispatchTracerMethod(ContextRegistry& registry,
     std::move(fail).Run("not_found", "unknown context");
     return;
   }
+  if (method == "tracer.unwatch") {
+    const std::string* watch = params.FindString("watch");
+    if (watch && CloseWatch(*ctx, *watch)) {
+      std::move(reply).Run(base::DictValue());
+    } else {
+      std::move(fail).Run("not_found", "no such watch");
+    }
+    return;
+  }
   const std::string* page_id = params.FindString("page");
   content::WebContents* page = ResolvePage(*ctx, page_id);
   if (!page) {
@@ -192,9 +202,13 @@ void DispatchTracerMethod(ContextRegistry& registry,
     Query(target, params, std::move(reply), std::move(fail));
   } else if (method == "tracer.at_point") {
     AtPoint(target, params, std::move(reply), std::move(fail));
+  } else if (method == "tracer.watch") {
+    std::move(reply).Run(base::DictValue().Set(
+        "watch", OpenWatch(registry, *ctx, page, target.page_id,
+                           params.FindInt("min_interval_ms"))));
   } else {
     std::move(fail).Run("not_supported",
-                        std::string(method) + " comes with WU-B5-03");
+                        "this engine has no " + std::string(method));
   }
 }
 

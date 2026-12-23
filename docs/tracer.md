@@ -84,9 +84,13 @@ order (`engine/build/elements_check.py`).
 ## Diffs
 
 `{from, to, reset, url?, title?, frames_added, frames_removed, added, changed, removed}`: new and changed nodes in
-full, removed ones by reference. `reset: true` means too many changes or a new document — take a new snapshot. Diffs
-are built from the page's mutations and are cheap; `tracer.watch` sends `tracer.changed` with the new revision at a
-limited rate.
+full, removed ones by reference. `reset: true` means too many changes or a new document — take a new snapshot.
+
+The service makes a diff itself: it takes a new snapshot and compares it with the one `since` names (it keeps the last
+snapshots of a profile's pages; an older revision answers with `reset: true`). `tracer.watch` sends `tracer.changed`
+with a new revision, at most once in `min_interval_ms`, when a frame's DOM, styles or scroll position changed. The
+engine finds that out by comparing the counters Blink keeps for itself: no observer is registered in the page, nothing
+runs in its world, and nothing there takes longer (`engine/build/watch_check.py`).
 
 ## Text form
 

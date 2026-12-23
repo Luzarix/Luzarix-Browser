@@ -17,8 +17,8 @@ bool IsTracerMethod(std::string_view method);
 
 // Serves `tracer.snapshot` (the lbt/1 page model of a page or of a node in it,
 // as JSON, with a revision that grows per page), `tracer.query` and
-// `tracer.at_point`; the other methods of the group answer `not_supported`
-// until WU-B5-03 brings them.
+// `tracer.at_point`, `tracer.watch` and `tracer.unwatch` (`tracer.changed`
+// events). `tracer.diff` is the service's own, made of two snapshots.
 void DispatchTracerMethod(ContextRegistry& registry,
                           std::string_view method,
                           const base::DictValue& params,
