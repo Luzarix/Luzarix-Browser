@@ -3,9 +3,10 @@
 //
 // What lie detectors look at, beyond the integrity probe: the shape of every property descriptor behind a surface,
 // the source text, name, length and own keys of its functions, the errors of a wrong receiver and of `new` (name,
-// message, stack shape), toString of proxies, the own property order and prototype chains of the interfaces, and
-// whether a frame the page creates itself answers as the page does. Every entry is a string; the runner compares them
-// with the same engine without a device model, where each must be equal.
+// message, stack shape), toString of a child and cyclic prototypes (both tell a Proxy posing as native), the own
+// property order and prototype chains of the interfaces, and whether a frame the page creates itself answers as the
+// page does. Every entry is a string; the runner compares them with the same engine without a device model, where each
+// must be equal.
 
 (() => {
   const TARGETS = {
@@ -66,14 +67,9 @@
     for (const [label, receiver] of receivers) {
       out[`${key} on ${label}`] = await outcome(() => fn.call(receiver), label === 'object');
     }
-    out[`${key} proxy`] = await outcome(() => {
-      const text = Function.prototype.toString.call(new Proxy(fn, {}));
-      throw new Error(text);
-    });
-    out[`${key} proxy cycle`] = await outcome(() => {
-      const proxy = new Proxy(fn, {});
-      return Object.setPrototypeOf(proxy, Object.create(proxy));
-    }, true);
+    out[`${key} toString of a child`] = await outcome(() => Function.prototype.toString.call(Object.create(fn)), true);
+    // Refused for an ordinary function; a Proxy posing as one takes the cycle. Nothing is changed when refused.
+    out[`${key} prototype cycle`] = await outcome(() => Object.setPrototypeOf(fn, Object.create(fn)), true);
   };
 
   const describe = async (out, key, holder, property, prototype) => {
@@ -89,7 +85,9 @@
       ['null', null]];
     for (const [role, fn] of [['get', get], ['set', set], ['value', value]]) {
       if (typeof fn === 'function') {
-        await inspect(out, `${key} ${role}`, fn, role === 'value' ? receivers.slice(0, 2) : receivers);
+        // A setter is never called without a receiver: on a window it would replace the value (window.screen).
+        const tried = role === 'value' ? receivers.slice(0, 2) : role === 'set' ? receivers.slice(0, 3) : receivers;
+        await inspect(out, `${key} ${role}`, fn, tried);
       }
     }
   };
