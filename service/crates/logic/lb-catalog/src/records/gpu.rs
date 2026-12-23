@@ -61,6 +61,10 @@ pub struct GpuSetRecord {
     pub unmasked_vendor: String,
     /// `UNMASKED_RENDERER_WEBGL` (the ANGLE string of the OS).
     pub unmasked_renderer: String,
+    /// Dedicated video memory of the GPU in MiB, as DXGI reports it (`DXGI_ADAPTER_DESC.DedicatedVideoMemory`).
+    /// The engine decides Chrome's built-in AI by it (above 4 GiB: the GPU path). Absent when it was not collected.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vram_mb: Option<u32>,
     /// WebGL 1.
     pub webgl: WebGlView,
     /// WebGL 2.
