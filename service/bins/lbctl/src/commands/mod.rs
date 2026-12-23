@@ -5,6 +5,7 @@ mod dialogs;
 mod downloads;
 mod element;
 mod engines;
+mod extensions;
 mod fingerprint;
 mod frames;
 mod input;
@@ -27,6 +28,9 @@ pub(crate) enum Command {
     /// Engine commands.
     #[command(subcommand)]
     Engines(engines::EngineCommand),
+    /// Extensions of a profile, running or stopped.
+    #[command(subcommand)]
+    Extensions(extensions::ExtensionCommand),
     /// Device models: generate, validate, catalogue.
     #[command(subcommand)]
     Fingerprint(fingerprint::FingerprintCommand),
@@ -77,6 +81,7 @@ impl Command {
     pub(crate) fn request(&self) -> (&'static str, Value) {
         match self {
             Command::Engines(command) => command.request(),
+            Command::Extensions(command) => command.request(),
             Command::Fingerprint(command) => command.request(),
             Command::Profiles(command) => command.request(),
             Command::Proxies(command) => command.request(),
