@@ -21,10 +21,11 @@ pub(crate) async fn write<O: Outgoing>(
             next = next(&mut queue, limits) => next,
             end = over.ended() => break end,
         };
-        match next {
-            Some(message) if send(&mut outgoing, message, limits).await => {}
-            Some(_) => return,
-            None => break End::Left,
+        let Some(message) = next else {
+            break End::Left;
+        };
+        if !send(&mut outgoing, message, limits).await {
+            return;
         }
     };
     outgoing.close(end).await;

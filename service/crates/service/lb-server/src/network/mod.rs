@@ -212,8 +212,7 @@ impl Entrance {
         let reader = SocketReader { stream, silence };
         let end = serve(reader, SocketWriter(writer), terms, self.shared.clone()).await;
         if end == End::Refused {
-            self.admission.failed(peer);
-            tracing::warn!(%peer, "a network client without a valid token was refused");
+            tracing::warn!(%peer, "a network client was refused: no valid session.hello");
         }
     }
 
