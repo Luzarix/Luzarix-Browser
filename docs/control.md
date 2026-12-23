@@ -117,6 +117,12 @@ resolved the client's selector) and `page` holds the host's page id. The engine 
 windows use the computer's (`settings.system_clipboard` says which). The page methods and events are checked by
 `engine/build/pages_check.py`.
 
+Downloads are saved without a question. In an offscreen window nobody could answer Chrome's "Keep" about a file type or
+an insecure address, so such files are kept too (nothing opens them); a visible window asks its user as Chrome does.
+`network.request` is made of what Chrome's renderers report about each load anyway: no request is intercepted or takes
+another way because of the log. Requests of shared and service workers are not in it. Check:
+`engine/build/context_check.py`.
+
 A handler of `lba/1` in the service is therefore: check the call → resolve the profile to its host → pass the call on
 `lbc/1` → return the answer. Two exceptions: `input.move_to`, `input.mouse`, `input.text` and `input.wheel` of a
 profile with natural behaviour (`behavior.input`) reach the engine as an `input.schedule` the service builds from the

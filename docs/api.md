@@ -166,7 +166,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `storage` | `clear` | `{profile, types, origins?}` → `{count}` | `count`: the kinds cleared; session storage goes with local storage; with `origins`, cookies, HTTP cache and history of their registrable domains |
 | `downloads` | `list`, `set_dir`, `cancel` | `{profile}` / `{profile, path}` / `{profile, download}` | |
 | `dialogs` | `answer` | `{profile, page?, accept, text?}` → `{}` | After `dialog.opened` |
-| `permissions` | `set` | `{profile, origin, name, state}` → `{}` | |
+| `permissions` | `set` | `{profile, origin, name, state}` → `{}` | The origin's site setting, as the user changes it in Chrome's settings; `prompt` returns it to the browser's default |
 | `network` | `log.subscribe` | `{profile, enabled, url_contains?}` → `{}` | `network.request` events: URL, method, status, timings — never bodies |
 | | `rules.set` | `{profile, rules}` → `{count}` | Block, or set request headers |
 | `script` | `evaluate` | `{profile, page?, expression, world?, await_promise?, timeout_ms?}` → `{value, type, exception?}` | `world`: `isolated` (default) or `main` (visible to careful pages) |
