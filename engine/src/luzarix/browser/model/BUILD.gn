@@ -7,6 +7,8 @@ source_set("model") {
   sources = [
     "context_models.cc",
     "context_models.h",
+    "driver_filtering.cc",
+    "driver_filtering.h",
     "engine_model_json.cc",
     "engine_model_json.h",
     "engine_model_sets.cc",
