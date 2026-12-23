@@ -90,7 +90,7 @@ pub struct ContextSettings {
     /// Content the engine does not load.
     #[serde(default)]
     pub blocking: ContentBlocking,
-    /// The profile's own clipboard (offscreen) or the system one (visible, when the user chose it).
+    /// The clipboard its pages see: the computer's (visible windows) or the profile's own (offscreen).
     #[serde(default)]
     pub system_clipboard: bool,
 }

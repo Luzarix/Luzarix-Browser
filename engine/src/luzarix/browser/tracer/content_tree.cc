@@ -3,6 +3,9 @@
 
 #include "luzarix/browser/tracer/content_tree.h"
 
+#include <limits>
+
+#include "base/no_destructor.h"
 #include "base/strings/string_util.h"
 #include "luzarix/core/tracer/roles.h"
 #include "luzarix/core/tracer/text.h"
@@ -28,9 +31,16 @@ bool IsActionable(const proto::ContentAttributes& attributes) {
   return info.is_clickable() || info.is_editable() || info.is_focusable();
 }
 
+bool IsPassword(const proto::ContentAttributes& attributes) {
+  return attributes.has_form_control_data() &&
+         attributes.form_control_data().form_control_type() ==
+             proto::FORM_CONTROL_TYPE_INPUT_PASSWORD;
+}
+
 class Flattener {
  public:
-  explicit Flattener(ContentTree& tree) : tree_(tree) {}
+  Flattener(ContentTree& tree, TreeContent content)
+      : tree_(tree), runs_(content == TreeContent::kTextRuns) {}
 
   int AddFrame(const proto::FrameData& data, int parent, int owner) {
     TreeFrame frame;
@@ -44,19 +54,25 @@ class Flattener {
   }
 
   // Visits |node| of |frame|; returns the text under it.
-  std::string Visit(const proto::ContentNode& node, int frame) {
+  std::string Visit(const proto::ContentNode& node, int frame, int holder) {
     const proto::ContentAttributes& attributes = node.content_attributes();
     if (attributes.has_text_data()) {
+      if (runs_) {
+        AddRun(attributes, frame, holder);
+      }
       return attributes.text_data().text_content();
     }
-    const bool keep = attributes.has_common_ancestor_dom_node_id() &&
-                      attributes.attribute_type() !=
-                          proto::CONTENT_ATTRIBUTE_ROOT;
+    const bool keep =
+        !runs_ && attributes.has_common_ancestor_dom_node_id() &&
+        attributes.attribute_type() != proto::CONTENT_ATTRIBUTE_ROOT;
     const size_t index = tree_.nodes.size();
     if (keep) {
       tree_.nodes.push_back({&attributes, frame,
                              attributes.common_ancestor_dom_node_id(), "",
                              IsActionable(attributes)});
+    }
+    if (runs_ && IsPassword(attributes)) {
+      return "";
     }
     int child_frame = frame;
     if (attributes.has_iframe_data()) {
@@ -69,7 +85,11 @@ class Flattener {
     }
     std::string text;
     for (const proto::ContentNode& child : node.children_nodes()) {
-      const std::string child_text = Visit(child, child_frame);
+      const std::string child_text =
+          Visit(child, child_frame,
+                attributes.has_common_ancestor_dom_node_id()
+                    ? attributes.common_ancestor_dom_node_id()
+                    : holder);
       if (!child_text.empty() && text.size() < kMaxGatheredBytes) {
         text += text.empty() ? child_text : " " + child_text;
       }
@@ -78,6 +98,7 @@ class Flattener {
       text.clear();  // A frame's text stays in that frame.
     }
     if (keep) {
+      tree_.nodes[index].end = tree_.nodes.size();
       tree_.nodes[index].text = core::CollapseWhitespace(text, kMaxTextChars);
       if (attributes.has_label_for_dom_node_id()) {
         tree_.labels[{frame, attributes.label_for_dom_node_id()}] =
@@ -88,27 +109,52 @@ class Flattener {
   }
 
  private:
+  // |holder|: the nearest element, for text without a DOM node of its own.
+  void AddRun(const proto::ContentAttributes& attributes,
+              int frame,
+              int holder) {
+    TreeNode run{&attributes, frame,
+                 attributes.has_common_ancestor_dom_node_id()
+                     ? attributes.common_ancestor_dom_node_id()
+                     : holder};
+    run.text = core::CollapseWhitespace(attributes.text_data().text_content(),
+                                        std::numeric_limits<size_t>::max());
+    run.text_run = true;
+    if (!run.text.empty()) {
+      run.end = tree_.nodes.size() + 1;
+      tree_.nodes.push_back(std::move(run));
+    }
+  }
+
   ContentTree& tree_;
+  const bool runs_;
 };
 
 }  // namespace
 
-ContentTree FlattenPageContent(const proto::AnnotatedPageContent& page) {
+ContentTree FlattenPageContent(const proto::AnnotatedPageContent& page,
+                               TreeContent content) {
   ContentTree tree;
-  Flattener flattener(tree);
+  Flattener flattener(tree, content);
   flattener.AddFrame(page.main_frame_data(), -1, 0);
-  flattener.Visit(page.root_node(), 0);
+  flattener.Visit(page.root_node(), 0, 0);
   tree.focused_dom_node_id = page.page_interaction_info().focused_node_id();
   tree.focused_document_token =
       page.page_interaction_info().focused_frame().serialized_token();
   return tree;
 }
 
+TreeNode BareNode(int frame, int dom_node_id) {
+  static const base::NoDestructor<proto::ContentAttributes> kNothing;
+  return {kNothing.get(), frame, dom_node_id};
+}
+
 std::string AriaRoleOf(const proto::ContentAttributes& attributes) {
   if (!attributes.has_aria_role()) {
     return "";
   }
-  std::string name = base::ToLowerASCII(proto::AXRole_Name(attributes.aria_role()));
+  std::string name =
+      base::ToLowerASCII(proto::AXRole_Name(attributes.aria_role()));
   constexpr std::string_view kPrefix = "ax_role_";
   if (name.starts_with(kPrefix)) {
     name = name.substr(kPrefix.size());
