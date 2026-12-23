@@ -1,7 +1,7 @@
 # `lbp/1` — profile and device model
 
-A profile is one isolated browser identity: a device model the engine presents to sites, a seed for deterministic
-noise, and settings (network, start, automation). This document describes the files the service keeps for every
+A profile is one isolated browser identity: a device model the engine presents to sites, a seed (the profile's salt),
+and settings (network, start, automation). This document describes the files the service keeps for every
 profile and the format of the validator's findings.
 
 - Schema: [`profile.schema.json`](profile.schema.json) — generated from the Rust crate `lb-profile-schema`, never
@@ -56,7 +56,7 @@ fingerprint.
 | `device` | object | required | the device model (below) |
 | `locale` | object | all `auto` | languages, time zone, geolocation |
 | `network` | object | no proxy, modes `auto` | proxy and UDP behaviour |
-| `noise` | object | required (`seed`) | seed and noise switches |
+| `noise` | object | required (`seed`) | the profile's seed |
 | `behavior` | object | `natural` input | how input reaches the page |
 | `start` | object | offscreen, restore session | what happens at start |
 | `automation` | object | CDP off | automation interfaces |
@@ -116,11 +116,11 @@ connection. `proxy` is the id of an entry in the service's proxy list (absent: n
 
 ### `noise`
 
-`seed` is 32 random bytes in base64. The engine derives every noise stream and identifier salt from it with domain
-separation, so the same seed gives the same fingerprint on every computer, in every frame and worker. Switches:
-`canvas`, `webgl`, `audio` and `client_rects` (noise only in the rectangles returned to the page, never in the
-layout), all off by default (ADR 0010): noise after rendering is detectable, profiles differ inside rendering
-instead (`device.text_rendering`). The switches stay for experiments; the manager marks them as not recommended.
+`seed` is 32 random bytes in base64: the profile's salt. Every choice drawn for the profile comes from it with domain
+separation, so it is the same on every computer: the position near the exit's city, the rhythm of human-like input,
+the processors its renderers run on, the pace of the on-device model's download. Nothing is noised after rendering
+(ADR 0010): profiles differ inside rendering, as real PCs do (`device.text_rendering`). The switches `canvas`, `webgl`,
+`audio` and `client_rects` of older files are read and ignored, and never written.
 
 ### `behavior`, `start`, `automation`, `diagnostics`
 

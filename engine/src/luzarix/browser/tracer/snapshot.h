@@ -6,10 +6,13 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 
 #include "base/functional/callback.h"
 #include "base/time/time.h"
+#include "base/types/expected.h"
 #include "base/values.h"
+#include "luzarix/browser/tracer/node_query.h"
 
 namespace content {
 class WebContents;
@@ -17,12 +20,20 @@ class WebContents;
 
 namespace luzarix::tracer {
 
-enum class Scope { kInteractive, kFull };
+// kText: the runs of readable text, each with its whole text.
+enum class Scope { kInteractive, kFull, kText };
+
+// The most nodes a caller may ask for; what it gets without asking.
+inline constexpr size_t kDefaultMaxNodes = 100000;
 
 struct SnapshotRequest {
   Scope scope = Scope::kInteractive;
   bool with_selectors = true;
   uint64_t revision = 0;
+  // The model is cut (and says so) after this many nodes.
+  size_t max_nodes = kDefaultMaxNodes;
+  // Only the nodes this finds, with the scope kFull.
+  std::optional<NodeQuery> query;
 };
 
 struct Snapshot {
@@ -36,12 +47,20 @@ struct Snapshot {
   int redacted_frames = 0;
 };
 
-using SnapshotCallback = base::OnceCallback<void(std::optional<Snapshot>)>;
+enum class SnapshotProblem {
+  // The page went away or its content could not be read.
+  kNoContent,
+  // The query's selector or expression does not parse.
+  kInvalidQuery,
+};
+
+using SnapshotCallback =
+    base::OnceCallback<void(base::expected<Snapshot, SnapshotProblem>)>;
 
 // The page model of |contents|' primary page: Chromium's Annotated Page
 // Content of every frame (cross-origin ones included) and the tracer helpers'
 // details, built in the browser process. Nothing runs in the page's worlds.
-// nullopt when the page could not be read.
+// |done| always runs.
 void TakeSnapshot(content::WebContents* contents,
                   const SnapshotRequest& request,
                   SnapshotCallback done);

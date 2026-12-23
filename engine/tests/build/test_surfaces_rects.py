@@ -1,4 +1,4 @@
-"""Row 13 expectations: client-rect noise off by default, in returned text rectangles only when on."""
+"""Row 13 expectations: every model reports Chrome's own client rectangles."""
 
 from __future__ import annotations
 
@@ -19,22 +19,15 @@ def report(text, box=(10, 30, 100, 20), width=181):
     return {"reports": {"main": {"results": {"client_rects": value}}}}
 
 
-def test_switch_turns_the_noise_on():
-    model = {"noise": {"client_rects": False}}
-    assert rects.with_client_rects(model)["noise"]["client_rects"] is True
-    assert model["noise"]["client_rects"] is False
-
-
-def test_checks_pass_for_moved_text_and_fixed_boxes():
+def test_checks_pass_for_chromes_own_rectangles():
     stock = report((10, 10, 181.21875, 19.5))
     checks = Checks()
-    rects.check_client_rects(checks, stock, stock, report((10, 10, 181.25, 19.53125)))
+    rects.check_client_rects(checks, stock, {"model A": report((10, 10, 181.21875, 19.5)), "model B": stock})
     assert checks.items and all(ok for _, ok in checks.items)
 
 
-def test_checks_fail_when_layout_or_boxes_move():
+def test_checks_fail_when_text_edges_move():
     stock = report((10, 10, 181.21875, 19.5))
     checks = Checks()
-    rects.check_client_rects(checks, stock, stock, report((10, 10, 181.25, 19.5), box=(10, 30, 100.03, 20), width=182))
-    assert [name for name, ok in checks.items if not ok] == [
-        "client rects main: whole-pixel boxes and layout stay"]
+    rects.check_client_rects(checks, stock, {"model A": report((10, 10, 181.25, 19.53125))})
+    assert [name for name, ok in checks.items if not ok] == ["client rects model A main: Chrome's own rectangles"]

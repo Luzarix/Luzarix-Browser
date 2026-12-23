@@ -110,8 +110,8 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | Group | Method | Params → result | Notes |
 |---|---|---|---|
 | `session` | `hello` | `HelloParams` → `HelloResult` | First on every connection |
-| `service` | `info` | — → `ServiceStatus` | Version, OS, data folder, counts, engines, clients |
-| | `settings.get`, `settings.set` | — / `{settings}` → `ServiceSettings` | Host mode, pool size, engine updates, default engine, remote access, IP-check services, GeoIP database, idle exit |
+| `service` | `info` | — → `ServiceStatus` | Version, OS, data folder, counts, engines, clients, the Widevine module and the translation models the engines get |
+| | `settings.get`, `settings.set` | — / `{settings}` → `ServiceSettings` | Host mode, pool size, engine updates, default engine, remote access, IP-check services, GeoIP database, idle exit, Widevine, translation models |
 | | `shutdown` | `{stop_profiles?}` → `{}` | `busy` while profiles run, unless `stop_profiles`: they stop as with `profiles.stop`, all at once, and the answer comes when they have (30 s at most); nothing starts meanwhile |
 | `engines` | `list` | — → `EngineList` | Installed engines, newest first |
 | | `install` | `{version? \| dev_path?}` → `EngineInfo` | A signed release (latest by default) or a local development build as `dev`; `engine.install_progress` |
@@ -154,8 +154,8 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `move_to` | `{profile, page?, x, y, humanize?}` → `{}` | |
 | | `schedule` | `{profile, page?, events: [{at_ms, event}]}` → `{played, duration_ms}` | Played by the engine itself, with exact timing |
 | | `drag` | `{profile, page?, from, to, button?, files?, humanize?}` → `{}` | Also drops files |
-| `clipboard` | `get`, `set` | `{profile}` / `{profile, content}` | The profile's own clipboard |
-| `tracer` | `snapshot` | `{profile, page?, scope?, root?, format?, marks?, max_nodes?}` → `{revision, model? \| text?, marks?}` | `scope`: `interactive`, `full`, `text`; `format` `text`: one line per actionable element |
+| `clipboard` | `get`, `set` | `{profile}` / `{profile, content}` | What the profile's pages see: an offscreen profile has a clipboard of its own, a visible one uses the computer's |
+| `tracer` | `snapshot` | `{profile, page?, scope?, root?, format?, marks?, max_nodes?}` → `{revision, model? \| text?, marks?}` | `scope`: `interactive`, `full`, `text`; `format` `text`: one line per actionable element, or the readable text (scope `text`) |
 | | `at_point`, `query` | `{x, y}` / `{query, limit?}` → `{node?}` / `{nodes}` | Through every frame and shadow tree |
 | | `diff` | `{profile, page?, since}` → `{revision, diff}` | |
 | | `watch`, `unwatch` | `{profile, page?, min_interval_ms?}` → `{watch}` / `{profile, watch}` → `{}` | `tracer.changed` events |

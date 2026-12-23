@@ -95,6 +95,7 @@ else {
 }
 
 Invoke-Step 'code rules' $repo { & $python ci/check_code_rules.py }
+Invoke-Step 'program version' $repo { & $python ci/program_version.py }
 Invoke-Step 'documents' $repo { & $python ci/check_docs.py }
 Invoke-Step 'public scan' $repo { & $python ci/scan_public.py }
 Invoke-Step 'patch footprint' $repo { & $python ci/patch_footprint.py }

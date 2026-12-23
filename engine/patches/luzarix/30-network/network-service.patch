@@ -1,0 +1,159 @@
+diff --git a/services/network/BUILD.gn b/services/network/BUILD.gn
+--- a/services/network/BUILD.gn
++++ b/services/network/BUILD.gn
+@@ -389,6 +389,9 @@
+     "//mojo/public/cpp/base:protobuf_support",
+     "//mojo/public/cpp/bindings",
+     "//mojo/public/cpp/system",
++    "//luzarix/network:local_names",
++    "//luzarix/network:relay_udp",
++    "//luzarix/network:transparent",
+     "//net",
+     "//net:extras",
+     "//services/network/public/cpp",
+diff --git a/services/network/DEPS b/services/network/DEPS
+--- a/services/network/DEPS
++++ b/services/network/DEPS
+@@ -1,4 +1,8 @@
+ include_rules = [
++  "+luzarix/network/closed_network.h",
++  "+luzarix/network/local_names.h",
++  "+luzarix/network/relay_udp_socket.h",
++  "+luzarix/network/transparent_socket_factory.h",
+   "+components/certificate_transparency",
+   "+components/content_settings/core/common",
+   "+components/cookie_config",
+diff --git a/services/network/network_context.cc b/services/network/network_context.cc
+--- a/services/network/network_context.cc
++++ b/services/network/network_context.cc
+@@ -3,6 +3,9 @@
+ // found in the LICENSE file.
+ 
+ #include "services/network/network_context.h"
++
++#include "luzarix/network/local_names.h"
++#include "luzarix/network/transparent_socket_factory.h"
+ 
+ #include <algorithm>
+ #include <cmath>
+@@ -3125,7 +3128,8 @@
+ 
+   mdns_responder_manager_->CreateMdnsResponder(std::move(responder_receiver));
+ #else
+-  NOTREACHED();
++  // Luzarix: Chrome's names of local addresses without multicast DNS.
++  luzarix::network::CreateLocalNameResponder(std::move(responder_receiver));
+ #endif  // BUILDFLAG(ENABLE_MDNS)
+ }
+ 
+@@ -3739,13 +3743,20 @@
+                               rules_applied);
+   }
+ 
++  std::unique_ptr<net::ClientSocketFactory> socket_factory;
+ #if BUILDFLAG(IS_WIN)
+   if (params_->socket_brokers) {
+-    builder.set_client_socket_factory(
+-        std::make_unique<BrokeredClientSocketFactory>(
+-            std::move(params_->socket_brokers->client)));
++    socket_factory = std::make_unique<BrokeredClientSocketFactory>(
++        std::move(params_->socket_brokers->client));
+   }
+ #endif
++  // Luzarix: in the transparent mode sockets go through the gateway while
++  // Chrome believes it is on a direct network (ADR 0006).
++  socket_factory =
++      luzarix::network::WrapSocketFactory(std::move(socket_factory));
++  if (socket_factory) {
++    builder.set_client_socket_factory(std::move(socket_factory));
++  }
+ 
+   require_network_anonymization_key_ =
+       params_->require_network_anonymization_key;
+diff --git a/services/network/p2p/socket_manager.cc b/services/network/p2p/socket_manager.cc
+--- a/services/network/p2p/socket_manager.cc
++++ b/services/network/p2p/socket_manager.cc
+@@ -3,6 +3,9 @@
+ // found in the LICENSE file.
+ 
+ #include "services/network/p2p/socket_manager.h"
++
++#include "luzarix/network/closed_network.h"
++#include "luzarix/network/local_names.h"
+ 
+ #include <stddef.h>
+ 
+@@ -111,6 +114,20 @@
+     if (host_name_.back() != '.')
+       host_name_ += '.';
+ 
++    // Luzarix: `.local` names are this process's own; none is asked for on the
++    // network or from a name server.
++    if (enable_mdns_ && HasLocalTld(host_name_)) {
++      net::IPAddressList own;
++      const std::optional<net::IPAddress> address =
++          luzarix::network::AddressOfLocalName(host_name_);
++      if (address && family.value_or(net::GetAddressFamily(*address)) ==
++                         net::GetAddressFamily(*address)) {
++        own.push_back(*address);
++      }
++      std::move(done_callback_).Run(own);
++      return;
++    }
++
+     net::HostPortPair host(host_name_, 0);
+ 
+     net::HostResolver::ResolveHostParameters parameters;
+@@ -288,6 +305,10 @@
+   if (!net::GetNetworkList(&list, net::EXCLUDE_HOST_SCOPE_VIRTUAL_INTERFACES)) {
+     LOG(ERROR) << "GetNetworkList failed.";
+   }
++  // Luzarix: with a gateway WebRTC knows the device model's interface only.
++  if (luzarix::network::HasGateway()) {
++    return luzarix::network::ModelNetworkList(list);
++  }
+   return list;
+ }
+ 
+@@ -331,6 +352,17 @@
+ void P2PSocketManager::GetDefaultLocalAddress(int family,
+                                               GetDefaultCallback callback) {
+   DCHECK(family == AF_INET || family == AF_INET6);
++  // Luzarix: with a gateway no UDP socket probes the routing table; the device
++  // model's local address answers (IPv4 only).
++  if (luzarix::network::HasGateway()) {
++    net::IPAddress model;
++    if (family != AF_INET ||
++        !model.AssignFromIPLiteral(luzarix::network::ModelLanAddress())) {
++      model = net::IPAddress();
++    }
++    std::move(callback).Run(model);
++    return;
++  }
+ 
+   auto socket = url_request_context_->GetNetworkSessionContext()
+                     ->client_socket_factory->CreateDatagramClientSocket(
+diff --git a/services/network/p2p/socket_udp.cc b/services/network/p2p/socket_udp.cc
+--- a/services/network/p2p/socket_udp.cc
++++ b/services/network/p2p/socket_udp.cc
+@@ -3,6 +3,9 @@
+ // found in the LICENSE file.
+ 
+ #include "services/network/p2p/socket_udp.h"
++
++#include "luzarix/network/closed_network.h"
++#include "luzarix/network/relay_udp_socket.h"
+ 
+ #include <tuple>
+ 
+@@ -109,6 +112,10 @@
+ 
+ std::unique_ptr<net::DatagramServerSocket> DefaultSocketFactory(
+     net::NetLog* net_log) {
++  // Luzarix: with a gateway, WebRTC's datagrams go through its UDP relay.
++  if (luzarix::network::HasGateway()) {
++    return std::make_unique<luzarix::network::RelayUdpSocket>(net_log);
++  }
+   net::UDPServerSocket* socket =
+       new net::UDPServerSocket(net_log, net::NetLogSource());
+ #if BUILDFLAG(IS_WIN)

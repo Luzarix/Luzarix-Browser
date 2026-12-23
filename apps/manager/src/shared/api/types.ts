@@ -48,6 +48,8 @@ export interface ServiceStatus {
   remote_access: boolean;
   /** Version of the Widevine module the engines get (absent while off or not downloaded yet). */
   widevine?: string;
+  /** Chrome's on-device translation as the engines get it (absent while off or not downloaded yet). */
+  translation_models?: { library: string; language_packs: string[] };
 }
 
 export interface ServiceView {
@@ -74,12 +76,12 @@ export interface Outcome {
 export interface FingerprintRequest {
   /** Absent: the OS of this computer. */
   os?: OsName;
-  /** This computer's real values (noise stays on). */
+  /** This computer's real values: such profiles look like one computer. */
   like_host?: boolean;
   /** Two-letter code of the country the device should fit (usually the proxy's exit). */
   country?: string;
   class?: "desktop" | "laptop";
-  /** Seed of the generator and of the noise; random when absent. */
+  /** Seed of the generator, kept as the profile's; random when absent. */
   seed?: string;
   /** Values the result must have. */
   constraints?: { cores?: number; memory_gb?: number; screen?: { width: number; height: number }; gpu_vendor?: string };
@@ -118,7 +120,8 @@ export interface ValidationReport {
 
 export interface GeneratedFingerprint {
   device: DeviceModel;
-  noise: { seed: string; canvas: boolean; webgl: boolean; audio: boolean; client_rects: boolean };
+  /** The profile's seed (its salt); nothing is noised (ADR 0010). */
+  noise: { seed: string };
   report: ValidationReport;
 }
 
@@ -178,7 +181,7 @@ export interface CatalogSet {
   title: string;
 }
 
-/** New profiles: one per name; each gets its own seed and noise. */
+/** New profiles: one per name; each gets its own seed. */
 export interface Draft {
   names: string[];
   folder?: string;
@@ -224,4 +227,6 @@ export interface ServiceSettings {
   idle_exit_minutes: number;
   /** Google's Widevine module: fetched by the service from Google, given to the engines. */
   widevine: boolean;
+  /** Chrome's on-device translation: Google's library and language packs, fetched by the service. */
+  translation_models: boolean;
 }

@@ -3,6 +3,7 @@
 //!
 //! - `service` — the link to `lbd`: calls, whole lists, bulk actions, the event stream that keeps the window live.
 //! - `commands` — what the web interface calls (thin: params in, typed results out).
+//! - `program` — the program's own updates and the files opened with it.
 //! - `window` — the manager window and its development options.
 
 #![forbid(unsafe_code)]
@@ -10,28 +11,49 @@
 pub mod commands;
 pub mod error;
 pub mod live;
+pub mod program;
 pub mod service;
 pub mod window;
 
-use tauri::Manager;
+use tauri::{Manager, RunEvent};
 
+use crate::program::opened::{self, OpenedFiles};
+use crate::program::updates::{self, ProgramUpdates};
 use crate::service::ServiceLink;
 use crate::service::operations::Operations;
 
 /// Runs the application until its window closes. Profiles keep running in the service.
 pub fn run() {
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+    // One copy per user, and the files the system opens go to it; a copy with a data folder of its own is apart.
+    if std::env::var_os(lb_platform::paths::DATA_DIR_VARIABLE).is_none() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(
+            |app, arguments, folder| opened::take_over(app, &arguments, folder.as_ref()),
+        ));
+    }
+    let app = builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             app.manage(ServiceLink::default());
             app.manage(Operations::default());
             app.manage(live::LiveViews::default());
+            app.manage(OpenedFiles::default());
+            app.manage(ProgramUpdates::default());
             service::events::listen(app.handle().clone());
             window::open_main(app.handle())?;
+            let arguments: Vec<String> = std::env::args().collect();
+            opened::take_over(app.handle(), &arguments, &std::env::current_dir()?);
+            updates::follow(app.handle().clone());
             Ok(())
         })
         .invoke_handler(handlers())
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
         .expect("the Tauri application could not be built");
+    app.run(|app, event| {
+        if let RunEvent::Exit = event {
+            app.state::<ProgramUpdates>().install(false);
+        }
+    });
 }
 
 /// Every command the web interface may call.
@@ -55,6 +77,12 @@ fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         commands::transfer::transfer_export,
         commands::transfer::transfer_preview,
         commands::transfer::transfer_import,
+        opened::opened_files,
+        program::commands::program_info,
+        program::commands::program_preferences,
+        program::commands::program_check,
+        program::commands::program_download,
+        program::commands::program_install,
         live::commands::live_open,
         live::commands::live_attach,
         live::commands::live_bounds,

@@ -11,13 +11,13 @@ limit and worker scaling follow the model's memory and cores (surfaces_hardware.
 features follow the model (surfaces_screen.py; the 4 GB model also has a touch screen, a second screen, a window and
 an HDR P3 display); Network Information, permissions, plugins and window.chrome are Chrome's own (surfaces_native.py);
 the API functions stay native;
-canvas noise is deterministic per seed (same across runs and contexts), differs between seeds and from Chrome's own
-pixels, and keeps getImageData equal to the decoded PNG; WebGL limits, extensions and precisions and the WebGPU
-adapter follow the GPU set, never above the host's, and are enforced (surfaces_gpu.py; model B claims a smaller
-GPU) and readPixels() carries the WebGL noise of the seed; the audio output follows the model and offline
-renders carry the audio noise (surfaces_audio.py; model B has another output); client-rect noise is off by default
-and moves only returned text edges when on (surfaces_rects.py, model B); native signals (WebAssembly, WebGL
-output) stay the engine's own; disabled surfaces report Chrome's own values.
+nothing changes after rendering (ADR 0010): canvas read-backs agree with each other and with what was drawn (pixels
+painted one by one read back exactly, getImageData equals the decoded PNG), the same across runs, contexts and seeds;
+WebGL limits, extensions and precisions and the WebGPU adapter follow the GPU set, never above the host's, and are
+enforced (surfaces_gpu.py; model B claims a smaller GPU) while readPixels() returns Chrome's own pixels; the audio
+output follows the model while offline renders stay Chrome's own (surfaces_audio.py; model B has another output);
+client rects are Chrome's own (surfaces_rects.py); native signals (WebAssembly, WebGL output) stay the engine's own;
+disabled surfaces report Chrome's own values.
 
 Usage: python engine/build/surfaces_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -35,13 +35,13 @@ import common
 from surfaces_run import CONTEXTS, SURFACES, first_scaling, results, run, strip_pixels
 from surfaces_storage import check_quota
 from surfaces_audio import check_audio, other_audio
-from surfaces_rects import check_client_rects, with_client_rects
+from surfaces_rects import check_client_rects
 from surfaces_canvas import check_canvas
 from surfaces_fonts import check_fonts
 from surfaces_voices import check_voices
 from surfaces_media import check_media_devices, without_cameras
 from surfaces_media_caps import check_media_capabilities
-from surfaces_gpu import check_gpu_behaviour, check_gpu_values, check_webgl_noise, reduced_gpu
+from surfaces_gpu import check_gpu_behaviour, check_gpu_values, check_webgl_readback, reduced_gpu
 from surfaces_expect import expected
 from surfaces_headers import check_headers
 from surfaces_hardware import check_hardware, check_scaling, navigator_device_memory
@@ -134,8 +134,9 @@ def check_native(checks: Checks, stock: dict, model_run: dict, exp: dict) -> Non
                       mine["gpu_behaviour"]["webgl_output"])
     host = results(stock, "main")
     host_gl = (host.get("webgl") or {}).get("webgl") or {}
-    checks.expect("claimed GPU of the host GPU's vendor", host_gl.get("unmasked_vendor") == exp["webgl_vendor"],
-                  host_gl)
+    # A computer without a GPU (a CI runner) shows no WebGL of its own: nothing to compare with.
+    checks.expect("claimed GPU of the host GPU's vendor",
+                  not host_gl or host_gl.get("unmasked_vendor") == exp["webgl_vendor"], host_gl)
     host_gpu = (host.get("webgpu") or {}).get("info", {})
     checks.expect("claimed WebGPU adapter of the host GPU's vendor",
                   not host_gpu or host_gpu.get("vendor") == exp["webgpu_vendor"], host_gpu)
@@ -161,8 +162,8 @@ def main(argv: list[str] | None = None) -> int:
     model_a = json.loads((SURFACES / "models" / "windows10-gtx1650.json").read_text(encoding="utf-8"))
     model_b = copy.deepcopy(model_a)
     model_b["noise"]["seed"] = base64.b64encode(bytes(range(101, 133))).decode()
-    # A GPU set below the host's, another audio output, client-rect noise on.
-    model_b = without_cameras(with_client_rects(other_audio(reduced_gpu(model_b))))
+    # A GPU set below the host's, another audio output, no cameras.
+    model_b = without_cameras(other_audio(reduced_gpu(model_b)))
     model_off = copy.deepcopy(model_a)
     model_off["disabled_surfaces"] = SIX + ["fonts", "voices", "media_devices"]
     # 8 GB already give a 64-bit Chrome the largest heap; a smaller model shows the limit going down.
@@ -188,9 +189,10 @@ def main(argv: list[str] | None = None) -> int:
     for label, r in [("no model", stock), ("model A", first), ("model B", other_seed)]:
         check_gpu_behaviour(checks, label, r)
     moved = check_canvas(checks, stock, first, again, other_seed, disabled)
-    check_webgl_noise(checks, stock, first, again, other_seed, disabled)
-    check_audio(checks, stock, first, again, other_seed, (model_a, model_b))
-    check_client_rects(checks, stock, first, other_seed)
+    check_webgl_readback(checks, stock, {"model A": first, "model A again": again, "model B": other_seed,
+                                         "disabled": disabled})
+    check_audio(checks, stock, {"model A": (first, model_a), "model B": (other_seed, model_b)})
+    check_client_rects(checks, stock, {"model A": first, "model B": other_seed})
     check_native(checks, stock, first, exp)
     check_hardware(checks, CONTEXTS, "model A", first, stock, model_a)
     check_hardware(checks, CONTEXTS, "model A with 4 GB", small, stock, model_small)

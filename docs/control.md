@@ -72,8 +72,9 @@ One browser context per profile, named by the **profile's id** in every later ca
 
 - **`model`** — the resolved device model: the profile's `device` section ([`profile.md`](profile.md)) with every
   `"auto"` resolved (`languages`, `timezone`, `geolocation` — absent when blocked, `keyboard`, `webrtc` in effect,
-  `public_ips`, `quic`), the catalogue sets expanded (`gpu` and `voices` as catalogue documents, `fonts` as the full
-  family list including the user's own fonts), `noise`, `behavior` and `disabled_surfaces`. The engine computes every
+  `public_ips`, `quic`), the catalogue sets expanded (`gpu` and `voices` as catalogue documents — the GPU set carries
+  `vram_mb`, its dedicated video memory in MiB as DXGI reports it, which decides Chrome's built-in AI —, `fonts` as the
+  full family list including the user's own fonts), `noise`, `behavior` and `disabled_surfaces`. The engine computes every
   surface from this and from nothing else.
 - **`network`** — `{gateway, token}`: the gateway's `127.0.0.1:<port>` and the SOCKS5 user name of the profile's
   route. The engine opens TCP and UDP sockets to this address only and never resolves names itself.
@@ -110,6 +111,10 @@ The engine serves these groups of `lba/1` with **the same method names, params a
 ([`frames.md`](frames.md), "Video stream"). In `lbc/1` their `profile` member always holds the profile's id (the service has
 resolved the client's selector) and `page` holds the host's page id. The engine sends the matching events unchanged:
 `page.*`, `dialog.opened`, `download.*`, `tracer.changed`, `frames.stats`, `network.request`.
+
+`tracer.snapshot` is always asked for as JSON: the service makes the text forms from the model
+([`tracer.md`](tracer.md)). An offscreen host has a clipboard of its own, taken before anything asks for one; visible
+windows use the computer's (`settings.system_clipboard` says which).
 
 A handler of `lba/1` in the service is therefore: check the call → resolve the profile to its host → pass the call on
 `lbc/1` → return the answer. One exception: `input.move_to`, `input.mouse`, `input.text` and `input.wheel` of a profile

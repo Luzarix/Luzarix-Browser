@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use lb_catalog::{Catalog, builtin};
-use lb_platform::host::HostFacts;
+use lb_platform::host::{HostFacts, HostGpu};
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::{Profile, ProfileState};
 use lb_validator::{Context, rules, validate};
@@ -55,7 +55,7 @@ fn windows_pc() -> HostFacts {
         os: "windows",
         arch: "x86_64",
         cores: 8,
-        gpus: vec!["NVIDIA GeForce RTX 3060".into()],
+        gpus: vec![HostGpu::new("NVIDIA GeForce RTX 3060", Some(12288))],
         ..Default::default()
     }
 }
@@ -146,6 +146,9 @@ fn broken() -> Vec<(&'static str, Breaker)> {
         ("hardware.within_host", |c| {
             c.profile["device"]["cpu"]["cores"] = json!(12)
         }),
+        ("hardware.gpu_memory_within_host", |c| {
+            c.facts.gpus[0].memory_mb = Some(6144)
+        }),
         ("device.battery_matches_screen", |c| {
             c.profile["device"]["battery"] = json!({"level_percent": 80, "charging": true})
         }),
@@ -188,7 +191,7 @@ fn a_coherent_mac_passes_every_rule() {
         os: "macos",
         arch: "arm64",
         cores: 10,
-        gpus: vec!["Apple M3".into()],
+        gpus: vec![HostGpu::new("Apple M3", None)],
         ..Default::default()
     };
     for rule in rules::all() {

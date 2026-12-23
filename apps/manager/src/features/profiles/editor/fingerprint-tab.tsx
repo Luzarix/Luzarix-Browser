@@ -87,7 +87,7 @@ function FieldRow({ field, editor, catalog }: { field: FieldDef; editor: Editor;
   );
 }
 
-/** Every field of the model, the place and the noise, in groups; each field generated ("auto") or fixed by hand,
+/** Every field of the model and the place, in groups; each field generated ("auto") or fixed by hand,
  * with the validator's findings under it. */
 export function FingerprintTab({ editor }: { editor: Editor }) {
   const { t } = useI18n();

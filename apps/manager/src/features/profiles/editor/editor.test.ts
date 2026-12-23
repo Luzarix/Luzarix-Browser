@@ -19,7 +19,7 @@ function profile(): Profile {
     },
     locale: { languages: "auto", timezone: "auto", geolocation: "auto" },
     network: { webrtc: "auto", quic: "auto" },
-    noise: { seed: "AAAA", canvas: true, webgl: true, audio: true, client_rects: false },
+    noise: { seed: "AAAA" },
     behavior: {}, start: { window_mode: "offscreen", restore_session: true }, automation: { cdp: false },
   };
 }
@@ -29,7 +29,7 @@ function generated(os: "windows" | "macos" = "windows"): GeneratedFingerprint {
   return {
     device: { ...base.device, os: { ...base.device.os, name: os }, cpu: { cores: 4 }, memory_gb: 8,
       screens: [{ width: 1366, height: 768, dpr: 1, refresh_hz: 60, internal: false }] },
-    noise: { ...base.noise, seed: "BBBB" },
+    noise: { seed: "BBBB" },
     report: { score: 100, findings: [] },
   };
 }

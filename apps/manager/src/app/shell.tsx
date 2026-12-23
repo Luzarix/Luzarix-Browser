@@ -5,6 +5,8 @@ import { ProxiesPage } from "@/features/proxies/proxies-page";
 import { ServicePage } from "@/features/service/service-page";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { WelcomeDialog } from "@/features/welcome/welcome-dialog";
+import { subscribe } from "@/shared/api/events";
+import { programApi } from "@/shared/api/program";
 import { Glow } from "@/shared/ui/glow";
 import { Logo } from "@/shared/ui/logo";
 import { TitleBar } from "@/shared/ui/title-bar";
@@ -13,6 +15,8 @@ import { Nav, type Page } from "./nav";
 /** The manager window: title bar, the rail of screens, and the current screen. */
 export function Shell() {
   const [page, setPage] = React.useState<Page>("profiles");
+  // A transfer file opened with the manager is added on the profile screen.
+  React.useEffect(() => subscribe(() => programApi.onFilesOpened(() => setPage("profiles"))), []);
   return (
     <div className="lx-nebula relative flex h-full flex-col overflow-hidden">
       <Glow tint="blue" className="-top-40 -left-32 size-[520px]" />

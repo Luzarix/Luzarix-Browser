@@ -33,6 +33,8 @@ def test_screen_of_the_primary_display_and_extended_with_two():
     one, two = screen.expected_screen(model_a()), screen.expected_screen(laptop())
     assert (one["width"], one["avail_height"], one["is_extended"], one["dpr"]) == (1920, 1040, False, 1)
     assert (two["width"], two["color_depth"], two["is_extended"], two["dpr"]) == (1536, 30, True, 1.25)
+    assert screen.expected_screen(laptop(), "iframe-same")["is_extended"] is True
+    assert screen.expected_screen(laptop(), "iframe-cross")["is_extended"] is False
 
 
 def test_window_only_when_the_model_places_it():
@@ -66,9 +68,10 @@ def test_window_inside_the_available_area():
 
 def test_check_page_passes_on_values_the_model_implies():
     model = laptop()
-    page = {**screen.expected_screen(model), **screen.expected_window(model)}
-    res = {"screen": page, "touch": screen.expected_touch(model), "media_queries": screen.expected_media(model)}
-    run = {"reports": {context: {"results": res} for context in screen.WINDOWS}}
+    rest = {"touch": screen.expected_touch(model), "media_queries": screen.expected_media(model)}
+    pages = {context: {**screen.expected_screen(model, context), **screen.expected_window(model)}
+             for context in screen.WINDOWS}
+    run = {"reports": {context: {"results": {"screen": page, **rest}} for context, page in pages.items()}}
     checks = Checks()
     screen.check_page(checks, "laptop", run, model)
     assert checks.items and all(ok for _, ok in checks.items)

@@ -19,7 +19,7 @@ pub struct FingerprintTemplate {
     pub format: TemplateFormat,
     /// The device model.
     pub device: Device,
-    /// Seed and noise switches.
+    /// The profile's seed.
     pub noise: Noise,
     /// Locale settings (pinned values stay pinned).
     pub locale: Locale,

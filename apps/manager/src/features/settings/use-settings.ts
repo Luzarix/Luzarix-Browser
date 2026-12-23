@@ -12,8 +12,8 @@ export interface SettingsState {
   dirty: boolean;
   /** Installed engine versions, newest first. */
   engines: string[];
-  /** Version of the Widevine module the engines get now. */
-  widevine: string | null;
+  /** The Google components the engines get now. */
+  components: EngineComponents;
   /** Grows at every reset and save: the form's text boxes start again from the draft. */
   round: number;
   change: (update: (draft: ServiceSettings) => ServiceSettings) => void;
@@ -21,18 +21,24 @@ export interface SettingsState {
   save: () => Promise<boolean>;
 }
 
+/** Version of the Widevine module and the language packs of on-device translation; none before their download. */
+export interface EngineComponents {
+  widevine: string | null;
+  packs: string[];
+}
+
 type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
 
 /** Reads the settings and the installed engines once. */
 function useInitialRead(setStored: Setter<ServiceSettings | null>, setDraft: Setter<ServiceSettings | null>,
-  setError: Setter<CommandError | null>, setEngines: Setter<string[]>, setWidevine: Setter<string | null>) {
+  setError: Setter<CommandError | null>, setEngines: Setter<string[]>, setComponents: Setter<EngineComponents>) {
   React.useEffect(() => {
     let live = true;
     serviceApi.info().then(
       (view) => {
         if (!live) return;
         setEngines(view.status.engines);
-        setWidevine(view.status.widevine ?? null);
+        setComponents({ widevine: view.status.widevine ?? null, packs: view.status.translation_models?.language_packs ?? [] });
       },
       () => undefined,
     );
@@ -49,7 +55,7 @@ function useInitialRead(setStored: Setter<ServiceSettings | null>, setDraft: Set
     return () => {
       live = false;
     };
-  }, [setDraft, setEngines, setError, setStored, setWidevine]);
+  }, [setComponents, setDraft, setEngines, setError, setStored]);
 }
 
 /** The service's settings as stored and as being edited; Save replaces them whole. */
@@ -59,9 +65,9 @@ export function useSettings(): SettingsState {
   const [error, setError] = React.useState<CommandError | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [engines, setEngines] = React.useState<string[]>([]);
-  const [widevine, setWidevine] = React.useState<string | null>(null);
+  const [components, setComponents] = React.useState<EngineComponents>({ widevine: null, packs: [] });
   const [round, setRound] = React.useState(0);
-  useInitialRead(setStored, setDraft, setError, setEngines, setWidevine);
+  useInitialRead(setStored, setDraft, setError, setEngines, setComponents);
   const save = async () => {
     if (!draft) return false;
     setSaving(true);
@@ -86,5 +92,5 @@ export function useSettings(): SettingsState {
   const dirty = !!stored && !!draft && JSON.stringify(stored) !== JSON.stringify(draft);
   const change = (update: (current: ServiceSettings) => ServiceSettings) =>
     setDraft((current) => (current ? update(current) : current));
-  return { stored, draft, error, saving, dirty, engines, widevine, round, change, reset, save };
+  return { stored, draft, error, saving, dirty, engines, components, round, change, reset, save };
 }

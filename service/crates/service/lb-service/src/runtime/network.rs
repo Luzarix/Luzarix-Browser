@@ -1,6 +1,7 @@
 //! The network of a running profile: its way out (its proxy, or direct without one) and, for its host, a gateway
 //! listener and a route token. The route ends when the run ends; nothing of the profile leaves another way.
 
+use std::net::Ipv4Addr;
 use std::sync::{Arc, PoisonError};
 use std::time::Duration;
 
@@ -8,8 +9,8 @@ use lb_api::ErrorKind;
 use lb_api::methods::service::settings::DohServer;
 use lb_control::route::NetworkRoute;
 use lb_gateway::{DnsEndpoint, Gateway, Listener, Token, Way};
-use lb_profile_schema::Profile;
 use lb_profile_schema::network::ProxyId;
+use lb_profile_schema::{Profile, ProfileId};
 use lb_upstream::doh::DohNames;
 use lb_upstream::proxy_url::{ProxyAddress, protocol};
 use lb_upstream::{Resolve, Settings, SystemNames};
@@ -24,6 +25,7 @@ pub(crate) struct HostNetwork {
     listener: Listener,
     token: Token,
     dns: DnsEndpoint,
+    lan_address: Ipv4Addr,
 }
 
 impl HostNetwork {
@@ -36,7 +38,8 @@ impl HostNetwork {
     }
 
     /// The route as the host gets it at start, in its environment like the control channel's token (ADR 0008): the
-    /// gateway, the route's user name, the transparent mode and the route's DNS endpoint (ADR 0006).
+    /// gateway, the route's user name, the transparent mode and the route's DNS endpoint (ADR 0006), and the
+    /// device's address in its home network (WebRTC's host candidate).
     pub(crate) fn environment(&self) -> Vec<(String, String)> {
         vec![
             (
@@ -49,6 +52,7 @@ impl HostNetwork {
             ),
             ("LUZARIX_GATEWAY_MODE".into(), "transparent".into()),
             ("LUZARIX_GATEWAY_DNS".into(), self.dns.address().to_string()),
+            ("LUZARIX_LAN_ADDRESS".into(), self.lan_address.to_string()),
         ]
     }
 }
@@ -59,18 +63,19 @@ impl Drop for HostNetwork {
     }
 }
 
-/// Opens a listener and a route for a profile's run.
+/// Opens a listener and a route for a run of the profile `id`.
 pub(crate) async fn open(
     service: &Service,
-    label: String,
+    id: &ProfileId,
     way: Way,
 ) -> Result<HostNetwork, String> {
+    let (profile, _) = service.profiles.get(id).map_err(|e| e.to_string())?;
     let listener = service
         .gateway
         .listen()
         .await
         .map_err(|e| format!("the gateway did not open: {e}"))?;
-    let token = service.gateway.routes().add(label, way);
+    let token = service.gateway.routes().add(id.0.to_string(), way);
     let dns = match service.gateway.dns_endpoint(&token).await {
         Ok(Some(dns)) => dns,
         Ok(None) | Err(_) => {
@@ -83,6 +88,7 @@ pub(crate) async fn open(
         listener,
         token,
         dns,
+        lan_address: lb_generator::lan_address(&profile.noise.seed),
     })
 }
 

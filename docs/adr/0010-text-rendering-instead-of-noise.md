@@ -45,3 +45,8 @@ ClearType tuner, DirectWrite's enhanced contrast and gamma (`ui/gfx/font_render_
   settings, so its defaults (gamma 1.4, contrast 0.5) are the most common outcome; a PC that never ran it keeps RGB
   order and Skia's values. The generator draws exactly these outcomes for about one profile in seven (an estimate):
   a uniform spread over tenths (0.7 / 1.4 in the owner's test) is no real outcome and was labelled "Octo".
+- 2026-12-23, the noise code is gone (WU-B2-20 part 2): canvas, WebGL `readPixels`, audio samples and client rectangles
+  are Chrome's own in every profile, and the renderer no longer receives the seed. `lbp/1` keeps `noise.seed` (the
+  profile's salt); the switches `canvas`, `webgl`, `audio` and `client_rects` of older profiles, templates and transfer
+  files are read and ignored, and never written, so those files stay valid. A profile "like this computer" draws as
+  the computer does: several of them look like one PC.
