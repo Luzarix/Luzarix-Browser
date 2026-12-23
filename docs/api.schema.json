@@ -6160,7 +6160,7 @@
         {
           "type": "string",
           "const": "text",
-          "description": "Readable text only."
+          "description": "Readable text only: every text run, uncut."
         }
       ],
       "description": "What a snapshot contains."
@@ -6180,7 +6180,7 @@
         {
           "type": "string",
           "const": "text",
-          "description": "Compact text: one line per actionable element (ref, role, name, state)."
+          "description": "Text: one line per actionable element (ref, role, name, state); with scope `text`, the page's readable text."
         }
       ],
       "description": "Form of a snapshot."
@@ -6462,7 +6462,7 @@
             "string",
             "null"
           ],
-          "description": "Own text, whitespace collapsed, at most 1000 characters."
+          "description": "Own text, whitespace collapsed: whole in scope `text`, at most 1000 characters in the others."
         },
         "attributes": {
           "type": "object",

@@ -49,7 +49,7 @@ pub enum SnapshotScope {
     Interactive,
     /// Every node.
     Full,
-    /// Readable text only.
+    /// Readable text only: every text run, uncut.
     Text,
 }
 
@@ -60,7 +60,7 @@ pub enum SnapshotFormat {
     /// The `lbt/1` document.
     #[default]
     Json,
-    /// Compact text: one line per actionable element (ref, role, name, state).
+    /// Text: one line per actionable element (ref, role, name, state); with scope `text`, the page's readable text.
     Text,
 }
 

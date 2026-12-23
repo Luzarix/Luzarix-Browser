@@ -41,13 +41,14 @@ class TracerRun {
       return;
     }
     ++request_.revision;
-    tracer::TakeSnapshot(contents_.get(), request_,
-                         base::BindOnce(&TracerRun::OnSnapshot,
-                                        base::Unretained(this)));
+    tracer::TakeSnapshot(
+        contents_.get(), request_,
+        base::BindOnce(&TracerRun::OnSnapshot, base::Unretained(this)));
   }
 
  private:
-  void OnSnapshot(std::optional<tracer::Snapshot> snapshot) {
+  void OnSnapshot(
+      base::expected<tracer::Snapshot, tracer::SnapshotProblem> snapshot) {
     if (snapshot) {
       base::ListValue phases;
       phases.Append(snapshot->extraction.InMillisecondsF());
@@ -90,7 +91,8 @@ class TracerRun {
 
 }  // namespace
 
-void StartTracerStep(const base::DictValue& step, const base::FilePath& output) {
+void StartTracerStep(const base::DictValue& step,
+                     const base::FilePath& output) {
   content::WebContents* contents = ShownWebContents();
   const std::string* name = step.FindString("tracer");
   if (!contents || !name || output.empty()) {
@@ -102,8 +104,9 @@ void StartTracerStep(const base::DictValue& step, const base::FilePath& output) 
   request.scope = scope && *scope == "full" ? tracer::Scope::kFull
                                             : tracer::Scope::kInteractive;
   request.with_selectors = step.FindBool("selectors").value_or(true);
-  auto* run = new TracerRun(contents, request, step.FindInt("repeat").value_or(1),
-                            output.AppendASCII(*name + ".json"));
+  auto* run =
+      new TracerRun(contents, request, step.FindInt("repeat").value_or(1),
+                    output.AppendASCII(*name + ".json"));
   run->Next();
 }
 

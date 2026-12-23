@@ -27,6 +27,11 @@ const PLAN: &[(&str, &str, Option<&str>)] = &[
     ("tracer.snapshot", "{}", None),
     ("tracer.snapshot", r#"{"format": "text"}"#, None),
     (
+        "tracer.snapshot",
+        r#"{"format": "text", "scope": "text"}"#,
+        None,
+    ),
+    (
         "tracer.query",
         r#"{"query": {"role": {"role": "textbox", "name": "email"}}}"#,
         None,
@@ -215,4 +220,24 @@ async fn every_tracer_element_and_network_method_answers_by_the_contract() {
         .filter(|name| !covered.contains(name))
         .collect();
     assert!(missing.is_empty(), "methods not called: {missing:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_service_makes_the_text_forms() {
+    let (_service, server) = service("tracer-text");
+    let mut calls = running(&server, "Text").await;
+    let navigate = json!({"profile": "Text", "url": "https://example.com/login"});
+    result(calls.call(3, "pages.navigate", navigate).await);
+
+    let compact = json!({"profile": "Text", "format": "text"});
+    let answer = result(calls.call(4, "tracer.snapshot", compact).await);
+    let text = answer["text"].as_str().expect("text");
+    assert!(text.contains("f0:n10 button \"Sign in\""), "{text}");
+    assert!(answer.get("model").is_none(), "one form at a time");
+
+    let readable = json!({"profile": "Text", "format": "text", "scope": "text"});
+    let answer = result(calls.call(5, "tracer.snapshot", readable).await);
+    let text = answer["text"].as_str().expect("text");
+    assert!(text.starts_with("page \"Sign in"), "{text}");
+    assert!(!text.contains("f0:n10"), "no references: {text}");
 }
