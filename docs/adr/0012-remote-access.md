@@ -27,9 +27,10 @@ computer that can reach the port, or by somebody who listens to the network.
   silence it for 10 minutes. Refused pages are not counted, or a hostile page could lock the user out. 64 clients, 64 calls
   of one client at once, 4 MiB per message; a client that takes nothing of what it is sent for 20 s is disconnected.
 - **What only a program on the computer can do is refused** with `not_supported` and the detail `local_only`: paths of the
-  local disk, `file:` and other addresses that are not of the web, shared-memory frames, the token, the shutdown, the
-  settings of remote access itself. The rules are one table (`lb-api/src/local_only.rs`); a test compares it with the
-  schema, so that a method with a new path parameter cannot be forgotten. They look at the parsed params, not at the text.
+  local disk, `file:` and other addresses that are not of the web, CDP (it opens those), shared-memory frames, the token,
+  the shutdown, the settings of remote access itself. The rules are one table (`lb-api/src/local_only.rs`); a test compares
+  it with the schema, so that a method with a new path parameter cannot be forgotten. They look at the parsed params, not
+  at the text.
 
 ## Consequences
 

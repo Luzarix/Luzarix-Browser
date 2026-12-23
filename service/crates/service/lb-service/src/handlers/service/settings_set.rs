@@ -24,12 +24,13 @@ async fn handle(
     context: &CallContext,
     params: SettingsSetParams,
 ) -> ApiResult<ServiceSettings> {
-    let before = service.settings();
-    if context.access.is_network() {
-        keeps_what_is_local(&before, &params.settings)?;
-    }
-    crate::remote_access::check(&params.settings.remote_access)?;
-    let settings = service.set_settings(params.settings)?;
+    let settings = params.settings;
+    crate::remote_access::check(&settings.remote_access)?;
+    let network = context.access.is_network();
+    let before = service.change_settings(settings.clone(), |before| match network {
+        true => keeps_what_is_local(before, &settings),
+        false => Ok(()),
+    })?;
     if settings.remote_access != before.remote_access {
         crate::remote_access::apply(service).await;
     }
