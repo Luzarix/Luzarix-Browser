@@ -105,7 +105,10 @@ fn languages_of(profile: &Profile, resolved: &Resolved) -> LanguageList {
 pub(crate) fn keyboard_of(profile: &Profile, resolved: &Resolved) -> KeyboardLayout {
     let set = profile.device.keyboard.value().cloned();
     set.or_else(|| resolved.keyboard.clone())
-        .unwrap_or_else(|| layout_of(&languages_of(profile, resolved).0[0]))
+        .unwrap_or_else(|| {
+            let first = &languages_of(profile, resolved).0[0];
+            KeyboardLayout(lb_locale::countries::keyboard_of_language(&first.0).into())
+        })
 }
 
 /// The mode in effect; `auto` is the pinned one, or follows the exit's UDP for a profile pinned before the mode was.
@@ -125,17 +128,6 @@ fn webrtc(mode: WebRtcMode, resolved: &Resolved) -> WebRtcEffective {
             })
             .unwrap_or(WebRtcEffective::TcpOnly),
     }
-}
-
-/// The layout of a language with a region (`de-DE`); `en-US` otherwise.
-fn layout_of(language: &LanguageTag) -> KeyboardLayout {
-    let tag = &language.0;
-    let region = tag.split('-').nth(1).filter(|r| r.len() == 2);
-    KeyboardLayout(if region.is_some() {
-        tag.clone()
-    } else {
-        "en-US".into()
-    })
 }
 
 #[cfg(test)]

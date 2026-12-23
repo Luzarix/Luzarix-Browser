@@ -1172,7 +1172,7 @@
           "items": {
             "$ref": "#/$defs/FieldPath"
           },
-          "description": "Fields the user fixed by hand (ADR 0009): a tool that generates the model again keeps them. The service and\nthe engine do not read them.",
+          "description": "Fields the user fixed by hand (ADR 0009): a tool that generates the model again keeps them, and\nso does the service when it gives a profile the fonts and voices of its exit's language.",
           "maxItems": 64
         }
       },

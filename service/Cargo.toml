@@ -37,6 +37,7 @@ lb-parity = { path = "tests/parity" }
 lb-geo = { path = "crates/io/lb-geo" }
 lb-generator = { path = "crates/logic/lb-generator" }
 lb-launcher = { path = "crates/engine/lb-launcher" }
+lb-locale = { path = "crates/logic/lb-locale" }
 lb-platform = { path = "crates/platform/lb-platform" }
 lb-profile-schema = { path = "crates/contracts/lb-profile-schema" }
 lb-proxy-check = { path = "crates/io/lb-proxy-check" }

@@ -59,7 +59,7 @@ the profile when it is transferred to another user, so the recipient gets the sa
 | `start` | object | offscreen, restore session | what happens at start |
 | `automation` | object | CDP off | automation interfaces |
 | `diagnostics` | object | empty | switches for finding engine problems |
-| `locks` | field paths | `[]` | fields the user fixed by hand (`device.cpu.cores`, `device.screens[0]`, `locale.timezone`; at most 64): a tool that generates the model again keeps them; the service and the engine do not read them (ADR 0009) |
+| `locks` | field paths | `[]` | fields the user fixed by hand (`device.cpu.cores`, `device.screens[0]`, `locale.timezone`; at most 64): a tool that generates the model again keeps them, and so does the service when it gives a profile the fonts and voices of its exit's language (ADR 0009) |
 
 ### `device` — the device model
 
@@ -80,7 +80,7 @@ model; no surface value can be set around it. Sizes are CSS pixels — the value
 | `fonts` | required | catalogue font set of the OS and its language packs |
 | `user_fonts` | `[]` | font families the user imported from their own licensed system |
 | `voices` | required | catalogue voice set of the OS and language |
-| `keyboard` | `auto` | layout (`en-US`, `ru-RU`); `auto` follows the first language |
+| `keyboard` | `auto` | layout (`en-US`, `ru-RU`); `auto` is the usual one of the exit's country, pinned like the languages (or that of the first language when those are fixed) |
 | `touch_points` | 0 | `navigator.maxTouchPoints`; `pointer` / `hover` and touch events follow |
 | `battery` | `"none"` | `"none"` (desktop) or `{ "level_percent", "charging" }` (laptop) |
 | `storage_gb` | required | disk size; the storage quota follows |
@@ -93,7 +93,10 @@ catalogue update never changes the fingerprint of an existing profile; the catal
 
 `languages` (a list of 1–10 BCP 47 tags), `timezone` (IANA name) and `geolocation` accept `"auto"`. The service
 resolves `auto` values from the country of the proxy's exit IP at the first start, pins them in `state.json` and does
-not recompute them by itself: when the exit country changes, the user is warned and decides. `geolocation` is
+not recompute them by itself: when the exit country changes, the user is warned and decides. The languages are those
+Chrome itself starts with on a computer of that country (`de-DE, de, en-US, en`; `es-419, es` in Mexico; `ja, en-US, en`
+in Japan), and its interface locale — the default of `Intl` — is the matching one (`de`, `es-419`, `ja`). With `auto`
+languages the font and voice sets chosen by language follow them at the same moment, before the first run. `geolocation` is
 `"auto"`, `"block"` (every request denied) or fixed `{ "latitude", "longitude", "accuracy_m" }`.
 
 ### `network`

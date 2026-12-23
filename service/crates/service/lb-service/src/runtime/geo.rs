@@ -1,7 +1,7 @@
 //! The geo values of a profile, resolved from its route's exit before its first run and pinned in `state.json`
 //! (plan §4.6 row 11): the exit IP by several services asked through the route, its place in the GeoIP database,
-//! the languages, time zone and a position from it, and whether the route carries UDP. Pinned values are never
-//! recomputed by themselves. A failure leaves them unresolved (the run uses fallbacks, the next start tries again)
+//! the languages, keyboard, time zone and a position from it, and whether the route carries UDP; the device's font and
+//! voice sets are then those of the same language. Pinned values are never recomputed by themselves. A failure leaves them unresolved (the run uses fallbacks, the next start tries again)
 //! and is reported as `profile.warning` `network.geo_unresolved`.
 
 use std::collections::BTreeMap;
@@ -18,6 +18,7 @@ use lb_profile_schema::{ProfileId, Timestamp};
 use lb_socks::{Address, Destination};
 use lb_udp_relay::{UdpSupport, has_udp, probe::stun_binding_request};
 
+use super::language_sets;
 use crate::service::Service;
 
 /// Set in tests of the service: no lookups on the internet.
@@ -75,6 +76,7 @@ async fn resolve(service: &Service, id: &ProfileId, way: &Way) -> Result<(), Str
         .await
             == UdpSupport::Works;
     let located = locate(&exit, &database, udp, &profile.noise.seed).map_err(|e| e.to_string())?;
+    language_sets::follow(service, &profile, &located.exit.country)?;
     state.resolved.at = Some(Timestamp(
         time::OffsetDateTime::now_utc()
             .replace_nanosecond(0)
@@ -83,6 +85,7 @@ async fn resolve(service: &Service, id: &ProfileId, way: &Way) -> Result<(), Str
     state.resolved.exit = Some(located.exit);
     state.resolved.webrtc = Some(auto_webrtc(udp));
     state.resolved.languages = Some(located.languages);
+    state.resolved.keyboard = Some(located.keyboard);
     state.resolved.timezone = Some(located.timezone);
     state.resolved.geolocation = located.geolocation;
     service

@@ -27,6 +27,7 @@ lb-gateway.workspace = true
 lb-humanize.workspace = true
 lb-geo.workspace = true
 lb-launcher.workspace = true
+lb-locale.workspace = true
 lb-platform.workspace = true
 lb-profile-schema.workspace = true
 lb-proxy-check.workspace = true
