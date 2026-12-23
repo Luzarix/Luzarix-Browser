@@ -1677,6 +1677,676 @@
       ],
       "description": "A kind of site data."
     },
+    "ElementTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "element": {
+          "$ref": "#/$defs/ElementLocator",
+          "description": "The element."
+        }
+      },
+      "required": [
+        "profile",
+        "element"
+      ],
+      "description": "Params that name an element of a page."
+    },
+    "ProfileSelector": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "A profile by id or by exact name; an id is matched first."
+    },
+    "PageId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "description": "Id of a page (tab) of a running profile, unique within the profile while it runs."
+    },
+    "ElementLocator": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "$ref": "#/$defs/NodeRef"
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "additionalProperties": false,
+          "description": "A node reference from the page model."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "query": {
+              "$ref": "#/$defs/Query"
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false,
+          "description": "The first node a page model query finds (CSS, XPath, text, or role and name)."
+        }
+      ],
+      "description": "How a call finds an element."
+    },
+    "NodeRef": {
+      "type": "string",
+      "pattern": "^f[0-9]+:n[0-9]+$",
+      "description": "Reference of a node: `f<frame>:n<node>`, stable while its document lives."
+    },
+    "Query": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "css": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "css"
+          ],
+          "additionalProperties": false,
+          "description": "A CSS selector (applied in every frame and open or closed shadow tree)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "xpath": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "xpath"
+          ],
+          "additionalProperties": false,
+          "description": "An XPath expression (applied in every frame)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "text": {
+              "$ref": "#/$defs/TextQuery"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false,
+          "description": "Nodes whose text or accessible name contains (or, `exact`, equals) the text, ignoring case and extra spaces."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "role": {
+              "$ref": "#/$defs/RoleQuery"
+            }
+          },
+          "required": [
+            "role"
+          ],
+          "additionalProperties": false,
+          "description": "Nodes of a role, optionally with an accessible name."
+        }
+      ],
+      "description": "What `tracer.query` and element locators look for; every frame and shadow tree is searched."
+    },
+    "TextQuery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "exact": {
+          "type": "boolean",
+          "description": "Equal instead of contained.",
+          "default": false
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "description": "A text query."
+    },
+    "RoleQuery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "ARIA role."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Accessible name (contained, ignoring case)."
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "description": "A role query."
+    },
+    "Located": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "node": {
+          "$ref": "#/$defs/Node",
+          "description": "The element (without selectors)."
+        },
+        "viewport": {
+          "$ref": "#/$defs/Viewport",
+          "description": "The page's viewport."
+        },
+        "press": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PressSpot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where a press reaches it; absent when it is out of view, covered or has no box."
+        },
+        "scroller": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rect"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The visible box of the innermost scroller or frame around it; absent when only the page scrolls it."
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ListOption"
+          },
+          "description": "What a `<select>` offers, in document order."
+        }
+      },
+      "required": [
+        "node",
+        "viewport"
+      ],
+      "description": "Result of `element.locate`."
+    },
+    "Node": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/NodeRef",
+          "description": "Reference."
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Parent node; absent for the root of a frame."
+        },
+        "role": {
+          "type": "string",
+          "description": "ARIA role (`button`, `link`, `textbox`, …), `generic` for an element without one, `text` for a text run."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Accessible name."
+        },
+        "tag": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Lowercase tag name; absent for a text run."
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Own text, whitespace collapsed: whole in scope `text`, at most 1000 characters in the others."
+        },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "A subset of attributes: `id`, `name`, `type`, `href`, `src`, `alt`, `placeholder`, `title`, `for`, `role`,\n`data-testid`, `aria-*`.",
+          "propertyNames": {
+            "pattern": "^(id|name|type|href|src|alt|placeholder|title|for|role|data-testid|aria-[a-z]+)$"
+          }
+        },
+        "state": {
+          "$ref": "#/$defs/NodeState",
+          "description": "State of a form control or a widget."
+        },
+        "geometry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeGeometry"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Geometry; absent for a node without a box."
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Action"
+          },
+          "description": "What can be done with it."
+        },
+        "shadow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShadowKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Inside a shadow tree of this kind."
+        },
+        "selectors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Selector"
+          },
+          "description": "Selectors that find it, best first."
+        }
+      },
+      "required": [
+        "ref",
+        "role"
+      ],
+      "description": "An element or a text run of a page."
+    },
+    "NodeState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Current value of a form control (passwords are never reported: `\"••••\"` when not empty)."
+        },
+        "checked": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Checked"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Checked state of a checkbox, radio button or switch."
+        },
+        "selected": {
+          "type": "boolean",
+          "description": "Selected (an option, a tab)."
+        },
+        "expanded": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Expanded (`true`) or collapsed (`false`) for an expandable widget."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Disabled."
+        },
+        "focused": {
+          "type": "boolean",
+          "description": "Has keyboard focus."
+        },
+        "editable": {
+          "type": "boolean",
+          "description": "Accepts typing."
+        },
+        "readonly": {
+          "type": "boolean",
+          "description": "Read only."
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Required."
+        },
+        "invalid": {
+          "type": "boolean",
+          "description": "Fails its validation."
+        }
+      },
+      "description": "State of a node."
+    },
+    "Checked": {
+      "type": "string",
+      "enum": [
+        "true",
+        "false",
+        "mixed"
+      ],
+      "description": "Checked state."
+    },
+    "NodeGeometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "viewport": {
+          "$ref": "#/$defs/Rect",
+          "description": "Its box relative to the viewport of the main frame."
+        },
+        "page": {
+          "$ref": "#/$defs/Rect",
+          "description": "Its box relative to the main document."
+        },
+        "visible_ratio": {
+          "type": "number",
+          "format": "double",
+          "description": "Share of the box inside the viewport, 0–1.",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "occluded": {
+          "type": "boolean",
+          "description": "Hit testing at its centre finds another element on top of it.",
+          "default": false
+        }
+      },
+      "required": [
+        "viewport",
+        "page",
+        "visible_ratio"
+      ],
+      "description": "Where a node is and how much of it can be seen."
+    },
+    "Rect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number",
+          "format": "double",
+          "description": "Left edge."
+        },
+        "y": {
+          "type": "number",
+          "format": "double",
+          "description": "Top edge."
+        },
+        "width": {
+          "type": "number",
+          "format": "double",
+          "description": "Width."
+        },
+        "height": {
+          "type": "number",
+          "format": "double",
+          "description": "Height."
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "description": "A rectangle in CSS pixels."
+    },
+    "Action": {
+      "type": "string",
+      "enum": [
+        "click",
+        "type",
+        "select",
+        "hover",
+        "focus",
+        "scroll",
+        "upload"
+      ],
+      "description": "An action the element accepts (through native input)."
+    },
+    "ShadowKind": {
+      "type": "string",
+      "enum": [
+        "open",
+        "closed"
+      ],
+      "description": "Kind of shadow tree."
+    },
+    "Selector": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/SelectorKind",
+          "description": "Language."
+        },
+        "value": {
+          "type": "string",
+          "description": "The selector, relative to its frame's document (and shadow root)."
+        },
+        "unique": {
+          "type": "boolean",
+          "description": "It matches only this node."
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "unique"
+      ],
+      "description": "A selector of a node. Several are given, best first: unique ones before others, stable attributes (`id`,\n`data-testid`, `name`) before positions."
+    },
+    "SelectorKind": {
+      "type": "string",
+      "enum": [
+        "css",
+        "xpath"
+      ],
+      "description": "Selector language."
+    },
+    "Viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "number",
+          "format": "double",
+          "description": "Width."
+        },
+        "height": {
+          "type": "number",
+          "format": "double",
+          "description": "Height."
+        },
+        "dpr": {
+          "type": "number",
+          "format": "double",
+          "description": "Device pixel ratio."
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "dpr"
+      ],
+      "description": "The viewport in CSS pixels."
+    },
+    "PressSpot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number",
+          "format": "double",
+          "description": "Viewport x."
+        },
+        "y": {
+          "type": "number",
+          "format": "double",
+          "description": "Viewport y."
+        },
+        "area": {
+          "$ref": "#/$defs/Rect",
+          "description": "A press anywhere in this box around the point reaches it too; without a size only the point is sure."
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "area"
+      ],
+      "description": "A point of the viewport where a press reaches the element."
+    },
+    "ListOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "string",
+          "description": "Its value."
+        },
+        "label": {
+          "type": "string",
+          "description": "What the list shows."
+        },
+        "selected": {
+          "type": "boolean",
+          "description": "Chosen now."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Cannot be chosen."
+        }
+      },
+      "required": [
+        "value",
+        "label",
+        "selected",
+        "disabled"
+      ],
+      "description": "An option of a `<select>`."
+    },
+    "FilesParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page; absent means the active page."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FilePath"
+          },
+          "description": "The files, as if chosen in the dialog.",
+          "minItems": 1
+        },
+        "wait_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "How long to wait for a dialog; not at all without it."
+        },
+        "choosing_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "How long the dialog stays open before the files are chosen, as a person needs time to find them."
+        }
+      },
+      "required": [
+        "profile",
+        "files"
+      ],
+      "description": "Params of `element.files`."
+    },
+    "FilePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "description": "An absolute path on the computer of the service."
+    },
+    "FilesGiven": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "answered": {
+          "type": "boolean",
+          "description": "There was a dialog and it took the files."
+        }
+      },
+      "required": [
+        "answered"
+      ],
+      "description": "Result of `element.files`."
+    },
     "ProfileTarget": {
       "type": "object",
       "additionalProperties": false,
@@ -1690,12 +2360,6 @@
         "profile"
       ],
       "description": "Params that name one profile."
-    },
-    "ProfileSelector": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 128,
-      "description": "A profile by id or by exact name; an id is matched first."
     },
     "PageList": {
       "type": "object",
@@ -1758,11 +2422,6 @@
         "loading"
       ],
       "description": "A page (tab)."
-    },
-    "PageId": {
-      "type": "string",
-      "pattern": "^[A-Za-z0-9_-]{1,64}$",
-      "description": "Id of a page (tab) of a running profile, unique within the profile while it runs."
     },
     "PageOpenParams": {
       "type": "object",
@@ -2147,39 +2806,6 @@
       ],
       "description": "Params of `pages.screenshot`."
     },
-    "Rect": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "x": {
-          "type": "number",
-          "format": "double",
-          "description": "Left edge."
-        },
-        "y": {
-          "type": "number",
-          "format": "double",
-          "description": "Top edge."
-        },
-        "width": {
-          "type": "number",
-          "format": "double",
-          "description": "Width."
-        },
-        "height": {
-          "type": "number",
-          "format": "double",
-          "description": "Height."
-        }
-      },
-      "required": [
-        "x",
-        "y",
-        "width",
-        "height"
-      ],
-      "description": "A rectangle in CSS pixels."
-    },
     "ImageFormat": {
       "oneOf": [
         {
@@ -2222,12 +2848,6 @@
         }
       ],
       "description": "Where a binary result goes."
-    },
-    "FilePath": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 4096,
-      "description": "An absolute path on the computer of the service."
     },
     "ImageResult": {
       "type": "object",
@@ -3347,11 +3967,6 @@
       ],
       "description": "What a snapshot contains."
     },
-    "NodeRef": {
-      "type": "string",
-      "pattern": "^f[0-9]+:n[0-9]+$",
-      "description": "Reference of a node: `f<frame>:n<node>`, stable while its document lives."
-    },
     "SnapshotFormat": {
       "oneOf": [
         {
@@ -3484,33 +4099,6 @@
       ],
       "description": "Format tag of a page model."
     },
-    "Viewport": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "width": {
-          "type": "number",
-          "format": "double",
-          "description": "Width."
-        },
-        "height": {
-          "type": "number",
-          "format": "double",
-          "description": "Height."
-        },
-        "dpr": {
-          "type": "number",
-          "format": "double",
-          "description": "Device pixel ratio."
-        }
-      },
-      "required": [
-        "width",
-        "height",
-        "dpr"
-      ],
-      "description": "The viewport in CSS pixels."
-    },
     "Scroll": {
       "type": "object",
       "additionalProperties": false,
@@ -3601,261 +4189,6 @@
         "origin"
       ],
       "description": "A frame (the main frame or an iframe, cross-origin ones included)."
-    },
-    "Node": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "ref": {
-          "$ref": "#/$defs/NodeRef",
-          "description": "Reference."
-        },
-        "parent": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/NodeRef"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Parent node; absent for the root of a frame."
-        },
-        "role": {
-          "type": "string",
-          "description": "ARIA role (`button`, `link`, `textbox`, …), `generic` for an element without one, `text` for a text run."
-        },
-        "name": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Accessible name."
-        },
-        "tag": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Lowercase tag name; absent for a text run."
-        },
-        "text": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Own text, whitespace collapsed: whole in scope `text`, at most 1000 characters in the others."
-        },
-        "attributes": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "A subset of attributes: `id`, `name`, `type`, `href`, `src`, `alt`, `placeholder`, `title`, `for`, `role`,\n`data-testid`, `aria-*`.",
-          "propertyNames": {
-            "pattern": "^(id|name|type|href|src|alt|placeholder|title|for|role|data-testid|aria-[a-z]+)$"
-          }
-        },
-        "state": {
-          "$ref": "#/$defs/NodeState",
-          "description": "State of a form control or a widget."
-        },
-        "geometry": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/NodeGeometry"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Geometry; absent for a node without a box."
-        },
-        "actions": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Action"
-          },
-          "description": "What can be done with it."
-        },
-        "shadow": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ShadowKind"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Inside a shadow tree of this kind."
-        },
-        "selectors": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Selector"
-          },
-          "description": "Selectors that find it, best first."
-        }
-      },
-      "required": [
-        "ref",
-        "role"
-      ],
-      "description": "An element or a text run of a page."
-    },
-    "NodeState": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "value": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Current value of a form control (passwords are never reported: `\"••••\"` when not empty)."
-        },
-        "checked": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Checked"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Checked state of a checkbox, radio button or switch."
-        },
-        "selected": {
-          "type": "boolean",
-          "description": "Selected (an option, a tab)."
-        },
-        "expanded": {
-          "type": [
-            "boolean",
-            "null"
-          ],
-          "description": "Expanded (`true`) or collapsed (`false`) for an expandable widget."
-        },
-        "disabled": {
-          "type": "boolean",
-          "description": "Disabled."
-        },
-        "focused": {
-          "type": "boolean",
-          "description": "Has keyboard focus."
-        },
-        "editable": {
-          "type": "boolean",
-          "description": "Accepts typing."
-        },
-        "readonly": {
-          "type": "boolean",
-          "description": "Read only."
-        },
-        "required": {
-          "type": "boolean",
-          "description": "Required."
-        },
-        "invalid": {
-          "type": "boolean",
-          "description": "Fails its validation."
-        }
-      },
-      "description": "State of a node."
-    },
-    "Checked": {
-      "type": "string",
-      "enum": [
-        "true",
-        "false",
-        "mixed"
-      ],
-      "description": "Checked state."
-    },
-    "NodeGeometry": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "viewport": {
-          "$ref": "#/$defs/Rect",
-          "description": "Its box relative to the viewport of the main frame."
-        },
-        "page": {
-          "$ref": "#/$defs/Rect",
-          "description": "Its box relative to the main document."
-        },
-        "visible_ratio": {
-          "type": "number",
-          "format": "double",
-          "description": "Share of the box inside the viewport, 0–1.",
-          "minimum": 0.0,
-          "maximum": 1.0
-        },
-        "occluded": {
-          "type": "boolean",
-          "description": "Hit testing at its centre finds another element on top of it.",
-          "default": false
-        }
-      },
-      "required": [
-        "viewport",
-        "page",
-        "visible_ratio"
-      ],
-      "description": "Where a node is and how much of it can be seen."
-    },
-    "Action": {
-      "type": "string",
-      "enum": [
-        "click",
-        "type",
-        "select",
-        "hover",
-        "focus",
-        "scroll",
-        "upload"
-      ],
-      "description": "An action the element accepts (through native input)."
-    },
-    "ShadowKind": {
-      "type": "string",
-      "enum": [
-        "open",
-        "closed"
-      ],
-      "description": "Kind of shadow tree."
-    },
-    "Selector": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "kind": {
-          "$ref": "#/$defs/SelectorKind",
-          "description": "Language."
-        },
-        "value": {
-          "type": "string",
-          "description": "The selector, relative to its frame's document (and shadow root)."
-        },
-        "unique": {
-          "type": "boolean",
-          "description": "It matches only this node."
-        }
-      },
-      "required": [
-        "kind",
-        "value",
-        "unique"
-      ],
-      "description": "A selector of a node. Several are given, best first: unique ones before others, stable attributes (`id`,\n`data-testid`, `name`) before positions."
-    },
-    "SelectorKind": {
-      "type": "string",
-      "enum": [
-        "css",
-        "xpath"
-      ],
-      "description": "Selector language."
     },
     "AtPointParams": {
       "type": "object",
@@ -3951,109 +4284,6 @@
         "query"
       ],
       "description": "Params of `tracer.query`."
-    },
-    "Query": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "css": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 4096
-            }
-          },
-          "required": [
-            "css"
-          ],
-          "additionalProperties": false,
-          "description": "A CSS selector (applied in every frame and open or closed shadow tree)."
-        },
-        {
-          "type": "object",
-          "properties": {
-            "xpath": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 4096
-            }
-          },
-          "required": [
-            "xpath"
-          ],
-          "additionalProperties": false,
-          "description": "An XPath expression (applied in every frame)."
-        },
-        {
-          "type": "object",
-          "properties": {
-            "text": {
-              "$ref": "#/$defs/TextQuery"
-            }
-          },
-          "required": [
-            "text"
-          ],
-          "additionalProperties": false,
-          "description": "Nodes whose text or accessible name contains (or, `exact`, equals) the text, ignoring case and extra spaces."
-        },
-        {
-          "type": "object",
-          "properties": {
-            "role": {
-              "$ref": "#/$defs/RoleQuery"
-            }
-          },
-          "required": [
-            "role"
-          ],
-          "additionalProperties": false,
-          "description": "Nodes of a role, optionally with an accessible name."
-        }
-      ],
-      "description": "What `tracer.query` and element locators look for; every frame and shadow tree is searched."
-    },
-    "TextQuery": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "text": {
-          "type": "string",
-          "description": "The text.",
-          "minLength": 1,
-          "maxLength": 1024
-        },
-        "exact": {
-          "type": "boolean",
-          "description": "Equal instead of contained.",
-          "default": false
-        }
-      },
-      "required": [
-        "text"
-      ],
-      "description": "A text query."
-    },
-    "RoleQuery": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "role": {
-          "type": "string",
-          "description": "ARIA role."
-        },
-        "name": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Accessible name (contained, ignoring case)."
-        }
-      },
-      "required": [
-        "role"
-      ],
-      "description": "A role query."
     },
     "QueryResult": {
       "type": "object",
@@ -4276,344 +4506,6 @@
         "watch"
       ],
       "description": "Params of `tracer.unwatch`."
-    },
-    "ClickParams": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "profile": {
-          "$ref": "#/$defs/ProfileSelector",
-          "description": "The profile."
-        },
-        "page": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/PageId"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The page; absent means the active page."
-        },
-        "element": {
-          "$ref": "#/$defs/ElementLocator",
-          "description": "The element."
-        },
-        "button": {
-          "$ref": "#/$defs/MouseButton",
-          "description": "Button.",
-          "default": "left"
-        },
-        "click_count": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint8",
-          "minimum": 1,
-          "maximum": 3,
-          "description": "2 for a double click."
-        },
-        "modifiers": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Modifier"
-          },
-          "description": "Held modifiers."
-        },
-        "timeout_ms": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 0,
-          "description": "Time to wait for the element to become actionable (5 s by default)."
-        }
-      },
-      "required": [
-        "profile",
-        "element"
-      ],
-      "description": "Params of `element.click`."
-    },
-    "ElementLocator": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "ref": {
-              "$ref": "#/$defs/NodeRef"
-            }
-          },
-          "required": [
-            "ref"
-          ],
-          "additionalProperties": false,
-          "description": "A node reference from the page model."
-        },
-        {
-          "type": "object",
-          "properties": {
-            "query": {
-              "$ref": "#/$defs/Query"
-            }
-          },
-          "required": [
-            "query"
-          ],
-          "additionalProperties": false,
-          "description": "The first node a page model query finds (CSS, XPath, text, or role and name)."
-        }
-      ],
-      "description": "How a call finds an element."
-    },
-    "TypeParams": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "profile": {
-          "$ref": "#/$defs/ProfileSelector",
-          "description": "The profile."
-        },
-        "page": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/PageId"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The page; absent means the active page."
-        },
-        "element": {
-          "$ref": "#/$defs/ElementLocator",
-          "description": "The element."
-        },
-        "text": {
-          "type": "string",
-          "description": "The text.",
-          "maxLength": 65536
-        },
-        "clear": {
-          "type": "boolean",
-          "description": "Select and delete the current value first.",
-          "default": false
-        },
-        "humanize": {
-          "type": [
-            "boolean",
-            "null"
-          ],
-          "description": "Key by key with natural timing; the profile's behaviour by default."
-        },
-        "timeout_ms": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 0,
-          "description": "Time to wait for the element to become actionable (5 s by default)."
-        }
-      },
-      "required": [
-        "profile",
-        "element",
-        "text"
-      ],
-      "description": "Params of `element.type`."
-    },
-    "SelectParams": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "profile": {
-          "$ref": "#/$defs/ProfileSelector",
-          "description": "The profile."
-        },
-        "page": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/PageId"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The page; absent means the active page."
-        },
-        "element": {
-          "$ref": "#/$defs/ElementLocator",
-          "description": "The element."
-        },
-        "values": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Values or labels of the options.",
-          "minItems": 1
-        },
-        "timeout_ms": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 0,
-          "description": "Time to wait for the element to become actionable (5 s by default)."
-        }
-      },
-      "required": [
-        "profile",
-        "element",
-        "values"
-      ],
-      "description": "Params of `element.select`."
-    },
-    "SelectResult": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "selected": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Values of the selected options."
-        }
-      },
-      "required": [
-        "selected"
-      ],
-      "description": "Result of `element.select`."
-    },
-    "ElementTarget": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "profile": {
-          "$ref": "#/$defs/ProfileSelector",
-          "description": "The profile."
-        },
-        "page": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/PageId"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The page; absent means the active page."
-        },
-        "element": {
-          "$ref": "#/$defs/ElementLocator",
-          "description": "The element."
-        }
-      },
-      "required": [
-        "profile",
-        "element"
-      ],
-      "description": "Params that name an element of a page."
-    },
-    "ElementBox": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "rect": {
-          "$ref": "#/$defs/Rect",
-          "description": "Its rectangle in the viewport."
-        }
-      },
-      "required": [
-        "rect"
-      ],
-      "description": "Where an element is."
-    },
-    "UploadParams": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "profile": {
-          "$ref": "#/$defs/ProfileSelector",
-          "description": "The profile."
-        },
-        "page": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/PageId"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The page; absent means the active page."
-        },
-        "element": {
-          "$ref": "#/$defs/ElementLocator",
-          "description": "The element."
-        },
-        "files": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/FilePath"
-          },
-          "description": "Files on the computer of the service.",
-          "minItems": 1,
-          "maxItems": 100
-        }
-      },
-      "required": [
-        "profile",
-        "element",
-        "files"
-      ],
-      "description": "Params of `element.upload`."
-    },
-    "ElementScreenshotParams": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "profile": {
-          "$ref": "#/$defs/ProfileSelector",
-          "description": "The profile."
-        },
-        "page": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/PageId"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The page; absent means the active page."
-        },
-        "element": {
-          "$ref": "#/$defs/ElementLocator",
-          "description": "The element."
-        },
-        "format": {
-          "$ref": "#/$defs/ImageFormat",
-          "description": "Format.",
-          "default": "png"
-        },
-        "to": {
-          "$ref": "#/$defs/Delivery",
-          "description": "Inline or to a file.",
-          "default": "inline"
-        }
-      },
-      "required": [
-        "profile",
-        "element"
-      ],
-      "description": "Params of `element.screenshot`."
     },
     "FramesOpenParams": {
       "type": "object",
@@ -6506,6 +6398,22 @@
         "$ref": "#/$defs/ContinuityDigest"
       }
     },
+    "element.locate": {
+      "params": {
+        "$ref": "#/$defs/ElementTarget"
+      },
+      "result": {
+        "$ref": "#/$defs/Located"
+      }
+    },
+    "element.files": {
+      "params": {
+        "$ref": "#/$defs/FilesParams"
+      },
+      "result": {
+        "$ref": "#/$defs/FilesGiven"
+      }
+    },
     "pages.list": {
       "params": {
         "$ref": "#/$defs/ProfileTarget"
@@ -6720,70 +6628,6 @@
       },
       "result": {
         "$ref": "#/$defs/Empty"
-      }
-    },
-    "element.click": {
-      "params": {
-        "$ref": "#/$defs/ClickParams"
-      },
-      "result": {
-        "$ref": "#/$defs/Empty"
-      }
-    },
-    "element.type": {
-      "params": {
-        "$ref": "#/$defs/TypeParams"
-      },
-      "result": {
-        "$ref": "#/$defs/Empty"
-      }
-    },
-    "element.select": {
-      "params": {
-        "$ref": "#/$defs/SelectParams"
-      },
-      "result": {
-        "$ref": "#/$defs/SelectResult"
-      }
-    },
-    "element.hover": {
-      "params": {
-        "$ref": "#/$defs/ElementTarget"
-      },
-      "result": {
-        "$ref": "#/$defs/Empty"
-      }
-    },
-    "element.focus": {
-      "params": {
-        "$ref": "#/$defs/ElementTarget"
-      },
-      "result": {
-        "$ref": "#/$defs/Empty"
-      }
-    },
-    "element.scroll_into_view": {
-      "params": {
-        "$ref": "#/$defs/ElementTarget"
-      },
-      "result": {
-        "$ref": "#/$defs/ElementBox"
-      }
-    },
-    "element.upload": {
-      "params": {
-        "$ref": "#/$defs/UploadParams"
-      },
-      "result": {
-        "$ref": "#/$defs/Empty"
-      }
-    },
-    "element.screenshot": {
-      "params": {
-        "$ref": "#/$defs/ElementScreenshotParams"
-      },
-      "result": {
-        "$ref": "#/$defs/ImageResult"
       }
     },
     "frames.open": {
