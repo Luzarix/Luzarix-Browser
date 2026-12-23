@@ -24,6 +24,7 @@
   "device_memory": 32,
   "touch_points": 0
  },
+ "vram_mb": 5966,
  "screens": [
   {
    "width": 800,

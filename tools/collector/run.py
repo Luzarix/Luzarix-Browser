@@ -4,6 +4,9 @@ The page is served on 127.0.0.1 only and posts its result back to the same local
 computer. The browser gets a fresh temporary profile and the real GPU (ANGLE on D3D11). Window and screen values of
 a windowless browser are not the device's: the device model takes those from the OS (like-host).
 
+The page cannot read the GPU's dedicated video memory; the runner adds it to the result as `vram_mb` (MiB, as DXGI
+reports it on Windows) from the OS.
+
 Usage: python tools/collector/run.py --chrome <chrome.exe> --out <result.json> [--timeout 60]
 """
 
@@ -11,11 +14,14 @@ from __future__ import annotations
 
 import argparse
 import http.server
+import json
 import shutil
 import subprocess
 import tempfile
 import threading
 from pathlib import Path
+
+from video_memory import dedicated_video_memory_mb
 
 HERE = Path(__file__).resolve().parent
 
@@ -64,6 +70,23 @@ def chrome_command(chrome: Path, url: str, profile: Path) -> list[str]:
             f"--user-data-dir={profile}", "--window-size=1920,1080", url]
 
 
+def with_video_memory(result: dict) -> dict:
+    """The result with `vram_mb` (dedicated video memory of the GPU the page saw, MiB) after `hardware`; the page
+    cannot read it, the OS tells (`video_memory.py`). Left out when it cannot be told."""
+    renderer = result.get("webgl", {}).get("unmasked_renderer", "")
+    vram = dedicated_video_memory_mb(renderer) if renderer else None
+    if vram is None:
+        return result
+    ordered: dict = {}
+    for key, value in result.items():
+        if key != "vram_mb":
+            ordered[key] = value
+        if key == "hardware":
+            ordered["vram_mb"] = vram
+    ordered.setdefault("vram_mb", vram)
+    return ordered
+
+
 def run(chrome: Path, out: Path, timeout: float) -> int:
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -74,9 +97,11 @@ def run(chrome: Path, out: Path, timeout: float) -> int:
         if not Handler.received.wait(timeout):
             print("the page did not report within the timeout")
             return 1
+        result = with_video_memory(json.loads(Handler.result or b"{}"))
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_bytes(Handler.result or b"")
-        print(f"saved {out} ({len(Handler.result or b'')} bytes)")
+        data = (json.dumps(result, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
+        out.write_bytes(data)
+        print(f"saved {out} ({len(data)} bytes), video memory {result.get('vram_mb', 'unknown')} MiB")
         return 0
     finally:
         browser.kill()
