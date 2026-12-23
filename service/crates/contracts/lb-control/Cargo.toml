@@ -15,6 +15,7 @@ base64.workspace = true
 lb-api.workspace = true
 lb-profile-schema.workspace = true
 lb-rpc.workspace = true
+lb-tracer-model.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
