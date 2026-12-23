@@ -21,9 +21,6 @@ jobs:
   checks:
     runs-on: windows-2025
     timeout-minutes: 120
-    env:
-      # C: of a runner has about 25 GB free, less than the build and its cache grow to; D: has 220 GB.
-      CARGO_TARGET_DIR: D:/cargo-target
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/engine-env
@@ -39,12 +36,17 @@ jobs:
       - name: Rust toolchain (the pinned one, with the macOS target)
         shell: bash
         run: rustup show active-toolchain
+      # The runner's system disk has about 25 GB free, less than the build and its cache grow to; the disk of its
+      # temporary folder has 220 GB.
+      - name: Cargo builds on the runner's large disk
+        shell: bash
+        run: echo "CARGO_TARGET_DIR=$RUNNER_TEMP/cargo-target" >> "$GITHUB_ENV"
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
             service
             apps/manager/src-tauri
-          cache-directories: D:/cargo-target
+          cache-directories: ${{ runner.temp }}/cargo-target
       - name: ci/check.ps1
         shell: pwsh
         run: ./ci/check.ps1
