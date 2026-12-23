@@ -1,5 +1,6 @@
 //! `profiles.*` (starting and stopping come with the engine hosts, transfer through `lb-transfer`).
 
+mod check_leaks;
 mod clone;
 mod create;
 mod delete;
@@ -30,6 +31,7 @@ pub(super) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     start::register(table, service);
     stop::register(table, service);
     kill::register(table, service);
+    check_leaks::register(table, service);
     export::register(table, service);
     import_preview::register(table, service);
     import::register(table, service);

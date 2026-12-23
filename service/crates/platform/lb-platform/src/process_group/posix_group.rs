@@ -25,6 +25,11 @@ impl ProcessGroup {
             .push(pid);
         Ok(())
     }
+
+    /// The ids of the processes in the group now (macOS stage).
+    pub fn pids(&self) -> io::Result<Vec<u32>> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
 }
 
 impl Drop for ProcessGroup {

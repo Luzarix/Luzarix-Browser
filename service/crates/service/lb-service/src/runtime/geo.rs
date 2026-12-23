@@ -12,7 +12,7 @@ use std::time::Duration;
 use lb_api::events::profile::{ProfileWarning, WarningSource};
 use lb_api::methods::service::settings::ServiceSettings;
 use lb_gateway::Way;
-use lb_geo::{DEFAULT_SERVICES, GeoIpDb, exit_ips, locate};
+use lb_geo::{DEFAULT_SERVICES, ExitIps, GeoIpDb, exit_ips, locate};
 use lb_profile_schema::validation::MessageKey;
 use lb_profile_schema::{ProfileId, Timestamp};
 use lb_socks::{Address, Destination};
@@ -40,6 +40,29 @@ pub(crate) async fn pin(service: &Service, id: &ProfileId, way: &Way) {
     }
 }
 
+/// The addresses the route `way` leaves with now, as the IP services see them.
+pub(crate) async fn exit_now(service: &Service, way: &Way) -> Result<ExitIps, String> {
+    if std::env::var_os(OFFLINE).is_some() {
+        return Err("no lookups in tests".into());
+    }
+    let Way::Upstream(upstream) = way else {
+        return Err("the route is blocked".into());
+    };
+    let services = ip_services(&service.settings());
+    exit_ips(upstream.clone(), &services, &[], Duration::from_secs(8))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// The "what is my IP" services: the user's own, else the built-in ones.
+pub(crate) fn ip_services(settings: &ServiceSettings) -> Vec<String> {
+    if settings.ip_check_services.is_empty() {
+        DEFAULT_SERVICES.iter().map(|s| s.to_string()).collect()
+    } else {
+        settings.ip_check_services.clone()
+    }
+}
+
 async fn resolve(service: &Service, id: &ProfileId, way: &Way) -> Result<(), String> {
     let (profile, mut state) = service.profiles.get(id).map_err(|e| e.to_string())?;
     if state.resolved.exit.is_some() {
@@ -48,16 +71,8 @@ async fn resolve(service: &Service, id: &ProfileId, way: &Way) -> Result<(), Str
     let Way::Upstream(upstream) = way else {
         return Err("the route is blocked".into());
     };
-    let settings = service.settings();
-    let services: Vec<String> = if settings.ip_check_services.is_empty() {
-        DEFAULT_SERVICES.iter().map(|s| s.to_string()).collect()
-    } else {
-        settings.ip_check_services.clone()
-    };
-    let exit = exit_ips(upstream.clone(), &services, &[], Duration::from_secs(8))
-        .await
-        .map_err(|e| e.to_string())?;
-    let database = database(service, &settings).await?;
+    let exit = exit_now(service, way).await?;
+    let database = database(service, &service.settings()).await?;
     let stun = Destination {
         address: Address::Domain("stun.cloudflare.com".into()),
         port: 3478,

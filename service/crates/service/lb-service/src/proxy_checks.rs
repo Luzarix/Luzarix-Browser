@@ -6,7 +6,6 @@ use std::sync::Arc;
 
 use lb_api::events::proxy::ProxyHealth;
 use lb_api::methods::proxies::info::ProxyCheck;
-use lb_geo::DEFAULT_SERVICES;
 use lb_profile_schema::network::ProxyId;
 use lb_proxy_check::Setup;
 use lb_upstream::proxy_url::ProxyAddress;
@@ -18,13 +17,8 @@ use crate::service::Service;
 /// The setup of checks: the settings' IP services (or the defaults) and the GeoIP database when it is available.
 pub async fn setup(service: &Service) -> Setup {
     let settings = service.settings();
-    let services = if settings.ip_check_services.is_empty() {
-        DEFAULT_SERVICES.iter().map(|s| s.to_string()).collect()
-    } else {
-        settings.ip_check_services.clone()
-    };
     let database = geo::database(service, &settings).await.ok();
-    Setup::new(services, database)
+    Setup::new(geo::ip_services(&settings), database)
 }
 
 /// Checks the proxy at `address`.

@@ -33,6 +33,7 @@ export interface ProfileRow extends ProfileSummary {
 }
 
 export type { ProxyCheck, ProxyExit, ProxyImportResult, ProxyInfo, ProxyProtocol } from "./proxy-types";
+export type { LeakFinding, LeakReport, LeakVerdict } from "./leak-types";
 
 export interface ServiceStatus {
   version: string;
