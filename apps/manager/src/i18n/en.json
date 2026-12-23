@@ -197,6 +197,7 @@
   "validator.window.fits_screen": "The window {width}×{height} does not fit the screen.",
   "validator.network.webrtc_needs_udp": "WebRTC over UDP needs a proxy that carries UDP.",
   "validator.device.battery_matches_screen": "A battery and a built-in screen come together, as in a laptop.",
+  "validator.hardware.gpu_memory_within_host": "The claimed graphics card has more video memory than this computer's.",
   "validator.hardware.within_host": "The claimed hardware is beyond this computer's: sites can measure the real one.",
   "preview.cores_one": "{count} core",
   "preview.cores_other": "{count} cores",

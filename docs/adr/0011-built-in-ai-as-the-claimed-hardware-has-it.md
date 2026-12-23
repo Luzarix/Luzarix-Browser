@@ -40,5 +40,6 @@ and 4 logical processors; elsewhere it is "not eligible". On an eligible compute
   demand needs a call from the engine to the service and comes later.
 - The thresholds are Chrome's of version 159 and are compared with each new major version
   (`engine/build/built_in_ai_check.py`).
-- The generator must not claim a GPU with more video memory than the host's: the size shows in what WebGL and WebGPU
-  can allocate.
+- The size of the video memory also shows in what WebGL and WebGPU can allocate: the generator takes a GPU set with no
+  more of it than the host's where the catalogue has one, and the validator warns otherwise
+  (`hardware.gpu_memory_within_host`).
