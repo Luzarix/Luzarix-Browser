@@ -13,6 +13,9 @@ use crate::contexts::{
     ContextsClose, ContextsCompact, ContextsDigest, ContextsFlush, ContextsOpen,
 };
 use crate::element::{ElementFiles, ElementLocate};
+use crate::extensions::{
+    EngineExtensionsInstall, EngineExtensionsList, EngineExtensionsRemove, EngineExtensionsUpdate,
+};
 use crate::host::{
     HostChildCrashed, HostHello, HostLogLevel, HostReady, HostShutdown, HostStats, HostWarning,
     HostWindowsClosed,
@@ -34,6 +37,10 @@ pub const SERVICE_METHODS: &[CatalogEntry] = &[
     CatalogEntry::method::<ElementFiles>(),
     CatalogEntry::method::<InputCarry>(),
     CatalogEntry::method::<PagesMarked>(),
+    CatalogEntry::method::<EngineExtensionsList>(),
+    CatalogEntry::method::<EngineExtensionsInstall>(),
+    CatalogEntry::method::<EngineExtensionsUpdate>(),
+    CatalogEntry::method::<EngineExtensionsRemove>(),
     CatalogEntry::method::<CdpOpen>(),
     CatalogEntry::method::<CdpSend>(),
     CatalogEntry::method::<CdpClose>(),

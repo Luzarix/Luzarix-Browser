@@ -33,6 +33,7 @@ pub(crate) fn open_params(
         restore_session: profile.start.restore_session,
         urls: profile.start.urls.clone(),
         extensions: profile.start.extensions.clone(),
+        extension_changes: None,
         blocking: profile.network.blocking,
         system_clipboard: window_mode == WindowMode::Visible,
     };

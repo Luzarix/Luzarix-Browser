@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::common::selectors::ProfileTarget;
 
 lb_rpc::method!(
-    /// Installed extensions of a profile.
+    /// Installed extensions of a profile, running or stopped. What belongs to the browser itself is not listed.
     ExtensionsList, "extensions.list", ProfileTarget => ExtensionList
 );
 
@@ -29,6 +29,12 @@ pub struct ExtensionInfo {
     pub name: String,
     /// Version.
     pub version: String,
-    /// Enabled.
+    /// On.
     pub enabled: bool,
+    /// Its button is on the toolbar, not only in the extensions menu.
+    #[serde(default)]
+    pub pinned: bool,
+    /// Icon as a `data:` URL.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
 }

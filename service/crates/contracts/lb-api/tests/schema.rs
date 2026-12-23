@@ -123,7 +123,10 @@ const REQUIRED: &[&str] = &[
     "automation.cdp.disable",
     "extensions.list",
     "extensions.install",
+    "extensions.update",
     "extensions.remove",
+    "extensions.library.list",
+    "extensions.library.remove",
 ];
 
 #[test]
