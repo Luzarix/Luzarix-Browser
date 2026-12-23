@@ -1,19 +1,18 @@
-//! The background task of a running profile: launch, open the context, forward events, watch the exit.
+//! The background task of a running profile: launch, open the context, watch the exit.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use lb_api::events::profile::ProfileStateChanged;
 use lb_api::methods::profiles::info::RunStatus;
 use lb_control::contexts::ContextsOpen;
-use lb_engine_link::EngineEvent;
 use lb_engine_store::EngineInstall;
 use lb_launcher::Host;
-use lb_profile_schema::{ProfileId, Timestamp};
-use tokio::sync::{mpsc, watch};
+use lb_profile_schema::ProfileId;
+use tokio::sync::watch;
 
-use super::{StartRequest, geo, in_use, launch, model, network, pid_files};
+use super::{StartRequest, counters, geo, host_events, in_use, launch, model, network, pid_files};
 use crate::service::Service;
 
 /// What a run needs besides the profile: how it was asked for, its engine and its way out.
@@ -116,7 +115,7 @@ async fn bring_up(
         .map_or("en-US", |tag| tag.0.as_str());
     launch::prepare_host_folder(&host_data, language)
         .map_err(|e| format!("the host's folder could not be prepared: {e}"))?;
-    crate::widevine::prepare_host(service, &host_data);
+    crate::widevine::prepare_host(service, &host_data).await;
     in_use::until_free(&service.layout.user_data(id)).await?;
     crate::translation_models::prepare_host(service, &host_data, &params.model.languages.0);
     let launch = launch::spec(
@@ -161,18 +160,18 @@ async fn watch_host(service: &Arc<Service>, id: &ProfileId, host: Host) -> Resul
         None => return Ok(()),
     };
     let started = Instant::now();
-    record_start(service, id);
+    counters::started(service, id);
     let mut events = events;
     while let Ok(event) = events.try_recv() {
-        publish(service, event);
+        host_events::publish(service, event);
     }
     open_cdp(service, id).await;
     set_status(service, id, RunStatus::Running, None);
-    forward_events(service.clone(), *id, events);
+    host_events::forward(service.clone(), *id, events);
     first_start_check(service, id);
     let status = process.wait().await;
     pid_files::remove(&service.layout, &host_id);
-    record_stop(service, id, started.elapsed());
+    counters::stopped(service, id, started.elapsed());
     if stopping.load(Ordering::SeqCst) {
         return Ok(());
     }
@@ -188,64 +187,6 @@ async fn open_cdp(service: &Arc<Service>, id: &ProfileId) {
         .is_ok_and(|(profile, _)| profile.automation.cdp);
     if wanted {
         let _ = super::cdp::open(service, id).await;
-    }
-}
-
-fn publish(service: &Service, event: EngineEvent) {
-    if event.method.starts_with("cdp.") {
-        service.cdp.deliver(&event.method, event.params);
-    } else if !event.method.starts_with("host.") {
-        service.events.publish_raw(&event.method, event.params);
-    }
-}
-
-/// Publishes the host's events; `host.windows_closed` (the user closed the profile's last window) stops the profile,
-/// a page with another document has no models to continue from.
-fn forward_events(service: Arc<Service>, id: ProfileId, mut events: mpsc::Receiver<EngineEvent>) {
-    tokio::spawn(async move {
-        while let Some(event) = events.recv().await {
-            if event.method == "host.windows_closed" {
-                let service = service.clone();
-                tokio::spawn(async move { super::stop::stop(&service, &id, 30_000).await });
-            }
-            if matches!(event.method.as_str(), "page.navigated" | "page.closed") {
-                let page = event.params["page"].as_str().unwrap_or_default();
-                service.page_models.forget_page(&id, page);
-            }
-            publish(&service, event);
-        }
-    });
-}
-
-fn now() -> Timestamp {
-    Timestamp(
-        time::OffsetDateTime::now_utc()
-            .replace_nanosecond(0)
-            .unwrap_or(time::OffsetDateTime::UNIX_EPOCH),
-    )
-}
-
-fn record_start(service: &Service, id: &ProfileId) {
-    if let Ok((_, mut state)) = service.profiles.get(id) {
-        state.counters.starts += 1;
-        state.counters.last_started_at = Some(now());
-        if let Some(engine) = service.runtime.describe(id).0
-            && state
-                .highest_engine
-                .as_ref()
-                .is_none_or(|h| lb_engine_store::versions::older(h, &engine))
-        {
-            state.highest_engine = Some(engine);
-        }
-        let _ = service.profiles.write_state(&mut state);
-    }
-}
-
-fn record_stop(service: &Service, id: &ProfileId, ran: Duration) {
-    if let Ok((_, mut state)) = service.profiles.get(id) {
-        state.counters.run_seconds += ran.as_secs();
-        state.counters.last_stopped_at = Some(now());
-        let _ = service.profiles.write_state(&mut state);
     }
 }
 

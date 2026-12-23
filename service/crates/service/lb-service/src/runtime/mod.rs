@@ -1,9 +1,11 @@
 //! Running profiles: one engine host per profile (the isolated mode), its background task, stop and kill.
 
 pub(crate) mod cdp;
+mod counters;
 pub mod geo;
 pub(crate) mod geo_database;
 pub(crate) mod holdings;
+mod host_events;
 mod host_task;
 pub(crate) mod in_use;
 mod language_sets;
