@@ -1,0 +1,13 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Include rules of //luzarix/browser/profile_extensions.
+
+include_rules = [
+  "+chrome/browser/extensions/extension_action_dispatcher.h",
+  "+chrome/browser/profiles/profile.h",
+  "+components/crx_file/id_util.h",
+  "+components/prefs",
+  "+content/public/browser",
+  "+extensions/browser",
+  "+extensions/common",
+]
