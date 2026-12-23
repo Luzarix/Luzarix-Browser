@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::common::selectors::{PageId, ProfileSelector};
 
 lb_rpc::method!(
-    /// Answers the open dialog of a page (`alert`, `confirm`, `prompt`, `beforeunload`).
+    /// Answers the open dialog of a page (`alert`, `confirm`, `prompt`, `beforeunload`), or its prompt for a permission.
     DialogsAnswer, "dialogs.answer", AnswerParams => Empty
 );
 
@@ -20,7 +20,7 @@ pub struct AnswerParams {
     /// The page; absent means the active page.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub page: Option<PageId>,
-    /// OK (true) or Cancel (false).
+    /// OK or Allow (true), Cancel or Block (false).
     pub accept: bool,
     /// Text entered into a `prompt`.
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -8,6 +8,7 @@
 #include <string_view>
 #include <utility>
 
+#include "base/functional/bind.h"
 #include "base/strings/utf_string_conversions.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
@@ -18,6 +19,7 @@
 #include "content/public/browser/web_contents_observer.h"
 #include "luzarix/browser/control/context_registry.h"
 #include "luzarix/browser/control/network_log.h"
+#include "luzarix/browser/control/permission_prompts.h"
 #include "luzarix/browser/control/tracer_watch.h"
 #include "third_party/blink/public/mojom/loader/resource_load_info.mojom.h"
 #include "url/gurl.h"
@@ -28,7 +30,12 @@ namespace luzarix::control {
 class PageEvents::Watcher : public content::WebContentsObserver {
  public:
   Watcher(PageEvents& owner, content::WebContents* page, std::string id)
-      : content::WebContentsObserver(page), owner_(owner), id_(std::move(id)) {}
+      : content::WebContentsObserver(page),
+        owner_(owner),
+        id_(std::move(id)),
+        prompts_(
+            *page,
+            base::BindRepeating(&Watcher::OnPrompt, base::Unretained(this))) {}
 
   const std::string& id() const { return id_; }
 
@@ -68,6 +75,12 @@ class PageEvents::Watcher : public content::WebContentsObserver {
   // Deletes |this|.
   void WebContentsDestroyed() override { owner_->OnClosed(web_contents()); }
 
+  void OnPrompt(base::DictValue prompt) {
+    prompt.Set("profile", owner_->ctx_->profile_id);
+    prompt.Set("page", id_);
+    owner_->registry_->emitter().Run("dialog.opened", std::move(prompt));
+  }
+
   void Emit(std::string method, std::string_view key, std::string value) {
     owner_->registry_->emitter().Run(
         std::move(method), base::DictValue()
@@ -79,6 +92,7 @@ class PageEvents::Watcher : public content::WebContentsObserver {
   const raw_ref<PageEvents> owner_;
   const std::string id_;
   std::string title_;
+  PermissionPrompts prompts_;
 };
 
 PageEvents::PageEvents(ContextRegistry& registry, OpenContext& ctx)
