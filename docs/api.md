@@ -153,8 +153,8 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `move_to` | `{profile, page?, x, y, humanize?}` → `{}` | |
 | | `schedule` | `{profile, page?, events: [{at_ms, event}]}` → `{played, duration_ms}` | Played by the engine itself, with exact timing |
 | | `drag` | `{profile, page?, from, to, button?, files?, humanize?}` → `{}` | Also drops files |
-| `clipboard` | `get`, `set` | `{profile}` / `{profile, content}` | The profile's own clipboard |
-| `tracer` | `snapshot` | `{profile, page?, scope?, root?, format?, marks?, max_nodes?}` → `{revision, model? \| text?, marks?}` | `scope`: `interactive`, `full`, `text`; `format` `text`: one line per actionable element |
+| `clipboard` | `get`, `set` | `{profile}` / `{profile, content}` | What the profile's pages see: an offscreen profile has a clipboard of its own, a visible one uses the computer's |
+| `tracer` | `snapshot` | `{profile, page?, scope?, root?, format?, marks?, max_nodes?}` → `{revision, model? \| text?, marks?}` | `scope`: `interactive`, `full`, `text`; `format` `text`: one line per actionable element, or the readable text (scope `text`) |
 | | `at_point`, `query` | `{x, y}` / `{query, limit?}` → `{node?}` / `{nodes}` | Through every frame and shadow tree |
 | | `diff` | `{profile, page?, since}` → `{revision, diff}` | |
 | | `watch`, `unwatch` | `{profile, page?, min_interval_ms?}` → `{watch}` / `{profile, watch}` → `{}` | `tracer.changed` events |

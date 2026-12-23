@@ -14,6 +14,10 @@
 #include "luzarix/browser/tracer/content_tree.h"
 #include "luzarix/common/mojom/tracer.mojom.h"
 
+namespace content {
+class RenderFrameHost;
+}
+
 namespace luzarix::tracer {
 
 // What the tracer helper of one frame told: details by DOM node id and the
@@ -29,6 +33,12 @@ using FrameDetailsCallback =
 // Asks the tracer helper of every frame of |tree| (found through
 // |documents|) for the details of its nodes — only the actionable ones when
 // |actionable_only| — and runs |done| with one entry per frame of |tree|.
+// The live frame behind tree.frames[|index|]; null when it went away.
+content::RenderFrameHost* FrameOf(
+    const ContentTree& tree,
+    const base::flat_map<std::string, content::WeakDocumentPtr>& documents,
+    size_t index);
+
 void CollectFrameDetails(
     const ContentTree& tree,
     const base::flat_map<std::string, content::WeakDocumentPtr>& documents,
