@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 use super::{parse, value};
 use crate::dispatch::{Outcome, not_found, unsupported};
+use crate::extensions::Extensions;
 use crate::state::{Context, Engine};
 
 pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome {
@@ -72,12 +73,39 @@ fn open(engine: &mut Engine, params: Value) -> Outcome {
     }
     let mut context = Context::default();
     let page = super::pages::add_page(&mut context, "about:blank");
+    let mut events = extension_events(&mut context, &p);
     engine.contexts.insert(p.profile, context);
     let event = json!({ "profile": p.profile, "page": page });
+    events.push(("page.created".into(), event));
     Outcome {
         result: Ok(json!({})),
-        events: vec![("page.created".into(), event)],
+        events,
     }
+}
+
+/// Prepares the extensions as the settings say: a package that cannot be installed is a warning, and what is on is
+/// told when it differs from the settings.
+fn extension_events(context: &mut Context, p: &ContextOpenParams) -> Vec<(String, Value)> {
+    let on = &p.settings.extensions;
+    let changes = p.settings.extension_changes.clone().unwrap_or_default();
+    context.extensions = Extensions::of(&p.paths.user_data);
+    let failed = context.extensions.prepare(on, &changes);
+    let mut events: Vec<(String, Value)> = failed
+        .into_iter()
+        .map(|message| {
+            let warning =
+                json!({"category": "extensions", "message": message, "profile": p.profile});
+            ("host.warning".to_string(), warning)
+        })
+        .collect();
+    let mut wanted = on.clone();
+    wanted.sort();
+    let enabled = context.extensions.enabled();
+    if enabled != wanted {
+        let changed = json!({"profile": p.profile, "enabled": enabled});
+        events.push(("extensions.changed".into(), changed));
+    }
+    events
 }
 
 fn stats(engine: &Engine) -> HostStatsResult {

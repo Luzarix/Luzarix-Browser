@@ -68,13 +68,17 @@ pub fn site_of(path: &str) -> Option<String> {
     })
 }
 
-/// The extension a file belongs to (`Default/Extensions/<id>/…`, `Default/Local Extension Settings/<id>/…`).
+/// The extension a file belongs to (`Default/Extensions/<id>/…`, `Default/Local Extension Settings/<id>/…`, a package
+/// that waits for the next start in `Extension Packages/<id>/…`).
 pub fn extension_of(path: &str) -> Option<String> {
     let parts: Vec<&str> = path.split('/').collect();
     parts.windows(2).find_map(|pair| {
         let folder = matches!(
             pair[0],
-            "Extensions" | "Local Extension Settings" | "Sync Extension Settings"
+            "Extensions"
+                | "Extension Packages"
+                | "Local Extension Settings"
+                | "Sync Extension Settings"
         );
         let id = pair[1].len() == 32 && pair[1].bytes().all(|b| (b'a'..=b'p').contains(&b));
         (folder && id).then(|| pair[1].to_string())
@@ -110,6 +114,12 @@ mod tests {
         assert_eq!(
             extension_of(&format!("Default/Extensions/{id}/1.0/manifest.json")).as_deref(),
             Some(id)
+        );
+        let waiting = format!("Extension Packages/{id}/manifest.json");
+        assert_eq!(extension_of(&waiting).as_deref(), Some(id));
+        assert_eq!(
+            classify(&map, &waiting).map(|r| r.class),
+            Some(FileClass::Data)
         );
     }
 }
