@@ -97,6 +97,7 @@ else {
 Invoke-Step 'code rules' $repo { & $python ci/check_code_rules.py }
 Invoke-Step 'program version' $repo { & $python ci/program_version.py }
 Invoke-Step 'documents' $repo { & $python ci/check_docs.py }
+Invoke-Step 'licences' $repo { & $python ci/check_licences.py }
 Invoke-Step 'public scan' $repo { & $python ci/scan_public.py }
 Invoke-Step 'patch footprint' $repo { & $python ci/patch_footprint.py }
 Invoke-Step 'engine build scripts' $repo { & $python -m pytest engine/tests/build -q -p no:cacheprovider }
