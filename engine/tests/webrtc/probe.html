@@ -1,0 +1,52 @@
+<!doctype html><meta charset="utf-8"><title>webrtc</title><script>
+// What a page learns through WebRTC: the candidates of a connection with a STUN server, whether two connections of one
+// page reach each other, and what a name nobody owns does. One JSON report goes to /report (webrtc_check.py).
+const stun = new URLSearchParams(location.search).get("stun");
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+async function gathered(iceServers) {
+  const pc = new RTCPeerConnection({iceServers});
+  const found = [];
+  const complete = new Promise((done) => {
+    pc.onicecandidate = (e) => { if (e.candidate) found.push(e.candidate.candidate); else done(true); };
+  });
+  pc.createDataChannel("x");
+  await pc.setLocalDescription(await pc.createOffer());
+  const ended = await Promise.race([complete, wait(12000).then(() => false)]);
+  const sdp = pc.localDescription.sdp;
+  pc.close();
+  return {candidates: found, complete: ended, connection_lines: sdp.match(/^(c=|a=rtcp:).*$/gm) || []};
+}
+
+async function connected() {
+  const [one, two] = [new RTCPeerConnection(), new RTCPeerConnection()];
+  const started = performance.now();
+  one.onicecandidate = (e) => two.addIceCandidate(e.candidate);
+  two.onicecandidate = (e) => one.addIceCandidate(e.candidate);
+  const channel = one.createDataChannel("x");
+  two.ondatachannel = (e) => { e.channel.onmessage = (m) => e.channel.send("echo " + m.data); };
+  const answer = new Promise((done) => { channel.onopen = () => channel.send("hello"); channel.onmessage = (m) => done(m.data); });
+  await one.setLocalDescription(await one.createOffer());
+  await two.setRemoteDescription(one.localDescription);
+  await two.setLocalDescription(await two.createAnswer());
+  await one.setRemoteDescription(two.localDescription);
+  const echo = await Promise.race([answer, wait(12000).then(() => null)]);
+  const stats = [...(await one.getStats()).values()];
+  const pair = stats.find((s) => s.type === "candidate-pair" && s.nominated);
+  const end = (id) => { const c = stats.find((s) => s.id === id); return c && [c.candidateType, c.protocol, c.address, c.networkType]; };
+  const report = {echo, ms: Math.round(performance.now() - started), local: pair && end(pair.localCandidateId),
+                  remote: pair && end(pair.remoteCandidateId), state: one.iceConnectionState};
+  one.close(); two.close();
+  return report;
+}
+
+(async () => {
+  const report = {};
+  const steps = {stun: () => gathered([{urls: "stun:" + stun}]), plain: () => gathered([]), connected};
+  for (const [name, step] of Object.entries(steps)) {
+    try { report[name] = await step(); } catch (e) { report[name] = {error: String(e)}; }
+  }
+  report.microphone = (await navigator.permissions.query({name: "microphone"})).state;
+  await fetch("/report", {method: "POST", body: JSON.stringify(report)});
+})();
+</script>
