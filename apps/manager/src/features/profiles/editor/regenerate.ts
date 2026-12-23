@@ -1,5 +1,5 @@
 /** "Regenerate" with fixed fields (ADR 0009): `fingerprint.generate` gets what its constraints can carry, and every
- * fixed field of the model and the noise is put back into the new one before it is shown and validated. */
+ * fixed field of the model and the seed is put back into the new one before it is shown and validated. */
 
 import type { FingerprintRequest, GeneratedFingerprint, OsName, Profile } from "@/shared/api/types";
 import { getAt, isLocked, setAt } from "./paths";
@@ -27,7 +27,7 @@ export function regenerateRequest(profile: Profile, locks: readonly string[], os
   return { os: os ?? device.os.name, country, class: device.battery === "none" ? "desktop" : "laptop", constraints };
 }
 
-/** The profile with the new model and noise, every fixed field of either kept as it was. A new OS frees the model's
+/** The profile with the new model and seed, every fixed field of either kept as it was. A new OS frees the model's
  * fixed fields (they belong to the other OS). */
 export function withLocked(profile: Profile, generated: GeneratedFingerprint, locks: readonly string[]): Profile {
   let next: Profile = { ...profile, device: generated.device, noise: generated.noise };

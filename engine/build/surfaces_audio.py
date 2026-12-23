@@ -1,7 +1,7 @@
 """Expectations of the audio surface (row 11) for surfaces_check.py: an AudioContext runs at the model's sample rate,
 its interactive baseLatency follows the model's OS buffer, destination.maxChannelCount is the model's within the
-real output's; offline renders and analyser data carry the seed's noise (the same in every run of a seed, another
-for another seed, never Chrome's own), and silence stays exact."""
+real output's; offline renders and analyser data are Chrome's own under every model and seed (ADR 0010: rendered audio
+is never changed), and silence stays exact."""
 
 from __future__ import annotations
 
@@ -47,22 +47,20 @@ def check_output(checks, label: str, run_: dict, stock: dict, model: dict) -> No
         checks.expect(f"{label}: {context} silence stays exact", (got or {}).get("silent") is True, got)
 
 
-def check_audio(checks, stock: dict, first: dict, again: dict, other: dict, models: tuple[dict, dict]) -> None:
-    check_output(checks, "model A", first, stock, models[0])
-    check_output(checks, "model B", other, stock, models[1])
+def check_rendered(checks, label: str, run_: dict, stock: dict) -> None:
+    """An offline render and the analyser's data: Chrome's own, and two renders agree."""
     for context in WINDOWS:
         base = (results(stock, context).get("audio") or {}).get("rendered")
         if not base:
             continue
-        a, a2, b = ((results(r, context).get("audio") or {}) for r in (first, again, other))
-        mine = a.get("rendered", {})
-        checks.expect(f"audio noise {context}: two renders agree", mine.get("sha") == a.get("again"), a)
-        checks.expect(f"audio noise {context}: same in every run of a seed",
-                      mine == a2.get("rendered"), [mine, a2.get("rendered")])
-        for part in ("sha", "frequencies", "time"):
-            checks.expect(f"audio noise {context}: {part} moved from Chrome's", mine.get(part) != base[part],
-                          [base, mine])
-        checks.expect(f"audio noise {context}: differs between seeds",
-                      mine.get("sha") != (b.get("rendered") or {}).get("sha"), [mine, b.get("rendered")])
-        checks.expect(f"audio noise {context}: the sum moves by a trace", abs(mine.get("sum", 0) - base["sum"]) < 0.01,
-                      [base["sum"], mine.get("sum")])
+        got = results(run_, context).get("audio") or {}
+        mine = got.get("rendered") or {}
+        checks.expect(f"{label}: {context} audio render is Chrome's own", mine == base, [base, mine])
+        checks.expect(f"{label}: {context} two audio renders agree", mine.get("sha") == got.get("again"), got)
+
+
+def check_audio(checks, stock: dict, runs: dict[str, tuple[dict, dict]]) -> None:
+    """`runs`: label -> (the run, its model)."""
+    for label, (run_, model) in runs.items():
+        check_output(checks, label, run_, stock, model)
+        check_rendered(checks, label, run_, stock)

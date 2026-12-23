@@ -28,7 +28,7 @@
 
   // Pixels (indices) where two reads of the same pixels differ. Chrome itself is not exact here: a region read
   // and a whole read unpremultiply half-transparent pixels differently, and an accelerated canvas changes after its
-  // first readback (it falls back to the CPU). The runner checks the noise adds no difference of its own.
+  // first readback (it falls back to the CPU). The runner checks a model adds no difference of its own.
   const differing = (a, b) => {
     const out = [];
     for (let i = 0; i < a.length; i += 4) {

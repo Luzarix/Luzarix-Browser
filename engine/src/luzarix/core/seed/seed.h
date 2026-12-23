@@ -1,8 +1,8 @@
 // Copyright 2026 The Luzarix Browser Authors
 // SPDX-License-Identifier: Apache-2.0
 
-#ifndef LUZARIX_CORE_NOISE_SEED_H_
-#define LUZARIX_CORE_NOISE_SEED_H_
+#ifndef LUZARIX_CORE_SEED_SEED_H_
+#define LUZARIX_CORE_SEED_SEED_H_
 
 #include <array>
 #include <cstdint>
@@ -12,8 +12,10 @@
 
 namespace luzarix::core {
 
-// The profile seed (32 bytes, base64 in lbp/1): the root of every noise stream
-// and identifier salt.
+// The profile seed (32 bytes, base64 in lbp/1 `noise.seed`): the profile's
+// salt, the root of every choice the engine draws for the profile (where its
+// renderers run, how the on-device model's download stalls). Never sent to a
+// renderer.
 class Seed {
  public:
   static constexpr size_t kSize = 32;
@@ -33,13 +35,12 @@ class Seed {
 // keyed by the seed over (domain, context, counter). The same seed, domain and
 // context always give the same numbers, on every computer; outputs do not
 // reveal the seed.
-class NoiseStream {
+class SeedStream {
  public:
-  // |domain| names the surface ("canvas", "audio", "media-device-id");
-  // |context| the input (an origin, a hash of the canvas content).
-  NoiseStream(const Seed& seed,
-              std::string_view domain,
-              std::string_view context);
+  // |domain| names the purpose ("on-device-model"); |context| the input.
+  SeedStream(const Seed& seed,
+             std::string_view domain,
+             std::string_view context);
 
   uint64_t Next();
   // A number in [0, 1).
@@ -59,4 +60,4 @@ uint64_t SipHash24(const std::array<uint64_t, 2>& key,
 
 }  // namespace luzarix::core
 
-#endif  // LUZARIX_CORE_NOISE_SEED_H_
+#endif  // LUZARIX_CORE_SEED_SEED_H_

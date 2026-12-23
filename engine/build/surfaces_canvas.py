@@ -1,5 +1,7 @@
 """Canvas part of the surface check (WU-A-06, row 10): per context and canvas kind the hash, the pixels and how reads
-agree, compared across runs (restart, another seed, without a model, surfaces left native).
+agree, compared across runs (restart, another seed, without a model, surfaces left native). Nothing changes pixels
+after rendering (ADR 0010): every read-back path gives what was drawn, the seed changes no pixel, and exact scenes stay
+exact.
 """
 
 from __future__ import annotations
@@ -56,10 +58,10 @@ def check_canvas(checks, stock: dict, first: dict, again: dict, other_seed: dict
         checks.expect(f"canvas {name}: pixels painted one by one read back exactly", a["painted"] == 0,
                       a["painted"])
         checks.expect(f"canvas {name}: same after a restart", a["sha"] == views["a_again"].get(key, {}).get("sha"))
-        checks.expect(f"canvas {name}: another seed, other pixels", a["sha"] != views["b"].get(key, {}).get("sha"))
+        checks.expect(f"canvas {name}: another seed, the same pixels", a["sha"] == views["b"].get(key, {}).get("sha"))
         if base:
+            # Only what the model's fonts and text settings draw otherwise than the host (none for model A).
             moved[name] = moved_pixels(base["pixels"], a["pixels"])
-            checks.expect(f"canvas {name}: noise moved pixels", a["sha"] != base["sha"], moved[name])
             checks.expect(f"canvas {name}: native when disabled",
                           views["disabled"].get(key, {}).get("sha") == base["sha"])
     for one in CONTEXTS:

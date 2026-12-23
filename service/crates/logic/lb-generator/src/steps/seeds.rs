@@ -1,16 +1,10 @@
-//! Noise settings: the request's seed is the profile's noise seed and identifier salt. Every noise switch is off
-//! (ADR 0010): profiles differ inside rendering, as real PCs do; noise after rendering is what detection sites catch.
+//! The profile's seed: the request's seed is the profile's salt. It adds no noise (ADR 0010): profiles differ inside
+//! rendering, as real PCs do.
 
 use lb_profile_schema::Seed;
 use lb_profile_schema::noise::Noise;
 
-/// The noise settings of a model.
+/// The `noise` section of a model: the seed alone.
 pub fn noise(seed: &Seed) -> Noise {
-    Noise {
-        seed: seed.clone(),
-        canvas: false,
-        webgl: false,
-        audio: false,
-        client_rects: false,
-    }
+    Noise { seed: seed.clone() }
 }

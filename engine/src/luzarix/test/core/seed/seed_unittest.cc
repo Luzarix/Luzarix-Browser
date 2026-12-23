@@ -1,7 +1,7 @@
 // Copyright 2026 The Luzarix Browser Authors
 // SPDX-License-Identifier: Apache-2.0
 
-#include "luzarix/core/noise/seed.h"
+#include "luzarix/core/seed/seed.h"
 
 #include <set>
 
@@ -32,8 +32,8 @@ TEST(SeedTest, ParsesOnlyCanonicalBase64Of32Bytes) {
 
 TEST(SeedTest, SameInputsGiveTheSameStream) {
   const Seed seed = *Seed::FromBase64(kSeed);
-  NoiseStream first(seed, "canvas", "https://example.com");
-  NoiseStream second(seed, "canvas", "https://example.com");
+  SeedStream first(seed, "on-device-model", "download");
+  SeedStream second(seed, "on-device-model", "download");
   for (int i = 0; i < 100; ++i) {
     ASSERT_EQ(first.Next(), second.Next());
   }
@@ -41,16 +41,16 @@ TEST(SeedTest, SameInputsGiveTheSameStream) {
 
 TEST(SeedTest, DomainsAndContextsAreIndependent) {
   const Seed seed = *Seed::FromBase64(kSeed);
-  NoiseStream canvas(seed, "canvas", "https://example.com");
-  NoiseStream audio(seed, "audio", "https://example.com");
-  NoiseStream other(seed, "canvas", "https://example.org");
-  const uint64_t value = canvas.Next();
-  EXPECT_NE(value, audio.Next());
+  SeedStream first(seed, "first", "context");
+  SeedStream second(seed, "second", "context");
+  SeedStream other(seed, "first", "other");
+  const uint64_t value = first.Next();
+  EXPECT_NE(value, second.Next());
   EXPECT_NE(value, other.Next());
 }
 
 TEST(SeedTest, RangesAndUnitValuesStayInBounds) {
-  NoiseStream stream(*Seed::FromBase64(kSeed), "test", "");
+  SeedStream stream(*Seed::FromBase64(kSeed), "test", "");
   std::set<int64_t> seen;
   for (int i = 0; i < 1000; ++i) {
     const int64_t value = stream.NextInRange(-2, 2);

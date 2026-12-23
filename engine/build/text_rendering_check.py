@@ -1,8 +1,7 @@
 """ADR 0010: profiles differ in how their system draws text, not by noise after rendering. The same canvas text is
 drawn under three models in turn (one host at a time) — the host's own settings, a tuned ClearType and standard
-smoothing with other contrast and gamma — with canvas noise off: every read-back path of one model gives the same
-pixels (getImageData, PNG, drawImage, createImageBitmap), and the two text settings draw other pixels than each other
-and than the host.
+smoothing with other contrast and gamma: every read-back path of one model gives the same pixels (getImageData, PNG,
+drawImage, createImageBitmap), and the two text settings draw other pixels than each other and than the host.
 
 Usage: python engine/build/text_rendering_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -36,7 +35,6 @@ SETTINGS = {
 
 def model_with(text: dict | None) -> dict:
     model = copy.deepcopy(json.loads(MODEL.read_text(encoding="utf-8")))
-    model["noise"]["canvas"] = False
     if text:
         model["device"]["text_rendering"] = text
     return model

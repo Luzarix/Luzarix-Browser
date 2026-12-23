@@ -1,4 +1,4 @@
-//! The whole generation: request + seed → device model and noise.
+//! The whole generation: request + seed → device model and the profile's seed.
 
 use lb_api::methods::fingerprint::generate::{DeviceClass, FingerprintRequest};
 use lb_catalog::Catalog;
@@ -17,7 +17,7 @@ use crate::steps;
 pub struct Generated {
     /// The device model.
     pub device: Device,
-    /// Noise settings (the request's seed).
+    /// The profile's seed (the request's).
     pub noise: Noise,
     /// The display language the sets were chosen for.
     pub language: String,
