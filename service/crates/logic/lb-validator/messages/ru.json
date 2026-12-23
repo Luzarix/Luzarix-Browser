@@ -13,5 +13,6 @@
  "validator.network.webrtc_needs_udp": "Выбран WebRTC через UDP, но прокси не передаёт UDP.",
  "validator.os.foreign_os": "Профиль изображает {os} на компьютере с {host}; часть признаков останется другой: {signals}.",
  "validator.device.battery_matches_screen": "Батарея и встроенный экран бывают вместе (ноутбук) — здесь батарея: {battery}, встроенный экран: {internal_screen}.",
+ "validator.hardware.gpu_memory_within_host": "Профиль заявляет видеокарту с {memory_mb} МБ памяти, а у этого компьютера {host_mb} МБ; страница может это заметить.",
  "validator.hardware.within_host": "Профиль заявляет больше или другое железо, чем есть у этого компьютера; страница может измерить настоящее."
 }

@@ -8,6 +8,7 @@
    "os": "windows", "backend": "d3d11", "classes": ["desktop"],
    "unmasked_vendor": "Google Inc. (NVIDIA)",
    "unmasked_renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "vram_mb": 12020,
    "webgl": {"parameters": {}, "extensions": [], "shader_precision": {}},
    "webgl2": {"parameters": {}, "extensions": [], "shader_precision": {}}
   },

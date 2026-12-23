@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use lb_api::methods::fingerprint::generate::{DeviceClass, FingerprintRequest};
 use lb_catalog::{Catalog, builtin};
 use lb_generator::generate;
+use lb_platform::host::{HostFacts, HostGpu};
 use lb_profile_schema::Seed;
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::locale::CountryCode;
@@ -162,13 +163,13 @@ fn real_data_makes_a_windows_desktop_and_missing_data_is_a_clear_error() {
 #[test]
 fn claimed_hardware_stays_within_the_host() {
     let catalog = catalogue();
-    let host = lb_platform::host::HostFacts {
+    let host = HostFacts {
         os: "windows",
         arch: "x86_64",
         cores: 6,
         gpus: vec![
-            "Intel(R) Iris(R) Xe Graphics".into(),
-            "Microsoft Basic Render Driver".into(),
+            HostGpu::new("Intel(R) Iris(R) Xe Graphics", None),
+            HostGpu::new("Microsoft Basic Render Driver", None),
         ],
         ..Default::default()
     };

@@ -1,10 +1,11 @@
 //! The GPU set: one of the catalogue's sets for the OS and device class, weighted by how often real Chrome devices
 //! of that OS report its renderer. With the host known, only sets of the host GPU's vendor: the page sees the real
-//! GPU's rendering and compute output, so the claimed one must be of its family (register row 34).
+//! GPU's rendering and compute output, so the claimed one must be of its family (register row 34) — and, where the
+//! catalogue has such a set, with no more video memory than the host's.
 
 use lb_api::methods::fingerprint::generate::DeviceClass;
 use lb_catalog::Catalog;
-use lb_catalog::collected::gpu_vendor;
+use lb_catalog::host_gpu::{memory_fits, vendor_fits};
 use lb_catalog::records::Origin;
 use lb_catalog::records::gpu::GpuSetRecord;
 use lb_platform::host::HostFacts;
@@ -23,18 +24,6 @@ fn class_name(class: DeviceClass) -> &'static str {
     }
 }
 
-/// Whether a set is of a vendor of the host's real GPUs (any set when the host is unknown).
-pub fn fits_host(gpu: &GpuSetRecord, host: Option<&HostFacts>) -> bool {
-    let Some(host) = host else { return true };
-    let vendors: Vec<String> = host
-        .gpus
-        .iter()
-        .map(|g| gpu_vendor(g))
-        .filter(|v| v != "microsoft")
-        .collect();
-    vendors.is_empty() || vendors.contains(&gpu_vendor(&gpu.unmasked_renderer))
-}
-
 fn candidates<'a>(
     catalog: &'a Catalog,
     os: OsName,
@@ -42,13 +31,18 @@ fn candidates<'a>(
     test_data: bool,
     host: Option<&HostFacts>,
 ) -> Vec<&'a GpuSetRecord> {
-    catalog
+    let adapters = host.map(HostFacts::adapters).unwrap_or_default();
+    let mut sets: Vec<&GpuSetRecord> = catalog
         .gpu_sets
         .iter()
         .filter(|g| g.os == os && g.classes.iter().any(|c| c == class_name(class)))
         .filter(|g| test_data || g.source.origin != Origin::Test)
-        .filter(|g| fits_host(g, host))
-        .collect()
+        .filter(|g| vendor_fits(g, &adapters))
+        .collect();
+    if sets.iter().any(|g| memory_fits(g, &adapters)) {
+        sets.retain(|g| memory_fits(g, &adapters));
+    }
+    sets
 }
 
 /// Whether the catalogue has a GPU set for the OS and class (and the host).

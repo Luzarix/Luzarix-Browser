@@ -50,6 +50,14 @@ jobs:
       - name: ci/check.ps1
         shell: pwsh
         run: ./ci/check.ps1
+      # The service this commit builds, for runs against a real engine on a developer's computer.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: service
+          path: ${{ runner.temp }}/cargo-target/debug/lbd.exe
+          if-no-files-found: warn
+          retention-days: 3
       # A changed contract without its schema fails the schema tests; the schemas the code makes are kept to be taken over.
       - name: Contract schemas as the code makes them
         if: failure()
