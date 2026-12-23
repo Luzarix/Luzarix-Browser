@@ -99,7 +99,8 @@ def remove() -> None:
 
 def start_manager() -> subprocess.Popen:
     manager = subprocess.Popen([str(PROGRAM / MANAGER)], cwd=PROGRAM)
-    wait_for("the manager starts the service", service_version, 90)
+    wait_for("the manager opens its window", lambda: program_windows.windows(manager.pid), 90)
+    wait_for("the manager starts the service", service_version, 60)
     return manager
 
 
