@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::commands::without_nulls;
 
-/// Start delivering a page's frames; prints the ring's name.
+/// Deliver a page's frames until Ctrl+C; prints the ring's name.
 #[derive(Debug, Args)]
 pub(crate) struct OpenArgs {
     /// Profile id or name.

@@ -57,6 +57,8 @@ pub struct Service {
     pub(crate) pointers: crate::runtime::pointers::Pointers,
     /// Page models the clients were given last (`tracer.diff`).
     pub(crate) page_models: crate::runtime::page_models::PageModels,
+    /// What the connections keep going in the engines.
+    pub(crate) holdings: crate::runtime::holdings::Holdings,
     /// Events to clients.
     pub events: Arc<EventHub>,
     settings: Mutex<ServiceSettings>,
@@ -99,6 +101,7 @@ impl Service {
             streams: crate::runtime::streams::Streams::default(),
             pointers: crate::runtime::pointers::Pointers::default(),
             page_models: crate::runtime::page_models::PageModels::default(),
+            holdings: crate::runtime::holdings::Holdings::default(),
             events,
             settings: Mutex::new(settings),
             shutdown,

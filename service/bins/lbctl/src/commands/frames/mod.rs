@@ -9,7 +9,7 @@ use serde_json::Value;
 /// Frame delivery of a page (shared memory ring or GPU texture).
 #[derive(Debug, Subcommand)]
 pub(crate) enum FramesCommand {
-    /// Start delivering a page's frames; prints the ring's name.
+    /// Deliver a page's frames until Ctrl+C; prints the ring's name.
     Open(open::OpenArgs),
     /// Stop a frame delivery.
     Close(close::CloseArgs),
