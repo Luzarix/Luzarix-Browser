@@ -38,6 +38,6 @@ async fn a_marked_picture_names_what_can_be_acted_on() {
     let marks = marks.unwrap_or_else(|| panic!("no marks: {inputs}"));
     let labels: Vec<&str> = marks.iter().filter_map(|m| m["label"].as_str()).collect();
     assert_eq!(labels, ["f0:n5", "f0:n7", "f0:n8", "f0:n10", "f0:n12"]);
-    let button = json!({"x": 620.0, "y": 440.0, "width": 360.0, "height": 44.0});
+    let button = json!({"x": 620, "y": 440, "width": 360, "height": 44});
     assert_eq!(marks[3]["box"], button);
 }

@@ -8265,7 +8265,7 @@
         },
         "accept": {
           "type": "boolean",
-          "description": "OK (true) or Cancel (false)."
+          "description": "OK or Allow (true), Cancel or Block (false)."
         },
         "text": {
           "type": [
@@ -8993,7 +8993,7 @@
         },
         "message": {
           "type": "string",
-          "description": "Its message."
+          "description": "Its message; what a `permission` prompt says the site wants, in the browser's language."
         },
         "default_text": {
           "type": [
@@ -9001,6 +9001,20 @@
             "null"
           ],
           "description": "Default text of a `prompt`."
+        },
+        "origin": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Who asks for a `permission` (`https://example.com`)."
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What a `permission` prompt asks for: a name of `permissions.set`, or Chrome's own (`pointer_lock`)."
         }
       },
       "required": [
@@ -9017,7 +9031,8 @@
         "alert",
         "confirm",
         "prompt",
-        "beforeunload"
+        "beforeunload",
+        "permission"
       ],
       "description": "Kind of dialog."
     },
