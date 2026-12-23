@@ -38,6 +38,7 @@ CHECKS: dict[str, list[str]] = {
     "elements": ["elements_check.py", "--exe", "{exe}", "--out", "{out}"],
     "watch": ["watch_check.py", "--exe", "{exe}", "--out", "{out}"],
     "context": ["context_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "rules": ["rules_check.py", "--exe", "{exe}", "--out", "{out}"],
     "prompts": ["prompts_check.py", "--exe", "{exe}", "--out", "{out}"],
     "frame": ["frame_check.py", "--exe", "{exe}", "--out", "{out}"],
     "locale": ["locale_check.py", "--exe", "{exe}", "--out", "{out}"],
