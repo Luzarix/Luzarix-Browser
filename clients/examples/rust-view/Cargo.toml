@@ -13,5 +13,8 @@ workspace = true
 
 [dependencies]
 clap.workspace = true
+
+# The window is Direct3D 11: elsewhere the program only says so.
+[target.'cfg(windows)'.dependencies]
 luzarix-browser.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "sync", "time"] }
