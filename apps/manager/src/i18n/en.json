@@ -598,5 +598,9 @@
   "transfer.difference.site_settings": "Site permissions or remembered settings differ.",
   "transfer.difference.catalog": "The catalogue sets of the fingerprint differ.",
   "transfer.difference.proxy": "Another proxy: {before} before, {after} now.",
-  "transfer.difference.exit_country": "The proxy exits in {after} now, it was {before}."
+  "transfer.difference.exit_country": "The proxy exits in {after} now, it was {before}.",
+  "proxies.label_title": "Name and tags",
+  "proxies.name": "Name",
+  "proxies.name_hint": "Empty: shown by its address.",
+  "proxies.save": "Save"
 }

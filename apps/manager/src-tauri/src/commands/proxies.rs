@@ -10,6 +10,7 @@ use lb_api::methods::proxies::delete::{ProxiesDelete, ProxyDeleteParams};
 use lb_api::methods::proxies::import::{ProxiesImport, ProxyImportParams, ProxyImportResult};
 use lb_api::methods::proxies::info::{ProxyCheck, ProxyInfo, ProxyUrl};
 use lb_api::methods::proxies::rotate::{ProxiesRotate, ProxyRotateParams};
+use lb_api::methods::proxies::update::{ProxiesUpdate, ProxyUpdateParams};
 use lb_profile_schema::network::ProxyId;
 use tauri::{AppHandle, State};
 
@@ -46,6 +47,24 @@ pub async fn proxies_import(
     params: ProxyImportParams,
 ) -> AppResult<ProxyImportResult> {
     link.call::<ProxiesImport>(&params).await
+}
+
+/// Gives a proxy a name and tags.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn proxies_label(
+    link: State<'_, ServiceLink>,
+    id: String,
+    name: String,
+    tags: Vec<String>,
+) -> AppResult<ProxyInfo> {
+    let params = ProxyUpdateParams {
+        proxy: proxy_id(&id)?,
+        url: None,
+        name: Some(name.trim().to_string()),
+        tags: Some(tags),
+        rotate_url: None,
+    };
+    link.call::<ProxiesUpdate>(&params).await
 }
 
 /// Checks the proxies (a failed check is a result, not an error: `ok` false with the reason).
