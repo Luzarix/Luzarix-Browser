@@ -134,7 +134,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `check_leaks` | `{profile}` → `LeakReport` | Whether anything of a running profile goes past its route: connections, WebRTC, DNS (docs/network.md) |
 | `fingerprint` | `generate` | `{os?, like_host?, country?, class?, seed?, constraints?}` → `{device, noise, report}` | Deterministic for a given seed |
 | | `validate` | `{device, locale?, network?, diagnostics?, exit_country?}` → `ValidationReport` | Score and findings |
-| | `catalog.list` | `{kind?, os?}` → `CatalogList` | GPU, font and voice sets |
+| | `catalog.list` | `{kind?, os?}` → `CatalogList` | GPU, font and voice sets, the keyboards of `device.keyboard` |
 | `transfer` | `identity` | — → `{recipient_code, key_fingerprint}` | This manager's recipient code `lbr1…` |
 | | `contacts.list`, `contacts.add`, `contacts.remove` | — / `{name, recipient_code, trusted?}` / `{recipient_code}` | Known senders and recipients |
 | `proxies` | `list` | `{tags?, search?, after?, limit?}` → `ProxyList` | Passwords are never returned |

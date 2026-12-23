@@ -1,4 +1,4 @@
-//! `fingerprint.catalog.list`: the GPU, font and voice sets a profile can pin.
+//! `fingerprint.catalog.list`: the GPU, font and voice sets a profile can pin, the keyboards it can have.
 
 use std::sync::Arc;
 
@@ -8,6 +8,7 @@ use lb_api::methods::fingerprint::catalog_list::{
 use lb_catalog::Catalog;
 use lb_catalog::records::{Origin, Source};
 use lb_profile_schema::CatalogRef;
+use lb_profile_schema::device::keyboard::KeyboardLayout;
 use lb_server::{CallContext, MethodTable};
 
 use crate::errors::ApiResult;
@@ -102,7 +103,11 @@ fn voices(catalog: &Catalog, params: &CatalogListParams) -> Vec<CatalogSet> {
                 version: set.version,
             },
             os: set.os,
-            title: format!("{} voices", set.voices.len()),
+            title: format!(
+                "{} ({} voices)",
+                set.id.0.rsplit('/').next().unwrap_or_default(),
+                set.voices.len()
+            ),
             provenance: provenance(&set.source),
         })
         .collect()
@@ -126,5 +131,13 @@ fn handle(
     if wanted(CatalogKind::Voices) {
         sets.extend(voices(catalog, &params));
     }
-    Ok(CatalogList { sets })
+    let keyboards = match params.kind {
+        Some(_) => Vec::new(),
+        None => catalog
+            .keyboards(params.os)
+            .into_iter()
+            .map(|name| KeyboardLayout(name.to_string()))
+            .collect(),
+    };
+    Ok(CatalogList { sets, keyboards })
 }

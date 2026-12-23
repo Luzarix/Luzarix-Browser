@@ -302,8 +302,6 @@
   "value.light": "Light",
   "value.dark": "Dark",
   "value.auto": "Auto",
-  "value.en-US": "English (US)",
-  "value.ru-RU": "Russian",
   "value.block": "Blocked",
   "value.fixed": "Fixed",
   "value.proxy_udp": "Through the proxy (UDP)",
