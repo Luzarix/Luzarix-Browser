@@ -6,7 +6,7 @@
 use lb_profile_schema::device::os::CpuArch;
 use lb_profile_schema::validation::{Finding, Level, Rule};
 
-use lb_catalog::collected::gpu_vendor as vendor;
+use lb_catalog::host_gpu::vendor_fits;
 
 use crate::context::{Context, describe, finding};
 use crate::rules::Check;
@@ -52,17 +52,10 @@ impl Check for This {
                 &[("arch", arch.into()), ("host", host.arch.into())],
             ));
         }
-        let host_vendors: Vec<String> = host
-            .gpus
-            .iter()
-            .map(|g| vendor(g))
-            .filter(|v| v != "microsoft")
-            .collect();
         if let Some(gpu) = context.catalog.gpu(&device.gpu)
-            && !host_vendors.is_empty()
-            && !host_vendors.contains(&vendor(&gpu.unmasked_renderer))
+            && !vendor_fits(gpu, &host.adapters())
         {
-            let host_gpu = host.gpus.first().cloned().unwrap_or_default();
+            let host_gpu = host.gpus.first().map_or(String::new(), |g| g.name.clone());
             found.push(finding(
                 &rule,
                 "device.gpu",

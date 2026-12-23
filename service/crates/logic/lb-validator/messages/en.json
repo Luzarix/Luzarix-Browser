@@ -13,5 +13,6 @@
  "validator.network.webrtc_needs_udp": "WebRTC over UDP is chosen, but the proxy does not carry UDP.",
  "validator.os.foreign_os": "The profile presents {os} on a {host} computer; some signals stay different: {signals}.",
  "validator.device.battery_matches_screen": "A battery and a built-in screen go together (laptop) — here battery: {battery}, built-in screen: {internal_screen}.",
+ "validator.hardware.gpu_memory_within_host": "The profile claims a GPU with {memory_mb} MB of video memory; this computer's has {host_mb} MB, and a page can notice.",
  "validator.hardware.within_host": "The profile claims more or other hardware than this computer has; a page can measure the real one."
 }

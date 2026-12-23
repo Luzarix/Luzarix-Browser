@@ -207,6 +207,7 @@
   "validator.window.fits_screen": "Окно {width}×{height} не помещается на экран.",
   "validator.network.webrtc_needs_udp": "WebRTC по UDP требует прокси с поддержкой UDP.",
   "validator.device.battery_matches_screen": "Батарея и встроенный экран бывают только вместе, как у ноутбука.",
+  "validator.hardware.gpu_memory_within_host": "У заявленной видеокарты больше памяти, чем у видеокарты этого компьютера.",
   "validator.hardware.within_host": "Заявленное железо мощнее этого компьютера: сайты могут измерить настоящее.",
   "preview.cores_one": "{count} ядро",
   "preview.cores_few": "{count} ядра",
