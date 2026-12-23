@@ -555,11 +555,15 @@
           "description": "Where the service listens; absent while it does not."
         },
         "error": {
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RemoteAccessError"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "description": "Why it does not listen although the setting is on (a port in use, for example)."
+          "description": "Why it does not listen although the setting is on."
         },
         "clients": {
           "type": "integer",
@@ -603,6 +607,55 @@
         "port"
       ],
       "description": "Where the service listens to the network."
+    },
+    "RemoteAccessError": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "$ref": "#/$defs/RemoteAccessProblem",
+          "description": "The reason, for programs."
+        },
+        "message": {
+          "type": "string",
+          "description": "English text; may change between versions."
+        }
+      },
+      "required": [
+        "reason",
+        "message"
+      ],
+      "description": "Why the service does not listen."
+    },
+    "RemoteAccessProblem": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "port_in_use",
+          "description": "Another program uses the port."
+        },
+        {
+          "type": "string",
+          "const": "address_missing",
+          "description": "The computer does not have the address."
+        },
+        {
+          "type": "string",
+          "const": "not_permitted",
+          "description": "The system does not let the service use the port."
+        },
+        {
+          "type": "string",
+          "const": "no_tls",
+          "description": "This build of the service has no TLS: only a loopback address can be used."
+        },
+        {
+          "type": "string",
+          "const": "other",
+          "description": "Anything else; the message says it."
+        }
+      ],
+      "description": "What keeps the service from listening."
     },
     "RemoteAccessToken": {
       "type": "object",
