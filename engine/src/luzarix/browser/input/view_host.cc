@@ -20,10 +20,9 @@ gfx::Point RootPoint(content::RenderWidgetHostView* view, gfx::Point at) {
   return at;
 }
 
-gfx::Point HostPoint(content::RenderWidgetHostView* view, gfx::Point at) {
-  gfx::Point point = RootPoint(view, at);
-  HostOf(view)->ConvertDIPToPixels(&point);
-  return point;
+gfx::Point HostPoint(aura::Window* root, gfx::Point at) {
+  root->GetHost()->ConvertDIPToPixels(&at);
+  return at;
 }
 
 }  // namespace luzarix::input
