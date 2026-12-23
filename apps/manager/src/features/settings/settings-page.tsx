@@ -45,7 +45,7 @@ export function SettingsPage() {
         </div>
       </div>
       <div key={state.round} className="grid min-h-0 flex-1 auto-rows-min grid-cols-1 gap-4 overflow-y-auto px-6 pb-6 xl:grid-cols-2">
-        <EngineSection draft={state.draft} change={state.change} engines={engines} widevine={state.widevine} />
+        <EngineSection draft={state.draft} change={state.change} engines={engines} components={state.components} />
         <ProcessSection draft={state.draft} change={state.change} />
         <NetworkSection draft={state.draft} change={state.change} />
         <AccessSection draft={state.draft} change={state.change} />

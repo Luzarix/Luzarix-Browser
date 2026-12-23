@@ -1,15 +1,15 @@
-//! The update check of the Widevine component, as Chromium's component updater sends it (update protocol 3.1 in
-//! JSON), under the service's own updater name; and the server's answer: no update, or the package to fetch.
+//! The update check of a component, as Chromium's component updater sends it (update protocol 3.1 in JSON), under
+//! the service's own updater name; and the server's answer: no update, or the package to fetch.
 
 use serde_json::{Value, json};
 
-use super::{APP_ID, Requester};
+use super::Requester;
 use crate::error::{UpdateError, UpdateProblem};
 
 /// A newer package named by the server.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Package {
-    /// The CDM version (only digits and dots).
+    /// The component version (only digits and dots).
     pub(super) version: String,
     /// Where to fetch it (an `https` mirror when the server names one).
     pub(super) url: String,
@@ -46,8 +46,8 @@ fn platform() -> (
     }
 }
 
-/// The request body; `installed` is the version the service has (none: `0.0.0.0`).
-pub(super) fn request(requester: &Requester, installed: Option<&str>) -> Value {
+/// The request body for the component `app_id`; `installed` is the version the service has (none: `0.0.0.0`).
+pub(super) fn request(app_id: &str, requester: &Requester, installed: Option<&str>) -> Value {
     let (os, arch, nacl, os_platform, os_arch) = platform();
     let os_version = requester
         .os_build
@@ -58,7 +58,7 @@ pub(super) fn request(requester: &Requester, installed: Option<&str>) -> Value {
         "arch": arch, "nacl_arch": nacl, "dedup": "cr",
         "prodversion": requester.chrome_version, "updaterversion": requester.chrome_version,
         "os": {"arch": os_arch, "platform": os_platform, "version": os_version},
-        "app": [{"appid": APP_ID, "version": installed.unwrap_or("0.0.0.0"), "updatecheck": {}, "ping": {"r": -2}}],
+        "app": [{"appid": app_id, "version": installed.unwrap_or("0.0.0.0"), "updatecheck": {}, "ping": {"r": -2}}],
     }})
 }
 
@@ -89,7 +89,7 @@ pub(super) fn answer(text: &str) -> Result<Answer, UpdateError> {
         other => Err(UpdateError::new(
             UpdateProblem::NotFound,
             format!(
-                "the update server has no Widevine for this computer ({})",
+                "the update server has none for this computer ({})",
                 other.unwrap_or("no status")
             ),
         )),
@@ -103,9 +103,7 @@ fn package(check: &Value) -> Result<Package, UpdateError> {
     let name = file["name"].as_str().unwrap_or_default();
     let sha256 = file["hash_sha256"].as_str().unwrap_or_default();
     if !plain_version(version) || name.is_empty() || name.contains(['/', '\\']) {
-        return Err(refused(
-            "the update server named no usable Widevine package",
-        ));
+        return Err(refused("the update server named no usable package"));
     }
     if sha256.len() != 64 || !sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(refused(
@@ -134,6 +132,7 @@ fn package(check: &Value) -> Result<Package, UpdateError> {
 mod tests {
     use super::*;
 
+    const APP_ID: &str = "oimompecagnajdejgnnjijobebaeigek";
     const HASH: &str = "4e5c7f2d33a7d5bfa91ae1c0ab0b1d7f7d2d9a8e8f6b3c2a1d0e9f8a7b6c5d4e";
 
     fn update(version: &str) -> String {
@@ -151,14 +150,14 @@ mod tests {
             chrome_version: "159.0.8154.58".into(),
             os_build: Some("26200".into()),
         };
-        let body = request(&requester, Some("4.10.3112.0"));
+        let body = request(APP_ID, &requester, Some("4.10.3112.0"));
         assert_eq!(body["request"]["app"][0]["appid"], APP_ID);
         assert_eq!(body["request"]["app"][0]["version"], "4.10.3112.0");
         assert_eq!(body["request"]["prodversion"], "159.0.8154.58");
         assert_eq!(body["request"]["@updater"], "luzarix");
         assert_eq!(body["request"]["os"]["version"], "10.0.26200");
         assert_eq!(
-            request(&requester, None)["request"]["app"][0]["version"],
+            request(APP_ID, &requester, None)["request"]["app"][0]["version"],
             "0.0.0.0"
         );
     }

@@ -7,10 +7,7 @@ const MAGIC: &[u8; 4] = b"Cr24";
 const VERSION: u32 = 3;
 
 fn broken(message: &str) -> UpdateError {
-    UpdateError::new(
-        UpdateProblem::Archive,
-        format!("the Widevine package {message}"),
-    )
+    UpdateError::new(UpdateProblem::Archive, format!("the package {message}"))
 }
 
 /// The zip bytes of a CRX3 package.
@@ -33,7 +30,7 @@ pub(super) fn zip_of(package: &[u8]) -> Result<&[u8], UpdateError> {
 }
 
 #[cfg(test)]
-pub(super) fn package_of(zip: &[u8]) -> Vec<u8> {
+pub(crate) fn package_of(zip: &[u8]) -> Vec<u8> {
     let header = [7u8; 5];
     let mut package = MAGIC.to_vec();
     package.extend_from_slice(&VERSION.to_le_bytes());
