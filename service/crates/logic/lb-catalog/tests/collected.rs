@@ -115,6 +115,23 @@ fn the_sample_gives_a_windows_d3d11_gpu() {
 }
 
 #[test]
+fn video_memory_goes_from_the_sample_into_the_set() {
+    let (path, device) = &samples()[0];
+    let text = std::fs::read_to_string(path).expect("sample");
+    let with = records(&text, device).expect("records");
+    assert_eq!(with.gpu.vram_mb, Some(5966));
+    let mut value: Value = serde_json::from_str(&text).expect("json");
+    value.as_object_mut().expect("object").remove("vram_mb");
+    let without = records(&value.to_string(), device).expect("records");
+    assert_eq!(without.gpu.vram_mb, None);
+    let stored = serde_json::to_value(&without.gpu).expect("gpu");
+    assert!(
+        stored.get("vram_mb").is_none(),
+        "an unknown size is not written"
+    );
+}
+
+#[test]
 fn names_come_out_of_renderer_strings() {
     use lb_catalog::collected::{gpu_name, layout_name};
     let d3d =
