@@ -29,6 +29,7 @@
 #include "luzarix/browser/control/host_methods.h"
 #include "luzarix/browser/control/input_handlers.h"
 #include "luzarix/browser/control/network_log.h"
+#include "luzarix/browser/control/network_rules.h"
 #include "luzarix/browser/control/page_handlers.h"
 #include "luzarix/browser/control/permission_handlers.h"
 #include "luzarix/browser/control/pipe_client_win.h"
@@ -59,6 +60,7 @@ constexpr MethodGroup kGroups[] = {
     {&IsDownloadMethod, &DispatchDownloadMethod},
     {&IsPermissionMethod, &DispatchPermissionMethod},
     {&IsNetworkLogMethod, &DispatchNetworkLogMethod},
+    {&IsNetworkRulesMethod, &DispatchNetworkRulesMethod},
     {&IsFramesMethod, &DispatchFramesMethod},
     {&IsElementMethod, &DispatchElementMethod},
     {&IsTracerMethod, &DispatchTracerMethod},

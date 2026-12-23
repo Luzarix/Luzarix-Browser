@@ -63,6 +63,20 @@ source_set("chrome_launches") {
   deps = [ "//luzarix/core" ]
 }
 
+# The request rules of a context, for Chrome's header service
+# (//components/enterprise/network_header_injection): no content.
+source_set("request_rules") {
+  sources = [
+    "request_rules.cc",
+    "request_rules.h",
+  ]
+  public_deps = [
+    "//luzarix/core",
+    "//net",
+  ]
+  deps = [ "//url" ]
+}
+
 # The browser window of a context's model, for Chrome's window sizer:
 # //base only.
 source_set("window") {
