@@ -1,6 +1,7 @@
 //! Running profiles: one engine host per profile (the isolated mode), its background task, stop and kill.
 
 pub mod geo;
+pub(crate) mod geo_database;
 mod host_task;
 mod launch;
 mod model;

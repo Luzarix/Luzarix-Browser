@@ -26,4 +26,3 @@ pub struct Noise {
     #[serde(default)]
     pub client_rects: bool,
 }
-
