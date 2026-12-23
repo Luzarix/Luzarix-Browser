@@ -44,5 +44,8 @@ luzarix/50-capture/page-cursors.patch
 luzarix/60-input/page-drags.patch
 luzarix/70-tracer/node-tree-info.patch
 luzarix/70-tracer/select-options.patch
+luzarix/80-extensions/web-store.patch
+luzarix/80-extensions/built-in-extensions.patch
+luzarix/80-extensions/extension-apis.patch
 luzarix/90-automation/navigator-webdriver.patch
 luzarix/90-automation/inspector-reads.patch

@@ -1,0 +1,62 @@
+diff --git a/chrome/browser/resources/glic/extension/manifest.json b/chrome/browser/resources/glic/extension/manifest.json
+--- a/chrome/browser/resources/glic/extension/manifest.json
++++ b/chrome/browser/resources/glic/extension/manifest.json
+@@ -2,7 +2,7 @@
+   "name": "Gemini in Chrome",
+   "version": "1.2",
+   "manifest_version": 3,
+-  "description": "Enables seamless transitions to gemini.9oo91e.qjz9zk",
++  "description": "Enables seamless transitions to gemini.google.com",
+   "key": "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDZI0bgiASzP89xOCIcg2Ej0S4/2Xoi8htu1qh4M1o4V0Q8GiqJ2nU2xJ9dJYxpMQff9OtNJ3giNman1xodSImQEWtm+YVUWJKu8V5ZyGWRJTtyo0tQiyNOx/kf3/f43CtsAKtsbFqJy9i9ux7JmF+KoORP1fjBJs0zpOGXWHbqIQIDAQAB",
+   "background": {
+     "service_worker": "background.js",
+@@ -14,14 +14,14 @@
+   ],
+   "externally_connectable": {
+     "matches": [
+-      "https://gemini.9oo91e.qjz9zk/*",
+-      "https://search.9oo91e.qjz9zk/*",
+-      "https://shopping.9oo91e.qjz9zk/*",
+-      "https://wallet.9oo91e.qjz9zk/*",
+-      "https://www.9oo91e.qjz9zk/*",
+-      "https://*.borg.9oo91e.qjz9zk/*",
+-      "https://*.corp.9oo91e.qjz9zk/*",
+-      "https://*.prod.9oo91e.qjz9zk/*"
++      "https://gemini.google.com/*",
++      "https://search.google.com/*",
++      "https://shopping.google.com/*",
++      "https://wallet.google.com/*",
++      "https://www.google.com/*",
++      "https://*.borg.google.com/*",
++      "https://*.corp.google.com/*",
++      "https://*.prod.google.com/*"
+     ]
+   }
+ }
+\ No newline at end of file
+diff --git a/chrome/browser/resources/glic/extension/background.ts b/chrome/browser/resources/glic/extension/background.ts
+--- a/chrome/browser/resources/glic/extension/background.ts
++++ b/chrome/browser/resources/glic/extension/background.ts
+@@ -3,8 +3,8 @@
+ // found in the LICENSE file.
+ 
+ const allowedUrlPatterns = [
+-  'https://gemini.9oo91e.qjz9zk/*',
+-  'https://*.9oo91e.qjz9zk/*',
++  'https://gemini.google.com/*',
++  'https://*.google.com/*',
+ ];
+ chrome.runtime.onMessageExternal.addListener(
+     async (message: any, sender: chrome.runtime.MessageSender) => {
+diff --git a/chrome/browser/resources/hangout_services/manifest_v3.json b/chrome/browser/resources/hangout_services/manifest_v3.json
+--- a/chrome/browser/resources/hangout_services/manifest_v3.json
++++ b/chrome/browser/resources/hangout_services/manifest_v3.json
+@@ -24,7 +24,7 @@
+       "hkamnlhnogggfddmjomgbdokdkgfelgg"
+     ],
+     "matches": [
+-      "https://*.meet.9oo91e.qjz9zk/*"
++      "https://*.meet.google.com/*"
+     ]
+   },
+   "background": {
