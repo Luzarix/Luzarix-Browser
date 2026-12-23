@@ -39,6 +39,7 @@ add_library(luzarix_core STATIC
   fonts/font_names.cc
   frames/overlay.cc
   frames/ring_writer.cc
+  gpu/driver_filtering.cc
   gpu/webgl_parameters.cc
   gpu/webgpu_limits.cc
   keyboard/keyboard_layout.cc
@@ -65,6 +66,7 @@ add_executable(luzarix_core_unittests
   ${LUZARIX_TEST_DIR}/fonts/font_names_unittest.cc
   ${LUZARIX_TEST_DIR}/frames/overlay_unittest.cc
   ${LUZARIX_TEST_DIR}/frames/ring_writer_unittest.cc
+  ${LUZARIX_TEST_DIR}/gpu/driver_filtering_unittest.cc
   ${LUZARIX_TEST_DIR}/gpu/webgl_parameters_unittest.cc
   ${LUZARIX_TEST_DIR}/gpu/webgpu_limits_unittest.cc
   ${LUZARIX_TEST_DIR}/keyboard/keyboard_layout_unittest.cc
