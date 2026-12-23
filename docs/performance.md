@@ -48,6 +48,21 @@ says how much the service and the engines grew (last tenth of the run against th
 how many profiles crashed, and whether an engine process stayed behind. It ends early when less than 10 % of the
 computer's memory is free.
 
+## Failures
+
+`tools/bench/failures.py` breaks something under a profile and checks that it works again with its data (options as above;
+`--only tab,proxy`, `--cycles 1000`):
+
+| Case | What happens | What must be true |
+|---|---|---|
+| `tab`, `graphics`, `network` | the page's, the graphics or the network process is ended | the profile keeps running; the page loads again with its data |
+| `engine` | the whole engine is ended | the service starts it again, the tabs are back, no process is left |
+| `service` | `lbd` is ended | its engines end with it; after its start the profile is `stopped` and starts with its data |
+| `shutdown`, `session` | the service is asked to end; the user signs out or restarts the computer | what a page stored a moment before is there after the next start; no process is left |
+| `files` | `profile.json`, `state.json` and `secrets.bin` are full of zeros, as after a power cut | the versions before them take their place |
+| `proxy` | the proxy goes away and comes back | pages fail with `navigation_failed`, nothing goes around the proxy, then it works again |
+| `cycles` | a profile starts and stops many times | no process is left |
+
 ## Regression rule
 
 A change that makes any bench measurement worse by **more than 5 %** against the previous baseline on the same

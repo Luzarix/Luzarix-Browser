@@ -65,6 +65,7 @@ class Handler(BaseHTTPRequestHandler):
     made: dict[str, tuple[str, bytes] | None] = {}
 
     def do_GET(self) -> None:  # noqa: N802
+        self.server.clients.append(self.client_address[1])
         if self.path not in self.made:
             self.made[self.path] = answer(self.path)
         kind, body = self.made[self.path] or ("text/plain", b"")
@@ -84,8 +85,14 @@ class Site:
     def __enter__(self) -> "Site":
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
+        self.server.clients = []
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         return self
+
+    @property
+    def clients(self) -> list[int]:
+        """The port each request came from."""
+        return self.server.clients
 
     def url(self, path: str) -> str:
         return f"http://127.0.0.1:{self.server.server_port}{path}"

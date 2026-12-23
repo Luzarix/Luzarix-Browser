@@ -15,6 +15,7 @@ from own_service import Client, OwnService  # noqa: E402
 from luzarix_browser.errors import ConnectionClosed  # noqa: E402,F401 (for the long run)
 
 import processes  # noqa: E402
+from roles import roles  # noqa: E402
 
 CLIENT_NAME = "bench/1"
 EVENTS = ["profile.state", "frames.stats"]
@@ -22,10 +23,11 @@ ENDED = ("stopped", "crashed")
 
 
 class Browser:
-    """`with Browser(settings) as browser`: an own `lbd` with an own data folder; its engines end with the block."""
+    """`with Browser(settings) as browser`: an own `lbd` with an own data folder; its engines end with the block.
+    `keep`: the profiles that are there stay."""
 
-    def __init__(self, settings: SimpleNamespace):
-        self.settings = settings
+    def __init__(self, settings: SimpleNamespace, keep: bool = False):
+        self.settings, self.keep = settings, keep
         self.service = OwnService(settings.lbd, settings.exe, settings.version, settings.pipe, settings.data_dir,
                                   settings.out / "lbd.log")
 
@@ -35,7 +37,7 @@ class Browser:
             self.service.connect().close()   # it listens now
             self.client = Client.connect(CLIENT_NAME, events=EVENTS, start_service=False, endpoint=self.settings.pipe)
             wait_for_widevine(self.client, self.settings.widevine_seconds)
-            for left in self.call("profiles.list")["profiles"]:   # by a run that broke off
+            for left in [] if self.keep else self.call("profiles.list")["profiles"]:   # by a run that broke off
                 self.call("profiles.delete", profile=left["id"])
         except BaseException:
             self.service.__exit__()
@@ -56,8 +58,13 @@ class Browser:
     def usage(self) -> processes.Sample:
         return processes.sample(self.service.process.pid)
 
-    def create(self, name: str) -> str:
-        return self.call("profiles.create", meta={"name": name})["profile"]["id"]
+    def create(self, name: str, **network) -> str:
+        return self.call("profiles.create", meta={"name": name}, **network)["profile"]["id"]
+
+    def engine_processes(self) -> dict[int, str]:
+        """The processes of the engines, with what each is for."""
+        ids = {process.id for process in processes.descendants(self.service.process.pid, processes.snapshot())}
+        return roles(ids, self.settings.exe.name)
 
     def start(self, profile: str) -> float:
         """Starts a profile; the milliseconds until its first page is ready."""
