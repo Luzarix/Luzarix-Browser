@@ -4,68 +4,58 @@
 #ifndef LUZARIX_BROWSER_WINDOW_PAGE_POPUPS_H_
 #define LUZARIX_BROWSER_WINDOW_PAGE_POPUPS_H_
 
-#include "base/functional/callback.h"
+#include <vector>
+
 #include "base/memory/raw_ptr.h"
-#include "base/scoped_observation.h"
-#include "ui/aura/client/transient_window_client.h"
-#include "ui/aura/client/transient_window_client_observer.h"
-#include "ui/aura/window.h"
-#include "ui/aura/window_observer.h"
+#include "ui/gfx/geometry/rect.h"
+
+namespace aura {
+class Window;
+}
 
 namespace content {
 class RenderWidgetHostView;
 }
 
+namespace views {
+class Widget;
+}
+
 namespace luzarix::window {
 
-// A page's popup - the list of a <select>, a date or colour picker, a data
-// list - is a window of its own in front of the page: pictures of the page do
-// not hold it, and a pointer sent to the page does not reach it.
+// Some of what a user sees over a page are windows of their own in front of
+// it: pictures of the page do not hold them, and a pointer sent to the page
+// does not reach them. The page has one itself - the list of a <select>, a date
+// or colour picker, a data list -, the others are the browser's: the context
+// menu, suggestions of autofill and passwords, bubbles of the toolbar and of
+// extensions.
+struct PagePopup {
+  // Of the window's own host: a pointer enters there.
+  raw_ptr<aura::Window> root;
+  // Of the page's own popup; null for a window of the browser.
+  raw_ptr<content::RenderWidgetHostView> view;
+  // Of a window of the browser; null for the page's own.
+  raw_ptr<views::Widget> widget;
+  // On the screen, in DIPs.
+  gfx::Rect bounds;
+};
 
-// The popup the page of |view| has open; null for none.
-content::RenderWidgetHostView* OpenPopup(content::RenderWidgetHostView* view);
+// What is open in front of |page| and takes the pointer, the lowest first.
+// Nothing of the browser is in front of a page in the background.
+std::vector<PagePopup> OpenPopups(content::RenderWidgetHostView* page);
 
 // The window of the page whose popup |window| is; else |window| itself.
 const aura::Window* PageWindow(const aura::Window* window);
 
-// Says when the popup of one page opens, moves, changes its size or closes.
-class PopupWatch : public aura::client::TransientWindowClientObserver,
-                   public aura::WindowObserver {
- public:
-  // |page|: the window of the page's view.
-  PopupWatch(aura::Window* page, base::RepeatingClosure changed);
-  PopupWatch(const PopupWatch&) = delete;
-  PopupWatch& operator=(const PopupWatch&) = delete;
-  ~PopupWatch() override;
+// The page's own popup is a window of this kind.
+bool IsPopupWindow(const aura::Window* window);
 
-  // The open popup; null for none.
-  content::RenderWidgetHostView* popup() const;
+// The popup window of the page window |page|, shown or not yet; null for none.
+aura::Window* PopupWindow(const aura::Window* page);
 
- private:
-  // aura::client::TransientWindowClientObserver:
-  void OnTransientChildWindowAdded(aura::Window* parent,
-                                   aura::Window* child) override;
-  void OnTransientChildWindowRemoved(aura::Window* parent,
-                                     aura::Window* child) override;
-  // aura::WindowObserver:
-  void OnWindowVisibilityChanged(aura::Window* window, bool visible) override;
-  void OnWindowBoundsChanged(aura::Window* window,
-                             const gfx::Rect& old_bounds,
-                             const gfx::Rect& new_bounds,
-                             ui::PropertyChangeReason reason) override;
-  void OnWindowDestroying(aura::Window* window) override;
-
-  void Follow(aura::Window* popup);
-
-  // Compared only: the page may be gone before its watch.
-  const raw_ptr<const aura::Window, DanglingUntriaged> page_;
-  const base::RepeatingClosure changed_;
-  raw_ptr<aura::Window> popup_ = nullptr;
-  base::ScopedObservation<aura::client::TransientWindowClient,
-                          aura::client::TransientWindowClientObserver>
-      transients_{this};
-  base::ScopedObservation<aura::Window, aura::WindowObserver> window_{this};
-};
+// The windows |browser| owns, shown or not, that are platform windows of their
+// own, the oldest first.
+std::vector<views::Widget*> OwnedWindows(const views::Widget* browser);
 
 }  // namespace luzarix::window
 

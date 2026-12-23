@@ -6,20 +6,46 @@
 #include <optional>
 #include <utility>
 
+#include "components/viz/common/surfaces/video_capture_target.h"
+#include "components/viz/host/host_frame_sink_manager.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "luzarix/browser/capture/frame_pixels.h"
+#include "luzarix/browser/window/page_popups.h"
 #include "media/capture/mojom/video_capture_buffer.mojom.h"
 #include "media/capture/mojom/video_capture_types.mojom.h"
 #include "mojo/public/cpp/bindings/remote.h"
+#include "ui/aura/env.h"
+#include "ui/aura/window.h"
+#include "ui/compositor/compositor.h"
 
 namespace luzarix::capture {
 
-PopupCapture::PopupCapture(content::RenderWidgetHostView* popup,
+namespace {
+
+// Of what the page draws into its own popup, or of all a window of the browser
+// shows.
+std::unique_ptr<viz::ClientFrameSinkVideoCapturer> CapturerOf(
+    const window::PagePopup& popup) {
+  if (popup.view) {
+    return popup.view->CreateVideoCapturer();
+  }
+  std::unique_ptr<viz::ClientFrameSinkVideoCapturer> capturer =
+      aura::Env::GetInstance()
+          ->context_factory()
+          ->GetHostFrameSinkManager()
+          ->CreateVideoCapturer();
+  capturer->ChangeTarget(viz::VideoCaptureTarget(popup.root->GetFrameSinkId()));
+  return capturer;
+}
+
+}  // namespace
+
+PopupCapture::PopupCapture(const window::PagePopup& popup,
                            base::TimeDelta period,
                            Painted painted)
-    : popup_(popup),
+    : root_(popup.root),
       painted_(std::move(painted)),
-      capturer_(popup->CreateVideoCapturer()) {
+      capturer_(CapturerOf(popup)) {
   capturer_->SetFormat(media::PIXEL_FORMAT_ARGB);
   capturer_->SetAutoThrottlingEnabled(false);
   capturer_->SetMinSizeChangePeriod(base::TimeDelta());
@@ -35,8 +61,11 @@ PopupCapture::~PopupCapture() {
 void PopupCapture::Place(const gfx::Rect& place) {
   const bool resized = place.size() != place_.size();
   place_ = place;
-  if (resized && !place.IsEmpty()) {
-    capturer_->SetResolutionConstraints(place.size(), place.size(), true);
+  if (resized) {
+    // As many pixels as the window has, or as fit its place in a frame that is
+    // scaled down.
+    capturer_->SetResolutionConstraints(gfx::Size(1, 1), place.size(),
+                                        /*use_fixed_aspect_ratio=*/false);
     if (!started_) {
       started_ = true;
       capturer_->Start(this, viz::mojom::BufferFormatPreference::kDefault);

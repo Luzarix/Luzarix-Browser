@@ -21,9 +21,12 @@ namespace luzarix::input {
 aura::WindowTreeHost* HostOf(content::RenderWidgetHostView* view);
 
 // |at|, in CSS pixels of |view|, which is shown in a window, as DIPs of the
-// window and as the pixels its platform events use.
+// window.
 gfx::Point RootPoint(content::RenderWidgetHostView* view, gfx::Point at);
-gfx::Point HostPoint(content::RenderWidgetHostView* view, gfx::Point at);
+
+// |at|, in DIPs of the window whose root is |root|, as the pixels its platform
+// events use.
+gfx::Point HostPoint(aura::Window* root, gfx::Point at);
 
 }  // namespace luzarix::input
 
