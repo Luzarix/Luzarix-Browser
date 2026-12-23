@@ -120,6 +120,8 @@ windows use the computer's (`settings.system_clipboard` says which). The page me
 
 Downloads are saved without a question. In an offscreen window nobody could answer Chrome's "Keep" about a file type or
 an insecure address, so such files are kept too (nothing opens them); a visible window asks its user as Chrome does.
+Permission prompts of an offscreen window are asked as in a visible one and told as `dialog.opened`. The system's own
+location switch does not count: a site with the permission gets the profile's position whatever this PC has set.
 `network.request` is made of what Chrome's renderers report about each load anyway: no request is intercepted or takes
 another way because of the log. Requests of shared and service workers are not in it. Check:
 `engine/build/context_check.py`.
@@ -128,7 +130,8 @@ A handler of `lba/1` in the service is therefore: check the call → resolve the
 `lbc/1` → return the answer. Two exceptions: `input.move_to`, `input.mouse`, `input.text` and `input.wheel` of a
 profile with natural behaviour (`behavior.input`), and every `input.drag`, reach the engine as an `input.schedule`
 the service builds from the profile's seed (`lb-humanize`, plan §8); and `element.*` is the service's own (below).
-The service keeps each profile's pointer position. Methods about profiles, proxies, engines, fingerprints, transfer
+The service keeps each profile's pointer position; the engine too: a press or a wheel at another place brings the
+pointer there first, so a page never sees a button without the way to it. Methods about profiles, proxies, engines, fingerprints, transfer
 and the service itself never reach an engine.
 
 ### Acting on elements

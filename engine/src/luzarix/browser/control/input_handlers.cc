@@ -18,6 +18,7 @@
 #include "content/public/browser/web_contents.h"
 #include "luzarix/browser/control/input_events.h"
 #include "luzarix/browser/control/page_lookup.h"
+#include "luzarix/browser/control/pointer_events.h"
 #include "luzarix/browser/input/native_input.h"
 #include "luzarix/browser/model/context_models.h"
 #include "ui/events/event_constants.h"
@@ -34,11 +35,13 @@ class SchedulePlayer {
   SchedulePlayer(content::WebContents* page,
                  base::ListValue events,
                  const core::KeyboardLayout& layout,
+                 scoped_refptr<Pointer> pointer,
                  RpcReplyCallback reply,
                  RpcErrorCallback fail)
       : page_(page->GetWeakPtr()),
         events_(std::move(events)),
         layout_(layout),
+        pointer_(std::move(pointer)),
         reply_(std::move(reply)),
         fail_(std::move(fail)),
         start_(base::TimeTicks::Now()) {}
@@ -73,7 +76,7 @@ class SchedulePlayer {
     }
     const base::DictValue& event = *events_[next_].GetDict().FindDict("event");
     const std::optional<std::string> problem = PlayInputEvent(
-        page_.get(), *event.FindString("kind"), event, layout_, held_);
+        page_.get(), *event.FindString("kind"), event, layout_, *pointer_);
     if (problem) {
       std::move(fail_).Run("invalid_params",
                            "event " + std::to_string(next_) + ": " + *problem);
@@ -87,17 +90,17 @@ class SchedulePlayer {
   base::WeakPtr<content::WebContents> page_;
   base::ListValue events_;
   core::KeyboardLayout layout_;
+  scoped_refptr<Pointer> pointer_;
   RpcReplyCallback reply_;
   RpcErrorCallback fail_;
   base::TimeTicks start_;
   size_t next_ = 0;
-  int held_ = 0;
 };
 
 // `input.carry` {profile, page?, files, x, y}: the pointer comes with files.
 void Carry(content::WebContents* page,
            const base::DictValue& params,
-           int& held,
+           Pointer& pointer,
            RpcReplyCallback reply,
            RpcErrorCallback fail) {
   std::vector<base::FilePath> files;
@@ -120,7 +123,9 @@ void Carry(content::WebContents* page,
     std::move(fail).Run("conflict", "another drag is under way");
     return;
   }
-  held |= ui::EF_LEFT_MOUSE_BUTTON;
+  pointer.held |= ui::EF_LEFT_MOUSE_BUTTON;
+  pointer.page = page->GetWeakPtr();
+  pointer.at = at;
   std::move(reply).Run(base::DictValue());
 }
 
@@ -171,13 +176,13 @@ void DispatchInputMethod(ContextRegistry& registry,
       std::move(fail).Run("invalid_params", "malformed schedule");
       return;
     }
-    (new SchedulePlayer(page, events->Clone(), LayoutOf(*ctx), std::move(reply),
-                        std::move(fail)))
+    (new SchedulePlayer(page, events->Clone(), LayoutOf(*ctx), ctx->pointer,
+                        std::move(reply), std::move(fail)))
         ->Schedule();
     return;
   }
   if (kind == "carry") {
-    Carry(page, params, ctx->held_buttons, std::move(reply), std::move(fail));
+    Carry(page, params, *ctx->pointer, std::move(reply), std::move(fail));
     return;
   }
   // `input.text` and `input.move_to` have their event as the params.
@@ -199,7 +204,7 @@ void DispatchInputMethod(ContextRegistry& registry,
     return;
   }
   const std::optional<std::string> problem =
-      PlayInputEvent(page, kind, *event, LayoutOf(*ctx), ctx->held_buttons);
+      PlayInputEvent(page, kind, *event, LayoutOf(*ctx), *ctx->pointer);
   if (problem) {
     std::move(fail).Run("invalid_params", *problem);
     return;

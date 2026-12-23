@@ -31,7 +31,7 @@ void PageLoad::Watch(content::WebContents* page,
                      base::TimeDelta timeout,
                      bool already_started,
                      Done done) {
-  auto* load = new PageLoad(page, until, std::move(done));
+  auto* load = new PageLoad(page, until, already_started, std::move(done));
   load->committed_ =
       already_started && !page->GetController().GetPendingEntry();
   if (already_started && !page->IsLoading()) {
@@ -45,15 +45,26 @@ void PageLoad::Watch(content::WebContents* page,
       base::BindOnce(&PageLoad::OnTimeout, base::Unretained(load)));
 }
 
-PageLoad::PageLoad(content::WebContents* page, Until until, Done done)
+PageLoad::PageLoad(content::WebContents* page,
+                   Until until,
+                   bool already_started,
+                   Done done)
     : content::WebContentsObserver(page),
       until_(until),
-      done_(std::move(done)) {}
+      done_(std::move(done)),
+      first_(already_started ? std::make_optional<int64_t>(0) : std::nullopt) {}
 
 PageLoad::~PageLoad() = default;
 
+void PageLoad::DidStartNavigation(content::NavigationHandle* handle) {
+  if (!first_ && handle->IsInPrimaryMainFrame()) {
+    first_ = handle->GetNavigationId();
+  }
+}
+
 void PageLoad::DidFinishNavigation(content::NavigationHandle* handle) {
-  if (!handle->IsInPrimaryMainFrame() || committed_) {
+  if (!handle->IsInPrimaryMainFrame() || committed_ || !first_ ||
+      handle->GetNavigationId() < *first_) {
     return;
   }
   if (!handle->HasCommitted()) {
