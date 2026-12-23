@@ -87,6 +87,11 @@ impl ApiClient {
         Ok(api)
     }
 
+    /// Takes the event queue out, for an owner that shares the client between tasks and reads events in one.
+    pub fn take_events(&mut self) -> mpsc::Receiver<(String, Value)> {
+        std::mem::replace(&mut self.events, mpsc::channel(1).1)
+    }
+
     /// Calls method `M`.
     pub async fn call<M: Method>(&self, params: &M::Params) -> Result<M::Result, CallError> {
         let value =

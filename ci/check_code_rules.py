@@ -18,6 +18,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 SERVICE = REPO / "service"
+CLIENTS = REPO / "clients"
 HARNESS_DIRS = {"benches", "tests"}
 SKIPPED_DIRS = {"target", "node_modules", "dist", "__pycache__", ".venv", "gen"}
 FORBID_UNSAFE = "#![forbid(unsafe_code)]"
@@ -47,6 +48,9 @@ def load_packages() -> list[dict]:
 
 
 def group_of(manifest: Path) -> str:
+    if manifest.resolve().is_relative_to(CLIENTS.resolve()):
+        # Workspace members outside service/: the client library, and its examples, which are programs.
+        return "bins" if manifest.resolve().is_relative_to((CLIENTS / "examples").resolve()) else "clients"
     parts = manifest.resolve().relative_to(SERVICE.resolve()).parts
     if parts[0] == "crates":
         return parts[1]
