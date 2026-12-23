@@ -61,7 +61,7 @@ class Page:
 
     def press(self, code: str) -> None:
         self.host.call("input.key", {"profile": PROFILE, "page": self.id,
-                                     "event": {"action": "press", "code": code, "modifiers": ["ctrl"]}})
+                                     "event": {"action": "press", "code": code, "modifiers": ["control"]}})
         time.sleep(0.5)
 
 
