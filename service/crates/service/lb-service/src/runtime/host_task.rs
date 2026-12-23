@@ -13,7 +13,7 @@ use lb_launcher::Host;
 use lb_profile_schema::{ProfileId, Timestamp};
 use tokio::sync::{mpsc, watch};
 
-use super::{StartRequest, geo, launch, model, network, pid_files};
+use super::{StartRequest, geo, in_use, launch, model, network, pid_files};
 use crate::service::Service;
 
 /// What a run needs besides the profile: how it was asked for, its engine and its way out.
@@ -58,6 +58,7 @@ pub(crate) async fn run(
         Ok(host) => watch_host(&service, &id, host).await,
         Err(problem) => Err(problem),
     };
+    end_group(&service, &id).await;
     let stopping = service
         .runtime
         .hosts()
@@ -68,6 +69,17 @@ pub(crate) async fn run(
         Ok(()) | Err(_) if stopping => set_status(&service, &id, RunStatus::Stopped, None),
         Ok(()) => set_status(&service, &id, RunStatus::Stopped, None),
         Err(problem) => crashed(&service, id, request, problem),
+    }
+}
+
+/// Ends the engine's other processes. The profile has stopped when they are gone: only then may its files be used
+/// (started again, exported, copied, deleted).
+async fn end_group(service: &Service, id: &ProfileId) {
+    if let Some(host) = service.runtime.hosts().get_mut(id) {
+        drop(host.group.take());
+    }
+    if let Err(problem) = in_use::until_free(&service.layout.user_data(id)).await {
+        tracing::warn!(profile = %id.0, %problem, "after the engine ended");
     }
 }
 
@@ -104,6 +116,7 @@ async fn bring_up(
     launch::prepare_host_folder(&host_data, language)
         .map_err(|e| format!("the host's folder could not be prepared: {e}"))?;
     crate::widevine::prepare_host(service, &host_data);
+    in_use::until_free(&service.layout.user_data(id)).await?;
     let launch = launch::spec(
         install,
         &host_data,

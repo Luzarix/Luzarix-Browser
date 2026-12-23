@@ -3,6 +3,7 @@
 pub mod geo;
 pub(crate) mod geo_database;
 mod host_task;
+pub(crate) mod in_use;
 mod launch;
 mod model;
 mod model_sets;
@@ -62,6 +63,8 @@ pub struct Runtime {
     pub(crate) hosts: Mutex<HashMap<ProfileId, RunningHost>>,
     pub(crate) policies: Mutex<HashMap<ProfileId, RestartPolicy>>,
     pub(crate) engines: EngineStore,
+    /// The service is ending: no profile starts any more. Read and set under the lock of `hosts`.
+    ending: AtomicBool,
 }
 
 impl Runtime {
@@ -71,7 +74,15 @@ impl Runtime {
             hosts: Mutex::default(),
             policies: Mutex::default(),
             engines,
+            ending: AtomicBool::new(false),
         }
+    }
+
+    /// Lets no profile start from now on; returns those whose engines are starting or running.
+    pub(crate) fn end(&self) -> Vec<ProfileId> {
+        let hosts = self.hosts();
+        self.ending.store(true, Ordering::SeqCst);
+        hosts.keys().copied().collect()
     }
 
     fn hosts(&self) -> std::sync::MutexGuard<'_, HashMap<ProfileId, RunningHost>> {
@@ -170,6 +181,9 @@ pub fn start(service: &Arc<Service>, id: ProfileId, request: StartRequest) -> Ap
     let way = network::way(service, &profile)?;
     {
         let mut hosts = service.runtime.hosts();
+        if service.runtime.ending.load(Ordering::SeqCst) {
+            return Err(error(ErrorKind::InvalidState, "the service is ending"));
+        }
         if hosts.contains_key(&id) {
             return Err(error(
                 ErrorKind::InvalidState,
