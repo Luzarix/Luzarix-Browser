@@ -1,4 +1,4 @@
-"""Pure parts of the page methods check (WU-B4-02, WU-B4-07)."""
+"""Pure parts of the page methods check (WU-B4-08)."""
 
 from __future__ import annotations
 

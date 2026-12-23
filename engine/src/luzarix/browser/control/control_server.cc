@@ -15,11 +15,13 @@
 #include "chrome/browser/lifetime/application_lifetime.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
+#include "luzarix/browser/control/clipboard_handlers.h"
 #include "luzarix/browser/control/data_handlers.h"
 #include "luzarix/browser/control/dialog_handlers.h"
+#include "luzarix/browser/control/element_handlers.h"
+#include "luzarix/browser/control/file_chooser.h"
 #include "luzarix/browser/control/frames_handlers.h"
 #include "luzarix/browser/control/host_methods.h"
-#include "luzarix/browser/control/clipboard_handlers.h"
 #include "luzarix/browser/control/input_handlers.h"
 #include "luzarix/browser/control/page_handlers.h"
 #include "luzarix/browser/control/pipe_client_win.h"
@@ -58,6 +60,7 @@ ControlServer::ControlServer()
                                             KeepAliveRestartOption::DISABLED)),
       contexts_(base::BindRepeating(&ControlServer::SendEvent,
                                     base::Unretained(this))) {
+  FileChooser::TakeOver();
   ReportDialogs(contexts_, base::BindRepeating(&ControlServer::SendEvent,
                                                base::Unretained(this)));
 }
@@ -148,6 +151,9 @@ void ControlServer::DispatchRequest(base::Value id,
   } else if (IsFramesMethod(method)) {
     DispatchFramesMethod(contexts_, method, params, std::move(reply),
                          std::move(fail));
+  } else if (IsElementMethod(method)) {
+    DispatchElementMethod(contexts_, method, params, std::move(reply),
+                          std::move(fail));
   } else if (IsTracerMethod(method)) {
     DispatchTracerMethod(contexts_, method, params, std::move(reply),
                          std::move(fail));

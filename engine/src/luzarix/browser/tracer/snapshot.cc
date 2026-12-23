@@ -18,6 +18,7 @@
 #include "luzarix/browser/tracer/content_tree.h"
 #include "luzarix/browser/tracer/frame_details.h"
 #include "luzarix/browser/tracer/frame_finds.h"
+#include "luzarix/browser/tracer/node_choice.h"
 #include "luzarix/browser/tracer/node_query.h"
 #include "luzarix/browser/tracer/page_model.h"
 #include "third_party/blink/public/mojom/content_extraction/ai_page_content.mojom.h"
@@ -34,6 +35,7 @@ struct Pending {
   base::TimeTicks extracted;
   optimization_guide::AIPageContentResult content;
   ContentTree tree;
+  NodeAction action;
 };
 
 PageContext ContextOf(content::WebContents& contents,
@@ -53,6 +55,19 @@ PageContext ContextOf(content::WebContents& contents,
   return context;
 }
 
+// Device pixels per CSS pixel of the page.
+float DensityOf(content::WebContents& contents) {
+  content::RenderWidgetHostView* view = contents.GetRenderWidgetHostView();
+  return view && view->GetDeviceScaleFactor() > 0 ? view->GetDeviceScaleFactor()
+                                                  : 1.0f;
+}
+
+// Goes on with |nodes| of the tree only.
+void Keep(Pending& pending, std::vector<TreeNode> nodes) {
+  pending.action =
+      KeepNodes(pending.tree, std::move(nodes), DensityOf(*pending.contents));
+}
+
 void Fail(std::unique_ptr<Pending> pending, SnapshotProblem problem) {
   std::move(pending->done).Run(base::unexpected(problem));
 }
@@ -65,7 +80,13 @@ void OnDetails(std::unique_ptr<Pending> pending,
     Fail(std::move(pending), SnapshotProblem::kNoContent);
     return;
   }
+  const std::optional<NodeId>& root = pending->request.root;
+  if (root && !details[root->frame].nodes.contains(root->dom_node_id)) {
+    Fail(std::move(pending), SnapshotProblem::kNoSuchNode);
+    return;
+  }
   Snapshot snapshot;
+  snapshot.action = std::move(pending->action);
   snapshot.model =
       PageModel(pending->tree, details, ContextOf(*contents, pending->request));
   snapshot.extraction = pending->extracted - pending->started;
@@ -80,9 +101,11 @@ void Describe(std::unique_ptr<Pending> pending) {
   Pending* raw = pending.get();
   const bool selectors =
       raw->request.with_selectors && raw->request.scope != Scope::kText;
-  CollectFrameDetails(raw->tree, raw->content.document_identifiers,
-                      raw->request.scope == Scope::kInteractive, selectors,
-                      base::BindOnce(&OnDetails, std::move(pending)));
+  CollectFrameDetails(
+      raw->tree, raw->content.document_identifiers,
+      /*actionable_only=*/raw->request.scope == Scope::kInteractive &&
+          !raw->request.root,
+      selectors, base::BindOnce(&OnDetails, std::move(pending)));
 }
 
 void OnFound(std::unique_ptr<Pending> pending,
@@ -91,8 +114,12 @@ void OnFound(std::unique_ptr<Pending> pending,
     Fail(std::move(pending), SnapshotProblem::kInvalidQuery);
     return;
   }
-  pending->tree.nodes =
-      FoundNodes(pending->tree, *ids_by_frame, pending->request.max_nodes);
+  if (!pending->contents) {
+    Fail(std::move(pending), SnapshotProblem::kNoContent);
+    return;
+  }
+  Keep(*pending,
+       FoundNodes(pending->tree, *ids_by_frame, pending->request.max_nodes));
   Describe(std::move(pending));
 }
 
@@ -100,13 +127,17 @@ void OnFound(std::unique_ptr<Pending> pending,
 // selectors, they cost the most), then only what was found is described.
 void OnAllDetails(std::unique_ptr<Pending> pending,
                   std::vector<FrameDetails> details) {
+  if (!pending->contents) {
+    Fail(std::move(pending), SnapshotProblem::kNoContent);
+    return;
+  }
   PageContext context;
   context.all_nodes = true;
   context.max_nodes = pending->tree.nodes.size();
   const base::DictValue model = PageModel(pending->tree, details, context);
-  pending->tree.nodes =
-      MatchingNodes(pending->tree, *model.FindList("nodes"),
-                    *pending->request.query, pending->request.max_nodes);
+  Keep(*pending,
+       MatchingNodes(pending->tree, *model.FindList("nodes"),
+                     *pending->request.query, pending->request.max_nodes));
   Describe(std::move(pending));
 }
 
@@ -125,6 +156,25 @@ void Find(std::unique_ptr<Pending> pending) {
                       base::BindOnce(&OnAllDetails, std::move(pending)));
 }
 
+// The nodes a snapshot without a query is about; false when its root is in no
+// frame of the page.
+bool Narrow(Pending& pending) {
+  if (pending.request.root) {
+    std::vector<TreeNode> nodes = NodesAt(pending.tree, *pending.request.root,
+                                          pending.request.whole_root);
+    if (nodes.empty()) {
+      return false;
+    }
+    Keep(pending, std::move(nodes));
+  } else if (pending.request.point) {
+    KeepTopmost(pending.tree, *pending.request.point,
+                DensityOf(*pending.contents));
+  } else if (pending.request.scope != Scope::kText) {
+    MarkCovered(pending.tree);
+  }
+  return true;
+}
+
 void OnContent(std::unique_ptr<Pending> pending,
                optimization_guide::AIPageContentResultOrError result) {
   if (!result.has_value() || !pending->contents) {
@@ -141,9 +191,13 @@ void OnContent(std::unique_ptr<Pending> pending,
                                          : TreeContent::kElements);
   if (pending->request.query) {
     Find(std::move(pending));
-  } else {
-    Describe(std::move(pending));
+    return;
   }
+  if (!Narrow(*pending)) {
+    Fail(std::move(pending), SnapshotProblem::kNoSuchNode);
+    return;
+  }
+  Describe(std::move(pending));
 }
 
 }  // namespace

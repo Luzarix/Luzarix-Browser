@@ -1,4 +1,4 @@
-"""The page methods of `lbc/1` (`pages.*`, WU-B4-02, WU-B4-07) and the page events, asked the service's way on an
+"""The page methods of `lbc/1` (`pages.*`, WU-B4-08) and the page events, asked the service's way on an
 offscreen context of a gateway route.
 
 Pass: every way of waiting ends, history goes back and forward and says when it cannot, a failed and a slow load are
