@@ -3,7 +3,7 @@
 //! [`target`] waits, scrolls with the wheel and points, the other modules press, type, choose and give files.
 
 mod choice;
-mod files;
+pub(super) mod files;
 mod image;
 mod pointing;
 mod select;

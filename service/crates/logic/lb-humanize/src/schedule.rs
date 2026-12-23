@@ -19,7 +19,7 @@ pub struct Schedule {
     pub(crate) preset: Preset,
     pub(crate) noise: Noise,
     pub(crate) layout: String,
-    pointer: Point,
+    pub(crate) pointer: Point,
     pub(crate) now_ms: f64,
     pub(crate) events: Vec<(f64, InputEvent)>,
     pub(crate) shift: Option<HeldShift>,
@@ -191,7 +191,7 @@ impl Schedule {
     }
 }
 
-fn mouse(
+pub(crate) fn mouse(
     action: MouseAction,
     at: Point,
     button: MouseButton,

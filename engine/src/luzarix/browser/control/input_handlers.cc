@@ -7,7 +7,9 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
+#include "base/files/file_path.h"
 #include "base/functional/bind.h"
 #include "base/memory/weak_ptr.h"
 #include "base/task/sequenced_task_runner.h"
@@ -16,7 +18,10 @@
 #include "content/public/browser/web_contents.h"
 #include "luzarix/browser/control/input_events.h"
 #include "luzarix/browser/control/page_lookup.h"
+#include "luzarix/browser/input/native_input.h"
 #include "luzarix/browser/model/context_models.h"
+#include "ui/events/event_constants.h"
+#include "ui/gfx/geometry/point.h"
 
 namespace luzarix::control {
 
@@ -91,6 +96,36 @@ class SchedulePlayer {
   int held_ = 0;
 };
 
+// `input.carry` {profile, page?, files, x, y}: the pointer comes with files.
+void Carry(content::WebContents* page,
+           const base::DictValue& params,
+           int& held,
+           RpcReplyCallback reply,
+           RpcErrorCallback fail) {
+  std::vector<base::FilePath> files;
+  if (const base::ListValue* names = params.FindList("files")) {
+    for (const base::Value& name : *names) {
+      if (name.is_string()) {
+        files.push_back(base::FilePath::FromUTF8Unsafe(name.GetString()));
+      }
+    }
+  }
+  const gfx::Point at(static_cast<int>(params.FindDouble("x").value_or(0)),
+                      static_cast<int>(params.FindDouble("y").value_or(0)));
+  if (files.empty() ||
+      !std::ranges::all_of(files, &base::FilePath::IsAbsolute)) {
+    std::move(fail).Run("invalid_params",
+                        "absolute paths of files are required");
+    return;
+  }
+  if (!input::CarryFiles(page->GetRenderWidgetHostView(), at, files)) {
+    std::move(fail).Run("conflict", "another drag is under way");
+    return;
+  }
+  held |= ui::EF_LEFT_MOUSE_BUTTON;
+  std::move(reply).Run(base::DictValue());
+}
+
 // Every item has a non-decreasing `at_ms` and an `event` with a `kind`.
 bool ScheduleIsValid(const base::ListValue& events) {
   int last = 0;
@@ -144,7 +179,11 @@ void DispatchInputMethod(ContextRegistry& registry,
         ->Schedule();
     return;
   }
-  // `input.text` and `input.move_to` carry their event as the params.
+  if (kind == "carry") {
+    Carry(page, params, ctx->held_buttons, std::move(reply), std::move(fail));
+    return;
+  }
+  // `input.text` and `input.move_to` have their event as the params.
   base::DictValue own_event;
   const base::DictValue* event = params.FindDict("event");
   if (kind == "text" && params.FindString("text")) {

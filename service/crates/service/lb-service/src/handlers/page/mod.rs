@@ -1,12 +1,13 @@
 //! The page-level methods of `pages`, `input`, `clipboard`, `frames`, `dialogs`, `downloads`, `permissions`,
 //! `cookies`, `storage`, `tracer`, `element`, `network` and `script.evaluate`: passed on to the profile's engine
 //! ([`forward`]), except pointer, text and wheel input of profiles with natural behaviour, which become an
-//! `input.schedule` played by the engine ([`natural`]), actions on elements, made of such schedules ([`elements`]),
+//! `input.schedule` played by the engine ([`natural`]), drags, always such a schedule ([`drag`]), actions on elements, made of such schedules ([`elements`]),
 //! the request log, which is per connection ([`network_log`]), and cookie text, which the service reads and writes
 //! ([`cookies`]).
 
 mod action;
 mod cookies;
+mod drag;
 mod elements;
 mod forward;
 mod natural;
@@ -29,9 +30,9 @@ pub(super) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     register_pages(table, service);
     forward::<input::key::InputKey>(table, service);
     forward::<input::touch::InputTouch>(table, service);
-    forward::<input::drag::InputDrag>(table, service);
     forward::<input::schedule::InputSchedule>(table, service);
     natural::register(table, service);
+    drag::register(table, service);
     forward::<clipboard::get::ClipboardGet>(table, service);
     forward::<clipboard::set::ClipboardSet>(table, service);
     forward::<frames::open::FramesOpen>(table, service);

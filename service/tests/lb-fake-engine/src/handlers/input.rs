@@ -16,7 +16,7 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
     };
     let result = match method {
         "input.mouse" | "input.key" | "input.text" | "input.wheel" | "input.touch"
-        | "input.move_to" | "input.drag" => {
+        | "input.move_to" | "input.drag" | "input.carry" => {
             context
                 .inputs
                 .push(json!({"method": method, "params": params}));

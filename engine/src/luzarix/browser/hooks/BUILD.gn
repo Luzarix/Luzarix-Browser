@@ -98,6 +98,8 @@ source_set("hooks") {
     "location_source.h",
     "media_devices_limit.cc",
     "media_devices_limit.h",
+    "page_drags.cc",
+    "page_drags.h",
     "renderer_preferences_source.cc",
     "renderer_preferences_source.h",
     "speech_voice_source.cc",
@@ -115,5 +117,6 @@ source_set("hooks") {
     "//luzarix/core",
     "//third_party/blink/public/common",
     "//services/device/public/cpp/geolocation",
+    "//ui/gfx/geometry",
   ]
 }

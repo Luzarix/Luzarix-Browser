@@ -7,6 +7,7 @@ use lb_rpc::{CatalogEntry, catalog_table};
 use schemars::generate::SchemaSettings;
 use serde_json::{Value, json};
 
+use crate::carry::InputCarry;
 use crate::contexts::{
     ContextsClose, ContextsCompact, ContextsDigest, ContextsFlush, ContextsOpen,
 };
@@ -29,6 +30,7 @@ pub const SERVICE_METHODS: &[CatalogEntry] = &[
     CatalogEntry::method::<ContextsDigest>(),
     CatalogEntry::method::<ElementLocate>(),
     CatalogEntry::method::<ElementFiles>(),
+    CatalogEntry::method::<InputCarry>(),
 ];
 
 /// The engine's calls on the service.
