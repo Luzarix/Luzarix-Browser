@@ -109,8 +109,10 @@ pub fn os_build() -> Option<String> {
 /// The names other computers may know this one by: its DNS name, alone, with its domain and as `.local`.
 pub fn names() -> Vec<String> {
     let mut names = sys::names();
-    if let Some(short) = names.first().and_then(|name| name.split('.').next()) {
-        names.extend([short.to_string(), format!("{short}.local")]);
+    let short = names.first().and_then(|name| name.split('.').next());
+    if let Some(short) = short.map(str::to_string) {
+        names.push(format!("{short}.local"));
+        names.push(short);
     }
     names.retain(|name| !name.is_empty());
     names.sort();

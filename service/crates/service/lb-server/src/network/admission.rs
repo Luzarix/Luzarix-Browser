@@ -61,14 +61,14 @@ impl Admission {
     }
 
     /// Notes a wrong token from `peer`.
-    pub(crate) fn failed(&self, peer: IpAddr) {
+    fn failed(&self, peer: IpAddr) {
         let mut state = self.state();
         if state.failures.len() >= MAX_REMEMBERED
             && let Some(oldest) = oldest(&state.failures)
         {
             state.failures.remove(&oldest);
         }
-        let entry = state.failures.entry(network_of(peer));
+        let entry = state.failures.entry(peer);
         entry.or_insert_with(|| (0, Instant::now())).0 += 1;
     }
 
@@ -102,6 +102,11 @@ pub(crate) struct Waiting {
 }
 
 impl Waiting {
+    /// The client did not show the token.
+    pub(crate) fn failed(&self) {
+        self.places.failed(self.peer);
+    }
+
     /// The client showed the token: it takes a client's place, and its address starts afresh.
     pub(crate) fn admit(self) -> Admitted {
         let mut state = self.places.state();
@@ -165,7 +170,7 @@ mod tests {
         let one = address("2001:db8:1:2::1");
         let waiting = places.enter(one).expect("a place");
         for _ in 0..MAX_FAILURES {
-            places.failed(one);
+            waiting.failed();
         }
         assert!(places.enter(address("2001:db8:1:2::ffff")).is_none());
         assert!(places.enter(address("2001:db8:1:3::1")).is_some());

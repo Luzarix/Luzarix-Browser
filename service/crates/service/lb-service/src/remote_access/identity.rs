@@ -22,7 +22,7 @@ pub(super) fn token(secrets: &SecretStore) -> io::Result<Secret<String>> {
 /// Another token (256 random bits), stored in place of the old one.
 pub(super) fn make_token(secrets: &SecretStore) -> io::Result<Secret<String>> {
     let mut bytes = [0u8; 32];
-    getrandom::fill(&mut bytes).map_err(io::Error::other)?;
+    getrandom::fill(&mut bytes).map_err(|e| io::Error::other(e.to_string()))?;
     let token = Secret::new(URL_SAFE_NO_PAD.encode(bytes));
     secrets.set_token(TOKEN, &token).map_err(io::Error::other)?;
     Ok(token)

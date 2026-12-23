@@ -154,12 +154,13 @@ impl Session {
                         return Ok(params.client.0);
                     }
                     Err(problem) => {
-                        let shown = problem.data.kind == ErrorKind::Incompatible;
-                        self.send(answer(&request, Err(problem))).await;
-                        // The versions are compared after the token: this client has the right one.
-                        if shown && self.terms.access.is_network() {
-                            return Err(End::Left);
+                        // The versions are compared after the token: such a client has the right one.
+                        let guess = problem.data.kind != ErrorKind::Incompatible;
+                        if let Some(place) = self.terms.waiting.as_ref().filter(|_| guess) {
+                            // Counted before the client knows, or quick guesses would overtake the count.
+                            place.failed();
                         }
+                        self.send(answer(&request, Err(problem))).await;
                     }
                 }
             }
