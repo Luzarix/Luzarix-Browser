@@ -10,7 +10,8 @@ use lb_profile_schema::device::keyboard::KeyboardLayout;
 use lb_profile_schema::device::os::OsName;
 use serde_json::{Value, json};
 
-/// The network voices of desktop Google Chrome, in its order.
+/// The network voices of desktop Google Chrome, in its order (two names have a non-breaking space, as Chrome's
+/// `network_speech_synthesis/manifest.json` writes them).
 const CHROME_NETWORK_VOICES: [(&str, &str); 19] = [
     ("Google Deutsch", "de-DE"),
     ("Google US English", "en-US"),
@@ -28,8 +29,8 @@ const CHROME_NETWORK_VOICES: [(&str, &str); 19] = [
     ("Google polski", "pl-PL"),
     ("Google português do Brasil", "pt-BR"),
     ("Google русский", "ru-RU"),
-    ("Google 普通话（中国大陆）", "zh-CN"),
-    ("Google 粤語（香港）", "zh-HK"),
+    ("Google\u{a0}普通话（中国大陆）", "zh-CN"),
+    ("Google\u{a0}粤語（香港）", "zh-HK"),
     ("Google 國語（臺灣）", "zh-TW"),
 ];
 
@@ -118,6 +119,7 @@ mod tests {
             .cloned()
             .unwrap_or_default();
         assert_eq!(voices.len(), 20);
+        assert_eq!(voices[17]["name"], "Google\u{a0}普通话（中国大陆）");
         assert_eq!(voices[0]["default"], true);
         assert_eq!(
             voices
