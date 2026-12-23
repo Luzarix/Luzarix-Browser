@@ -23,7 +23,8 @@ constexpr std::array<std::string_view, 8> kNamedByText = {
     "link", "button", "heading", "menuitem", "tab", "option", "cell", "label"};
 
 template <size_t N>
-bool OneOf(const std::array<std::string_view, N>& list, std::string_view value) {
+bool OneOf(const std::array<std::string_view, N>& list,
+           std::string_view value) {
   return std::find(list.begin(), list.end(), value) != list.end();
 }
 
@@ -77,9 +78,9 @@ std::string Name(const TreeNode& node,
 std::string Role(const TreeNode& node, const mojom::NodeDetails* details) {
   std::string role = AriaRoleOf(*node.attributes);
   if (role.empty() || role == "generic") {
-    const std::string implicit =
-        core::ImplicitRole(details ? details->tag : "", DetailAttribute(details, "type"),
-                           !DetailAttribute(details, "href").empty());
+    const std::string implicit = core::ImplicitRole(
+        details ? details->tag : "", DetailAttribute(details, "type"),
+        !DetailAttribute(details, "href").empty());
     role = role.empty() || implicit != "generic" ? implicit : role;
   }
   return role;
@@ -97,6 +98,10 @@ base::ListValue Selectors(const mojom::NodeDetails& details) {
   return out;
 }
 
+const char* ShadowName(mojom::ShadowKind kind) {
+  return kind == mojom::ShadowKind::kOpen ? "open" : "closed";
+}
+
 void AddDetails(const mojom::NodeDetails& details, base::DictValue& out) {
   if (!details.tag.empty()) {
     out.Set("tag", details.tag);
@@ -109,8 +114,7 @@ void AddDetails(const mojom::NodeDetails& details, base::DictValue& out) {
     out.Set("attributes", std::move(attributes));
   }
   if (details.shadow != mojom::ShadowKind::kNone) {
-    out.Set("shadow",
-            details.shadow == mojom::ShadowKind::kOpen ? "open" : "closed");
+    out.Set("shadow", ShadowName(details.shadow));
   }
   if (!details.selectors.empty()) {
     out.Set("selectors", Selectors(details));
@@ -128,8 +132,19 @@ base::DictValue NodeModel(const TreeNode& node,
                           const mojom::NodeDetails* details,
                           const NodeContext& context) {
   base::DictValue out;
-  const std::string role = Role(node, details);
   out.Set("ref", NodeRef(node.frame, node.dom_node_id));
+  if (node.text_run) {
+    out.Set("role", "text");
+    out.Set("text", node.text);
+    if (details && details->shadow != mojom::ShadowKind::kNone) {
+      out.Set("shadow", ShadowName(details->shadow));
+    }
+    if (node.attributes->has_geometry()) {
+      out.Set("geometry", Geometry(node.attributes->geometry(), context));
+    }
+    return out;
+  }
+  const std::string role = Role(node, details);
   out.Set("role", role);
   const std::string name = Name(node, details, role, context.label);
   if (!name.empty()) {

@@ -30,7 +30,8 @@ class Collector : public base::RefCounted<Collector> {
            content::RenderFrameHost* frame,
            std::vector<int32_t> ids,
            bool with_selectors) {
-    auto remote = std::make_unique<mojo::AssociatedRemote<mojom::TracerAgent>>();
+    auto remote =
+        std::make_unique<mojo::AssociatedRemote<mojom::TracerAgent>>();
     frame->GetRemoteAssociatedInterfaces()->GetInterface(remote.get());
     ++pending_;
     (*remote)->DescribeNodes(
@@ -81,6 +82,16 @@ class Collector : public base::RefCounted<Collector> {
 
 }  // namespace
 
+content::RenderFrameHost* FrameOf(
+    const ContentTree& tree,
+    const base::flat_map<std::string, content::WeakDocumentPtr>& documents,
+    size_t index) {
+  const auto document = documents.find(tree.frames[index].document_token);
+  return document == documents.end()
+             ? nullptr
+             : document->second.AsRenderFrameHostIfValid();
+}
+
 void CollectFrameDetails(
     const ContentTree& tree,
     const base::flat_map<std::string, content::WeakDocumentPtr>& documents,
@@ -96,12 +107,7 @@ void CollectFrameDetails(
   auto collector =
       base::MakeRefCounted<Collector>(tree.frames.size(), std::move(done));
   for (size_t index = 0; index < tree.frames.size(); ++index) {
-    const auto document = documents.find(tree.frames[index].document_token);
-    content::RenderFrameHost* frame =
-        document == documents.end()
-            ? nullptr
-            : document->second.AsRenderFrameHostIfValid();
-    if (frame) {
+    if (content::RenderFrameHost* frame = FrameOf(tree, documents, index)) {
       collector->Ask(index, frame, std::move(ids[index]), with_selectors);
     }
   }

@@ -20,12 +20,7 @@ pub const MAX_TEXT: usize = 80;
 
 /// The text form of a page model.
 pub fn format(model: &PageModel) -> String {
-    let mut out = format!(
-        "page {} {} rev {}\n",
-        quoted(&model.title),
-        model.url,
-        model.revision
-    );
+    let mut out = page_line(model);
     for frame in &model.frames {
         let lines: Vec<String> = model
             .nodes
@@ -46,7 +41,17 @@ pub fn format(model: &PageModel) -> String {
     out
 }
 
-fn in_frame(node: &Node, index: u32) -> bool {
+/// The first line of a text form.
+pub(crate) fn page_line(model: &PageModel) -> String {
+    format!(
+        "page {} {} rev {}\n",
+        quoted(&model.title),
+        model.url,
+        model.revision
+    )
+}
+
+pub(crate) fn in_frame(node: &Node, index: u32) -> bool {
     node.node_ref
         .0
         .strip_prefix('f')
@@ -55,7 +60,7 @@ fn in_frame(node: &Node, index: u32) -> bool {
         == Some(index)
 }
 
-fn frame_line(frame: &Frame) -> String {
+pub(crate) fn frame_line(frame: &Frame) -> String {
     let origin = if frame.cross_origin {
         " cross-origin"
     } else {

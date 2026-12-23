@@ -11,6 +11,7 @@ use lb_profile_schema::geolocation::Geolocation;
 use lb_profile_schema::locale::{LanguageList, LanguageTag, TimeZoneName};
 use lb_profile_schema::network::WebRtcMode;
 use lb_profile_schema::resolved::{Resolved, WebRtcEffective};
+use lb_profile_schema::start::WindowMode;
 use lb_profile_schema::{Profile, ProfileId, ProfileState};
 
 use super::{StartRequest, model_sets};
@@ -26,13 +27,14 @@ pub(crate) fn open_params(
 ) -> ApiResult<ContextOpenParams> {
     let (profile, state) = service.profiles.get(id).map_err(from_store)?;
     let key = service.secrets.profile_key(id).map_err(from_store)?;
+    let window_mode = request.window_mode.unwrap_or(profile.start.window_mode);
     let settings = ContextSettings {
-        window_mode: request.window_mode.unwrap_or(profile.start.window_mode),
+        window_mode,
         restore_session: profile.start.restore_session,
         urls: profile.start.urls.clone(),
         extensions: profile.start.extensions.clone(),
         blocking: profile.network.blocking,
-        system_clipboard: false,
+        system_clipboard: window_mode == WindowMode::Visible,
     };
     let paths = ContextPaths {
         user_data: service.layout.user_data(id).to_string_lossy().into_owned(),
