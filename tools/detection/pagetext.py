@@ -1,8 +1,8 @@
 """The readable text of a page, from the two sources a run has.
 
-The engine gives the page model of `tracer.snapshot` (docs/tracer.md): the text runs in document order, no page
-script involved. Chrome for Testing gives `document.body.innerText`. Both end up as a list of lines; `blob` joins them
-into one whitespace-collapsed text, the form the comparison reads, because the two sources cut lines differently.
+The engine gives the readable text of `tracer.snapshot` (docs/tracer.md, scope `text`), no page script involved. Chrome
+for Testing gives `document.body.innerText`. Both end up as a list of lines; `blob` joins them into one
+whitespace-collapsed text, the form the comparison reads, because the two sources cut lines differently.
 """
 
 from __future__ import annotations
@@ -10,29 +10,20 @@ from __future__ import annotations
 import re
 
 SPACES = re.compile(r"\s+")
-# Roles whose accessible name is shown text the page itself has no text run for (a field's label, an image's alt).
-NAMED_ROLES = {"textbox", "searchbox", "combobox", "checkbox", "radio", "switch", "slider", "spinbutton", "img"}
+# Where the text of a frame starts in the readable text (docs/tracer.md): `innerText` has the main document only.
+FRAME = re.compile(r"frame f\d+ ")
 
 
 def collapse(text: str) -> str:
     return SPACES.sub(" ", text).strip()
 
 
-def model_lines(model: dict) -> list[str]:
-    """Text runs of a `lbt/1` page model in document order, a run repeating the one before it dropped, plus the
-    names of the controls that have no text of their own."""
-    lines: list[str] = []
-    for node in model.get("nodes") or []:
-        role = node.get("role")
-        if role == "text":
-            text = collapse(str(node.get("text") or ""))
-        elif role in NAMED_ROLES:
-            text = collapse(str(node.get("name") or ""))
-        else:
-            continue
-        if text and (not lines or lines[-1] != text):
-            lines.append(text)
-    return lines
+def reading_lines(text: str) -> tuple[list[str], bool]:
+    """Lines of the main document in the readable text of a page, and whether the page was cut."""
+    lines = text.splitlines()[1:]  # after the line that names the page
+    truncated = lines[-1:] == ["truncated"]
+    end = next((index for index, line in enumerate(lines) if FRAME.match(line)), len(lines) - truncated)
+    return [line for line in map(collapse, lines[:end]) if line], truncated
 
 
 def inner_text_lines(text: str) -> list[str]:

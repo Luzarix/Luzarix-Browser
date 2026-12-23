@@ -53,8 +53,8 @@ python tools/detection/check.py all --out <folder> --hidden <folder>\check.log
 **Engine.** Starts the service, waits until `service.info.widevine` appears (a real Chrome always has the module),
 creates one profile with the generator's defaults ("like this computer"), starts it in the given window mode
 (`offscreen` by default), then for every site: `pages.navigate` (wait for `load`), the site's settle time (the sites
-run their own tests and show the verdict late), `tracer.snapshot` with scope `full`; the page text is the text runs of
-the model in document order (no page script runs). Then it stops and deletes the profile and shuts the service down;
+run their own tests and show the verdict late), `tracer.snapshot` with scope and format `text`; the page text is what a
+person reads in the main document (no page script runs). Then it stops and deletes the profile and shuts the service down;
 a failed site is recorded and the run goes on.
 
 **Control.** Chrome for Testing with a fresh temporary profile folder, `--no-sandbox`, `--disable-field-trial-config`
