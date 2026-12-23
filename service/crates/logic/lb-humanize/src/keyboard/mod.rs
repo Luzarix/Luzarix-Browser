@@ -3,6 +3,7 @@
 //! IME commits them.
 
 pub mod rhythm;
+pub mod shift;
 pub mod typos;
 
 use crate::noise::Noise;

@@ -133,7 +133,7 @@ fn tracer_and_elements_over_the_command_line() {
     env.lbctl(&["service", "shutdown"]);
 }
 
-/// `lbctl element ...` on the recorded login form.
+/// `lbctl element ...` on the recorded login and order forms.
 fn elements_over_the_command_line(env: &Environment) {
     env.lbctl(&["element", "click", "Web", "f0:n10"]);
     env.lbctl(&[
@@ -145,10 +145,6 @@ fn elements_over_the_command_line(env: &Environment) {
         "--input",
         "ann@example.com",
     ]);
-    assert_eq!(
-        env.lbctl(&["element", "select", "Web", "f0:n8", "--value", "on"])["selected"][0],
-        "on"
-    );
     let shot = env.data.join("element.png");
     env.lbctl(&[
         "element",
@@ -161,4 +157,7 @@ fn elements_over_the_command_line(env: &Environment) {
     ]);
     assert!(shot.exists(), "the element's image is in the file");
     fails(env, &["element", "hover", "Web", "f0:n999"], "no element");
+    env.lbctl(&["pages", "navigate", "Web", "https://shop.example/order"]);
+    let choice = ["element", "select", "Web", "f0:n3", "--value", "Germany"];
+    assert_eq!(env.lbctl(&choice)["selected"][0], "de");
 }

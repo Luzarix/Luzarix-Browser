@@ -15,6 +15,7 @@
 
 pub mod contexts;
 pub mod digest;
+pub mod element;
 pub mod host;
 pub mod model;
 pub mod passthrough;

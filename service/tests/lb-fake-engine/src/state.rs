@@ -23,6 +23,8 @@ pub struct Context {
     pub clipboard: Option<String>,
     /// Input events received (for `fake:inputs`).
     pub inputs: Vec<Value>,
+    /// What the active page shows after the input it got.
+    pub view: crate::page_view::PageView,
     /// Open frame deliveries, each writing its ring.
     pub frames: Vec<crate::frames::FrameSource>,
     /// Number for the next frame delivery id.
@@ -47,5 +49,11 @@ impl Engine {
     pub fn context(&mut self, profile: &str) -> Option<&mut Context> {
         let id = ProfileId(profile.parse().ok()?);
         self.contexts.get_mut(&id)
+    }
+
+    /// A page whose address holds `fake:slow-close` makes closing its context take long.
+    pub fn closes_slowly(&self) -> bool {
+        let mut pages = self.contexts.values().flat_map(|context| &context.pages);
+        pages.any(|page| page.url.contains("fake:slow-close"))
     }
 }

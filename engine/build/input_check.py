@@ -3,10 +3,11 @@ route opens a page served from memory, and the check sends `input.mouse`, `input
 (clicks with click counts, the right and middle buttons, wheel, keys by the model's keyboard layout, committed text in
 Chinese and Russian). The page logs every event with the time its handler ran; each call's send time against the first
 handler after it gives the API-to-page latency. A second context, with a ru-RU keyboard in its model, types by the
-same kind of key codes.
+same kind of key codes; a third one types the way the service does: keys go down and up by the character they give.
 
-Pass: every event trusted; the text area holds what was typed in each layout; the wheel scrolled; the click, the double
-click, the right and the middle button reached the target; no engine window on the desktop.
+Pass: every event trusted; the text area holds what was typed in each layout and by characters, Shift being a key of
+its own there; the wheel scrolled; the click, the double click, the right and the middle button reached the target, a
+click with Control held says so; no engine window on the desktop.
 
 Usage: python engine/build/input_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -35,7 +36,7 @@ const at = () => performance.timeOrigin + performance.now();
 const record = (e, extra) => log.push(Object.assign({type: e.type, trusted: e.isTrusted, t: at()}, extra));
 for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "contextmenu",
                     "auxclick"]) {
-  addEventListener(type, (e) => record(e, {detail: e.detail, button: e.button, buttons: e.buttons,
+  addEventListener(type, (e) => record(e, {detail: e.detail, button: e.button, buttons: e.buttons, ctrl: e.ctrlKey,
                                            x: e.clientX, y: e.clientY, target: e.target.id}), true);
 }
 for (const type of ["pointermove", "mousemove", "pointerover", "mouseover", "pointerenter"]) {
@@ -50,7 +51,8 @@ addEventListener("beforeinput", (e) => record(e, {inputType: e.inputType, data: 
                  true);
 addEventListener("input", (e) => record(e, {inputType: e.inputType, data: e.data, composing: e.isComposing}), true);
 addEventListener("contextmenu", (e) => e.preventDefault());
-window.report = () => JSON.stringify({log, value: document.getElementById("t").value,
+const text = document.getElementById("t");
+window.report = () => JSON.stringify({log, value: text.value, selected: [text.selectionStart, text.selectionEnd],
                                       scrollTop: document.getElementById("z").scrollTop});
 fetch("/report", {method: "POST", body: JSON.stringify({ready: true})});
 </script>"""
@@ -63,8 +65,13 @@ def key(code: str, *modifiers: str) -> tuple[str, dict]:
     return "input.key", {"event": {"action": "press", "code": code, "modifiers": list(modifiers)}}
 
 
-def mouse(action: str, at: dict, button: str = "left", count: int = 1) -> tuple[str, dict]:
-    return "input.mouse", {"event": {"action": action, **at, "button": button, "click_count": count}}
+def by_value(action: str, value: str, *modifiers: str) -> tuple[str, dict]:
+    return "input.key", {"event": {"action": action, "key": value, "modifiers": list(modifiers)}}
+
+
+def mouse(action: str, at: dict, button: str = "left", count: int = 1, *modifiers: str) -> tuple[str, dict]:
+    return "input.mouse", {"event": {"action": action, **at, "button": button, "click_count": count,
+                                     "modifiers": list(modifiers)}}
 
 
 STEPS_EN = [
@@ -80,7 +87,18 @@ STEPS_EN = [
     mouse("click", TARGET_AT, "middle"),
 ]
 STEPS_RU = [mouse("click", TEXT_AT), *(key(c) for c in ["KeyG", "KeyH", "KeyB", "KeyD", "KeyT", "KeyN"])]  # привет
-EXPECTED = {"en-US": "Hi 你好здравствуйте\n", "ru-RU": "привет"}
+STEPS_VALUES = [
+    mouse("click", TEXT_AT),
+    by_value("down", "Shift", "shift"), by_value("down", "H", "shift"), by_value("up", "H", "shift"),
+    by_value("up", "Shift"), by_value("press", "i"), by_value("press", "!"),
+    by_value("press", "€"),                                                             # no key of en-US gives it
+    by_value("down", "Control", "control"), by_value("press", "a", "control"), by_value("up", "Control"),
+    ("input.move_to", TARGET_AT), mouse("click", TARGET_AT, "left", 1, "control"),
+]
+EXPECTED = {"en-US": "Hi 你好здравствуйте\n", "ru-RU": "привет", "values": "Hi!€"}
+# Keys as the page must see them: type, key, code, Shift held.
+CAPITAL = [["keydown", "Shift", "ShiftLeft", True], ["keydown", "H", "KeyH", True], ["keypress", "H", "KeyH", True],
+           ["keyup", "H", "KeyH", True], ["keyup", "Shift", "ShiftLeft", False]]
 
 
 def latencies(marks: list[float], events: list[dict]) -> list[float]:
@@ -125,6 +143,20 @@ def play(exe: Path, route: Route, layout: str, steps: list) -> dict:
     return {**json.loads(answer["value"]), "marks": marks, "windows_on_screen": on_screen}
 
 
+def by_value_checks(run: dict) -> dict:
+    """What the page saw of the keys given by their characters, of the pointer and of the modifiers."""
+    log = run["log"]
+    keys = [[e["type"], e["key"], e["code"], e["shift"]] for e in log if e["type"].startswith("key")]
+    moves = [[e["x"], e["y"]] for e in log if e["type"] == "mousemove"]
+    return {
+        "a capital is typed with the Shift key": keys[:len(CAPITAL)] == CAPITAL,
+        "a symbol is typed on its key": ["keypress", "!", "Digit1", True] in keys,
+        "Control and A select all": run["selected"] == [0, len(EXPECTED["values"])],
+        "the pointer moved": [TARGET_AT["x"], TARGET_AT["y"]] in moves,
+        "a click with Control held": any(e["type"] == "click" and e["ctrl"] for e in log),
+    }
+
+
 def verdict(runs: dict[str, dict]) -> dict:
     en = runs["en-US"]["log"]
     on_target = [e for e in en if e.get("target") in ("d", "z")]
@@ -139,6 +171,7 @@ def verdict(runs: dict[str, dict]) -> dict:
         "middle button": any(e["type"] == "mousedown" and e["button"] == 1 for e in on_target),
         "wheel scrolled": runs["en-US"]["scrollTop"] > 0,
         "no window on the desktop": not any(run["windows_on_screen"] for run in runs.values()),
+        **by_value_checks(runs["values"]),
     })
     return checks
 
@@ -152,7 +185,8 @@ def main(argv: list[str] | None = None) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     route = Route()
     try:
-        runs = {"en-US": play(args.exe, route, "en-US", STEPS_EN), "ru-RU": play(args.exe, route, "ru-RU", STEPS_RU)}
+        runs = {"en-US": play(args.exe, route, "en-US", STEPS_EN), "ru-RU": play(args.exe, route, "ru-RU", STEPS_RU),
+                "values": play(args.exe, route, "en-US", STEPS_VALUES)}
     finally:
         route.close()
     gaps = sorted(g for run in runs.values() for g in latencies(run["marks"], run["log"]))

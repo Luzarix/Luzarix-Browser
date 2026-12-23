@@ -106,7 +106,7 @@ The service writes it into a transfer file and compares it with a digest taken a
 ## Page-level groups
 
 The engine serves these groups of `lba/1` with **the same method names, params and results**: `pages`, `input`,
-`clipboard`, `tracer`, `element`, `frames`, `cookies`, `storage`, `downloads`, `dialogs`, `permissions`,
+`clipboard`, `tracer`, `frames`, `cookies`, `storage`, `downloads`, `dialogs`, `permissions`,
 `network`, `script`, `automation`. `stream` is the service's own: it opens a ring with `frames.open` and encodes it
 ([`frames.md`](frames.md), "Video stream"). In `lbc/1` their `profile` member always holds the profile's id (the service has
 resolved the client's selector) and `page` holds the host's page id. The engine sends the matching events unchanged:
@@ -118,10 +118,32 @@ windows use the computer's (`settings.system_clipboard` says which). The page me
 `engine/build/pages_check.py`.
 
 A handler of `lba/1` in the service is therefore: check the call → resolve the profile to its host → pass the call on
-`lbc/1` → return the answer. One exception: `input.move_to`, `input.mouse`, `input.text` and `input.wheel` of a profile
-with natural behaviour (`behavior.input`) reach the engine as an `input.schedule` the service builds from the
-profile's seed (`lb-humanize`, plan §8); the service keeps each profile's pointer position. Methods about profiles, proxies, engines, fingerprints, transfer and the service itself
-never reach an engine.
+`lbc/1` → return the answer. Two exceptions: `input.move_to`, `input.mouse`, `input.text` and `input.wheel` of a
+profile with natural behaviour (`behavior.input`) reach the engine as an `input.schedule` the service builds from the
+profile's seed (`lb-humanize`, plan §8); and `element.*` is the service's own (below). The service keeps each profile's
+pointer position. Methods about profiles, proxies, engines, fingerprints, transfer and the service itself never reach
+an engine.
+
+### Acting on elements
+
+The engine only tells where an element is and answers the page's file dialog; the service makes `element.click`,
+`element.type`, `element.select` and the others of these two calls and of input schedules, so an action is what a
+person could have done: the wheel turned over the element's view, the pointer moved to the element, a press, keys. No
+script runs in the page and nothing is scrolled, focused or chosen from outside.
+
+| Method | Params → result | Notes |
+|---|---|---|
+| `element.locate` | `{profile, page?, element}` → `{node, viewport, press?, scroller?, options}` | Where the element is now. `press`: a point a press reaches it at, by hit testing through frames, and the `area` around it where any press does (without a size only the point is sure); absent when it is out of view, covered or has no box. `scroller`: the visible box of the innermost scroller or frame around it. `options` of a `<select>`: `{value, label, selected, disabled}` |
+| `element.files` | `{profile, page?, files, wait_ms?, choosing_ms?}` → `{answered}` | Gives files to the file dialog the page has open or opens within `wait_ms`, `choosing_ms` after it opened. The service asks before the click, so the dialog never appears; without this call Chrome's own dialog opens in a visible window, and an offscreen page's waits unseen |
+
+The service looks at the element until it stands ready (`timeout_ms`), looks again when the pointer has arrived — an
+element that moved meanwhile is followed — and only then presses. A list is opened by a click and chosen from with
+the arrows or its first letters, then asked what it has taken. Checks: `engine/build/elements_check.py` (the engine),
+`service/tests/lb-fake-engine/tests/element_actions.rs` (the service).
+
+**Keys by value.** `input.key` and the keys of a schedule name a key by `code` or by `key`, the value it gives in the
+profile's keyboard layout (or else in the US one). Shift is a key of its own in what the service sends; a character no
+key gives is committed as an input method does (`engine/build/input_check.py`).
 
 ## Fake engine
 

@@ -31,6 +31,10 @@ int ButtonFlag(MouseButton button) {
       return ui::EF_MIDDLE_MOUSE_BUTTON;
     case MouseButton::kRight:
       return ui::EF_RIGHT_MOUSE_BUTTON;
+    case MouseButton::kBack:
+      return ui::EF_BACK_MOUSE_BUTTON;
+    case MouseButton::kForward:
+      return ui::EF_FORWARD_MOUSE_BUTTON;
   }
 }
 
@@ -87,6 +91,26 @@ aura::WindowTreeHost* KeyboardHost(content::RenderWidgetHostView* view) {
   return chosen;
 }
 
+ui::InputMethod* KeyboardOf(content::RenderWidgetHostView* view) {
+  aura::WindowTreeHost* host = HostOf(view) ? KeyboardHost(view) : nullptr;
+  return host ? host->GetInputMethod() : nullptr;
+}
+
+int ModifierFlagOf(ui::KeyboardCode key_code) {
+  switch (key_code) {
+    case ui::VKEY_SHIFT:
+      return ui::EF_SHIFT_DOWN;
+    case ui::VKEY_CONTROL:
+      return ui::EF_CONTROL_DOWN;
+    case ui::VKEY_MENU:
+      return ui::EF_ALT_DOWN;
+    case ui::VKEY_LWIN:
+      return ui::EF_COMMAND_DOWN;
+    default:
+      return ui::EF_NONE;
+  }
+}
+
 ui::TextInputClient* TextClientOf(content::RenderWidgetHostView* view) {
   aura::WindowTreeHost* host = HostOf(view);
   return host ? host->GetInputMethod()->GetTextInputClient() : nullptr;
@@ -96,32 +120,38 @@ ui::TextInputClient* TextClientOf(content::RenderWidgetHostView* view) {
 
 void MouseMove(content::RenderWidgetHostView* view,
                const gfx::Point& at,
-               int buttons_down) {
+               int buttons_down,
+               int modifiers) {
   SendMouse(
       view,
       buttons_down ? ui::EventType::kMouseDragged : ui::EventType::kMouseMoved,
-      at, buttons_down, 0, 0);
+      at, buttons_down | modifiers, 0, 0);
 }
 
 void MousePress(content::RenderWidgetHostView* view,
                 const gfx::Point& at,
                 MouseButton button,
-                int click_count) {
+                int click_count,
+                int modifiers) {
   const int flag = ButtonFlag(button);
-  SendMouse(view, ui::EventType::kMousePressed, at, flag, flag, click_count);
+  SendMouse(view, ui::EventType::kMousePressed, at, flag | modifiers, flag,
+            click_count);
 }
 
 void MouseRelease(content::RenderWidgetHostView* view,
                   const gfx::Point& at,
                   MouseButton button,
-                  int click_count) {
+                  int click_count,
+                  int modifiers) {
   const int flag = ButtonFlag(button);
-  SendMouse(view, ui::EventType::kMouseReleased, at, flag, flag, click_count);
+  SendMouse(view, ui::EventType::kMouseReleased, at, flag | modifiers, flag,
+            click_count);
 }
 
 void Wheel(content::RenderWidgetHostView* view,
            const gfx::Point& at,
-           const gfx::Vector2d& delta) {
+           const gfx::Vector2d& delta,
+           int modifiers) {
   aura::WindowTreeHost* host = HostOf(view);
   if (!host) {
     return;
@@ -130,38 +160,55 @@ void Wheel(content::RenderWidgetHostView* view,
   // Platform offsets point up and left: a wheel turned towards the user is
   // negative, and the page reads it as a positive deltaY.
   ui::MouseWheelEvent event(gfx::Vector2d(-delta.x(), -delta.y()), point, point,
-                            ui::EventTimeForNow(), ui::EF_NONE, ui::EF_NONE);
+                            ui::EventTimeForNow(), modifiers, ui::EF_NONE);
   std::ignore = host->GetEventSink()->OnEventFromSource(&event);
+}
+
+bool KeyDown(content::RenderWidgetHostView* view,
+             const MappedKey& key,
+             int modifiers) {
+  ui::InputMethod* input_method = KeyboardOf(view);
+  if (!input_method) {
+    return false;
+  }
+  // A modifier key's own press already counts as held.
+  const int flags = modifiers | ModifierFlagOf(key.key_code);
+  DispatchKey(input_method, ui::KeyEvent(ui::EventType::kKeyPressed,
+                                         key.key_code, key.dom_code, flags,
+                                         key.dom_key, ui::EventTimeForNow()));
+  // The platform's WM_CHAR: the typed character, unless a shortcut.
+  const bool shortcut = flags & (ui::EF_CONTROL_DOWN | ui::EF_ALT_DOWN);
+  if (key.character && !shortcut) {
+    DispatchKey(input_method,
+                ui::KeyEvent(ui::EventType::kKeyPressed, key.key_code,
+                             key.dom_code, flags, key.dom_key,
+                             ui::EventTimeForNow(), /*is_char=*/true));
+  }
+  return true;
+}
+
+bool KeyUp(content::RenderWidgetHostView* view,
+           const MappedKey& key,
+           int modifiers) {
+  ui::InputMethod* input_method = KeyboardOf(view);
+  if (!input_method) {
+    return false;
+  }
+  DispatchKey(
+      input_method,
+      ui::KeyEvent(ui::EventType::kKeyReleased, key.key_code, key.dom_code,
+                   modifiers & ~ModifierFlagOf(key.key_code), key.dom_key,
+                   ui::EventTimeForNow()));
+  return true;
 }
 
 bool PressKey(content::RenderWidgetHostView* view,
               std::string_view code,
               std::string_view layout,
               int modifiers) {
-  aura::WindowTreeHost* host = HostOf(view) ? KeyboardHost(view) : nullptr;
   const std::optional<MappedKey> key =
       MapKey(code, layout, modifiers & ui::EF_SHIFT_DOWN);
-  if (!host || !key) {
-    return false;
-  }
-  ui::InputMethod* input_method = host->GetInputMethod();
-  DispatchKey(
-      input_method,
-      ui::KeyEvent(ui::EventType::kKeyPressed, key->key_code, key->dom_code,
-                   modifiers, key->dom_key, ui::EventTimeForNow()));
-  // The platform's WM_CHAR: the typed character, unless a shortcut.
-  const bool shortcut = modifiers & (ui::EF_CONTROL_DOWN | ui::EF_ALT_DOWN);
-  if (key->character && !shortcut) {
-    DispatchKey(input_method,
-                ui::KeyEvent(ui::EventType::kKeyPressed, key->key_code,
-                             key->dom_code, modifiers, key->dom_key,
-                             ui::EventTimeForNow(), /*is_char=*/true));
-  }
-  DispatchKey(
-      input_method,
-      ui::KeyEvent(ui::EventType::kKeyReleased, key->key_code, key->dom_code,
-                   modifiers, key->dom_key, ui::EventTimeForNow()));
-  return true;
+  return key && KeyDown(view, *key, modifiers) && KeyUp(view, *key, modifiers);
 }
 
 void ComposeText(content::RenderWidgetHostView* view,

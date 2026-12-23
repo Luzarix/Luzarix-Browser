@@ -1,7 +1,7 @@
 //! The tracer API through the service on the fake engine (WU-B5-06): every method of `tracer`, `element` and
-//! `network` answers by the contract; queries, hit tests and element actions work on a recorded page with open and
-//! closed shadow trees and a cross-site frame (`tests/fixtures/pages/shadow-dom.json`, recorded from the engine's own
-//! tracer); the request log reaches only the connections that asked for it.
+//! `network` answers by the contract; queries, hit tests and clicks work on a recorded page with open and closed shadow
+//! trees and a cross-site frame (`tests/fixtures/pages/shadow-dom.json`, recorded from the engine's own tracer); the
+//! request log reaches only the connections that asked for it.
 
 mod support;
 
@@ -51,11 +51,6 @@ const PLAN: &[(&str, &str, Option<&str>)] = &[
         r##"{"element": {"query": {"css": "#email"}}, "text": "ann@example.com"}"##,
         None,
     ),
-    (
-        "element.select",
-        r#"{"element": {"ref": "f0:n8"}, "values": ["on"]}"#,
-        None,
-    ),
     ("element.hover", r#"{"element": {"ref": "f0:n12"}}"#, None),
     ("element.focus", r#"{"element": {"ref": "f0:n7"}}"#, None),
     (
@@ -64,13 +59,24 @@ const PLAN: &[(&str, &str, Option<&str>)] = &[
         None,
     ),
     (
-        "element.upload",
-        r#"{"element": {"ref": "f0:n5"}, "files": ["FOLDER/shot.png"]}"#,
+        "element.screenshot",
+        r#"{"element": {"query": {"text": {"text": "Sign in"}}}}"#,
+        None,
+    ),
+    // A form with lists and a file (`tests/fixtures/pages/order-form.json`).
+    (
+        "pages.navigate",
+        r#"{"url": "https://shop.example/order"}"#,
         None,
     ),
     (
-        "element.screenshot",
-        r#"{"element": {"query": {"text": {"text": "Sign in"}}}}"#,
+        "element.select",
+        r#"{"element": {"ref": "f0:n3"}, "values": ["de"]}"#,
+        None,
+    ),
+    (
+        "element.upload",
+        r#"{"element": {"ref": "f0:n21"}, "files": ["FOLDER/scan.png"]}"#,
         None,
     ),
     (
@@ -142,11 +148,11 @@ async fn queries_and_actions_reach_shadow_trees_and_frames() {
     result(calls.call(7, "element.click", click).await);
     let inputs = json!({"profile": "Shadow", "expression": "fake:inputs"});
     let echoed = result(calls.call(8, "script.evaluate", inputs).await);
-    let clicked = &echoed["value"][0];
-    assert_eq!(
-        (clicked["ref"].as_str(), clicked["point"]["x"].as_f64()),
-        (Some("f2:n15"), Some(615.0))
-    );
+    let played = echoed["value"].as_array().expect("inputs");
+    let last = played.last().expect("a click")["params"]["events"].clone();
+    let press = &last[0]["event"];
+    assert_eq!(press["action"], "down");
+    assert!((605.0..=625.0).contains(&press["x"].as_f64().unwrap_or_default()));
 
     let missing =
         json!({"profile": "Shadow", "element": {"query": {"text": {"text": "no such text"}}}});
@@ -203,6 +209,7 @@ async fn every_tracer_element_and_network_method_answers_by_the_contract() {
     let mut calls = running(&server, "Contract").await;
     let folder = std::env::temp_dir().join(format!("lb-tracer-methods-{}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("folder");
+    std::fs::write(folder.join("scan.png"), "a scan").expect("a file to upload");
     let folder_text = folder.to_string_lossy().replace('\\', "/");
     let mut covered = BTreeSet::new();
     for (index, (method, params, error)) in PLAN.iter().enumerate() {

@@ -39,9 +39,11 @@ class FileChooser : public content::WebContentsUserData<FileChooser> {
   // Every file dialog of the browser is asked for here first (UI thread).
   static void TakeOver();
 
-  // Gives |files| to the open dialog, or to the next one within |wait|.
+  // Gives |files| to the open dialog, or to the next one within |wait|, as a
+  // person who needs |choosing| to find them in it.
   void Give(std::vector<base::FilePath> files,
             base::TimeDelta wait,
+            base::TimeDelta choosing,
             Answered answered);
 
  private:
@@ -54,18 +56,20 @@ class FileChooser : public content::WebContentsUserData<FileChooser> {
                       content::FileSelectListener* listener,
                       const blink::mojom::FileChooserParams& params);
 
-  void Return(content::FileSelectListener& listener,
-              std::vector<base::FilePath> files,
-              Mode mode);
+  // The dialog is open and its files are known.
+  void Choose();
+  void Return();
   void Cancel();
   void Done(bool answered);
 
   // The open dialog.
   scoped_refptr<content::FileSelectListener> open_;
   Mode mode_ = Mode::kOpen;
-  // Files waiting for the next one.
+  // Files for it, or for the next one.
   std::vector<base::FilePath> prepared_;
+  base::TimeDelta choosing_;
   Answered answered_;
+  // Until a dialog opens, then until its files are chosen.
   base::OneShotTimer wait_;
 
   WEB_CONTENTS_USER_DATA_KEY_DECL();

@@ -4,10 +4,14 @@
 #include "luzarix/browser/control/input_events.h"
 
 #include <cmath>
+#include <string>
 
+#include "base/containers/fixed_flat_map.h"
+#include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/web_contents.h"
+#include "luzarix/browser/input/key_mapping.h"
 #include "luzarix/browser/input/native_input.h"
 #include "ui/events/event_constants.h"
 #include "ui/gfx/geometry/point.h"
@@ -21,6 +25,19 @@ namespace {
 constexpr double kUnitsPerPixel = 1.2;
 constexpr double kUnitsPerLine = 40.0;
 constexpr double kUnitsPerPage = 360.0;
+
+struct Button {
+  input::MouseButton button;
+  int flag;
+};
+
+constexpr auto kButtons = base::MakeFixedFlatMap<std::string_view, Button>({
+    {"back", {input::MouseButton::kBack, ui::EF_BACK_MOUSE_BUTTON}},
+    {"forward", {input::MouseButton::kForward, ui::EF_FORWARD_MOUSE_BUTTON}},
+    {"left", {input::MouseButton::kLeft, ui::EF_LEFT_MOUSE_BUTTON}},
+    {"middle", {input::MouseButton::kMiddle, ui::EF_MIDDLE_MOUSE_BUTTON}},
+    {"right", {input::MouseButton::kRight, ui::EF_RIGHT_MOUSE_BUTTON}},
+});
 
 int ModifierFlags(const base::DictValue& event) {
   int flags = ui::EF_NONE;
@@ -48,29 +65,23 @@ std::optional<std::string> PlayMouse(content::RenderWidgetHostView* view,
                                      int& held) {
   const std::string* action = event.FindString("action");
   const std::string* name = event.FindString("button");
-  const std::string button_name = name ? *name : "left";
-  input::MouseButton button = input::MouseButton::kLeft;
-  int flag = ui::EF_LEFT_MOUSE_BUTTON;
-  if (button_name == "right") {
-    button = input::MouseButton::kRight;
-    flag = ui::EF_RIGHT_MOUSE_BUTTON;
-  } else if (button_name == "middle") {
-    button = input::MouseButton::kMiddle;
-    flag = ui::EF_MIDDLE_MOUSE_BUTTON;
-  } else if (button_name != "left") {
-    return "mouse button " + button_name + " is not supported";
+  const auto known = kButtons.find(name ? *name : "left");
+  if (known == kButtons.end()) {
+    return "unknown mouse button";
   }
+  const auto [button, flag] = known->second;
+  const int keys = ModifierFlags(event);
   const int count = event.FindInt("click_count").value_or(1);
   const gfx::Point at = At(event);
   const std::string verb = action ? *action : "";
   if (verb == "move") {
-    input::MouseMove(view, at, held);
+    input::MouseMove(view, at, held, keys);
   } else if (verb == "down" || verb == "click") {
-    input::MousePress(view, at, button, count);
+    input::MousePress(view, at, button, count, keys);
     held |= flag;
   }
   if (verb == "up" || verb == "click") {
-    input::MouseRelease(view, at, button, count);
+    input::MouseRelease(view, at, button, count, keys);
     held &= ~flag;
   } else if (verb != "move" && verb != "down") {
     return "unknown mouse action";
@@ -81,15 +92,37 @@ std::optional<std::string> PlayMouse(content::RenderWidgetHostView* view,
 std::optional<std::string> PlayKey(content::RenderWidgetHostView* view,
                                    const base::DictValue& event,
                                    std::string_view layout) {
-  const std::string* action = event.FindString("action");
   const std::string* code = event.FindString("code");
-  if (!action || *action != "press") {
-    return "only key presses are played (action `press`)";
+  const std::string* value = event.FindString("key");
+  const std::string* action = event.FindString("action");
+  const bool press = !action || *action == "press";
+  const bool down = press || *action == "down";
+  if (!down && *action != "up") {
+    return "unknown key action";
   }
-  if (!code || !input::PressKey(view, *code, layout, ModifierFlags(event))) {
-    return "unknown key code";
+  int keys = ModifierFlags(event);
+  const std::optional<input::MappedKey> key =
+      code    ? input::MapKey(*code, layout, keys & ui::EF_SHIFT_DOWN)
+      : value ? input::MapKeyValue(*value, layout)
+              : std::nullopt;
+  if (!key) {
+    // A character no key gives is committed as an IME does, at the press.
+    const std::u16string text = value ? base::UTF8ToUTF16(*value) : u"";
+    if (code || text.empty() ||
+        (text.size() > 1 && base::IsStringASCII(text))) {
+      return "unknown key";
+    }
+    if (down) {
+      input::CommitText(view, text);
+    }
+    return std::nullopt;
   }
-  return std::nullopt;
+  keys |= key->shift ? ui::EF_SHIFT_DOWN : ui::EF_NONE;
+  const bool up = press || !down;
+  const bool played = (!down || input::KeyDown(view, *key, keys)) &&
+                      (!up || input::KeyUp(view, *key, keys));
+  return played ? std::nullopt
+                : std::make_optional<std::string>("the page has no window");
 }
 
 std::optional<std::string> PlayWheel(content::RenderWidgetHostView* view,
@@ -103,7 +136,7 @@ std::optional<std::string> PlayWheel(content::RenderWidgetHostView* view,
           std::lround(event.FindDouble("delta_x").value_or(0) * scale)),
       static_cast<int>(
           std::lround(event.FindDouble("delta_y").value_or(0) * scale)));
-  input::Wheel(view, At(event), delta);
+  input::Wheel(view, At(event), delta, ModifierFlags(event));
   return std::nullopt;
 }
 

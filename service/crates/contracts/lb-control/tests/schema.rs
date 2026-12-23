@@ -156,13 +156,14 @@ fn the_engine_serves_the_page_level_groups_of_the_api() {
         "pages.navigate",
         "input.schedule",
         "tracer.snapshot",
-        "element.click",
+        "element.locate",
         "frames.open",
     ] {
         assert!(methods.contains_key(name), "{name}");
     }
     for name in [
         "profiles.start",
+        "element.click",
         "proxies.add",
         "service.shutdown",
         "transfer.identity",

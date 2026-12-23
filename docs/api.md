@@ -94,8 +94,9 @@ request ids for 10 minutes).
   out.
 - An **element** is `{"ref": "f0:n12"}` (a node reference from the page model, stable while its document lives) or
   `{"query": {...}}` (the first node a page-model query finds: `{"css": "…"}`, `{"xpath": "…"}`,
-  `{"text": {"text": "…", "exact": false}}`, `{"role": {"role": "button", "name": "Sign in"}}`). Element actions go through native input: the element is scrolled into view, the
-  pointer moves to it, the click is trusted.
+  `{"text": {"text": "…", "exact": false}}`, `{"role": {"role": "button", "name": "Sign in"}}`). Element actions are
+  native input: the element is scrolled into view with the wheel, the pointer moves to it, the click is trusted. A
+  query waits for its element, a reference to a node that is gone fails at once.
 - **Ownership.** `profiles.update`, `profiles.delete`, `profiles.stop`, `profiles.kill` and `profiles.reclaim` on a
   profile whose creator is another client fail with `force_required` unless the call has `force: true`; the other
   client learns of it from the events (`by`). Starting, cloning, reading and page work need no `force`.
@@ -158,7 +159,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `at_point`, `query` | `{x, y}` / `{query, limit?}` → `{node?}` / `{nodes}` | Through every frame and shadow tree |
 | | `diff` | `{profile, page?, since}` → `{revision, diff}` | |
 | | `watch`, `unwatch` | `{profile, page?, min_interval_ms?}` → `{watch}` / `{profile, watch}` → `{}` | `tracer.changed` events |
-| `element` | `click`, `type`, `select`, `hover`, `focus`, `scroll_into_view`, `upload`, `screenshot` | `{profile, page?, element, ...}` | Native input; `not_actionable` when hidden, covered or disabled; `timeout_ms` waits for actionability (5 s) |
+| `element` | `click`, `type`, `select`, `hover`, `focus`, `scroll_into_view`, `upload`, `screenshot` | `{profile, page?, element, ...}` | Native input; `not_actionable` when hidden, covered or disabled; `timeout_ms` waits for actionability (5 s). `type` writes after what the field holds, or `clear`s it first; `select` takes values or labels; `upload` clicks the input, or its label when the input is hidden; `screenshot` shows the part in view |
 | `frames` | `open`, `close` | `{profile, page?, kind, max_fps?, max_size?}` → `FramesHandle` / `{profile, frames}` → `{}` | `kind`: `ring` (shared memory, `lfr/1` layout) or `texture` (D3D11 shared textures, `lfr` 1.1, [`frames.md`](frames.md)) |
 | `stream` | `start`, `stop` | `{profile, page?, codec?, fps?, max_size?, to?}` → `{stream, url?}` / `{profile, stream}` → `{frames, bytes}` | Hardware H.264 to a loopback WebSocket (WebCodecs) or a file; HEVC and AV1 later ([`frames.md`](frames.md)) |
 | `cookies` | `get`, `set`, `delete`, `import`, `export` | see schema | Running profile. Every attribute (partition, creation and access times); `set` counts the cookies stored (invalid ones are left out); import / export as JSON (`Cookie` objects; import also reads the exports of cookie extensions and automation tools: `expirationDate`, `httpOnly`, `sameSite`, `hostOnly`) or Netscape `cookies.txt` |

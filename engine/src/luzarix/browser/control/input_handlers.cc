@@ -132,7 +132,7 @@ void DispatchInputMethod(ContextRegistry& registry,
     std::move(fail).Run("not_found", ctx ? "no such page" : "unknown context");
     return;
   }
-  const std::string_view kind = method.substr(6);
+  std::string_view kind = method.substr(6);
   if (kind == "schedule") {
     const base::ListValue* events = params.FindList("events");
     if (!events || !ScheduleIsValid(*events)) {
@@ -144,11 +144,18 @@ void DispatchInputMethod(ContextRegistry& registry,
         ->Schedule();
     return;
   }
-  base::DictValue text_event;
+  // `input.text` and `input.move_to` carry their event as the params.
+  base::DictValue own_event;
   const base::DictValue* event = params.FindDict("event");
   if (kind == "text" && params.FindString("text")) {
-    text_event.Set("text", *params.FindString("text"));
-    event = &text_event;
+    own_event.Set("text", *params.FindString("text"));
+    event = &own_event;
+  } else if (kind == "move_to") {
+    own_event.Set("action", "move");
+    own_event.Set("x", params.FindDouble("x").value_or(0));
+    own_event.Set("y", params.FindDouble("y").value_or(0));
+    event = &own_event;
+    kind = "mouse";
   }
   if (!event) {
     std::move(fail).Run("not_supported",

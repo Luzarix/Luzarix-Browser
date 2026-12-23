@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use crate::contexts::{
     ContextsClose, ContextsCompact, ContextsDigest, ContextsFlush, ContextsOpen,
 };
+use crate::element::{ElementFiles, ElementLocate};
 use crate::host::{
     HostChildCrashed, HostHello, HostLogLevel, HostReady, HostShutdown, HostStats, HostWarning,
     HostWindowsClosed,
@@ -26,6 +27,8 @@ pub const SERVICE_METHODS: &[CatalogEntry] = &[
     CatalogEntry::method::<ContextsFlush>(),
     CatalogEntry::method::<ContextsCompact>(),
     CatalogEntry::method::<ContextsDigest>(),
+    CatalogEntry::method::<ElementLocate>(),
+    CatalogEntry::method::<ElementFiles>(),
 ];
 
 /// The engine's calls on the service.
