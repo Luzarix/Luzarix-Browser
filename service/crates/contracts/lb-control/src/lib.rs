@@ -6,6 +6,7 @@
 //!   warning events);
 //! - [`contexts`]: one browser context per profile, opened with the resolved device model ([`model`]), the network
 //!   route and the profile's data key ([`route`]), and flushed, compacted or fingerprinted ([`digest`]) for transfer;
+//! - [`extensions`]: the extensions of an open profile, installed from folders the service laid into it;
 //! - [`cdp`]: DevTools clients of a profile, their messages passed on unread;
 //! - [`passthrough`]: the page-level groups of `lba/1` (pages, input, tracer, element, frames, …), served by the
 //!   engine with the very same types. In `lbc/1` their `profile` member always holds the profile's id.
@@ -19,6 +20,7 @@ pub mod cdp;
 pub mod contexts;
 pub mod digest;
 pub mod element;
+pub mod extensions;
 pub mod host;
 pub mod marked;
 pub mod model;

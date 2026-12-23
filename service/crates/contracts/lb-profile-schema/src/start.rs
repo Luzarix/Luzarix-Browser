@@ -18,7 +18,7 @@ pub struct Start {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(length(max = 20))]
     pub urls: Vec<StartUrl>,
-    /// Installed extensions that are enabled.
+    /// Installed extensions that are on; every other installed one is off.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(length(max = 64))]
     pub extensions: Vec<ExtensionId>,

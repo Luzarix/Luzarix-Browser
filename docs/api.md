@@ -171,7 +171,11 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `rules.set` | `{profile, rules}` → `{count}` | Block, or set request headers |
 | `script` | `evaluate` | `{profile, page?, expression, world?, await_promise?, timeout_ms?}` → `{value, type, exception?}` | `world`: `isolated` (default) or `main` (visible to careful pages) |
 | `automation` | `cdp.enable`, `cdp.disable` | `{profile}` → `{ws_url}` / `{}` | CDP for Playwright and Puppeteer: a WebSocket of the service on 127.0.0.1 with a secret in its path, for as long as the profile runs; leaves more traces than the native API ([`guides/playwright.md`](guides/playwright.md)) |
-| `extensions` | `list`, `install`, `remove` | `{profile}` / `{profile, path, enable?}` / `{profile, extension}` | Stopped profile for install and remove |
+| `extensions` | `list` | `{profile}` → `{extensions}` | Id, name, version, on or off, pinned, icon; the browser's own are not listed. Running or stopped profile, as every method of the group |
+| | `install` | `{profile, path? \| package?, enable?, pin?, force?}` → `ExtensionInfo` | `path`: an unpacked folder, a `.crx` (signature checked) or a `.zip`; `package`: from the library. Installing a newer version updates; `conflict` for an older one |
+| | `update` | `{profile, extension, enabled?, pinned?, force?}` → `ExtensionInfo` | On or off; button on the toolbar or in the menu |
+| | `remove` | `{profile, extension, force?}` → `{}` | With its data; in a stopped profile at the next start, before any page opens |
+| | `library.list`, `library.remove` | — → `{packages}` / `{package}` → `{}` | Packages installed before, kept once for every profile; profiles keep their copies |
 
 ## Events (1.0)
 
@@ -186,6 +190,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `page.closed`, `page.navigated`, `page.loaded`, `page.title`, `page.cursor` | `{profile, page, ...}` | `cursor`: the CSS name of the cursor the page wants under the pointer (`url`: a picture of the page's own), told when it changes, for embedding applications that draw their own |
 | `dialog.opened` | `{profile, page, kind, message, default_text?, origin?, permissions?}` | Answer with `dialogs.answer`. `kind`: `alert`, `confirm`, `prompt`, `beforeunload`, `login` (the server `origin` asks for a name and a password; told again after a wrong one), or `permission`: `origin` asks for `permissions`; unanswered it stays open, as with a person who ignores it |
 | `download.started`, `download.progress`, `download.finished` | `{profile, download \| id, ...}` | |
+| `extensions.changed` | `{profile, enabled}` | An extension was installed, removed, switched or pinned, by a call or by the user in the window; `enabled`: the ids that are on |
 | `tracer.changed` | `{profile, page, watch, revision}` | Watched model changed |
 | `frames.stats` | `{profile, frames, fps, dropped, latency_ms}` | Once a second per frame delivery |
 | `proxy.health` | `{proxy, ok, latency_ms?, error?}` | A proxy in use stopped or started answering |

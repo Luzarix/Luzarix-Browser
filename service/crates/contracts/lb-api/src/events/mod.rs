@@ -3,6 +3,7 @@
 pub mod dialog;
 pub mod download;
 pub mod engine;
+pub mod extension;
 pub mod frames;
 pub mod network;
 pub mod page;
@@ -31,6 +32,7 @@ pub const EVENTS: &[CatalogEntry] = &[
     CatalogEntry::event::<download::DownloadStarted>(),
     CatalogEntry::event::<download::DownloadProgress>(),
     CatalogEntry::event::<download::DownloadFinished>(),
+    CatalogEntry::event::<extension::ExtensionsChanged>(),
     CatalogEntry::event::<tracer::TracerChanged>(),
     CatalogEntry::event::<frames::FramesStats>(),
     CatalogEntry::event::<proxy::ProxyHealth>(),

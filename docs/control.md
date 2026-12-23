@@ -90,10 +90,28 @@ One browser context per profile, named by the **profile's id** in every later ca
   The host itself runs on a user data folder of its own (`--user-data-dir`, `host-data/<profile id>` in the
   service's data folder): Chrome loads a start profile there before any context is open, so the profile's
   network context and services are made only after its model and key have arrived.
-- **`settings`** — `window_mode`, `restore_session`, `urls`, `extensions`, `blocking`, `system_clipboard`. The window
+- **`settings`** — `window_mode`, `restore_session`, `urls`, `extensions`, `extension_changes`, `blocking`,
+  `system_clipboard`. `extensions` and `extension_changes`: see [Extensions](#extensions). The window
   mode is the host's: the service starts the host with it (`--luzarix-window=offscreen|visible`), because Chromium
   picks its screen and window classes at start. An offscreen host takes the first context's primary model screen
   (bounds and work area in CSS pixels, device pixel ratio, colour depth, refresh rate) before any window exists.
+
+### Extensions
+
+| Method | Params → result | Notes |
+|---|---|---|
+| `extensions.list` | `{profile}` → `{extensions}` | Id, name, version, on or off, pinned, folder; without the browser's own |
+| `extensions.install` | `{profile, package: {id, key, folder, from_store?}, enable, pin?}` → extension | The engine moves `folder` into the profile and answers when the extension is installed |
+| `extensions.update` | `{profile, extension, enabled?, pinned?}` → extension | |
+| `extensions.remove` | `{profile, extension}` → `{}` | With its data |
+
+The service checks a package, works out its id and public key and lays its files into the profile's `user_data` folder
+(`Extension Packages/<id>`); the engine installs it with Chrome's own installer ([ADR 0013](adr/0013-extensions-of-a-profile.md)).
+At `contexts.open`, right after the profile's data are loaded and before any extension code runs, the engine switches
+off every installed extension that `settings.extensions` does not list and switches on the listed ones that only the
+user had switched off. Then it does what `settings.extension_changes` says (`remove`, `install`, `pin`, `unpin`) and
+opens the tabs. A package that cannot be installed is a `host.warning`, not a failed start. `extensions.changed` follows
+every change with the ids that are on, whoever made it. Check: `engine/build/extensions_check.py`.
 
 ### Continuity digest
 
@@ -111,7 +129,7 @@ The engine serves these groups of `lba/1` with **the same method names, params a
 `network`, `script`. Two groups are the service's own: `stream` opens a ring with `frames.open` and encodes it
 ([`frames.md`](frames.md), "Video stream"), `automation` keeps the sockets of DevTools clients (below). In `lbc/1` their `profile` member always holds the profile's id (the service has
 resolved the client's selector) and `page` holds the host's page id. The engine sends the matching events unchanged:
-`page.*`, `dialog.opened`, `download.*`, `tracer.changed`, `frames.stats`, `network.request`.
+`page.*`, `dialog.opened`, `download.*`, `extensions.changed`, `tracer.changed`, `frames.stats`, `network.request`.
 
 `tracer.snapshot` is always asked for as JSON: the service makes the text forms and the diffs from the model
 ([`tracer.md`](tracer.md)). An offscreen host has a clipboard of its own, taken before anything asks for one; visible
