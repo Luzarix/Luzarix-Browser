@@ -38,6 +38,8 @@ pub(super) fn generate() -> io::Result<TlsIdentity> {
 pub(crate) struct Acceptor(TlsAcceptor);
 
 impl Acceptor {
+    // Deprecated for lacking post-quantum key exchange, not for a weakness of what it has.
+    #[allow(deprecated)]
     pub(crate) fn new(identity: &TlsIdentity) -> io::Result<Acceptor> {
         let provider = Arc::new(rustls::crypto::ring::default_provider());
         let chain = vec![CertificateDer::from(identity.certificate.clone())];

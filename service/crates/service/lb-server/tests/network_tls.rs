@@ -2,6 +2,8 @@
 //! goes over the port in the clear. On loopback, which works the same as any other address.
 
 #![cfg(windows)]
+// The provider of the server under test.
+#![allow(deprecated)]
 
 mod support;
 
