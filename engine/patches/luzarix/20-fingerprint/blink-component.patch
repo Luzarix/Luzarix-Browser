@@ -20,17 +20,6 @@ diff --git a/third_party/blink/renderer/modules/webgl/BUILD.gn b/third_party/bli
      "//gpu/command_buffer/client:gles2_interface",
      "//third_party/blink/renderer/modules/webcodecs",
      "//third_party/blink/renderer/modules/xr",
-diff --git a/third_party/blink/renderer/modules/canvas/BUILD.gn b/third_party/blink/renderer/modules/canvas/BUILD.gn
---- a/third_party/blink/renderer/modules/canvas/BUILD.gn
-+++ b/third_party/blink/renderer/modules/canvas/BUILD.gn
-@@ -58,6 +58,7 @@
-   ]
- 
-   deps = [
-+    "//luzarix/renderer/fingerprint",
-     "//third_party/blink/renderer/modules/webcodecs",
-     "//third_party/blink/renderer/modules/webgpu",
-   ]
 diff --git a/third_party/blink/renderer/DEPS b/third_party/blink/renderer/DEPS
 --- a/third_party/blink/renderer/DEPS
 +++ b/third_party/blink/renderer/DEPS

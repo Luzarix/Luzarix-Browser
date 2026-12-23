@@ -17,11 +17,6 @@ Third-party components are listed below as they are added, each with its licence
   the manager shows the same attribution.
 - Time zone table service/crates/io/lb-geo/data/zone.tab is taken from the IANA time zone database (tzdata 2026d),
   in the public domain.
-- The canvas edge noise in engine/src/luzarix/core/noise/canvas_edge_noise.{h,cc} and its readback points
-  (engine/src/luzarix/renderer/fingerprint/noise/, engine/patches/luzarix/20-fingerprint/noise/) are ported from
-  Fury (https://github.com/furyteamtop/fury-antidetect-browser, core/patches/0030-canvas-noise.patch,
-  commit 53f7807cb762ff56aa787163de7e111c5c2a2241), Copyright 2026 The Fury Authors, licensed under the BSD 3-Clause
-  License.
 - The reading points of the colour-gamut and dynamic-range media features in
   engine/patches/luzarix/20-fingerprint/screen/screen-colors.patch follow Clearcote
   (https://github.com/clearcotelabs/clearcote-browser, patches/141-media-queries.patch,
@@ -40,9 +35,7 @@ Third-party components are listed below as they are added, each with its licence
   The Fury Authors, licensed under the BSD 3-Clause License.
 - The WebGL reading points of engine/src/luzarix/renderer/fingerprint/graphics/webgl_parameters.cc and
   engine/patches/luzarix/20-fingerprint/graphics/webgl-parameters.patch (getParameter, extensions, shader
-  precisions) and the readPixels point of engine/src/luzarix/renderer/fingerprint/noise/webgl_readback.cc and
-  engine/patches/luzarix/20-fingerprint/noise/webgl-readback.patch follow Fury
-  (https://github.com/furyteamtop/fury-antidetect-browser, core/patches/0031-webgl-params.patch,
+  precisions) follow Fury (https://github.com/furyteamtop/fury-antidetect-browser, core/patches/0031-webgl-params.patch,
   commit 53f7807cb762ff56aa787163de7e111c5c2a2241), Copyright 2026 The Fury Authors, licensed under the BSD 3-Clause
   License.
 - The WebGPU reading points of engine/src/luzarix/renderer/fingerprint/graphics/webgpu_adapter.cc and
@@ -50,19 +43,11 @@ Third-party components are listed below as they are added, each with its licence
   (https://github.com/furyteamtop/fury-antidetect-browser, core/patches/0032-webgpu-adapter.patch,
   commit 53f7807cb762ff56aa787163de7e111c5c2a2241), Copyright 2026 The Fury Authors, licensed under the BSD 3-Clause
   License.
-- The audio sample noise in engine/src/luzarix/core/noise/audio_noise.{h,cc} and its reading points
-  (engine/src/luzarix/renderer/fingerprint/noise/audio_readback.cc, identity/audio_output.cc,
-  engine/patches/luzarix/20-fingerprint/noise/audio.patch) are ported from Fury
+- The audio output's reading points in engine/src/luzarix/renderer/fingerprint/identity/audio_output.cc and
+  engine/patches/luzarix/20-fingerprint/identity/audio-output.patch (sample rate, base latency, channels) follow Fury
   (https://github.com/furyteamtop/fury-antidetect-browser, core/patches/0040-audio-noise.patch,
   commit 53f7807cb762ff56aa787163de7e111c5c2a2241), Copyright 2026 The Fury Authors, licensed under the BSD 3-Clause
   License.
-- The client-rect edge noise in engine/src/luzarix/core/noise/client_rect_noise.{h,cc} is ported from Fury
-  (https://github.com/furyteamtop/fury-antidetect-browser, core/patches/0001-fp-config-plumbing.patch and
-  0033-client-rects.patch, commit 53f7807cb762ff56aa787163de7e111c5c2a2241), Copyright 2026 The Fury Authors,
-  licensed under the BSD 3-Clause License; its reading points (engine/src/luzarix/renderer/fingerprint/noise/
-  client_rects.cc, engine/patches/luzarix/20-fingerprint/noise/client-rects.patch) follow fingerprint-chromium
-  (https://github.com/adryfish/fingerprint-chromium, patches/extra/fingerprint/014-client-rects.patch,
-  commit 13b89eae304123f0710f2d33fd0816a2f61d7ffc), licensed under the BSD 3-Clause License.
 - The language detection model engine/resources/language_detection.tflite is Chromium's
   components/test/data/translate/valid_model.tflite (https://chromium.googlesource.com/chromium/src, tag
   159.0.8154.58), Copyright The Chromium Authors, licensed under the BSD 3-Clause License.

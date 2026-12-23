@@ -1,4 +1,4 @@
-//! The profile seed: the root of every deterministic noise and identifier salt.
+//! The profile seed: the profile's salt and the root of every choice drawn for it.
 
 use std::borrow::Cow;
 use std::fmt;
@@ -10,8 +10,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 
 /// 32 random bytes, written as base64 (standard alphabet, padded: 44 characters).
 ///
-/// The engine derives every noise stream and every identifier salt (media device ids and the like) from this value
-/// with domain separation, so the same seed gives the same fingerprint on every computer.
+/// The service and the engine derive every choice they draw for the profile from this value with domain separation,
+/// so the same seed gives the same choices on every computer.
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct Seed([u8; Seed::LEN]);
 

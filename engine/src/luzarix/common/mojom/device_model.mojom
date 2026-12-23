@@ -75,15 +75,6 @@ struct AudioModel {
   int32 buffer_frames;
 };
 
-struct NoiseModel {
-  // 32 bytes: the profile's noise seed.
-  array<uint8> seed;
-  bool canvas;
-  bool webgl;
-  bool audio;
-  bool client_rects;
-};
-
 struct DeviceModel {
   // The engine's Chromium version ("158.0.8127.107").
   string engine_version;
@@ -98,7 +89,6 @@ struct DeviceModel {
   array<ScreenModel> screens;
   GpuModel gpu;
   AudioModel audio;
-  NoiseModel noise;
   // Surfaces left native for diagnostics.
   array<string> disabled_surfaces;
 };

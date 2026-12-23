@@ -1,5 +1,5 @@
 //! Device models for the service: the built-in catalogue, generation (statistics or "like this computer"), the
-//! validator's report of a model, noise seeds.
+//! validator's report of a model, seeds.
 
 use lb_api::ErrorKind;
 use lb_api::methods::fingerprint::generate::FingerprintRequest;

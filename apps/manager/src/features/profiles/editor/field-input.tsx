@@ -3,7 +3,6 @@ import { useI18n } from "@/i18n/i18n";
 import type { CatalogSet } from "@/shared/api/types";
 import { Input } from "@/shared/ui/input";
 import { Select } from "@/shared/ui/select";
-import { Switch } from "@/shared/ui/switch";
 import type { FieldDef } from "./fields";
 import { coordinatesOf, coordinatesText, isCoordinates, startingPoint } from "./geo";
 
@@ -98,8 +97,6 @@ export function FieldInput(props: FieldInputProps) {
   const { t } = useI18n();
   const { field, value, disabled, onChange } = props;
   switch (field.kind) {
-    case "switch":
-      return <Switch checked={value === true} disabled={disabled} onCheckedChange={onChange} />;
     case "catalog":
       return <CatalogSelect {...props} />;
     case "geolocation":

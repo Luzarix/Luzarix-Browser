@@ -65,12 +65,6 @@ fn a_minimal_profile_gets_the_documented_defaults() {
     );
     assert!(profile.device.keyboard.is_auto());
     assert!(matches!(profile.device.battery, Battery::Absent(_)));
-    assert!(
-        !profile.noise.canvas
-            && !profile.noise.webgl
-            && !profile.noise.audio
-            && !profile.noise.client_rects
-    );
     assert_eq!(profile.device.os.bitness, 64);
     assert_eq!(profile.device.screens[0].color_depth, 24);
     assert!(!profile.automation.cdp);
@@ -83,6 +77,25 @@ fn pinned_values_are_read_as_values() {
     assert_eq!(languages.0[0].0, "en-GB");
     assert!(matches!(profile.locale.geolocation, Geolocation::Fixed(c) if c.accuracy_m == 35.0));
     assert!(matches!(profile.device.battery, Battery::Present(b) if b.level_percent == 82));
+}
+
+#[test]
+fn retired_noise_switches_of_older_profiles_are_read_and_never_written() {
+    let plain = parse(example("profile-minimal.json")).expect("parses");
+    let mut old = example("profile-minimal.json");
+    let noise = old["noise"].as_object_mut().expect("noise");
+    for switch in ["canvas", "webgl", "audio", "client_rects"] {
+        noise.insert(switch.into(), true.into());
+    }
+    let read = parse(old).expect("an older profile parses");
+    assert_eq!(read, plain, "the switches change nothing");
+    let written = serde_json::to_value(&read).expect("json");
+    let fields: Vec<&String> = written["noise"]
+        .as_object()
+        .expect("noise")
+        .keys()
+        .collect();
+    assert_eq!(fields, ["seed"]);
 }
 
 #[test]

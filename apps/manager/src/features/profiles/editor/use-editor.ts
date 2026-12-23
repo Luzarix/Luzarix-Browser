@@ -17,12 +17,12 @@ export interface Editor {
   error: CommandError | null;
   busy: Busy;
   dirty: boolean;
-  /** The model and the noise change only while the profile is stopped. */
+  /** The model and the seed change only while the profile is stopped. */
   running: boolean;
   /** Sets a field; a field of the model set by hand becomes fixed (ADR 0009). */
   edit: (path: string, value: unknown) => void;
   toggleLock: (path: string) => void;
-  /** A new model and noise for the profile (on `os` when given), its fixed fields kept. */
+  /** A new model and seed for the profile (on `os` when given), its fixed fields kept. */
   regenerate: (os?: OsName) => Promise<void>;
   /** Saves the changed sections; true when saved. */
   save: () => Promise<boolean>;

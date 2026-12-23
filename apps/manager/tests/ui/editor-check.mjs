@@ -1,6 +1,6 @@
 // The profile editor in a running debug build (WU-B6-03), driven over DevTools: open a profile's editor with a double
 // click, rename it and give it tags, a colour and notes, change a field of the model (it becomes fixed), fix the
-// geolocation by hand, regenerate (the fixed value stays, the noise seed and the rest are new), change the window
+// geolocation by hand, regenerate (the fixed value stays, the seed and the rest are new), change the window
 // mode, save, and read the profile back from the service (its name is set back at the end).
 //
 //   node tests/ui/editor-check.mjs [--shots <folder>]
@@ -99,7 +99,7 @@ async function main() {
   const checks = {
     "the field set by hand is saved": after.profile.device.cpu.cores === cores,
     "and fixed": (after.profile.locks ?? []).includes("device.cpu.cores"),
-    "regenerate gave a new noise seed": after.profile.noise.seed !== before.profile.noise.seed,
+    "regenerate gave a new seed": after.profile.noise.seed !== before.profile.noise.seed,
     "the window mode is saved": after.profile.start.window_mode === "visible",
     "one saved revision more": after.profile.revision === before.profile.revision + 1,
     "the new name is saved": after.profile.name === `${NAME} renamed`,
