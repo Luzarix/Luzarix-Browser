@@ -1,10 +1,15 @@
 # Frame delivery
 
 How an embedding application on the same computer gets the pictures of a page's window (`frames.open`,
-[`api.md`](api.md)). Frames come from the window's compositor and are produced only when the picture changes. A popup
-the page has open (the list of a `<select>`, a date or colour picker) is drawn over the page, and input at a point of it
-reaches it. Every delivery has its own ring, frame rate and size limit, and ends with `frames.close` or with the
-connection that opened it: with no delivery, capture costs nothing.
+[`api.md`](api.md)). Frames come from the window's compositor and are produced only when the picture changes. Every
+delivery has its own ring, frame rate and size limit, and ends with `frames.close` or with the connection that opened
+it: with no delivery, capture costs nothing.
+
+What a user sees over a page is in its frames too, as far as it lies over the page: the page's own popup (the list of a
+`<select>`, a date or colour picker) and the browser's windows - the context menu with its submenus, suggestions of
+autofill and passwords, bubbles of the toolbar (a permission, a password to save) and the popup of an extension. Input
+at a point of one of them reaches it, not the page under it (see "Windows over a page" in [`control.md`](control.md)).
+Windows the pointer goes through - a link's address in the corner, the notice of fullscreen - are not drawn.
 
 Two kinds of delivery share one header layout:
 
