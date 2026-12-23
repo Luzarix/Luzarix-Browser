@@ -4,7 +4,8 @@ The closed network (`docs/network.md`): with a gateway, the network process talk
 behind the gateway as a SOCKS5 proxy (`--proxy-server`), or transparent (ADR 0006: no proxy configuration, sockets
 through the gateway, Chrome's own DNS client with the gateway's DNS endpoint — HTTP/3 as in a real Chrome).
 
-Patch: `closed-network.patch`.
+Patches: `closed-network.patch` (`//net`), `network-service.patch` (`//services/network`; spec `network_service.py`),
+`webrtc-local-names.patch` (content and Blink; spec `webrtc_local_names.py`).
 
 | Hook | Calls |
 |---|---|
@@ -17,3 +18,7 @@ Patch: `closed-network.patch`.
 | `NetworkContext` socket factory | transparent: `WrapSocketFactory()` — transport sockets SOCKS5 CONNECT through the gateway, datagram sockets (QUIC) through its UDP relay |
 | `p2p/socket_udp.cc` `DefaultSocketFactory()` | WebRTC's sockets are `RelayUdpSocket`: SOCKS5 UDP ASSOCIATE with the gateway |
 | `P2PSocketManager::GetDefaultLocalAddress()` | `ModelLanAddress()`: WebRTC's default local address from the device model, no UDP probe |
+| `P2PSocketManager::DoGetNetworkList()` | `ModelNetworkList()`: one interface with the model's address; this computer's interfaces are never listed |
+| `NetworkContext::CreateMdnsResponder()` | `CreateLocalNameResponder()`: Chrome's `<uuid>.local` names without multicast DNS (ungoogled-chromium builds with `enable_mdns=false`) |
+| `P2PSocketManager::DnsRequest::Resolve()` | `AddressOfLocalName()`: `.local` names are answered from this process, never asked for outside |
+| `ENABLE_MDNS` guards on the way of a name (`PeerConnectionDependencyFactory`, `RenderFrameHostImpl`, the interface binders) | removed: the page's request reaches the network service |

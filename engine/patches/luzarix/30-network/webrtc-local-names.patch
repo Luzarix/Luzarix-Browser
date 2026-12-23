@@ -1,0 +1,89 @@
+diff --git a/content/browser/BUILD.gn b/content/browser/BUILD.gn
+--- a/content/browser/BUILD.gn
++++ b/content/browser/BUILD.gn
+@@ -2536,7 +2536,8 @@
+     deps += [ "//media/mojo/mojom" ]
+   }
+ 
+-  if (enable_mdns) {
++  # Luzarix: names of local addresses do not need multicast DNS.
++  if (true) {
+     sources += [
+       "renderer_host/no_op_mdns_responder.cc",
+       "renderer_host/no_op_mdns_responder.h",
+diff --git a/content/browser/browser_interface_binders.cc b/content/browser/browser_interface_binders.cc
+--- a/content/browser/browser_interface_binders.cc
++++ b/content/browser/browser_interface_binders.cc
+@@ -1152,10 +1152,8 @@
+   map->Add<blink::mojom::IdleManager>(
+       &BindRenderFrameHostImpl<&RenderFrameHostImpl::BindIdleManager>);
+ 
+-#if BUILDFLAG(ENABLE_MDNS)
+   map->Add<network::mojom::MdnsResponder>(
+       &BindRenderFrameHostImpl<&RenderFrameHostImpl::CreateMdnsResponder>);
+-#endif  // BUILDFLAG(ENABLE_MDNS)
+ 
+   // BrowserMainLoop::GetInstance() may be null on unit tests.
+   if (BrowserMainLoop::GetInstance()) {
+diff --git a/content/browser/renderer_host/render_frame_host_impl.h b/content/browser/renderer_host/render_frame_host_impl.h
+--- a/content/browser/renderer_host/render_frame_host_impl.h
++++ b/content/browser/renderer_host/render_frame_host_impl.h
+@@ -2798,10 +2798,8 @@
+   bool IsDocumentOnLoadCompletedInMainFrame() override;
+   const std::vector<blink::mojom::FaviconURLPtr>& FaviconURLs() override;
+ 
+-#if BUILDFLAG(ENABLE_MDNS)
+   void CreateMdnsResponder(
+       mojo::PendingReceiver<network::mojom::MdnsResponder> receiver);
+-#endif  // BUILDFLAG(ENABLE_MDNS)
+ 
+   const network::mojom::URLResponseHeadPtr& last_response_head() const {
+     return last_response_head_;
+diff --git a/content/browser/renderer_host/render_frame_host_impl.cc b/content/browser/renderer_host/render_frame_host_impl.cc
+--- a/content/browser/renderer_host/render_frame_host_impl.cc
++++ b/content/browser/renderer_host/render_frame_host_impl.cc
+@@ -371,9 +371,7 @@
+ #include "content/browser/renderer_host/popup_menu_helper_mac.h"
+ #endif
+ 
+-#if BUILDFLAG(ENABLE_MDNS)
+ #include "content/browser/renderer_host/no_op_mdns_responder.h"
+-#endif
+ 
+ #if BUILDFLAG(IS_POSIX)
+ #include <signal.h>
+@@ -20506,7 +20504,6 @@
+   return remote;
+ }
+ 
+-#if BUILDFLAG(ENABLE_MDNS)
+ void RenderFrameHostImpl::CreateMdnsResponder(
+     mojo::PendingReceiver<network::mojom::MdnsResponder> receiver) {
+   // If WebRTC is blocked by this document's Connection Allowlist, bind a no-op
+@@ -20523,7 +20520,6 @@
+   GetStoragePartition()->GetNetworkContext()->CreateMdnsResponder(
+       std::move(receiver));
+ }
+-#endif  // BUILDFLAG(ENABLE_MDNS)
+ 
+ void RenderFrameHostImpl::Clone(
+     mojo::PendingReceiver<network::mojom::TrustTokenAccessObserver> observer) {
+diff --git a/third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc b/third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc
+--- a/third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc
++++ b/third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc
+@@ -799,7 +799,6 @@
+       base::WaitableEvent::ResetPolicy::MANUAL,
+       base::WaitableEvent::InitialState::NOT_SIGNALED);
+   std::unique_ptr<MdnsResponderAdapter> mdns_responder;
+-#if BUILDFLAG(ENABLE_MDNS)
+   if (base::FeatureList::IsEnabled(
+           blink::features::kWebRtcHideLocalIpsWithMdns)) {
+     // Note that MdnsResponderAdapter is created on the main thread to have
+@@ -807,7 +806,6 @@
+     mdns_responder =
+         std::make_unique<MdnsResponderAdapter>(*GetSupplementable());
+   }
+-#endif  // BUILDFLAG(ENABLE_MDNS)
+   PostCrossThreadTask(
+       *GetWebRtcNetworkTaskRunner(), FROM_HERE,
+       CrossThreadBindOnce(&PeerConnectionDependencyFactory::
