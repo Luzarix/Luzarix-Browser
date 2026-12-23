@@ -8,6 +8,7 @@ include_rules = [
   "+components/content_settings/core",
   "+components/download/content/public",
   "+components/download/public/common",
+  "+components/enterprise/network_header_injection/core",
   "+components/headless/clipboard",
   "+components/headless/select_file_dialog",
   "+components/keep_alive_registry",
