@@ -69,8 +69,7 @@ void ResizePage(PageCall call) {
   base::DictValue out;
   out.Set("width", bounds.width());
   out.Set("height", bounds.height());
-  const content::RenderWidgetHostView* view =
-      call.page->GetRenderWidgetHostView();
+  content::RenderWidgetHostView* view = call.page->GetRenderWidgetHostView();
   const gfx::Size inner = view ? view->GetViewBounds().size() : gfx::Size();
   out.Set("inner_width", inner.width());
   out.Set("inner_height", inner.height());
