@@ -2,7 +2,10 @@
 //! manifest goes first; pass two writes the tar and streams it through zstd and age into the file ([`writer`]).
 
 pub mod collect;
+mod sizes;
 pub mod writer;
+
+pub use sizes::{Sizes, sizes};
 
 use std::path::PathBuf;
 

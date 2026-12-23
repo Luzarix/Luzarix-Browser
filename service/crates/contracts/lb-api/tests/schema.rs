@@ -45,6 +45,7 @@ const REQUIRED: &[&str] = &[
     "profiles.update",
     "profiles.delete",
     "profiles.clone",
+    "profiles.export_preview",
     "profiles.export",
     "profiles.import_preview",
     "profiles.import",

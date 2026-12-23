@@ -156,6 +156,8 @@ export interface ProfileInfo {
   creator: string;
   error?: string;
   cdp_url?: string;
+  /** How an imported profile compared with the sender's at its first start here. */
+  continuity?: { differences: { message_key: string; args?: Record<string, string> }[] };
 }
 
 /** The sections of `profiles.update` (each replaces the stored one whole). */

@@ -4,6 +4,7 @@ pub mod clone;
 pub mod create;
 pub mod delete;
 pub mod export;
+pub mod export_preview;
 pub mod get;
 pub mod import;
 pub mod import_preview;
@@ -26,6 +27,7 @@ pub const METHODS: &[CatalogEntry] = &[
     CatalogEntry::method::<update::ProfilesUpdate>(),
     CatalogEntry::method::<delete::ProfilesDelete>(),
     CatalogEntry::method::<clone::ProfilesClone>(),
+    CatalogEntry::method::<export_preview::ProfilesExportPreview>(),
     CatalogEntry::method::<export::ProfilesExport>(),
     CatalogEntry::method::<import_preview::ProfilesImportPreview>(),
     CatalogEntry::method::<import::ProfilesImport>(),

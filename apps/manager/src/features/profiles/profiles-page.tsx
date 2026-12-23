@@ -21,6 +21,7 @@ import { ProfileTable } from "./table";
 import { Toolbar } from "./toolbar";
 import { ExportDialog } from "./transfer/export-dialog";
 import { ImportDialog } from "./transfer/import-dialog";
+import { useContinuityNotice } from "./transfer/use-continuity";
 import { useDroppedTransferFile, useOpenedTransferFile } from "./transfer/use-import";
 import { usePage, type PageState } from "./use-page";
 
@@ -94,6 +95,7 @@ function ProfilesScreen() {
   const { selected, actions } = page;
   useDroppedTransferFile(page.setImporting);
   useOpenedTransferFile(page.setImporting);
+  useContinuityNotice(page.data.rows);
   return (
     <div className="flex h-full">
       <FoldersPanel rows={page.data.rows} folder={page.filter.folder} onFolder={(folder) => page.setFilter({ ...page.filter, folder })} />

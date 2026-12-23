@@ -77,6 +77,7 @@ fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         commands::data::storage_clear,
         commands::pages::pages_open,
         commands::transfer::transfer_export,
+        commands::transfer::transfer_sizes,
         commands::transfer::transfer_preview,
         commands::transfer::transfer_import,
         opened::opened_files,
