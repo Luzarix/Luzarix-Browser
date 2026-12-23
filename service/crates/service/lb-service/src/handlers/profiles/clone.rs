@@ -7,11 +7,13 @@ use lb_api::events::profile::ProfileAdded;
 use lb_api::methods::profiles::clone::ProfileCloneParams;
 use lb_api::methods::profiles::clone::ProfilesClone;
 use lb_api::methods::profiles::info::ProfileInfo;
-use lb_profile_schema::ProfileId;
+use lb_extensions::inherit::inherit;
+use lb_profile_schema::{Profile, ProfileId};
 use lb_server::{CallContext, MethodTable};
 
 use crate::convert::{is_active, profile_info, summary_of};
 use crate::errors::{error, from_store};
+use crate::extensions::from_extension;
 
 use crate::errors::ApiResult;
 use crate::service::Service;
@@ -59,6 +61,8 @@ fn handle(
             &service.layout.user_data(&profile.id),
         )
         .map_err(|problem| from_store(problem.into()))?;
+    } else {
+        inherit_extensions(service, &source_id, &mut profile)?;
     }
     service
         .registry
@@ -69,6 +73,31 @@ fn handle(
         by: Some(context.client.clone()),
     });
     Ok(profile_info(service, profile, state))
+}
+
+/// The clone has the extensions of its source, without their data and with ids of its own where the source's were
+/// made for it.
+fn inherit_extensions(service: &Service, source: &ProfileId, clone: &mut Profile) -> ApiResult<()> {
+    let (from, to) = (
+        service.layout.user_data(source),
+        service.layout.user_data(&clone.id),
+    );
+    let ids =
+        inherit((source, from.as_path()), (&clone.id, to.as_path())).map_err(from_extension)?;
+    let on = &clone.start.extensions;
+    let on: Vec<_> = ids
+        .into_iter()
+        .filter(|(there, _)| on.contains(there))
+        .map(|(_, here)| here)
+        .collect();
+    if on != clone.start.extensions {
+        let change = |profile: &mut Profile| profile.start.extensions = on;
+        *clone = service
+            .profiles
+            .update(&clone.id, None, change)
+            .map_err(from_store)?;
+    }
+    Ok(())
 }
 
 fn copy_folder(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
