@@ -6,4 +6,4 @@ what it leaves out — tag, attributes, shadow tree, selectors.
 
 | Patch | Hook | Calls |
 |---|---|---|
-| `node-tree-info.patch` | new public Blink API `third_party/blink/public/web/web_node_tree_info.h`: `GetShadowTreeKind()` (open / closed author shadow tree of a node), `GetElementAttributes()` | used by `//luzarix/renderer/tracer` |
+| `node-tree-info.patch` | new public Blink API `third_party/blink/public/web/web_node_tree_info.h`: `GetShadowTreeKind()` (open / closed author shadow tree of a node), `GetElementAttributes()`, `FindElements()` (CSS through open and closed shadow trees, XPath) | used by `//luzarix/renderer/tracer` |

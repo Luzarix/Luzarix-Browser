@@ -4,6 +4,8 @@
 
 source_set("control") {
   sources = [
+    "clipboard_handlers.cc",
+    "clipboard_handlers.h",
     "closed_windows.cc",
     "closed_windows.h",
     "context_network.cc",
@@ -73,6 +75,7 @@ source_set("control") {
     "//chrome/browser/ui/startup:startup_tab",
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/common:constants",
+    "//components/headless/clipboard",
     "//components/keep_alive_registry",
     "//components/language/core/browser",
     "//components/prefs",
@@ -94,6 +97,7 @@ source_set("control") {
     "//services/network/public/mojom",
     "//third_party/blink/public/common",
     "//ui/base",
+    "//ui/base/clipboard",
     "//ui/events",
     "//ui/gfx/geometry",
     "//url",

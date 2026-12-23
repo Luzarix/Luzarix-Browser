@@ -35,6 +35,7 @@ lb-server.workspace = true
 lb-socks.workspace = true
 lb-store.workspace = true
 lb-supervisor.workspace = true
+lb-tracer-model.workspace = true
 lb-transfer.workspace = true
 lb-udp-relay.workspace = true
 lb-upstream.workspace = true

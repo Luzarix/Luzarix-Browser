@@ -139,12 +139,13 @@ async fn pages_load_recorded_models_and_input_is_echoed() {
         service.call(&navigate).await["result"]["page"]["title"],
         "Sign in — Example"
     );
-    let snapshot = json!({"jsonrpc": "2.0", "id": 3, "method": "tracer.snapshot", "params": {"profile": profile, "format": "text"}});
-    let text = service.call(&snapshot).await["result"]["text"]
-        .as_str()
-        .expect("text")
-        .to_string();
-    assert!(text.contains("f0:n10 button \"Sign in\""), "{text}");
+    let snapshot = json!({"jsonrpc": "2.0", "id": 3, "method": "tracer.snapshot", "params": {"profile": profile}});
+    let nodes = service.call(&snapshot).await["result"]["model"]["nodes"].clone();
+    let sign_in = nodes
+        .as_array()
+        .and_then(|nodes| nodes.iter().find(|node| node["ref"] == "f0:n10"))
+        .expect("the button");
+    assert_eq!(sign_in["name"], "Sign in");
     let click = json!({"jsonrpc": "2.0", "id": 4, "method": "element.click", "params": {"profile": profile, "element": {"ref": "f0:n10"}}});
     service.call(&click).await;
     let inputs = json!({"jsonrpc": "2.0", "id": 5, "method": "script.evaluate", "params": {"profile": profile, "expression": "fake:inputs"}});
