@@ -17,3 +17,4 @@ supersedes them.
 | [0008](0008-host-start-settings.md) | What a host needs before its first context comes with its start: own user data folder, window mode, the network route in the environment; model values only in `contexts.open` |
 | [0009](0009-locked-fields.md) | Fields the user fixed in a profile (`locks` in `lbp/1` and `profiles.update`) survive a regeneration; only tools that regenerate a model read them |
 | [0010](0010-text-rendering-instead-of-noise.md) | Profiles differ in how their system draws text (`device.text_rendering`: smoothing, pixel structure, the ClearType tuner's contrast and gamma), applied where Chrome reads the system's settings; no noise after rendering |
+| [0011](0011-built-in-ai-as-the-claimed-hardware-has-it.md) | Chrome's built-in AI answers as the claimed hardware would: the language model "downloadable" or "not eligible" by Chrome's thresholds and never there, the language detector and the translator real |
