@@ -38,7 +38,7 @@ fn a_damaged_file_gives_way_to_its_previous_version() {
     let read = || read_with_fallback(&path, is_json).expect("the file");
     write_atomic(&path, b"{\"n\":1}").expect("first");
     std::fs::write(&path, [0; 7]).expect("damage");
-    assert_eq!(read(), [0; 7], "nothing to fall back to");
+    assert_eq!(read(), b"{\"n\":1}", "written once is enough");
     write_atomic(&path, b"{\"n\":2}").expect("second");
     write_atomic(&path, b"{\"n\":3}").expect("third");
     std::fs::write(&path, [0; 7]).expect("damage");

@@ -1,7 +1,8 @@
 //! Files that are never seen half-written: the new content goes to `<name>.tmp`, the current file is copied to
 //! `<name>.prev`, then the temporary file replaces the target in one rename. A crash at any point leaves a complete
-//! target (old or new) and, when there was one, the previous version. A target that cannot be read all the same (a
-//! power cut on a disk that promised more than it wrote) gives way to the previous version.
+//! target (old or new) and the previous version; a file written for the first time is its own previous version. A
+//! target that cannot be read all the same (a power cut on a disk that promised more than it wrote) gives way to the
+//! previous version.
 
 use std::fs::{self, File};
 use std::io::{self, Write};
@@ -58,11 +59,23 @@ pub fn write_atomic_observed(
         file.sync_all()?;
     }
     observe(WriteStage::TemporaryWritten)?;
-    if path.exists() {
-        fs::copy(path, previous_of(path))?;
+    let first = !path.exists();
+    if !first {
+        save_previous(path)?;
     }
     observe(WriteStage::PreviousSaved)?;
-    fs::rename(&temporary, path)
+    fs::rename(&temporary, path)?;
+    if first {
+        save_previous(path)?;
+    }
+    Ok(())
+}
+
+/// Copies `path` to `<name>.prev`, down to the disk: a power cut that empties the file must not empty its copy too.
+fn save_previous(path: &Path) -> io::Result<()> {
+    let previous = previous_of(path);
+    fs::copy(path, &previous)?;
+    File::options().write(true).open(&previous)?.sync_all()
 }
 
 /// Whether `bytes` are a JSON document, whatever it says: the usual `readable` of [`read_with_fallback`]. A document
