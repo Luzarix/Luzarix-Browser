@@ -12,6 +12,7 @@ from __future__ import annotations
 import sys
 import time
 from dataclasses import dataclass
+from typing import Any
 
 HEADER_SIZE = 4096
 MAGIC = 0x3152464C   # "LFR1"
@@ -68,7 +69,9 @@ class FrameRing:
     def __init__(self, name: str):
         self.name = name
         self._seen = 0
-        self._memory = self._registration = None
+        # None between a closed ring and the one that follows.
+        self._memory: Any = None
+        self._registration: Any = None
         self._take(_open(name))
 
     def _take(self, memory) -> None:

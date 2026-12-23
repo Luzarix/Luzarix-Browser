@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import keyword
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-from luzarix_browser import errors
+from luzarix_browser import errors, types
+from luzarix_browser._methods import METHODS
 from luzarix_browser.groups import Group
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
@@ -52,3 +54,15 @@ def test_the_method_table_is_the_one_of_the_schema():
     done = subprocess.run([sys.executable, str(TOOLS / "generate_methods.py"), "--check"], capture_output=True,
                           text=True)
     assert done.returncode == 0, done.stdout
+
+
+def test_the_generated_files_are_current_and_every_method_is_typed():
+    checked = subprocess.run([sys.executable, str(TOOLS / "generate_methods.py"), "--check"], capture_output=True)
+    assert checked.returncode == 0, checked.stdout
+    for api in (types.SyncApi, types.AsyncApi):
+        for method in METHODS:
+            *path, last = method.split(".")
+            group: type = api
+            for part in path:
+                group = getattr(types, group.__annotations__[part].strip('"\''))
+            assert keyword.iskeyword(last) or hasattr(group, last), method

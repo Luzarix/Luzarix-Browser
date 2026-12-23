@@ -11,9 +11,10 @@ from .aio import DEFAULT_NAME, AsyncClient
 from .connection import Event
 from .errors import ConnectionClosed, Timeout
 from .groups import Group
+from .types.calls_sync_2 import SyncApi
 
 
-class Client:
+class Client(SyncApi):
     """A session with the service for programs without an event loop. Use `Client.connect(...)` (or `with`);
     groups are attributes: `client.profiles.start(profile="Shop")`. Thread-safe: calls may come from any thread."""
 
