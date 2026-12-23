@@ -4,8 +4,12 @@
 
 source_set("capture") {
   sources = [
+    "frame_pixels.cc",
+    "frame_pixels.h",
     "page_capture.cc",
     "page_capture.h",
+    "popup_capture.cc",
+    "popup_capture.h",
   ]
   if (is_win) {
     sources += [
@@ -21,12 +25,13 @@ source_set("capture") {
   }
   public_deps = [
     "//components/viz/host",
+    "//luzarix/browser/window:popups",
+    "//luzarix/core",
     "//services/viz/privileged/mojom/compositing",
   ]
   deps = [
     "//base",
     "//content/public/browser",
-    "//luzarix/core",
     "//media",
     "//media/capture/mojom:video_capture_buffer",
     "//mojo/public/cpp/bindings",

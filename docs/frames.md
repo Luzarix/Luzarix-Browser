@@ -1,8 +1,10 @@
 # Frame delivery
 
 How an embedding application on the same computer gets the pictures of a page's window (`frames.open`,
-[`api.md`](api.md)). Frames come from the window's compositor and are produced only when the picture changes; with
-no consumer, capture costs nothing.
+[`api.md`](api.md)). Frames come from the window's compositor and are produced only when the picture changes. A popup
+the page has open (the list of a `<select>`, a date or colour picker) is drawn over the page, and input at a point of it
+reaches it. Every delivery has its own ring, frame rate and size limit, and ends with `frames.close` or with the
+connection that opened it: with no delivery, capture costs nothing.
 
 Two kinds of delivery share one header layout:
 

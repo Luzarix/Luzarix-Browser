@@ -37,6 +37,7 @@ luzarix/40-window/offscreen-window-host.patch
 luzarix/40-window/javascript-dialogs.patch
 luzarix/40-window/file-dialogs.patch
 luzarix/40-window/window-frame.patch
+luzarix/50-capture/page-cursors.patch
 luzarix/60-input/page-drags.patch
 luzarix/70-tracer/node-tree-info.patch
 luzarix/90-automation/navigator-webdriver.patch

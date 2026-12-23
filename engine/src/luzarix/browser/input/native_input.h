@@ -22,8 +22,9 @@ enum class MouseButton { kLeft, kMiddle, kRight, kBack, kForward };
 // wheel enter the window host's event sink, keys and text its input method,
 // so the page sees trusted, complete sequences (pointer and mouse events,
 // click counts, keydown / keypress / input / keyup, composition) and the
-// browser's own handlers run. Points are CSS pixels of |view|; |modifiers| are
-// the held modifier keys (ui::EF_SHIFT_DOWN ...).
+// browser's own handlers run. Points are CSS pixels of |view|; one over the
+// popup the page has open goes to the popup (PointerRoute). |modifiers| are the
+// held modifier keys (ui::EF_SHIFT_DOWN ...).
 void MouseMove(content::RenderWidgetHostView* view,
                const gfx::Point& at,
                int buttons_down,

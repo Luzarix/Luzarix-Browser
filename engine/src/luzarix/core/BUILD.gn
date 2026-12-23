@@ -18,6 +18,8 @@ source_set("core") {
     "device_model.h",
     "fonts/font_names.cc",
     "fonts/font_names.h",
+    "frames/overlay.cc",
+    "frames/overlay.h",
     "frames/ring_layout.h",
     "frames/ring_writer.cc",
     "frames/ring_writer.h",

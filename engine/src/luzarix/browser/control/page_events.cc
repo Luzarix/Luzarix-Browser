@@ -15,12 +15,16 @@
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "content/public/browser/global_request_id.h"
 #include "content/public/browser/navigation_handle.h"
+#include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "luzarix/browser/control/context_registry.h"
+#include "luzarix/browser/control/cursor_names.h"
 #include "luzarix/browser/control/network_log.h"
 #include "luzarix/browser/control/permission_prompts.h"
 #include "luzarix/browser/control/tracer_watch.h"
+#include "luzarix/browser/hooks/page_cursors.h"
+#include "luzarix/browser/window/page_popups.h"
 #include "third_party/blink/public/mojom/loader/resource_load_info.mojom.h"
 #include "url/gurl.h"
 
@@ -38,6 +42,18 @@ class PageEvents::Watcher : public content::WebContentsObserver {
             base::BindRepeating(&Watcher::OnPrompt, base::Unretained(this))) {}
 
   const std::string& id() const { return id_; }
+
+  // Says so when the page's view is |view| and its cursor differs from the
+  // last.
+  void OnCursor(const aura::Window* view, std::string_view cursor) {
+    content::RenderWidgetHostView* own =
+        web_contents()->GetRenderWidgetHostView();
+    if (own && own->GetNativeView() == window::PageWindow(view) &&
+        cursor != cursor_) {
+      cursor_ = cursor;
+      Emit("page.cursor", "cursor", cursor_);
+    }
+  }
 
  private:
   void DidFinishNavigation(content::NavigationHandle* handle) override {
@@ -92,11 +108,15 @@ class PageEvents::Watcher : public content::WebContentsObserver {
   const raw_ref<PageEvents> owner_;
   const std::string id_;
   std::string title_;
+  std::string cursor_ = "default";
   PermissionPrompts prompts_;
 };
 
 PageEvents::PageEvents(ContextRegistry& registry, OpenContext& ctx)
-    : registry_(registry), ctx_(ctx) {
+    : registry_(registry),
+      ctx_(ctx),
+      cursors_(hooks::WatchPageCursors(
+          base::BindRepeating(&PageEvents::OnCursor, base::Unretained(this)))) {
   tracker_.Init();
 }
 
@@ -133,6 +153,13 @@ void PageEvents::Follow(content::WebContents* page, bool active) {
       base::DictValue()
           .Set("profile", ctx_->profile_id)
           .Set("page", registry_->BuildPageInfo(*ctx_, page, active)));
+}
+
+void PageEvents::OnCursor(const aura::Window* view,
+                          ui::mojom::CursorType type) {
+  for (const auto& [page, watcher] : watchers_) {
+    watcher->OnCursor(view, CursorName(type));
+  }
 }
 
 void PageEvents::OnClosed(content::WebContents* page) {

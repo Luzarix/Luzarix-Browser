@@ -1,0 +1,73 @@
+// Copyright 2026 The Luzarix Browser Authors
+// SPDX-License-Identifier: Apache-2.0
+
+#ifndef LUZARIX_BROWSER_CAPTURE_POPUP_CAPTURE_H_
+#define LUZARIX_BROWSER_CAPTURE_POPUP_CAPTURE_H_
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "base/functional/callback.h"
+#include "base/memory/raw_ptr.h"
+#include "base/time/time.h"
+#include "components/viz/host/client_frame_sink_video_capturer.h"
+#include "luzarix/core/frames/overlay.h"
+#include "services/viz/privileged/mojom/compositing/frame_sink_video_capture.mojom.h"
+#include "ui/gfx/geometry/rect.h"
+
+namespace content {
+class RenderWidgetHostView;
+}
+
+namespace luzarix::capture {
+
+// The pictures of the popup a page has open, kept to be drawn over the page's.
+class PopupCapture : public viz::mojom::FrameSinkVideoConsumer {
+ public:
+  using Painted = base::RepeatingCallback<void(base::TimeTicks captured)>;
+
+  PopupCapture(content::RenderWidgetHostView* popup,
+               base::TimeDelta period,
+               Painted painted);
+  PopupCapture(const PopupCapture&) = delete;
+  PopupCapture& operator=(const PopupCapture&) = delete;
+  ~PopupCapture() override;
+
+  // Whose pictures these are: for comparison, the popup may have closed.
+  const content::RenderWidgetHostView* popup() const { return popup_; }
+
+  // The popup covers |place| of the page's frame.
+  void Place(const gfx::Rect& place);
+
+  // The newest picture at its place; no pixels before the first.
+  core::frames::Overlay picture() const;
+
+ private:
+  // viz::mojom::FrameSinkVideoConsumer:
+  void OnFrameCaptured(
+      media::mojom::VideoBufferHandlePtr data,
+      media::mojom::VideoFrameInfoPtr info,
+      const gfx::Rect& content_rect,
+      mojo::PendingRemote<viz::mojom::FrameSinkVideoConsumerFrameCallbacks>
+          callbacks) override;
+  void OnNewCaptureVersion(
+      const media::CaptureVersion& capture_version) override {}
+  void OnFrameWithEmptyRegionCapture() override {}
+  void OnStopped() override {}
+  void OnLog(const std::string& message) override {}
+
+  const raw_ptr<const content::RenderWidgetHostView, DanglingUntriaged> popup_;
+  const Painted painted_;
+  std::unique_ptr<viz::ClientFrameSinkVideoCapturer> capturer_;
+  bool started_ = false;
+  gfx::Rect place_;
+  // The newest picture, its rows without gaps.
+  gfx::Size size_;
+  std::vector<uint8_t> pixels_;
+};
+
+}  // namespace luzarix::capture
+
+#endif  // LUZARIX_BROWSER_CAPTURE_POPUP_CAPTURE_H_

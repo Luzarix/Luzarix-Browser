@@ -46,6 +46,19 @@ source_set("screen") {
   ]
 }
 
+# The popups of pages: windows of their own in front of the page.
+source_set("popups") {
+  sources = [
+    "page_popups.cc",
+    "page_popups.h",
+  ]
+  public_deps = [
+    "//base",
+    "//ui/aura",
+  ]
+  deps = [ "//content/public/browser" ]
+}
+
 group("window") {
   public_deps = [
     ":frames",

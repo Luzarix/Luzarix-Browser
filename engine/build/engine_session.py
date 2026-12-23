@@ -119,6 +119,11 @@ def start_on_desktop(command: list[str], desktop: str) -> None:
     kernel32.CloseHandle(process.hProcess)
 
 
+# Windows draws its keyboard layout indicator itself, in the process that has the input, on a desktop without a taskbar
+# (the hidden one the checks run on).
+SYSTEM_INDICATOR = ("UAC_InputIndicatorOverlayWnd", "UAC Input Indicator")
+
+
 @dataclass
 class Window:
     hwnd: int
@@ -130,8 +135,8 @@ class Window:
 
     @property
     def on_screen(self) -> bool:
-        """The desktop shows it: visible and not cloaked."""
-        return self.visible and not self.cloaked
+        """The desktop shows it, and it is the program's own: visible, not cloaked."""
+        return self.visible and not self.cloaked and self.class_name not in SYSTEM_INDICATOR
 
 
 def top_level_windows(pids: set[int]) -> list[Window]:
