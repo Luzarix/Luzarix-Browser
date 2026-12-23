@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -101,6 +102,8 @@ def main(arguments: list[str]) -> int:
                 failed.append(name)
     finally:
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(program.pid)], check=False, capture_output=True)
+        if (DATA / "logs").is_dir():
+            shutil.copytree(DATA / "logs", out / "service-logs", dirs_exist_ok=True)
     print(f"failed: {', '.join(failed)}" if failed else f"{len(CHECKS)} checks passed", flush=True)
     return 1 if failed else 0
 

@@ -47,6 +47,14 @@ const COUNT = (text, status) => `window.__TAURI_INTERNALS__.invoke("profiles_all
 const OTHER_ROWS = (status) => `[...${TABLE}.querySelectorAll('[role=row][data-status]')]
   .filter((row) => row.dataset.status !== "${status}").length`;
 
+// What a failed check leaves behind, in words: the profiles' statuses, an open dialog, the messages on the screen.
+const STATE = `window.__TAURI_INTERNALS__.invoke("profiles_all").then((list) => JSON.stringify({
+  statuses: Object.fromEntries([...new Set(list.map((p) => p.status))].map((s) => [s, list.filter((p) => p.status === s).length])),
+  selected: document.querySelectorAll('[role=row][aria-selected=true]').length,
+  dialog: document.querySelector("[role=dialog]")?.innerText ?? null,
+  messages: [...document.querySelectorAll("[role=status], [role=alert]")].map((each) => each.innerText),
+}))`;
+
 async function search(cdp, text) {
   await press(cdp, "f", { ctrl: true });
   await evaluate(cdp, `(document.activeElement.select(), true)`);
@@ -89,6 +97,9 @@ try {
   else if (command === "bulk") await bulk(cdp, argument ?? "");
   else if (command === "picture") writeFileSync(argument ?? "manager.png", await screenshot(cdp));
   else console.log("usage: profiles-check.mjs scroll | bulk <search> | picture <file>");
+} catch (error) {
+  console.log(await evaluate(cdp, STATE));
+  throw error;
 } finally {
   cdp.close();
 }
