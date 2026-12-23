@@ -61,6 +61,8 @@ source_set("control") {
     "page_load.h",
     "page_lookup.cc",
     "page_lookup.h",
+    "page_marks.cc",
+    "page_marks.h",
     "page_navigation.cc",
     "page_navigation.h",
     "page_pdf.cc",
@@ -81,6 +83,8 @@ source_set("control") {
     "site_settings_shape.h",
     "storage_clear.cc",
     "storage_clear.h",
+    "whole_page.cc",
+    "whole_page.h",
   ]
   if (is_win) {
     sources += [
@@ -117,6 +121,7 @@ source_set("control") {
     "//components/headless/select_file_dialog",
     "//components/keep_alive_registry",
     "//components/language/core/browser",
+    "//components/page_content_annotations/content",
     "//components/permissions",
     "//components/prefs",
     "//components/printing/browser/print_to_pdf",
@@ -148,6 +153,7 @@ source_set("control") {
     "//ui/base/clipboard",
     "//ui/display",
     "//ui/events",
+    "//ui/gfx",
     "//ui/gfx/codec",
     "//ui/gfx/geometry",
     "//url",

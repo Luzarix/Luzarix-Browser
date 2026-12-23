@@ -59,6 +59,17 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
                 status: Some(200),
             }))
         }),
+        "pages.marked" => {
+            let request = params.clone();
+            if let Some(context) = engine.context(params["profile"].as_str().unwrap_or_default()) {
+                context
+                    .inputs
+                    .push(json!({"method": method, "params": params}));
+            }
+            target_page(engine, params, move |_| {
+                super::page_output::call(method, request)
+            })
+        }
         "pages.resize" | "pages.screenshot" | "pages.pdf" => {
             let request = params.clone();
             target_page(engine, params, move |_| {

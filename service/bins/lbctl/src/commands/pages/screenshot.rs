@@ -13,7 +13,7 @@ pub(crate) struct ScreenshotArgs {
     /// Page id; the active page by default.
     #[arg(long)]
     pub(crate) page: Option<String>,
-    /// The whole page instead of the viewport.
+    /// The whole document instead of the viewport, without a resize or a scroll.
     #[arg(long)]
     pub(crate) full_page: bool,
     /// Image format (`png`, `jpeg`, `webp`).

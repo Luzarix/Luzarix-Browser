@@ -14,6 +14,7 @@ use lb_profile_schema::ProfileId;
 use lb_tracer_model::{PageModel, compare, reading, text_form};
 
 use super::forward::call;
+use super::marks;
 use crate::errors::{ApiResult, error, from_store};
 use crate::runtime::page_models::Given;
 use crate::service::Service;
@@ -23,8 +24,15 @@ pub(super) async fn snapshot(
     mut params: SnapshotParams,
 ) -> ApiResult<SnapshotResult> {
     let format = std::mem::replace(&mut params.format, SnapshotFormat::Json);
+    let marked = std::mem::take(&mut params.marks);
     let scope = params.scope;
+    let profile = params.profile.clone();
+    let page = page(&service, &profile, params.page.take()).await?;
+    params.page = Some(page.clone());
     let (mut result, model) = take(&service, params).await?;
+    if marked {
+        result.marks = Some(marks::picture(&service, profile, Some(page), &model).await?);
+    }
     if format == SnapshotFormat::Json {
         result.model = Some(Arc::unwrap_or_clone(model));
         return Ok(result);

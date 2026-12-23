@@ -17,8 +17,7 @@ SEEN = {
     "page sees": [900, 700, 884, 580],
     "density": 1.25,
     "pictures": {"size": [1105, 725], "colour": COLOUR, "clip size": [125, 62], "clip colour": COLOUR,
-                 "files": {"png": True, "jpeg": True, "webp": True}, "clip outside": "invalid_params",
-                 "full page": "not_supported"},
+                 "files": {"png": True, "jpeg": True, "webp": True}, "clip outside": "invalid_params"},
     "pdf": {"inline": True, "file": True},
 }
 
