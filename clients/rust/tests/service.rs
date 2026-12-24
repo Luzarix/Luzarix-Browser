@@ -160,15 +160,33 @@ async fn click_and_type(browser: &Browser, profile: ProfileSelector, geometry: G
 
     let ask = json!({"profile": "View", "expression": "fake:inputs"});
     let answer: Value = browser.raw("script.evaluate", ask).await.expect("inputs");
-    let text = answer.to_string();
-    for part in [
-        "\"down\"",
-        "\"up\"",
-        "\"KeyA\"",
-        "\"delta_y\":100.0",
-        "\"x\":100.0",
-        "\"y\":50.0",
+    let sent = &answer["value"];
+    for (step, expected) in [
+        (
+            "/0/params/event",
+            json!({"action": "down", "x": 100.0, "y": 50.0}),
+        ),
+        (
+            "/1/params/event",
+            json!({"action": "up", "x": 100.0, "y": 50.0}),
+        ),
+        (
+            "/2/params/events/1/event",
+            json!({"kind": "wheel", "x": 100.0, "y": 50.0, "delta_y": 100.0}),
+        ),
+        ("/3/params/event", json!({"action": "down", "code": "KeyA"})),
     ] {
-        assert!(text.contains(part), "{part} in {text}");
+        let event = sent.pointer(step).unwrap_or(&Value::Null);
+        for (name, value) in expected.as_object().expect("fields") {
+            assert!(same(&event[name], value), "{step} {name} in {answer}");
+        }
+    }
+}
+
+/// Equal values; a whole number may be written with or without its fraction.
+fn same(left: &Value, right: &Value) -> bool {
+    match (left.as_f64(), right.as_f64()) {
+        (Some(left), Some(right)) => (left - right).abs() < f64::EPSILON,
+        _ => left == right,
     }
 }
