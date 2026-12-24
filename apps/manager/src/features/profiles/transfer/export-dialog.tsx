@@ -7,6 +7,7 @@ import { errorText } from "@/shared/lib/error-text";
 import { Button } from "@/shared/ui/button";
 import { CopyText } from "@/shared/ui/copy-text";
 import { Dialog } from "@/shared/ui/dialog";
+import { Disclosure } from "@/shared/ui/disclosure";
 import { Field, Input, controlClass } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
 import { Switch } from "@/shared/ui/switch";
@@ -61,10 +62,9 @@ function Sizes({ state }: { state: ExportState }) {
         {t("transfer.about_size", { size: sizeText(chosenSize(totals, form.include, form.excluded)), sites: sizeText(totals.parts.site_data ?? 0) })}
       </p>
       {totals.sites.length > 0 && (
-        <details className="rounded-[12px] border border-white/[0.07] px-3 py-2">
-          <summary className="cursor-pointer text-text-2">{tp("transfer.sites", totals.sites.length)}</summary>
-          <p className="mt-1 text-text-3">{t("transfer.sites_note")}</p>
-          <ul className="mt-2 flex max-h-40 flex-col gap-1.5 overflow-auto">
+        <Disclosure label={tp("transfer.sites", totals.sites.length)}>
+          <p className="text-text-3">{t("transfer.sites_note")}</p>
+          <ul className="flex max-h-40 flex-col gap-1.5 overflow-auto rounded-[12px] border border-white/[0.07] px-3 py-2">
             {totals.sites.map(([site, size]) => (
               <li key={site} className="flex items-center gap-3">
                 <span className="min-w-0 flex-1 truncate">{site}</span>
@@ -74,9 +74,9 @@ function Sizes({ state }: { state: ExportState }) {
             ))}
           </ul>
           {[...form.excluded].map((site) => (
-            <p key={site} className="mt-1.5 text-warning">{t("transfer.site_excluded", { site })}</p>
+            <p key={site} className="text-warning">{t("transfer.site_excluded", { site })}</p>
           ))}
-        </details>
+        </Disclosure>
       )}
     </div>
   );

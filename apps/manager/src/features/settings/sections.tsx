@@ -1,7 +1,8 @@
 import * as React from "react";
 import { useI18n } from "@/i18n/i18n";
 import type { ServiceSettings } from "@/shared/api/types";
-import { Field, Input } from "@/shared/ui/input";
+import { Field } from "@/shared/ui/input";
+import { NumberInput } from "@/shared/ui/number-input";
 import { Segmented } from "@/shared/ui/segmented";
 import { Select } from "@/shared/ui/select";
 import { Switch } from "@/shared/ui/switch";
@@ -32,18 +33,13 @@ export function SwitchRow({ label, hint, checked, onChange, testId }: {
   );
 }
 
-/** A number box that keeps what is typed and takes it when it is a whole number within the limits. */
+/** A whole number within limits, with its name and what it means. */
 export function NumberField({ label, hint, value, min, max, onChange }: {
   label: string; hint?: string; value: number; min: number; max: number; onChange: (value: number) => void;
 }) {
   return (
     <Field label={label} hint={hint}>
-      <Input type="number" min={min} max={max} defaultValue={value} className="w-40"
-        onBlur={(event) => {
-          const number = Number(event.target.value);
-          if (Number.isInteger(number) && number >= min && number <= max) onChange(number);
-          else event.target.value = String(value);
-        }} />
+      <NumberInput value={value} min={min} max={max} onChange={onChange} className="w-40" />
     </Field>
   );
 }

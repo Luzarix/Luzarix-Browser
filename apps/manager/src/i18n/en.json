@@ -734,5 +734,7 @@
   "proxies.add_count": "Add {count}",
   "proxies.done": "Done",
   "proxies.line_listed": "already in the list",
-  "proxies.line_wrong": "not a proxy address"
+  "proxies.line_wrong": "not a proxy address",
+  "number.less": "Less",
+  "number.more": "More"
 }
