@@ -17,13 +17,17 @@ interface ToolbarProps {
   onFilter: (filter: Filter) => void;
   shown: number;
   total: number;
+  /** Whether the list was read, so that its count is true. */
+  read: boolean;
+  /** Without the service nothing can be created or imported. */
+  offline: boolean;
   searchRef: React.RefObject<HTMLInputElement | null>;
   onCreate: () => void;
   onImport: () => void;
 }
 
 /** The profile page's header: how many, new and import; then the search, the filters and the view. */
-export function Toolbar({ view, onView, filter, onFilter, shown, total, searchRef, onCreate, onImport }: ToolbarProps) {
+export function Toolbar({ view, onView, filter, onFilter, shown, total, read, offline, searchRef, onCreate, onImport }: ToolbarProps) {
   const { t, tp } = useI18n();
   const statuses: { value: StatusChoice; label: string }[] = [
     { value: "all", label: t("filter.all") },
@@ -39,14 +43,15 @@ export function Toolbar({ view, onView, filter, onFilter, shown, total, searchRe
     { value: "table" as const, label: t("view.table"), icon: <Rows3 /> },
     { value: "screens" as const, label: t("view.screens"), icon: <LayoutGrid /> },
   ];
+  const count = shown === total ? tp("profiles.count", total) : t("profiles.shown", { shown, total });
   const actions = (
     <>
-      <Button data-testid="profiles-import" variant="secondary" onClick={onImport}><FileInput />{t("profiles.import")}</Button>
-      <Button onClick={onCreate} title="Ctrl+N"><Plus />{t("profiles.create")}</Button>
+      <Button data-testid="profiles-import" variant="secondary" disabled={offline} onClick={onImport}><FileInput />{t("profiles.import")}</Button>
+      <Button disabled={offline} onClick={onCreate} title="Ctrl+N"><Plus />{t("profiles.create")}</Button>
     </>
   );
   return (
-    <PageHeader icon={AppWindow} title={t("profiles.title")} count={shown === total ? tp("profiles.count", total) : t("profiles.shown", { shown, total })} actions={actions}>
+    <PageHeader icon={AppWindow} title={t("profiles.title")} count={read ? count : undefined} actions={actions}>
       <SearchInput testId="profiles-search" inputRef={searchRef} label={t("profiles.search")} value={filter.search} className="max-w-[360px]"
         onValue={(search) => onFilter({ ...filter, search })} />
       <Segmented compact testId="status-filter" value={filter.status} options={statuses} onChange={(status) => onFilter({ ...filter, status })} />

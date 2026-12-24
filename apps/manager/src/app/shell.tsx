@@ -3,6 +3,7 @@ import { LinkIndicator } from "@/features/service/link-indicator";
 import { ProfilesPage } from "@/features/profiles/profiles-page";
 import { ProxiesPage } from "@/features/proxies/proxies-page";
 import { ServicePage } from "@/features/service/service-page";
+import { useService } from "@/features/service/use-service";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { WelcomeDialog } from "@/features/welcome/welcome-dialog";
 import { subscribe } from "@/shared/api/events";
@@ -14,6 +15,8 @@ import { Nav, PAGE_HUES, type Page } from "./nav";
 /** The manager window: title bar, the sidebar, and the current screen on its sheet. */
 export function Shell() {
   const [page, setPage] = React.useState<Page>("profiles");
+  const service = useService();
+  const offline = service.link === "offline";
   // A transfer file opened with the manager is added on the profile screen.
   React.useEffect(() => subscribe(() => programApi.onFilesOpened(() => setPage("profiles"))), []);
   return (
@@ -30,11 +33,11 @@ export function Shell() {
         <main data-hue={PAGE_HUES[page]} className="lx-sheet mr-2 mb-2 min-w-0 flex-1 overflow-clip rounded-[20px]">
           {/* The profile screen stays mounted: its scroll, filters, selection and running actions survive a visit elsewhere. */}
           <div className={page === "profiles" ? "relative h-full" : "hidden"}>
-            <ProfilesPage />
+            <ProfilesPage offline={offline} onReconnect={service.reload} />
           </div>
           {page === "proxies" && (
             <div className="relative h-full">
-              <ProxiesPage />
+              <ProxiesPage offline={offline} onReconnect={service.reload} />
             </div>
           )}
           {page === "settings" && (

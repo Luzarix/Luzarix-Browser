@@ -14,7 +14,8 @@ function same(a: FolderChoice, b: FolderChoice): boolean {
 interface ItemProps {
   icon: React.ComponentType;
   label: string;
-  count: number;
+  /** Absent while the list was not read. */
+  count?: number;
   active: boolean;
   onClick: () => void;
 }
@@ -32,20 +33,28 @@ function Item({ icon: Icon, label, count, active, onClick }: ItemProps) {
     >
       <IconPlate className={cn(!active && "bg-white/[0.055] text-brand-300 shadow-none")}><Icon /></IconPlate>
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      <span className={cn("min-w-6 rounded-full px-1.5 py-1 text-center text-[11px] leading-none tabular-nums", active ? "bg-white/15 text-white" : "bg-white/[0.055] text-text-2")}>{count}</span>
+      {count !== undefined && <span className={cn("min-w-6 rounded-full px-1.5 py-1 text-center text-[11px] leading-none tabular-nums", active ? "bg-white/15 text-white" : "bg-white/[0.055] text-text-2")}>{count}</span>}
     </button>
   );
 }
 
+interface FoldersPanelProps {
+  rows: ProfileRow[];
+  /** Whether the list was read, so that its counts are true. */
+  read: boolean;
+  folder: FolderChoice;
+  onFolder: (folder: FolderChoice) => void;
+}
+
 /** Folders on the left of the table: all profiles, the ones without a folder, then each folder with its count. */
-export function FoldersPanel({ rows, folder, onFolder }: { rows: ProfileRow[]; folder: FolderChoice; onFolder: (folder: FolderChoice) => void }) {
+export function FoldersPanel({ rows, read, folder, onFolder }: FoldersPanelProps) {
   const { t } = useI18n();
   const { folders, root } = React.useMemo(() => folderCounts(rows), [rows]);
   return (
     <aside className="flex w-[200px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-white/[0.07] bg-ink/20 px-2.5 py-4 min-[1200px]:w-[228px]">
       <Caption className="px-1.5 pb-2">{t("folders.title")}</Caption>
-      <Item icon={Layers} label={t("folders.all")} count={rows.length} active={folder.kind === "all"} onClick={() => onFolder({ kind: "all" })} />
-      <Item icon={Inbox} label={t("folders.root")} count={root} active={folder.kind === "root"} onClick={() => onFolder({ kind: "root" })} />
+      <Item icon={Layers} label={t("folders.all")} count={read ? rows.length : undefined} active={folder.kind === "all"} onClick={() => onFolder({ kind: "all" })} />
+      <Item icon={Inbox} label={t("folders.root")} count={read ? root : undefined} active={folder.kind === "root"} onClick={() => onFolder({ kind: "root" })} />
       {folders.length > 0 && <span className="mx-1.5 my-1.5 h-px shrink-0 bg-white/[0.07]" />}
       {folders.map(({ name, count }) => {
         const choice: FolderChoice = { kind: "folder", name };
