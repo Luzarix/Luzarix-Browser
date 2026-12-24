@@ -64,6 +64,10 @@ fn the_same_methods_without_a_path_pass() {
     assert!(passes("input.drag", json!({"files": []})));
     assert!(passes("engines.install", json!({"version": "159.0.0.0"})));
     assert!(passes("engines.install", json!({"dev_path": null})));
+    assert!(passes(
+        "extensions.install",
+        json!({"profile": "Shop", "package": "a package of the library"})
+    ));
     assert!(passes("profiles.start", json!({"profile": "Shop"})));
     assert!(!always("pages.screenshot"));
     assert!(always("frames.open") && always("service.remote_access.token"));
