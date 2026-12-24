@@ -79,7 +79,7 @@ fn open(engine: &mut Engine, params: Value) -> Outcome {
         )));
     }
     let mut context = Context {
-        user_data: p.paths.user_data.into(),
+        user_data: p.paths.user_data.clone().into(),
         ..Context::default()
     };
     databases::grow(&context.user_data);

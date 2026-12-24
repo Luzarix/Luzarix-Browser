@@ -1602,7 +1602,7 @@
           "type": "integer",
           "format": "uint64",
           "minimum": 0,
-          "description": "Size of the profile's data before."
+          "description": "Size of these databases before, in bytes."
         },
         "after_bytes": {
           "type": "integer",
@@ -1648,7 +1648,14 @@
         },
         "site_settings": {
           "$ref": "#/$defs/Sha256Hex",
-          "description": "Hash of the site settings (permissions, remembered Client Hints, HSTS, Alt-Svc)."
+          "description": "Hash of the site settings (permissions, remembered Client Hints)."
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConnectionMemory"
+          },
+          "description": "What the browser remembers of the connections to sites, as its files hold it: a site sees it in the first\nrequest (HTTPS at once, HTTP/3). Empty in digests of engines before it."
         },
         "catalog": {
           "type": "array",
@@ -1795,7 +1802,7 @@
         },
         "keys": {
           "$ref": "#/$defs/Sha256Hex",
-          "description": "Hash of the sorted keys of every storage of the origin (not of the values)."
+          "description": "Hash over what is there: every Local Storage and every IndexedDB database by name, each partition (storage of\nthe origin embedded in another site) of its own; nothing of the contents."
         }
       },
       "required": [
@@ -1818,6 +1825,46 @@
         "history"
       ],
       "description": "A kind of site data."
+    },
+    "ConnectionMemory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ConnectionMemoryKind",
+          "description": "What is remembered."
+        },
+        "id": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "Hash over the site and the fact; names no host."
+        },
+        "expires_minute": {
+          "type": "integer",
+          "format": "int64",
+          "description": "Expiry, seconds since 1970, rounded down to the minute."
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "expires_minute"
+      ],
+      "description": "One remembered fact about the connections to a site."
+    },
+    "ConnectionMemoryKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "strict_transport",
+          "description": "HTTPS only (HSTS)."
+        },
+        {
+          "type": "string",
+          "const": "alternative_service",
+          "description": "Another protocol or address of the site (Alt-Svc), HTTP/3 above all."
+        }
+      ],
+      "description": "Kinds of remembered connection facts."
     },
     "ElementTarget": {
       "type": "object",
@@ -6515,7 +6562,18 @@
               "type": "null"
             }
           ],
-          "description": "The page, when the request belongs to one."
+          "description": "The page, when the request belongs to one: its own, or its dedicated worker's. Shared and service workers\nbelong to no page."
+        },
+        "worker": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequestWorker"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The worker, when one made the request; the loading of its own script counts too."
         },
         "url": {
           "type": "string",
@@ -6573,6 +6631,45 @@
         "started_at"
       ],
       "description": "`network.request`: a finished request of a profile. Never bodies, never cookie values."
+    },
+    "RequestWorker": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/WorkerKind",
+          "description": "Its kind."
+        },
+        "url": {
+          "type": "string",
+          "description": "The address of its script; only `data:` for a worker whose address is the script itself."
+        }
+      },
+      "required": [
+        "kind",
+        "url"
+      ],
+      "description": "The worker that made a request."
+    },
+    "WorkerKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "dedicated",
+          "description": "The worker of one page."
+        },
+        {
+          "type": "string",
+          "const": "shared",
+          "description": "The worker the pages of a site share."
+        },
+        {
+          "type": "string",
+          "const": "service",
+          "description": "The worker between the pages of a site and the network."
+        }
+      ],
+      "description": "What kind of worker a script runs as."
     },
     "Timestamp": {
       "description": "A point in time, RFC 3339.",

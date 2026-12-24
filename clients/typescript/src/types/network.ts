@@ -12,12 +12,28 @@ export interface LogSubscribeParams {
   url_contains?: string | null;
 }
 
+/** What kind of worker a script runs as. */
+export type WorkerKind = 'dedicated' | 'shared' | 'service';
+
+/** The worker that made a request. */
+export interface RequestWorker {
+  /** Its kind. */
+  kind: WorkerKind;
+  /** The address of its script; only `data:` for a worker whose address is the script itself. */
+  url: string;
+}
+
 /** `network.request`: a finished request of a profile. Never bodies, never cookie values. */
 export interface NetworkRequest {
   /** The profile. */
   profile: ProfileId;
-  /** The page, when the request belongs to one. */
+  /**
+   * The page, when the request belongs to one: its own, or its dedicated worker's. Shared and service workers
+   * belong to no page.
+   */
   page?: PageId | null;
+  /** The worker, when one made the request; the loading of its own script counts too. */
+  worker?: RequestWorker | null;
   /** URL. */
   url: string;
   /** Method. */

@@ -20,12 +20,27 @@ class LogSubscribeParams(TypedDict):
     url_contains: NotRequired[str | None]
 
 
+# What kind of worker a script runs as.
+WorkerKind = Literal["dedicated", "shared", "service"]
+
+
+# The worker that made a request.
+class RequestWorker(TypedDict):
+    # Its kind.
+    kind: WorkerKind
+    # The address of its script; only `data:` for a worker whose address is the script itself.
+    url: str
+
+
 # `network.request`: a finished request of a profile. Never bodies, never cookie values.
 class NetworkRequest(TypedDict):
     # The profile.
     profile: ProfileId
-    # The page, when the request belongs to one.
+    # The page, when the request belongs to one: its own, or its dedicated worker's. Shared and service workers belong
+    # to no page.
     page: NotRequired[PageId | None]
+    # The worker, when one made the request; the loading of its own script counts too.
+    worker: NotRequired[RequestWorker | None]
     # URL.
     url: str
     # Method.

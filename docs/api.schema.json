@@ -9562,6 +9562,25 @@
       ],
       "description": "`page.closed`: a tab was closed."
     },
+    "PageCrashed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "page": {
+          "$ref": "#/$defs/PageId",
+          "description": "The page."
+        }
+      },
+      "required": [
+        "profile",
+        "page"
+      ],
+      "description": "`page.crashed`: a page lost its document because its process ended unexpectedly (a crash, no memory left, a kill from\noutside). The tab stays open and shows Chrome's crash page until it is reloaded or navigated."
+    },
     "PageNavigated": {
       "type": "object",
       "additionalProperties": false,
@@ -9980,7 +9999,18 @@
               "type": "null"
             }
           ],
-          "description": "The page, when the request belongs to one."
+          "description": "The page, when the request belongs to one: its own, or its dedicated worker's. Shared and service workers\nbelong to no page."
+        },
+        "worker": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequestWorker"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The worker, when one made the request; the loading of its own script counts too."
         },
         "url": {
           "type": "string",
@@ -10038,6 +10068,45 @@
         "started_at"
       ],
       "description": "`network.request`: a finished request of a profile. Never bodies, never cookie values."
+    },
+    "RequestWorker": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/WorkerKind",
+          "description": "Its kind."
+        },
+        "url": {
+          "type": "string",
+          "description": "The address of its script; only `data:` for a worker whose address is the script itself."
+        }
+      },
+      "required": [
+        "kind",
+        "url"
+      ],
+      "description": "The worker that made a request."
+    },
+    "WorkerKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "dedicated",
+          "description": "The worker of one page."
+        },
+        {
+          "type": "string",
+          "const": "shared",
+          "description": "The worker the pages of a site share."
+        },
+        {
+          "type": "string",
+          "const": "service",
+          "description": "The worker between the pages of a site and the network."
+        }
+      ],
+      "description": "What kind of worker a script runs as."
     },
     "Request": {
       "type": "object",
@@ -11215,6 +11284,11 @@
     "page.closed": {
       "params": {
         "$ref": "#/$defs/PageClosed"
+      }
+    },
+    "page.crashed": {
+      "params": {
+        "$ref": "#/$defs/PageCrashed"
       }
     },
     "page.navigated": {

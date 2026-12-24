@@ -14,12 +14,36 @@ type LogSubscribeParams struct {
 	URLContains *string `json:"url_contains,omitzero"`
 }
 
+// WorkerKind: What kind of worker a script runs as.
+type WorkerKind string
+
+// Values of WorkerKind.
+const (
+	// The worker of one page.
+	WorkerKindDedicated WorkerKind = "dedicated"
+	// The worker the pages of a site share.
+	WorkerKindShared WorkerKind = "shared"
+	// The worker between the pages of a site and the network.
+	WorkerKindService WorkerKind = "service"
+)
+
+// RequestWorker: The worker that made a request.
+type RequestWorker struct {
+	// Its kind.
+	Kind WorkerKind `json:"kind"`
+	// The address of its script; only `data:` for a worker whose address is the script itself.
+	URL string `json:"url"`
+}
+
 // NetworkRequest: `network.request`: a finished request of a profile. Never bodies, never cookie values.
 type NetworkRequest struct {
 	// The profile.
 	Profile ProfileId `json:"profile"`
-	// The page, when the request belongs to one.
+	// The page, when the request belongs to one: its own, or its dedicated worker's. Shared and service workers
+	// belong to no page.
 	Page *PageId `json:"page,omitzero"`
+	// The worker, when one made the request; the loading of its own script counts too.
+	Worker *RequestWorker `json:"worker,omitzero"`
 	// URL.
 	URL string `json:"url"`
 	// Method.
