@@ -83,6 +83,20 @@ impl Side {
             .expect("write");
     }
 
+    /// The stopped profile has its digest and compacted databases.
+    fn assert_ready_to_move(&self, name: &str) {
+        let (layout, id) = (&self.service.layout, self.id(name));
+        assert!(
+            layout.profile(&id).join("digest.json").exists(),
+            "digest at stop"
+        );
+        let log = layout
+            .user_data(&id)
+            .join("Default/Local Storage/leveldb/000003.log");
+        let size = std::fs::metadata(log).expect("the run's database").len();
+        assert_eq!(size, 1 << 10, "compacted at stop");
+    }
+
     fn outcome(&self, name: &str) -> Value {
         let path = self
             .service
@@ -133,19 +147,7 @@ async fn the_digest_survives_and_another_country_is_one_difference() {
         .await;
         sender.set_country(name, "DE");
         sender.run_once(name).await;
-        assert!(
-            sender
-                .service
-                .layout
-                .profile(&sender.id(name))
-                .join("digest.json")
-                .exists(),
-            "digest at stop"
-        );
-        let databases = sender.service.layout.user_data(&sender.id(name));
-        let log = databases.join("Default/Local Storage/leveldb/000003.log");
-        let size = std::fs::metadata(log).expect("the run's database").len();
-        assert_eq!(size, 1 << 10, "compacted at stop");
+        sender.assert_ready_to_move(name);
         let file = transfer(&mut sender, &mut recipient, name, "move").await;
         import(&mut recipient, &file, "update").await;
     }

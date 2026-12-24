@@ -130,7 +130,8 @@ generated database of documentation address ranges (`tools/geo/make_test_mmdb.py
 `proxies.check` (and the manager's Check button) asks through the proxy: how long a connection through it takes,
 the exit IP by the same majority vote as above, the exit's place in the GeoIP database, whether one UDP datagram
 (STUN) is answered through it, whether it resolves names itself (all types but SOCKS4) and whether its exit has
-IPv6. A listed proxy keeps the result as `last_check`. `proxies.rotate` calls a mobile proxy's rotation link (directly,
+IPv6. The proxy is asked first: a dead one is reported within 8 seconds, and the database is downloaded (once for
+everybody who waits) only when a proxy has answered. A listed proxy keeps the result as `last_check`. `proxies.rotate` calls a mobile proxy's rotation link (directly,
 never through the proxy) and checks again. Every 5 minutes the proxies of running profiles are checked, four at a
 time; a change between working and failing raises `proxy.health`. `proxies.import` reads any number of lines with
 one write and reports each rejected line (not a proxy, already listed). Code: `lb-proxy-check`.

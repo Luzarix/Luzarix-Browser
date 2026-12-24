@@ -98,15 +98,29 @@ async fn download(url: &str, target: &Path) -> GeoResult<()> {
     if packed.len() > LARGEST_DOWNLOAD {
         return Err(failed("too large".into()));
     }
+    let to = target.to_path_buf();
+    // Unpacking 130 MB takes a second or more: not on the threads that serve everything else.
+    tokio::task::spawn_blocking(move || unpack(&packed, &to))
+        .await
+        .map_err(|e| failed(e.to_string()))?
+        .map_err(|e| failed(e.to_string()))
+}
+
+/// Writes the database packed in `packed` to `target`, once it has proved to be one.
+fn unpack(packed: &[u8], target: &Path) -> GeoResult<()> {
+    let failed = |e: std::io::Error| GeoError::Download(e.to_string());
     let mut database = Vec::new();
-    GzDecoder::new(&packed[..])
+    GzDecoder::new(packed)
         .take(LARGEST_DATABASE)
         .read_to_end(&mut database)
-        .map_err(|e| failed(e.to_string()))?;
-    GeoIpDb::from_bytes(database.clone())?;
+        .map_err(failed)?;
     let partial = target.with_extension("partial");
-    std::fs::write(&partial, &database).map_err(|e| failed(e.to_string()))?;
-    std::fs::rename(&partial, target).map_err(|e| failed(e.to_string()))
+    std::fs::write(&partial, &database).map_err(failed)?;
+    if let Err(problem) = GeoIpDb::from_bytes(database) {
+        let _ = std::fs::remove_file(&partial);
+        return Err(problem);
+    }
+    std::fs::rename(&partial, target).map_err(failed)
 }
 
 /// Removes every other edition.

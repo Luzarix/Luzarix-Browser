@@ -20,15 +20,31 @@ struct Held {
 
 /// The database used last, while it is needed.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct GeoDatabase(Arc<Mutex<Option<Held>>>);
+pub(crate) struct GeoDatabase {
+    held: Arc<Mutex<Option<Held>>>,
+    fetching: Arc<tokio::sync::Mutex<()>>,
+}
 
 impl GeoDatabase {
     fn held(&self) -> MutexGuard<'_, Option<Held>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.held.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The turn to download the database: everybody who needs it at the same time waits for one download.
+    pub(crate) async fn fetching(&self) -> tokio::sync::MutexGuard<'_, ()> {
+        self.fetching.lock().await
+    }
+
+    /// The database in the file `path`, read outside the threads that serve everything else.
+    pub(crate) async fn read(&self, path: PathBuf) -> Result<Arc<GeoIpDb>, String> {
+        let databases = self.clone();
+        tokio::task::spawn_blocking(move || databases.open(&path))
+            .await
+            .map_err(|e| e.to_string())?
     }
 
     /// The database in the file `path`.
-    pub(crate) fn open(&self, path: &Path) -> Result<Arc<GeoIpDb>, String> {
+    fn open(&self, path: &Path) -> Result<Arc<GeoIpDb>, String> {
         let mut held = self.held();
         if let Some(held) = held.as_mut().filter(|held| held.path == path) {
             held.used = Instant::now();

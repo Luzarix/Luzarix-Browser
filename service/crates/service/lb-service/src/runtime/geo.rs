@@ -123,7 +123,9 @@ pub(crate) async fn database(
 ) -> Result<Arc<GeoIpDb>, String> {
     let path = match &settings.geoip_database {
         Some(own) => PathBuf::from(&own.0),
+        None if std::env::var_os(OFFLINE).is_some() => return Err("no lookups in tests".into()),
         None => {
+            let _turn = service.geoip.fetching().await;
             let folder = service.layout.root().join("catalog").join("geoip");
             let today = time::OffsetDateTime::now_utc().date();
             lb_geo::update::ensure(&folder, lb_geo::update::DBIP_SOURCE, today)
@@ -131,5 +133,5 @@ pub(crate) async fn database(
                 .map_err(|e| e.to_string())?
         }
     };
-    service.geoip.open(&path)
+    service.geoip.read(path).await
 }

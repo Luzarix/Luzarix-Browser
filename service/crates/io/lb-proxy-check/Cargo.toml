@@ -1,6 +1,6 @@
 [package]
 name = "lb-proxy-check"
-description = "Checks of proxies: answer and latency, exit IP and place, UDP, remote DNS, IPv6; many at once; rotation links"
+description = "Checks of proxies: answer and latency, exit IP and place, UDP, remote DNS, IPv6; rotation links"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -19,7 +19,7 @@ lb-udp-relay.workspace = true
 lb-upstream.workspace = true
 reqwest.workspace = true
 time.workspace = true
-tokio = { workspace = true, features = ["sync", "time", "rt", "macros"] }
+tokio = { workspace = true, features = ["time", "macros"] }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
