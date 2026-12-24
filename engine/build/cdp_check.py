@@ -1,8 +1,8 @@
 """DevTools clients over `lbc/1` (WU-B7-07): `cdp.open`, `cdp.send`, `cdp.close` on an offscreen context.
 
 Pass: a client gets answers and events, long messages arrive whole both ways; tabs and contexts it opens belong to the
-profile and carry its device model; the page of a client that listens to the console sees nothing of it: no trap
-planted on logged errors, lists and objects is sprung, and `Error.prepareStackTrace` still works for the page itself;
+profile and carry its device model; the page of a client that listens to the console sees nothing of it: the traps
+planted on logged errors, lists and objects say what they say in a Chrome nobody listens to;
 `navigator.webdriver` stays false; a closed connection is gone.
 
 Usage: python engine/build/cdp_check.py --out <folder> [--exe <chrome.exe>]
@@ -26,7 +26,10 @@ from tracer_check import MODEL
 
 PART = 512 * 1024
 LONG = 3_000_000
-# What tells a page that somebody describes what it logs. Each trap is sprung in some Chrome with DevTools connected.
+# What tells a page that somebody describes what it logs. Each trap is sprung in some Chrome with DevTools connected;
+# the console itself reads three of them, so they are sprung in genuine Chrome 159 without a listener too.
+UNHEARD = {"silent": False, "read": "own", "formatted": 2,
+           "sprung": ["a getter of a class", "a proxy (get)", "the columns of a table"]}
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>traps</title><p>text</p><script>
 function traps() {
   const sprung = new Set(), hit = (name) => () => { sprung.add(name); return "sprung"; };
@@ -139,12 +142,11 @@ def play(ctx: Context, site: str) -> dict:
 
 def failures(seen: dict) -> list[str]:
     own = {**seen["signs"], "webdriver": False, "names": []}
-    unseen = {"silent": True, "read": "own", "formatted": 1, "sprung": []}
     logged = seen["logged"]
     checks = {
-        "the traps are quiet without a client": seen["alone"] == unseen,
+        "the traps say what they say in Chrome": seen["alone"] == UNHEARD,
         "a client gets answers": seen["version"].get("protocolVersion") == "1.3",
-        "the page sees no client that listens": seen["listened"] == unseen,
+        "the page sees no client that listens": seen["listened"] == UNHEARD,
         "the page has no sign of automation": seen["signs"] == own and seen["signs listened"] == own,
         "the client reads what is logged": any(text.startswith("Error: first\n    at ") for text in logged),
         "long commands arrive whole": seen["long"] == LONG,
