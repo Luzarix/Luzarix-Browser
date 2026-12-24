@@ -1,5 +1,6 @@
 //! When `lbd` ends: on `service.shutdown`, or after the quiet period (`idle_exit_minutes`, 0 = never) without
-//! connected clients and running profiles.
+//! connected clients and running profiles. A service that listens to the network stays: a client of the network could
+//! not start it again.
 
 use std::time::{Duration, Instant};
 
@@ -29,7 +30,8 @@ pub(crate) async fn until_done(service: &Service, server: &Server) {
             _ = shutdown.changed() => return,
             _ = tokio::time::sleep(Duration::from_millis(500)) => {}
         }
-        if server.connections() > 0 || service.running_count() > 0 {
+        let expected = service.remote_access.listening();
+        if expected || server.connections() > 0 || service.running_count() > 0 {
             quiet_since = Instant::now();
         } else if quiet_period(service).is_some_and(|period| quiet_since.elapsed() >= period) {
             return;

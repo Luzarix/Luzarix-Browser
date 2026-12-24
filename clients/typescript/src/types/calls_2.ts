@@ -4,8 +4,8 @@ import type {
   AutomationCalls, ClipboardCalls, CookiesCalls, DialogsCalls, DownloadsCalls, ElementCalls, EnginesCalls,
   ExtensionsCalls, FingerprintCalls, FramesCalls, InputCalls, NetworkCalls, PagesCalls, PermissionsCalls,
   ProfilesCalls, ProxiesCalls, ScriptCalls, ServiceCalls, SessionCalls, StorageCalls, StreamCalls, TracerCalls,
-  TransferCalls,
 } from './calls.ts';
+import type { Empty } from './common_2.ts';
 import type { DialogOpened } from './dialogs.ts';
 import type { DownloadFinished, DownloadProgress, DownloadStarted } from './downloads.ts';
 import type { EngineInstallProgress, EngineUpdateAvailable } from './engines.ts';
@@ -16,6 +16,20 @@ import type { ProfileAdded, ProfileExportProgress, ProfileImportProgress } from 
 import type { ProfileRemoved, ProfileStateChanged, ProfileUpdated, ProfileWarning } from './profiles_3.ts';
 import type { ProxyHealth } from './proxies.ts';
 import type { TracerChanged } from './tracer_2.ts';
+import type {
+  Contact, ContactAddParams, ContactList, ContactRemoveParams, TransferIdentityInfo,
+} from './transfer.ts';
+
+export interface TransferContactsCalls {
+  add(params: ContactAddParams): Promise<Contact>;
+  list(): Promise<ContactList>;
+  remove(params: ContactRemoveParams): Promise<Empty>;
+}
+
+export interface TransferCalls {
+  contacts: TransferContactsCalls;
+  identity(): Promise<TransferIdentityInfo>;
+}
 
 export interface Api {
   automation: AutomationCalls;

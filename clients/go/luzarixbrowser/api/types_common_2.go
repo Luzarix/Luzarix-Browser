@@ -4,6 +4,9 @@ package api
 
 // Types of `common`.
 
+// Cursor: Opaque position in a list, returned as `next` and passed back as `after`.
+type Cursor = string
+
 // Delivery: Where a binary result goes.
 // It is one of the values or structs that follow.
 type Delivery = any

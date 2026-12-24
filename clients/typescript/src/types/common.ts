@@ -3,6 +3,9 @@
 /** A level of anisotropic filtering, as the control panel offers them. */
 export type AnisotropicFiltering = 'x2' | 'x4' | 'x8' | 'x16';
 
+/** The token of remote access. `Debug` does not show it. */
+export type ApiToken = string;
+
 /** The default audio output; latencies follow from the OS and the sample rate. */
 export interface Audio {
   /** Sample rate in Hz (`AudioContext.sampleRate`). */

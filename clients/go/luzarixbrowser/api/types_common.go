@@ -19,6 +19,9 @@ const (
 	AnisotropicFilteringX16 AnisotropicFiltering = "x16"
 )
 
+// ApiToken: The token of remote access. `Debug` does not show it.
+type ApiToken = string
+
 // Audio: The default audio output; latencies follow from the OS and the sample rate.
 type Audio struct {
 	// Sample rate in Hz (`AudioContext.sampleRate`).
@@ -239,6 +242,3 @@ const (
 	// ARM64 (Apple Silicon, Windows on ARM).
 	CpuArchArm64 CpuArch = "arm64"
 )
-
-// Cursor: Opaque position in a list, returned as `next` and passed back as `after`.
-type Cursor = string

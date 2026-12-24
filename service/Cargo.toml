@@ -64,7 +64,7 @@ native-tls = "0.2.18"
 proptest = "1.12.0"
 reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "http2", "system-proxy"] }
 rusqlite = "0.43.0"
-# Test servers only (lb-test-proxies, Windows).
+# TLS of the API's network listener (lb-server) and of the test servers (lb-test-proxies); quinn: test servers only.
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-ring"] }
 rcgen = { version = "0.14.10", default-features = false, features = ["ring", "pem"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
@@ -76,6 +76,7 @@ socket2 = "0.6.5"
 # Benches only: counts allocations of the measured phase.
 stats_alloc = "0.1.10"
 sha2 = "0.11.3"
+subtle = "2.6.1"
 tar = { version = "0.4.46", default-features = false }
 time = { version = "0.3.55", features = ["serde", "formatting", "parsing"] }
 tokio = "1.54.1"

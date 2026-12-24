@@ -4,16 +4,22 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol
 
+from .transfer import TransferIdentityInfo
 from .calls_async import (
     AsyncAutomationCalls, AsyncClipboardCalls, AsyncCookiesCalls, AsyncDialogsCalls, AsyncDownloadsCalls,
     AsyncElementCalls, AsyncEnginesCalls, AsyncExtensionsCalls, AsyncFingerprintCalls, AsyncFramesCalls,
     AsyncInputCalls, AsyncNetworkCalls, AsyncPagesCalls, AsyncPermissionsCalls, AsyncProfilesCalls, AsyncProxiesCalls,
     AsyncScriptCalls, AsyncServiceCalls, AsyncSessionCalls, AsyncStorageCalls, AsyncStreamCalls, AsyncTracerCalls,
-    AsyncTransferCalls,
+    AsyncTransferContactsCalls,
 )
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
+
+
+class AsyncTransferCalls(Protocol):
+    contacts: "AsyncTransferContactsCalls"
+    async def identity(self) -> TransferIdentityInfo: ...
 
 
 class AsyncApi:
