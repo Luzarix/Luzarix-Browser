@@ -56,7 +56,7 @@ ContextRegistry::ContextRegistry(RpcEventCallback emit_event)
 
 ContextRegistry::~ContextRegistry() = default;
 
-OpenContext* ContextRegistry::Find(const std::string& profile_id) {
+OpenContext* ContextRegistry::Find(const std::string& profile_id) const {
   const auto found = contexts_.find(profile_id);
   return found != contexts_.end() ? found->second.get() : nullptr;
 }
