@@ -374,7 +374,7 @@
   "proxies.col_proxy": "Прокси",
   "proxies.col_type": "Тип",
   "proxies.col_exit": "IP и место",
-  "proxies.col_latency": "Задержка",
+  "proxies.col_latency": "Отклик",
   "proxies.col_udp": "UDP",
   "proxies.col_profiles": "Профили",
   "proxies.col_checked": "Проверен",

@@ -23,17 +23,17 @@ function ActiveLight({ index }: { index: number }) {
     <span
       aria-hidden
       style={{ transform: `translateY(${index * STEP}px)` }}
-      className="absolute inset-x-0 top-0 h-[58px] rounded-[15px] border border-brand-300/45 bg-[linear-gradient(150deg,rgba(91,140,255,.55),rgba(46,91,240,.38)_55%,rgba(123,92,255,.42))] shadow-[inset_0_1px_0_rgba(255,255,255,.25),0_10px_28px_-10px_rgba(46,91,240,1)] transition-transform duration-[420ms] ease-lx"
+      className="absolute inset-x-0 top-0 h-[58px] rounded-[15px] border border-brand-400/30 bg-brand-500/22 transition-transform duration-[180ms] ease-lx"
     >
-      <span className="absolute top-1/2 -left-[7px] h-7 w-1 -translate-y-1/2 rounded-full bg-[linear-gradient(180deg,var(--lx-blue-200),var(--lx-cyan))] shadow-[0_0_14px_2px_rgba(91,140,255,.85)]" />
+      <span className="absolute top-1/2 -left-[7px] h-7 w-1 -translate-y-1/2 rounded-full bg-brand-400" />
     </span>
   );
 }
 
 const LINK_LOOK: Record<LinkState, string> = {
-  connected: "bg-success shadow-[0_0_10px_rgba(46,216,167,.95)]",
+  connected: "bg-success",
   connecting: "animate-pulse-soft bg-warning",
-  offline: "bg-danger shadow-[0_0_10px_rgba(255,92,107,.95)]",
+  offline: "bg-danger",
 };
 
 /** What an item tells beside its name: how many profiles run, whether the service answers. */
@@ -43,7 +43,7 @@ function Mark({ page }: { page: Page }) {
   if (page === "service") return <span className={cn("absolute top-0 -right-2 size-2 rounded-full", LINK_LOOK[link])} />;
   if (page !== "profiles" || running === 0) return null;
   return (
-    <span data-testid="nav-running" className="absolute -top-1.5 -right-3.5 grid h-4 min-w-4 animate-pop place-items-center rounded-full bg-success px-1 text-[10px] leading-none font-bold text-ink tabular-nums shadow-[0_0_12px_rgba(46,216,167,.75)]">
+    <span data-testid="nav-running" className="absolute -top-1.5 -right-3.5 grid h-4 min-w-4 animate-pop place-items-center rounded-full bg-success px-1 text-[10px] leading-none font-bold text-ink tabular-nums">
       {running > 99 ? "99+" : running}
     </span>
   );
@@ -57,12 +57,12 @@ function Item({ page, label, icon: Icon, active, onClick }: { page: Page; label:
       aria-current={active ? "page" : undefined}
       onClick={onClick}
       className={cn(
-        "group relative flex h-[58px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-[15px] outline-none transition-[background,color] duration-200 ease-lx focus-visible:shadow-glow",
-        active ? "text-white" : "text-text-2 hover:bg-white/[0.09] hover:text-foreground",
+        "group relative flex h-[58px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-[15px] outline-none transition-[background,color] duration-100 focus-visible:shadow-glow",
+        active ? "text-white" : "text-text-2 hover:bg-white/[0.06] hover:text-foreground",
       )}
     >
-      <span className="relative transition-transform duration-200 ease-lx group-hover:-translate-y-0.5 group-hover:scale-110 group-active:scale-95">
-        <Icon className={cn("size-5", active && "drop-shadow-[0_0_8px_rgba(185,204,255,.8)]")} />
+      <span className="relative">
+        <Icon className={cn("size-5", active && "text-brand-200")} />
         <Mark page={page} />
       </span>
       <span className="text-[10.5px] leading-none font-medium">{label}</span>
@@ -82,7 +82,7 @@ export function Nav({ page, onPage }: { page: Page; onPage: (page: Page) => void
         ))}
       </div>
       <div className="mt-auto flex flex-col gap-1.5">
-        <span className="mx-2 h-px bg-[linear-gradient(90deg,transparent,rgba(143,176,255,.45),transparent)]" />
+        <span className="mx-2 h-px bg-[linear-gradient(90deg,transparent,rgba(143,176,255,.25),transparent)]" />
         <LanguageMenu />
       </div>
     </nav>

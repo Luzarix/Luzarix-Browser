@@ -88,7 +88,7 @@ export function Select<T extends string>({ value, choices, onChange, placeholder
       >
         {chosen?.icon && <span className="flex size-4 shrink-0 items-center justify-center text-text-2 [&_svg]:size-4">{chosen.icon}</span>}
         <span className={cn("min-w-0 flex-1 truncate", !chosen && "text-text-3")}>{chosen?.label ?? placeholder ?? value}</span>
-        <ChevronDown className="size-4 shrink-0 text-text-3 transition-transform duration-200 ease-lx group-data-[state=open]:rotate-180" />
+        <ChevronDown className="size-4 shrink-0 text-text-3 transition-transform duration-100 ease-lx group-data-[state=open]:rotate-180" />
       </Primitive.Trigger>
       <Primitive.Portal>
         <Primitive.Content align="start" sideOffset={6} collisionPadding={12}

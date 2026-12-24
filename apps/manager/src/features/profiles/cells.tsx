@@ -2,14 +2,14 @@ import { Command } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { OsName, ProfileRow, ProxyInfo, RunStatus } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
-import { flag } from "@/shared/lib/format";
 import { proxyFailure } from "@/shared/lib/proxy-failure";
 import { Chip } from "@/shared/ui/chip";
+import { Flag } from "@/shared/ui/flag";
 
 const STATUS_LOOK: Record<RunStatus, { dot: string; text: string }> = {
   stopped: { dot: "bg-text-3", text: "text-text-3" },
   starting: { dot: "bg-warning animate-pulse-soft", text: "text-warning" },
-  running: { dot: "bg-success shadow-[0_0_0_3px_rgba(46,216,167,.22),0_0_12px_rgba(46,216,167,.95)]", text: "text-success" },
+  running: { dot: "bg-success shadow-[0_0_0_3px_rgba(46,216,167,.18)]", text: "text-success" },
   stopping: { dot: "bg-warning animate-pulse-soft", text: "text-warning" },
   crashed: { dot: "bg-danger", text: "text-danger" },
 };
@@ -61,7 +61,7 @@ export function ProxyChip({ id, proxy }: { id?: string; proxy?: ProxyInfo }) {
   const country = check.exit?.country ?? "";
   return (
     <Chip tone="success" title={address}>
-      {country && <span className="shrink-0 text-[14px]">{flag(country)}</span>}
+      {country && <Flag country={country} className="text-[14px]" />}
       <span className="truncate">{[country, check.exit?.city].filter(Boolean).join(" · ") || address}</span>
       {check.latency_ms !== undefined && <span className="text-text-3">{t("proxies.milliseconds", { count: check.latency_ms })}</span>}
     </Chip>

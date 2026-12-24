@@ -42,7 +42,7 @@ export function ProxyRow({ proxy, checking, actions }: { proxy: ProxyInfo; check
   const check = proxy.last_check;
   const when = check ? relativeTime(check.checked_at, language) : null;
   return (
-    <div role="row" data-id={proxy.id} className={cn("grid items-center gap-3 border-b border-white/[0.06] px-4 py-2 text-[13px] transition-colors duration-150 [content-visibility:auto] hover:bg-[linear-gradient(90deg,rgba(91,140,255,.18),rgba(91,140,255,.05))]", PROXY_COLUMNS)}>
+    <div role="row" data-id={proxy.id} className={cn("grid items-center gap-3 border-b border-white/[0.045] px-4 py-2 text-[13px] [content-visibility:auto] hover:bg-white/[0.045]", PROXY_COLUMNS)}>
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-medium">{proxy.name ?? `${proxy.host}:${proxy.port}`}</span>
         {proxy.name && <span className="truncate text-[12px] text-text-3">{proxy.host}:{proxy.port}</span>}

@@ -22,7 +22,7 @@ export function Dialog({ open, onOpenChange, title, description, aside, classNam
   return (
     <Primitive.Root open={open} onOpenChange={onOpenChange}>
       <Primitive.Portal>
-        <Primitive.Overlay className="fixed inset-0 z-50 animate-fade-in bg-abyss/60" />
+        <Primitive.Overlay className="fixed inset-0 z-50 animate-fade-in bg-abyss/65" />
         <Primitive.Content
           className={cn(
             "fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[min(560px,92vw)] -translate-x-1/2 -translate-y-1/2 flex-col",
@@ -36,12 +36,12 @@ export function Dialog({ open, onOpenChange, title, description, aside, classNam
               {description && <Primitive.Description className="mt-1 text-[13px] text-text-2">{description}</Primitive.Description>}
             </div>
             {aside}
-            <Primitive.Close className="-mr-2 cursor-pointer rounded-full p-1.5 text-text-2 transition-colors hover:bg-white/[0.12] hover:text-foreground">
+            <Primitive.Close className="-mr-2 cursor-pointer rounded-full p-1.5 text-text-2 transition-colors hover:bg-white/[0.08] hover:text-foreground">
               <X className="size-4" />
             </Primitive.Close>
           </div>
           <div className={cn("min-h-0 flex-1 overflow-y-auto px-6 pt-4 pb-5", bodyClassName)}>{children}</div>
-          {footer && <div className="flex justify-end gap-2 border-t border-white/[0.1] px-6 py-4">{footer}</div>}
+          {footer && <div className="flex justify-end gap-2 border-t border-white/[0.07] px-6 py-4">{footer}</div>}
         </Primitive.Content>
       </Primitive.Portal>
     </Primitive.Root>

@@ -3,7 +3,7 @@ import { cn } from "@/shared/lib/cn";
 
 /** The look of every text control: a well that lights up under the pointer and glows on focus. */
 export const controlClass =
-  "h-10 w-full rounded-[10px] border border-line bg-surface-2/70 px-3 text-sm text-foreground transition-[border-color,box-shadow] duration-200 ease-lx placeholder:text-text-3 hover:border-brand-300/45 focus:border-brand-400/80 focus:shadow-glow focus:outline-none";
+  "h-10 w-full rounded-[10px] border border-line bg-surface-2/70 px-3 text-sm text-foreground transition-[border-color,box-shadow] duration-100 placeholder:text-text-3 hover:border-brand-300/35 focus:border-brand-400/80 focus:shadow-glow focus:outline-none";
 
 /** A labelled control with an optional hint (or a validator message) under it. */
 export function Field({

@@ -35,8 +35,8 @@ function NameCell({ row }: { row: ProfileRow }) {
   const color = row.color ? COLOR_MARKS[row.color] : "var(--lx-blue-300)";
   const tile = {
     color,
-    background: `color-mix(in oklab, ${color} 24%, transparent)`,
-    borderColor: `color-mix(in oklab, ${color} 50%, transparent)`,
+    background: `color-mix(in oklab, ${color} 17%, transparent)`,
+    borderColor: `color-mix(in oklab, ${color} 36%, transparent)`,
   };
   return (
     <span className="flex min-w-0 items-center gap-2.5">
@@ -62,8 +62,8 @@ function RowActions({ row, handlers }: { row: ProfileRow; handlers: RowHandlers 
         className={cn(
           "size-7 [&_svg]:size-3.5",
           running
-            ? "bg-danger/16 text-danger hover:bg-danger hover:text-white hover:shadow-[0_6px_18px_-6px_rgba(255,92,107,.95)]"
-            : "bg-brand-400/22 text-brand-200 hover:bg-brand-400 hover:text-white hover:shadow-[0_6px_18px_-6px_rgba(91,140,255,1)]",
+            ? "bg-danger/14 text-danger hover:bg-danger hover:text-white"
+            : "bg-brand-400/16 text-brand-300 hover:bg-brand-500 hover:text-white",
         )}
       >
         {running ? <Square className="fill-current" /> : <Play className="fill-current" />}
@@ -95,11 +95,11 @@ export const Row = React.memo(function Row({ row, proxy, selected, columns, top,
       onDoubleClick={() => handlers.open(row.id)}
       style={{ transform: `translateY(${top}px)`, height: ROW_HEIGHT, gridTemplateColumns: columns.template, contain: "strict" }}
       className={cn(
-        "group absolute inset-x-0 top-0 grid cursor-pointer items-center gap-3 border-b border-white/[0.06] pr-2 transition-[background,box-shadow] duration-150",
+        "group absolute inset-x-0 top-0 grid cursor-pointer items-center gap-3 border-b border-white/[0.045] pr-2",
         selected
-          ? "bg-[linear-gradient(90deg,rgba(91,140,255,.34),rgba(91,140,255,.14))] shadow-[inset_3px_0_0_var(--lx-blue-300)]"
-          : "hover:bg-[linear-gradient(90deg,rgba(91,140,255,.2),rgba(91,140,255,.05))] hover:shadow-[inset_3px_0_0_rgba(143,176,255,.45)]",
-        !selected && row.status === "running" && "bg-[linear-gradient(90deg,rgba(46,216,167,.13),transparent_42%)]",
+          ? "bg-brand-500/20 shadow-[inset_2px_0_0_var(--lx-blue-400)]"
+          : "hover:bg-white/[0.045]",
+        !selected && row.status === "running" && "bg-success/[0.055]",
       )}
     >
       <span className="flex justify-center">

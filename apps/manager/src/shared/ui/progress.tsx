@@ -12,7 +12,7 @@ export function Progress({ percent, className }: { percent: number | null; class
       ) : (
         <span
           style={{ width: `${Math.max(2, Math.min(100, percent))}%` }}
-          className="absolute inset-y-0 left-0 rounded-full bg-[linear-gradient(90deg,var(--lx-blue-500),var(--lx-blue-400)_45%,var(--lx-cyan)_80%,var(--lx-violet))] shadow-[0_0_14px_rgba(91,140,255,.75)] transition-[width] duration-300 ease-linear"
+          className="absolute inset-y-0 left-0 rounded-full bg-[linear-gradient(90deg,var(--lx-blue-500),var(--lx-blue-400)_45%,var(--lx-cyan)_80%,var(--lx-violet))] transition-[width] duration-300 ease-linear"
         />
       )}
     </div>
