@@ -7,22 +7,15 @@
   color-scheme: dark;
   --radius: 14px;
 
-  --background: #0b1228;
   --foreground: #edf1fc;
   --popover: #182448;
-  --muted-foreground: #aab8da;
-  --border: #2a3868;
-  --primary: #2e5bf0;
 
   /* Ground and surfaces, from the deepest up. */
   --lx-abyss: #050a19;
   --lx-ink: #080e21;
-  --lx-canvas: #0b1228;
   --lx-surface-1: #111a37;
   --lx-surface-2: #172345;
-  --lx-surface-3: #1f2d56;
   --lx-line: #2a3868;
-  --lx-line-soft: #1f2a4e;
 
   --lx-blue-200: #b9ccff;
   --lx-blue-300: #8fb0ff;
@@ -30,7 +23,6 @@
   --lx-blue-500: #2e5bf0;
   --lx-blue-600: #1e43c7;
   --lx-cyan: #35d0e6;
-  --lx-violet: #7b5cff;
 
   --lx-text-soft: #d3ddf5; /* names of fields, labels: between the text and what explains it */
   --lx-text-2: #aab8da;
@@ -92,27 +84,18 @@
 }
 
 @theme inline {
-  --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-popover: var(--popover);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-border: var(--border);
-  --color-primary: var(--primary);
-  --color-ring: var(--lx-blue-400);
 
   --color-abyss: var(--lx-abyss);
   --color-ink: var(--lx-ink);
-  --color-canvas: var(--lx-canvas);
   --color-surface-1: var(--lx-surface-1);
   --color-surface-2: var(--lx-surface-2);
-  --color-surface-3: var(--lx-surface-3);
   --color-line: var(--lx-line);
-  --color-line-soft: var(--lx-line-soft);
   --color-brand-200: var(--lx-blue-200);
   --color-brand-300: var(--lx-blue-300);
   --color-brand-400: var(--lx-blue-400);
   --color-brand-500: var(--lx-blue-500);
-  --color-brand-600: var(--lx-blue-600);
   --color-soft: var(--lx-text-soft);
   --color-text-2: var(--lx-text-2);
   --color-text-3: var(--lx-text-3);
