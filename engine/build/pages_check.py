@@ -29,6 +29,7 @@ COLOUR = [10, 120, 200]
 SITE = {f"/{name}": f"""<!doctype html><meta charset="utf-8"><title>{name}</title>
 <style>html {{ background: rgb({", ".join(map(str, COLOUR))}) }}</style><p>{name}</p>""".encode()
         for name in ("first", "second", "third")}
+SITE["/slow"] = b"<!doctype html><title>slow</title>"
 SITE["/keys"] = b"<!doctype html><title>keys</title><script>let keys = 0; onkeydown = () => { keys += 1; };</script>"
 WAITS = ("commit", "dom_content_loaded", "load", "network_idle")
 SIZE = (900, 700)
@@ -85,7 +86,7 @@ def navigation(browser: Browser, site: Pages, page: str) -> dict:
     asked = len([r for r in site.requests if r["path"] == "/second"])
     browser.ask("pages.reload", page=page, ignore_cache=True)
     seen["reloads"] = len([r for r in site.requests if r["path"] == "/second"]) - asked
-    seen["slow load"] = browser.refusal("pages.navigate", page=page, url=site.url("/first"), timeout_ms=1)
+    seen["slow load"] = browser.refusal("pages.navigate", page=page, url=site.url("/slow"), timeout_ms=300)
     seen["failed load"] = browser.refusal("pages.navigate", page=page, url="http://127.0.0.1:1/")
     browser.ask("pages.navigate", page=page, url=site.url("/first"))
     return seen
@@ -155,6 +156,7 @@ def printed(browser: Browser, page: str, out: Path) -> dict:
 
 def run(exe: Path, route: Route, out: Path) -> dict:
     site = Pages(SITE)
+    site.delays["/slow"] = 3
     host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-pages-")), route=route)
     try:
         host.start()
