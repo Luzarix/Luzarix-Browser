@@ -143,6 +143,12 @@ the exact list of differences (for example a proxy with another country).
 | `import.proxy_not_included` | `country` | The profile uses a proxy the file does not carry (pinned exit country given) |
 | `import.proxy_country_differs` | `file`, `here` | The profile exists here and exits in another country |
 
+A file this computer wrote is recognised by its own key: the sender is `own`, `known` and `trusted`, and there is no
+warning.
+
+`profiles.export_preview` gives the sizes before an export. A site is what a folder of the profile names (its
+IndexedDB databases): `exclude_sites` leaves those out, the site's cookies still travel.
+
 The manager shows `transfer.site_excluded` (argument `site`) next to every site the user leaves out of an export.
 
 ## Continuity differences
@@ -150,7 +156,7 @@ The manager shows `transfer.site_excluded` (argument `site`) next to every site 
 The digest is taken when a profile stops (`contexts.digest`, saved as `profiles/<id>/digest.json`) and travels in
 `digests`. An import leaves `profiles/<id>/expected-digest.json` (the digest, the sender's proxy and pinned exit
 country); the first start compares, writes `profiles/<id>/continuity.json` (`complete`, `differences`) and forgets
-the expectation.
+the expectation. `profiles.get` returns the result as `continuity`.
 
 At the recipient's first start the service takes a new digest and compares it with the one in the file, together
 with the network a site sees. No difference: "moved completely". Otherwise a `profile.warning` (source `engine`) per

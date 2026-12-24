@@ -1,5 +1,7 @@
 //! The loaded catalogue and its lookups.
 
+use std::collections::BTreeSet;
+
 use lb_profile_schema::CatalogRef;
 use lb_profile_schema::device::os::OsName;
 
@@ -96,6 +98,16 @@ impl Catalog {
             .max_by_key(|r| r.version)
     }
 
+    /// Every keyboard of `os` (of all systems without one), in alphabetical order.
+    pub fn keyboards(&self, os: Option<OsName>) -> BTreeSet<&str> {
+        let prefix = os.map(|os| format!("{}/", os_key(os)));
+        self.keyboard_layouts
+            .iter()
+            .filter(|r| prefix.as_ref().is_none_or(|p| r.id.0.starts_with(p)))
+            .flat_map(|r| r.locales.iter().map(String::as_str))
+            .collect()
+    }
+
     /// The font families of a font set, its includes first, without duplicates.
     pub fn font_families(&self, reference: &CatalogRef) -> Option<Vec<String>> {
         let set = find(&self.font_sets, reference)?;
@@ -108,7 +120,7 @@ impl Catalog {
             families.extend(included.families.iter().cloned());
         }
         families.extend(set.families.iter().cloned());
-        let mut seen = std::collections::BTreeSet::new();
+        let mut seen = BTreeSet::new();
         families.retain(|f| seen.insert(f.clone()));
         Some(families)
     }

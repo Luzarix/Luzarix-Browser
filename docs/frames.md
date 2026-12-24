@@ -1,10 +1,15 @@
 # Frame delivery
 
 How an embedding application on the same computer gets the pictures of a page's window (`frames.open`,
-[`api.md`](api.md)). Frames come from the window's compositor and are produced only when the picture changes. A popup
-the page has open (the list of a `<select>`, a date or colour picker) is drawn over the page, and input at a point of it
-reaches it. Every delivery has its own ring, frame rate and size limit, and ends with `frames.close` or with the
-connection that opened it: with no delivery, capture costs nothing.
+[`api.md`](api.md)). Frames come from the window's compositor and are produced only when the picture changes. Every
+delivery has its own ring, frame rate and size limit, and ends with `frames.close` or with the connection that opened
+it: with no delivery, capture costs nothing.
+
+What a user sees over a page is in its frames too, as far as it lies over the page: the page's own popup (the list of a
+`<select>`, a date or colour picker) and the browser's windows - the context menu with its submenus, suggestions of
+autofill and passwords, bubbles of the toolbar (a permission, a password to save) and the popup of an extension. Input
+at a point of one of them reaches it, not the page under it (see "Windows over a page" in [`control.md`](control.md)).
+Windows the pointer goes through - a link's address in the corner, the notice of fullscreen - are not drawn.
 
 Two kinds of delivery share one header layout:
 
@@ -97,11 +102,18 @@ Writer and reader follow `lfr/1` exactly:
   stores `state` = 2 and a ring of the same name follows.
 - **Reader**: opens by name, checks `magic` and `major`; registers by creating its event `<ring>-c<k>` and storing
   its pid (with bit 32 for a texture consumer) into a free `consumers[k]` with a compare-exchange from 0 — the entry
-  of a process that has ended may be taken over —, or polls `published`; on a wake reads `latest`, reads `seq`
-  (acquire), copies pixels and metadata, re-reads `seq` — a changed or odd value means the frame was being
-  overwritten: skip it. At the end it clears its entry; `state` = 2 means reopen by name.
+  of a process that has ended may be taken over —, or polls `published`. A reader whose language has no
+  compare-exchange takes entries from the last one down, its readers taking turns through a named mutex. On a wake it
+  reads `latest`, reads `seq` (acquire), copies pixels and metadata, re-reads `seq` — a changed or odd value means the
+  frame was being overwritten: skip it. At the end it clears its entry; `state` = 2 means reopen by name, after
+  unmapping the closed ring (a larger ring of the same name cannot be created while a reader holds it).
 
 With three slots a reader has two frame periods to copy the newest frame.
+
+A window that shows a page in a Rust program: [`guides/embedding-rust.md`](guides/embedding-rust.md).
+
+Ring readers: `lb-frames` (Rust), `luzarix_browser.FrameRing` (Python) and `luzarixbrowser.FrameRing` (Go). The
+Python and Go libraries read pixel rings only, not texture frames.
 
 ## Texture (`lfr` 1.1)
 

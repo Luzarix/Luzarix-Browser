@@ -42,9 +42,13 @@ async fn create_list_get_update() {
 async fn fixed_fields_are_kept_sorted_once_and_replaced_whole() {
     let setup = setup("locks");
     let mut client = setup.client("manager", &[]).await;
-    client
-        .call(1, "profiles.create", create_params("Locked"))
-        .await;
+    let mut given = create_params("Locked");
+    given["locks"] = json!(["device.memory_gb", "device.gpu", "device.gpu"]);
+    let created = client.call(1, "profiles.create", given).await;
+    assert_eq!(
+        created["result"]["profile"]["locks"],
+        json!(["device.gpu", "device.memory_gb"])
+    );
     let update = json!({"profile": "Locked",
         "locks": ["locale.timezone", "device.cpu.cores", "device.screens[0]", "device.cpu.cores"]});
     let updated = client.call(2, "profiles.update", update).await;

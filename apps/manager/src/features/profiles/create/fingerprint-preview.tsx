@@ -1,3 +1,4 @@
+import type * as React from "react";
 import { CircleAlert, Info, RefreshCw, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { Finding, GeneratedFingerprint } from "@/shared/api/types";
@@ -5,7 +6,9 @@ import { cn } from "@/shared/lib/cn";
 import { errorText } from "@/shared/lib/error-text";
 import { Button } from "@/shared/ui/button";
 import { Chip, type ChipTone } from "@/shared/ui/chip";
-import { gpuName, shortSeed } from "./describe";
+import { LockButton } from "../lock-button";
+import { gpuName } from "./describe";
+import { FIXABLE } from "./fixed";
 import type { Preview } from "./use-preview";
 
 function scoreTone(fingerprint: GeneratedFingerprint): ChipTone {
@@ -14,18 +17,22 @@ function scoreTone(fingerprint: GeneratedFingerprint): ChipTone {
   return score >= 90 ? "success" : "warning";
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, lock }: { label: string; value: string; lock?: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[104px_1fr] gap-2 py-1 text-[13px]">
+    <div className="grid min-h-7 grid-cols-[104px_1fr_auto] items-center gap-2 text-[13px]">
       <span className="text-text-3">{label}</span>
       <span className="min-w-0 break-words" title={value}>{value}</span>
+      {lock}
     </div>
   );
 }
 
-function Rows({ fingerprint }: { fingerprint: GeneratedFingerprint }) {
+function Rows({ fingerprint, preview }: { fingerprint: GeneratedFingerprint; preview: Preview }) {
   const { t, tp } = useI18n();
-  const { device, noise } = fingerprint;
+  const { device } = fingerprint;
+  const lock = (path: string) => (
+    <LockButton locked={preview.locks.includes(path)} disabled={preview.loading} onToggle={() => preview.toggleLock(path)} />
+  );
   const screen = device.screens[0];
   const laptop = device.battery !== "none" || screen?.internal;
   const browser = device.browser.version === "engine" ? t("preview.engine_version") : device.browser.version;
@@ -33,13 +40,12 @@ function Rows({ fingerprint }: { fingerprint: GeneratedFingerprint }) {
     <div className="flex flex-col">
       <Row label={t("preview.system")} value={`${t(`os.${device.os.name}`)} ${device.os.version} · ${t("preview.build", { build: device.os.build })} · ${device.os.arch}`} />
       <Row label={t("preview.browser")} value={`Chrome · ${browser}`} />
-      <Row label={t("preview.cpu")} value={tp("preview.cores", device.cpu.cores)} />
-      <Row label={t("preview.memory")} value={t("preview.gb", { count: device.memory_gb })} />
-      <Row label={t("preview.gpu")} value={gpuName(device.gpu.set)} />
-      {screen && <Row label={t("preview.screen")} value={`${screen.width} × ${screen.height} · ${screen.dpr}x · ${screen.refresh_hz} Hz`} />}
+      <Row label={t("preview.cpu")} value={tp("preview.cores", device.cpu.cores)} lock={lock(FIXABLE.cpu)} />
+      <Row label={t("preview.memory")} value={t("preview.gb", { count: device.memory_gb })} lock={lock(FIXABLE.memory)} />
+      <Row label={t("preview.gpu")} value={gpuName(device.gpu.set)} lock={lock(FIXABLE.gpu)} />
+      {screen && <Row label={t("preview.screen")} value={`${screen.width} × ${screen.height} · ${screen.dpr}x · ${screen.refresh_hz} Hz`} lock={lock(FIXABLE.screen)} />}
       <Row label={t("preview.kind")} value={laptop ? t("preview.laptop") : t("preview.desktop")} />
       <Row label={t("preview.fonts")} value={`${device.fonts.set} · ${device.voices.set}`} />
-      <Row label={t("preview.seed")} value={shortSeed(noise.seed)} />
     </div>
   );
 }
@@ -66,7 +72,7 @@ function Findings({ findings }: { findings: Finding[] }) {
 
 function Body({ preview }: { preview: Preview }) {
   const { t } = useI18n();
-  if (preview.result) return <><Rows fingerprint={preview.result} /><Findings findings={preview.result.report.findings} /></>;
+  if (preview.result) return <><Rows fingerprint={preview.result} preview={preview} /><Findings findings={preview.result.report.findings} /></>;
   if (preview.error) {
     return (
       <div className="flex flex-col gap-1 text-[13px]">
@@ -94,7 +100,7 @@ export function FingerprintPreview({ preview }: { preview: Preview }) {
         {result && <Chip tone={scoreTone(result)} className="w-fit basis-full">{t("preview.score", { score: result.report.score })}</Chip>}
       </header>
       <Body preview={preview} />
-      <p className="border-t border-white/[0.06] pt-3 text-[12px] text-text-3">{t("preview.unique")}</p>
+      <p className="border-t border-white/[0.06] pt-3 text-[12px] text-text-3">{t("preview.unique")} {t("preview.lock_note")}</p>
     </section>
   );
 }

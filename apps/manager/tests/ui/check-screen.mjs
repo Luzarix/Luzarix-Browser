@@ -48,6 +48,10 @@ async function main() {
   await until(cdp, `${invoke("profile_get", { id })}.then((info) => info.status === "running")`, 30000);
   await openCheck(cdp, id);
   await until(cdp, `${SITE_BUTTONS}.length === 4 && ${SITE_BUTTONS}.every((b) => !b.disabled)`);
+  await evaluate(cdp, `(${DIALOG}.querySelector('[data-testid=check-leaks]').click(), true)`);
+  await until(cdp, `${DIALOG}.querySelectorAll('[data-testid^=leak-]').length === 3`, 40000);
+  checks["three leak checks without a leak"] = await evaluate(cdp, `[...${DIALOG}.querySelectorAll('[data-testid^=leak-]')].every((line) => line.dataset.verdict !== "leak")`);
+  if (shots) writeFileSync(join(shots, "check-leaks.png"), await screenshot(cdp));
   await evaluate(cdp, `(${SITE_BUTTONS}[0].click(), true)`);
   await new Promise((resolve) => setTimeout(resolve, 1500));
   const pages = await evaluate(cdp, `window.__TAURI_INTERNALS__.invoke("profile_get", ${JSON.stringify({ id })}).then(() => ${DIALOG}.textContent)`);

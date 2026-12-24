@@ -17,18 +17,23 @@
 #include "services/viz/privileged/mojom/compositing/frame_sink_video_capture.mojom.h"
 #include "ui/gfx/geometry/rect.h"
 
-namespace content {
-class RenderWidgetHostView;
+namespace aura {
+class Window;
+}
+
+namespace luzarix::window {
+struct PagePopup;
 }
 
 namespace luzarix::capture {
 
-// The pictures of the popup a page has open, kept to be drawn over the page's.
+// The pictures of a window open in front of a page, kept to be drawn over the
+// page's.
 class PopupCapture : public viz::mojom::FrameSinkVideoConsumer {
  public:
   using Painted = base::RepeatingCallback<void(base::TimeTicks captured)>;
 
-  PopupCapture(content::RenderWidgetHostView* popup,
+  PopupCapture(const window::PagePopup& popup,
                base::TimeDelta period,
                Painted painted);
   PopupCapture(const PopupCapture&) = delete;
@@ -36,9 +41,9 @@ class PopupCapture : public viz::mojom::FrameSinkVideoConsumer {
   ~PopupCapture() override;
 
   // Whose pictures these are: for comparison, the popup may have closed.
-  const content::RenderWidgetHostView* popup() const { return popup_; }
+  const aura::Window* root() const { return root_; }
 
-  // The popup covers |place| of the page's frame.
+  // The popup covers |place| of the page's frame, not empty.
   void Place(const gfx::Rect& place);
 
   // The newest picture at its place; no pixels before the first.
@@ -58,7 +63,7 @@ class PopupCapture : public viz::mojom::FrameSinkVideoConsumer {
   void OnStopped() override {}
   void OnLog(const std::string& message) override {}
 
-  const raw_ptr<const content::RenderWidgetHostView, DanglingUntriaged> popup_;
+  const raw_ptr<const aura::Window, DanglingUntriaged> root_;
   const Painted painted_;
   std::unique_ptr<viz::ClientFrameSinkVideoCapturer> capturer_;
   bool started_ = false;

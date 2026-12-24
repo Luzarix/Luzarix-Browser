@@ -15,7 +15,7 @@ dependencies = []
 frames = ["numpy"]
 
 [tool.setuptools]
-packages = ["luzarix_browser"]
+packages = ["luzarix_browser", "luzarix_browser.types"]
 
 [tool.setuptools.package-data]
 luzarix_browser = ["py.typed"]

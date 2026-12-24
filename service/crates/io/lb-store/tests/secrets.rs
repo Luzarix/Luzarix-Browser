@@ -86,3 +86,19 @@ fn profiles_that_start_together_keep_every_key() {
         );
     }
 }
+
+#[test]
+fn a_damaged_file_costs_only_the_last_change() {
+    let layout = StoreLayout::new(scratch("secrets-damaged"));
+    let secrets = SecretStore::new(layout.clone());
+    let id = ProfileId(uuid::Uuid::new_v4());
+    let key = secrets.profile_key(&id).expect("new key");
+    secrets
+        .set_proxy_password("p1", Some(&Secret::new("hunter2".into())))
+        .expect("password");
+    std::fs::write(layout.secrets(), [0; 64]).expect("damage");
+    assert_eq!(
+        secrets.profile_key(&id).expect("the key is kept").expose(),
+        key.expose()
+    );
+}

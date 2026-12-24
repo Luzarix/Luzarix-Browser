@@ -160,6 +160,17 @@ In CI and behind the manager's "Check" button (`tests/leaks/`, WU-B3-09):
   allowed, only the profile's local address.
 - **Online** (on demand and nightly): WebRTC and DNS leak pages of public test sites.
 
+`profiles.check_leaks` does the same for one running profile, on the user's request (about ten seconds):
+
+- a blank background tab gathers WebRTC candidates against a public STUN server and asks for a random name under
+  `example.com`; its script runs in an isolated world, open pages do not notice it and the history stays clean;
+- **connections**: the sockets of the engine's processes, read all that time, lead only to the profile's gateway and
+  its DNS endpoint; UDP sockets stay on loopback;
+- **WebRTC**: no address of this computer in the candidates (`leak`); a public address that is not the exit's is
+  reported as `differs`;
+- **DNS**: the random name is not among the names this computer's resolver keeps, where it would be found even without
+  an answer.
+
 Run: `python engine/build/leak_check.py --out <folder> [--minutes 10]` — the engine as the service runs it
 (gateway in the transparent mode, the route in the host's environment, `contexts.open` over `lbc/1`), a local STUN
 server, a scripted browsing session over real sites with the socket tables sampled all the time; the verdict lists

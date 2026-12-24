@@ -9,6 +9,7 @@ include_rules = [
   "+luzarix/browser/model",
   "+luzarix/common",
   "+luzarix/core/ai",
+  "+luzarix/core/gpu",
   "+mojo/public/cpp/bindings",
   "+services/device/public",
   "+third_party/blink/public/common/renderer_preferences",

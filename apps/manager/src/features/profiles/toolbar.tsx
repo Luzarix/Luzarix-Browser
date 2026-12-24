@@ -8,8 +8,11 @@ import { Input } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
 import { Select } from "@/shared/ui/select";
 import type { Filter, StatusChoice } from "./filters";
+import type { PageView } from "./use-page";
 
 interface ToolbarProps {
+  view: PageView;
+  onView: (view: PageView) => void;
   filter: Filter;
   onFilter: (filter: Filter) => void;
   shown: number;
@@ -43,7 +46,7 @@ function SearchBox({ value, onChange, searchRef }: { value: string; onChange: (v
 }
 
 /** Title, counts, search, filters and the main action of the profile page. */
-export function Toolbar({ filter, onFilter, shown, total, searchRef, onCreate, onImport }: ToolbarProps) {
+export function Toolbar({ view, onView, filter, onFilter, shown, total, searchRef, onCreate, onImport }: ToolbarProps) {
   const { t, tp } = useI18n();
   const statuses: { value: StatusChoice; label: string }[] = [
     { value: "all", label: t("filter.all") },
@@ -62,9 +65,20 @@ export function Toolbar({ filter, onFilter, shown, total, searchRef, onCreate, o
         <FileInput />
         {t("profiles.import")}
       </Button>
-      <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
+      <Segmented
+        compact
+        testId="view-choice"
+        value={view}
+        options={[
+          { value: "table", label: t("view.table") },
+          { value: "screens", label: t("view.screens") },
+        ]}
+        onChange={onView}
+      />
+      {/* Its own line when the window is too narrow for both halves. */}
+      <div className="ml-auto flex flex-auto items-center justify-end gap-2">
         <SearchBox value={filter.search} onChange={(search) => onFilter({ ...filter, search })} searchRef={searchRef} />
-        <Segmented compact value={filter.status} options={statuses} onChange={(status) => onFilter({ ...filter, status })} />
+        <Segmented compact testId="status-filter" value={filter.status} options={statuses} onChange={(status) => onFilter({ ...filter, status })} />
         <Select
           value={filter.os}
           aria-label={t("column.os")}

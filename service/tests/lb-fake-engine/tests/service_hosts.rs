@@ -178,3 +178,46 @@ async fn closing_the_last_window_stops_the_profile_cleanly() {
         .expect("state");
     assert!(state.counters.last_stopped_at.is_some());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_shutdown_stops_every_profile_cleanly_first() {
+    let (service, server) = service("shutdown");
+    let mut events = client(&server, &["profile.state"]).await;
+    let mut calls = client(&server, &[]).await;
+    let names = ["One", "Two", "Three", "Idle"];
+    for (number, name) in (1..).zip(names) {
+        let created = calls
+            .call(number, "profiles.create", json!({"meta": {"name": name}}))
+            .await;
+        assert!(created.get("result").is_some(), "{created}");
+    }
+    for (number, name) in (10..).zip(&names[..3]) {
+        calls
+            .call(number, "profiles.start", json!({"profile": name}))
+            .await;
+    }
+    wait_states(&mut events, "running", 3, Duration::from_secs(60)).await;
+    let refused = calls.call(20, "service.shutdown", json!({})).await;
+    assert_eq!(refused["error"]["data"]["kind"], "busy", "{refused}");
+    let ended = service.shutdown_requested();
+    let answer = calls
+        .call(21, "service.shutdown", json!({"stop_profiles": true}))
+        .await;
+    assert!(answer.get("result").is_some(), "{answer}");
+    assert!(*ended.borrow(), "the service may end now");
+    assert_eq!(service.running_count(), 0);
+    let seen = wait_states(&mut events, "stopped", 3, Duration::from_secs(5)).await;
+    assert!(
+        !seen.iter().any(|m| m["params"]["status"] == "crashed"),
+        "{seen:?}"
+    );
+    for name in &names[..3] {
+        let id = service.profiles.resolve(name).expect("id");
+        let digest = service.layout.profile(&id).join("digest.json");
+        assert!(digest.exists(), "{name} was stopped, not killed");
+    }
+    let late = calls
+        .call(22, "profiles.start", json!({"profile": "Idle"}))
+        .await;
+    assert_eq!(late["error"]["data"]["kind"], "invalid_state", "{late}");
+}

@@ -10,6 +10,8 @@ source_set("capture") {
     "page_capture.h",
     "popup_capture.cc",
     "popup_capture.h",
+    "popup_layers.cc",
+    "popup_layers.h",
   ]
   if (is_win) {
     sources += [
@@ -35,5 +37,7 @@ source_set("capture") {
     "//media",
     "//media/capture/mojom:video_capture_buffer",
     "//mojo/public/cpp/bindings",
+    "//ui/aura",
+    "//ui/compositor",
   ]
 }

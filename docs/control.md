@@ -81,6 +81,10 @@ One browser context per profile, named by the **profile's id** in every later ca
   route. The engine opens TCP and UDP sockets to this address only and never resolves names itself.
   Until contexts get their own network (WU-B3-08) a host's network is set at its start: the engine refuses a
   context whose gateway differs (`not_supported`), and an official engine without a gateway refuses every context.
+- **Graphics driver** — a driver's control panel acts on a whole program, so the level of `device.graphics_driver` comes
+  with the host's start too: `LUZARIX_ANISOTROPIC_FILTERING` = `2`, `4`, `8` or `16` in its environment, absent for the
+  driver's default (ADR 0012). The engine refuses a context whose model names another level (`not_supported`); with the
+  surface `webgl` disabled the model counts as naming none.
 - **`data_key`** — the profile's 32-byte data key (base64): the engine encrypts cookies, passwords and the other
   encrypted fields with it, so a profile moves to another computer without re-encryption. It is a secret: the types
   never print it, the engine never logs it.
@@ -183,6 +187,13 @@ in with `input.carry` first. What a page starts to drag follows the pointer insi
 drag-and-drop code: the page gets the events of a person's drag, with the pointer's points, and the computer's mouse
 takes no part. One drag at a time in an engine host; Escape ends it. Fingers and pens (`input.touch`) enter the window
 as the system's do, so taps, scrolling and pinching are Chrome's own. Check: `engine/build/drag_check.py`.
+
+**Windows over a page.** The browser's own windows take input as on a desktop, offscreen too. An open menu takes every
+event of the mouse; a press beside it closes it and reaches what is there. A press makes its window the active one: a
+bubble that stays only while it is active, and the popup of an extension, close when the page is pressed. A permission
+question stays until it is answered (`dialogs.answer`), and an element under it cannot be pressed before that. Pictures
+of the page alone (`pages.screenshot`) do not show these windows, its frames do ([`frames.md`](frames.md)). Check:
+`engine/build/menus_check.py`.
 
 **Keys by value.** `input.key` and the keys of a schedule name a key by `code` or by `key`, the value it gives in the
 profile's keyboard layout (or else in the US one). The layouts are Windows' own (`tools/collector/keyboard_layouts.py`):

@@ -2,208 +2,237 @@
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
-use lb_api::session::HelloParams;
-use lb_api::{ErrorKind, ErrorObject, Response};
-use lb_rpc::{Id, Request};
+use lb_api::session::{HelloParams, SessionHello};
+use lb_api::{ErrorKind, ErrorObject, local_only};
+use lb_rpc::{Method, Request};
 use serde_json::Value;
-use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
-use tokio::sync::mpsc;
+use tokio::sync::{Semaphore, mpsc, watch};
+use tokio::time::timeout;
 
+use crate::answers::{answer, failure, outcome_from, outcome_value};
 use crate::dispatch::CallContext;
-use crate::errors::error;
-use crate::framing::{FrameError, encode, read_line};
+use crate::errors::{error, invalid_params};
+use crate::framing::FrameError;
+use crate::network::admission::Admitted;
 use crate::server::Shared;
 use crate::session::negotiate;
+use crate::terms::{Ending, Terms};
+use crate::transport::{End, Incoming, Outgoing};
+use crate::writer::write;
 
 static CONNECTIONS: AtomicU64 = AtomicU64::new(1);
 
-/// Serves one connection until the client closes it.
-pub async fn serve<S: AsyncRead + AsyncWrite + Send + 'static>(stream: S, shared: Arc<Shared>) {
-    let connection = CONNECTIONS.fetch_add(1, Ordering::Relaxed);
-    shared.connections.fetch_add(1, Ordering::Relaxed);
-    let (reader, mut writer) = tokio::io::split(stream);
-    let (sender, mut outgoing) = mpsc::channel::<Vec<u8>>(crate::events::QUEUE);
-    let writer_task = tokio::spawn(async move {
-        while let Some(line) = outgoing.recv().await {
-            if writer.write_all(&line).await.is_err() {
-                break;
-            }
-        }
-    });
-    read_loop(BufReader::new(reader), connection, &sender, &shared).await;
-    shared.events.unsubscribe(connection);
-    shared.connections.fetch_sub(1, Ordering::Relaxed);
-    drop(sender);
-    let _ = writer_task.await;
+/// How long the last answers may take to reach a network client whose connection ends.
+const LAST_WORDS: Duration = Duration::from_secs(2);
+
+/// Serves one connection until it ends; answers why it did.
+pub(crate) async fn serve<I: Incoming, O: Outgoing>(
+    incoming: I,
+    outgoing: O,
+    terms: Terms,
+    shared: Arc<Shared>,
+) -> End {
+    let limits = terms.limits;
+    let mut ending = terms.ending.clone();
+    let (sender, queue) = mpsc::channel(crate::events::QUEUE);
+    let (over, ended) = watch::channel(None);
+    let ended = Ending(limits.is_some().then_some(ended));
+    let mut writer = tokio::spawn(write(outgoing, queue, limits, ended));
+    let mut session = Session::new(sender, terms, shared);
+    let end = tokio::select! {
+        end = session.run(incoming) => end,
+        end = ending.ended() => end,
+        _ = &mut writer => return End::Left,
+    };
+    // The writer sends what is queued. A local client gets the answers of its running calls too, one of the network
+    // does not hold its place for them. The reason goes first: without the session the queue may end at once.
+    over.send_replace(Some(end));
+    drop(session);
+    if limits.is_none() {
+        let _ = writer.await;
+    } else if timeout(LAST_WORDS, &mut writer).await.is_err() {
+        writer.abort();
+    }
+    end
 }
 
-async fn read_loop<R: AsyncRead + Unpin>(
-    mut reader: BufReader<R>,
+/// The reader's side of a connection; dropping it takes the connection off the server.
+struct Session {
     connection: u64,
-    sender: &mpsc::Sender<Vec<u8>>,
-    shared: &Arc<Shared>,
-) {
-    let mut client: Option<String> = None;
-    loop {
-        let line = match read_line(&mut reader).await {
-            Ok(Some(line)) => line,
-            Ok(None) | Err(FrameError::Io(_)) => return,
+    sender: mpsc::Sender<Vec<u8>>,
+    terms: Terms,
+    /// Places for calls handled at once.
+    calls: Arc<Semaphore>,
+    /// Counts a network client while it is connected.
+    admitted: Option<Admitted>,
+    shared: Arc<Shared>,
+}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        self.shared.events.unsubscribe(self.connection);
+        self.shared.connections.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+impl Session {
+    fn new(sender: mpsc::Sender<Vec<u8>>, terms: Terms, shared: Arc<Shared>) -> Session {
+        shared.connections.fetch_add(1, Ordering::Relaxed);
+        let calls = terms.limits.map_or(Semaphore::MAX_PERMITS, |l| l.calls);
+        Session {
+            connection: CONNECTIONS.fetch_add(1, Ordering::Relaxed),
+            sender,
+            terms,
+            calls: Arc::new(Semaphore::new(calls)),
+            admitted: None,
+            shared,
+        }
+    }
+
+    async fn run(&mut self, mut incoming: impl Incoming) -> End {
+        let opened = match self.terms.limits {
+            None => self.open(&mut incoming).await,
+            Some(limits) => timeout(limits.hello, self.open(&mut incoming))
+                .await
+                .unwrap_or(Err(End::Silent)),
+        };
+        let client = match opened {
+            Ok(client) => client,
+            Err(end) => return end,
+        };
+        loop {
+            match self.request(&mut incoming).await {
+                Ok(Some(request)) => self.dispatch(request, client.clone()).await,
+                Ok(None) => {}
+                Err(end) => return end,
+            }
+        }
+    }
+
+    /// The next request; `Ok(None)` when the message was none (it is answered here).
+    async fn request(&self, incoming: &mut impl Incoming) -> Result<Option<Request>, End> {
+        let message = match incoming.next().await {
+            Ok(Some(message)) => message,
+            Ok(None) | Err(FrameError::Io(_)) => return Err(End::Left),
             Err(FrameError::TooLong) => {
-                let _ = sender
-                    .send(failure(
-                        None,
-                        error(ErrorKind::ParseError, "message over 4 MiB"),
-                    ))
-                    .await;
-                return;
+                let problem = error(ErrorKind::ParseError, "message over 4 MiB");
+                self.send(failure(problem)).await;
+                return Err(End::TooLong);
             }
         };
-        let request: Request = match serde_json::from_slice(&line) {
-            Ok(request) => request,
+        match serde_json::from_slice(&message) {
+            Ok(request) => Ok(Some(request)),
             Err(problem) => {
-                let kind = if serde_json::from_slice::<Value>(&line).is_ok() {
+                let kind = if serde_json::from_slice::<Value>(&message).is_ok() {
                     ErrorKind::InvalidRequest
                 } else {
                     ErrorKind::ParseError
                 };
-                let _ = sender
-                    .send(failure(
-                        None,
-                        error(kind, "not a request").with_detail(problem.to_string()),
-                    ))
-                    .await;
-                continue;
+                let problem = error(kind, "not a request").with_detail(problem.to_string());
+                self.send(failure(problem)).await;
+                Ok(None)
             }
-        };
-        match &client {
-            None => client = hello(request, connection, sender, shared).await,
-            Some(name) => dispatch(
-                request,
-                name.clone(),
-                connection,
-                sender.clone(),
-                shared.clone(),
-            ),
         }
     }
-}
 
-async fn hello(
-    request: Request,
-    connection: u64,
-    sender: &mpsc::Sender<Vec<u8>>,
-    shared: &Arc<Shared>,
-) -> Option<String> {
-    if request.method != "session.hello" {
-        let _ = sender
-            .send(answer(
-                &request,
-                Err(error(
-                    ErrorKind::InvalidRequest,
-                    "the first request must be session.hello",
-                )),
-            ))
-            .await;
-        return None;
-    }
-    let params: HelloParams =
-        match serde_json::from_value(request.params.clone().unwrap_or_default()) {
-            Ok(params) => params,
-            Err(problem) => {
-                let _ = sender
-                    .send(answer(
-                        &request,
-                        Err(crate::errors::invalid_params("session.hello", problem)),
-                    ))
-                    .await;
-                return None;
-            }
-        };
-    let outcome = negotiate(
-        &params,
-        &shared.service,
-        shared.method_names(),
-        shared.event_names(),
-    );
-    let accepted = outcome.is_ok();
-    let _ = sender
-        .send(answer(
-            &request,
-            outcome.map(|r| serde_json::to_value(r).unwrap_or_default()),
-        ))
-        .await;
-    if !accepted {
-        return None;
-    }
-    shared
-        .events
-        .subscribe(connection, params.events.clone(), sender.clone());
-    Some(params.client.0)
-}
-
-fn dispatch(
-    request: Request,
-    client: String,
-    connection: u64,
-    sender: mpsc::Sender<Vec<u8>>,
-    shared: Arc<Shared>,
-) {
-    tokio::spawn(async move {
-        let cached = request
-            .request_id
-            .as_ref()
-            .and_then(|id| shared.request_ids.get(&id.0));
-        let outcome = match cached {
-            Some(outcome) => outcome_from(outcome),
-            None => {
-                let context = CallContext {
-                    client,
-                    connection,
-                    request_id: request.request_id.clone(),
-                };
-                let outcome = shared
-                    .methods
-                    .call(&request.method, context, request.params.clone())
-                    .await;
-                if let Some(id) = &request.request_id {
-                    shared.request_ids.put(&id.0, outcome_value(&outcome));
+    /// Waits for a valid `session.hello`; the client's name. A network client has one try.
+    async fn open(&mut self, incoming: &mut impl Incoming) -> Result<String, End> {
+        loop {
+            if let Some(request) = self.request(incoming).await? {
+                match self.hello(&request) {
+                    Ok((params, result)) => {
+                        // The answer goes first, then the events.
+                        self.send(answer(&request, Ok(result))).await;
+                        self.shared.events.subscribe(
+                            self.connection,
+                            params.events,
+                            self.sender.clone(),
+                        );
+                        self.admitted = self.terms.waiting.take().map(|place| place.admit());
+                        return Ok(params.client.0);
+                    }
+                    Err(problem) => {
+                        // The versions are compared after the token: such a client has the right one.
+                        let guess = problem.data.kind != ErrorKind::Incompatible;
+                        if let Some(place) = self.terms.waiting.as_ref().filter(|_| guess) {
+                            // Counted before the client knows, or quick guesses would overtake the count.
+                            place.failed();
+                        }
+                        self.send(answer(&request, Err(problem))).await;
+                    }
                 }
-                outcome
             }
+            if self.terms.access.is_network() {
+                return Err(End::Refused);
+            }
+        }
+    }
+
+    fn hello(&self, request: &Request) -> Result<(HelloParams, Value), ErrorObject> {
+        if request.method != SessionHello::NAME {
+            let message = "the first request must be session.hello";
+            return Err(error(ErrorKind::InvalidRequest, message));
+        }
+        let params: HelloParams =
+            serde_json::from_value(request.params.clone().unwrap_or_default())
+                .map_err(|problem| invalid_params(SessionHello::NAME, problem))?;
+        if let Some(token) = &self.terms.token {
+            let offered = params.token.as_ref().map_or("", |token| token.0.as_str());
+            if !token.matches(offered) {
+                return Err(error(ErrorKind::Unauthorized, "no valid token"));
+            }
+        }
+        let mut methods = self.shared.method_names();
+        if self.terms.access.is_network() {
+            methods.retain(|name| !local_only::always(name));
+        }
+        let events = self.shared.event_names();
+        let result = negotiate(&params, &self.shared.service, methods, events)?;
+        Ok((params, serde_json::to_value(result).unwrap_or_default()))
+    }
+
+    /// Handles a call in a task of its own, once there is a place for it.
+    async fn dispatch(&self, request: Request, client: String) {
+        let Ok(place) = self.calls.clone().acquire_owned().await else {
+            return;
         };
-        let _ = sender.send(answer(&request, outcome)).await;
-    });
-}
+        let context = CallContext {
+            client,
+            connection: self.connection,
+            access: self.terms.access,
+            request_id: request.request_id.clone(),
+        };
+        let (sender, shared) = (self.sender.clone(), self.shared.clone());
+        tokio::spawn(async move {
+            let outcome = call(&shared, context, &request).await;
+            let _ = sender.send(answer(&request, outcome)).await;
+            drop(place);
+        });
+    }
 
-fn outcome_value(outcome: &Result<Value, ErrorObject>) -> Value {
-    match outcome {
-        Ok(result) => serde_json::json!({ "result": result }),
-        Err(problem) => serde_json::json!({ "error": problem }),
+    async fn send(&self, message: Vec<u8>) {
+        let _ = self.sender.send(message).await;
     }
 }
 
-fn outcome_from(stored: Value) -> Result<Value, ErrorObject> {
-    match (stored.get("result"), stored.get("error")) {
-        (Some(result), _) => Ok(result.clone()),
-        (_, Some(problem)) => Err(serde_json::from_value(problem.clone())
-            .unwrap_or_else(|_| crate::errors::internal("cache"))),
-        _ => Err(crate::errors::internal("cache")),
+/// The outcome of a call: a remembered one for a repeated request id. A network client never gets an answer that was
+/// given to a local one.
+async fn call(
+    shared: &Shared,
+    context: CallContext,
+    request: &Request,
+) -> Result<Value, ErrorObject> {
+    let network = context.access.is_network();
+    let id = request.request_id.as_ref().map(|id| id.0.as_str());
+    if let Some(known) = id.and_then(|id| shared.request_ids.get(network, id)) {
+        return outcome_from(known);
     }
-}
-
-fn answer(request: &Request, outcome: Result<Value, ErrorObject>) -> Vec<u8> {
-    let response = match outcome {
-        Ok(result) => Response::success(request, result),
-        Err(problem) => Response::failure(
-            Some(request.id.clone()),
-            request.request_id.clone(),
-            problem,
-        ),
-    };
-    encode(&response)
-}
-
-fn failure(id: Option<Id>, problem: ErrorObject) -> Vec<u8> {
-    encode(&Response::failure(id, None, problem))
+    let params = request.params.clone();
+    let outcome = shared.methods.call(&request.method, context, params).await;
+    if let Some(id) = id {
+        shared.request_ids.put(network, id, outcome_value(&outcome));
+    }
+    outcome
 }

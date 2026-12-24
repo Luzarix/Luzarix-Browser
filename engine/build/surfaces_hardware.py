@@ -70,6 +70,7 @@ def throughput_by_workers(run_: dict) -> dict[int, float]:
 
 
 def check_hardware(checks, contexts: list[str], label: str, run_: dict, stock: dict, model: dict) -> None:
+    checks.surface = "hardware"
     memory = navigator_device_memory(model["device"]["memory_gb"])
     for context in contexts:
         hardware = run_["reports"].get(context, {}).get("results", {}).get("hardware") or {}
@@ -82,6 +83,7 @@ def check_hardware(checks, contexts: list[str], label: str, run_: dict, stock: d
 
 def check_scaling(checks, label: str, run_: dict, model: dict) -> None:
     """Workers beyond the model's cores add no throughput."""
+    checks.surface = "timing"
     cores = model["device"]["cpu"]["cores"]
     table = throughput_by_workers(run_)
     at_cores = table.get(cores)

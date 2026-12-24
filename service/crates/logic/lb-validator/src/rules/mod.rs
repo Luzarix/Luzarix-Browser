@@ -34,6 +34,7 @@ pub fn all() -> &'static [&'static dyn Check] {
         &device::battery_matches_screen::This,
         &fonts::set_matches_os::This,
         &gpu::angle_backend_matches_os::This,
+        &gpu::driver_filtering_matches_gpu::This,
         &gpu::set_matches_os::This,
         &hardware::gpu_memory_within_host::This,
         &hardware::within_host::This,

@@ -33,6 +33,8 @@ export interface ProfileRow extends ProfileSummary {
 }
 
 export type { ProxyCheck, ProxyExit, ProxyImportResult, ProxyInfo, ProxyProtocol } from "./proxy-types";
+export type { LeakFinding, LeakReport, LeakVerdict } from "./leak-types";
+export type { RemoteAccessStatus } from "./remote-access-types";
 
 export interface ServiceStatus {
   version: string;
@@ -156,6 +158,8 @@ export interface ProfileInfo {
   creator: string;
   error?: string;
   cdp_url?: string;
+  /** How an imported profile compared with the sender's at its first start here. */
+  continuity?: { differences: { message_key: string; args?: Record<string, string> }[] };
 }
 
 /** The sections of `profiles.update` (each replaces the stored one whole). */
@@ -181,6 +185,12 @@ export interface CatalogSet {
   title: string;
 }
 
+/** The device catalogue of one system: its sets and the keyboards a profile may have. */
+export interface Catalog {
+  sets: CatalogSet[];
+  keyboards: string[];
+}
+
 /** New profiles: one per name; each gets its own seed. */
 export interface Draft {
   names: string[];
@@ -189,6 +199,8 @@ export interface Draft {
   fingerprint?: FingerprintRequest;
   /** A model the user looked at, used as it is (one profile). */
   device?: DeviceModel;
+  /** Field paths of that model the user fixed. */
+  locks?: string[];
   /** Proxy URLs, given to the profiles in turn. */
   proxies?: string[];
 }
@@ -220,7 +232,7 @@ export interface ServiceSettings {
   engine_updates: "auto" | "notify" | "off";
   /** `"latest"`, `"dev"` or an installed version. */
   default_engine: string;
-  remote_access: { enabled: boolean; port?: number; all_interfaces: boolean };
+  remote_access: { enabled: boolean; port?: number; all_interfaces: boolean; address?: string; origins?: string[] };
   ip_check_services?: string[];
   dns_over_https: { url: string; addresses?: string[] };
   geoip_database?: string;

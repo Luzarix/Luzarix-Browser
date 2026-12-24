@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- ADR 0012: the scenes of scenes.js in the window, a frame and a worker, one after another, posted to /report. -->
+<meta charset="utf-8">
+<body>
+<script src="/scenes.js"></script>
+<script>
+const answer = (source, start) => new Promise((done) => {
+  source.addEventListener("message", (event) => done(event.data), { once: true });
+  start();
+});
+(async () => {
+  const report = { window: await contextReport() };
+  const frame = document.createElement("iframe");
+  report.frame = await answer(window, () => {
+    frame.src = "/frame.html";
+    document.body.append(frame);
+  });
+  const worker = new Worker("/worker.js");
+  report.worker = await answer(worker, () => worker.postMessage("draw"));
+  fetch("/report", { method: "POST", body: JSON.stringify(report) });
+})().catch((error) => fetch("/report", { method: "POST", body: JSON.stringify({ error: String(error) }) }));
+</script>
+</body>

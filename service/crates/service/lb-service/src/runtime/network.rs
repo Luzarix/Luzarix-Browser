@@ -1,7 +1,7 @@
 //! The network of a running profile: its way out (its proxy, or direct without one) and, for its host, a gateway
 //! listener and a route token. The route ends when the run ends; nothing of the profile leaves another way.
 
-use std::net::Ipv4Addr;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::{Arc, PoisonError};
 use std::time::Duration;
 
@@ -35,6 +35,16 @@ impl HostNetwork {
             gateway: self.listener.address(),
             token: self.token.as_str().to_string(),
         }
+    }
+
+    /// Every address the host's engine may connect to: the gateway and the route's DNS endpoint.
+    pub(crate) fn addresses(&self) -> Vec<SocketAddr> {
+        vec![self.listener.address(), self.dns.address()]
+    }
+
+    /// The device's address in its home network.
+    pub(crate) fn lan_address(&self) -> IpAddr {
+        self.lan_address.into()
     }
 
     /// The route as the host gets it at start, in its environment like the control channel's token (ADR 0008): the

@@ -7,7 +7,7 @@ use lb_engine_link::EngineEvent;
 use lb_profile_schema::ProfileId;
 use tokio::sync::mpsc;
 
-use super::stop::stop;
+use super::stop::{PATIENCE_MS, stop};
 use crate::service::Service;
 
 /// Hands one event to whom it concerns.
@@ -31,7 +31,7 @@ pub(super) fn forward(
         while let Some(event) = events.recv().await {
             if event.method == "host.windows_closed" {
                 let service = service.clone();
-                tokio::spawn(async move { stop(&service, &id, 30_000).await });
+                tokio::spawn(async move { stop(&service, &id, PATIENCE_MS).await });
             }
             if matches!(event.method.as_str(), "page.navigated" | "page.closed") {
                 let page = event.params["page"].as_str().unwrap_or_default();
