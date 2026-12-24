@@ -78,7 +78,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 256,
-      "description": "The token of remote access. `Debug` does not show it."
+      "description": "The token of remote access, as `service.remote_access.token` gives it. Keep it like a password."
     },
     "HelloResult": {
       "type": "object",
