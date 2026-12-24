@@ -1,5 +1,6 @@
 """Fetches the sources of the pinned engine: the Chromium source tarball (SHA-256 checked, resumable), ungoogled-chromium
-and ungoogled-chromium-windows at their pinned commits, and unpacks the tarball into `<root>/<version>/src`.
+and ungoogled-chromium-windows at their pinned commits, unpacks the tarball into `<root>/<version>/src` and adds the
+optimisation profile Google builds the same Chrome with (the tarball holds the one for Linux only).
 
 Every step is skipped when its result is already there, so the script may be run again at any time.
 
@@ -9,7 +10,9 @@ Usage: python engine/build/fetch.py [--root <work root>]
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
+import re
 import shutil
 import subprocess
 import urllib.request
@@ -19,6 +22,9 @@ from common import (UNGOOGLED_URL, UNGOOGLED_WINDOWS_URL, Layout, Pins, layout_f
                     run, sha256_file, write_json)
 
 TARBALL_URL = "https://commondatastorage.googleapis.com/chromium-browser-official/chromium-{v}-lite.tar.xz"
+PROFILE_URL = "https://storage.googleapis.com/chromium-optimization-profiles/pgo_profiles/{name}"
+# The last commit the profile was recorded at follows the SHA-1 of the file.
+PROFILE_NAME = re.compile(r"chrome-win64-\d+-\d+-(?P<sha1>[0-9a-f]{40})-[0-9a-f]{40}\.profdata")
 
 
 def download(url: str, target: Path, chunk: int = 1 << 20) -> None:
@@ -102,6 +108,26 @@ def extract(layout: Layout, tarball: Path, version: str) -> None:
     write_json(marker, {"version": version, "tarball": tarball.name})
 
 
+def fetch_profile(layout: Layout) -> Path:
+    """The optimisation profile (PGO) named by the sources. An engine built without it is slower than Chrome: a person
+    feels it, and a page can measure it."""
+    build = layout.src / "chrome" / "build"
+    name = (build / "win64.pgo.txt").read_text(encoding="utf-8").strip()
+    parts = PROFILE_NAME.fullmatch(name)
+    if parts is None:
+        raise SystemExit(f"win64.pgo.txt: not a profile name: {name!r}")
+    target = build / "pgo_profiles" / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    log(f"optimisation profile {name}")
+    download(PROFILE_URL.format(name=name), target)
+    with target.open("rb") as stream:
+        sha1 = hashlib.file_digest(stream, "sha1").hexdigest()
+    if sha1 != parts["sha1"]:
+        target.unlink()
+        raise SystemExit(f"{name}: SHA-1 mismatch; the file was removed, run again")
+    return target
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", help="engine work root")
@@ -111,6 +137,7 @@ def main(argv: list[str] | None = None) -> int:
     fetch_repo(layout.ungoogled, UNGOOGLED_URL, pins.ungoogled)
     fetch_repo(layout.ungoogled_windows, UNGOOGLED_WINDOWS_URL, pins.ungoogled_windows)
     extract(layout, fetch_tarball(layout, pins.chromium), pins.chromium)
+    fetch_profile(layout)
     log(f"sources ready: {layout.src}")
     return 0
 
