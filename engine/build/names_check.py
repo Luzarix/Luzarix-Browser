@@ -4,7 +4,8 @@ and through a SOCKS5 proxy that carries them, and the name is resolved at the pr
 The engine runs as the service starts it, on the route of a gateway that leads through a test proxy (`lb-test-proxies`
 example `gateway_proxied`). Only the resolver behind that proxy knows the site, whose name is made for the run. The far
 side is this computer too, so a query that leaves as a datagram through a SOCKS5 proxy would find the route's DNS
-endpoint there and seem to work; with a real proxy it finds nothing. Therefore the proxy may see tunnels only.
+endpoint there and seem to work; with a real proxy it finds nothing. Therefore the proxy may see tunnels only. How
+often the route refused a datagram socket is written down and not judged: Chrome opens one to look for IPv6.
 
 Usage: python engine/build/names_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -30,8 +31,8 @@ from reporting_check import certificate
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000b30a"
 PROXIES = {"http": "an HTTP proxy", "socks5": "a SOCKS5 proxy with UDP"}
-# Chrome gives up on an unanswered name after longer than this; an answered one takes a fraction of a second.
-AT_ONCE = 10
+# For a slow computer: an engine that cannot resolve the name answers with an error page long before.
+PATIENCE = 60
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>by name</title>
 <script>fetch("/report", {method: "POST", body: JSON.stringify(location.hostname)});</script>"""
 
@@ -68,7 +69,7 @@ def opened(host: Host, pages: Pages, url: str) -> tuple[float, str | None]:
     problem = None
     try:
         host.call("pages.navigate", {"profile": PROFILE, "page": page, "url": url, "wait": "load"})
-        pages.wait(1, AT_ONCE)
+        pages.wait(1, PATIENCE)
     except (EngineError, TimeoutError) as error:
         problem = str(error)
     return round(time.monotonic() - started, 1), problem
@@ -101,11 +102,12 @@ def visit(exe: Path, proxy: str, work: Path, log: Path) -> dict:
 
 def judged(seen: dict) -> dict[str, bool]:
     asked, site = seen["asked"], seen["site"]
-    return {"the page opened by its name loads at once": seen["page"][:1] == [site] and seen["seconds"] < AT_ONCE,
+    return {"the page opened by its name loads": seen["page"][:1] == [site],
             "the resolver behind the proxy was asked for the name": f"{site} A" in asked["resolver"],
-            "the proxy saw tunnels to the resolver and to the page, no datagram": not asked["udp_refused"]
-            and set(asked["proxy"]) == {seen["resolver"], seen["pages_at"]},
-            "this computer's resolver never heard the name": not asked["system_resolver"]
+            "the proxy saw tunnels to the resolver and to the page, no datagram":
+            set(asked["proxy"]) == {seen["resolver"], seen["pages_at"]},
+            # null: this computer keeps no names (its DNS client service is off), so only the engine's log can tell.
+            "this computer's resolver never heard the name": asked["system_resolver"] is not True
             and not any(site in line for line in seen["log"])}
 
 

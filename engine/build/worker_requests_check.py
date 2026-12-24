@@ -85,9 +85,17 @@ def tell(ctx: Context, kind: str, **message):
     return ctx.value(f"tell({json.dumps(kind)}, {json.dumps(message)})")
 
 
-def told(ctx: Context, mark: str) -> list[dict]:
-    """Every event about an address with `mark` that came until now."""
-    ctx.wait("network.request", lambda event: False, 0.5)
+def told(ctx: Context, marks: list[str]) -> dict[str, list[dict]]:
+    """The events about an address with each mark. A worker tells of its requests on a way of its own, after the page
+    has its answer, and what is under way when the log goes off is lost: so every mark is waited for, then a moment
+    more for an event told twice."""
+    for mark in marks:
+        ctx.wait("network.request", lambda event, part=mark: part in event["url"])
+    ctx.wait("network.request", lambda event: False, 1)
+    return {mark: found(ctx, mark) for mark in marks}
+
+
+def found(ctx: Context, mark: str) -> list[dict]:
     return [event for name, event in ctx.told if name == "network.request" and mark in event["url"]]
 
 
@@ -97,13 +105,14 @@ def logged(ctx: Context, site: str) -> dict:
     ctx.ask("pages.navigate", page=ctx.page, url=f"{site}/", wait="load")
     seen: dict = {"asked": {kind: tell(ctx, kind, ask=f"/data.json?{kind}") for kind in KINDS}}
     ctx.value("fetch('/data.json?page').then((r) => r.text())")
-    ctx.wait("network.request", lambda event: event["url"].endswith("?page"), 10)
+    seen["events"] = told(ctx, [*(f"?{kind}" for kind in KINDS), "?page", *SCRIPTS])
     ctx.ask("network.log.subscribe", enabled=False)
     seen["silent"] = [tell(ctx, kind, ask="/data.json?silent") for kind in KINDS]
     ctx.ask("network.log.subscribe", enabled=True)
     seen["again"] = [tell(ctx, kind, ask=f"/data.json?again-{kind}") for kind in KINDS]
-    marks = [*(f"?{kind}" for kind in KINDS), "?page", "?silent", *(f"?again-{kind}" for kind in KINDS), *SCRIPTS]
-    seen["events"] = {mark: told(ctx, mark) for mark in marks}
+    seen["events"] |= told(ctx, [f"?again-{kind}" for kind in KINDS])
+    # Again at the end: a request of the first part told a second time later is a fault too.
+    seen["events"] = {mark: found(ctx, mark) for mark in [*seen["events"], "?silent"]}
     return seen
 
 

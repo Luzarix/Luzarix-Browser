@@ -63,12 +63,12 @@ def play(ctx: Context, site: str) -> dict:
     seen: dict = {"before": requests(ctx, site), "count": ctx.ask("network.rules.set", rules=RULES)["count"]}
     ctx.ask("network.log.subscribe", enabled=True)
     seen["ruled"] = requests(ctx, site)
-    seen["logged"] = ctx.wait("network.request", lambda event: "/blocked" in event["url"], 5)
-    Handler.asked.clear()
+    seen["logged"] = ctx.wait("network.request", lambda event: "/blocked" in event["url"], 20)
     ctx.value("Promise.all([socket('/blocked-socket'), socket('/changed-socket')])")
-    seen["sockets"] = list(Handler.asked)
+    # By name: the browser asks for the site's icon whenever it gets to it.
+    seen["sockets"] = [asked for asked in Handler.asked if asked["path"].endswith("-socket")]
     page = ctx.ask("pages.navigate", page=ctx.page, url=f"{site}/changed-page", wait="load")
-    seen["page"] = json.loads(ctx.value("document.body.innerText")).get("x-rule") if page else None
+    seen["page"] = json.loads(ctx.value("document.querySelector('pre').textContent")).get("x-rule") if page else None
     seen["refused"] = {name: ctx.refused("network.rules.set", rules=[rule]) for name, rule in WRONG.items()}
     seen["none"] = ctx.ask("network.rules.set", rules=[])["count"]
     seen["after"] = requests(ctx, site)

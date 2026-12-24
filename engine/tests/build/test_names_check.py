@@ -9,7 +9,7 @@ def seen() -> dict:
     return {"site": SITE, "seconds": 0.4, "problem": None, "page": [SITE], "resolver": "127.0.0.1:5001",
             "pages_at": "127.0.0.1:5002", "log": [],
             "asked": {"proxy": ["127.0.0.1:5001", "127.0.0.1:5001", "127.0.0.1:5002"],
-                      "resolver": [f"{SITE} A", f"{SITE} HTTPS"], "udp_refused": 0, "system_resolver": False}}
+                      "resolver": [f"{SITE} A", f"{SITE} HTTPS"], "udp_refused": 1, "system_resolver": False}}
 
 
 def failures(**changed) -> list[str]:
@@ -34,4 +34,9 @@ def test_a_name_asked_of_this_computer_fails():
 
 
 def test_a_page_that_never_came_fails():
-    assert "the page opened by its name loads at once" in failures(page=[], seconds=12.0, problem="load_failed")
+    assert "the page opened by its name loads" in failures(page=[], seconds=3.2, problem="navigation_failed")
+
+
+def test_a_computer_that_keeps_no_names_leaves_the_engines_log():
+    assert not failures(asked={"system_resolver": None})
+    assert failures(asked={"system_resolver": None}, log=[f"refused the system resolver for {SITE}"])
