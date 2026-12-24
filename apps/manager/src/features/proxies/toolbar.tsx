@@ -14,17 +14,19 @@ interface ToolbarProps {
   filter: ProxyFilter;
   onFilter: (filter: ProxyFilter) => void;
   shown: ProxyInfo[];
+  /** Without the service nothing can be added or checked. */
+  offline: boolean;
   service: string;
   onService: (service: string) => void;
   onAdd: () => void;
 }
 
 /** The check of everything shown, or the progress of the one that runs. */
-function CheckAll({ state, shown }: Pick<ToolbarProps, "state" | "shown">) {
+function CheckAll({ state, shown, offline }: Pick<ToolbarProps, "state" | "shown" | "offline">) {
   const { t } = useI18n();
   if (!state.checking) {
     return (
-      <Button data-testid="proxies-check-all" variant="secondary" disabled={shown.length === 0} onClick={() => void state.check(shown.map((proxy) => proxy.id))}>
+      <Button data-testid="proxies-check-all" variant="secondary" disabled={offline || shown.length === 0} onClick={() => void state.check(shown.map((proxy) => proxy.id))}>
         <RefreshCw />{t("proxies.check_all")}
       </Button>
     );
@@ -41,7 +43,7 @@ function CheckAll({ state, shown }: Pick<ToolbarProps, "state" | "shown">) {
 }
 
 /** The proxy page's header: how many, check and add; then the search, the state filter and the service of the checks. */
-export function Toolbar({ state, filter, onFilter, shown, service, onService, onAdd }: ToolbarProps) {
+export function Toolbar({ state, filter, onFilter, shown, offline, service, onService, onAdd }: ToolbarProps) {
   const { t, tp } = useI18n();
   const total = state.proxies.length;
   const states: { value: StateChoice; label: string }[] = [
@@ -49,14 +51,15 @@ export function Toolbar({ state, filter, onFilter, shown, service, onService, on
     { value: "working", label: t("proxies.state_working") },
     { value: "failed", label: t("proxies.state_failed") },
   ];
+  const count = shown.length === total ? tp("proxies.total", total) : t("proxies.count", { shown: shown.length, total });
   const actions = (
     <>
-      <CheckAll state={state} shown={shown} />
-      <Button data-testid="proxies-add" onClick={onAdd}><Plus />{t("proxies.add")}</Button>
+      <CheckAll state={state} shown={shown} offline={offline} />
+      <Button data-testid="proxies-add" disabled={offline} onClick={onAdd}><Plus />{t("proxies.add")}</Button>
     </>
   );
   return (
-    <PageHeader icon={Globe} title={t("proxies.title")} count={shown.length === total ? tp("proxies.total", total) : t("proxies.count", { shown: shown.length, total })} actions={actions}>
+    <PageHeader icon={Globe} title={t("proxies.title")} count={state.read ? count : undefined} actions={actions}>
       <SearchInput testId="proxies-search" label={t("proxies.search")} value={filter.search} className="max-w-[360px]" onValue={(search) => onFilter({ ...filter, search })} />
       <Segmented compact testId="proxy-state" value={filter.state} options={states} onChange={(next) => onFilter({ ...filter, state: next })} />
       <div className="ml-auto flex shrink-0 items-center gap-2">

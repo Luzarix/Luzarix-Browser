@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useLatest } from "@/shared/lib/hooks";
+import type { PageLink } from "@/shared/lib/use-reconnect";
 import { applyFilter, folderCounts, NO_FILTER, type Filter } from "./filters";
 import type { RowHandlers } from "./row";
 import type { OpenMenu } from "./row-menu";
@@ -29,7 +30,7 @@ function useDialogs() {
 }
 
 /** State of the profile page: data, filter, selection, open dialogs, actions and keys. */
-export function usePage() {
+export function usePage({ offline, onReconnect }: PageLink) {
   const data = useProfiles();
   const [filter, setFilter] = React.useState<Filter>(NO_FILTER);
   const [view, setView] = React.useState<PageView>("table");
@@ -60,7 +61,7 @@ export function usePage() {
   );
 
   useShortcuts({
-    create: () => setCreating(true),
+    create: () => !offline && setCreating(true),
     focusSearch: () => searchRef.current?.focus(),
     toggleSelected: () => void actions.toggle(selected),
     deleteSelected: () => void actions.remove(selected),
@@ -69,8 +70,9 @@ export function usePage() {
   });
 
   return {
-    data, filter, setFilter, view, setView, visible, selection, setPicked, selected, folders, names,
+    data, offline, filter, setFilter, view, setView, visible, selection, setPicked, selected, folders, names,
     searchRef, actions, handlers, ...dialogs,
+    retry: () => void Promise.all([data.reload(), onReconnect()]),
     toggleAll: () => setPicked(toggleAll(selection, order)),
     selectAll: () => setPicked(toggleAll(EMPTY_SELECTION, order)),
   };

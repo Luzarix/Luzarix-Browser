@@ -7,6 +7,7 @@ import type { ProxyInfo } from "@/shared/api/types";
 import { useCheckService } from "@/shared/lib/check-service";
 import { cn } from "@/shared/lib/cn";
 import { errorText } from "@/shared/lib/error-text";
+import type { PageLink } from "@/shared/lib/use-reconnect";
 import { Button } from "@/shared/ui/button";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { EmptyState, LoadingState } from "@/shared/ui/empty-state";
@@ -57,14 +58,14 @@ function CheckProgress({ checking }: Pick<ProxiesState, "checking">) {
 }
 
 /** What stands in the table when it has no rows: nothing was added, or nothing fits the filter. */
-function Nothing({ added, onAdd, onReset }: { added: boolean; onAdd: () => void; onReset: () => void }) {
+function Nothing({ added, offline, onAdd, onReset }: { added: boolean; offline: boolean; onAdd: () => void; onReset: () => void }) {
   const { t } = useI18n();
   if (added) return <EmptyState icon={Search} title={t("proxies.nothing_title")} action={<Button variant="secondary" onClick={onReset}>{t("proxies.nothing_reset")}</Button>} />;
-  return <EmptyState icon={Globe} title={t("proxies.empty_title")} text={t("proxies.empty_text")} action={<Button onClick={onAdd}><Plus />{t("proxies.add")}</Button>} />;
+  return <EmptyState icon={Globe} title={t("proxies.empty_title")} text={t("proxies.empty_text")} action={<Button disabled={offline} onClick={onAdd}><Plus />{t("proxies.add")}</Button>} />;
 }
 
 /** The proxy list: exits as last checked, checks of one or all with progress, adding one or many, rotating, deleting. */
-export function ProxiesPage() {
+export function ProxiesPage({ offline, onReconnect }: PageLink) {
   const { t } = useI18n();
   const [service, setService] = useCheckService();
   const state = useProxies(service);
@@ -79,15 +80,15 @@ export function ProxiesPage() {
   };
   return (
     <div className="flex h-full flex-col">
-      <Toolbar state={state} filter={filter} onFilter={setFilter} shown={shown} service={service} onService={setService} onAdd={() => setAdding(true)} />
+      <Toolbar state={state} filter={filter} onFilter={setFilter} shown={shown} offline={offline} service={service} onService={setService} onAdd={() => setAdding(true)} />
       <CheckProgress checking={state.checking} />
       <Columns />
       <div role="table" data-testid="proxy-table" className="min-h-0 flex-1 overflow-y-auto">
-        {state.error && state.proxies.length === 0 && <FailedState error={state.error} onRetry={() => void state.reload()} />}
+        {state.error && state.proxies.length === 0 && <FailedState error={state.error} onRetry={() => void Promise.all([state.reload(), onReconnect()])} />}
         {state.error && state.proxies.length > 0 && <p className="px-5 py-3 text-[13px] text-warning">{errorText(t, state.error)}</p>}
         {state.loading && state.proxies.length === 0 && <LoadingState text={t("link.connecting")} />}
         {!state.loading && !state.error && shown.length === 0 && (
-          <Nothing added={state.proxies.length > 0} onAdd={() => setAdding(true)} onReset={() => setFilter(NO_PROXY_FILTER)} />
+          <Nothing added={state.proxies.length > 0} offline={offline} onAdd={() => setAdding(true)} onReset={() => setFilter(NO_PROXY_FILTER)} />
         )}
         {shown.map((proxy) => (
           <ProxyRow key={proxy.id} proxy={proxy} checking={!!state.checking?.ids.has(proxy.id)} actions={actions} />
