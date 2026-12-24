@@ -90,7 +90,7 @@ async function continuityOf(cdp, known) {
   const added = await evaluate(cdp, `${invoke("profiles_all")}.then((list) => list.find((p) => !${JSON.stringify(known)}.includes(p.id))?.id ?? null)`);
   if (!added) return { toast: false, card: false };
   await evaluate(cdp, invoke("profiles_start", { ids: [added], confirm_errors: true, window_mode: "offscreen" }));
-  const said = `/moved completely|difference|перенесён полностью|отличи/.test(document.querySelector('[role=status]').textContent)`;
+  const said = `/moved completely|difference|перенесён полностью|отличи/.test(document.querySelector('[data-testid=messages]').textContent)`;
   const toast = await until(cdp, said, 45000).then(() => true, () => false);
   await until(cdp, `!!document.querySelector('[role=row][data-id="${added}"]')`);
   await evaluate(cdp, `(document.querySelector('[role=row][data-id="${added}"]').dispatchEvent(new MouseEvent('dblclick', {bubbles: true})), true)`);
