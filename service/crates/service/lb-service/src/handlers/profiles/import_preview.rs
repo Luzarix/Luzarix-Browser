@@ -13,6 +13,7 @@ use lb_profile_schema::ProfileId;
 use lb_profile_schema::start::ExtensionId;
 use lb_profile_schema::validation::MessageKey;
 use lb_server::{CallContext, MethodTable};
+use lb_transfer::TransferIdentity;
 use lb_transfer::identity::{code_for_signer, fingerprint};
 use lb_transfer::import::{Opened, preview};
 
@@ -40,14 +41,17 @@ fn warning(profile: Option<ProfileId>, key: &str, args: &[(&str, String)]) -> Im
     }
 }
 
-fn sender(service: &Service, opened: &Opened) -> Sender {
+/// The signer as this computer knows it: its own key, a contact, or nobody.
+fn sender(service: &Service, own: &TransferIdentity, opened: &Opened) -> Sender {
     let code = code_for_signer(&opened.signer).unwrap_or_default();
+    let own = code == own.recipient_code();
     let contact = contacts::find(service, &code);
     Sender {
         name: opened.manifest.sender.name.clone(),
         key_fingerprint: fingerprint(&opened.signer),
-        known: contact.is_some(),
-        trusted: contact.is_some_and(|c| c.trusted),
+        known: own || contact.is_some(),
+        trusted: own || contact.is_some_and(|c| c.trusted),
+        own,
     }
 }
 
@@ -60,12 +64,14 @@ async fn handle(
     let key = identity(service)?;
     let password = params.password.map(Secret::new);
     let path = params.path.0.clone();
-    let (opened, profiles) =
-        tokio::task::spawn_blocking(move || preview(Path::new(&path), &key, password.as_ref()))
-            .await
-            .map_err(|e| error(ErrorKind::InternalError, e.to_string()))?
-            .map_err(from_transfer)?;
-    let sender = sender(service, &opened);
+    let (key, opened) = tokio::task::spawn_blocking(move || {
+        let opened = preview(Path::new(&path), &key, password.as_ref());
+        (key, opened)
+    })
+    .await
+    .map_err(|e| error(ErrorKind::InternalError, e.to_string()))?;
+    let (opened, profiles) = opened.map_err(from_transfer)?;
+    let sender = sender(service, &key, &opened);
     let mut warnings = Vec::new();
     if !sender.known {
         warnings.push(warning(

@@ -302,7 +302,7 @@
       "properties": {
         "host_mode": {
           "$ref": "#/$defs/HostMode",
-          "description": "How profiles share engine processes.",
+          "description": "How profiles share engine processes. Every profile runs in a process of its own for now, whatever this says.",
           "default": "auto"
         },
         "pool_size": {
@@ -310,7 +310,7 @@
           "format": "uint8",
           "minimum": 2,
           "maximum": 32,
-          "description": "Profiles per engine host in the pooled mode.",
+          "description": "Profiles per engine host in the pooled mode (reserved, see `host_mode`).",
           "default": 8
         },
         "engine_updates": {
@@ -397,7 +397,7 @@
         {
           "type": "string",
           "const": "pooled",
-          "description": "Up to `pool_size` profiles in one browser process; renderers are never shared."
+          "description": "Up to `pool_size` profiles in one browser process; renderers are never shared (reserved)."
         }
       ],
       "description": "How profiles share engine processes."
@@ -1191,6 +1191,17 @@
             "null"
           ],
           "description": "WebSocket URL of the CDP endpoint while it is enabled."
+        },
+        "continuity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContinuityReport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How an imported profile compared with the sender's at its first start here."
         }
       },
       "required": [
@@ -1334,7 +1345,7 @@
           "items": {
             "$ref": "#/$defs/FieldPath"
           },
-          "description": "Fields the user fixed by hand (ADR 0009): a tool that generates the model again keeps them. The service and\nthe engine do not read them.",
+          "description": "Fields the user fixed by hand (ADR 0009): a tool that generates the model again keeps them, and\nso does the service when it gives a profile the fonts and voices of its exit's language.",
           "maxItems": 64
         }
       },
@@ -2869,6 +2880,49 @@
       ],
       "description": "A hand-over of the profile to another user (\"move\" mode of a transfer)."
     },
+    "ContinuityReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "differences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContinuityDifference"
+          },
+          "description": "What differs; empty: moved completely."
+        }
+      },
+      "required": [
+        "differences"
+      ],
+      "description": "The first-start comparison of an imported profile (`docs/transfer.md`, \"Continuity differences\")."
+    },
+    "ContinuityDifference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "message_key": {
+          "$ref": "#/$defs/MessageKey",
+          "description": "Key of the message in the message catalogues (`transfer.difference.proxy`)."
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Values for the message's placeholders."
+        }
+      },
+      "required": [
+        "message_key"
+      ],
+      "description": "One difference."
+    },
+    "MessageKey": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+      "description": "Key of a message in the message catalogues (`validator.gpu.angle_backend_matches_os`)."
+    },
     "ProfileCreateParams": {
       "type": "object",
       "additionalProperties": false,
@@ -2941,6 +2995,14 @@
           "default": {
             "cdp": false
           }
+        },
+        "locks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FieldPath"
+          },
+          "description": "Fields fixed by hand from the beginning (ADR 0009).",
+          "maxItems": 64
         }
       },
       "required": [
@@ -3387,6 +3449,80 @@
       ],
       "description": "Params of `profiles.clone`."
     },
+    "ExportPreviewParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profiles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProfileSelector"
+          },
+          "description": "The profiles.",
+          "minItems": 1,
+          "maxItems": 1000
+        }
+      },
+      "required": [
+        "profiles"
+      ],
+      "description": "Params of `profiles.export_preview`."
+    },
+    "ExportPreview": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profiles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExportPreviewProfile"
+          },
+          "description": "One entry per asked profile, in their order."
+        }
+      },
+      "required": [
+        "profiles"
+      ],
+      "description": "Result of `profiles.export_preview`."
+    },
+    "ExportPreviewProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "Id."
+        },
+        "name": {
+          "$ref": "#/$defs/ProfileName",
+          "description": "Name."
+        },
+        "parts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "description": "Bytes on disk of every part an export can include, before compaction and compression."
+        },
+        "sites": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "description": "Bytes by site, of the data that `exclude_sites` can leave out."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "parts"
+      ],
+      "description": "What one profile holds that an export can take."
+    },
     "ProfileExportParams": {
       "type": "object",
       "additionalProperties": false,
@@ -3649,6 +3785,10 @@
         "trusted": {
           "type": "boolean",
           "description": "A contact marked as trusted."
+        },
+        "own": {
+          "type": "boolean",
+          "description": "The key of this computer: the file was written here."
         }
       },
       "required": [
@@ -3755,11 +3895,6 @@
         "message_key"
       ],
       "description": "A warning of an import."
-    },
-    "MessageKey": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
-      "description": "Key of a message in the message catalogues (`validator.gpu.angle_backend_matches_os`)."
     },
     "ImportParams": {
       "type": "object",
@@ -3904,6 +4039,114 @@
         "profile"
       ],
       "description": "Params of `profiles.stop`."
+    },
+    "LeakReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "checked_at": {
+          "$ref": "#/$defs/Timestamp",
+          "description": "When it was checked."
+        },
+        "exit_ips": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The addresses sites see now (empty when no IP service answered)."
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LeakFinding"
+          },
+          "description": "One finding per check, always all of them."
+        }
+      },
+      "required": [
+        "checked_at",
+        "exit_ips",
+        "findings"
+      ],
+      "description": "Result of `profiles.check_leaks`."
+    },
+    "LeakFinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "$ref": "#/$defs/LeakCheck",
+          "description": "The check."
+        },
+        "verdict": {
+          "$ref": "#/$defs/LeakVerdict",
+          "description": "Its verdict."
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The addresses or names the verdict rests on: the leaked ones for `leak`, the differing ones for `differs`, for\n`ok` what WebRTC shows."
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why there is no verdict (`unknown`)."
+        }
+      },
+      "required": [
+        "check",
+        "verdict"
+      ],
+      "description": "What one check found."
+    },
+    "LeakCheck": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "connections",
+          "description": "Every connection of the engine's processes goes to the profile's gateway, every UDP socket stays on loopback."
+        },
+        {
+          "type": "string",
+          "const": "webrtc",
+          "description": "The addresses in WebRTC's candidates."
+        },
+        {
+          "type": "string",
+          "const": "dns",
+          "description": "This computer's resolver is not asked for the names of the profile's sites."
+        }
+      ],
+      "description": "A check for leaks."
+    },
+    "LeakVerdict": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "ok",
+          "description": "Nothing gets past the route."
+        },
+        {
+          "type": "string",
+          "const": "differs",
+          "description": "WebRTC shows another address than sites see, but not one of this computer."
+        },
+        {
+          "type": "string",
+          "const": "leak",
+          "description": "Something of this computer shows, or goes past the route."
+        },
+        {
+          "type": "string",
+          "const": "unknown",
+          "description": "The check could not be made."
+        }
+      ],
+      "description": "Verdict of a check."
     },
     "GeneratedFingerprint": {
       "type": "object",
@@ -4121,6 +4364,13 @@
             "$ref": "#/$defs/CatalogSet"
           },
           "description": "The sets."
+        },
+        "keyboards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KeyboardLayout"
+          },
+          "description": "The keyboards `device.keyboard` may name, in alphabetical order; empty when `kind` asks for sets only."
         }
       },
       "required": [
@@ -5131,7 +5381,7 @@
         },
         "full_page": {
           "type": "boolean",
-          "description": "The whole page instead of the viewport.",
+          "description": "The whole document instead of the viewport, without a resize or a scroll.",
           "default": false
         },
         "clip": {
@@ -5514,6 +5764,7 @@
       "type": "string",
       "enum": [
         "alt",
+        "alt_graph",
         "control",
         "meta",
         "shift"
@@ -5563,14 +5814,14 @@
             "string",
             "null"
           ],
-          "description": "Physical key (`KeyA`, `Enter`, `ArrowLeft`)."
+          "description": "Physical key (`KeyA`, `Enter`, `ArrowLeft`), on the profile's layout."
         },
         "key": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Key value (`a`, `Enter`)."
+          "description": "Key value (`a`, `Enter`): the key that gives it is found by the layout, or by the US one; with `code`, it says\nwhat that key gives."
         },
         "modifiers": {
           "type": "array",
@@ -5578,6 +5829,17 @@
             "$ref": "#/$defs/Modifier"
           },
           "description": "Held modifiers."
+        },
+        "ime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ImeStep"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What an input method (Japanese, Chinese, Korean) makes of the key."
         }
       },
       "required": [
@@ -5604,6 +5866,32 @@
         }
       ],
       "description": "What a key event does."
+    },
+    "ImeStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Text the press commits, in place of the composition."
+        },
+        "composition": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The composition after the press."
+        },
+        "passes": {
+          "type": "boolean",
+          "description": "The page gets the key itself too, as the space after a Korean word.",
+          "default": false
+        }
+      },
+      "description": "What an input method makes of a key press. The page sees the key as `Process`, as Windows gives it to Chrome."
     },
     "TextParams": {
       "type": "object",
@@ -6021,14 +6309,14 @@
                 "string",
                 "null"
               ],
-              "description": "Physical key (`KeyA`, `Enter`, `ArrowLeft`)."
+              "description": "Physical key (`KeyA`, `Enter`, `ArrowLeft`), on the profile's layout."
             },
             "key": {
               "type": [
                 "string",
                 "null"
               ],
-              "description": "Key value (`a`, `Enter`)."
+              "description": "Key value (`a`, `Enter`): the key that gives it is found by the layout, or by the US one; with `code`, it says\nwhat that key gives."
             },
             "modifiers": {
               "type": "array",
@@ -6036,6 +6324,17 @@
                 "$ref": "#/$defs/Modifier"
               },
               "description": "Held modifiers."
+            },
+            "ime": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ImeStep"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What an input method (Japanese, Chinese, Korean) makes of the key."
             }
           },
           "required": [
@@ -6327,7 +6626,7 @@
         },
         "marks": {
           "type": "boolean",
-          "description": "Also a screenshot with numbered boxes around the actionable elements.",
+          "description": "Also a picture of the viewport with boxes around the actionable elements, labelled with their refs.",
           "default": false
         },
         "max_nodes": {
@@ -6422,7 +6721,7 @@
               "type": "null"
             }
           ],
-          "description": "Screenshot with numbered boxes (`marks`)."
+          "description": "The picture with labelled boxes (`marks`), one pixel to a CSS pixel."
         }
       },
       "required": [
@@ -8427,7 +8726,7 @@
         },
         "accept": {
           "type": "boolean",
-          "description": "OK (true) or Cancel (false)."
+          "description": "OK, Sign in or Allow (true); Cancel or Block (false)."
         },
         "text": {
           "type": [
@@ -8435,6 +8734,20 @@
             "null"
           ],
           "description": "Text entered into a `prompt`."
+        },
+        "username": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The name a `login` dialog asks for."
+        },
+        "password": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The password a `login` dialog asks for."
         }
       },
       "required": [
@@ -9127,7 +9440,7 @@
         },
         "cursor": {
           "type": "string",
-          "description": "CSS cursor name (`pointer`, `text`, `default`)."
+          "description": "CSS name of the cursor (`pointer`, `text`, `default`); `url` for a picture of the page's own."
         }
       },
       "required": [
@@ -9155,7 +9468,7 @@
         },
         "message": {
           "type": "string",
-          "description": "Its message."
+          "description": "Its message; what a `login` dialog or a `permission` prompt says, in the browser's language."
         },
         "default_text": {
           "type": [
@@ -9163,6 +9476,20 @@
             "null"
           ],
           "description": "Default text of a `prompt`."
+        },
+        "origin": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Who asks for a `login` or a `permission` (`https://example.com`)."
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What a `permission` prompt asks for: a name of `permissions.set`, or Chrome's own (`pointer_lock`)."
         }
       },
       "required": [
@@ -9179,7 +9506,9 @@
         "alert",
         "confirm",
         "prompt",
-        "beforeunload"
+        "beforeunload",
+        "login",
+        "permission"
       ],
       "description": "Kind of dialog."
     },
@@ -9939,6 +10268,14 @@
         "$ref": "#/$defs/ProfileInfo"
       }
     },
+    "profiles.export_preview": {
+      "params": {
+        "$ref": "#/$defs/ExportPreviewParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ExportPreview"
+      }
+    },
     "profiles.export": {
       "params": {
         "$ref": "#/$defs/ProfileExportParams"
@@ -9993,6 +10330,14 @@
       },
       "result": {
         "$ref": "#/$defs/ProfileInfo"
+      }
+    },
+    "profiles.check_leaks": {
+      "params": {
+        "$ref": "#/$defs/ProfileTarget"
+      },
+      "result": {
+        "$ref": "#/$defs/LeakReport"
       }
     },
     "fingerprint.generate": {

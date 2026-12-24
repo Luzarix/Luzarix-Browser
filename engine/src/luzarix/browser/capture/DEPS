@@ -5,10 +5,13 @@
 include_rules = [
   "+components/viz",
   "+content/public/browser",
+  "+luzarix/browser/window",
   "+luzarix/core",
   "+media/base",
   "+media/capture/mojom",
   "+mojo/public/cpp/bindings",
   "+services/viz/privileged/mojom/compositing",
+  "+ui/aura",
+  "+ui/compositor",
   "+ui/gfx",
 ]

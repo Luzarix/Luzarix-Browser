@@ -35,10 +35,13 @@ struct TreeNode {
   std::string text;
   // A control, a link, or anything clickable, editable or focusable.
   bool actionable = false;
-  // One past the node's last descendant in ContentTree::nodes.
+  // The node's place in ContentTree::nodes and one past its last descendant.
+  size_t begin = 0;
   size_t end = 0;
   // A run of text instead of an element (scope `text`).
   bool text_run = false;
+  // Another element lies on top of it (HitTester).
+  bool covered = false;
 };
 
 // What becomes a node: elements, or the runs of readable text with their whole

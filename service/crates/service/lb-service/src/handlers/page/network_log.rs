@@ -1,6 +1,7 @@
 //! `network.log.subscribe` and `network.rules.set`. The request log is per connection: `network.request` is a gated
 //! event, and a connection that turns the log on for a profile opens its gate for that profile (with its URL filter).
-//! The engine logs a profile's requests while any connection wants them.
+//! The engine logs a profile's requests while any connection wants them; a connection that ends wants them no more
+//! ([`super::held`]).
 
 use std::sync::Arc;
 
@@ -14,6 +15,7 @@ use serde_json::Value;
 
 use super::forward::{call, forward};
 use crate::errors::{ApiResult, from_store};
+use crate::runtime::holdings::Holding;
 use crate::service::Service;
 
 pub(super) fn register(table: &mut MethodTable, service: &Arc<Service>) {
@@ -22,7 +24,15 @@ pub(super) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     let service = service.clone();
     table.register::<NetworkLogSubscribe, _, _>(move |context, params| {
         let service = service.clone();
-        async move { subscribe(&service, context.connection, params).await }
+        async move {
+            let connection = context.connection;
+            let done = subscribe(&service, connection, params).await;
+            // The client may have gone meanwhile.
+            if !service.events.connected(connection) {
+                service.events.unsubscribe(connection);
+            }
+            done
+        }
     });
 }
 
@@ -50,6 +60,10 @@ async fn subscribe(
     service
         .events
         .set_gate(NetworkRequest::NAME, connection, &key, gate);
+    let profile = key.clone();
+    service
+        .holdings
+        .add(connection, Holding::RequestLog { profile });
     let engine = LogSubscribeParams {
         profile: ProfileSelector(key.clone()),
         enabled: service.events.gate_open(NetworkRequest::NAME, &key),

@@ -13,7 +13,9 @@
 #include "content/public/browser/javascript_dialog_manager.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_delegate.h"
+#include "luzarix/browser/control/login_prompts.h"
 #include "luzarix/browser/control/page_lookup.h"
+#include "luzarix/browser/control/permission_prompts.h"
 #include "luzarix/browser/hooks/dialog_events.h"
 
 namespace luzarix::control {
@@ -23,9 +25,7 @@ namespace {
 void OnDialog(ContextRegistry* registry,
               const RpcEventCallback& emit,
               content::WebContents* contents,
-              std::string_view kind,
-              const std::u16string& message,
-              const std::u16string& default_text) {
+              const hooks::PageDialog& dialog) {
   Profile* profile = Profile::FromBrowserContext(contents->GetBrowserContext())
                          ->GetOriginalProfile();
   const std::string id = registry->ProfileIdForPath(profile->GetPath());
@@ -36,10 +36,13 @@ void OnDialog(ContextRegistry* registry,
   base::DictValue params;
   params.Set("profile", id);
   params.Set("page", registry->EnsurePageId(*ctx, contents));
-  params.Set("kind", std::string(kind));
-  params.Set("message", base::UTF16ToUTF8(message));
-  if (kind == "prompt") {
-    params.Set("default_text", base::UTF16ToUTF8(default_text));
+  params.Set("kind", std::string(dialog.kind));
+  params.Set("message", base::UTF16ToUTF8(dialog.message));
+  if (dialog.kind == "prompt") {
+    params.Set("default_text", base::UTF16ToUTF8(dialog.default_text));
+  }
+  if (!dialog.origin.empty()) {
+    params.Set("origin", dialog.origin);
   }
   emit.Run("dialog.opened", std::move(params));
 }
@@ -80,9 +83,13 @@ void DispatchDialogMethod(ContextRegistry& registry,
           : nullptr;
   const std::string* text = params.FindString("text");
   const std::u16string answer = text ? base::UTF8ToUTF16(*text) : u"";
-  if (!manager ||
-      !manager->HandleJavaScriptDialog(page, *accept,
-                                       text ? &answer : nullptr)) {
+  const bool answered = manager && manager->HandleJavaScriptDialog(
+                                       page, *accept, text ? &answer : nullptr);
+  // A script's dialog holds the page, so it goes first.
+  if (!answered &&
+      !AnswerLoginPrompt(*page, *accept, params.FindString("username"),
+                         params.FindString("password")) &&
+      !AnswerPermissionPrompt(*page, *accept)) {
     std::move(fail).Run("not_found", "no dialog is open on the page");
     return;
   }

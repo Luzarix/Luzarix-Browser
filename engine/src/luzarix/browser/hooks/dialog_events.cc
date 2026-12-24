@@ -39,13 +39,27 @@ void NotifyDialogOpened(content::WebContents* contents,
                         const std::u16string& message,
                         const std::u16string& default_text) {
   if (Sink()) {
-    Sink().Run(contents, KindOf(dialog_type), message, default_text);
+    Sink().Run(contents, {.kind = KindOf(dialog_type),
+                          .message = message,
+                          .default_text = default_text});
   }
 }
 
 void NotifyBeforeUnloadDialog(content::WebContents* contents) {
   if (Sink()) {
-    Sink().Run(contents, "beforeunload", std::u16string(), std::u16string());
+    Sink().Run(contents, {.kind = "beforeunload"});
+  }
+}
+
+void NotifyLoginDialog(content::WebContents* contents,
+                       const std::u16string& authority,
+                       const std::u16string& explanation,
+                       const std::string& origin) {
+  if (Sink() && contents) {
+    const std::u16string message =
+        explanation.empty() ? authority : authority + u"\n" + explanation;
+    Sink().Run(contents,
+               {.kind = "login", .message = message, .origin = origin});
   }
 }
 

@@ -35,6 +35,7 @@ def hint_sets(run_: dict) -> dict:
 def check_headers(checks, label: str, run_: dict, stock: dict, exp: dict) -> None:
     """Every request carries the hints Chrome sends there without a model, with the model's values."""
     values = header_values(exp)
+    checks.surface = "client_hints"
     for request in run_["requests"]:
         sent = {n: v for n, v in request["headers"].items() if n in values}
         checks.expect(f'{label}: {request["path"]} @ {request["host"].split(":")[0]} header values',

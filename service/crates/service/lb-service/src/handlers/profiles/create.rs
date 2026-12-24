@@ -29,6 +29,7 @@ fn handle(
     context: &CallContext,
     params: ProfileCreateParams,
 ) -> ApiResult<ProfileInfo> {
+    let locks = super::locks::checked(params.locks)?;
     let (device, noise) = match params.device {
         DeviceSource::Model(device) => {
             let seed = crate::fingerprint::seed(&Default::default())?;
@@ -61,7 +62,7 @@ fn handle(
         start: params.start,
         automation: params.automation,
         diagnostics: Default::default(),
-        locks: Vec::new(),
+        locks,
     };
     let state = service.profiles.create(&profile).map_err(from_store)?;
     service

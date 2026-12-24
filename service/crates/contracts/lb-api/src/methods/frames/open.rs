@@ -8,7 +8,8 @@ use crate::common::selectors::{PageId, ProfileSelector};
 
 lb_rpc::method!(
     /// Starts delivering a page's frames: a shared-memory ring (layout of `docs/frames.md`) or a shared GPU texture.
-    /// Frames are produced only when the picture changes; without consumers capture costs nothing.
+    /// Frames are produced only when the picture changes. The delivery ends with `frames.close` or with the connection
+    /// that opened it, so a client that is gone costs nothing.
     FramesOpen, "frames.open", FramesOpenParams => FramesHandle
 );
 

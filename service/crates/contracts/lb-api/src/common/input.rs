@@ -22,6 +22,7 @@ pub enum MouseButton {
 #[allow(missing_docs)]
 pub enum Modifier {
     Alt,
+    AltGraph,
     Control,
     Meta,
     Shift,
@@ -81,15 +82,34 @@ pub enum KeyAction {
 pub struct KeyEvent {
     /// What it does.
     pub action: KeyAction,
-    /// Physical key (`KeyA`, `Enter`, `ArrowLeft`).
+    /// Physical key (`KeyA`, `Enter`, `ArrowLeft`), on the profile's layout.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<String>,
-    /// Key value (`a`, `Enter`).
+    /// Key value (`a`, `Enter`): the key that gives it is found by the layout, or by the US one; with `code`, it says
+    /// what that key gives.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
     /// Held modifiers.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub modifiers: Vec<Modifier>,
+    /// What an input method (Japanese, Chinese, Korean) makes of the key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ime: Option<ImeStep>,
+}
+
+/// What an input method makes of a key press. The page sees the key as `Process`, as Windows gives it to Chrome.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ImeStep {
+    /// Text the press commits, in place of the composition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commit: Option<String>,
+    /// The composition after the press.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub composition: Option<String>,
+    /// The page gets the key itself too, as the space after a Korean word.
+    #[serde(default)]
+    pub passes: bool,
 }
 
 /// Unit of wheel deltas.

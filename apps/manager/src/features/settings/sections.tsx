@@ -79,14 +79,6 @@ export function ProcessSection({ draft, change }: { draft: ServiceSettings; chan
   const { t } = useI18n();
   return (
     <Section title={t("settings.processes")}>
-      <Field label={t("settings.host_mode")} hint={t(`settings.host_mode_${draft.host_mode}`)}>
-        <Segmented value={draft.host_mode} onChange={(mode) => change((d) => ({ ...d, host_mode: mode }))}
-          options={(["auto", "isolated", "pooled"] as const).map((mode) => ({ value: mode, label: t(`settings.host_label_${mode}`) }))} />
-      </Field>
-      {draft.host_mode === "pooled" && (
-        <NumberField label={t("settings.pool_size")} value={draft.pool_size} min={2} max={32}
-          onChange={(pool_size) => change((d) => ({ ...d, pool_size }))} />
-      )}
       <NumberField label={t("settings.idle_exit")} hint={t("settings.idle_exit_hint")} value={draft.idle_exit_minutes} min={0} max={1440}
         onChange={(idle_exit_minutes) => change((d) => ({ ...d, idle_exit_minutes }))} />
     </Section>

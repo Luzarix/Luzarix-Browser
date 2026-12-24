@@ -2,7 +2,7 @@
 //! endpoint per test, `lbd` and `lbctl` from `cargo build --workspace`.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Child, Command, Output, Stdio};
 use std::time::Duration;
 
 /// A binary built next to the fake engine (`lbd`, `lbctl`).
@@ -66,6 +66,21 @@ impl Environment {
             String::from_utf8_lossy(&output.stderr)
         );
         serde_json::from_slice(&output.stdout).expect("json")
+    }
+
+    /// An `lbctl` that stays until it is ended, and the answer it printed.
+    pub fn lbctl_staying(&self, args: &[&str]) -> (Child, serde_json::Value) {
+        let mut child = Command::new(sibling("lbctl"))
+            .arg("--json")
+            .args(args)
+            .envs(self.vars.iter().cloned())
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("runs");
+        let printed = child.stdout.take().expect("its output");
+        let mut answers = serde_json::Deserializer::from_reader(printed).into_iter();
+        let answer = answers.next().expect("an answer").expect("json");
+        (child, answer)
     }
 
     pub fn start_and_wait(&self, profile: &str) {

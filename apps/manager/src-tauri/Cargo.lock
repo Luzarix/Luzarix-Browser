@@ -1991,6 +1991,7 @@ dependencies = [
  "lb-api",
  "lb-profile-schema",
  "lb-rpc",
+ "lb-tracer-model",
  "schemars 1.2.3",
  "serde",
  "serde_json",

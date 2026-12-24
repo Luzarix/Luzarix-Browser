@@ -3,7 +3,8 @@
 
 const PORT = Number(process.env.LUZARIX_BROWSER_MANAGER_DEBUG_PORT ?? 9344);
 
-/** Connects to the main window, or to the window whose address contains `urlPart` (a live view: `#/live/<id>`). */
+/** Connects to the main window, loaded anew so that nothing a script before left open is in the way, or to the window
+ * whose address contains `urlPart` (a live view: `#/live/<id>`). */
 export async function connect(urlPart) {
   const targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
   const page = targets.find((target) => target.type === "page" && (urlPart ? target.url.includes(urlPart) : !target.url.includes("#/live/")));
@@ -29,9 +30,19 @@ export async function connect(urlPart) {
       waiting.set(id, { resolve, reject });
       socket.send(JSON.stringify({ id, method, params }));
     });
+  const cdp = { send, close: () => socket.close() };
+  if (!urlPart) {
+    await evaluate(cdp, "(window.before = true, location.reload(), true)");
+    // While the page goes, there is nothing to evaluate in.
+    const loaded = () => evaluate(cdp, "!window.before && !!document.querySelector('nav button')").catch(() => false);
+    for (let attempt = 0; !(await loaded()); attempt += 1) {
+      if (attempt > 150) throw new Error("the main window did not load again");
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+  }
   // The first-run notice of a fresh window would cover the screen the check drives.
-  await send("Runtime.evaluate", { expression: "document.querySelector('[data-testid=welcome-ok]')?.click()" });
-  return { send, close: () => socket.close() };
+  await evaluate(cdp, "(document.querySelector('[data-testid=welcome-ok]')?.click(), true)");
+  return cdp;
 }
 
 /** Evaluates an expression (a promise is awaited) and returns its value. */

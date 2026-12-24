@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "base/values.h"
@@ -33,6 +34,18 @@ struct NodeQuery {
 
 // Reads the lba/1 form of a query; nothing when it has none of the kinds.
 std::optional<NodeQuery> ParseNodeQuery(const base::DictValue& query);
+
+// A node reference `f<frame>:n<node>`.
+struct NodeId {
+  int frame = 0;
+  int dom_node_id = 0;
+};
+
+std::optional<NodeId> ParseNodeRef(std::string_view ref);
+
+// The node |id| names and, |whole|, everything in it. A node the extraction
+// does not know comes alone and bare; a frame it does not know gives nothing.
+std::vector<TreeNode> NodesAt(const ContentTree& tree, NodeId id, bool whole);
 
 // The nodes of |tree| a text or role query finds: |model| is the full page
 // model of the same tree, node by node. A text query leaves out a node that

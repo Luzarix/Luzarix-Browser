@@ -2,12 +2,13 @@
 //!
 //! A [`PageModel`] lists the page's frames (cross-origin ones included) and its nodes in document order, each with a
 //! stable reference (`f<frame>:n<node>`), role, accessible name, a subset of attributes, state, geometry, possible
-//! actions and selectors. [`ModelDiff`] carries the changes since a revision; [`Query`] finds nodes;
+//! actions and selectors. [`ModelDiff`] carries the changes since a revision ([`compare::between`]); [`Query`] finds nodes;
 //! [`text_form::format`] renders the compact text form (one line per actionable element), [`reading::format`] the
 //! readable text. The JSON Schema `docs/tracer.schema.json` is generated from these types ([`tracer_schema`]).
 
 #![forbid(unsafe_code)]
 
+pub mod compare;
 pub mod diff;
 pub mod frame;
 pub mod geometry;

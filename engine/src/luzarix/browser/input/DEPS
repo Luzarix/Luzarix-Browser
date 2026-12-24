@@ -4,9 +4,15 @@
 
 include_rules = [
   "+content/public/browser",
+  "+luzarix/browser/hooks",
+  "+luzarix/browser/window",
   "+luzarix/core",
   "+ui/aura",
+  "+ui/base/clipboard/file_info.h",
+  "+ui/base/dragdrop",
   "+ui/base/ime",
   "+ui/events",
   "+ui/gfx",
+  "+ui/views/controls/menu",
+  "+ui/views/widget",
 ]

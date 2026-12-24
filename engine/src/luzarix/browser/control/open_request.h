@@ -37,6 +37,9 @@ struct OpenRequest {
   // effect (docs/network.md): `proxy_udp` and `direct` gather like Chrome,
   // `tcp_only` and `disabled` send no UDP of their own.
   std::string webrtc_policy;
+  // HTTP/3 in effect: off by the profile's choice, or when its proxy carries
+  // no UDP.
+  bool quic = true;
   // The model's languages for `intl.accept_languages` ("de-DE,de,en-US,en"):
   // navigator.languages and the Accept-Language header follow it (row 6).
   std::string accept_languages;

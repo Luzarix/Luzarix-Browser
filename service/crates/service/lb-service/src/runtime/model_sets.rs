@@ -6,9 +6,12 @@
 use lb_control::model::CatalogDocument;
 use lb_profile_schema::device::Device;
 use lb_profile_schema::device::fonts::FontFamily;
+use lb_profile_schema::device::keyboard::KeyboardLayout;
+use lb_profile_schema::device::os::OsName;
 use serde_json::{Value, json};
 
-/// The network voices of desktop Google Chrome, in its order.
+/// The network voices of desktop Google Chrome, in its order (two names have a non-breaking space, as Chrome's
+/// `network_speech_synthesis/manifest.json` writes them).
 const CHROME_NETWORK_VOICES: [(&str, &str); 19] = [
     ("Google Deutsch", "de-DE"),
     ("Google US English", "en-US"),
@@ -26,8 +29,8 @@ const CHROME_NETWORK_VOICES: [(&str, &str); 19] = [
     ("Google polski", "pl-PL"),
     ("Google português do Brasil", "pt-BR"),
     ("Google русский", "ru-RU"),
-    ("Google 普通话（中国大陆）", "zh-CN"),
-    ("Google 粤語（香港）", "zh-HK"),
+    ("Google\u{a0}普通话（中国大陆）", "zh-CN"),
+    ("Google\u{a0}粤語（香港）", "zh-HK"),
     ("Google 國語（臺灣）", "zh-TW"),
 ];
 
@@ -72,6 +75,14 @@ fn with_network_voices(mut record: Value) -> Value {
     record
 }
 
+/// The catalogue's record of a keyboard layout: what `getLayoutMap()` says and what the keys type.
+pub(super) fn keyboard_document(os: OsName, keyboard: &KeyboardLayout) -> Option<CatalogDocument> {
+    let record = crate::fingerprint::catalog()
+        .ok()?
+        .keyboard(os, &keyboard.0)?;
+    serde_json::to_value(record).ok().map(CatalogDocument)
+}
+
 /// Every font family of the device: the font set's, then the user's own ones, without repeats.
 pub(super) fn font_families(device: &Device) -> Vec<FontFamily> {
     let set = crate::fingerprint::catalog()
@@ -108,6 +119,7 @@ mod tests {
             .cloned()
             .unwrap_or_default();
         assert_eq!(voices.len(), 20);
+        assert_eq!(voices[17]["name"], "Google\u{a0}普通话（中国大陆）");
         assert_eq!(voices[0]["default"], true);
         assert_eq!(
             voices
@@ -116,6 +128,15 @@ mod tests {
                 .count(),
             19
         );
+    }
+
+    #[test]
+    fn a_keyboard_goes_with_what_its_keys_type() {
+        let german = keyboard_document(OsName::Windows, &KeyboardLayout("de-AT".into()));
+        let german = german.expect("the German layout").0;
+        assert_eq!(german["keys"]["KeyY"], "z");
+        assert_eq!(german["typing"]["keys"]["KeyY"]["vk"], 90);
+        assert!(keyboard_document(OsName::Windows, &KeyboardLayout("xx-XX".into())).is_none());
     }
 
     #[test]

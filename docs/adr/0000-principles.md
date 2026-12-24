@@ -48,7 +48,7 @@ possible.
 12. **Windows first, macOS last; no Linux.** The architecture is ready for macOS from the start (platform layer,
     capabilities instead of OS checks).
 13. **Licences.** Our code Apache-2.0; Chromium patches BSD-3-Clause; no GPL or AGPL code linked; MPL projects as
-    ideas only; dependencies pinned and checked by `cargo-deny`. Nothing is shipped that we may not distribute
+    ideas only; dependencies pinned and checked by `ci/check_licences.py`. Nothing is shipped that we may not distribute
     (proprietary fonts, Widevine); the user may add their own.
 14. **Scope.** A tool: isolated profiles with coherent fingerprints, private networking, automation. Users follow the
     rules of the sites they use and the law. No real people's fingerprints collected without consent, no bought or

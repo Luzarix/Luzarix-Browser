@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use super::{parse, value};
 use crate::dispatch::{Outcome, not_found, unsupported};
+use crate::fixtures::page_model;
 use crate::state::Engine;
 
 pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome {
@@ -15,13 +16,19 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
     };
     let result = match method {
         "input.mouse" | "input.key" | "input.text" | "input.wheel" | "input.touch"
-        | "input.move_to" | "input.drag" => {
+        | "input.move_to" | "input.drag" | "input.carry" => {
             context
                 .inputs
                 .push(json!({"method": method, "params": params}));
             Ok(json!({}))
         }
         "input.schedule" => parse::<ScheduleParams>(params.clone()).map(|schedule| {
+            let shown = context.pages.iter().find(|page| page.active);
+            if let Some(model) = shown.and_then(|page| page_model(&page.url)) {
+                for event in &schedule.events {
+                    context.view.take(&model, &event.event);
+                }
+            }
             context
                 .inputs
                 .push(json!({"method": method, "params": params}));

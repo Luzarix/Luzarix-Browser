@@ -27,11 +27,15 @@ pub type Gate = Arc<dyn Fn(&serde_json::Value) -> bool + Send + Sync>;
 /// The open gates of one gated event: by connection, then by key (a profile's id).
 type Gates = HashMap<u64, HashMap<String, Gate>>;
 
+/// Told the number of a connection that ended.
+type Gone = Box<dyn Fn(u64) + Send + Sync>;
+
 /// Publishes events to the connections that want them.
 #[derive(Default)]
 pub struct EventHub {
     subscribers: Mutex<HashMap<u64, Subscriber>>,
     gated: Mutex<HashMap<String, Gates>>,
+    gone: Mutex<Vec<Gone>>,
     dropped: AtomicU64,
 }
 
@@ -66,6 +70,23 @@ impl EventHub {
                 gates.remove(&connection);
             }
         }
+        if let Ok(gone) = self.gone.lock() {
+            gone.iter().for_each(|tell| tell(connection));
+        }
+    }
+
+    /// Calls `tell` whenever a connection has ended (on the runtime; it must not block).
+    pub fn when_gone(&self, tell: impl Fn(u64) + Send + Sync + 'static) {
+        if let Ok(mut gone) = self.gone.lock() {
+            gone.push(Box::new(tell));
+        }
+    }
+
+    /// Whether `connection` is there.
+    pub fn connected(&self, connection: u64) -> bool {
+        self.subscribers
+            .lock()
+            .is_ok_and(|subscribers| subscribers.contains_key(&connection))
     }
 
     /// Makes `event` gated: from now on it reaches only connections with an open gate for it.

@@ -6,6 +6,9 @@ use lb_api::common::selectors::ProfileSelector;
 use lb_api::methods::profiles::export::{
     ExportInclude, ExportResult, ProfileExportParams, ProfilesExport, Protection, TransferMode,
 };
+use lb_api::methods::profiles::export_preview::{
+    ExportPreview, ExportPreviewParams, ProfilesExportPreview,
+};
 use lb_api::methods::profiles::import::{ImportParams, ImportResult, OnConflict, ProfilesImport};
 use lb_api::methods::profiles::import_preview::{
     ImportPreview, ImportPreviewParams, ProfilesImportPreview,
@@ -24,6 +27,9 @@ pub struct ExportRequest {
     pub include: ExportInclude,
     pub protect: Protection,
     pub mode: TransferMode,
+    /// Sites whose data stays home.
+    #[serde(default)]
+    pub exclude_sites: Vec<String>,
 }
 
 /// `profiles.export` of stopped profiles into `<Downloads>/<file_name>.lbprofile`.
@@ -45,9 +51,21 @@ pub async fn transfer_export(
         include: request.include,
         protect: request.protect,
         mode: request.mode,
-        exclude_sites: Vec::new(),
+        exclude_sites: request.exclude_sites,
     };
     link.call::<ProfilesExport>(&params).await
+}
+
+/// `profiles.export_preview`: what the profiles hold, by part and by site.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn transfer_sizes(
+    link: State<'_, ServiceLink>,
+    ids: Vec<String>,
+) -> AppResult<ExportPreview> {
+    let params = ExportPreviewParams {
+        profiles: ids.into_iter().map(ProfileSelector).collect(),
+    };
+    link.call::<ProfilesExportPreview>(&params).await
 }
 
 /// `profiles.import_preview`: sender, profiles, sizes and warnings of a file; nothing is written.

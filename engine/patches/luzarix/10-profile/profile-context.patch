@@ -10,7 +10,19 @@ diff --git a/chrome/browser/profiles/profile_manager.cc b/chrome/browser/profile
  
  #include <stdint.h>
  
-@@ -986,7 +988,9 @@
+@@ -948,6 +950,11 @@
+ }
+ 
+ base::FilePath ProfileManager::GetLastUsedProfileDir() {
++  // Luzarix: the open context, so that nothing starts an empty profile.
++  if (const std::optional<base::FilePath> opened =
++          luzarix::profile::OpenedProfilePath()) {
++    return *opened;
++  }
+   return user_data_dir_.Append(GetLastUsedProfileBaseName());
+ }
+ 
+@@ -986,7 +993,9 @@
  }
  
  bool ProfileManager::IsAllowedProfilePath(const base::FilePath& path) const {
@@ -21,7 +33,7 @@ diff --git a/chrome/browser/profiles/profile_manager.cc b/chrome/browser/profile
  }
  
  bool ProfileManager::CanCreateProfileAtPath(const base::FilePath& path) const {
-@@ -2035,6 +2039,12 @@
+@@ -2035,6 +2044,12 @@
    TRACE_EVENT0("browser", "ProfileManager::AddProfileToCache");
    if (profile->IsGuestSession() || profile->IsSystemProfile())
      return;

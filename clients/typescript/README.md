@@ -21,6 +21,9 @@ await browser.close();
   method's params. Names come from the generated table (`src/methods.ts`, from `docs/api.schema.json`:
   `node tools/generate-methods.mjs`, `--check` in CI); a misspelt name throws at once. `browser.call('x.y', params)`
   reaches a method a newer service has.
+- **Typed params and results**: `browser.api` is typed by `Api` (`src/types/`, generated from the schema, types only),
+  and every params, result and event payload type is exported (`import type { ProfileInfo, EventParams } from
+  '@luzarix/browser'`).
 - **Errors**: an error answer rejects with an `ApiError` (`kind`, `code`, `retryable`, `detail`); `isKind(error,
   'not_found')`. A dead connection is `ConnectionClosed`; no service is `ServiceUnavailable`.
 - **Events**: list them in `connect({ events })`, then `waitEvent(name, where, timeoutMs)` or `onEvent(listener)`; the
@@ -35,7 +38,9 @@ await browser.close();
     the service's settings.
   - `ws://` is accepted for this computer only. What needs a file or memory of the service's computer is refused with
     `not_supported` (`detail`: `local_only`).
-- Typed params and results per method and the frame readers follow.
+- **Frames**: this library reads no shared memory. A viewer takes the H.264 stream of `stream.start`
+  ([`docs/frames.md`](../../docs/frames.md), "Video stream"): `node examples/viewer.ts` starts a profile, opens a
+  stream and serves `examples/viewer.html`, which decodes it with WebCodecs.
 
 ## Tests
 

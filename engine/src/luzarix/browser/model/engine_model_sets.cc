@@ -5,6 +5,8 @@
 
 #include <string>
 
+#include "luzarix/browser/model/keyboard_layout_json.h"
+
 namespace luzarix::model {
 
 namespace {
@@ -34,24 +36,22 @@ void ReadVoices(const base::DictValue* document, core::DeviceModel& out) {
     const std::string* name = voice ? voice->FindString("name") : nullptr;
     const std::string* lang = voice ? voice->FindString("lang") : nullptr;
     if (name && lang) {
-      out.voices.push_back(
-          core::VoiceModel{*name, *lang,
-                           voice->FindBool("local_service").value_or(true),
-                           voice->FindBool("default").value_or(false)});
+      out.voices.push_back(core::VoiceModel{
+          *name, *lang, voice->FindBool("local_service").value_or(true),
+          voice->FindBool("default").value_or(false)});
     }
   }
 }
 
 // device.media_devices: how many devices of each kind.
-void ReadMediaDevices(const base::DictValue* devices,
-                      core::DeviceModel& out) {
+void ReadMediaDevices(const base::DictValue* devices, core::DeviceModel& out) {
   if (!devices) {
     return;
   }
-  out.media_devices = core::MediaDevicesModel{
-      devices->FindInt("cameras").value_or(1),
-      devices->FindInt("microphones").value_or(1),
-      devices->FindInt("speakers").value_or(1)};
+  out.media_devices =
+      core::MediaDevicesModel{devices->FindInt("cameras").value_or(1),
+                              devices->FindInt("microphones").value_or(1),
+                              devices->FindInt("speakers").value_or(1)};
 }
 
 }  // namespace
@@ -60,6 +60,7 @@ void ReadCatalogueSets(const base::DictValue& model, core::DeviceModel& out) {
   ReadFonts(model.FindList("fonts"), out);
   ReadVoices(model.FindDict("voices"), out);
   ReadMediaDevices(model.FindDictByDottedPath("device.media_devices"), out);
+  out.keyboard_keys = ReadKeyboardLayout(model.FindDict("keyboard_keys"));
 }
 
 }  // namespace luzarix::model

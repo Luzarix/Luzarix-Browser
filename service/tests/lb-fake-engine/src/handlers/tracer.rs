@@ -1,11 +1,10 @@
-//! `tracer.*` from the recorded page models: snapshots, queries, hit tests and diffs of the active (or named) page.
+//! `tracer.*` from the recorded page models: snapshots, queries and hit tests of the active (or named) page.
 
 use lb_api::methods::tracer::at_point::{AtPointParams, NodeAtPoint};
-use lb_api::methods::tracer::diff::{DiffParams, DiffResult};
 use lb_api::methods::tracer::query::{QueryParams, QueryResult};
 use lb_api::methods::tracer::snapshot::{SnapshotParams, SnapshotResult};
 use lb_api::methods::tracer::watch::{WatchId, WatchParams, WatchResult};
-use lb_tracer_model::{ModelDiff, PageModel};
+use lb_tracer_model::PageModel;
 use serde_json::{Value, json};
 
 use super::{parse, value};
@@ -42,14 +41,6 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
             let node = model_lookup::at_point(&model, p.x, p.y).cloned();
             Ok(value(NodeAtPoint { node }))
         }),
-        "tracer.diff" => parse::<DiffParams>(params).and_then(|p| {
-            let model = model_of(
-                engine,
-                &p.profile.0,
-                p.page.as_ref().map(|id| id.0.as_str()),
-            )?;
-            Ok(value(diff(&model, p.since)))
-        }),
         "tracer.watch" => parse::<WatchParams>(params).and_then(|p| {
             model_of(
                 engine,
@@ -81,26 +72,6 @@ pub(crate) fn model_of(
         .find(|pg| page.map_or(pg.active, |id| pg.id.0 == id))
         .ok_or_else(|| not_found("page"))?;
     page_model(&shown.url).ok_or_else(|| not_found("recorded page model for this URL"))
-}
-
-/// A recorded page does not change: nothing since its revision; from an older or unknown one, start again.
-fn diff(model: &PageModel, since: u64) -> DiffResult {
-    let reset = since != model.revision;
-    DiffResult {
-        revision: model.revision,
-        diff: ModelDiff {
-            from: since,
-            to: model.revision,
-            reset,
-            url: reset.then(|| model.url.clone()),
-            title: reset.then(|| model.title.clone()),
-            frames_added: Vec::new(),
-            frames_removed: Vec::new(),
-            added: Vec::new(),
-            changed: Vec::new(),
-            removed: Vec::new(),
-        },
-    }
 }
 
 /// Always the model: the service makes the text forms.

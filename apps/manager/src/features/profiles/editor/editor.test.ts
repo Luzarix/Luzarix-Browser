@@ -3,6 +3,7 @@ import type { GeneratedFingerprint, Profile } from "@/shared/api/types";
 import { exportName, formatOf, kindsOf } from "./cookie-text";
 import { GROUPS } from "./fields";
 import { coordinatesOf, coordinatesText, startingPoint } from "./geo";
+import { keyboardNames } from "./keyboards";
 import { covers, findingsAt, getAt, isLocked, setAt, steps, toggleLock } from "./paths";
 import { gpuVendor, locksAfter, regenerateRequest, withLocked } from "./regenerate";
 import { changedSections, metaOf, needsStop, tagsFrom } from "./sections";
@@ -144,5 +145,13 @@ describe("fixed geolocation", () => {
     const place = { latitude: 52.52, longitude: 13.4, accuracy_m: 300 };
     expect(startingPoint(place)).toBe(place);
     expect(startingPoint(undefined)).toEqual({ latitude: 0, longitude: 0, accuracy_m: 50 });
+  });
+});
+
+describe("keyboards", () => {
+  it("go by name, a variant with its own word", () => {
+    const names = keyboardNames(["en-US-dvorak", "ru-RU", "de-AT", "en-US"], "en");
+    expect(names.map(([tag]) => tag)).toEqual(["en-US", "en-US-dvorak", "de-AT", "ru-RU"]);
+    expect(names[1][1]).toBe("English (United States), dvorak");
   });
 });

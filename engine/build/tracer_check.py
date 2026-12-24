@@ -50,7 +50,7 @@ class Context:
         self.host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-tracer-")), route=route)
         self.host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))
-        self.host.open(PROFILE, model, self.host.host_dir.parent / "user-data", [url], restore_session=False)
+        self.host.open(PROFILE, model, self.host.profile_dir, [url], restore_session=False)
         self.page = self.host.wait_event("page.created", 30)["page"]["id"]
 
     def snapshots(self, scope: str, repeat: int) -> tuple[list[float], dict]:

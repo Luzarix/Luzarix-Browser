@@ -7,6 +7,7 @@ use lb_api::methods::pages::pdf::PdfParams;
 use lb_api::methods::pages::resize::{ResizeParams, WindowBounds};
 use lb_api::methods::pages::screenshot::ScreenshotParams;
 use lb_api::{ErrorKind, ErrorObject};
+use lb_control::marked::MarkedParams;
 use serde_json::Value;
 
 use super::{parse, value};
@@ -32,6 +33,10 @@ pub(crate) fn call(method: &str, params: Value) -> Result<Value, ErrorObject> {
         }),
         "pages.screenshot" => {
             let p: ScreenshotParams = parse(params)?;
+            png(&p.to, p.format)
+        }
+        "pages.marked" => {
+            let p: MarkedParams = parse(params)?;
             png(&p.to, p.format)
         }
         _ => {

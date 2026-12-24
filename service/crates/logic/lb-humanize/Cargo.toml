@@ -12,5 +12,8 @@ workspace = true
 
 [dependencies]
 lb-api.workspace = true
+lb-catalog.workspace = true
 lb-generator.workspace = true
 lb-profile-schema.workspace = true
+serde.workspace = true
+serde_json.workspace = true

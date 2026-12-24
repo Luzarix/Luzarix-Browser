@@ -2,7 +2,6 @@
 
 pub mod gpu;
 pub mod hardware;
-pub mod locale;
 pub mod media;
 pub mod os;
 pub mod screen;

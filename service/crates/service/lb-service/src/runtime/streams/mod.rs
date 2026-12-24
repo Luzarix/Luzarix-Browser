@@ -170,7 +170,8 @@ impl Streams {
     }
 }
 
-fn random_token() -> ApiResult<String> {
+/// A secret of a loopback URL.
+pub(crate) fn random_token() -> ApiResult<String> {
     let mut bytes = [0u8; 24];
     getrandom::fill(&mut bytes).map_err(|e| error(ErrorKind::InternalError, e.to_string()))?;
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())

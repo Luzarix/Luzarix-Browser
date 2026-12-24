@@ -1,4 +1,4 @@
-//! Events of JavaScript dialogs.
+//! Events of dialogs: those of scripts, the login dialog, and the prompts for permissions.
 
 use lb_profile_schema::ProfileId;
 use schemars::JsonSchema;
@@ -16,11 +16,17 @@ pub struct DialogOpened {
     pub page: PageId,
     /// Kind.
     pub kind: DialogKind,
-    /// Its message.
+    /// Its message; what a `login` dialog or a `permission` prompt says, in the browser's language.
     pub message: String,
     /// Default text of a `prompt`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_text: Option<String>,
+    /// Who asks for a `login` or a `permission` (`https://example.com`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<String>,
+    /// What a `permission` prompt asks for: a name of `permissions.set`, or Chrome's own (`pointer_lock`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub permissions: Vec<String>,
 }
 lb_rpc::event!(DialogOpened, "dialog.opened");
 
@@ -33,4 +39,6 @@ pub enum DialogKind {
     Confirm,
     Prompt,
     Beforeunload,
+    Login,
+    Permission,
 }

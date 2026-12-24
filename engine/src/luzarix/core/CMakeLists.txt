@@ -37,13 +37,16 @@ add_library(luzarix_core STATIC
   cpu/processors.cc
   device_model.cc
   fonts/font_names.cc
+  frames/overlay.cc
+  frames/overlay_stack.cc
   frames/ring_writer.cc
+  frames/window_stack.cc
   gpu/webgl_parameters.cc
   gpu/webgpu_limits.cc
+  keyboard/keyboard_layout.cc
   keyboard/layout_en_us.cc
-  keyboard/layout_ru_ru.cc
-  keyboard/layout_tables.cc
   media/media_devices.cc
+  network/request_rules.cc
   screen/input_class.cc
   seed/seed.cc
   speech/voices.cc
@@ -62,11 +65,15 @@ add_executable(luzarix_core_unittests
   ${LUZARIX_TEST_DIR}/cpu/processors_unittest.cc
   ${LUZARIX_TEST_DIR}/device_model_unittest.cc
   ${LUZARIX_TEST_DIR}/fonts/font_names_unittest.cc
+  ${LUZARIX_TEST_DIR}/frames/overlay_stack_unittest.cc
+  ${LUZARIX_TEST_DIR}/frames/overlay_unittest.cc
   ${LUZARIX_TEST_DIR}/frames/ring_writer_unittest.cc
+  ${LUZARIX_TEST_DIR}/frames/window_stack_unittest.cc
   ${LUZARIX_TEST_DIR}/gpu/webgl_parameters_unittest.cc
   ${LUZARIX_TEST_DIR}/gpu/webgpu_limits_unittest.cc
-  ${LUZARIX_TEST_DIR}/keyboard/layout_tables_unittest.cc
+  ${LUZARIX_TEST_DIR}/keyboard/keyboard_layout_unittest.cc
   ${LUZARIX_TEST_DIR}/media/media_devices_unittest.cc
+  ${LUZARIX_TEST_DIR}/network/request_rules_unittest.cc
   ${LUZARIX_TEST_DIR}/screen/input_class_unittest.cc
   ${LUZARIX_TEST_DIR}/seed/seed_unittest.cc
   ${LUZARIX_TEST_DIR}/speech/voices_unittest.cc

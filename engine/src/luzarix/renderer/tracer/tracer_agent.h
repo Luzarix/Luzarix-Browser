@@ -5,12 +5,16 @@
 #define LUZARIX_RENDERER_TRACER_TRACER_AGENT_H_
 
 #include <cstdint>
+#include <map>
+#include <memory>
 #include <vector>
 
 #include "content/public/renderer/render_frame_observer.h"
 #include "luzarix/common/mojom/tracer.mojom.h"
+#include "luzarix/renderer/tracer/change_watch.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
+#include "mojo/public/cpp/bindings/pending_remote.h"
 
 namespace luzarix::renderer {
 
@@ -40,8 +44,14 @@ class TracerAgent : public content::RenderFrameObserver,
                     const std::string& expression,
                     uint32_t limit,
                     FindElementsCallback callback) override;
+  void Watch(uint32_t interval_ms,
+             mojo::PendingRemote<mojom::ChangeListener> listener) override;
+
+  void Unwatch(int id);
 
   mojo::AssociatedReceiver<mojom::TracerAgent> receiver_{this};
+  int next_watch_ = 1;
+  std::map<int, std::unique_ptr<ChangeWatch>> watches_;
 };
 
 }  // namespace luzarix::renderer

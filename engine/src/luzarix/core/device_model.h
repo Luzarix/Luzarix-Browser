@@ -11,10 +11,11 @@
 #include <string_view>
 #include <vector>
 
-#include "luzarix/core/media/media_devices.h"
-#include "luzarix/core/speech/voices.h"
 #include "luzarix/core/audio/audio_output.h"
 #include "luzarix/core/gpu/gpu_set.h"
+#include "luzarix/core/keyboard/keyboard_layout.h"
+#include "luzarix/core/media/media_devices.h"
+#include "luzarix/core/speech/voices.h"
 
 namespace luzarix::core {
 
@@ -131,7 +132,8 @@ struct DeviceModel {
   std::string engine_version;
   int cpu_cores = 0;
   int memory_gb = 0;
-  // Size of the disk the storage quota is a share of; 0 when the model names none.
+  // Size of the disk the storage quota is a share of; 0 when the model names
+  // none.
   int storage_gb = 0;
   std::vector<ScreenModel> screens;
   // Absent: the browser places its window on the model's screen itself.
@@ -139,7 +141,10 @@ struct DeviceModel {
   ThemeModel theme;
   // Absent: text drawn as the host draws it.
   std::optional<TextRenderingModel> text_rendering;
+  // The keyboard's name ("de-DE"), and what its keys type (browser process
+  // only; absent for a layout the catalogue does not know: the US one).
   std::string keyboard_layout;
+  std::optional<KeyboardLayout> keyboard_keys;
   int touch_points = 0;
   // Absent for a device without a battery (a desktop).
   std::optional<BatteryModel> battery;
@@ -167,6 +172,9 @@ struct DeviceModel {
   // Surfaces left native for diagnostics (names of docs/surfaces.md).
   std::vector<std::string> disabled_surfaces;
 };
+
+// What the keys of |model|'s keyboard type.
+const KeyboardLayout& LayoutOf(const DeviceModel& model);
 
 // navigator.deviceMemory for |memory_gb| of installed memory: rounded to the
 // nearest power of two, then limited to [2, 32], as Chrome 158 does on

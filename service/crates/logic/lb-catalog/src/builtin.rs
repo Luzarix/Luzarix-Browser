@@ -28,8 +28,8 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../data/hardware/apify-fingerprint-suite.json"),
     ),
     (
-        "keyboard_layouts/owner-devices.json",
-        include_str!("../data/keyboard_layouts/owner-devices.json"),
+        "keyboard_layouts/windows.json",
+        include_str!("../data/keyboard_layouts/windows.json"),
     ),
     (
         "screens/apify-fingerprint-suite.json",
@@ -38,6 +38,10 @@ pub const FILES: &[(&str, &str)] = &[
     (
         "voice_sets/owner-devices.json",
         include_str!("../data/voice_sets/owner-devices.json"),
+    ),
+    (
+        "voice_sets/windows-languages.json",
+        include_str!("../data/voice_sets/windows-languages.json"),
     ),
 ];
 

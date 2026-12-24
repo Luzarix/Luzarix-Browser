@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         host.start()
         started = time.monotonic()
-        host.open(PROFILE, model, host.host_dir.parent / "user-data", [pages.url("/")], restore_session=False)
+        host.open(PROFILE, model, host.profile_dir, [pages.url("/")], restore_session=False)
         page = host.wait_event("page.created", 30)["page"]["id"]
         time.sleep(1)
         handle = host.call("frames.open", {"profile": PROFILE, "page": page, "max_fps": args.fps,

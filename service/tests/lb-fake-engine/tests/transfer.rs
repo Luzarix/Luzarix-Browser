@@ -93,6 +93,7 @@ async fn a_profile_moves_to_another_manager() {
     );
     receive(&mut there, &file, (&sender.layout, &recipient.layout), &id).await;
     run_and_stop(&mut there_events, &mut there, 10, "Shop").await;
+    compared(&mut there).await;
     ok(
         &mut calls,
         12,
@@ -130,6 +131,24 @@ async fn receive(
     assert_eq!(imported["profiles"][0]["id"], id);
     let profile_id = lb_profile_schema::ProfileId(id.parse().expect("uuid"));
     same_files(layouts.0, layouts.1, &profile_id);
+}
+
+/// The first start of the imported profile leaves its comparison in `profiles.get`.
+async fn compared(there: &mut Client) {
+    for attempt in 0..100 {
+        let got = ok(
+            there,
+            30 + attempt,
+            "profiles.get",
+            json!({"profile": "Shop"}),
+        )
+        .await;
+        if got["continuity"]["differences"].is_array() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    panic!("no continuity report");
 }
 
 async fn a_stranger_cannot_open(file: &Path) {

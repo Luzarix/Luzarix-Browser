@@ -73,8 +73,9 @@ One browser context per profile, named by the **profile's id** in every later ca
 - **`model`** — the resolved device model: the profile's `device` section ([`profile.md`](profile.md)) with every
   `"auto"` resolved (`languages`, `timezone`, `geolocation` — absent when blocked, `keyboard`, `webrtc` in effect,
   `public_ips`, `quic`), the catalogue sets expanded (`gpu` and `voices` as catalogue documents — the GPU set carries
-  `vram_mb`, its dedicated video memory in MiB as DXGI reports it, which decides Chrome's built-in AI —, `fonts` as the
-  full family list including the user's own fonts), `noise`, `behavior` and `disabled_surfaces`. The engine computes every
+  `vram_mb`, its dedicated video memory in MiB as DXGI reports it, which decides Chrome's built-in AI —, `keyboard_keys`: what
+  every key of the layout types, dead keys and AltGr included —, `fonts` as the full family list including the user's
+  own fonts), `noise`, `behavior` and `disabled_surfaces`. The engine computes every
   surface from this and from nothing else.
 - **`network`** — `{gateway, token}`: the gateway's `127.0.0.1:<port>` and the SOCKS5 user name of the profile's
   route. The engine opens TCP and UDP sockets to this address only and never resolves names itself.
@@ -106,21 +107,109 @@ The service writes it into a transfer file and compares it with a digest taken a
 ## Page-level groups
 
 The engine serves these groups of `lba/1` with **the same method names, params and results**: `pages`, `input`,
-`clipboard`, `tracer`, `element`, `frames`, `cookies`, `storage`, `downloads`, `dialogs`, `permissions`,
-`network`, `script`, `automation`. `stream` is the service's own: it opens a ring with `frames.open` and encodes it
-([`frames.md`](frames.md), "Video stream"). In `lbc/1` their `profile` member always holds the profile's id (the service has
+`clipboard`, `tracer`, `frames`, `cookies`, `storage`, `downloads`, `dialogs`, `permissions`,
+`network`, `script`. Two groups are the service's own: `stream` opens a ring with `frames.open` and encodes it
+([`frames.md`](frames.md), "Video stream"), `automation` keeps the sockets of DevTools clients (below). In `lbc/1` their `profile` member always holds the profile's id (the service has
 resolved the client's selector) and `page` holds the host's page id. The engine sends the matching events unchanged:
 `page.*`, `dialog.opened`, `download.*`, `tracer.changed`, `frames.stats`, `network.request`.
 
-`tracer.snapshot` is always asked for as JSON: the service makes the text forms from the model
+`tracer.snapshot` is always asked for as JSON: the service makes the text forms and the diffs from the model
 ([`tracer.md`](tracer.md)). An offscreen host has a clipboard of its own, taken before anything asks for one; visible
-windows use the computer's (`settings.system_clipboard` says which).
+windows use the computer's (`settings.system_clipboard` says which). The page methods and events are checked by
+`engine/build/pages_check.py`.
+
+Downloads are saved without a question. In an offscreen window nobody could answer Chrome's "Keep" about a file type or
+an insecure address, so such files are kept too (nothing opens them); a visible window asks its user as Chrome does.
+Permission prompts of an offscreen window are asked as in a visible one and told as `dialog.opened`. The system's own
+location switch does not count: a site with the permission gets the profile's position whatever this PC has set.
+`network.request` is made of what Chrome's renderers report about each load anyway: no request is intercepted or takes
+another way because of the log. Requests of shared and service workers are not in it. Check:
+`engine/build/context_check.py`.
+
+`network.rules.set` replaces the profile's rules; the first one whose `url_pattern` is the whole address counts (`*` is
+any text). They live in Chrome's own service for an administrator's headers and act where requests go to the network,
+after extensions and out of a page's sight: `block` ends one with `ERR_BLOCKED_BY_CLIENT`, `set_headers` sets a header
+or removes it with an empty value; frames, workers and web sockets too. A page keeps the way to the network it was
+loaded with, so the first rules of a profile count for the pages loaded after them. Without rules nothing stands
+between a page and the network. Check: `engine/build/rules_check.py`.
 
 A handler of `lba/1` in the service is therefore: check the call → resolve the profile to its host → pass the call on
-`lbc/1` → return the answer. One exception: `input.move_to`, `input.mouse`, `input.text` and `input.wheel` of a profile
-with natural behaviour (`behavior.input`) reach the engine as an `input.schedule` the service builds from the
-profile's seed (`lb-humanize`, plan §8); the service keeps each profile's pointer position. Methods about profiles, proxies, engines, fingerprints, transfer and the service itself
-never reach an engine.
+`lbc/1` → return the answer. Two exceptions: `input.move_to`, `input.mouse`, `input.text` and `input.wheel` of a
+profile with natural behaviour (`behavior.input`), and every `input.drag`, reach the engine as an `input.schedule`
+the service builds from the profile's seed (`lb-humanize`, plan §8); and `element.*` is the service's own (below).
+The service keeps each profile's pointer position; the engine too: a press or a wheel at another place brings the
+pointer there first, so a page never sees a button without the way to it. Methods about profiles, proxies, engines, fingerprints, transfer
+and the service itself never reach an engine.
+
+### Acting on elements
+
+The engine only tells where an element is and answers the page's file dialog; the service makes `element.click`,
+`element.type`, `element.select` and the others of these two calls and of input schedules, so an action is what a
+person could have done: the wheel turned over the element's view, the pointer moved to the element, a press, keys. No
+script runs in the page and nothing is scrolled, focused or chosen from outside.
+
+| Method | Params → result | Notes |
+|---|---|---|
+| `element.locate` | `{profile, page?, element}` → `{node, viewport, press?, scroller?, options}` | Where the element is now. `press`: a point a press reaches it at, by hit testing through frames, and the `area` around it where any press does (without a size only the point is sure); absent when it is out of view, covered or has no box. `scroller`: the visible box of the innermost scroller or frame around it. `options` of a `<select>`: `{value, label, selected, disabled}` |
+| `input.carry` | `{profile, page?, files, x, y}` → `{}` | The pointer comes into the page's window at this point with files, its left button held, as from a file manager: the moves of an `input.schedule` drag them on, the release drops them. `conflict` while something else is dragged |
+| `pages.marked` | `{profile, page?, marks: [{label, box}], format?, to?}` → `ImageResult` | The picture of `tracer.snapshot` with `marks`: the service names the boxes out of the page model, the engine draws them over its copy of the viewport |
+| `element.files` | `{profile, page?, files, wait_ms?, choosing_ms?}` → `{answered}` | Gives files to the file dialog the page has open or opens within `wait_ms`, `choosing_ms` after it opened. The service asks before the click, so the dialog never appears; without this call Chrome's own dialog opens in a visible window, and an offscreen page's waits unseen |
+
+The service looks at the element until it stands ready (`timeout_ms`), looks again when the pointer has arrived — an
+element that moved meanwhile is followed — and only then presses. A list is opened by a click and chosen from with
+the arrows or its first letters, then asked what it has taken. Checks: `engine/build/elements_check.py` (the engine),
+`service/tests/lb-fake-engine/tests/element_actions.rs` (the service).
+
+**Drags.** `input.drag` is a schedule of the service: a press, the way, a rest over the target, the release; files come
+in with `input.carry` first. What a page starts to drag follows the pointer inside the engine, through Chrome's own
+drag-and-drop code: the page gets the events of a person's drag, with the pointer's points, and the computer's mouse
+takes no part. One drag at a time in an engine host; Escape ends it. Fingers and pens (`input.touch`) enter the window
+as the system's do, so taps, scrolling and pinching are Chrome's own. Check: `engine/build/drag_check.py`.
+
+**Windows over a page.** The browser's own windows take input as on a desktop, offscreen too. An open menu takes every
+event of the mouse; a press beside it closes it and reaches what is there. A press makes its window the active one: a
+bubble that stays only while it is active, and the popup of an extension, close when the page is pressed. A permission
+question stays until it is answered (`dialogs.answer`), and an element under it cannot be pressed before that. Pictures
+of the page alone (`pages.screenshot`) do not show these windows, its frames do ([`frames.md`](frames.md)). Check:
+`engine/build/menus_check.py`.
+
+**Keys by value.** `input.key` and the keys of a schedule name a key by `code` or by `key`, the value it gives in the
+profile's keyboard layout (or else in the US one). The layouts are Windows' own (`tools/collector/keyboard_layouts.py`):
+each key has its virtual key, what it types alone, with Shift, with AltGr and with both, and the characters its dead
+keys compose. In what the service sends Shift and AltGr are keys of their own and `é` on a German keyboard is two
+presses, the dead accent and the letter; AltGr goes as Windows sends it, a left Ctrl with the right Alt
+(`alt_graph` of `modifiers`). A character of another script comes from the key a second layout has it on (`code` and
+`key` together say so); one no key gives (an emoji) comes at once (`engine/build/input_check.py`).
+
+**Input methods.** Chinese, Japanese and Korean text is typed as a person types it: Pinyin, Bopomofo in Taiwan, Latin
+letters to kana to kanji, the two-set Korean keyboard (`lb-humanize` `ime/`; readings from the Unicode Han Database).
+`ime` of a key event says what the press makes of the composition: `composition` after it, text it `commit`s, `passes`
+when the page gets the key too. The page sees what Chrome on Windows shows it (`ui::TSFTextStore`): `Process` with key
+code 229 at the press and the release, the composition events, and the space or Enter that ends it once more as
+itself.
+
+## DevTools clients
+
+`automation.cdp.enable` gives a client of the Chrome DevTools Protocol (Playwright, Puppeteer) a WebSocket of the
+**service**. The engine opens no port and gets no debugging switch: every client is a connection on this channel, and
+its messages are passed on unread.
+
+| Method / event | Direction | Params → result | Notes |
+|---|---|---|---|
+| `cdp.open` | service → engine | `{profile, connection}` → `{}` | Attaches a client to the browser target; the service chooses the id |
+| `cdp.send` | service → engine | `{profile, connection, message, more?}` → `{}` | One command as JSON text; longer than 512 KB it goes in parts, all but the last with `more` |
+| `cdp.close` | service → engine | `{profile, connection}` → `{}` | Detaches it: emulation and interception it asked for end |
+| `cdp.message` | event | `{connection, message}` | An answer or an event of the protocol |
+| `cdp.closed` | event | `{connection}` | The browser ended the connection |
+
+The service answers `Browser.close` itself and stops the profile as `profiles.stop` does, with its data flushed. Tabs
+and contexts a client opens belong to the profile and carry its device model.
+
+What a page could notice of a client is closed in the engine: `navigator.webdriver` stays false, and V8 describes what
+a page logs without running the page's code (`Error.prepareStackTrace`, getters planted on errors, lists and logged
+objects — in Chrome they are called once a client listens to the console). Check: `engine/build/cdp_check.py`. What a
+client itself does in the page's own world (`page.evaluate` of Playwright and Puppeteer, `exposeBinding`, an emulated
+viewport) stays visible to a careful page: see [`guides/playwright.md`](guides/playwright.md).
 
 ## Fake engine
 

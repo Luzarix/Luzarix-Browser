@@ -9,6 +9,7 @@ WINDOWS = ["main", "iframe-same", "iframe-cross"]
 
 
 def check_client_rects(checks, stock: dict, runs: dict[str, dict]) -> None:
+    checks.surface = "client_rects"
     for context in WINDOWS:
         base = results(stock, context).get("client_rects")
         if not base:

@@ -1,7 +1,7 @@
 //! Schedules: the same seed gives the same events, another schedule of the profile different ones; events are in
 //! time order, a click is preceded by a move to its point; direct input adds nothing.
 
-use lb_api::common::input::{InputEvent, KeyAction, MouseAction, MouseButton};
+use lb_api::common::input::{InputEvent, KeyAction, Modifier, MouseAction, MouseButton};
 use lb_humanize::noise::Noise;
 use lb_humanize::{Point, Preset, Schedule, ScrollDevice};
 use lb_profile_schema::Seed;
@@ -85,4 +85,117 @@ fn direct_input_adds_no_movement_or_delays() {
         })
         .collect();
     assert_eq!(kinds, ["move", "button", "button", "text", "wheel"]);
+}
+
+/// The key events of a schedule as `down Control`, `up a`, … with the modifiers held.
+fn keys(schedule: Schedule) -> Vec<String> {
+    let name = |key: &lb_api::common::input::KeyEvent| {
+        let held = if key.modifiers.is_empty() { "" } else { "+" };
+        let action = if key.action == KeyAction::Down {
+            "down"
+        } else {
+            "up"
+        };
+        format!("{action} {held}{}", key.key.as_deref().unwrap_or("?"))
+    };
+    let events = schedule.finish().0;
+    events
+        .iter()
+        .filter_map(|e| match &e.event {
+            InputEvent::Key(key) => Some(name(key)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_shortcut_holds_its_modifier_around_the_key() {
+    let noise = Noise::for_schedule(&Seed::from_bytes([5; Seed::LEN]), 0);
+    let mut schedule = Schedule::new(Preset::natural(), noise, Point::default());
+    schedule.press_key("a", Some(Modifier::Control));
+    assert!(schedule.duration_ms() > 60.0, "a person takes time");
+    assert_eq!(
+        keys(schedule),
+        ["down +Control", "down +a", "up +a", "up Control"]
+    );
+}
+
+#[test]
+fn symbols_above_the_keys_are_typed_with_shift() {
+    for (layout, shifts) in [("en-US", 1), ("ru-RU", 2)] {
+        let noise = Noise::for_schedule(&Seed::from_bytes([6; Seed::LEN]), 0);
+        let mut schedule =
+            Schedule::new(Preset::natural(), noise, Point::default()).on_layout(layout);
+        schedule.type_text(",!", false);
+        let pressed = keys(schedule);
+        let count = pressed.iter().filter(|key| *key == "down +Shift").count();
+        assert_eq!(count, shifts, "{layout}: {pressed:?}");
+    }
+}
+
+#[test]
+fn alt_graph_and_dead_keys_type_what_the_layout_has_there() {
+    for (layout, text, expected) in [
+        (
+            "de-DE",
+            "@",
+            vec!["down +AltGraph", "down +@", "up +@", "up AltGraph"],
+        ),
+        ("fr-FR", "ê", vec!["down Dead", "up Dead", "down e", "up e"]),
+    ] {
+        let noise = Noise::for_schedule(&Seed::from_bytes([9; Seed::LEN]), 0);
+        let mut schedule =
+            Schedule::new(Preset::natural(), noise, Point::default()).on_layout(layout);
+        schedule.type_text(text, false);
+        let mut pressed = keys(schedule);
+        let mut expected: Vec<String> = expected.into_iter().map(String::from).collect();
+        // A typist's next key may come before the last one is up.
+        pressed.sort();
+        expected.sort();
+        assert_eq!(pressed, expected, "{layout}");
+    }
+}
+
+#[test]
+fn shift_stays_down_over_capitals_and_is_up_before_other_keys() {
+    for index in 0..50 {
+        let noise = Noise::for_schedule(&Seed::from_bytes([8; Seed::LEN]), index);
+        let mut schedule = Schedule::new(Preset::natural(), noise, Point::default());
+        schedule.type_text("ABc", false);
+        let mut held = false;
+        for key in keys(schedule) {
+            match key.as_str() {
+                "down +Shift" => assert!(!std::mem::replace(&mut held, true), "pressed twice"),
+                "up Shift" => assert!(std::mem::replace(&mut held, false), "released twice"),
+                "down +A" | "down +B" => assert!(held, "{key}"),
+                "down c" => assert!(!held, "{key}"),
+                other => assert_eq!(other.contains('+'), held, "{other}"),
+            }
+        }
+        assert!(!held, "Shift is up at the end");
+    }
+}
+
+#[test]
+fn presses_gather_around_the_middle_of_a_box() {
+    let mut points = Vec::new();
+    for index in 0..200 {
+        let noise = Noise::for_schedule(&Seed::from_bytes([7; Seed::LEN]), index);
+        let mut schedule = Schedule::new(Preset::natural(), noise, Point::default());
+        points.push(schedule.aim(100.0, 200.0, 80.0, 20.0));
+    }
+    assert!(
+        points
+            .iter()
+            .all(|p| (100.0..=180.0).contains(&p.x) && (200.0..=220.0).contains(&p.y))
+    );
+    let mean = points.iter().map(|p| p.x).sum::<f64>() / points.len() as f64;
+    assert!((mean - 140.0).abs() < 5.0, "mean {mean}");
+    let direct = Preset {
+        natural: false,
+        ..Preset::natural()
+    };
+    let noise = Noise::for_schedule(&Seed::from_bytes([7; Seed::LEN]), 0);
+    let middle = Schedule::new(direct, noise, Point::default()).aim(100.0, 200.0, 80.0, 20.0);
+    assert_eq!(middle, Point::at(140.0, 210.0));
 }

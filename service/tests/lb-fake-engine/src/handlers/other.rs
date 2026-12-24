@@ -1,5 +1,5 @@
 //! `frames.*` (rings with test frames), `script.evaluate` (`fake:close_windows` sends `host.windows_closed`),
-//! `automation.*`, `network.*`.
+//! `network.*`.
 
 use lb_api::methods::frames::open::{FramesHandle, FramesId, FramesOpenParams};
 use lb_api::{ErrorKind, ErrorObject};
@@ -51,8 +51,6 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
             Ok(json!({}))
         }
         "script.evaluate" => Ok(evaluate(context, &params)),
-        "automation.cdp.enable" => Ok(json!({"ws_url": "ws://127.0.0.1:9/devtools/browser/fake"})),
-        "automation.cdp.disable" => Ok(json!({})),
         "network.log.subscribe" => {
             context.network_log = params["enabled"].as_bool().unwrap_or(false);
             Ok(json!({}))
@@ -70,6 +68,9 @@ fn evaluate(context: &Context, params: &Value) -> Value {
         Value::Array(context.inputs.clone())
     } else if expression.contains(crate::parity::COLLECTOR_MARK) {
         crate::parity::signals()
+    } else if expression.contains("RTCPeerConnection") {
+        // The candidates of a tab without the microphone's permission: the local address is hidden by a name.
+        json!(["candidate:1 1 udp 2113937151 5b4e.local 51000 typ host generation 0"])
     } else {
         Value::Null
     };

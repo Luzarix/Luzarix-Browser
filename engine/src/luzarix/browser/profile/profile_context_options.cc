@@ -12,9 +12,15 @@ namespace luzarix::profile {
 
 namespace {
 
+struct Options {
+  // The folder as it was given: Chrome finds a loaded profile by it.
+  base::FilePath path;
+  bool restore_session;
+};
+
 struct OptionsTable {
   base::Lock lock;
-  std::map<base::FilePath, bool> restore_by_path;
+  std::map<base::FilePath, Options> by_path;
 };
 
 OptionsTable& Table() {
@@ -32,19 +38,19 @@ void RegisterExternalProfile(const base::FilePath& profile_path,
                              bool restore_session) {
   OptionsTable& table = Table();
   base::AutoLock guard(table.lock);
-  table.restore_by_path[CanonicalPath(profile_path)] = restore_session;
+  table.by_path[CanonicalPath(profile_path)] = {profile_path, restore_session};
 }
 
 void UnregisterExternalProfile(const base::FilePath& profile_path) {
   OptionsTable& table = Table();
   base::AutoLock guard(table.lock);
-  table.restore_by_path.erase(CanonicalPath(profile_path));
+  table.by_path.erase(CanonicalPath(profile_path));
 }
 
 bool IsAllowedExternalProfilePath(const base::FilePath& profile_path) {
   OptionsTable& table = Table();
   base::AutoLock guard(table.lock);
-  return table.restore_by_path.contains(CanonicalPath(profile_path));
+  return table.by_path.contains(CanonicalPath(profile_path));
 }
 
 bool IsExternalProfilePath(const base::FilePath& profile_path,
@@ -57,11 +63,20 @@ bool IsExternalProfilePath(const base::FilePath& profile_path,
 std::optional<bool> RestoreSessionFor(const base::FilePath& profile_path) {
   OptionsTable& table = Table();
   base::AutoLock guard(table.lock);
-  const auto found = table.restore_by_path.find(CanonicalPath(profile_path));
-  if (found == table.restore_by_path.end()) {
+  const auto found = table.by_path.find(CanonicalPath(profile_path));
+  if (found == table.by_path.end()) {
     return std::nullopt;
   }
-  return found->second;
+  return found->second.restore_session;
+}
+
+std::optional<base::FilePath> OpenedProfilePath() {
+  OptionsTable& table = Table();
+  base::AutoLock guard(table.lock);
+  if (table.by_path.empty()) {
+    return std::nullopt;
+  }
+  return table.by_path.begin()->second.path;
 }
 
 }  // namespace luzarix::profile
