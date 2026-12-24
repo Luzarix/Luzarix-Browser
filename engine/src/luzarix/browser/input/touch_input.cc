@@ -10,6 +10,7 @@
 #include "luzarix/browser/input/page_drag.h"
 #include "luzarix/browser/input/pointer_route.h"
 #include "luzarix/browser/input/view_host.h"
+#include "luzarix/browser/input/window_press.h"
 #include "ui/aura/window.h"
 #include "ui/aura/window_tree_host.h"
 #include "ui/events/event.h"
@@ -69,9 +70,10 @@ bool Drag(aura::Window* root,
 PointerTarget Target(content::RenderWidgetHostView* view,
                      TouchAction action,
                      const gfx::Point& at) {
-  static base::NoDestructor<PointerRoute> route;
+  static base::NoDestructor<PointerRoute> route(PointerKind::kFinger);
   switch (action) {
     case TouchAction::kStart:
+      PressWindows(view, at);
       return route->Press(view, at);
     case TouchAction::kMove:
       return route->Move(view, at, /*held=*/true);
@@ -95,11 +97,11 @@ bool Touch(content::RenderWidgetHostView* view,
     return true;
   }
   const PointerTarget target = Target(view, action, contact.at);
-  host = HostOf(target.view);
-  if (!host) {
+  if (!target.root) {
     return false;
   }
-  const gfx::Point at = HostPoint(target.view, target.at);
+  host = target.root->GetHost();
+  const gfx::Point at = HostPoint(target.root, target.at);
   if (contact.tilt) {
     const int changed =
         action == TouchAction::kMove ? 0 : ui::EF_LEFT_MOUSE_BUTTON;

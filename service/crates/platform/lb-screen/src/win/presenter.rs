@@ -10,8 +10,8 @@ use windows::Win32::Graphics::Direct3D::{
     D3D_FEATURE_LEVEL_10_0, D3D_FEATURE_LEVEL_10_1, D3D_FEATURE_LEVEL_11_0,
 };
 use windows::Win32::Graphics::Direct3D11::{
-    D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_SDK_VERSION, D3D11CreateDevice, ID3D11Device,
-    ID3D11DeviceContext, ID3D11Texture2D,
+    D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_SDK_VERSION, D3D11_TEXTURE2D_DESC, D3D11CreateDevice,
+    ID3D11Device, ID3D11DeviceContext, ID3D11Texture2D,
 };
 use windows::Win32::Graphics::Dxgi::Common::{
     DXGI_ALPHA_MODE_IGNORE, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC,
@@ -36,10 +36,21 @@ pub struct Presenter {
 impl Presenter {
     /// A presenter for the window `hwnd` (a hardware device, or WARP without a usable GPU).
     pub fn new(hwnd: isize) -> std::result::Result<Presenter, String> {
-        let hwnd = HWND(hwnd as *mut c_void);
-        let (device, context) = create_device(D3D_DRIVER_TYPE_HARDWARE)
+        let (device, _) = create_device(D3D_DRIVER_TYPE_HARDWARE)
             .or_else(|_| create_device(D3D_DRIVER_TYPE_WARP))
             .map_err(|error| error.to_string())?;
+        Presenter::with_device(hwnd, &device)
+    }
+
+    /// A presenter drawing with `device`, the one that holds the textures given to [`Presenter::present_texture`].
+    pub fn with_device(
+        hwnd: isize,
+        device: &ID3D11Device,
+    ) -> std::result::Result<Presenter, String> {
+        let hwnd = HWND(hwnd as *mut c_void);
+        let device = device.clone();
+        // SAFETY: a plain query of the device's immediate context.
+        let context = unsafe { device.GetImmediateContext() }.map_err(|error| error.to_string())?;
         let dxgi: IDXGIDevice1 = device.cast().map_err(|error| error.to_string())?;
         // SAFETY: plain COM calls on interfaces we own.
         let factory: IDXGIFactory2 = unsafe {
@@ -89,6 +100,32 @@ impl Presenter {
                 stride,
                 0,
             );
+            swap_chain
+                .Present(0, DXGI_PRESENT(0))
+                .ok()
+                .map_err(|error| error.to_string())
+        }
+    }
+
+    /// Copies `texture` (B8G8R8A8, on this presenter's device) into the window and presents it.
+    pub fn present_texture(
+        &mut self,
+        texture: &ID3D11Texture2D,
+    ) -> std::result::Result<(), String> {
+        let mut desc = D3D11_TEXTURE2D_DESC::default();
+        // SAFETY: fills the description of a texture we hold.
+        unsafe { texture.GetDesc(&mut desc) };
+        if desc.Format != DXGI_FORMAT_B8G8R8A8_UNORM {
+            return Err(format!("texture format {}", desc.Format.0));
+        }
+        let swap_chain = self
+            .swap_chain_for(desc.Width, desc.Height)
+            .map_err(|error| error.to_string())?;
+        // SAFETY: the back buffer and `texture` have the same size and format, both on this context's device.
+        unsafe {
+            let back: ID3D11Texture2D =
+                swap_chain.GetBuffer(0).map_err(|error| error.to_string())?;
+            self.context.CopyResource(&back, texture);
             swap_chain
                 .Present(0, DXGI_PRESENT(0))
                 .ok()

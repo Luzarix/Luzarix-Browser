@@ -25,6 +25,7 @@ export interface ProxyInfo {
   host: string;
   port: number;
   used_by: number;
+  tags?: string[];
   rotate_url?: string;
   last_check?: ProxyCheck;
 }

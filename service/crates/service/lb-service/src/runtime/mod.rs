@@ -91,7 +91,8 @@ impl Runtime {
         hosts.keys().copied().collect()
     }
 
-    fn hosts(&self) -> std::sync::MutexGuard<'_, HashMap<ProfileId, RunningHost>> {
+    /// The running hosts, locked.
+    pub(crate) fn hosts(&self) -> std::sync::MutexGuard<'_, HashMap<ProfileId, RunningHost>> {
         self.hosts
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)

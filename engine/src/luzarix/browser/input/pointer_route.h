@@ -10,29 +10,38 @@
 #include "ui/aura/window_tracker.h"
 #include "ui/gfx/geometry/point.h"
 
+namespace aura {
+class Window;
+}
+
 namespace content {
 class RenderWidgetHostView;
 }
 
 namespace luzarix::input {
 
-// A view and a point in it.
+// The root of a platform window - that of the page or one in front of it - and
+// a point in it, in DIPs; no root when the page is in no window.
 struct PointerTarget {
-  raw_ptr<content::RenderWidgetHostView> view;
+  raw_ptr<aura::Window> root;
   gfx::Point at;
 };
 
-// Where a pointer at |at| of |page| is: over the popup the page has open, or
-// over the page.
-PointerTarget TargetAt(content::RenderWidgetHostView* page, gfx::Point at);
+enum class PointerKind { kMouse, kFinger };
 
-// Which window a pointer reaches: that of the page, or that of the popup the
-// page has open (a list, a picker) where the popup lies over it. A press holds
-// the pointer: until the release it stays with the window it pressed, as the
-// platform's own capture does. Points are given in the page's view.
+// Where a pointer at |at| of |page| is: over the topmost window open in front
+// of the page (window::OpenPopups()), or over the page. An open menu takes all
+// events of the mouse, wherever it is, and finds its submenus itself.
+PointerTarget TargetAt(content::RenderWidgetHostView* page,
+                       gfx::Point at,
+                       PointerKind kind);
+
+// Which window a pointer reaches as it moves. A press holds the pointer: until
+// the release it stays with the window it pressed, as the platform's own
+// capture does. Points are given in the page's view.
 class PointerRoute {
  public:
-  PointerRoute();
+  explicit PointerRoute(PointerKind kind);
   PointerRoute(const PointerRoute&) = delete;
   PointerRoute& operator=(const PointerRoute&) = delete;
   ~PointerRoute();
@@ -51,6 +60,7 @@ class PointerRoute {
                                      const PointerTarget& target);
 
  private:
+  const PointerKind kind_;
   // The window pressed and the one the pointer is over, while they exist.
   aura::WindowTracker pressed_;
   aura::WindowTracker over_;

@@ -11,7 +11,7 @@ import { Field, Input, controlClass } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
 import { Switch } from "@/shared/ui/switch";
 import { useToast } from "@/shared/ui/toaster";
-import { sizeText, strongPassword, transferFileName } from "./transfer";
+import { chosenSize, sizeText, strongPassword, transferFileName } from "./transfer";
 import { useExport, type ExportState } from "./use-export";
 
 const PARTS: (keyof ExportInclude)[] = ["history", "passwords", "proxy", "extensions", "caches"];
@@ -46,6 +46,42 @@ function Protection({ state }: { state: ExportState }) {
   );
 }
 
+function Sizes({ state }: { state: ExportState }) {
+  const { t, tp } = useI18n();
+  const { totals, form, change } = state;
+  if (!totals) return <p className="text-[12px] text-text-3">{t("transfer.measuring")}</p>;
+  const toggle = (site: string) => {
+    const excluded = new Set(form.excluded);
+    if (!excluded.delete(site)) excluded.add(site);
+    change({ excluded });
+  };
+  return (
+    <div data-testid="transfer-sizes" className="flex flex-col gap-2 text-[12px]">
+      <p className="text-text-2">
+        {t("transfer.about_size", { size: sizeText(chosenSize(totals, form.include, form.excluded)), sites: sizeText(totals.parts.site_data ?? 0) })}
+      </p>
+      {totals.sites.length > 0 && (
+        <details className="rounded-[12px] border border-white/[0.07] px-3 py-2">
+          <summary className="cursor-pointer text-text-2">{tp("transfer.sites", totals.sites.length)}</summary>
+          <p className="mt-1 text-text-3">{t("transfer.sites_note")}</p>
+          <ul className="mt-2 flex max-h-40 flex-col gap-1.5 overflow-auto">
+            {totals.sites.map(([site, size]) => (
+              <li key={site} className="flex items-center gap-3">
+                <span className="min-w-0 flex-1 truncate">{site}</span>
+                <span className="text-text-3">{sizeText(size)}</span>
+                <Switch checked={!form.excluded.has(site)} onCheckedChange={() => toggle(site)} aria-label={site} />
+              </li>
+            ))}
+          </ul>
+          {[...form.excluded].map((site) => (
+            <p key={site} className="mt-1.5 text-warning">{t("transfer.site_excluded", { site })}</p>
+          ))}
+        </details>
+      )}
+    </div>
+  );
+}
+
 function Options({ state }: { state: ExportState }) {
   const { t } = useI18n();
   const { form, change } = state;
@@ -58,11 +94,15 @@ function Options({ state }: { state: ExportState }) {
       <div className="grid grid-cols-2 gap-x-4 gap-y-2">
         {PARTS.map((part) => (
           <div key={part} className="flex items-center justify-between gap-3 text-[13px]">
-            <span>{t(`transfer.part_${part}`)}</span>
+            <span>
+              {t(`transfer.part_${part}`)}
+              {state.totals && <span className="ml-1.5 text-text-3">{sizeText(state.totals.parts[part] ?? 0)}</span>}
+            </span>
             <Switch checked={form.include[part]} onCheckedChange={(on) => change({ include: { ...form.include, [part]: on } })} />
           </div>
         ))}
       </div>
+      <Sizes state={state} />
     </div>
   );
 }
@@ -70,7 +110,7 @@ function Options({ state }: { state: ExportState }) {
 /** Stopped profiles into one encrypted, signed `.lbprofile` file in the Downloads folder (plan §4.6). */
 export function ExportDialog({ rows, onClose }: { rows: ProfileRow[] | null; onClose: () => void }) {
   const { t, tp } = useI18n();
-  const state = useExport(rows !== null);
+  const state = useExport(rows === null ? null : rows.map((row) => row.id));
   const list = rows ?? [];
   const running = list.some((row) => row.status !== "stopped" && row.status !== "crashed");
   const name = transferFileName(list.map((row) => row.name), tp("transfer.file_count", list.length), new Date());

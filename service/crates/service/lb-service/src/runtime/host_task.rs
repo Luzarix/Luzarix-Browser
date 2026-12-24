@@ -118,12 +118,7 @@ async fn bring_up(
     crate::widevine::prepare_host(service, &host_data).await;
     in_use::until_free(&service.layout.user_data(id)).await?;
     crate::translation_models::prepare_host(service, &host_data, &params.model.languages.0);
-    let launch = launch::spec(
-        install,
-        &host_data,
-        params.settings.window_mode,
-        network.environment(),
-    );
+    let launch = launch::spec(install, &host_data, &params, network.environment());
     let host = lb_launcher::launch(&launch)
         .await
         .map_err(|e| format!("the engine did not start: {e}"))?;

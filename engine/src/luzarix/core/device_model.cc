@@ -53,6 +53,11 @@ int EngineMajorVersion(const DeviceModel& model) {
   return digits == 0 ? 0 : major;
 }
 
+int HostAnisotropy(const DeviceModel& model) {
+  return SurfaceOn(model, "webgl") ? model.graphics_driver.anisotropic_filtering
+                                   : 0;
+}
+
 bool SurfaceOn(const DeviceModel& model, std::string_view surface) {
   for (const std::string& disabled : model.disabled_surfaces) {
     if (disabled == surface) {

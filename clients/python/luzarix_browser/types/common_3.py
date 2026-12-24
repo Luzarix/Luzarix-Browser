@@ -4,11 +4,34 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal, TypedDict, Union
 
-from .common import AutoOr_LanguageList, AutoOr_TimeZoneName, ContentBlocking, Coordinates, FilePath
-from .common_2 import GeolocationMode, Seed
+from .common import (
+    AutoOr_LanguageList, AutoOr_TimeZoneName, Constraints, ContentBlocking, Coordinates, CountryCode, FilePath, OsName,
+)
+from .common_2 import DeviceClass, Seed
 
 if TYPE_CHECKING:
     from typing_extensions import NotRequired
+
+
+# What to generate.
+FingerprintRequest = TypedDict("FingerprintRequest", {
+    # Target OS; absent means the OS of this computer.
+    "os": 'NotRequired[OsName | None]',
+    # Take this computer's real values; such profiles look like one computer to a site.
+    "like_host": 'NotRequired[bool]',
+    # Country the device should fit (usually the proxy's exit country).
+    "country": 'NotRequired[CountryCode | None]',
+    # Desktop or laptop.
+    "class": 'NotRequired[DeviceClass | None]',
+    # Seed of the generator, kept as the profile's seed; random when absent.
+    "seed": 'NotRequired[Seed | None]',
+    # Values the result must have.
+    "constraints": 'NotRequired[Constraints]',
+})
+
+
+# Geolocation without fixed coordinates.
+GeolocationMode = Literal["auto", "block"]
 
 
 # What the Geolocation API reports once a site has the permission (the permission flow itself is Chrome's).
@@ -49,7 +72,7 @@ MessageKey = str
 
 
 # A modifier key held during an event.
-Modifier = Literal["alt", "control", "meta", "shift"]
+Modifier = Literal["alt", "alt_graph", "control", "meta", "shift"]
 
 
 # A mouse button.

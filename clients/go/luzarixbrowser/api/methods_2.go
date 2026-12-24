@@ -2,6 +2,12 @@
 
 package api
 
+// MethodServiceSettingsSet is `service.settings.set`.
+var MethodServiceSettingsSet = Method[SettingsSetParams, ServiceSettings]{"service.settings.set"}
+
+// MethodServiceShutdown is `service.shutdown`.
+var MethodServiceShutdown = Method[ShutdownParams, Empty]{"service.shutdown"}
+
 // MethodSessionHello is `session.hello`.
 var MethodSessionHello = Method[HelloParams, HelloResult]{"session.hello"}
 

@@ -4,6 +4,24 @@ package api
 
 // Types of `input`.
 
+// ScheduleParams: Params of `input.schedule`.
+type ScheduleParams struct {
+	// The profile.
+	Profile ProfileSelector `json:"profile"`
+	// The page; absent means the active page.
+	Page *PageId `json:"page,omitzero"`
+	// The events, ordered by time.
+	Events []ScheduledEvent `json:"events"`
+}
+
+// ScheduleResult: Result of `input.schedule`, returned when the schedule has been played.
+type ScheduleResult struct {
+	// Events played.
+	Played uint32 `json:"played"`
+	// Real duration.
+	DurationMs uint32 `json:"duration_ms"`
+}
+
 // TextParams: Params of `input.text`.
 type TextParams struct {
 	// The profile.

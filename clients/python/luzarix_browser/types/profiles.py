@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal, TypedDict, Union
 
 from .common import FilePath, OsName
-from .common_2 import Device, EngineVersion, ExtensionId, FingerprintRequest
-from .common_3 import MessageKey, ProfileId, ProxyId, Timestamp
+from .common_2 import Device, EngineVersion, ExtensionId
+from .common_3 import FingerprintRequest, MessageKey, ProfileId, ProfileSelector, Timestamp
 
 if TYPE_CHECKING:
     from typing_extensions import NotRequired
@@ -26,6 +26,20 @@ InputMode = Literal["natural", "direct"]
 class Behavior(TypedDict):
     # How pointer and keyboard actions of the API become input events.
     input: NotRequired[InputMode]
+
+
+# One difference.
+class ContinuityDifference(TypedDict):
+    # Key of the message in the message catalogues (`transfer.difference.proxy`).
+    message_key: MessageKey
+    # Values for the message's placeholders.
+    args: NotRequired[dict[str, str]]
+
+
+# The first-start comparison of an imported profile (`docs/transfer.md`, "Continuity differences").
+class ContinuityReport(TypedDict):
+    # What differs; empty: moved completely.
+    differences: list[ContinuityDifference]
 
 
 # Usage counters of a profile.
@@ -66,6 +80,34 @@ class ExportInclude(TypedDict):
     extensions: NotRequired[bool]
     # HTTP, code and GPU caches ("exact copy"; the file gets much larger).
     caches: NotRequired[bool]
+
+
+# Name of a profile: 1–128 characters, no line breaks.
+ProfileName = str
+
+
+# What one profile holds that an export can take.
+class ExportPreviewProfile(TypedDict):
+    # Id.
+    id: ProfileId
+    # Name.
+    name: ProfileName
+    # Bytes on disk of every part an export can include, before compaction and compression.
+    parts: dict[str, int]
+    # Bytes by site, of the data that `exclude_sites` can leave out.
+    sites: NotRequired[dict[str, int]]
+
+
+# Result of `profiles.export_preview`.
+class ExportPreview(TypedDict):
+    # One entry per asked profile, in their order.
+    profiles: list[ExportPreviewProfile]
+
+
+# Params of `profiles.export_preview`.
+class ExportPreviewParams(TypedDict):
+    # The profiles.
+    profiles: list[ProfileSelector]
 
 
 # Result of `profiles.export`.
@@ -110,14 +152,12 @@ class Sender(TypedDict):
     known: bool
     # A contact marked as trusted.
     trusted: bool
+    # The key of this computer: the file was written here.
+    own: NotRequired[bool]
 
 
 # Hand over or copy.
 TransferMode = Literal["move", "copy"]
-
-
-# Name of a profile: 1–128 characters, no line breaks.
-ProfileName = str
 
 
 # One profile of a transfer file.
@@ -184,55 +224,3 @@ ProfileColor = Literal["gray", "red", "orange", "yellow", "green", "teal", "blue
 
 # Run status of a profile.
 RunStatus = Literal["stopped", "starting", "running", "stopping", "crashed"]
-
-
-# One row of a profile list.
-class ProfileSummary(TypedDict):
-    # Id.
-    id: ProfileId
-    # Name.
-    name: ProfileName
-    # Folder.
-    folder: NotRequired[FolderName | None]
-    # Tags.
-    tags: NotRequired[list[Tag]]
-    # Labels.
-    labels: NotRequired[dict[str, str]]
-    # Colour mark.
-    color: NotRequired[ProfileColor | None]
-    # OS of the device model.
-    os: OsName
-    # Proxy.
-    proxy: NotRequired[ProxyId | None]
-    # Run status.
-    status: RunStatus
-    # Revision of `profile.json`.
-    revision: int
-    # Handed over to another user; does not start until reclaimed.
-    transferred: NotRequired[bool]
-    # Last start.
-    last_started_at: NotRequired[Timestamp | None]
-
-
-# Result of `profiles.import`.
-class ImportResult(TypedDict):
-    # Imported or updated profiles.
-    profiles: list[ProfileSummary]
-    # Engine installed because the file needed it.
-    engine_installed: NotRequired[EngineVersion | None]
-
-
-# Value of a label: up to 256 characters.
-LabelValue = str
-
-
-# Format tag of `profile.json`.
-ProfileFormat = Literal["lbp/1"]
-
-
-# Where the browser window lives. There is no headless mode.
-WindowMode = Literal["offscreen", "visible"]
-
-
-# An `http` or `https` URL, up to 2048 characters.
-StartUrl = str
