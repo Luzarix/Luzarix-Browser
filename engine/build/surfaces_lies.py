@@ -30,4 +30,6 @@ def check_timers(checks, label: str, stock: dict, model_run: dict) -> None:
     checks.surface = "timers"
     for context in CONTEXTS:
         base, mine = results(stock, context).get("timers"), results(model_run, context).get("timers")
-        checks.expect(f"{label}: {context} timers as without a model", mine is not None and mine == base, [base, mine])
+        complete = isinstance(base, dict) and isinstance(mine, dict) and "error" not in mine
+        checks.expect(f"{label}: {context} timers as without a model", complete and mine == base,
+                      differences(base, mine) if complete else [base, mine])
