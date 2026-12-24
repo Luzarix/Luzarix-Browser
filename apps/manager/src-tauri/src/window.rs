@@ -9,6 +9,16 @@ const DEFAULT_DEBUG_PORT: u16 = 9344;
 /// WebView2 options Tauri uses by default; the debug port is added to them.
 const DEFAULT_BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
 
+/// Debug builds only: `1` opens the window with DevTools beside it and keeps the web view's own context menu
+/// ("Inspect"), for looking at the interface element by element.
+pub const INSPECT_VARIABLE: &str = "LUZARIX_BROWSER_MANAGER_INSPECT";
+/// Tells the interface to leave the context menu alone (`src/main.tsx`).
+const INSPECT_SCRIPT: &str = "window.luzarixInspect = true;";
+
+fn inspect() -> bool {
+    cfg!(debug_assertions) && std::env::var(INSPECT_VARIABLE).is_ok_and(|value| value == "1")
+}
+
 fn debug_port() -> Option<u16> {
     if !cfg!(debug_assertions) {
         return None;
@@ -30,7 +40,17 @@ pub fn open_main(app: &AppHandle) -> tauri::Result<()> {
         .find(|window| window.label == "main")
         .cloned()
         .unwrap_or_default();
-    with_web_options(WebviewWindowBuilder::from_config(app, &config)?).build()?;
+    let mut builder = with_web_options(WebviewWindowBuilder::from_config(app, &config)?);
+    if inspect() {
+        builder = builder.initialization_script(INSPECT_SCRIPT);
+    }
+    let window = builder.build()?;
+    #[cfg(debug_assertions)]
+    if inspect() {
+        window.open_devtools();
+    }
+    #[cfg(not(debug_assertions))]
+    drop(window);
     Ok(())
 }
 

@@ -44,3 +44,13 @@ jobs:
           path: ${{ runner.temp }}/manager-ui
           if-no-files-found: ignore
           retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: manager-debug
+          path: |
+            ${{ runner.temp }}/cargo-target/debug/luzarix-browser-manager.exe
+            ${{ runner.temp }}/cargo-target/debug/lbd.exe
+            ${{ runner.temp }}/cargo-target/debug/lbctl.exe
+          if-no-files-found: ignore
+          retention-days: 3
