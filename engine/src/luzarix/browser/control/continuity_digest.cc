@@ -3,7 +3,6 @@
 
 #include "luzarix/browser/control/continuity_digest.h"
 
-#include <map>
 #include <memory>
 #include <set>
 #include <string>
@@ -12,13 +11,13 @@
 
 #include "base/json/json_writer.h"
 #include "base/memory/weak_ptr.h"
-#include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
-#include "base/strings/utf_string_conversions.h"
+#include "base/task/thread_pool.h"
 #include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "base/version_info/version_info.h"
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/common/chrome_constants.h"
 #include "components/prefs/pref_service.h"
 #include "components/services/storage/privileged/mojom/indexed_db_control.mojom.h"
 #include "components/services/storage/privileged/mojom/indexed_db_internals_types.mojom.h"
@@ -28,11 +27,13 @@
 #include "content/public/browser/storage_usage_info.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
-#include "crypto/hash.h"
+#include "luzarix/browser/control/connection_memory.h"
 #include "luzarix/browser/control/continuity_probe.h"
 #include "luzarix/browser/control/cookie_shapes.h"
+#include "luzarix/browser/control/digest_hash.h"
 #include "luzarix/browser/control/isolated_eval.h"
 #include "luzarix/browser/control/site_settings_shape.h"
+#include "luzarix/browser/control/storage_shapes.h"
 #include "net/cookies/canonical_cookie.h"
 #include "services/network/public/mojom/cookie_manager.mojom.h"
 #include "url/gurl.h"
@@ -40,10 +41,6 @@
 namespace luzarix::control {
 
 namespace {
-
-std::string Sha256OfString(std::string_view text) {
-  return base::HexEncodeLower(crypto::hash::Sha256(base::as_byte_span(text)));
-}
 
 std::string Sha256OfValue(const base::ValueView& value) {
   return Sha256OfString(base::WriteJson(value).value_or("null"));
@@ -71,6 +68,12 @@ class DigestCollector : public content::WebContentsObserver {
         &DigestCollector::OnCookies, weak_factory_.GetWeakPtr()));
     part->GetDOMStorageContext()->GetLocalStorageUsage(base::BindOnce(
         &DigestCollector::OnLocalStorage, weak_factory_.GetWeakPtr(), part));
+    base::ThreadPool::PostTaskAndReplyWithResult(
+        FROM_HERE, {base::MayBlock()},
+        base::BindOnce(&ConnectionMemoryOf,
+                       profile_->GetPath().Append(chrome::kNetworkDataDirname)),
+        base::BindOnce(&DigestCollector::OnConnections,
+                       weak_factory_.GetWeakPtr()));
     // The page probe answers within the evaluation's deadline; this is the
     // last guard against a probe page that never loads.
     probe_timeout_.Start(FROM_HERE, base::Seconds(20),
@@ -123,11 +126,7 @@ class DigestCollector : public content::WebContentsObserver {
 
   void OnLocalStorage(content::StoragePartition* part,
                       const std::vector<content::StorageUsageInfo>& infos) {
-    for (const content::StorageUsageInfo& info : infos) {
-      const std::string origin = info.storage_key.origin().Serialize();
-      origins_[origin].kinds.insert("local_storage");
-      origins_[origin].tokens.insert("ls:" + origin);
-    }
+    storage_.AddLocalStorage(infos);
     Done("local storage");
     part->GetIndexedDBControl().GetAllBucketsDetails(base::BindOnce(
         &DigestCollector::OnIndexedDb, weak_factory_.GetWeakPtr()));
@@ -135,22 +134,13 @@ class DigestCollector : public content::WebContentsObserver {
 
   void OnIndexedDb(bool /*incognito*/,
                    std::vector<storage::mojom::IdbOriginMetadataPtr> details) {
-    for (const auto& origin_meta : details) {
-      const std::string origin = origin_meta->origin.Serialize();
-      for (const auto& sk : origin_meta->storage_keys) {
-        for (const auto& bucket : sk->buckets) {
-          if (bucket->databases.empty()) {
-            continue;
-          }
-          origins_[origin].kinds.insert("indexed_db");
-          for (const auto& db : bucket->databases) {
-            origins_[origin].tokens.insert("idb:" +
-                                           base::UTF16ToUTF8(db->name));
-          }
-        }
-      }
-    }
+    storage_.AddIndexedDb(details);
     Done("indexeddb");
+  }
+
+  void OnConnections(base::ListValue connections) {
+    connections_ = std::move(connections);
+    Done("connections");
   }
 
   // A part of the digest answered; the last one finishes it.
@@ -170,44 +160,26 @@ class DigestCollector : public content::WebContentsObserver {
   }
 
   void Finish() {
-    base::DictValue storage;
-    for (const auto& [origin, entry] : origins_) {
-      base::ListValue kinds;
-      for (const std::string& kind : entry.kinds) {
-        kinds.Append(kind);
-      }
-      std::string joined;
-      for (const std::string& token : entry.tokens) {
-        joined.append(token).push_back('\n');
-      }
-      storage.Set(origin, base::DictValue()
-                              .Set("kinds", std::move(kinds))
-                              .Set("keys", Sha256OfString(joined)));
-    }
     base::DictValue digest;
     digest.Set("engine", version_info::GetVersionNumber());
     digest.Set("surfaces", std::move(surfaces_));
     digest.Set("cookies", std::move(cookies_));
-    digest.Set("storage", std::move(storage));
+    digest.Set("storage", storage_.ToDict());
     digest.Set("site_settings",
                Sha256OfValue(SiteSettingsOf(*profile_->GetPrefs())));
+    digest.Set("connections", std::move(connections_));
     digest.Set("catalog", std::move(catalog_));
     auto cb = std::move(reply_);
     delete this;
     std::move(cb).Run(std::move(digest));
   }
 
-  struct OriginRecord {
-    std::set<std::string> kinds;
-    std::set<std::string> tokens;
-  };
-
   raw_ptr<Profile> profile_;
   base::ListValue catalog_;
   RpcReplyCallback reply_;
   RpcErrorCallback fail_;
   std::set<std::string> pending_{"surfaces", "cookies", "local storage",
-                                 "indexeddb"};
+                                 "indexeddb", "connections"};
   base::OneShotTimer deadline_;
   std::unique_ptr<content::WebContents> probe_contents_;
   bool probed_ = false;
@@ -215,7 +187,8 @@ class DigestCollector : public content::WebContentsObserver {
   base::OneShotTimer probe_timeout_;
   base::DictValue surfaces_;
   base::ListValue cookies_;
-  std::map<std::string, OriginRecord> origins_;
+  StorageShapes storage_;
+  base::ListValue connections_;
   base::WeakPtrFactory<DigestCollector> weak_factory_{this};
 };
 

@@ -78,8 +78,23 @@ fn cookie_difference(before: &ContinuityDigest, after: &ContinuityDigest) -> Opt
     })
 }
 
-/// Differences between the sender's digest and the recipient's.
-pub fn compare(before: &ContinuityDigest, after: &ContinuityDigest) -> Vec<Difference> {
+/// Whether a remembered connection of the sender that is still valid at `now` (seconds since 1970) is missing. New
+/// ones are no difference: the first pages of the recipient add their own.
+fn connections_missing(before: &ContinuityDigest, after: &ContinuityDigest, now: i64) -> bool {
+    before
+        .connections
+        .iter()
+        .filter(|known| known.expires_minute > now)
+        .any(|known| {
+            !after
+                .connections
+                .iter()
+                .any(|c| (c.kind, &c.id) == (known.kind, &known.id))
+        })
+}
+
+/// Differences between the sender's digest and the recipient's, taken at `now` (seconds since 1970).
+pub fn compare(before: &ContinuityDigest, after: &ContinuityDigest, now: i64) -> Vec<Difference> {
     let mut found = Vec::new();
     if after.engine.parts().unwrap_or_default() < before.engine.parts().unwrap_or_default() {
         let args = [
@@ -101,7 +116,7 @@ pub fn compare(before: &ContinuityDigest, after: &ContinuityDigest) -> Vec<Diffe
         &before.storage,
         &after.storage,
     ));
-    if before.site_settings != after.site_settings {
+    if before.site_settings != after.site_settings || connections_missing(before, after, now) {
         found.push(difference("site_settings", &[]));
     }
     if before.catalog != after.catalog {
