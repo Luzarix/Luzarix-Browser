@@ -34,6 +34,11 @@ engine network service (closed)                lbd gateway                      
 - **Direct mode** (a profile without a proxy) also goes through the gateway: the same protection, the same
   accounting, one place to audit. A closed port of this computer is refused at once: Windows would ask it three more
   times and take two seconds, Chrome switches that off for its own sockets, and a page can time the answer.
+- **This computer behind a proxy**: loopback, the unspecified addresses, their IPv4-mapped forms and the names
+  `localhost` and `*.localhost` never go to the proxy. As Chrome asks no proxy for them, and the proxy would find its own
+  computer there, `CONNECT` is refused at once (`0x05`), datagrams are dropped and `RESOLVE` answers `127.0.0.1`. Local
+  services of this computer are therefore not reachable from a profile behind a proxy: the same open ports would tie the
+  profiles of one computer together. Tests: `service/tests/lb-test-proxies/tests/this_computer.rs`.
 - **Names**: through a proxy, target names travel to the proxy unresolved (HTTP(S) `CONNECT`, SOCKS4a, SOCKS5);
   only SOCKS4, which carries no names, and direct mode need a lookup, and that goes over DNS over HTTPS (RFC 8484,
   the system's TLS) to the server of the service setting `dns_over_https` (Cloudflare by default), reached at its
