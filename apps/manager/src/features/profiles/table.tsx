@@ -32,7 +32,7 @@ function Header({ columns, rows, selection, onToggleAll }: { columns: Columns; r
     <div
       role="row"
       style={{ gridTemplateColumns: columns.template }}
-      className="sticky top-0 z-10 grid h-9 items-center gap-3 border-b border-white/[0.07] bg-surface-1 pr-2 text-[11px] font-semibold tracking-wider text-text-3 uppercase"
+      className="sticky top-0 z-10 lx-columns grid h-10 items-center gap-3 pr-2"
     >
       <span className="flex justify-center">
         <Checkbox checked={count > 0 && count === rows.length} mixed={count > 0 && count < rows.length} label={t("action.select")} onToggle={onToggleAll} />
@@ -61,7 +61,7 @@ export function ProfileTable({ rows, proxies, selection, handlers, onToggleAll }
     getItemKey: (index) => rows[index].id,
   });
   return (
-    <div ref={scroller} role="grid" aria-rowcount={rows.length} data-testid="profile-table" className="h-full overflow-auto">
+    <div ref={scroller} role="grid" aria-rowcount={rows.length} data-testid="profile-table" className="lx-list h-full overflow-auto">
       <Header columns={columns} rows={rows} selection={selection} onToggleAll={onToggleAll} />
       <div role="rowgroup" style={{ height: virtualizer.getTotalSize() }} className="relative">
         {virtualizer.getVirtualItems().map((item) => {

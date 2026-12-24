@@ -1,12 +1,11 @@
-/* Luzarix Browser Manager — the Luzarix design tokens (Aurora Nebula v1.0): the names and the hues of the
-   brand's design system, so the manager reads as part of the product. The surfaces are lifted a few steps above
-   the brand's darkest ones. Brand-only tokens carry the --lx-* prefix. Light is a state (a running profile, the
-   selected row, focus), never decoration, and nothing moves while nothing happens: an endless animation makes the
-   computer draw the whole window again and again. Answers to the pointer take 120 ms at most. */
+/* Luzarix Browser Manager: fonts, tokens, motion and surfaces of the Luzarix design, and what holds for the whole page. */
 
 @import "tailwindcss";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
+@import "./tokens.css";
+@import "./motion.css";
+@import "./surfaces.css";
 
 /* Windows draws country flags as two letters; this font has them as pictures. */
 @font-face {
@@ -15,150 +14,9 @@
   unicode-range: U+1F1E6-1F1FF;
 }
 
-:root {
-  color-scheme: dark;
-  --radius: 14px;
-
-  --background: #0c1224;
-  --foreground: #ebf0fd;
-  --card: #151d34;
-  --popover: #18213d;
-  --primary: #2e5bf0;
-  --secondary: #1e2848;
-  --muted: #1a2341;
-  --muted-foreground: #a3b1d2;
-  --accent: #233057;
-  --destructive: #ff5c6b;
-  --border: #28345a;
-  --input: #1e2848;
-  --ring: #5b8cff;
-
-  --lx-abyss: #050814;
-  --lx-ink: #090e1c;
-  --lx-canvas: #0d1326;
-  --lx-surface-1: #10172b;
-  --lx-surface-2: #161f38;
-  --lx-surface-3: #1f2948;
-  --lx-line: #2a365f;
-  --lx-line-soft: #1d2746;
-
-  --lx-blue-200: #b9ccff;
-  --lx-blue-300: #8fb0ff;
-  --lx-blue-400: #5b8cff;
-  --lx-blue-500: #2e5bf0;
-  --lx-blue-600: #1e43c7;
-  --lx-cyan: #35d0e6;
-  --lx-violet: #7b5cff;
-
-  --lx-text-1: #ebf0fd;
-  --lx-text-2: #a6b3d5;
-  --lx-text-3: #7886ae;
-
-  --lx-success: #2ed8a7;
-  --lx-warning: #f5b33c;
-  --lx-danger: #ff5c6b;
-
-  --lx-e-2: 0 4px 14px -6px rgba(2, 5, 14, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --lx-e-3: 0 14px 36px -14px rgba(2, 5, 14, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  --lx-e-4: 0 28px 64px -20px rgba(2, 5, 14, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --lx-glow-focus: 0 0 0 1px rgba(91, 140, 255, 0.55), 0 0 14px -4px rgba(46, 91, 240, 0.5);
-  --lx-glow-active: 0 0 0 1px rgba(91, 140, 255, 0.7), 0 0 22px -6px rgba(46, 91, 240, 0.6);
-
-  --lx-glass-bg: rgba(28, 38, 70, 0.6);
-  --lx-glass-border: rgba(160, 184, 255, 0.11);
-
-  --lx-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --lx-ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-popover: var(--popover);
-  --color-primary: var(--primary);
-  --color-secondary: var(--secondary);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-
-  --color-abyss: var(--lx-abyss);
-  --color-ink: var(--lx-ink);
-  --color-canvas: var(--lx-canvas);
-  --color-surface-1: var(--lx-surface-1);
-  --color-surface-2: var(--lx-surface-2);
-  --color-surface-3: var(--lx-surface-3);
-  --color-line: var(--lx-line);
-  --color-line-soft: var(--lx-line-soft);
-  --color-brand-200: var(--lx-blue-200);
-  --color-brand-300: var(--lx-blue-300);
-  --color-brand-400: var(--lx-blue-400);
-  --color-brand-500: var(--lx-blue-500);
-  --color-brand-600: var(--lx-blue-600);
-  --color-cyan: var(--lx-cyan);
-  --color-violet: var(--lx-violet);
-  --color-text-2: var(--lx-text-2);
-  --color-text-3: var(--lx-text-3);
-  --color-success: var(--lx-success);
-  --color-warning: var(--lx-warning);
-  --color-danger: var(--lx-danger);
-
-  --radius-sm: 10px;
-  --radius-md: 12px;
-  --radius-lg: var(--radius);
-  --radius-xl: 20px;
-
-  --font-sans: "Country Flags", "Geist Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, "Cascadia Code", Consolas, monospace;
-
-  --shadow-e2: var(--lx-e-2);
-  --shadow-e3: var(--lx-e-3);
-  --shadow-e4: var(--lx-e-4);
-  --shadow-glow: var(--lx-glow-focus);
-  --shadow-glow-active: var(--lx-glow-active);
-
-  --ease-lx: var(--lx-ease);
-  --ease-lx-soft: var(--lx-ease-soft);
-
-  --animate-pop: lx-pop 110ms var(--lx-ease) both;
-  --animate-spin-slow: lx-spin 1.6s linear infinite;
-  --animate-fade-in: lx-fade-in 120ms var(--lx-ease) both;
-  --animate-rise: lx-rise 160ms var(--lx-ease) both;
-  --animate-pulse-soft: lx-pulse 1.8s ease-in-out infinite;
-  --animate-progress-run: lx-progress-run 1.4s ease-in-out infinite;
-
-  @keyframes lx-spin {
-    to { rotate: 360deg; }
-  }
-  @keyframes lx-fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-  @keyframes lx-pop {
-    from { opacity: 0; transform: translateY(-4px) scale(0.98); }
-    to { opacity: 1; transform: none; }
-  }
-  @keyframes lx-rise {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: none; }
-  }
-  @keyframes lx-progress-run {
-    from { transform: translateX(-110%); }
-    to { transform: translateX(330%); }
-  }
-  @keyframes lx-pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.45; }
-  }
-}
-
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-line outline-brand-400/50;
   }
   html,
   body,
@@ -166,7 +24,7 @@
     height: 100%;
   }
   body {
-    @apply bg-ink text-foreground antialiased;
+    @apply bg-canvas text-foreground antialiased;
     font-family: var(--font-sans);
     font-feature-settings: "cv11", "ss01";
     overflow: hidden;
@@ -178,7 +36,7 @@
     user-select: text;
   }
   ::selection {
-    background: color-mix(in oklab, var(--primary) 45%, transparent);
+    background: color-mix(in oklab, var(--lx-blue-500) 45%, transparent);
     color: #fff;
   }
   ::-webkit-scrollbar {
@@ -186,84 +44,12 @@
     height: 10px;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(143, 176, 255, 0.34);
+    background: rgba(143, 176, 255, 0.3);
     border: 3px solid transparent;
     border-radius: 999px;
     background-clip: content-box;
   }
-}
-
-@layer components {
-  /* Glass surface: e-2 shadow plus the inner top highlight that separates a card in the dark. It lies on the nebula,
-     which is smooth by itself: blurring what is behind it would cost every frame and change nothing. */
-  .lx-surface {
-    background: var(--lx-glass-bg);
-    border: 1px solid var(--lx-glass-border);
-    box-shadow: var(--lx-e-2);
-  }
-
-  /* A message over the page: nearly opaque, so that text under it does not show through. */
-  .lx-float {
-    background: rgba(27, 37, 68, 0.97);
-  }
-
-  .lx-aurora-text {
-    background: linear-gradient(100deg, #b9ccff 0%, #5b8cff 32%, #35d0e6 66%, #9a85ff 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  /* The manager's backdrop: the nebula of the site, calm, its light coming from the corners. */
-  .lx-nebula {
-    background:
-      radial-gradient(900px 520px at 4% -12%, rgba(64, 108, 245, 0.24), transparent 64%),
-      radial-gradient(760px 560px at 104% 108%, rgba(123, 92, 255, 0.15), transparent 64%),
-      linear-gradient(180deg, #0e152b, var(--lx-ink));
-  }
-
-  /* The sheet a page lies on, opaque: a row that lights up under the pointer repaints one plain surface. */
-  .lx-sheet {
-    position: relative;
-    background: linear-gradient(180deg, #151e3a, #10172c 320px);
-    border: 1px solid var(--lx-glass-border);
-    box-shadow: var(--lx-e-3);
-  }
-  .lx-sheet::before {
-    content: "";
-    position: absolute;
-    inset: -1px 28px auto;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(143, 176, 255, 0.42) 22%, rgba(53, 208, 230, 0.3) 52%, rgba(154, 133, 255, 0.34) 78%, transparent);
-  }
-
-  /* A dialog: a step lighter than the page, faintly lit from above. */
-  .lx-dialog {
-    background: linear-gradient(180deg, #1a2443, #121a31 260px);
-    border: 1px solid rgba(160, 184, 255, 0.17);
-    box-shadow: var(--lx-e-4);
-  }
-
-  /* A card that answers the pointer: its edge lights up. */
-  .lx-lift {
-    transition: border-color 120ms var(--lx-ease-soft);
-  }
-  .lx-lift:hover {
-    border-color: rgba(143, 176, 255, 0.34);
-  }
-
-  /* The brand's gradient as a fill: the active screen, the marks of the pages. */
-  .lx-aurora-fill {
-    background: linear-gradient(145deg, #4f80fb, #2e5bf0 52%, #6148e0);
-  }
-
-  .lx-skeleton {
-    background: linear-gradient(90deg, var(--lx-surface-2) 25%, var(--lx-surface-3) 50%, var(--lx-surface-2) 75%);
-    background-size: 200% 100%;
-    animation: lx-shimmer 1.6s ease-in-out infinite;
-  }
-  @keyframes lx-shimmer {
-    from { background-position: 200% 0; }
-    to { background-position: -200% 0; }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(143, 176, 255, 0.55);
   }
 }

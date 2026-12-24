@@ -3,6 +3,7 @@ import { serviceEvents, subscribe } from "@/shared/api/events";
 import { asCommandError } from "@/shared/api/invoke";
 import { serviceApi } from "@/shared/api/service";
 import type { CommandError, ServiceView } from "@/shared/api/types";
+import { soon } from "@/shared/lib/soon";
 
 export type LinkState = "connecting" | "connected" | "offline";
 
@@ -15,7 +16,7 @@ export interface ServiceState {
 
 const ServiceContext = React.createContext<ServiceState | null>(null);
 
-/** Counts of the service change with every profile event: they are read again a moment after the last one. */
+/** Counts of the service change with every profile event: they are read again a moment after the first of a row. */
 const REFRESH_AFTER_EVENTS_MS = 800;
 
 function useServiceState(): ServiceState {
@@ -49,15 +50,10 @@ function useServiceState(): ServiceState {
     [load],
   );
   React.useEffect(() => {
-    let timer = 0;
-    const stop = subscribe(() =>
-      serviceEvents.batch(() => {
-        window.clearTimeout(timer);
-        timer = window.setTimeout(() => void load(), REFRESH_AFTER_EVENTS_MS);
-      }),
-    );
+    const refresh = soon(() => void load(), REFRESH_AFTER_EVENTS_MS);
+    const stop = subscribe(() => serviceEvents.batch(refresh.ask));
     return () => {
-      window.clearTimeout(timer);
+      refresh.cancel();
       stop();
     };
   }, [load]);

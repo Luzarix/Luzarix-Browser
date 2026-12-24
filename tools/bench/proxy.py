@@ -8,6 +8,11 @@ import threading
 from contextlib import suppress
 
 
+# The bench's site for a profile behind the proxy, an address kept for documentation (RFC 5737): the gateway asks no
+# proxy for this computer.
+FAR = "203.0.113.80"
+
+
 def read(client: socket.socket, length: int) -> bytes:
     data = b""
     while len(data) < length:
@@ -73,7 +78,7 @@ class Proxy:
                 client.sendall(b"\x05\x07\x00\x01" + bytes(6))
                 client.close()
                 return
-            target = socket.create_connection((host, port), 10)
+            target = socket.create_connection(("127.0.0.1" if host == FAR else host, port), 10)
             target.settimeout(None)
             self.open.append(target)
             self.ports.add(target.getsockname()[1])

@@ -9,8 +9,8 @@ function least(template: string): number {
 
 describe("columns of the profile table", () => {
   it("fit the table at every width of the window, the row's buttons included", () => {
-    // 658 px: beside the folders in the smallest window.
-    for (let width = 658; width <= 2400; width += 1) expect(least(columnsFor(width).template), `table of ${width} px`).toBeLessThanOrEqual(width);
+    // 656 px: beside the folders in the smallest window.
+    for (let width = 656; width <= 2400; width += 1) expect(least(columnsFor(width).template), `table of ${width} px`).toBeLessThanOrEqual(width);
   });
 
   it("show the folder in the window's first size", () => {

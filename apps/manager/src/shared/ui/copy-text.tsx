@@ -12,7 +12,7 @@ export function CopyText({ text, testId }: { text: string; testId?: string }) {
     toast(t("service.copied"));
   };
   return (
-    <div className="flex items-center gap-2">
+    <div className="lx-well flex h-10 items-center gap-2 rounded-[12px] pr-1 pl-3.5">
       <code data-testid={testId} className="min-w-0 flex-1 truncate font-mono text-[13px] text-text-2 select-text" title={text}>{text}</code>
       <Button variant="ghost" size="icon-sm" aria-label={t("service.copy")} title={t("service.copy")} onClick={() => void copy()}>
         <Copy />

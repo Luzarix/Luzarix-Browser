@@ -1,8 +1,9 @@
 //! A gateway whose one route leads through a test proxy, for the engine check of names (`engine/build/names_check.py`):
 //! an HTTP proxy, or a SOCKS5 proxy that carries UDP. Behind it answers a resolver of its own that knows one name, a
-//! site on this computer. The gateway's address, the route token and its DNS endpoint come first as one JSON line; when
-//! the input ends, a second line tells what the proxy and the resolver were asked for, whether the route refused a
-//! datagram and whether this computer's own resolver was asked for the name (`null`: it keeps no names).
+//! site far away which the proxy reaches on this computer. The gateway's address, the route token, its DNS endpoint and
+//! the site's address come first as one JSON line; when the input ends, a second line tells what the proxy and the
+//! resolver were asked for, whether the route refused a datagram and whether this computer's own resolver was asked for
+//! the name (`null`: it keeps no names).
 //!
 //! ```text
 //! cargo run -p lb-test-proxies --example gateway_proxied -- http site.test
@@ -42,7 +43,7 @@ mod proxied {
     use lb_test_proxies::http::http_proxy;
     use lb_test_proxies::identity::root_pem;
     use lb_test_proxies::socks5::socks5_proxy;
-    use lb_test_proxies::{ProxyOptions, TestServer};
+    use lb_test_proxies::{FAR, ProxyOptions, TestServer};
     use lb_upstream::proxy_url::ProxyAddress;
     use lb_upstream::{FixedNames, Settings, Upstream, for_proxy};
     use serde_json::json;
@@ -88,7 +89,7 @@ mod proxied {
 
     /// Serves until the input ends.
     pub(crate) async fn serve(protocol: ProxyProtocol, name: String) {
-        let site = vec![IpAddr::V4(Ipv4Addr::LOCALHOST)];
+        let site = vec![IpAddr::V4(FAR)];
         let resolver = doh_server(BTreeMap::from([(name.clone(), site)])).await;
         let (proxy, upstream) = proxy(protocol).await;
         let gateway = Gateway::with_resolver(Limits::default(), behind_the_proxy(&resolver));
@@ -102,7 +103,7 @@ mod proxied {
         println!(
             "{}",
             json!({"address": listener.address(), "token": token.as_str(), "dns": dns.address(),
-                   "resolver": resolver.address})
+                   "resolver": resolver.address, "site": FAR})
         );
         let _ = tokio::io::stdin().read_to_end(&mut Vec::new()).await;
         let route = gateway.routes().get(token.as_str()).expect("the route");

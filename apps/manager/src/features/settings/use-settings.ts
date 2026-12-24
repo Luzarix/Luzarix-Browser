@@ -16,6 +16,8 @@ export interface SettingsState {
   components: EngineComponents;
   /** Grows at every reset and save: the form's text boxes start again from the draft. */
   round: number;
+  /** Reads the settings again after a failure. */
+  reload: () => void;
   change: (update: (draft: ServiceSettings) => ServiceSettings) => void;
   reset: () => void;
   save: () => Promise<boolean>;
@@ -29,8 +31,8 @@ export interface EngineComponents {
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
 
-/** Reads the settings and the installed engines once. */
-function useInitialRead(setStored: Setter<ServiceSettings | null>, setDraft: Setter<ServiceSettings | null>,
+/** Reads the settings and the installed engines, again at every new attempt. */
+function useInitialRead(attempt: number, setStored: Setter<ServiceSettings | null>, setDraft: Setter<ServiceSettings | null>,
   setError: Setter<CommandError | null>, setEngines: Setter<string[]>, setComponents: Setter<EngineComponents>) {
   React.useEffect(() => {
     let live = true;
@@ -47,6 +49,7 @@ function useInitialRead(setStored: Setter<ServiceSettings | null>, setDraft: Set
         if (!live) return;
         setStored(read);
         setDraft(read);
+        setError(null);
       },
       (thrown) => {
         if (live) setError(asCommandError(thrown));
@@ -55,7 +58,7 @@ function useInitialRead(setStored: Setter<ServiceSettings | null>, setDraft: Set
     return () => {
       live = false;
     };
-  }, [setComponents, setDraft, setEngines, setError, setStored]);
+  }, [attempt, setComponents, setDraft, setEngines, setError, setStored]);
 }
 
 /** The service's settings as stored and as being edited; Save replaces them whole. */
@@ -67,7 +70,8 @@ export function useSettings(): SettingsState {
   const [engines, setEngines] = React.useState<string[]>([]);
   const [components, setComponents] = React.useState<EngineComponents>({ widevine: null, packs: [] });
   const [round, setRound] = React.useState(0);
-  useInitialRead(setStored, setDraft, setError, setEngines, setComponents);
+  const [attempt, setAttempt] = React.useState(0);
+  useInitialRead(attempt, setStored, setDraft, setError, setEngines, setComponents);
   const save = async () => {
     if (!draft) return false;
     setSaving(true);
@@ -89,8 +93,9 @@ export function useSettings(): SettingsState {
     setDraft(stored);
     setRound((value) => value + 1);
   };
+  const reload = () => setAttempt((value) => value + 1);
   const dirty = !!stored && !!draft && JSON.stringify(stored) !== JSON.stringify(draft);
   const change = (update: (current: ServiceSettings) => ServiceSettings) =>
     setDraft((current) => (current ? update(current) : current));
-  return { stored, draft, error, saving, dirty, engines, components, round, change, reset, save };
+  return { stored, draft, error, saving, dirty, engines, components, round, reload, change, reset, save };
 }

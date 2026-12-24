@@ -37,7 +37,8 @@ class Pages:
     """A loopback server: `pages[path]` for GET, every POST body (JSON) appended to `reports`.
 
     `headers[path]` adds response headers to a page; `tls` serves HTTPS. Each connection has its own thread: Chrome
-    opens some ahead of need and leaves them idle. Every GET is logged in `requests` (path, host, headers).
+    opens some ahead of need and leaves them idle. Every GET is logged in `requests` (path, host, headers); one of a
+    path in `delays` is answered that many seconds later.
     """
 
     def __init__(self, pages: dict[str, bytes], headers: dict[str, dict[str, str]] | None = None,
@@ -47,6 +48,7 @@ class Pages:
         self.headers = headers or {}
         self.reports: list = []
         self.requests: list[dict] = []
+        self.delays: dict[str, float] = {}
         owner = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -54,6 +56,7 @@ class Pages:
                 path = self.path.split("?")[0]
                 owner.requests.append({"path": path, "host": self.headers.get("Host", ""),
                                        "headers": {k.lower(): v for k, v in self.headers.items()}})
+                time.sleep(owner.delays.get(path, 0))
                 body = owner.pages.get(path)
                 self.send_response(200 if body is not None else 404)
                 kind = CONTENT_TYPES.get(Path(path).suffix, "text/html; charset=utf-8")
