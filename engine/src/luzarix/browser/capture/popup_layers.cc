@@ -4,6 +4,7 @@
 #include "luzarix/browser/capture/popup_layers.h"
 
 #include <algorithm>
+#include <iterator>
 #include <optional>
 #include <utility>
 
@@ -66,7 +67,9 @@ void PopupLayers::OnPopupsChanged() {
 void PopupLayers::Follow() {
   const core::frames::WindowPlace page = ToPlace(page_->GetViewBounds());
   std::vector<std::unique_ptr<PopupCapture>> layers;
-  for (const window::PagePopup& popup : window::OpenPopups(page_)) {
+  std::vector<window::PagePopup> open = window::OpenPanels(page_);
+  std::ranges::copy(window::OpenPopups(page_), std::back_inserter(open));
+  for (const window::PagePopup& popup : open) {
     const std::optional<core::frames::WindowPlace> place =
         core::frames::PlaceInFrame(ToPlace(popup.bounds), page, size_.width());
     if (!place) {

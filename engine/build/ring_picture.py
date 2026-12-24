@@ -46,3 +46,17 @@ def _read(ring: mmap.mmap) -> RingPicture | None:
     pixels = ring[first:first + stride * height]
     after = struct.unpack_from("<Q", ring, entry)[0]
     return RingPicture(width, height, stride, pixels) if before == after and before % 2 == 0 and stride else None
+
+
+def is_colour(seen: list[int], wanted: list[int]) -> bool:
+    return all(abs(a - b) <= 8 for a, b in zip(seen, wanted, strict=True))
+
+
+def middle_of(picture: RingPicture, colour: list[int], step: int = 8) -> tuple[int, int] | None:
+    """The middle of what has this colour; None when nothing has."""
+    found = [(x, y) for y in range(0, picture.height, step) for x in range(0, picture.width, step)
+             if is_colour(picture.pixel(x, y), colour)]
+    if not found:
+        return None
+    xs, ys = [x for x, _ in found], [y for _, y in found]
+    return (min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2

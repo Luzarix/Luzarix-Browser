@@ -21,6 +21,7 @@
 #include "luzarix/browser/control/host_methods.h"
 #include "luzarix/browser/control/method_groups.h"
 #include "luzarix/browser/control/pipe_client_win.h"
+#include "luzarix/browser/control/profile_desktops.h"
 #include "luzarix/browser/control/rpc_errors.h"
 
 namespace luzarix::control {
@@ -62,12 +63,14 @@ ControlServer::ControlServer()
       contexts_(base::BindRepeating(&ControlServer::SendEvent,
                                     base::Unretained(this))) {
   FileChooser::TakeOver();
+  StartProfileDesktops();
   ReportDialogs(contexts_, base::BindRepeating(&ControlServer::SendEvent,
                                                base::Unretained(this)));
 }
 
 ControlServer::~ControlServer() {
   StopReportingDialogs();
+  StopProfileDesktops();
 }
 
 void ControlServer::SendHello(const std::string& token) {

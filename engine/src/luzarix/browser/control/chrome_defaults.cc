@@ -5,6 +5,7 @@
 
 #include "base/values.h"
 #include "chrome/common/pref_names.h"
+#include "components/autofill/core/common/autofill_prefs.h"
 #include "components/content_settings/core/browser/cookie_settings.h"
 #include "components/content_settings/core/common/pref_names.h"
 #include "components/payments/core/payment_prefs.h"
@@ -31,6 +32,10 @@ void RestoreChromeDefaults(PrefService& preferences) {
                                   base::Value(true));
   // The `ping` attribute of links.
   preferences.SetDefaultPrefValue(prefs::kEnableHyperlinkAuditing,
+                                  base::Value(true));
+  // What was typed into a field before is suggested there: the open list takes
+  // the arrows, Enter and Escape from the page.
+  preferences.SetDefaultPrefValue(autofill::prefs::kAutofillProfileEnabled,
                                   base::Value(true));
   // Speculation rules, prerendering, early connections.
   preferences.SetDefaultPrefValue(prefs::kNetworkPredictionOptions,
