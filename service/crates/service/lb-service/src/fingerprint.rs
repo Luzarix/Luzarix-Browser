@@ -5,6 +5,7 @@ use lb_api::ErrorKind;
 use lb_api::methods::fingerprint::generate::FingerprintRequest;
 use lb_catalog::Catalog;
 use lb_generator::Generated;
+use lb_profile_schema::device::look::Look;
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::locale::{CountryCode, Locale};
 use lb_profile_schema::network::Network;
@@ -13,6 +14,10 @@ use lb_profile_schema::validation::ValidationReport;
 use lb_profile_schema::{Device, Profile, ProfileId, ProfileState, Seed};
 
 use crate::errors::{ApiResult, error};
+use crate::service::Service;
+
+/// Models drawn, at most, to find one that looks like none of the profiles that are there.
+const DRAWS: usize = 24;
 
 /// The catalogue of this service.
 pub fn catalog() -> ApiResult<&'static Catalog> {
@@ -52,6 +57,29 @@ pub fn generate(request: &FingerprintRequest) -> ApiResult<Generated> {
         lb_generator::generate(&request, &seed, catalog, false, Some(&facts))
     };
     generated.map_err(|problem| error(ErrorKind::NotSupported, problem.0))
+}
+
+/// A model for a new profile. The most common computers come up again and again, and two profiles that look alike are
+/// one visitor to a site they come to from one address: another one is drawn while a profile looks like this one.
+/// Every draw is as plausible as the first; when the looks run out, the one the fewest profiles have is taken.
+pub fn generate_distinct(service: &Service, request: &FingerprintRequest) -> ApiResult<Generated> {
+    let mut best = generate(request)?;
+    if request.seed.is_some() || request.like_host {
+        return Ok(best);
+    }
+    let twins = |model: &Generated| service.profiles.looking_like(&Look::of(&model.device));
+    let mut fewest = twins(&best);
+    for _ in 1..DRAWS {
+        if fewest == 0 {
+            break;
+        }
+        let next = generate(request)?;
+        let alike = twins(&next);
+        if alike < fewest {
+            (best, fewest) = (next, alike);
+        }
+    }
+    Ok(best)
 }
 
 /// A profile around a model, for the validator.

@@ -36,7 +36,7 @@ fn handle(
             (*device, lb_generator::steps::seeds::noise(&seed))
         }
         DeviceSource::Generate(request) => {
-            let generated = crate::fingerprint::generate(&request)?;
+            let generated = crate::fingerprint::generate_distinct(service, &request)?;
             (generated.device, generated.noise)
         }
     };
