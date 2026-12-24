@@ -1,13 +1,13 @@
 diff --git a/net/BUILD.gn b/net/BUILD.gn
 --- a/net/BUILD.gn
 +++ b/net/BUILD.gn
-@@ -1279,6 +1279,7 @@
+@@ -1338,6 +1338,7 @@
      ":net_deps",
      "//components/network_time/time_tracker",
      "//components/unexportable_keys",
 +    "//luzarix/network",
      "//net/http:transport_security_state_generated_files",
-     "//third_party/rust/sfv/v0_15/wrapper",
+     "//third_party/rust/sfv/v0_16/wrapper",
      "//third_party/simdutf",
 diff --git a/net/DEPS b/net/DEPS
 --- a/net/DEPS
@@ -75,7 +75,7 @@ diff --git a/net/dns/host_resolver_manager.cc b/net/dns/host_resolver_manager.cc
  
  #include <algorithm>
  #include <cmath>
-@@ -1333,6 +1335,14 @@
+@@ -1381,6 +1383,14 @@
                                         bool prioritize_local_lookups,
                                         ResolveContext* resolve_context,
                                         std::deque<TaskType>* out_tasks) {

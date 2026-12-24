@@ -10,7 +10,7 @@ diff --git a/content/public/browser/content_browser_client.cc b/content/public/b
  
  #include <memory>
  #include <optional>
-@@ -771,7 +773,8 @@
+@@ -752,7 +754,8 @@
  
  std::unique_ptr<device::LocationProvider>
  ContentBrowserClient::OverrideSystemLocationProvider() {
@@ -23,7 +23,7 @@ diff --git a/content/public/browser/content_browser_client.cc b/content/public/b
 diff --git a/content/public/browser/BUILD.gn b/content/public/browser/BUILD.gn
 --- a/content/public/browser/BUILD.gn
 +++ b/content/public/browser/BUILD.gn
-@@ -628,6 +628,7 @@
+@@ -630,6 +630,7 @@
      "//ui/base/mojom:ui_base_types",
    ]
    deps = [

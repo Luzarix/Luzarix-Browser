@@ -55,7 +55,7 @@ diff --git a/services/preferences/tracked/pref_hash_store_impl.h b/services/pref
 diff --git a/services/preferences/tracked/pref_hash_store_impl.cc b/services/preferences/tracked/pref_hash_store_impl.cc
 --- a/services/preferences/tracked/pref_hash_store_impl.cc
 +++ b/services/preferences/tracked/pref_hash_store_impl.cc
-@@ -184,6 +184,14 @@
+@@ -212,6 +212,14 @@
                                       bool use_super_hmac,
                                       bool use_super_encrypted_hash)
      : pref_hash_calculator_(seed, GenerateDeviceId()),
@@ -82,7 +82,7 @@ diff --git a/services/preferences/tracked/tracked_persistent_pref_store_factory.
  
  #include <memory>
  #include <set>
-@@ -45,6 +47,14 @@
+@@ -84,6 +86,14 @@
      const prefs::mojom::TrackedPersistentPrefStoreConfiguration& config,
      bool use_super_hmac,
      bool use_super_encrypted_hash) {

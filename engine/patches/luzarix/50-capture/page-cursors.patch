@@ -10,7 +10,7 @@ diff --git a/content/browser/renderer_host/render_widget_host_view_aura.cc b/con
  #include "components/input/events_helper.h"
  #include "components/input/render_widget_host_input_event_router.h"
  #include "components/input/render_widget_host_view_input.h"
-@@ -1105,6 +1107,7 @@
+@@ -1171,6 +1173,7 @@
  }
  
  void RenderWidgetHostViewAura::DisplayCursor(const ui::Cursor& cursor) {

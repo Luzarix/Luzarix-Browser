@@ -9,7 +9,7 @@ diff --git a/chrome/renderer/chrome_content_renderer_client.cc b/chrome/renderer
  #include "content/public/renderer/render_frame_visitor.h"
  #include "content/public/renderer/worker_thread.h"
  #include "extensions/buildflags/buildflags.h"
-@@ -492,6 +493,7 @@
+@@ -517,6 +518,7 @@
  #endif
  
    thread->AddObserver(chrome_observer_.get());
@@ -17,7 +17,7 @@ diff --git a/chrome/renderer/chrome_content_renderer_client.cc b/chrome/renderer
    thread->AddObserver(subresource_filter_ruleset_dealer_.get());
  #if BUILDFLAG(SAFE_BROWSING_AVAILABLE)
    thread->AddObserver(phishing_model_setter_.get());
-@@ -651,6 +653,7 @@
+@@ -676,6 +678,7 @@
  
  void ChromeContentRendererClient::RenderFrameCreated(
      content::RenderFrame* render_frame) {

@@ -1,7 +1,7 @@
 diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc b/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
 --- a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
 +++ b/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
-@@ -124,6 +124,7 @@
+@@ -125,6 +125,7 @@
  #include "third_party/blink/renderer/modules/webgl/webgl_context_attribute_helpers.h"
  #include "third_party/blink/renderer/modules/webgl/webgl_context_event.h"
  #include "third_party/blink/renderer/modules/webgl/webgl_debug_renderer_info.h"
@@ -9,7 +9,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
  #include "third_party/blink/renderer/modules/webgl/webgl_debug_shaders.h"
  #include "third_party/blink/renderer/modules/webgl/webgl_depth_texture.h"
  #include "third_party/blink/renderer/modules/webgl/webgl_draw_buffers.h"
-@@ -4355,6 +4356,13 @@
+@@ -4340,6 +4341,13 @@
        return ScriptValue::CreateNull(script_state->GetIsolate());
      case WebGLDebugRendererInfo::kUnmaskedRendererWebgl:
        if (ExtensionEnabled(kWebGLDebugRendererInfoName)) {
@@ -23,7 +23,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
          if (base::FeatureList::IsEnabled(blink::features::kSpoofWebGLInfo))
            return WebGLAny(script_state, String(blink::features::kSpoofWebGLRendererParam.Get()));
          return WebGLAny(script_state,
-@@ -4366,6 +4374,13 @@
+@@ -4351,6 +4359,13 @@
        return ScriptValue::CreateNull(script_state->GetIsolate());
      case WebGLDebugRendererInfo::kUnmaskedVendorWebgl:
        if (ExtensionEnabled(kWebGLDebugRendererInfoName)) {

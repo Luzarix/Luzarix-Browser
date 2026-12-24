@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/browser_process_impl.cc b/chrome/browser/browser_process_impl.cc
 --- a/chrome/browser/browser_process_impl.cc
 +++ b/chrome/browser/browser_process_impl.cc
-@@ -127,6 +127,7 @@
+@@ -126,6 +126,7 @@
  #include "components/network_session_configurator/common/network_switches.h"
  #include "components/network_time/network_time_tracker.h"
  #include "components/os_crypt/async/browser/os_crypt_async.h"
@@ -9,7 +9,7 @@ diff --git a/chrome/browser/browser_process_impl.cc b/chrome/browser/browser_pro
  #include "components/permissions/permissions_client.h"
  #include "components/policy/core/common/policy_service.h"
  #include "components/prefs/json_pref_store.h"
-@@ -1654,6 +1655,9 @@
+@@ -1658,6 +1659,9 @@
          std::move(std::get<1>(*additional_provider_for_test_)));
    }
  

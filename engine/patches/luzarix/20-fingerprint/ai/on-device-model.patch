@@ -10,7 +10,7 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
  
  #include <algorithm>
  #include <memory>
-@@ -932,6 +934,13 @@
+@@ -982,6 +984,13 @@
    CheckAndLogEligibility(
        browser_context_, optimization_guide::mojom::OnDeviceFeature::kPromptApi);
  
@@ -24,7 +24,7 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
    if (!model_broker_client_) {
      mojo::Remote<blink::mojom::AIManagerCreateLanguageModelClient>
          client_remote(std::move(client));
-@@ -1218,6 +1227,13 @@
+@@ -1282,6 +1291,13 @@
    CheckAndLogEligibility(
        browser_context_, optimization_guide::mojom::OnDeviceFeature::kSummarize);
  
@@ -38,7 +38,7 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
    if (!model_broker_client_) {
      mojo::Remote<blink::mojom::AIManagerCreateSummarizerClient> client_remote(
          std::move(client));
-@@ -1350,6 +1366,13 @@
+@@ -1413,6 +1429,13 @@
        browser_context_,
        optimization_guide::mojom::OnDeviceFeature::kProofreaderApi);
  
@@ -52,7 +52,7 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
    if (!model_broker_client_) {
      mojo::Remote<blink::mojom::AIManagerCreateProofreaderClient> client_remote(
          std::move(client));
-@@ -1495,6 +1518,13 @@
+@@ -1556,6 +1579,13 @@
    CheckAndLogEligibility(
        browser_context_,
        optimization_guide::mojom::OnDeviceFeature::kWritingAssistanceApi);
@@ -66,7 +66,7 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
  
    if (!model_broker_client_) {
      mojo::Remote<blink::mojom::AIManagerCreateWriterClient> client_remote(
-@@ -1598,6 +1628,13 @@
+@@ -1657,6 +1687,13 @@
        browser_context_,
        optimization_guide::mojom::OnDeviceFeature::kWritingAssistanceApi);
  
@@ -80,7 +80,7 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
    if (!model_broker_client_) {
      mojo::Remote<blink::mojom::AIManagerCreateRewriterClient> client_remote(
          std::move(client));
-@@ -1644,6 +1681,13 @@
+@@ -1701,6 +1738,13 @@
      optimization_guide::mojom::OnDeviceFeature capability,
      on_device_model::Capabilities capabilities,
      CanCreateLanguageModelCallback callback) {
@@ -94,7 +94,7 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
    if (!model_broker_client_) {
      std::move(callback).Run(blink::mojom::ModelAvailabilityCheckResult::
                                  kUnavailableServiceNotRunning);
-@@ -1660,6 +1704,13 @@
+@@ -1717,6 +1761,13 @@
  void AIManager::CanCreateSession(const std::string& use_case_string,
                                   on_device_model::Capabilities capabilities,
                                   CanCreateLanguageModelCallback callback) {
@@ -108,7 +108,7 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
    if (!model_broker_client_) {
      std::move(callback).Run(blink::mojom::ModelAvailabilityCheckResult::
                                  kUnavailableServiceNotRunning);
-@@ -1696,6 +1747,13 @@
+@@ -1753,6 +1804,13 @@
      on_device_model::Capabilities capabilities,
      CanCreateLanguageModelCallback callback,
      UseCaseResolver resolver) {
@@ -125,11 +125,11 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
 diff --git a/chrome/browser/ai/BUILD.gn b/chrome/browser/ai/BUILD.gn
 --- a/chrome/browser/ai/BUILD.gn
 +++ b/chrome/browser/ai/BUILD.gn
-@@ -98,6 +98,7 @@
+@@ -118,6 +118,7 @@
      "//components/optimization_guide/proto:optimization_guide_proto",
      "//components/passage_embeddings/core",
      "//components/site_engagement/content",
 +    "//luzarix/browser/hooks:on_device_model",
      "//pdf:buildflags",
+     "//services/on_device_model/public/cpp:buildflags",
      "//skia",
-     "//third_party/protobuf:protobuf_lite",

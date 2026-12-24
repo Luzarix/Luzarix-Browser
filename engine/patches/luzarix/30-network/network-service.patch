@@ -36,7 +36,7 @@ diff --git a/services/network/network_context.cc b/services/network/network_cont
  
  #include <algorithm>
  #include <cmath>
-@@ -3125,7 +3128,8 @@
+@@ -3219,7 +3222,8 @@
  
    mdns_responder_manager_->CreateMdnsResponder(std::move(responder_receiver));
  #else
@@ -46,7 +46,7 @@ diff --git a/services/network/network_context.cc b/services/network/network_cont
  #endif  // BUILDFLAG(ENABLE_MDNS)
  }
  
-@@ -3739,13 +3743,20 @@
+@@ -3833,13 +3837,20 @@
                                rules_applied);
    }
  
