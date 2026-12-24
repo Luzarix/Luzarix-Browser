@@ -12,10 +12,10 @@ interface NumberInputProps {
   className?: string;
 }
 
-function StepButton({ label, disabled, onStep, children }: { label: string; disabled: boolean; onStep: () => void; children: React.ReactNode }) {
+function StepButton({ label, disabled, onStep, className, children }: { label: string; disabled: boolean; onStep: () => void; className: string; children: React.ReactNode }) {
   return (
     <button type="button" tabIndex={-1} aria-label={label} disabled={disabled} onClick={onStep}
-      className="grid w-8 shrink-0 cursor-pointer place-items-center self-stretch text-text-3 transition-colors duration-150 hover:text-foreground disabled:cursor-default disabled:opacity-35 [&_svg]:size-3.5">
+      className={cn("grid w-8 shrink-0 cursor-pointer place-items-center self-stretch text-text-3 transition-colors duration-150 hover:text-foreground disabled:cursor-default disabled:opacity-35 [&_svg]:size-3.5", className)}>
       {children}
     </button>
   );
@@ -44,11 +44,12 @@ export function NumberInput({ value, min, max, onChange, className }: NumberInpu
   };
   return (
     <div className={cn(controlClass, "flex items-center px-0 focus-within:border-brand-400/70 focus-within:shadow-glow", className)}>
-      <StepButton label={t("number.less")} disabled={value <= min} onStep={() => take(value - 1)}><Minus /></StepButton>
+      {/* First in the document, so a label around the control belongs to the number and not to a button. */}
       <input role="spinbutton" aria-valuenow={value} aria-valuemin={min} aria-valuemax={max} inputMode="numeric" autoComplete="off" value={typed ?? String(value)}
         onChange={(event) => write(event.target.value)} onKeyDown={onKeyDown} onBlur={() => setTyped(null)}
-        className="min-w-0 flex-1 bg-transparent text-center tabular-nums focus:outline-none" />
-      <StepButton label={t("number.more")} disabled={value >= max} onStep={() => take(value + 1)}><Plus /></StepButton>
+        className="order-2 min-w-0 flex-1 bg-transparent text-center tabular-nums focus:outline-none" />
+      <StepButton className="order-1" label={t("number.less")} disabled={value <= min} onStep={() => take(value - 1)}><Minus /></StepButton>
+      <StepButton className="order-3" label={t("number.more")} disabled={value >= max} onStep={() => take(value + 1)}><Plus /></StepButton>
     </div>
   );
 }
