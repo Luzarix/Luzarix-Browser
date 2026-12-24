@@ -41,6 +41,7 @@ async function main() {
   const saved = await evaluate(cdp, PROXY);
   const checks = {
     "the service keeps the name and tags": saved.name === "Office line" && saved.tags.join() === "eu,mobile",
+    "every action of the row is inside the window": await evaluate(cdp, `[...${ROW}.querySelectorAll("button")].every((button) => button.getBoundingClientRect().right <= innerWidth)`),
     "the row shows the tags": await evaluate(cdp, `["eu", "mobile"].every((tag) => ${ROW}.textContent.includes(tag))`),
   };
   await evaluate(cdp, invoke("proxies_delete", { ids: [saved.id], detach: true }));

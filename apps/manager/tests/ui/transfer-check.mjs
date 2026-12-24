@@ -42,7 +42,7 @@ async function profileId(cdp) {
 /** Waits for the measured sizes and switches the fixture's site off. */
 async function leaveSiteOut(cdp) {
   await until(cdp, `!!${SIZES}?.querySelector('details')`, 15000);
-  await evaluate(cdp, `(${SIZES}.querySelector('details').open = true)`);
+  await evaluate(cdp, `!!Object.assign(${SIZES}.querySelector('details'), { open: true })`);
   await evaluate(cdp, `(${SIZES}.querySelector('[role=switch][aria-label="${SITE}"]').click(), true)`);
   await until(cdp, `[...${SIZES}.querySelectorAll('.text-warning')].some((p) => p.textContent.includes("${SITE}"))`);
   await evaluate(cdp, `(${SIZES}.scrollIntoView({ block: "end" }), true)`);

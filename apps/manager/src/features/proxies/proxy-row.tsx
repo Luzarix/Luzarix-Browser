@@ -6,7 +6,8 @@ import { flag, relativeTime } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Chip } from "@/shared/ui/chip";
 
-export const PROXY_COLUMNS = "grid-cols-[minmax(180px,1.4fr)_76px_minmax(180px,1.6fr)_80px_64px_72px_110px_136px]";
+/** Fits the smallest window (960 px): the columns with their gaps take 886 px at least. */
+export const PROXY_COLUMNS = "grid-cols-[minmax(150px,1.4fr)_70px_minmax(150px,1.6fr)_72px_48px_72px_96px_112px]";
 
 export interface RowActions {
   check: (proxy: ProxyInfo) => void;
