@@ -129,7 +129,8 @@ the processors its renderers run on, the pace of the on-device model's download.
 
 ### `behavior`, `start`, `automation`, `diagnostics`
 
-- `behavior.input`: `natural` (human-like paths and timings, deterministic from the seed) or `direct`.
+- `behavior.input`: `natural` (human-like paths and timings: the habits of the hand come from
+  the seed, every movement is drawn anew) or `direct`.
 - `start.window_mode`: `offscreen` (default; the same window code without a desktop window, frames go to API
   clients) or `visible`. There is no headless mode.
 - `start.restore_session` (default `true`): tabs come back and session cookies survive a stop. Without it Chromium
