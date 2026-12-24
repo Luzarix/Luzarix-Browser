@@ -1,7 +1,7 @@
 diff --git a/content/browser/BUILD.gn b/content/browser/BUILD.gn
 --- a/content/browser/BUILD.gn
 +++ b/content/browser/BUILD.gn
-@@ -339,6 +339,7 @@
+@@ -336,6 +336,7 @@
      "//third_party/blink/public:scaled_resources",
      "//third_party/blink/public/common",
      "//third_party/blink/public/common:font_enumeration_table_proto",
@@ -29,7 +29,7 @@ diff --git a/content/browser/renderer_host/navigation_request.cc b/content/brows
  #include "content/public/common/content_features.h"
  #include "content/public/common/content_switches.h"
  #include "content/public/common/origin_util.h"
-@@ -376,7 +377,8 @@
+@@ -378,7 +379,8 @@
  // Computes the value that should be set for the User-Agent header, if
  // `user_agent_override` is non-empty, `user_agent_override` is returned as the
  // header value.
@@ -39,7 +39,7 @@ diff --git a/content/browser/renderer_host/navigation_request.cc b/content/brows
    if (!user_agent_override.empty()) {
      base::UmaHistogramEnumeration("Navigation.UserAgentStringType",
                                    UserAgentStringType::kOverriden);
-@@ -390,7 +392,9 @@
+@@ -392,7 +394,9 @@
            ? UserAgentStringType::kReducedVersion
            : UserAgentStringType::kFullVersion);
  
@@ -50,7 +50,7 @@ diff --git a/content/browser/renderer_host/navigation_request.cc b/content/brows
  }
  
  void AddAdditionalRequestHeaders(
-@@ -425,7 +429,7 @@
+@@ -427,7 +431,7 @@
    headers->SetHeaderIfMissing("Upgrade-Insecure-Requests", "1");
  
    headers->SetHeaderIfMissing(net::HttpRequestHeaders::kUserAgent,
@@ -59,7 +59,7 @@ diff --git a/content/browser/renderer_host/navigation_request.cc b/content/brows
  
    auto sanitized_referrer = referrer_sanitizer::sanitize_referrer(
        referrer->url, url, referrer->policy, render_prefs.enable_referrers);
-@@ -6977,7 +6981,7 @@
+@@ -7003,7 +7007,7 @@
      if (!devtools_user_agent_override_) {
        headers_update_params.modified_headers.SetHeader(
            net::HttpRequestHeaders::kUserAgent,
@@ -68,7 +68,7 @@ diff --git a/content/browser/renderer_host/navigation_request.cc b/content/brows
      }
    }
  
-@@ -11569,8 +11573,9 @@
+@@ -11652,8 +11656,9 @@
          is_overriding_user_agent(), frame_tree_node_, &headers,
          common_params_->url);
    }
@@ -83,15 +83,15 @@ diff --git a/content/browser/renderer_host/navigation_request.cc b/content/brows
 diff --git a/content/browser/renderer_host/render_process_host_impl.cc b/content/browser/renderer_host/render_process_host_impl.cc
 --- a/content/browser/renderer_host/render_process_host_impl.cc
 +++ b/content/browser/renderer_host/render_process_host_impl.cc
-@@ -168,6 +168,7 @@
- #include "content/public/browser/weak_document_ptr.h"
+@@ -171,6 +171,7 @@
  #include "content/public/browser/webrtc_log.h"
+ #include "content/public/browser/webui_config_map.h"
  #include "content/public/common/content_client.h"
 +#include "luzarix/browser/hooks/user_agent_source.h"
  #include "content/public/common/content_features.h"
  #include "content/public/common/content_switches.h"
  #include "content/public/common/process_type.h"
-@@ -2087,9 +2088,12 @@
+@@ -2065,9 +2066,12 @@
    uint64_t trace_id = base::Token::CreateRandom().high();
    TRACE_EVENT("navigation", "RenderProcessHostImpl::Init",
                perfetto::Flow::Global(trace_id));
@@ -117,7 +117,7 @@ diff --git a/content/browser/service_worker/service_worker_version.cc b/content/
  #include "content/public/common/content_features.h"
  #include "content/public/common/result_codes.h"
  #include "crypto/hash.h"
-@@ -2893,8 +2894,14 @@
+@@ -2925,8 +2926,14 @@
        outside_fetch_client_settings_object_.Clone();
  
    ContentBrowserClient* browser_client = GetContentClient()->browser();
@@ -145,7 +145,7 @@ diff --git a/content/browser/worker_host/shared_worker_host.cc b/content/browser
  #include "net/base/isolation_info.h"
  #include "net/cookies/site_for_cookies.h"
  #include "net/storage_access_api/status.h"
-@@ -484,8 +485,11 @@
+@@ -499,8 +500,11 @@
        std::move(info), token_, instance_.creator_storage_key(),
        instance_.worker_storage_key().origin(),
        creator_policy_container_host_->policies().is_web_secure_context,
@@ -206,7 +206,7 @@ diff --git a/components/client_hints/browser/client_hints.cc b/components/client
 diff --git a/chrome/browser/net/profile_network_context_service.cc b/chrome/browser/net/profile_network_context_service.cc
 --- a/chrome/browser/net/profile_network_context_service.cc
 +++ b/chrome/browser/net/profile_network_context_service.cc
-@@ -80,6 +80,7 @@
+@@ -79,6 +79,7 @@
  #include "content/public/browser/browser_context.h"
  #include "content/public/browser/browser_thread.h"
  #include "content/public/browser/network_service_instance.h"
@@ -214,7 +214,7 @@ diff --git a/chrome/browser/net/profile_network_context_service.cc b/chrome/brow
  #include "content/public/browser/shared_cors_origin_access_list.h"
  #include "content/public/browser/storage_partition.h"
  #include "content/public/common/content_features.h"
-@@ -1359,6 +1360,11 @@
+@@ -1360,6 +1361,11 @@
  
    network_context_params->accept_language = ComputeAcceptLanguage();
    network_context_params->enable_referrers = enable_referrers_.GetValue();
@@ -229,7 +229,7 @@ diff --git a/chrome/browser/net/profile_network_context_service.cc b/chrome/brow
 diff --git a/chrome/browser/net/system_network_context_manager.cc b/chrome/browser/net/system_network_context_manager.cc
 --- a/chrome/browser/net/system_network_context_manager.cc
 +++ b/chrome/browser/net/system_network_context_manager.cc
-@@ -48,6 +48,7 @@
+@@ -49,6 +49,7 @@
  #include "components/certificate_transparency/ct_known_logs.h"
  #include "components/contextual_tasks/public/features.h"
  #include "components/embedder_support/user_agent_utils.h"
@@ -237,7 +237,7 @@ diff --git a/chrome/browser/net/system_network_context_manager.cc b/chrome/brows
  #include "components/enterprise/encryption/cache/utils.h"
  #include "components/net_log/net_export_file_writer.h"
  #include "components/net_log/net_log_proxy_source.h"
-@@ -1002,7 +1003,10 @@
+@@ -1011,7 +1012,10 @@
  
    network_context_params->enable_zstd = true;
  

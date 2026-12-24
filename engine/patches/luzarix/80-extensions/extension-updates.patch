@@ -1,7 +1,7 @@
 diff --git a/components/update_client/update_checker.cc b/components/update_client/update_checker.cc
 --- a/components/update_client/update_checker.cc
 +++ b/components/update_client/update_checker.cc
-@@ -38,6 +38,7 @@
+@@ -39,6 +39,7 @@
  #include "components/update_client/task_traits.h"
  #include "components/update_client/update_client.h"
  #include "components/update_client/update_engine.h"
@@ -9,7 +9,7 @@ diff --git a/components/update_client/update_checker.cc b/components/update_clie
  #include "components/update_client/utils.h"
  #include "url/gurl.h"
  
-@@ -104,7 +105,12 @@
+@@ -105,7 +106,12 @@
      scoped_refptr<UpdateContext> context,
      const base::flat_map<std::string, std::string>& additional_attributes,
      UpdateCheckCallback update_check_callback) {
@@ -104,7 +104,7 @@ diff --git a/chrome/browser/extensions/updater/authenticated_network_fetcher.cc 
 diff --git a/chrome/browser/extensions/updater/extension_updater.cc b/chrome/browser/extensions/updater/extension_updater.cc
 --- a/chrome/browser/extensions/updater/extension_updater.cc
 +++ b/chrome/browser/extensions/updater/extension_updater.cc
-@@ -422,6 +422,12 @@
+@@ -409,6 +409,12 @@
        if (!Manifest::IsAutoUpdateableLocation(extension->location())) {
          return true;
        }
@@ -120,7 +120,7 @@ diff --git a/chrome/browser/extensions/updater/extension_updater.cc b/chrome/bro
 diff --git a/chrome/browser/extensions/BUILD.gn b/chrome/browser/extensions/BUILD.gn
 --- a/chrome/browser/extensions/BUILD.gn
 +++ b/chrome/browser/extensions/BUILD.gn
-@@ -624,6 +624,7 @@
+@@ -626,6 +626,7 @@
      "//components/universal_optout",
      "//components/update_client",
      "//components/update_client:common_impl",

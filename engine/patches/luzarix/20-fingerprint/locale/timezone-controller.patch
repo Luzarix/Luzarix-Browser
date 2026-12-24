@@ -1,7 +1,7 @@
 diff --git a/third_party/blink/renderer/core/timezone/timezone_controller.h b/third_party/blink/renderer/core/timezone/timezone_controller.h
 --- a/third_party/blink/renderer/core/timezone/timezone_controller.h
 +++ b/third_party/blink/renderer/core/timezone/timezone_controller.h
-@@ -78,6 +78,11 @@
+@@ -79,6 +79,11 @@
  
    static void ChangeTimeZoneForTesting(const String&);
  
@@ -11,9 +11,9 @@ diff --git a/third_party/blink/renderer/core/timezone/timezone_controller.h b/th
 +  static void SetDeviceTimeZone(const String& timezone_id);
 +
   private:
-   TimeZoneController();
-   static TimeZoneController& instance();
-@@ -100,6 +105,7 @@
+   friend class base::NoDestructor<TimeZoneController>;
+ 
+@@ -103,6 +108,7 @@
  
    String host_timezone_id_ GUARDED_BY(lock_);
    String override_timezone_id_ GUARDED_BY(lock_);
@@ -32,7 +32,7 @@ diff --git a/third_party/blink/renderer/core/timezone/timezone_controller.cc b/t
  #include "mojo/public/cpp/bindings/pending_remote.h"
  #include "mojo/public/cpp/bindings/remote.h"
  #include "third_party/blink/public/common/features.h"
-@@ -56,6 +57,10 @@
+@@ -57,6 +58,10 @@
    }
  }
  
@@ -43,7 +43,7 @@ diff --git a/third_party/blink/renderer/core/timezone/timezone_controller.cc b/t
  String GetTimezoneId(const icu::TimeZone& timezone) {
    icu::UnicodeString unicode_timezone_id;
    timezone.getID(unicode_timezone_id);
-@@ -105,6 +110,8 @@
+@@ -106,6 +111,8 @@
  
  // static
  void TimeZoneController::Init() {
@@ -52,7 +52,7 @@ diff --git a/third_party/blink/renderer/core/timezone/timezone_controller.cc b/t
    if (base::CommandLine::ForCurrentProcess()->HasSwitch(
            blink::switches::kTopChromeWebUI) &&
        base::FeatureList::IsEnabled(features::kWebUIBypassMojoConnections)) {
-@@ -253,6 +260,11 @@
+@@ -254,6 +261,11 @@
  
    base::AutoLock locker(instance().lock_);
  
@@ -64,7 +64,7 @@ diff --git a/third_party/blink/renderer/core/timezone/timezone_controller.cc b/t
    // Remember requested timezone id so we can set it when timezone
    // override is removed.
    instance().host_timezone_id_ = timezone_id;
-@@ -271,6 +283,17 @@
+@@ -272,6 +284,17 @@
  }
  
  // static

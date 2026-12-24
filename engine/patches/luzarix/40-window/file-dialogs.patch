@@ -25,7 +25,7 @@ diff --git a/chrome/browser/file_select_helper.cc b/chrome/browser/file_select_h
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
-@@ -1439,6 +1439,7 @@
+@@ -1450,6 +1450,7 @@
      "//media/capture:capture_switches",
      "//media/midi",
      "//media/webrtc",

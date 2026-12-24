@@ -86,7 +86,7 @@ diff --git a/extensions/browser/webstore_installer.cc b/extensions/browser/webst
  }
  
  // http://crbug.com/40957413
-@@ -631,6 +655,24 @@
+@@ -632,6 +656,24 @@
  void WebstoreInstaller::StartCrxInstaller(const DownloadItem& download) {
    DCHECK_CURRENTLY_ON(BrowserThread::UI);
    DCHECK(!crx_installer_.get());
@@ -114,7 +114,7 @@ diff --git a/extensions/browser/webstore_installer.cc b/extensions/browser/webst
 diff --git a/extensions/browser/BUILD.gn b/extensions/browser/BUILD.gn
 --- a/extensions/browser/BUILD.gn
 +++ b/extensions/browser/BUILD.gn
-@@ -945,6 +945,7 @@
+@@ -947,6 +947,7 @@
      "//extensions/common",
      "//extensions/strings",
      "//google_apis/common:request_util",
@@ -125,7 +125,7 @@ diff --git a/extensions/browser/BUILD.gn b/extensions/browser/BUILD.gn
 diff --git a/chrome/browser/extensions/chrome_content_browser_client_extensions_part.cc b/chrome/browser/extensions/chrome_content_browser_client_extensions_part.cc
 --- a/chrome/browser/extensions/chrome_content_browser_client_extensions_part.cc
 +++ b/chrome/browser/extensions/chrome_content_browser_client_extensions_part.cc
-@@ -701,6 +701,12 @@
+@@ -704,6 +704,12 @@
      GetOriginsRequiringDedicatedProcess() {
    std::vector<url::Origin> list;
  

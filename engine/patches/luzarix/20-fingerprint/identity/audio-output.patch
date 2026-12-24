@@ -10,7 +10,7 @@ diff --git a/third_party/blink/renderer/modules/webaudio/audio_context.cc b/thir
  
  #include <algorithm>
  #include <atomic>
-@@ -509,6 +511,12 @@
+@@ -510,6 +512,12 @@
      }
    }
  
@@ -23,7 +23,7 @@ diff --git a/third_party/blink/renderer/modules/webaudio/audio_context.cc b/thir
    // Validate options before trying to construct the actual context.
    if (sample_rate.has_value() &&
        !audio_utilities::IsValidAudioBufferSampleRate(sample_rate.value())) {
-@@ -698,6 +706,11 @@
+@@ -699,6 +707,11 @@
    base_latency_ = context_sample_rate > 0.0
                        ? base_latency_frames / context_sample_rate
                        : 0.0;

@@ -31,7 +31,7 @@ diff --git a/ui/aura/window_tree_host.cc b/ui/aura/window_tree_host.cc
  #include "ui/aura/client/capture_client.h"
  #include "ui/aura/client/cursor_client.h"
  #include "ui/aura/env.h"
-@@ -488,8 +489,11 @@
+@@ -494,8 +495,11 @@
  #if BUILDFLAG(IS_WIN)
    // The feature state is necessary but not sufficient for checking if
    // occlusion is enabled. It may be disabled by other means (e.g., policy).
@@ -94,7 +94,7 @@ diff --git a/ui/views/widget/desktop_aura/desktop_screen_win.cc b/ui/views/widge
 diff --git a/ui/views/widget/desktop_aura/desktop_window_tree_host_win.cc b/ui/views/widget/desktop_aura/desktop_window_tree_host_win.cc
 --- a/ui/views/widget/desktop_aura/desktop_window_tree_host_win.cc
 +++ b/ui/views/widget/desktop_aura/desktop_window_tree_host_win.cc
-@@ -20,6 +20,8 @@
+@@ -21,6 +21,8 @@
  #include "base/logging.h"
  #include "base/memory/ptr_util.h"
  #include "base/memory/scoped_refptr.h"
@@ -103,7 +103,7 @@ diff --git a/ui/views/widget/desktop_aura/desktop_window_tree_host_win.cc b/ui/v
  #include "base/memory/weak_ptr.h"
  #include "base/metrics/histogram_functions.h"
  #include "base/task/single_thread_task_runner.h"
-@@ -222,6 +224,7 @@
+@@ -228,6 +230,7 @@
    // from WM_DESTROY) but it appears in some situations we can get
    // WM_NCDESTROY (which calls this function) without a WM_DESTROY. As a result
    // DestroyCompositor() is called from both places.
@@ -111,7 +111,7 @@ diff --git a/ui/views/widget/desktop_aura/desktop_window_tree_host_win.cc b/ui/v
    DestroyCompositor();
    DestroyDispatcher();
  
-@@ -321,7 +324,10 @@
+@@ -328,7 +331,10 @@
  
    UpdateBackdropColorMode();
  
@@ -123,7 +123,7 @@ diff --git a/ui/views/widget/desktop_aura/desktop_window_tree_host_win.cc b/ui/v
    OnAcceleratedWidgetAvailable();
    InitHost();
    window()->Show();
-@@ -1290,6 +1296,7 @@
+@@ -1311,6 +1317,7 @@
  
    // Destroy the compositor before destroying the HWND since shutdown
    // may try to swap to the window.
@@ -134,7 +134,7 @@ diff --git a/ui/views/widget/desktop_aura/desktop_window_tree_host_win.cc b/ui/v
 diff --git a/ui/views/widget/desktop_aura/desktop_window_tree_host_win.h b/ui/views/widget/desktop_aura/desktop_window_tree_host_win.h
 --- a/ui/views/widget/desktop_aura/desktop_window_tree_host_win.h
 +++ b/ui/views/widget/desktop_aura/desktop_window_tree_host_win.h
-@@ -18,6 +18,10 @@
+@@ -21,6 +21,10 @@
  #include "ui/views/widget/desktop_aura/desktop_window_tree_host.h"
  #include "ui/views/win/hwnd_message_handler_delegate.h"
  #include "ui/wm/public/animation_host.h"

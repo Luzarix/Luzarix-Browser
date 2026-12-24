@@ -39,7 +39,7 @@ diff --git a/third_party/angle/src/libANGLE/renderer/d3d/d3d11/ResourceManager11
 diff --git a/third_party/dawn/src/dawn/native/BUILD.gn b/third_party/dawn/src/dawn/native/BUILD.gn
 --- a/third_party/dawn/src/dawn/native/BUILD.gn
 +++ b/third_party/dawn/src/dawn/native/BUILD.gn
-@@ -504,6 +504,7 @@
+@@ -506,6 +506,7 @@
    # WinPIX should be added as third party tools and linked statically
  
    if (dawn_enable_d3d11 || dawn_enable_d3d12) {

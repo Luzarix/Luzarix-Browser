@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
-@@ -1435,6 +1435,7 @@
+@@ -1446,6 +1446,7 @@
      "//components/webui/chrome_urls",
      "//device/base",
      "//device/gamepad/public/cpp:switches",
@@ -12,7 +12,7 @@ diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
 diff --git a/chrome/browser/DEPS b/chrome/browser/DEPS
 --- a/chrome/browser/DEPS
 +++ b/chrome/browser/DEPS
-@@ -461,6 +461,7 @@
+@@ -464,6 +464,7 @@
    "+media/remoting/device_capability_checker.h",
    "+media/capture",
    "+media/gfx",
@@ -23,7 +23,7 @@ diff --git a/chrome/browser/DEPS b/chrome/browser/DEPS
 diff --git a/chrome/browser/chrome_browser_main.cc b/chrome/browser/chrome_browser_main.cc
 --- a/chrome/browser/chrome_browser_main.cc
 +++ b/chrome/browser/chrome_browser_main.cc
-@@ -131,6 +131,7 @@
+@@ -134,6 +134,7 @@
  #include "content/public/browser/web_ui_controller_factory.h"
  #include "content/public/common/content_features.h"
  #include "content/public/common/content_switches.h"
@@ -31,7 +31,7 @@ diff --git a/chrome/browser/chrome_browser_main.cc b/chrome/browser/chrome_brows
  #include "media/audio/audio_manager.h"
  #include "media/base/localized_strings.h"
  #include "net/base/data_url.h"
-@@ -1165,6 +1166,7 @@
+@@ -1180,6 +1181,7 @@
    // should be deferred to PreMainMessageLoopRunImpl.
  
    TRACE_EVENT0("startup", "ChromeBrowserMainParts::PreCreateThreads");
@@ -39,7 +39,7 @@ diff --git a/chrome/browser/chrome_browser_main.cc b/chrome/browser/chrome_brows
    result_code_ = PreCreateThreadsImpl();
  
    if (result_code_ == content::RESULT_CODE_NORMAL_EXIT) {
-@@ -1763,6 +1765,7 @@
+@@ -1774,6 +1776,7 @@
    for (auto& chrome_extra_part : chrome_extra_parts_) {
      chrome_extra_part->PostBrowserStart();
    }

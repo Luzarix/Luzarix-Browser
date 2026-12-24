@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/extensions/chrome_extensions_browser_client.cc b/chrome/browser/extensions/chrome_extensions_browser_client.cc
 --- a/chrome/browser/extensions/chrome_extensions_browser_client.cc
 +++ b/chrome/browser/extensions/chrome_extensions_browser_client.cc
-@@ -290,7 +290,8 @@
+@@ -302,7 +302,8 @@
    static bool registered = RegisterTransformers();
    CHECK(registered);
  
