@@ -23,6 +23,9 @@ lbctl extensions library
 lbctl extensions install Work --package 0f3c…
 ```
 
+In the manager: open the profile's editor, tab "Extensions", and drop the folder or the file onto the window, choose it,
+or take one added before. For several profiles select them in the table and press the button with the puzzle piece.
+
 The identifier is the one Chrome gives: that of the `.crx`, or that of the `key` in the manifest. An extension with
 neither gets one that belongs to the profile and the extension's name: it stays the same with a newer version and tells
 nothing about this computer or your other profiles.

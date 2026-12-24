@@ -25,6 +25,7 @@ export function usePage() {
   const [exporting, setExporting] = React.useState<string[] | null>(null);
   const [importing, setImporting] = React.useState<string | null>(null);
   const [assigning, setAssigning] = React.useState<string[] | null>(null);
+  const [extending, setExtending] = React.useState<string[] | null>(null);
   const searchRef = React.useRef<HTMLInputElement>(null);
   const actions = useProfileActions(data.byId);
 
@@ -64,6 +65,7 @@ export function usePage() {
   return {
     data, filter, setFilter, view, setView, visible, selection, setPicked, selected, folders, names,
     creating, setCreating, moving, setMoving, menu, setMenu, editing, setEditing, checking, setChecking, exporting, setExporting, importing, setImporting, assigning, setAssigning, searchRef, actions, handlers,
+    extending, setExtending,
     toggleAll: () => setPicked(toggleAll(selection, order)),
   };
 }
