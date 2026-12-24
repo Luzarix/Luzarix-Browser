@@ -1,13 +1,19 @@
 import * as React from "react";
 import { Dialog as Primitive } from "radix-ui";
 import { X } from "lucide-react";
+import { useI18n } from "@/i18n/i18n";
 import { cn } from "@/shared/lib/cn";
+import { IconPlate, type Hue } from "./icon-plate";
 
 interface DialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: string;
+  /** What the dialog is about, on a plate beside its title. */
+  icon?: React.ComponentType;
+  /** What the dialog is lit in; the brand by itself. */
+  hue?: Hue;
   /** Beside the title: a choice that changes the whole dialog. */
   aside?: React.ReactNode;
   className?: string;
@@ -17,32 +23,38 @@ interface DialogProps {
   footer?: React.ReactNode;
 }
 
-/** A centred glass panel over a dimmed window. */
-export function Dialog({ open, onOpenChange, title, description, aside, className, bodyClassName, children, footer }: DialogProps) {
+function Head({ title, description, icon: Icon, aside }: Pick<DialogProps, "title" | "description" | "icon" | "aside">) {
+  const { t } = useI18n();
+  return (
+    <div className="flex shrink-0 items-center gap-3.5 px-6 pt-5 pb-1">
+      {Icon && <IconPlate size="md" className="size-10 rounded-[12px]"><Icon /></IconPlate>}
+      <div className="min-w-0 flex-1">
+        <Primitive.Title className="truncate text-[17px] leading-6 font-semibold tracking-[-0.015em]">{title}</Primitive.Title>
+        {description && <Primitive.Description className="mt-0.5 text-[13px] text-text-2">{description}</Primitive.Description>}
+      </div>
+      {aside}
+      <Primitive.Close aria-label={t("window.close")} className="-mr-2 grid size-8 shrink-0 cursor-pointer place-items-center self-start rounded-full text-text-2 outline-none transition-colors duration-100 hover:bg-white/[0.09] hover:text-foreground focus-visible:shadow-glow">
+        <X className="size-4" />
+      </Primitive.Close>
+    </div>
+  );
+}
+
+/** A lit panel in the middle of the dimmed window: what it is about, its contents, and what can be done at its foot. */
+export function Dialog({ open, onOpenChange, title, description, icon, hue = "brand", aside, className, bodyClassName, children, footer }: DialogProps) {
   return (
     <Primitive.Root open={open} onOpenChange={onOpenChange}>
       <Primitive.Portal>
-        <Primitive.Overlay className="fixed inset-0 z-50 animate-fade-in bg-abyss/65" />
-        <Primitive.Content
-          className={cn(
-            "fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[min(560px,92vw)] -translate-x-1/2 -translate-y-1/2 flex-col",
-            "lx-dialog animate-rise rounded-xl focus:outline-none",
-            className,
-          )}
-        >
-          <div className="flex items-start gap-4 px-6 pt-5">
-            <div className="min-w-0 flex-1">
-              <Primitive.Title className="text-[17px] font-semibold tracking-tight">{title}</Primitive.Title>
-              {description && <Primitive.Description className="mt-1 text-[13px] text-text-2">{description}</Primitive.Description>}
-            </div>
-            {aside}
-            <Primitive.Close className="-mr-2 cursor-pointer rounded-full p-1.5 text-text-2 transition-colors hover:bg-white/[0.08] hover:text-foreground">
-              <X className="size-4" />
-            </Primitive.Close>
-          </div>
-          <div className={cn("min-h-0 flex-1 overflow-y-auto px-6 pt-4 pb-5", bodyClassName)}>{children}</div>
-          {footer && <div className="flex justify-end gap-2 border-t border-white/[0.07] px-6 py-4">{footer}</div>}
-        </Primitive.Content>
+        <Primitive.Overlay className="fixed inset-0 z-50 animate-fade-in bg-abyss/70" />
+        {/* The dialog is centred by the grid, so that its own `transform` is free for the way in. */}
+        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center">
+          <Primitive.Content data-hue={hue} {...(description ? {} : { "aria-describedby": undefined })}
+            className={cn("lx-dialog pointer-events-auto flex max-h-[90vh] w-[min(560px,92vw)] animate-settle flex-col overflow-hidden rounded-[22px] focus:outline-none", className)}>
+            <Head title={title} description={description} icon={icon} aside={aside} />
+            <div className={cn("min-h-0 flex-1 overflow-y-auto px-6 pt-4 pb-5", bodyClassName)}>{children}</div>
+            {footer && <div className="flex shrink-0 items-center justify-end gap-2 border-t border-white/[0.08] bg-ink/25 px-6 py-3.5">{footer}</div>}
+          </Primitive.Content>
+        </div>
       </Primitive.Portal>
     </Primitive.Root>
   );

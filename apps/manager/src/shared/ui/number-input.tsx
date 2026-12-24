@@ -43,7 +43,7 @@ export function NumberInput({ value, min, max, onChange, className }: NumberInpu
     take(value + (event.key === "ArrowUp" ? 1 : -1));
   };
   return (
-    <div className={cn(controlClass, "flex items-center px-0 focus-within:border-brand-400/70 focus-within:shadow-glow", className)}>
+    <div className={cn(controlClass, "flex items-center px-0 focus-within:border-brand-400 focus-within:shadow-glow", className)}>
       {/* First in the document, so a label around the control belongs to the number and not to a button. */}
       <input role="spinbutton" aria-valuenow={value} aria-valuemin={min} aria-valuemax={max} inputMode="numeric" autoComplete="off" value={typed ?? String(value)}
         onChange={(event) => write(event.target.value)} onKeyDown={onKeyDown} onBlur={() => setTyped(null)}

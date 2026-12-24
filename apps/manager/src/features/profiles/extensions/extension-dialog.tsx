@@ -1,3 +1,4 @@
+import { Puzzle } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { Button } from "@/shared/ui/button";
 import { Dialog } from "@/shared/ui/dialog";
@@ -17,8 +18,8 @@ function Contents({ ids, onClose }: { ids: string[]; onClose: () => void }) {
 export function ExtensionDialog({ ids, onClose }: { ids: string[] | null; onClose: () => void }) {
   const { t, tp } = useI18n();
   return (
-    <Dialog open={ids !== null} onOpenChange={(open) => !open && onClose()} title={t("extensions.dialog_title")} description={tp("extensions.dialog_text", ids?.length ?? 0)}
-      footer={<Button variant="ghost" size="sm" onClick={onClose}>{t("extensions.close")}</Button>}>
+    <Dialog open={ids !== null} onOpenChange={(open) => !open && onClose()} icon={Puzzle} title={t("extensions.dialog_title")} description={tp("extensions.dialog_text", ids?.length ?? 0)}
+      footer={<Button variant="ghost" onClick={onClose}>{t("extensions.close")}</Button>}>
       {ids && <Contents ids={ids} onClose={onClose} />}
     </Dialog>
   );

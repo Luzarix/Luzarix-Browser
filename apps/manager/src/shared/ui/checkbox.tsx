@@ -29,10 +29,10 @@ export function Checkbox({
         onToggle(event);
       }}
       className={cn(
-        "grid size-[18px] shrink-0 place-items-center rounded-[6px] border",
+        "grid size-[18px] shrink-0 cursor-pointer place-items-center rounded-[6px] border outline-none focus-visible:shadow-glow",
         checked || mixed
-          ? "border-brand-400 bg-brand-500 text-white"
-          : "border-brand-200/30 bg-white/[0.04] group-hover:border-brand-300 hover:border-brand-300 hover:bg-brand-400/20",
+          ? "border-brand-400 bg-brand-500 text-white shadow-[inset_0_1px_0_rgba(255,255,255,.25)]"
+          : "border-brand-200/35 bg-ink/45 group-hover:border-brand-300 hover:bg-brand-400/25",
         className,
       )}
     >

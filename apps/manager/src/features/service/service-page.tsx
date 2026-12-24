@@ -1,50 +1,82 @@
 import * as React from "react";
-import { AppWindow, Cable, Cpu, FolderOpen, LayoutDashboard, Monitor, Network, Play, Plug, RefreshCw, Server, Unplug } from "lucide-react";
+import { AppWindow, Cable, Cpu, Monitor, Play, Plug, RefreshCw, Server, Unplug } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ServiceView } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
 import { errorText } from "@/shared/lib/error-text";
 import { dateTime } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
-import { CardTitle } from "@/shared/ui/card-title";
-import { Chip } from "@/shared/ui/chip";
+import { Card } from "@/shared/ui/card";
 import { CopyText } from "@/shared/ui/copy-text";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { IconPlate, type Hue } from "@/shared/ui/icon-plate";
 import { PageHeader } from "@/shared/ui/page-header";
 import { useService } from "./use-service";
 
-function Card({ icon, title, children, wide }: { icon: React.ComponentType<{ className?: string }>; title: string; children: React.ReactNode; wide?: boolean }) {
+/** A figure worth seeing from afar, lit in its hue. */
+function Figure({ icon: Icon, hue, label, value, alive }: { icon: React.ComponentType; hue: Hue; label: string; value: string; alive?: boolean }) {
   return (
-    <section className={cn("lx-surface lx-lift flex min-w-0 flex-col gap-3 rounded-[16px] p-4", wide && "col-span-2")}>
-      <CardTitle icon={icon}>{title}</CardTitle>
-      <div className="text-[15px] font-medium">{children}</div>
+    <section data-hue={hue} className="lx-lit flex min-w-0 items-center gap-3.5 rounded-[18px] p-4 shadow-e2">
+      <IconPlate size="md" className="size-11 rounded-[13px]"><Icon /></IconPlate>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <span className={cn("truncate text-[21px] leading-none font-semibold tracking-[-0.025em] tabular-nums", alive && "text-success")}>{value}</span>
+        <span className="truncate text-[12px] leading-none text-text-2">{label}</span>
+      </div>
     </section>
   );
 }
 
-/** A count worth seeing from afar. */
-function Count({ value, alive }: { value: number; alive?: boolean }) {
-  return <span className={cn("text-[26px] leading-none font-semibold tabular-nums", alive && "text-success")}>{value}</span>;
+function Figures({ view }: { view: ServiceView }) {
+  const { t } = useI18n();
+  const { status, hello } = view;
+  return (
+    <div className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-4">
+      <Figure icon={AppWindow} hue="brand" label={t("service.profiles")} value={String(status.profiles)} />
+      <Figure icon={Play} hue="success" label={t("service.running")} value={String(status.running)} alive={status.running > 0} />
+      <Figure icon={Server} hue="violet" label={t("service.version")} value={hello.service} />
+      <Figure icon={Plug} hue="cyan" label={t("service.api")} value={`lba/${hello.version}`} />
+    </div>
+  );
 }
 
-function Cards({ view }: { view: ServiceView }) {
+/** One fact of a card: its name at the left, the fact at the right. */
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-10 items-center justify-between gap-4 py-2">
+      <dt className="shrink-0 text-[13px] text-text-2">{label}</dt>
+      <dd className="min-w-0 truncate text-[13px] font-medium">{children}</dd>
+    </div>
+  );
+}
+
+const FACTS = "-my-2 flex flex-col divide-y divide-white/[0.07]";
+
+function Details({ view }: { view: ServiceView }) {
   const { t, language } = useI18n();
   const { status } = view;
-  const list = (items: string[], empty: string) =>
-    items.length > 0 ? <div className="flex flex-wrap gap-1.5">{items.map((item) => <Chip key={item}>{item}</Chip>)}</div> : <p className="text-[13px] text-text-2">{empty}</p>;
+  const nothing = (text: string) => <p className="text-[13px] leading-relaxed text-text-2">{text}</p>;
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      <Card icon={AppWindow} title={t("service.profiles")}><Count value={status.profiles} /></Card>
-      <Card icon={Play} title={t("service.running")}><Count value={status.running} alive={status.running > 0} /></Card>
-      <Card icon={Server} title={t("service.version")}>{view.hello.service}</Card>
-      <Card icon={Plug} title={t("service.api")}>lba/{view.hello.version}</Card>
-      <Card icon={Monitor} title={t("service.computer")}>{`${t(`os.${status.os}`)} · ${status.arch}`}</Card>
-      <Card icon={LayoutDashboard} title={t("service.manager")}>{view.client}</Card>
-      <Card icon={Network} title={t("service.remote")} wide>{status.remote_access ? t("service.remote_on") : t("service.remote_off")}</Card>
-      <Card icon={FolderOpen} title={t("service.data_dir")} wide><CopyText text={status.data_dir} /></Card>
-      <Card icon={Cpu} title={t("service.engines")} wide>{list(status.engines, t("service.engines_none"))}</Card>
-      <Card icon={Cable} title={t("service.clients")} wide>
-        {list(status.clients.map((client) => `${client.name} · ${t("service.since", { time: dateTime(client.since, language) })}`), "—")}
+    <div className="grid grid-cols-1 items-start gap-3 min-[900px]:grid-cols-2">
+      <Card icon={Monitor} title={t("settings.computer")} className="min-[900px]:row-span-2">
+        <dl className={FACTS}>
+          <Fact label={t("service.computer")}>{`${t(`os.${status.os}`)} · ${status.arch}`}</Fact>
+          <Fact label={t("service.manager")}>{view.client}</Fact>
+          <Fact label={t("service.remote")}>{status.remote_access ? t("service.remote_on") : t("service.remote_off")}</Fact>
+        </dl>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[13px] text-text-2">{t("service.data_dir")}</span>
+          <CopyText text={status.data_dir} />
+        </div>
+      </Card>
+      <Card icon={Cpu} title={t("service.engines")}>
+        {status.engines.length > 0
+          ? <div className="flex flex-wrap gap-2">{status.engines.map((engine) => <span key={engine} className="lx-well flex h-8 items-center rounded-[10px] px-3 font-mono text-[12.5px]">{engine}</span>)}</div>
+          : nothing(t("service.engines_none"))}
+      </Card>
+      <Card icon={Cable} title={t("service.clients")}>
+        {status.clients.length > 0
+          ? <dl className={FACTS}>{status.clients.map((client) => <Fact key={`${client.name}${client.since}`} label={client.name}>{t("service.since", { time: dateTime(client.since, language) })}</Fact>)}</dl>
+          : nothing("—")}
       </Card>
     </div>
   );
@@ -55,17 +87,20 @@ export function ServicePage() {
   const { t } = useI18n();
   const { view, error, reload } = useService();
   if (!view) {
-    const retry = <Button size="sm" variant="secondary" onClick={() => void reload()}>{t("service.retry")}</Button>;
+    const retry = <Button variant="secondary" onClick={() => void reload()}><RefreshCw />{t("service.retry")}</Button>;
     const text = error ? `${t("service.offline_text")} ${errorText(t, error)}` : t("link.connecting");
-    return <EmptyState icon={Unplug} title={t("service.offline_title")} text={text} action={retry} />;
+    return <EmptyState icon={Unplug} hue="warning" title={t("service.offline_title")} text={text} action={retry} />;
   }
-  const refresh = <Button size="sm" variant="secondary" className="h-9" onClick={() => void reload()}><RefreshCw />{t("service.refresh")}</Button>;
+  const refresh = <Button variant="secondary" onClick={() => void reload()}><RefreshCw />{t("service.refresh")}</Button>;
   return (
     <div className="flex h-full flex-col">
       <PageHeader icon={Server} title={t("service.title")} actions={refresh}>
         <p className="text-[13px] text-text-2">{t("service.lead")}</p>
       </PageHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-8"><Cards view={view} /></div>
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pt-1 pb-6">
+        <Figures view={view} />
+        <Details view={view} />
+      </div>
     </div>
   );
 }

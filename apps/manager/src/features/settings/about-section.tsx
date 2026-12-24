@@ -2,7 +2,7 @@ import * as React from "react";
 import { Info } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { serviceApi } from "@/shared/api/service";
-import { Section } from "./sections";
+import { Card } from "@/shared/ui/card";
 
 type About = Awaited<ReturnType<typeof serviceApi.about>>;
 
@@ -25,11 +25,11 @@ export function AboutSection() {
   }, []);
   if (!about) return null;
   return (
-    <Section icon={Info} title={t("settings.about")}>
+    <Card hue="brand" icon={Info} title={t("settings.about")}>
       <p className="text-[13px]">{t("settings.about_version", { version: about.version, license: about.license })}</p>
-      <pre data-testid="about-notice" className="max-h-72 overflow-y-auto rounded-[10px] border border-white/[0.06] bg-surface-2/60 p-3 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap text-text-2 select-text">
+      <pre data-testid="about-notice" className="max-h-72 overflow-y-auto lx-well rounded-[12px] p-3.5 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap text-text-2 select-text">
         {about.notice}
       </pre>
-    </Section>
+    </Card>
   );
 }

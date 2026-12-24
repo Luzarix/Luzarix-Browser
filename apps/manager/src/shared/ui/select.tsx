@@ -25,7 +25,7 @@ interface SelectProps<T extends string> {
 
 function SearchLine(props: React.ComponentProps<"input">) {
   return (
-    <div className="relative shrink-0 border-b border-white/[0.07]">
+    <div className="relative shrink-0 border-b border-white/[0.08]">
       <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-text-3" />
       <input spellCheck={false} autoComplete="off" className="h-9 w-full bg-transparent pr-3 pl-8 text-[13px] placeholder:text-text-3 focus:outline-none" {...props} />
     </div>
@@ -82,7 +82,7 @@ export function Select<T extends string>({ value, choices, onChange, placeholder
         }}
         className={cn(
           controlClass,
-          "group flex cursor-pointer items-center gap-2 text-left disabled:cursor-default disabled:opacity-45 data-[state=open]:border-brand-400/70",
+          "group flex cursor-pointer items-center gap-2 text-left disabled:cursor-default disabled:opacity-45 data-[state=open]:border-brand-400",
           className,
         )}
       >

@@ -3,10 +3,11 @@ import { Monitor } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { LANGUAGE_FLAGS, LANGUAGE_NAMES, LANGUAGES } from "@/i18n/catalog";
 import { serviceApi } from "@/shared/api/service";
+import { Card } from "@/shared/ui/card";
 import { CopyText } from "@/shared/ui/copy-text";
 import { Flag } from "@/shared/ui/flag";
+import { Line } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
-import { Section } from "./sections";
 
 interface Computer {
   dataDir: string | null;
@@ -30,16 +31,6 @@ function useComputer(): Computer {
   return computer;
 }
 
-function Line({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[12px] font-medium tracking-wide text-text-2">{label}</span>
-      {children}
-      {hint && <span className="text-[12px] text-text-3">{hint}</span>}
-    </div>
-  );
-}
-
 const LANGUAGE_OPTIONS = LANGUAGES.map((value) => ({ value, label: LANGUAGE_NAMES[value], icon: <Flag country={LANGUAGE_FLAGS[value]} className="text-[15px]" /> }));
 
 /** This computer: the window's language (kept by the manager), the data folder and the recipient code. */
@@ -47,7 +38,7 @@ export function ComputerSection() {
   const { t, language, setLanguage } = useI18n();
   const { dataDir, code } = useComputer();
   return (
-    <Section icon={Monitor} title={t("settings.computer")}>
+    <Card hue="cyan" icon={Monitor} title={t("settings.computer")}>
       <Line label={t("settings.language")}>
         <Segmented value={language} onChange={setLanguage} options={LANGUAGE_OPTIONS} className="w-60" />
       </Line>
@@ -57,6 +48,6 @@ export function ComputerSection() {
       <Line label={t("settings.recipient_code")} hint={t("settings.recipient_code_hint")}>
         {code ? <CopyText text={code} testId="recipient-code" /> : <span className="text-[13px] text-text-3">…</span>}
       </Line>
-    </Section>
+    </Card>
   );
 }
