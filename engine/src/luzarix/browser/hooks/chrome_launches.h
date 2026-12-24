@@ -13,9 +13,9 @@ namespace luzarix::hooks {
 // Adds to the browser's --enable-features / --disable-features the features
 // Google launched through field trials to every Chrome of this version that
 // pages can see (core/chrome/launches.h): ungoogled-chromium applies no seed.
-// Called before Chrome builds its feature list
-// (ChromeFeatureListCreator::SetUpFieldTrials); a feature the command line
-// names keeps the command line's state.
+// Called after Chrome turned about:flags into switches and before it builds its
+// feature list (ChromeFeatureListCreator::GetOrCreateMetricsServicesManager); a
+// feature the command line names keeps the command line's state.
 void AddChromeLaunches(base::CommandLine& command_line);
 
 }  // namespace luzarix::hooks

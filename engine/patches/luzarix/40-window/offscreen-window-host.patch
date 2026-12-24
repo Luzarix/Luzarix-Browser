@@ -145,13 +145,13 @@ diff --git a/ui/views/widget/desktop_aura/desktop_window_tree_host_win.h b/ui/vi
  
  namespace aura {
  namespace client {
-@@ -402,6 +406,9 @@
+@@ -406,6 +410,9 @@
  
    std::unique_ptr<wm::ScopedTooltipDisabler> tooltip_disabler_;
  
 +  // Luzarix: BeginFrames of an offscreen window (null when visible).
 +  std::unique_ptr<luzarix::window::OffscreenBeginFrames> offscreen_begin_frames_;
 +
-   // Set to true when DesktopDragDropClientWin starts a touch-initiated drag
-   // drop and false when it finishes. While in touch drag, if touch move events
-   // are received, the equivalent mouse events are generated, because ole32
+   // Set to the initiating touch's id when DesktopDragDropClientWin starts a
+   // touch-initiated drag drop and reset when it finishes. While in touch drag,
+   // touch events for this id generate equivalent mouse events, because ole32

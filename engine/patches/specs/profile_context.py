@@ -14,11 +14,15 @@ EDITS = {
     "chrome/browser/profiles/profile_manager.cc": [
         include_after("chrome/browser/profiles/profile_manager.h", "luzarix/browser/profile/profile_context_options.h"),
         ("bool ProfileManager::IsAllowedProfilePath(const base::FilePath& path) const {\n"
-         "  return path.DirName() == user_data_dir();\n",
+         "  return path.DirName() == user_data_dir() && !path.EndsWithSeparator() &&\n"
+         "         profiles::IsValidProfileDirectoryName(path.BaseName());\n",
          "bool ProfileManager::IsAllowedProfilePath(const base::FilePath& path) const {\n"
          "  // Luzarix: a profile folder that lbc/1 `contexts.open` registered.\n"
-         "  return path.DirName() == user_data_dir() ||\n"
-         "         luzarix::profile::IsAllowedExternalProfilePath(path);\n"),
+         "  if (luzarix::profile::IsAllowedExternalProfilePath(path)) {\n"
+         "    return true;\n"
+         "  }\n"
+         "  return path.DirName() == user_data_dir() && !path.EndsWithSeparator() &&\n"
+         "         profiles::IsValidProfileDirectoryName(path.BaseName());\n"),
         ("base::FilePath ProfileManager::GetLastUsedProfileDir() {\n",
          "base::FilePath ProfileManager::GetLastUsedProfileDir() {\n"
          "  // Luzarix: the open context, so that nothing starts an empty profile.\n"

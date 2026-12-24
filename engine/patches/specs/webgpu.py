@@ -68,15 +68,14 @@ EDITS = {
     ],
     WEBGPU + "gpu.cc": [
         include_after(WEBGPU + "gpu.h", OURS),
-        ("  auto promise = resolver->Promise();\n"
-         "  RequestAdapterImpl(script_state, options, resolver);\n",
-         "  auto promise = resolver->Promise();\n"
+        ("  RequestAdapterImpl(script_state, options, resolver);\n  return promise;\n",
          "  // Luzarix: the device model's GPU set has no WebGPU adapter (row 9).\n"
          "  if (luzarix::fingerprint::WebGpuAdapterHidden()) {\n"
          "    resolver->Resolve(static_cast<GPUAdapter*>(nullptr));\n"
          "    return promise;\n"
          "  }\n"
-         "  RequestAdapterImpl(script_state, options, resolver);\n"),
+         "  RequestAdapterImpl(script_state, options, resolver);\n"
+         "  return promise;\n"),
     ],
     WEBGPU + "BUILD.gn": [
         ('    "//gpu/command_buffer/client:webgpu_interface",\n    "//services/metrics/public/cpp:ukm_builders",\n',

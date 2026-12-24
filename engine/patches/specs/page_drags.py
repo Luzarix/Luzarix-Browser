@@ -19,8 +19,9 @@ EDITS = {
          "          // Luzarix: the platform does not know the button of the API.\n"
          "          !luzarix::hooks::DragsInside(root_window) &&\n"
          "          !env->ConsumeLeftMousePressForDrag(content_native_view)) {\n"),
-        (f"  gfx::PointF screen_loc =\n      gfx::PointF({CURSOR});\n",
-         f"  gfx::PointF screen_loc = gfx::PointF({POINTER});\n"),
+        (f"    screen_loc = gfx::PointF({CURSOR});\n",
+         "    screen_loc = gfx::PointF(luzarix::hooks::DragPointer(\n"
+         "        display::Screen::Get()->GetCursorScreenPoint()));\n"),
         (f"  CHECK(transformed_pt.has_value(), base::NotFatalUntil::M158);\n  gfx::PointF screen_pt({CURSOR});\n",
          f"  CHECK(transformed_pt.has_value(), base::NotFatalUntil::M158);\n  gfx::PointF screen_pt({POINTER});\n"),
         (f"  CHECK(transformed_pt.has_value(), base::NotFatalUntil::M158);\n\n  gfx::PointF screen_pt({CURSOR});\n",

@@ -9,21 +9,22 @@ diff --git a/chrome/browser/metrics/chrome_feature_list_creator.cc b/chrome/brow
 +#include "luzarix/browser/hooks/chrome_launches.h"  // Luzarix
  
  #include <memory>
- #include <utility>
-@@ -237,6 +239,9 @@
- }
+ #include <string>
+@@ -200,6 +202,10 @@
+   // `TakeMetricsServicesManager()`.
+   CHECK(!metrics_services_manager_);
  
- void ChromeFeatureListCreator::SetUpFieldTrials() {
 +  // Luzarix: Chrome's field-trial launches that pages can see, as the
 +  // seed of a Google Chrome of this version switches them.
 +  luzarix::hooks::AddChromeLaunches(*base::CommandLine::ForCurrentProcess());
-   browser_field_trials_ =
-       std::make_unique<ChromeBrowserFieldTrials>(local_state_.get());
- 
++
+   // `variations::CreateFeatureList()` calls this right after it converts
+   // about:flags to switches. Apply command-line switches to `local_state_` now
+   // so switches added from about:flags take effect (including during early
 diff --git a/chrome/browser/metrics/BUILD.gn b/chrome/browser/metrics/BUILD.gn
 --- a/chrome/browser/metrics/BUILD.gn
 +++ b/chrome/browser/metrics/BUILD.gn
-@@ -296,6 +296,7 @@
+@@ -298,6 +298,7 @@
      "//chrome/browser/resource_coordinator",
      "//chrome/browser/resource_coordinator:mojo_bindings",
      "//chrome/browser/resource_coordinator:utils",
