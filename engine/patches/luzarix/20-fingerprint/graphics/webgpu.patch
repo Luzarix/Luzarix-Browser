@@ -92,10 +92,10 @@ diff --git a/third_party/blink/renderer/modules/webgpu/gpu.cc b/third_party/blin
  
  #include <utility>
  
-@@ -392,6 +394,11 @@
-       MakeGarbageCollected<ScriptPromiseResolver<IDLNullable<GPUAdapter>>>(
-           script_state);
-   auto promise = resolver->Promise();
+@@ -423,6 +425,11 @@
+     return promise;
+   }
+ 
 +  // Luzarix: the device model's GPU set has no WebGPU adapter (row 9).
 +  if (luzarix::fingerprint::WebGpuAdapterHidden()) {
 +    resolver->Resolve(static_cast<GPUAdapter*>(nullptr));

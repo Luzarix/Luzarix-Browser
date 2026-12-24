@@ -10,16 +10,21 @@ from anchored import include_after  # noqa: E402
 
 PATCH = "luzarix/20-fingerprint/identity/chrome-launches.patch"
 
-SET_UP = "void ChromeFeatureListCreator::SetUpFieldTrials() {\n"
+# variations::CreateFeatureList() asks for the manager once, between turning about:flags into switches and building the
+# feature list.
+FLAGS_APPLIED = ("ChromeFeatureListCreator::GetOrCreateMetricsServicesManager() {\n"
+                 "  // `variations::CreateFeatureList()` calls this once, before\n"
+                 "  // `TakeMetricsServicesManager()`.\n"
+                 "  CHECK(!metrics_services_manager_);\n")
 DEPS_ANCHOR = '    "//chrome/browser/resource_coordinator:utils",\n'
 
 EDITS = {
     "chrome/browser/metrics/chrome_feature_list_creator.cc": [
         include_after("chrome/browser/metrics/chrome_feature_list_creator.h",
                       "luzarix/browser/hooks/chrome_launches.h"),
-        (SET_UP,
-         SET_UP +
-         "  // Luzarix: Chrome's field-trial launches that pages can see, as the\n"
+        (FLAGS_APPLIED,
+         FLAGS_APPLIED +
+         "\n  // Luzarix: Chrome's field-trial launches that pages can see, as the\n"
          "  // seed of a Google Chrome of this version switches them.\n"
          "  luzarix::hooks::AddChromeLaunches(*base::CommandLine::ForCurrentProcess());\n"),
     ],

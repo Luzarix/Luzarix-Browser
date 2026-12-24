@@ -10,27 +10,26 @@ diff --git a/content/browser/web_contents/web_contents_view_aura.cc b/content/br
  
  #include <stddef.h>
  #include <stdint.h>
-@@ -852,8 +854,8 @@
-   aura::Window* window = GetContentNativeView();
-   CHECK(window);
+@@ -882,7 +884,8 @@
+     aura::Window* window = GetContentNativeView();
+     CHECK(window);
  
--  gfx::PointF screen_loc =
--      gfx::PointF(display::Screen::Get()->GetCursorScreenPoint());
-+  gfx::PointF screen_loc = gfx::PointF(luzarix::hooks::DragPointer(
-+      display::Screen::Get()->GetCursorScreenPoint()));
-   gfx::PointF client_loc = screen_loc;
-   aura::client::ScreenPositionClient* screen_position_client =
-       aura::client::GetScreenPositionClient(window->GetRootWindow());
-@@ -1348,6 +1350,8 @@
+-    screen_loc = gfx::PointF(display::Screen::Get()->GetCursorScreenPoint());
++    screen_loc = gfx::PointF(luzarix::hooks::DragPointer(
++        display::Screen::Get()->GetCursorScreenPoint()));
+     gfx::PointF client_point = *screen_loc;
+     aura::client::ScreenPositionClient* screen_position_client =
+         aura::client::GetScreenPositionClient(window->GetRootWindow());
+@@ -1392,6 +1395,8 @@
        // the platform drag loop or the window manager, must not satisfy this
        // check.
        if (event_info.source == ui::mojom::DragEventSource::kMouse &&
 +          // Luzarix: the platform does not know the button of the API.
 +          !luzarix::hooks::DragsInside(root_window) &&
            !env->ConsumeLeftMousePressForDrag(content_native_view)) {
-         EndDrag(std::move(source_rwh_weak_ptr), result_op);
-         return;
-@@ -1592,7 +1596,8 @@
+         EndDrag(std::move(source_rwh_weak_ptr), result_op,
+                 /*drag_started=*/false);
+@@ -1638,7 +1643,8 @@
    }
  
    CHECK(transformed_pt.has_value(), base::NotFatalUntil::M158);
@@ -40,7 +39,7 @@ diff --git a/content/browser/web_contents/web_contents_view_aura.cc b/content/br
    current_rwh_for_drag_->DragTargetDragEnter(
        *current_drag_data_, transformed_pt.value(), screen_pt, op_mask,
        ui::EventFlagsToWebEventModifiers(drop_metadata.flags),
-@@ -1848,7 +1853,8 @@
+@@ -1894,7 +1900,8 @@
  
    CHECK(transformed_pt.has_value(), base::NotFatalUntil::M158);
  
