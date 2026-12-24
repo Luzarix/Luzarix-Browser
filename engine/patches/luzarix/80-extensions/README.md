@@ -18,3 +18,5 @@ needs no hook: `//luzarix/browser/profile_extensions` calls Chrome's own install
 | Verification of an extension's files against the store's signed list | off: Chrome would repair a changed file |
 | `chrome.system.cpu.getInfo().modelName` and the times of the processors | the computer's own: a device model names no processor |
 | The store's question before an installation | a dialog of the system window. A profile without a window has nobody to answer it: `extensions.install` is the way there |
+| `chrome.privacy.services.safeBrowsingEnabled` and `safeBrowsingExtendedReportingEnabled` | absent: the base layer has no Safe Browsing. Only an extension with the `privacy` permission sees it |
+| Other values of `chrome.privacy` | an extension with that permission reads the profile's own settings: saving of passwords, autofill, translation, search suggestions and the pages for unreachable sites are off by default |
