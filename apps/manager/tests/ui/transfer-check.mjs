@@ -1,16 +1,22 @@
 // Profile transfer through the manager's UI in a running debug build, driven over DevTools: Transfer… a stopped
 // profile with a generated password as a copy (the file lands in the Downloads folder), then Import… the same file
-// with that password, see its preview and add it as a copy: the service then has one profile more.
+// with that password, see its preview and add it as a copy: the service then has one profile more. On the way: the
+// sizes and the sites before the export, a site left out, the own file recognised, and the continuity report after
+// the first start of the imported copy.
 //
 //   node tests/ui/transfer-check.mjs [--shots <folder>]
 //
-// Needs the manager's debug build with a service whose engine is the fake one.
+// Needs the manager's debug build with a service whose engine is the fake one, and LB_DATA_DIR of that service.
 
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { connect, evaluate, screenshot, until } from "./cdp.mjs";
 
 const NAME = "Transfer check";
+const SITE = "web.example.com";
+const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "../../../../service/tests/fixtures/profiles/shop/user-data");
+const SIZES = `${"document.querySelector('[role=dialog]')"}?.querySelector('[data-testid=transfer-sizes]')`;
 const invoke = (command, args = {}) => `window.__TAURI_INTERNALS__.invoke(${JSON.stringify(command)}, ${JSON.stringify(args)})`;
 const DIALOG = `document.querySelector('[role=dialog]')`;
 const RADIO = (pattern) => `([...${DIALOG}.querySelectorAll('[role=radio]')].find((b) => ${pattern}.test(b.textContent)).click(), true)`;
@@ -27,7 +33,19 @@ async function profileId(cdp) {
   const find = `${invoke("profiles_all")}.then((list) => list.find((p) => p.name === ${JSON.stringify(NAME)})?.id ?? null)`;
   if (!(await evaluate(cdp, find))) await evaluate(cdp, invoke("profiles_create", { draft: { names: [NAME] } }));
   await until(cdp, `${find}.then((id) => id && !!document.querySelector('[role=row][data-id="' + id + '"]'))`);
-  return evaluate(cdp, find);
+  const id = await evaluate(cdp, find);
+  // Site data to measure and to leave out.
+  cpSync(FIXTURE, join(process.env.LB_DATA_DIR, "profiles", id, "user-data"), { recursive: true });
+  return id;
+}
+
+/** Waits for the measured sizes and switches the fixture's site off. */
+async function leaveSiteOut(cdp) {
+  await until(cdp, `!!${SIZES}?.querySelector('details')`, 15000);
+  await evaluate(cdp, `(${SIZES}.querySelector('details').open = true)`);
+  await evaluate(cdp, `(${SIZES}.querySelector('[role=switch][aria-label="${SITE}"]').click(), true)`);
+  await until(cdp, `[...${SIZES}.querySelectorAll('.text-warning')].some((p) => p.textContent.includes("${SITE}"))`);
+  await evaluate(cdp, `(${SIZES}.scrollIntoView({ block: "end" }), true)`);
 }
 
 async function exportProfile(cdp, id, shot) {
@@ -35,6 +53,7 @@ async function exportProfile(cdp, id, shot) {
   await until(cdp, `[...document.querySelectorAll('[role=menuitem]')].some((item) => /Transfer…|Передать…/.test(item.textContent))`);
   await evaluate(cdp, `([...document.querySelectorAll('[role=menuitem]')].find((item) => /Transfer…|Передать…/.test(item.textContent)).click(), true)`);
   await until(cdp, `!!${DIALOG}?.querySelector('[data-testid=transfer-run]')`);
+  await leaveSiteOut(cdp);
   await evaluate(cdp, RADIO("/With a password|С паролем/"));
   await until(cdp, `!!${DIALOG}.querySelector('[data-testid=transfer-password]')`);
   const password = await evaluate(cdp, `${DIALOG}.querySelector('[data-testid=transfer-password]').value`);
@@ -56,11 +75,24 @@ async function importFile(cdp, path, password, shot) {
   await evaluate(cdp, `(${DIALOG}.querySelector('[data-testid=import-open]').click(), true)`);
   await until(cdp, `!!${DIALOG}.querySelector('[data-testid=import-profiles]')`, 30000);
   const listed = await evaluate(cdp, `${DIALOG}.querySelector('[data-testid=import-profiles]').textContent`);
+  const sender = await evaluate(cdp, `${DIALOG}.textContent`);
   await evaluate(cdp, RADIO("/Add as copies|Добавить копиями/"));
   await shot("import");
   await evaluate(cdp, `(${DIALOG}.querySelector('[data-testid=import-add]').click(), true)`);
   await until(cdp, `!${DIALOG}`, 30000);
-  return listed;
+  return { listed, sender };
+}
+
+/** Starts the imported copy and reads what the window says about its first start. */
+async function continuityOf(cdp, known) {
+  const added = await evaluate(cdp, `${invoke("profiles_all")}.then((list) => list.find((p) => !${JSON.stringify(known)}.includes(p.id))?.id ?? null)`);
+  if (!added) return { toast: false, card: false };
+  await evaluate(cdp, invoke("profiles_start", { ids: [added], confirm_errors: true, window_mode: "offscreen" }));
+  const said = `/moved completely|difference|перенесён полностью|отличи/.test(document.querySelector('[role=status]').textContent)`;
+  const toast = await until(cdp, said, 45000).then(() => true, () => false);
+  await evaluate(cdp, `(document.querySelector('[role=row][data-id="${added}"]').dispatchEvent(new MouseEvent('dblclick', {bubbles: true})), true)`);
+  const card = await until(cdp, `!!document.querySelector('[data-testid=editor-continuity]')`, 15000).then(() => true, () => false);
+  return { toast, card };
 }
 
 async function main() {
@@ -70,15 +102,22 @@ async function main() {
   const cdp = await connect();
   const shot = async (name) => shots && writeFileSync(join(shots, `${name}.png`), await screenshot(cdp));
   const id = await profileId(cdp);
-  const before = await evaluate(cdp, COUNT);
+  const known = await evaluate(cdp, `${invoke("profiles_all")}.then((list) => list.map((p) => p.id))`);
+  const before = known.length;
   const { password, path } = await exportProfile(cdp, id, shot);
   const written = existsSync(path);
-  const listed = await importFile(cdp, path, password, shot);
+  const { listed, sender } = await importFile(cdp, path, password, shot);
   await until(cdp, `${COUNT}.then((count) => count === ${before + 1})`, 15000).catch(() => undefined);
+  const after = await evaluate(cdp, COUNT);
+  const continuity = await continuityOf(cdp, known);
+  await shot("continuity");
   const checks = {
     "the transfer file is in the Downloads folder": written && path.endsWith(".lbprofile"),
     "the preview lists the profile": listed.includes(NAME),
-    "the import adds one profile": (await evaluate(cdp, COUNT)) === before + 1,
+    "the import adds one profile": after === before + 1,
+    "a file of this computer is not from an unknown sender": /This computer|Этот компьютер/.test(sender) && !/Unknown sender|Неизвестный отправитель/.test(sender),
+    "the first start of the copy is reported": continuity.toast,
+    "the overview shows the transfer check": continuity.card,
   };
   if (existsSync(path)) rmSync(path);
   for (const [name, passed] of Object.entries(checks)) console.log(`${passed ? "ok  " : "FAIL"} ${name}`);
