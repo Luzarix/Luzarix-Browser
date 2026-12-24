@@ -1,6 +1,6 @@
 //! A DNS-over-HTTPS test server: RFC 8484 `POST /dns-query` over HTTP/1.1 and TLS (the test identity). It answers
 //! A and AAAA questions from a table (unknown names get "no such name") and records every question as
-//! `<name> A` or `<name> AAAA`.
+//! `<name> A`, `<name> AAAA` or `<name> HTTPS`.
 
 use std::collections::BTreeMap;
 use std::io;
@@ -21,9 +21,9 @@ pub async fn doh_server(table: BTreeMap<String, Vec<IpAddr>>) -> TestServer {
         let (table, acceptor) = (table.clone(), acceptor.clone());
         async move {
             let mut client = acceptor.accept(stream).await?;
-            while let Some(query) = read_request(&mut client).await? {
+            while let Some((query, last)) = read_request(&mut client).await? {
                 let (name, kind, end) = question(&query)?;
-                seen.push(format!("{name} {}", if kind == 1 { "A" } else { "AAAA" }));
+                seen.push(format!("{name} {}", type_name(kind)));
                 let found = table.get(&name.to_ascii_lowercase()).cloned();
                 let answer = respond(&query[..end], kind, found.as_deref());
                 let head = format!(
@@ -33,17 +33,29 @@ pub async fn doh_server(table: BTreeMap<String, Vec<IpAddr>>) -> TestServer {
                 client.write_all(head.as_bytes()).await?;
                 client.write_all(&answer).await?;
                 client.flush().await?;
+                if last {
+                    break;
+                }
             }
-            Ok(())
+            client.shutdown().await
         }
     })
     .await
 }
 
-/// The body of the next request, or `None` when the client closed the connection.
+fn type_name(kind: u16) -> String {
+    match kind {
+        1 => "A".into(),
+        28 => "AAAA".into(),
+        65 => "HTTPS".into(),
+        other => format!("TYPE{other}"),
+    }
+}
+
+/// The body of the next request and whether the client wants no other on this connection, or `None` when it closed it.
 async fn read_request<S: AsyncRead + AsyncWrite + Unpin>(
     client: &mut S,
-) -> io::Result<Option<Vec<u8>>> {
+) -> io::Result<Option<(Vec<u8>, bool)>> {
     let mut head = Vec::new();
     while !head.ends_with(b"\r\n\r\n") {
         match client.read_u8().await {
@@ -62,7 +74,7 @@ async fn read_request<S: AsyncRead + AsyncWrite + Unpin>(
         .ok_or_else(|| io::Error::other("no content-length"))?;
     let mut body = vec![0u8; length];
     client.read_exact(&mut body).await?;
-    Ok(Some(body))
+    Ok(Some((body, head.contains("connection: close"))))
 }
 
 /// The question's name, type and the offset where it ends.
@@ -102,6 +114,8 @@ fn respond(query: &[u8], kind: u16, found: Option<&[IpAddr]>) -> Vec<u8> {
     out[2] = 0x81;
     out[3] = if found.is_some() { 0x80 } else { 0x83 };
     out[6..8].copy_from_slice(&(records.len() as u16).to_be_bytes());
+    // The question alone is repeated: none of the query's additional records (EDNS) follow.
+    out[8..12].fill(0);
     for data in records {
         out.extend_from_slice(&[0xC0, 0x0C]);
         out.extend_from_slice(&kind.to_be_bytes());
