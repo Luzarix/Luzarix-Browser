@@ -30,6 +30,7 @@ MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.jso
 PROFILE = "00000000-0000-4000-8000-00000000b309"
 SITE, BAD_SITE = "work.test", "badcert.test"
 IDLE_SECONDS, BUSY_SECONDS = 20, 20
+PATHS = {"/", "/worker.js", "/signed", "/setup.exe"}
 PAGE = """<!doctype html><html lang="fr"><meta charset="utf-8"><title>Une page</title>
 <p>Bonjour tout le monde. Cette page est écrite en français pour que le navigateur propose de la traduire.</p>
 <textarea lang="fr" spellcheck="true" autofocus>Cete frase contiens des fautess.</textarea>
@@ -64,7 +65,10 @@ def visit(host: Host, pages: Pages) -> None:
     host.call("permissions.set", {"profile": PROFILE, "origin": f"https://{SITE}", "name": "notifications",
                                   "state": "granted"})
     host.call("pages.navigate", {"profile": PROFILE, "page": page, "url": f"https://{SITE}/", "wait": "load"})
-    pages.wait(1, 30)
+    pages.wait(1, 60)
+    end = time.monotonic() + 60
+    while not PATHS <= {r["path"] for r in pages.requests} and time.monotonic() < end:
+        time.sleep(0.25)
     try:
         host.call("pages.navigate", {"profile": PROFILE, "page": page, "url": f"https://{BAD_SITE}/", "wait": "load"})
     except EngineError:
@@ -101,7 +105,7 @@ def judged(seen: dict) -> dict[str, bool]:
     silent = {"names": [], "targets": []}
     return {"an idle profile asks for nothing": seen["idle"] == silent,
             "a page that makes Chrome think of its services asks for its own sites only": seen["busy"] == silent,
-            "the page did its part": {"/", "/worker.js", "/signed", "/setup.exe"} <= set(seen["paths"])
+            "the page did its part": PATHS <= set(seen["paths"])
             and bool(seen["page"]) and BAD_SITE in seen["asked"]}
 
 

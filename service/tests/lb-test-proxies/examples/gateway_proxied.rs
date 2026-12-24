@@ -2,7 +2,7 @@
 //! an HTTP proxy, or a SOCKS5 proxy that carries UDP. Behind it answers a resolver of its own that knows one name, a
 //! site on this computer. The gateway's address, the route token and its DNS endpoint come first as one JSON line; when
 //! the input ends, a second line tells what the proxy and the resolver were asked for, whether the route refused a
-//! datagram and whether this computer's own resolver was asked for the name.
+//! datagram and whether this computer's own resolver was asked for the name (`null`: it keeps no names).
 //!
 //! ```text
 //! cargo run -p lb-test-proxies --example gateway_proxied -- http site.test
@@ -110,7 +110,7 @@ mod proxied {
             "{}",
             json!({"proxy": proxy.seen.all(), "resolver": resolver.seen.all(),
                    "udp_refused": route.traffic.snapshot().udp_refused,
-                   "system_resolver": lb_platform::dns_cache::holds(&name).expect("the resolver's cache")})
+                   "system_resolver": lb_platform::dns_cache::holds(&name).ok()})
         );
     }
 }
