@@ -87,6 +87,8 @@ model; no surface value can be set around it. Sizes are CSS pixels — the value
 | `battery` | `"none"` | `"none"` (desktop) or `{ "level_percent", "charging" }` (laptop) |
 | `storage_gb` | required | disk size; the storage quota follows |
 | `theme` | light, no preferences | `color_scheme`, `reduced_motion`, `contrast`, `forced_colors`, `inverted_colors` |
+| `text_rendering` | as the host draws text | Windows: `smoothing`, `pixel_structure`, `tuned` (`contrast`, `gamma`) — the system's text settings (ADR 0010) |
+| `graphics_driver` | the driver's defaults | `anisotropic_filtering` (`x2`, `x4`, `x8`, `x16`): the level an NVIDIA control panel forces on every program (ADR 0012); it changes WebGL, WebGPU and canvas pictures of textures squeezed along one axis, and nothing a page can ask for |
 
 **Catalogue sets** are referenced as `{ "set": "<id>", "version": <n> }`. The version is pinned in the profile, so a
 catalogue update never changes the fingerprint of an existing profile; the catalogue keeps every published version.
@@ -122,8 +124,8 @@ connection. `proxy` is the id of an entry in the service's proxy list (absent: n
 `seed` is 32 random bytes in base64: the profile's salt. Every choice drawn for the profile comes from it with domain
 separation, so it is the same on every computer: the position near the exit's city, the rhythm of human-like input,
 the processors its renderers run on, the pace of the on-device model's download. Nothing is noised after rendering
-(ADR 0010): profiles differ inside rendering, as real PCs do (`device.text_rendering`). The switches `canvas`, `webgl`,
-`audio` and `client_rects` of older files are read and ignored, and never written.
+(ADR 0010): profiles differ inside rendering, as real PCs do (`device.text_rendering`, `device.graphics_driver`). The switches
+`canvas`, `webgl`, `audio` and `client_rects` of older files are read and ignored, and never written.
 
 ### `behavior`, `start`, `automation`, `diagnostics`
 

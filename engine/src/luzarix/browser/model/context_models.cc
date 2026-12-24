@@ -18,6 +18,7 @@
 #include "base/synchronization/lock.h"
 #include "base/version_info/version_info.h"
 #include "content/public/browser/browser_context.h"
+#include "luzarix/browser/model/driver_filtering.h"
 #include "luzarix/browser/model/engine_model_json.h"
 
 namespace luzarix::model {
@@ -76,6 +77,7 @@ void LoadHostModel() {
   if (!parsed) {
     LOG(FATAL) << "luzarix: the device model is malformed at " << error;
   }
+  SetHostFiltering(*parsed);
   g_host_model.store(new core::DeviceModel(std::move(*parsed)),
                      std::memory_order_release);
 }
@@ -114,6 +116,15 @@ std::optional<float> DeviceMemoryOfContext(content::BrowserContext* context) {
     return std::nullopt;
   }
   return static_cast<float>(core::NavigatorDeviceMemory(model->memory_gb));
+}
+
+hooks::ExtensionHardware ExtensionHardwareOfContext(
+    content::BrowserContext* context) {
+  const core::DeviceModel* model = ModelFor(context);
+  if (!model || !core::SurfaceOn(*model, "hardware")) {
+    return {};
+  }
+  return {.cpu_cores = model->cpu_cores, .memory_gb = model->memory_gb};
 }
 
 }  // namespace luzarix::model

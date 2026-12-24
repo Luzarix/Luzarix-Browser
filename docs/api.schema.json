@@ -42,9 +42,13 @@
           "default": []
         },
         "token": {
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ApiToken"
+            },
+            {
+              "type": "null"
+            }
           ],
           "description": "Token of remote access; required on a WebSocket connection, ignored on the local pipe or socket."
         }
@@ -70,6 +74,12 @@
       "pattern": "^[a-z_]+\\.([a-z_]+|\\*)$",
       "description": "An event name or a group pattern (`page.*`)."
     },
+    "ApiToken": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "description": "The token of remote access, as `service.remote_access.token` gives it. Keep it like a password."
+    },
     "HelloResult": {
       "type": "object",
       "additionalProperties": false,
@@ -91,7 +101,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Methods this service implements."
+          "description": "Methods this service implements for this client: a network client is not offered those that only a program on\nthe service's computer can call."
         },
         "events": {
           "type": "array",
@@ -455,14 +465,30 @@
             "null"
           ],
           "format": "uint16",
-          "minimum": 0,
+          "minimum": 1,
           "maximum": 65535,
-          "description": "Port; absent means a random free port."
+          "description": "Port; absent means a free port chosen at every start of the service (`service.remote_access.status` names it)."
         },
         "all_interfaces": {
           "type": "boolean",
-          "description": "Listen on every interface (TLS) instead of loopback only.",
+          "description": "Listen on every IPv4 address of the computer (TLS) instead of loopback only.",
           "default": false
+        },
+        "address": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "ip",
+          "description": "Listen on this address of the computer only (TLS unless it is a loopback address); not with `all_interfaces`."
+        },
+        "origins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Web pages that may connect, by origin (`https://panel.example`, `http://localhost:5173`); any other page is\nrefused. Programs, which send no `Origin`, are not concerned.",
+          "maxItems": 32
         }
       },
       "description": "Access to the API over WebSocket. Off until the user turns it on; beyond loopback only with TLS."
@@ -508,6 +534,142 @@
         "settings"
       ],
       "description": "Params of `service.settings.set`."
+    },
+    "RemoteAccessStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "The setting is on."
+        },
+        "listening": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RemoteEndpoint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the service listens; absent while it does not."
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RemoteAccessError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why it does not listen although the setting is on."
+        },
+        "clients": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Connected network clients."
+        }
+      },
+      "required": [
+        "enabled",
+        "clients"
+      ],
+      "description": "Result of `service.remote_access.status`."
+    },
+    "RemoteEndpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "type": "string",
+          "format": "ip",
+          "description": "The address (`127.0.0.1`; `0.0.0.0`: every IPv4 address of the computer)."
+        },
+        "port": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535,
+          "description": "The port."
+        },
+        "fingerprint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "SHA-256 of the certificate (`AB:CD:…`), for clients to pin; absent on a loopback address, which has no TLS:\nthere the URL is `ws://`, with a fingerprint it is `wss://`."
+        }
+      },
+      "required": [
+        "address",
+        "port"
+      ],
+      "description": "Where the service listens to the network."
+    },
+    "RemoteAccessError": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "$ref": "#/$defs/RemoteAccessProblem",
+          "description": "The reason, for programs."
+        },
+        "message": {
+          "type": "string",
+          "description": "English text; may change between versions."
+        }
+      },
+      "required": [
+        "reason",
+        "message"
+      ],
+      "description": "Why the service does not listen."
+    },
+    "RemoteAccessProblem": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "port_in_use",
+          "description": "Another program uses the port."
+        },
+        {
+          "type": "string",
+          "const": "address_missing",
+          "description": "The computer does not have the address."
+        },
+        {
+          "type": "string",
+          "const": "not_permitted",
+          "description": "The system does not let the service use the port."
+        },
+        {
+          "type": "string",
+          "const": "no_tls",
+          "description": "This build of the service has no TLS: only a loopback address can be used."
+        },
+        {
+          "type": "string",
+          "const": "other",
+          "description": "Anything else; the message says it."
+        }
+      ],
+      "description": "What keeps the service from listening."
+    },
+    "RemoteAccessToken": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "token": {
+          "$ref": "#/$defs/ApiToken",
+          "description": "The token."
+        }
+      },
+      "required": [
+        "token"
+      ],
+      "description": "Result of `service.remote_access.token` and `service.remote_access.replace_token`."
     },
     "ShutdownParams": {
       "type": "object",
@@ -1332,6 +1494,17 @@
             }
           ],
           "description": "How the system draws text (Windows; ADR 0010); absent: as the host draws it."
+        },
+        "graphics_driver": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GraphicsDriver"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the user set in the graphics driver's control panel (ADR 0012); absent: the driver's defaults."
         }
       },
       "required": [
@@ -1994,6 +2167,45 @@
       ],
       "description": "DirectWrite's rendering parameters the ClearType tuner leaves in the registry."
     },
+    "GraphicsDriver": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "anisotropic_filtering": {
+          "$ref": "#/$defs/AnisotropicFiltering",
+          "description": "Anisotropic filtering the driver forces on every program (NVIDIA's \"Manage 3D settings\"; its \"Balanced\" and\n\"Quality\" image settings choose `x4` and `x8`)."
+        }
+      },
+      "required": [
+        "anisotropic_filtering"
+      ],
+      "description": "The settings of the graphics driver that change what Chrome draws."
+    },
+    "AnisotropicFiltering": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "x2",
+          "description": "2x."
+        },
+        {
+          "type": "string",
+          "const": "x4",
+          "description": "4x."
+        },
+        {
+          "type": "string",
+          "const": "x8",
+          "description": "8x."
+        },
+        {
+          "type": "string",
+          "const": "x16",
+          "description": "16x."
+        }
+      ],
+      "description": "A level of anisotropic filtering, as the control panel offers them."
+    },
     "Locale": {
       "type": "object",
       "additionalProperties": false,
@@ -2323,7 +2535,7 @@
           "items": {
             "$ref": "#/$defs/ExtensionId"
           },
-          "description": "Installed extensions that are enabled.",
+          "description": "Installed extensions that are on; every other installed one is off.",
           "maxItems": 64
         }
       },
@@ -8882,7 +9094,19 @@
         },
         "enabled": {
           "type": "boolean",
-          "description": "Enabled."
+          "description": "On."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Its button is on the toolbar, not only in the extensions menu.",
+          "default": false
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Icon as a `data:` URL."
         }
       },
       "required": [
@@ -8901,21 +9125,93 @@
           "$ref": "#/$defs/ProfileSelector",
           "description": "The profile."
         },
+        "force": {
+          "type": "boolean",
+          "description": "Act on a profile created by another client.",
+          "default": false
+        },
         "path": {
-          "$ref": "#/$defs/FilePath",
-          "description": "Folder or `.crx` file."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FilePath"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Folder with a `manifest.json`, a `.crx` or a `.zip` file."
+        },
+        "package": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PackageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A package of the library."
         },
         "enable": {
           "type": "boolean",
           "description": "Enable it.",
           "default": true
+        },
+        "pin": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Pin its button to the toolbar; without it the button stays as it is (in the extensions menu at first)."
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "Params of `extensions.install`: `path` or `package`."
+    },
+    "PackageId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "Id of a package in the library: the beginning of the hash of its files."
+    },
+    "ExtensionUpdateParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "force": {
+          "type": "boolean",
+          "description": "Act on a profile created by another client.",
+          "default": false
+        },
+        "extension": {
+          "$ref": "#/$defs/ExtensionId",
+          "description": "The extension."
+        },
+        "enabled": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "On or off."
+        },
+        "pinned": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "On the toolbar, or in the extensions menu."
         }
       },
       "required": [
         "profile",
-        "path"
+        "extension"
       ],
-      "description": "Params of `extensions.install`."
+      "description": "Params of `extensions.update`: what is not given stays as it is."
     },
     "RemoveParams": {
       "type": "object",
@@ -8924,6 +9220,11 @@
         "profile": {
           "$ref": "#/$defs/ProfileSelector",
           "description": "The profile."
+        },
+        "force": {
+          "type": "boolean",
+          "description": "Act on a profile created by another client.",
+          "default": false
         },
         "extension": {
           "$ref": "#/$defs/ExtensionId",
@@ -8935,6 +9236,75 @@
         "extension"
       ],
       "description": "Params of `extensions.remove`."
+    },
+    "PackageList": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "packages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PackageInfo"
+          },
+          "description": "The packages, by name."
+        }
+      },
+      "required": [
+        "packages"
+      ],
+      "description": "Result of `extensions.library.list`."
+    },
+    "PackageInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "package": {
+          "$ref": "#/$defs/PackageId",
+          "description": "Id."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name."
+        },
+        "version": {
+          "type": "string",
+          "description": "Version."
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Icon as a `data:` URL."
+        },
+        "size_bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Size of its files."
+        }
+      },
+      "required": [
+        "package",
+        "name",
+        "version",
+        "size_bytes"
+      ],
+      "description": "A package of the library."
+    },
+    "PackageTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "package": {
+          "$ref": "#/$defs/PackageId",
+          "description": "The package."
+        }
+      },
+      "required": [
+        "package"
+      ],
+      "description": "Params that name a package."
     },
     "ProfileAdded": {
       "type": "object",
@@ -9422,6 +9792,28 @@
         "download"
       ],
       "description": "`download.finished`: completed, cancelled or failed."
+    },
+    "ExtensionsChanged": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "enabled": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExtensionId"
+          },
+          "description": "The extensions that are on now."
+        }
+      },
+      "required": [
+        "profile",
+        "enabled"
+      ],
+      "description": "`extensions.changed`: an extension was installed, removed, switched on or off, or pinned: by a call, or by the user\nin the profile's own window. `extensions.list` tells the rest."
     },
     "TracerChanged": {
       "type": "object",
@@ -9992,6 +10384,30 @@
       },
       "result": {
         "$ref": "#/$defs/ServiceSettings"
+      }
+    },
+    "service.remote_access.status": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/RemoteAccessStatus"
+      }
+    },
+    "service.remote_access.token": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/RemoteAccessToken"
+      }
+    },
+    "service.remote_access.replace_token": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/RemoteAccessToken"
       }
     },
     "service.shutdown": {
@@ -10722,9 +11138,33 @@
         "$ref": "#/$defs/ExtensionInfo"
       }
     },
+    "extensions.update": {
+      "params": {
+        "$ref": "#/$defs/ExtensionUpdateParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ExtensionInfo"
+      }
+    },
     "extensions.remove": {
       "params": {
         "$ref": "#/$defs/RemoveParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "extensions.library.list": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/PackageList"
+      }
+    },
+    "extensions.library.remove": {
+      "params": {
+        "$ref": "#/$defs/PackageTarget"
       },
       "result": {
         "$ref": "#/$defs/Empty"
@@ -10815,6 +11255,11 @@
     "download.finished": {
       "params": {
         "$ref": "#/$defs/DownloadFinished"
+      }
+    },
+    "extensions.changed": {
+      "params": {
+        "$ref": "#/$defs/ExtensionsChanged"
       }
     },
     "tracer.changed": {

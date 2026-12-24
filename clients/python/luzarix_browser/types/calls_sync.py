@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Protocol
 from .automation import CdpEndpoint
 from .clipboard import ClipboardContent, ClipboardSetParams
 from .common import BlobResult, Count
-from .common_2 import Empty, FingerprintRequest
-from .common_3 import ImageResult, ProfileTarget
+from .common_2 import Empty
+from .common_3 import FingerprintRequest, ImageResult, ProfileTarget
 from .cookies import CookieList, CookiesDeleteParams, CookiesExportParams, CookiesGetParams, CookiesSetParams
 from .dialogs import AnswerParams
 from .downloads import CancelParams, DownloadList, SetDirParams
@@ -17,7 +17,9 @@ from .element import (
     UploadParams,
 )
 from .engines import EngineInfo, EngineInstallParams, EngineList, EngineRemoveParams, EngineUpdates
-from .extensions import ExtensionInfo, ExtensionList, InstallParams, RemoveParams
+from .extensions import (
+    ExtensionInfo, ExtensionList, ExtensionUpdateParams, InstallParams, PackageList, PackageTarget, RemoveParams,
+)
 from .fingerprint import CatalogList, CatalogListParams, GeneratedFingerprint, ValidateParams, ValidationReport
 from .frames import FramesCloseParams, FramesHandle, FramesOpenParams
 from .input import DragParams, KeyParams, MouseParams, MoveToParams, ScheduleParams, ScheduleResult
@@ -39,13 +41,14 @@ from .proxies import (
     ProxyRotateParams, ProxyUpdateParams,
 )
 from .script import EvaluateParams, EvaluateResult
-from .service import ServiceSettings, ServiceStatus, SettingsSetParams, ShutdownParams
+from .service import (
+    RemoteAccessStatus, RemoteAccessToken, ServiceSettings, ServiceStatus, SettingsSetParams, ShutdownParams,
+)
 from .session import HelloParams, HelloResult
 from .storage import StorageClearParams
 from .stream import StreamHandle, StreamStartParams, StreamStopParams, StreamTotals
 from .tracer import AtPointParams, DiffParams, DiffResult, NodeAtPoint, QueryParams
 from .tracer_2 import QueryResult, SnapshotParams, SnapshotResult, UnwatchParams, WatchParams, WatchResult
-from .transfer import Contact, ContactAddParams, ContactList, ContactRemoveParams, TransferIdentityInfo
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
@@ -100,10 +103,17 @@ class SyncEnginesCalls(Protocol):
     def remove(self, **params: Unpack[EngineRemoveParams]) -> Empty: ...
 
 
+class SyncExtensionsLibraryCalls(Protocol):
+    def list(self) -> PackageList: ...
+    def remove(self, **params: Unpack[PackageTarget]) -> Empty: ...
+
+
 class SyncExtensionsCalls(Protocol):
+    library: "SyncExtensionsLibraryCalls"
     def install(self, **params: Unpack[InstallParams]) -> ExtensionInfo: ...
     def list(self, **params: Unpack[ProfileTarget]) -> ExtensionList: ...
     def remove(self, **params: Unpack[RemoveParams]) -> Empty: ...
+    def update(self, **params: Unpack[ExtensionUpdateParams]) -> ExtensionInfo: ...
 
 
 class SyncFingerprintCatalogCalls(Protocol):
@@ -193,12 +203,19 @@ class SyncScriptCalls(Protocol):
     def evaluate(self, **params: Unpack[EvaluateParams]) -> EvaluateResult: ...
 
 
+class SyncServiceRemoteAccessCalls(Protocol):
+    def replace_token(self) -> RemoteAccessToken: ...
+    def status(self) -> RemoteAccessStatus: ...
+    def token(self) -> RemoteAccessToken: ...
+
+
 class SyncServiceSettingsCalls(Protocol):
     def get(self) -> ServiceSettings: ...
     def set(self, **params: Unpack[SettingsSetParams]) -> ServiceSettings: ...
 
 
 class SyncServiceCalls(Protocol):
+    remote_access: "SyncServiceRemoteAccessCalls"
     settings: "SyncServiceSettingsCalls"
     def info(self) -> ServiceStatus: ...
     def shutdown(self, **params: Unpack[ShutdownParams]) -> Empty: ...
@@ -224,14 +241,3 @@ class SyncTracerCalls(Protocol):
     def snapshot(self, **params: Unpack[SnapshotParams]) -> SnapshotResult: ...
     def unwatch(self, **params: Unpack[UnwatchParams]) -> Empty: ...
     def watch(self, **params: Unpack[WatchParams]) -> WatchResult: ...
-
-
-class SyncTransferContactsCalls(Protocol):
-    def add(self, **params: Unpack[ContactAddParams]) -> Contact: ...
-    def list(self) -> ContactList: ...
-    def remove(self, **params: Unpack[ContactRemoveParams]) -> Empty: ...
-
-
-class SyncTransferCalls(Protocol):
-    contacts: "SyncTransferContactsCalls"
-    def identity(self) -> TransferIdentityInfo: ...

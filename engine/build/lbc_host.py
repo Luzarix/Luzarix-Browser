@@ -44,13 +44,14 @@ class Route:
 
 
 def open_params(profile: str, model: dict, user_data: Path, urls: list[str], network: dict | None = None,
-                restore_session: bool = True, data_key: bytes | None = None) -> dict:
-    """`contexts.open` params as the service sends them (docs/control.md)."""
+                restore_session: bool = True, data_key: bytes | None = None, settings: dict | None = None) -> dict:
+    """`contexts.open` params as the service sends them (docs/control.md); `settings` adds to the ones named here."""
     key = data_key if data_key is not None else secrets.token_bytes(32)
     return {"profile": profile, "model": model, "network": network or NO_GATEWAY,
             "data_key": base64.b64encode(key).decode(),
             "paths": {"user_data": str(user_data), "downloads": str(user_data.parent / "downloads")},
-            "settings": {"window_mode": "offscreen", "restore_session": restore_session, "urls": urls}}
+            "settings": {"window_mode": "offscreen", "restore_session": restore_session, "urls": urls,
+                         **(settings or {})}}
 
 
 class EngineError(Exception):

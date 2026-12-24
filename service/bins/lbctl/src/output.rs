@@ -19,6 +19,8 @@ pub(crate) fn print(method: &str, result: &Value, json: bool) {
         "profiles.list" => profiles(result),
         "proxies.list" => proxies(result),
         "engines.list" => engines(result),
+        "extensions.list" => extensions(result),
+        "extensions.library.list" => packages(result),
         _ if result.get("profile").is_some() => {
             let profile = &result["profile"];
             println!(
@@ -102,6 +104,33 @@ fn engines(result: &Value) {
             "{}  {:<7}  {running} running",
             text(&engine["version"]),
             text(&engine["channel"])
+        );
+    }
+}
+
+fn extensions(result: &Value) {
+    for extension in result["extensions"].as_array().into_iter().flatten() {
+        println!(
+            "{}  {:<3}  {} {}",
+            text(&extension["id"]),
+            if extension["enabled"] == true {
+                "on"
+            } else {
+                "off"
+            },
+            text(&extension["name"]),
+            text(&extension["version"])
+        );
+    }
+}
+
+fn packages(result: &Value) {
+    for package in result["packages"].as_array().into_iter().flatten() {
+        println!(
+            "{}  {} {}",
+            text(&package["package"]),
+            text(&package["name"]),
+            text(&package["version"])
         );
     }
 }

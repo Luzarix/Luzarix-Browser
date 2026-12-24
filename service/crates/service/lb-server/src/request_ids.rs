@@ -11,8 +11,12 @@ pub const CAPACITY: usize = 256;
 /// How long an answer is remembered.
 pub const LIFETIME: Duration = Duration::from_secs(600);
 
+/// A request id and whether a network client gave it. The two kinds of clients share nothing: a network client that
+/// guesses an id of a program on this computer does not get its answer (the token, for example).
+type Key = (bool, String);
+
 /// Answers by id, and the ids from oldest to newest.
-type Answers = (HashMap<String, (Instant, Value)>, VecDeque<String>);
+type Answers = (HashMap<Key, (Instant, Value)>, VecDeque<Key>);
 
 /// Remembered answers (the `result` or `error` member) by request id.
 #[derive(Debug, Default)]
@@ -22,23 +26,24 @@ pub struct RequestCache {
 
 impl RequestCache {
     /// The remembered answer of `id`, when it is still fresh.
-    pub fn get(&self, id: &str) -> Option<Value> {
+    pub fn get(&self, network: bool, id: &str) -> Option<Value> {
         let guard = self.inner.lock().ok()?;
-        let (at, outcome) = guard.0.get(id)?;
+        let (at, outcome) = guard.0.get(&(network, id.to_string()))?;
         (at.elapsed() < LIFETIME).then(|| outcome.clone())
     }
 
     /// Remembers the answer of `id`; the oldest id is forgotten beyond [`CAPACITY`].
-    pub fn put(&self, id: &str, outcome: Value) {
+    pub fn put(&self, network: bool, id: &str, outcome: Value) {
         let Ok(mut guard) = self.inner.lock() else {
             return;
         };
         let (answers, order) = &mut *guard;
+        let key: Key = (network, id.to_string());
         if answers
-            .insert(id.to_string(), (Instant::now(), outcome))
+            .insert(key.clone(), (Instant::now(), outcome))
             .is_none()
         {
-            order.push_back(id.to_string());
+            order.push_back(key);
         }
         while order.len() > CAPACITY {
             if let Some(oldest) = order.pop_front() {

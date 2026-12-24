@@ -1,0 +1,25 @@
+{
+  "worker": {
+    "csi": null,
+    "dom": ["openOrClosedShadowRoot"],
+    "extension": ["ViewType", "inIncognitoContext", "isAllowedFileSchemeAccess", "isAllowedIncognitoAccess", "setUpdateUrlData"],
+    "i18n": ["detectLanguage", "getAcceptLanguages", "getMessage", "getUILanguage"],
+    "identity": ["AccountStatus", "clearAllCachedAuthTokens", "getAuthToken", "getProfileUserInfo", "getRedirectURL", "launchWebAuthFlow", "onSignInChanged", "removeCachedAuthToken"],
+    "loadTimes": null,
+    "management": ["ExtensionDisabledReason", "ExtensionInstallType", "ExtensionType", "LaunchType", "createAppShortcut", "generateAppForLink", "get", "getAll", "getPermissionWarningsById", "getPermissionWarningsByManifest", "getSelf", "launchApp", "onDisabled", "onEnabled", "onInstalled", "onUninstalled", "setEnabled", "setLaunchType", "uninstall", "uninstallSelf"],
+    "permissions": ["addHostAccessRequest", "contains", "getAll", "onAdded", "onRemoved", "remove", "removeHostAccessRequest", "request"],
+    "runtime": ["ContextType", "OnInstalledReason", "OnLoadedReason", "OnRestartRequiredReason", "PlatformArch", "PlatformNaclArch", "PlatformOs", "RequestUpdateCheckStatus", "connect", "dynamicId", "getContexts", "getManifest", "getPlatformInfo", "getURL", "getVersion", "id", "markListenerRegistrationComplete", "onBrowserUpdateAvailable", "onConnect", "onConnectExternal", "onEnabled", "onExtensionLoaded", "onInstalled", "onMessage", "onMessageExternal", "onRestartRequired", "onStartup", "onSuspend", "onSuspendCanceled", "onUpdateAvailable", "onUserScriptConnect", "onUserScriptMessage", "openOptionsPage", "reload", "requestUpdateCheck", "restart", "restartAfterDelay", "sendMessage", "setUninstallURL"],
+    "scripting": ["ExecutionWorld", "StyleOrigin", "executeScript", "getRegisteredContentScripts", "insertCSS", "registerContentScripts", "removeCSS", "unregisterContentScripts", "updateContentScripts"],
+    "storage": ["AccessLevel", "local", "managed", "onChanged", "session", "sync"],
+    "system": ["cpu", "memory"],
+    "tabs": ["MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND", "MutedInfoReason", "SPLIT_VIEW_ID_NONE", "TAB_ID_NONE", "TAB_INDEX_NONE", "TabStatus", "WindowType", "ZoomSettingsMode", "ZoomSettingsScope", "captureVisibleTab", "connect", "create", "createSplit", "detectLanguage", "discard", "duplicate", "get", "getCurrent", "getZoom", "getZoomSettings", "goBack", "goForward", "group", "highlight", "move", "onActivated", "onAttached", "onCreated", "onDetached", "onHighlighted", "onMoved", "onRemoved", "onReplaced", "onUpdated", "onZoomChange", "query", "reload", "remove", "sendMessage", "setZoom", "setZoomSettings", "ungroup", "unsplit", "update"],
+    "windows": ["CreateType", "WINDOW_ID_CURRENT", "WINDOW_ID_NONE", "WindowState", "WindowType", "create", "get", "getAll", "getCurrent", "getLastFocused", "onBoundsChanged", "onCreated", "onFocusChanged", "onRemoved", "remove", "update"]
+  },
+  "content": ["csi", "dom", "extension", "i18n", "loadTimes", "runtime", "storage"],
+  "page": ["app", "csi", "loadTimes"],
+  "sites": {
+    "https://example.com/": ["app", "csi", "loadTimes"],
+    "https://www.google.com/": ["app", "csi", "loadTimes", "runtime"],
+    "https://meet.google.com/": ["app", "csi", "loadTimes", "runtime"]
+  }
+}

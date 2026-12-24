@@ -59,7 +59,7 @@ export interface Start {
   restore_session?: boolean;
   /** Pages opened at start (after the restored tabs). */
   urls?: StartUrl[];
-  /** Installed extensions that are enabled. */
+  /** Installed extensions that are on; every other installed one is off. */
   extensions?: ExtensionId[];
 }
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal, TypedDict
 
-from .common import ClientName, CpuArch, FilePath, OsName
+from .common import ApiToken, ClientName, CpuArch, FilePath, OsName
 from .common_2 import EngineChoice, EngineVersion
 from .common_3 import Timestamp
 
@@ -36,10 +36,56 @@ HostMode = Literal["auto", "isolated", "pooled"]
 class RemoteAccess(TypedDict):
     # On.
     enabled: NotRequired[bool]
-    # Port; absent means a random free port.
+    # Port; absent means a free port chosen at every start of the service (`service.remote_access.status` names it).
     port: NotRequired[int | None]
-    # Listen on every interface (TLS) instead of loopback only.
+    # Listen on every IPv4 address of the computer (TLS) instead of loopback only.
     all_interfaces: NotRequired[bool]
+    # Listen on this address of the computer only (TLS unless it is a loopback address); not with `all_interfaces`.
+    address: NotRequired[str | None]
+    # Web pages that may connect, by origin (`https://panel.example`, `http://localhost:5173`); any other page is
+    # refused. Programs, which send no `Origin`, are not concerned.
+    origins: NotRequired[list[str]]
+
+
+# What keeps the service from listening.
+RemoteAccessProblem = Literal["port_in_use", "address_missing", "not_permitted", "no_tls", "other"]
+
+
+# Why the service does not listen.
+class RemoteAccessError(TypedDict):
+    # The reason, for programs.
+    reason: RemoteAccessProblem
+    # English text; may change between versions.
+    message: str
+
+
+# Where the service listens to the network.
+class RemoteEndpoint(TypedDict):
+    # The address (`127.0.0.1`; `0.0.0.0`: every IPv4 address of the computer).
+    address: str
+    # The port.
+    port: int
+    # SHA-256 of the certificate (`AB:CD:…`), for clients to pin; absent on a loopback address, which has no TLS:
+    # there the URL is `ws://`, with a fingerprint it is `wss://`.
+    fingerprint: NotRequired[str | None]
+
+
+# Result of `service.remote_access.status`.
+class RemoteAccessStatus(TypedDict):
+    # The setting is on.
+    enabled: bool
+    # Where the service listens; absent while it does not.
+    listening: NotRequired[RemoteEndpoint | None]
+    # Why it does not listen although the setting is on.
+    error: NotRequired[RemoteAccessError | None]
+    # Connected network clients.
+    clients: int
+
+
+# Result of `service.remote_access.token` and `service.remote_access.replace_token`.
+class RemoteAccessToken(TypedDict):
+    # The token.
+    token: ApiToken
 
 
 # How engine updates are installed.

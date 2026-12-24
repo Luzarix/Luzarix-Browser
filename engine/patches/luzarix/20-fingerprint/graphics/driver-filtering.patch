@@ -1,0 +1,97 @@
+diff --git a/third_party/angle/src/libANGLE/renderer/d3d/BUILD.gn b/third_party/angle/src/libANGLE/renderer/d3d/BUILD.gn
+--- a/third_party/angle/src/libANGLE/renderer/d3d/BUILD.gn
++++ b/third_party/angle/src/libANGLE/renderer/d3d/BUILD.gn
+@@ -38,6 +38,7 @@
+     libs = [ "dxguid.lib" ]
+ 
+     public_deps = [ ":angle_d3d_shared" ]
++    deps = [ "//luzarix/graphics:driver_sampler" ]
+     public_configs = [ ":angle_d3d11_backend_config" ]
+   }
+ 
+diff --git a/third_party/angle/src/libANGLE/renderer/d3d/d3d11/ResourceManager11.cpp b/third_party/angle/src/libANGLE/renderer/d3d/d3d11/ResourceManager11.cpp
+--- a/third_party/angle/src/libANGLE/renderer/d3d/d3d11/ResourceManager11.cpp
++++ b/third_party/angle/src/libANGLE/renderer/d3d/d3d11/ResourceManager11.cpp
+@@ -8,6 +8,8 @@
+ 
+ #include "libANGLE/renderer/d3d/d3d11/ResourceManager11.h"
+ 
++#include "luzarix/graphics/driver_sampler.h"  // Luzarix
++
+ #include "common/debug.h"
+ #include "libANGLE/histogram_macros.h"
+ #include "libANGLE/renderer/d3d/d3d11/Renderer11.h"
+@@ -204,7 +206,13 @@
+                        void * /*initData*/,
+                        ID3D11SamplerState **resourceOut)
+ {
+-    return device->CreateSamplerState(desc, resourceOut);
++    // Luzarix: as the graphics driver of the host's profile filters (ADR 0012).
++    const luzarix::core::SamplerFilter driver =
++        luzarix::graphics::DriverSampler(desc->Filter, desc->MaxAnisotropy);
++    D3D11_SAMPLER_DESC driverDesc = *desc;
++    driverDesc.Filter             = static_cast<D3D11_FILTER>(driver.filter);
++    driverDesc.MaxAnisotropy      = driver.max_anisotropy;
++    return device->CreateSamplerState(&driverDesc, resourceOut);
+ }
+ 
+ HRESULT CreateResource(ID3D11Device *device,
+diff --git a/third_party/dawn/src/dawn/native/BUILD.gn b/third_party/dawn/src/dawn/native/BUILD.gn
+--- a/third_party/dawn/src/dawn/native/BUILD.gn
++++ b/third_party/dawn/src/dawn/native/BUILD.gn
+@@ -504,6 +504,7 @@
+   # WinPIX should be added as third party tools and linked statically
+ 
+   if (dawn_enable_d3d11 || dawn_enable_d3d12) {
++    deps += [ "//luzarix/graphics:driver_sampler" ]
+     sources += [
+       "d3d/BackendD3D.cpp",
+       "d3d/BackendD3D.h",
+diff --git a/third_party/dawn/src/dawn/native/d3d11/SamplerD3D11.cpp b/third_party/dawn/src/dawn/native/d3d11/SamplerD3D11.cpp
+--- a/third_party/dawn/src/dawn/native/d3d11/SamplerD3D11.cpp
++++ b/third_party/dawn/src/dawn/native/d3d11/SamplerD3D11.cpp
+@@ -26,6 +26,8 @@
+ // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ 
+ #include "src/dawn/native/d3d11/SamplerD3D11.h"
++
++#include "luzarix/graphics/driver_sampler.h"  // Luzarix
+ 
+ #include <algorithm>
+ 
+@@ -103,6 +105,11 @@
+         samplerDesc.Filter =
+             D3D11_ENCODE_BASIC_FILTER(minFilter, magFilter, mipmapFilter, reduction);
+     }
++    // Luzarix: as the graphics driver of the host's profile filters (ADR 0012).
++    const luzarix::core::SamplerFilter driver =
++        luzarix::graphics::DriverSampler(samplerDesc.Filter, samplerDesc.MaxAnisotropy);
++    samplerDesc.Filter = static_cast<D3D11_FILTER>(driver.filter);
++    samplerDesc.MaxAnisotropy = driver.max_anisotropy;
+ 
+     samplerDesc.AddressU = D3D11TextureAddressMode(descriptor->addressModeU);
+     samplerDesc.AddressV = D3D11TextureAddressMode(descriptor->addressModeV);
+diff --git a/third_party/dawn/src/dawn/native/d3d12/SamplerD3D12.cpp b/third_party/dawn/src/dawn/native/d3d12/SamplerD3D12.cpp
+--- a/third_party/dawn/src/dawn/native/d3d12/SamplerD3D12.cpp
++++ b/third_party/dawn/src/dawn/native/d3d12/SamplerD3D12.cpp
+@@ -26,6 +26,8 @@
+ // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ 
+ #include "src/dawn/native/d3d12/SamplerD3D12.h"
++
++#include "luzarix/graphics/driver_sampler.h"  // Luzarix
+ 
+ #include <algorithm>
+ 
+@@ -106,6 +108,11 @@
+         mSamplerDesc.Filter =
+             D3D12_ENCODE_BASIC_FILTER(minFilter, magFilter, mipmapFilter, reduction);
+     }
++    // Luzarix: as the graphics driver of the host's profile filters (ADR 0012).
++    const luzarix::core::SamplerFilter driver =
++        luzarix::graphics::DriverSampler(mSamplerDesc.Filter, mSamplerDesc.MaxAnisotropy);
++    mSamplerDesc.Filter = static_cast<D3D12_FILTER>(driver.filter);
++    mSamplerDesc.MaxAnisotropy = driver.max_anisotropy;
+ 
+     mSamplerDesc.AddressU = AddressMode(descriptor->addressModeU);
+     mSamplerDesc.AddressV = AddressMode(descriptor->addressModeV);

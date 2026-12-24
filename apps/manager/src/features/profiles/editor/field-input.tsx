@@ -93,6 +93,20 @@ function KeyboardSelect({ value, disabled, catalog, onChange }: FieldInputProps)
   );
 }
 
+/** A choice whose first entry leaves the field out of the profile. */
+function OptionalChoice({ field, value, disabled, onChange }: FieldInputProps) {
+  const { t } = useI18n();
+  if (field.kind !== "optional_choice") return null;
+  const { member, absent, options } = field;
+  const current = (value as Record<string, string> | undefined)?.[member] ?? absent;
+  return (
+    <Select value={current} disabled={disabled} className="h-8 text-[13px]"
+      onChange={(event) => onChange(event.target.value === absent ? undefined : { [member]: event.target.value })}>
+      {[absent, ...options].map((option) => <option key={option} value={option}>{t(`value.${option}`)}</option>)}
+    </Select>
+  );
+}
+
 /** Auto, blocked, or coordinates fixed by hand (`latitude, longitude[, accuracy m]`). */
 function GeoInput({ value, disabled, resolved, onChange }: FieldInputProps) {
   const { t } = useI18n();
@@ -119,6 +133,8 @@ export function FieldInput(props: FieldInputProps) {
       return <KeyboardSelect {...props} />;
     case "geolocation":
       return <GeoInput {...props} />;
+    case "optional_choice":
+      return <OptionalChoice {...props} />;
     case "choice": {
       const options = field.options.includes(value as never) ? field.options : [value as string, ...field.options];
       const read = (text: string) => (typeof field.options[0] === "number" ? Number(text) : text);

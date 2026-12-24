@@ -110,7 +110,10 @@ A file from someone else's hands is checked before anything is written:
    `data` (or, in an exact copy, `cache`) rule of the file map with the same class and part; executables (`.exe`,
    `.dll`, `.bat`, `.cmd`) are refused.
 5. Every entry's size and SHA-256 equal the manifest's; no entry missing, none extra.
-6. Extensions stay off until the user confirms them in the preview.
+6. Extensions stay off until the user confirms them in the preview (`enable_extensions`) or switches them on later
+   (`extensions.update`): their files and data come along, and the engine switches them off before any of their code
+   runs. Changes to extensions that waited for the sender's next start come along too and are checked when they are
+   read.
 7. Unpacking goes to a temporary folder inside `profiles/` (`.import-<uuid>`) and is moved in by an atomic rename;
    on any error nothing remains. The data key and the proxy never touch the disk unprotected: they go from memory
    into `secrets.bin`. Folders an interrupted export or import left behind are removed when the service starts.

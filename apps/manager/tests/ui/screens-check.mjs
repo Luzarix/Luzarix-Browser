@@ -16,7 +16,13 @@ const invoke = (command, args = {}) => `window.__TAURI_INTERNALS__.invoke(${JSON
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const CARDS = `[...document.querySelectorAll('[data-testid=screens-grid] article')]`;
 const FRAMES = `${CARDS}.map((card) => ({ id: card.dataset.id, frame: Number(card.querySelector('canvas').dataset.frame ?? 0),
-  shown: card.getBoundingClientRect().top < innerHeight }))`;
+  shown: card.getBoundingClientRect().top < innerHeight && card.querySelector('canvas').getBoundingClientRect().bottom > document.querySelector('[data-testid=screens-grid]').getBoundingClientRect().top }))`;
+/** The search box, the switches and the filter of the toolbar, none over another. */
+const APART = `(() => {
+  const parts = [...document.querySelectorAll("[data-testid=view-choice], [data-testid=status-filter]"), document.querySelector("input[aria-label]")];
+  const boxes = parts.map((part) => part.getBoundingClientRect());
+  return boxes.every((a, at) => boxes.slice(at + 1).every((b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top));
+})()`;
 /** How many of `ids` have an open delivery (a picture answers only then). */
 const open = (ids) => `Promise.all(${JSON.stringify(ids)}.map((id) => ${invoke("thumb_picture", { id: "@", seen: 0 }).replace('"@"', "id")})).then((all) => all.filter((bytes) => bytes.byteLength > 0).length)`;
 const view = (name) => `([...document.querySelectorAll('[role=radio]')].find((r) => ${name}.test(r.textContent)).click(), true)`;
@@ -53,11 +59,14 @@ async function main() {
   checks["cards below the fold are not read"] = hidden.length > 0 && hidden.every((card) => card.frame === 0);
   checks["only cards on screen hold a delivery"] = (await evaluate(cdp, open(hidden.map((card) => card.id)))) === 0;
   checks["an address under the picture"] = (await evaluate(cdp, `${CARDS}[0].querySelector('[data-testid=screen-address]').textContent.trim()`)) !== "";
+  checks["the parts of the toolbar do not cover each other"] = await evaluate(cdp, APART);
   if (shots) writeFileSync(join(shots, "screens.png"), await screenshot(cdp));
   await evaluate(cdp, `(document.querySelector('[data-testid=screens-grid]').scrollTo(0, 1e6), true)`);
   await sleep(2500);
   const scrolled = await evaluate(cdp, FRAMES);
-  checks["scrolled-to cards get pictures"] = hidden.every((card) => scrolled.find((now) => now.id === card.id).frame > 0);
+  // Cards between the first screen and the last one were passed too quickly to be read.
+  const arrived = scrolled.filter((card) => card.shown && hidden.some((old) => old.id === card.id));
+  checks["scrolled-to cards get pictures"] = arrived.length > 0 && arrived.every((card) => card.frame > 0);
   checks["scrolled-away cards are released"] = (await evaluate(cdp, open([after[0].id]))) === 0;
   await evaluate(cdp, view("/^(Table|Таблица)$/"));
   await sleep(1500);

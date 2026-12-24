@@ -4,6 +4,30 @@ package api
 
 // Types of `common`.
 
+// RoleQuery: A role query.
+type RoleQuery struct {
+	// ARIA role.
+	Role string `json:"role"`
+	// Accessible name (contained, ignoring case).
+	Name *string `json:"name,omitzero"`
+}
+
+// Query: What `tracer.query` and element locators look for; every frame and shadow tree is searched.
+// Set exactly one member.
+type Query struct {
+	// A CSS selector (applied in every frame and open or closed shadow tree).
+	CSS string `json:"css,omitzero"`
+	// An XPath expression (applied in every frame).
+	XPath string `json:"xpath,omitzero"`
+	// Nodes whose text or accessible name contains (or, `exact`, equals) the text, ignoring case and extra spaces.
+	Text *TextQuery `json:"text,omitzero"`
+	// Nodes of a role, optionally with an accessible name.
+	Role *RoleQuery `json:"role,omitzero"`
+}
+
+// RecipientCode: A recipient code: `lbr1` followed by the public transfer key in lowercase Bech32.
+type RecipientCode = string
+
 // Rect: A rectangle in CSS pixels.
 type Rect struct {
 	// Left edge.
