@@ -27,7 +27,7 @@ const PASTE = `(() => {
 })()`;
 
 /** The last toast's text once it says something new. */
-const TOAST = `[...document.querySelectorAll('.lx-surface span')].map((span) => span.textContent).pop() ?? ""`;
+const TOAST = `[...document.querySelectorAll('[data-testid=messages] span')].map((span) => span.textContent).pop() ?? ""`;
 
 async function profileId(cdp) {
   const find = `${invoke("profiles_all")}.then((list) => list.find((p) => p.name === ${JSON.stringify(NAME)})?.id ?? null)`;

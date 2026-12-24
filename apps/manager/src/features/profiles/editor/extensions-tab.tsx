@@ -17,7 +17,7 @@ function List({ extensions, items }: { extensions: Extensions; items: ExtensionI
     if (sure) await extensions.remove(id);
   };
   return (
-    <ul data-testid="extensions-list" className="flex flex-col divide-y divide-white/[0.05] rounded-[14px] border border-white/[0.07] bg-surface-2/50">
+    <ul data-testid="extensions-list" className="lx-group flex flex-col divide-y divide-white/[0.07]">
       {items.map((item) => (
         <ExtensionRow key={item.id} extension={item} busy={extensions.busy === item.id} onRemove={() => void remove(item)}
           onEnable={(enabled) => void extensions.change(item.id, { enabled })} onPin={(pinned) => void extensions.change(item.id, { pinned })} />

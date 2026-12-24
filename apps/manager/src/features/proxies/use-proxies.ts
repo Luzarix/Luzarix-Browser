@@ -3,6 +3,7 @@ import { asCommandError } from "@/shared/api/invoke";
 import { operationsApi } from "@/shared/api/operations";
 import { proxiesApi } from "@/shared/api/proxies";
 import type { CommandError, Outcome, Progress, ProxyInfo } from "@/shared/api/types";
+import { useReconnect } from "@/shared/lib/use-reconnect";
 
 export interface Checking {
   operation: string;
@@ -13,6 +14,8 @@ export interface Checking {
 export interface ProxiesState {
   proxies: ProxyInfo[];
   loading: boolean;
+  /** The list was read at least once: until then nobody knows how many proxies there are. */
+  read: boolean;
   error: CommandError | null;
   checking: Checking | null;
   reload: () => Promise<void>;
@@ -35,12 +38,14 @@ function useCheckProgress(setChecking: React.Dispatch<React.SetStateAction<Check
 export function useProxies(service: string): ProxiesState {
   const [proxies, setProxies] = React.useState<ProxyInfo[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [read, setRead] = React.useState(false);
   const [error, setError] = React.useState<CommandError | null>(null);
   const [checking, setChecking] = React.useState<Checking | null>(null);
 
   const reload = React.useCallback(async () => {
     try {
       setProxies(await proxiesApi.all());
+      setRead(true);
       setError(null);
     } catch (thrown) {
       setError(asCommandError(thrown));
@@ -50,24 +55,11 @@ export function useProxies(service: string): ProxiesState {
   }, []);
 
   React.useEffect(() => {
-    let live = true;
-    proxiesApi.all().then(
-      (list) => {
-        if (!live) return;
-        setProxies(list);
-        setLoading(false);
-      },
-      (thrown) => {
-        if (!live) return;
-        setError(asCommandError(thrown));
-        setLoading(false);
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
-
+    // The state is set when the service answers, never synchronously here.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void reload();
+  }, [reload]);
+  useReconnect(reload);
   useCheckProgress(setChecking);
 
   const check = async (ids: string[]) => {
@@ -83,5 +75,5 @@ export function useProxies(service: string): ProxiesState {
   const cancelCheck = () => {
     if (checking) void operationsApi.cancel(checking.operation);
   };
-  return { proxies, loading, error, checking, reload, check, cancelCheck };
+  return { proxies, loading, read, error, checking, reload, check, cancelCheck };
 }

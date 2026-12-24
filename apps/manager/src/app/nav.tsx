@@ -3,9 +3,13 @@ import { AppWindow, Globe, Server, Settings } from "lucide-react";
 import { useService, type LinkState } from "@/features/service/use-service";
 import { useI18n } from "@/i18n/i18n";
 import { cn } from "@/shared/lib/cn";
+import type { Hue } from "@/shared/ui/icon-plate";
 import { LanguageMenu } from "./language-menu";
 
 export type Page = "profiles" | "proxies" | "settings" | "service";
+
+/** The light of each screen: its item here, its sheet and its icon. */
+export const PAGE_HUES: Record<Page, Hue> = { profiles: "brand", proxies: "cyan", settings: "violet", service: "success" };
 
 const PAGES: { page: Page; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { page: "profiles", label: "nav.profiles", icon: AppWindow },
@@ -15,17 +19,18 @@ const PAGES: { page: Page; label: string; icon: React.ComponentType<{ className?
 ];
 
 /** Height of an item with the gap under it, CSS pixels: the light behind the active one slides by it. */
-const STEP = 62;
+const STEP = 64;
 
-/** The light behind the active screen; it slides to the next one instead of jumping. */
+/** The lit panel under the active screen; it slides to the next one instead of jumping. */
 function ActiveLight({ index }: { index: number }) {
   return (
     <span
       aria-hidden
+      data-hue={PAGE_HUES[PAGES[index].page]}
       style={{ transform: `translateY(${index * STEP}px)` }}
-      className="absolute inset-x-0 top-0 h-[58px] rounded-[15px] border border-brand-400/30 bg-brand-500/22 transition-transform duration-[180ms] ease-lx"
+      className="absolute inset-x-0 top-0 h-[60px] transition-transform duration-[120ms] ease-lx"
     >
-      <span className="absolute top-1/2 -left-[7px] h-7 w-1 -translate-y-1/2 rounded-full bg-brand-400" />
+      <span className="lx-lit absolute inset-0 rounded-[15px] shadow-e1" />
     </span>
   );
 }
@@ -55,17 +60,18 @@ function Item({ page, label, icon: Icon, active, onClick }: { page: Page; label:
       type="button"
       aria-label={label}
       aria-current={active ? "page" : undefined}
+      data-hue={PAGE_HUES[page]}
       onClick={onClick}
       className={cn(
-        "group relative flex h-[58px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-[15px] outline-none transition-[background,color] duration-100 focus-visible:shadow-glow",
-        active ? "text-white" : "text-text-2 hover:bg-white/[0.06] hover:text-foreground",
+        "group relative flex h-[60px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[15px] outline-none transition-[background,color] duration-100 focus-visible:shadow-glow",
+        active ? "text-white" : "text-text-2 hover:bg-white/[0.055] hover:text-foreground",
       )}
     >
       <span className="relative">
-        <Icon className={cn("size-5", active && "text-brand-200")} />
+        <Icon className={cn("size-[21px]", active && "text-(--hue-ink)")} />
         <Mark page={page} />
       </span>
-      <span className="text-[10.5px] leading-none font-medium">{label}</span>
+      <span className="text-[11px] leading-none font-medium">{label}</span>
     </button>
   );
 }
@@ -74,7 +80,7 @@ function Item({ page, label, icon: Icon, active, onClick }: { page: Page; label:
 export function Nav({ page, onPage }: { page: Page; onPage: (page: Page) => void }) {
   const { t } = useI18n();
   return (
-    <nav className="lx-surface relative z-10 mx-2 mb-2 flex w-[76px] shrink-0 flex-col rounded-[20px] p-1.5">
+    <nav className="relative z-10 mx-2 mb-2 flex w-[78px] shrink-0 flex-col pt-1">
       <div className="relative flex flex-col gap-1">
         <ActiveLight index={PAGES.findIndex((each) => each.page === page)} />
         {PAGES.map(({ page: target, label, icon }) => (
@@ -82,7 +88,7 @@ export function Nav({ page, onPage }: { page: Page; onPage: (page: Page) => void
         ))}
       </div>
       <div className="mt-auto flex flex-col gap-1.5">
-        <span className="mx-2 h-px bg-[linear-gradient(90deg,transparent,rgba(143,176,255,.25),transparent)]" />
+        <span className="mx-3 h-px bg-white/[0.09]" />
         <LanguageMenu />
       </div>
     </nav>
