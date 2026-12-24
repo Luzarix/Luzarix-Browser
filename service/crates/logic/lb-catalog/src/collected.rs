@@ -156,7 +156,9 @@ fn keyboard_record(
         id: SetId(format!("{}/{}", os_key(device.os), layout_name(keys))),
         version: 1,
         source: source.clone(),
+        locales: Vec::new(),
         keys: keys.clone(),
+        typing: None,
     })
 }
 

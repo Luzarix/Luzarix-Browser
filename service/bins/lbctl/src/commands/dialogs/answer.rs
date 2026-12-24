@@ -16,6 +16,12 @@ pub(crate) struct AnswerArgs {
     /// Text for a prompt.
     #[arg(long)]
     pub(crate) text: Option<String>,
+    /// Name for a login dialog.
+    #[arg(long)]
+    pub(crate) username: Option<String>,
+    /// Password for a login dialog.
+    #[arg(long)]
+    pub(crate) password: Option<String>,
     /// Page id; the active page by default.
     #[arg(long)]
     pub(crate) page: Option<String>,
@@ -29,6 +35,8 @@ impl AnswerArgs {
             "page": self.page,
             "accept": self.accept,
             "text": self.text,
+            "username": self.username,
+            "password": self.password,
         });
         ("dialogs.answer", without_nulls(params))
     }

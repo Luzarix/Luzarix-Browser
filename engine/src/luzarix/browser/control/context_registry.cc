@@ -19,17 +19,22 @@
 #include "chrome/browser/sessions/session_restore.h"
 #include "chrome/browser/ui/browser_tabstrip.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
-#include "chrome/browser/ui/browser_window/public/create_browser_window.h"
 #include "chrome/browser/ui/startup/startup_tab.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/common/pref_names.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/web_contents.h"
+#include "luzarix/browser/control/cdp_connections.h"
+#include "luzarix/browser/control/chrome_defaults.h"
 #include "luzarix/browser/control/closed_windows.h"
+#include "luzarix/browser/control/context_downloads.h"
 #include "luzarix/browser/control/continuity_digest.h"
 #include "luzarix/browser/control/frames_handlers.h"
 #include "luzarix/browser/control/open_request.h"
+#include "luzarix/browser/control/page_events.h"
+#include "luzarix/browser/control/page_lookup.h"
+#include "luzarix/browser/control/tracer_watch.h"
 #include "luzarix/browser/model/context_models.h"
 #include "luzarix/browser/profile/data_key_provider.h"
 #include "luzarix/browser/profile/host_data_key.h"
@@ -41,8 +46,6 @@ namespace luzarix::control {
 
 OpenContext::OpenContext() = default;
 OpenContext::~OpenContext() = default;
-OpenContext::OpenContext(OpenContext&&) = default;
-OpenContext& OpenContext::operator=(OpenContext&&) = default;
 
 ContextRegistry::ContextRegistry(RpcEventCallback emit_event)
     : emit_event_(std::move(emit_event)) {
@@ -152,6 +155,7 @@ void ContextRegistry::OnProfileLoaded(OpenRequest request,
     std::move(fail).Run("internal_error", "failed to load profile");
     return;
   }
+  RestoreChromeDefaults(*loaded->GetPrefs());
   loaded->GetPrefs()->SetFilePath(prefs::kDownloadDefaultDirectory,
                                   request.downloads);
   // ungoogled-chromium's own default differs from Chrome's: the model decides.
@@ -175,6 +179,8 @@ void ContextRegistry::OnProfileLoaded(OpenRequest request,
   ctx->restore_session = request.restore_session;
   OpenContext& ref = *ctx;
   contexts_[request.profile_id] = std::move(ctx);
+  ref.events = std::make_unique<PageEvents>(*this, ref);
+  ref.downloads = std::make_unique<ContextDownloads>(*this, ref);
   LaunchContextTabs(ref, request.start_urls);
   std::move(reply).Run(base::DictValue());
 }
@@ -196,9 +202,7 @@ void ContextRegistry::LaunchContextTabs(
             SessionRestore::ALWAYS_CREATE_TABBED_BROWSER,
         tabs);
   } else {
-    BrowserWindowCreateParams create_params(*ctx.profile, false);
-    create_params.should_trigger_session_restore = false;
-    window = CreateBrowserWindow(std::move(create_params));
+    window = EnsureContextWindow(ctx);
     for (const StartupTab& tab : tabs) {
       chrome::AddTabAt(window, tab.url, -1, true);
     }
@@ -208,17 +212,6 @@ void ContextRegistry::LaunchContextTabs(
   }
   if (window && window->GetWindow()) {
     window->GetWindow()->Show();
-  }
-  if (!window) {
-    return;
-  }
-  TabStripModel* strip = window->GetTabStripModel();
-  for (int i = 0; i < strip->count(); ++i) {
-    content::WebContents* contents = strip->GetWebContentsAt(i);
-    base::DictValue event;
-    event.Set("profile", ctx.profile_id);
-    event.Set("page", BuildPageInfo(ctx, contents, i == strip->active_index()));
-    emit_event_.Run("page.created", std::move(event));
   }
 }
 
@@ -237,12 +230,20 @@ std::string ContextRegistry::EnsurePageId(OpenContext& ctx,
 base::DictValue ContextRegistry::BuildPageInfo(OpenContext& ctx,
                                                content::WebContents* contents,
                                                bool active) {
-  return base::DictValue()
-      .Set("id", EnsurePageId(ctx, contents))
-      .Set("url", contents->GetVisibleURL().spec())
-      .Set("title", base::UTF16ToUTF8(contents->GetTitle()))
-      .Set("active", active)
-      .Set("loading", contents->IsLoading());
+  base::DictValue info;
+  info.Set("id", EnsurePageId(ctx, contents));
+  info.Set("url", contents->GetVisibleURL().spec());
+  info.Set("title", base::UTF16ToUTF8(contents->GetTitle()));
+  info.Set("active", active);
+  info.Set("loading", contents->IsLoading());
+  const content::WebContents* opener =
+      contents->GetFirstWebContentsInLiveOriginalOpenerChain();
+  for (const auto& [id, page] : ctx.pages) {
+    if (opener && page == opener && opener != contents) {
+      info.Set("opener", id);
+    }
+  }
+  return info;
 }
 
 }  // namespace luzarix::control

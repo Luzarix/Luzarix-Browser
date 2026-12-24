@@ -1,0 +1,33 @@
+diff --git a/chrome/browser/ui/login/login_handler.cc b/chrome/browser/ui/login/login_handler.cc
+--- a/chrome/browser/ui/login/login_handler.cc
++++ b/chrome/browser/ui/login/login_handler.cc
+@@ -34,6 +34,8 @@
+ #include "content/public/browser/web_contents.h"
+ #include "content/public/browser/web_contents_delegate.h"
+ #include "extensions/buildflags/buildflags.h"
++
++#include "luzarix/browser/hooks/dialog_events.h"  // Luzarix
+ #include "net/base/auth.h"
+ #include "net/base/host_port_pair.h"
+ #include "net/base/load_flags.h"
+@@ -422,6 +424,9 @@
+   }
+   if (success) {
+     NotifyAuthNeeded();
++    // Luzarix: lbc/1 `dialog.opened` (answered over the API).
++    luzarix::hooks::NotifyLoginDialog(web_contents(), authority, explanation,
++                                      auth_info().challenger.Serialize());
+   } else {
+     // CancelAuth results in synchronous destruction of `this`. As building the
+     // view happens synchronously, we dispatch the cancellation to avoid
+diff --git a/chrome/browser/ui/login/BUILD.gn b/chrome/browser/ui/login/BUILD.gn
+--- a/chrome/browser/ui/login/BUILD.gn
++++ b/chrome/browser/ui/login/BUILD.gn
+@@ -45,6 +45,7 @@
+     "//components/tabs:public",
+     "//components/url_formatter",
+     "//extensions/buildflags",
++    "//luzarix/browser/hooks:dialogs",
+     "//services/network/public/cpp",
+     "//services/network/public/mojom",
+     "//third_party/blink/public/common:headers",

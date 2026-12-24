@@ -71,7 +71,7 @@ fn open(engine: &mut Engine, params: Value) -> Outcome {
         )));
     }
     let mut context = Context::default();
-    let page = super::pages::add_page(&mut context, "about:blank");
+    let page = super::pages::add_page(&mut context, "about:blank", false);
     engine.contexts.insert(p.profile, context);
     let event = json!({ "profile": p.profile, "page": page });
     Outcome {

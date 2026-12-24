@@ -7,7 +7,9 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
+#include "base/files/file_path.h"
 #include "base/functional/bind.h"
 #include "base/memory/weak_ptr.h"
 #include "base/task/sequenced_task_runner.h"
@@ -16,13 +18,15 @@
 #include "content/public/browser/web_contents.h"
 #include "luzarix/browser/control/input_events.h"
 #include "luzarix/browser/control/page_lookup.h"
+#include "luzarix/browser/control/pointer_events.h"
+#include "luzarix/browser/input/native_input.h"
 #include "luzarix/browser/model/context_models.h"
+#include "ui/events/event_constants.h"
+#include "ui/gfx/geometry/point.h"
 
 namespace luzarix::control {
 
 namespace {
-
-constexpr char kDefaultLayout[] = "en-US";
 
 // Plays a checked schedule: each event at its `at_ms` after the start, on the
 // UI thread; answers with {played, duration_ms} once the last one ran.
@@ -30,12 +34,14 @@ class SchedulePlayer {
  public:
   SchedulePlayer(content::WebContents* page,
                  base::ListValue events,
-                 std::string layout,
+                 const core::KeyboardLayout& layout,
+                 scoped_refptr<Pointer> pointer,
                  RpcReplyCallback reply,
                  RpcErrorCallback fail)
       : page_(page->GetWeakPtr()),
         events_(std::move(events)),
-        layout_(std::move(layout)),
+        layout_(layout),
+        pointer_(std::move(pointer)),
         reply_(std::move(reply)),
         fail_(std::move(fail)),
         start_(base::TimeTicks::Now()) {}
@@ -70,7 +76,7 @@ class SchedulePlayer {
     }
     const base::DictValue& event = *events_[next_].GetDict().FindDict("event");
     const std::optional<std::string> problem = PlayInputEvent(
-        page_.get(), *event.FindString("kind"), event, layout_, held_);
+        page_.get(), *event.FindString("kind"), event, layout_, *pointer_);
     if (problem) {
       std::move(fail_).Run("invalid_params",
                            "event " + std::to_string(next_) + ": " + *problem);
@@ -83,13 +89,45 @@ class SchedulePlayer {
 
   base::WeakPtr<content::WebContents> page_;
   base::ListValue events_;
-  std::string layout_;
+  core::KeyboardLayout layout_;
+  scoped_refptr<Pointer> pointer_;
   RpcReplyCallback reply_;
   RpcErrorCallback fail_;
   base::TimeTicks start_;
   size_t next_ = 0;
-  int held_ = 0;
 };
+
+// `input.carry` {profile, page?, files, x, y}: the pointer comes with files.
+void Carry(content::WebContents* page,
+           const base::DictValue& params,
+           Pointer& pointer,
+           RpcReplyCallback reply,
+           RpcErrorCallback fail) {
+  std::vector<base::FilePath> files;
+  if (const base::ListValue* names = params.FindList("files")) {
+    for (const base::Value& name : *names) {
+      if (name.is_string()) {
+        files.push_back(base::FilePath::FromUTF8Unsafe(name.GetString()));
+      }
+    }
+  }
+  const gfx::Point at(static_cast<int>(params.FindDouble("x").value_or(0)),
+                      static_cast<int>(params.FindDouble("y").value_or(0)));
+  if (files.empty() ||
+      !std::ranges::all_of(files, &base::FilePath::IsAbsolute)) {
+    std::move(fail).Run("invalid_params",
+                        "absolute paths of files are required");
+    return;
+  }
+  if (!input::CarryFiles(page->GetRenderWidgetHostView(), at, files)) {
+    std::move(fail).Run("conflict", "another drag is under way");
+    return;
+  }
+  pointer.held |= ui::EF_LEFT_MOUSE_BUTTON;
+  pointer.page = page->GetWeakPtr();
+  pointer.at = at;
+  std::move(reply).Run(base::DictValue());
+}
 
 // Every item has a non-decreasing `at_ms` and an `event` with a `kind`.
 bool ScheduleIsValid(const base::ListValue& events) {
@@ -107,10 +145,9 @@ bool ScheduleIsValid(const base::ListValue& events) {
   return true;
 }
 
-std::string LayoutOf(OpenContext& ctx) {
+const core::KeyboardLayout& LayoutOf(OpenContext& ctx) {
   const core::DeviceModel* model = model::ModelFor(ctx.profile);
-  return model && !model->keyboard_layout.empty() ? model->keyboard_layout
-                                                  : kDefaultLayout;
+  return model ? core::LayoutOf(*model) : core::AmericanLayout();
 }
 
 }  // namespace
@@ -132,23 +169,34 @@ void DispatchInputMethod(ContextRegistry& registry,
     std::move(fail).Run("not_found", ctx ? "no such page" : "unknown context");
     return;
   }
-  const std::string_view kind = method.substr(6);
+  std::string_view kind = method.substr(6);
   if (kind == "schedule") {
     const base::ListValue* events = params.FindList("events");
     if (!events || !ScheduleIsValid(*events)) {
       std::move(fail).Run("invalid_params", "malformed schedule");
       return;
     }
-    (new SchedulePlayer(page, events->Clone(), LayoutOf(*ctx), std::move(reply),
-                        std::move(fail)))
+    (new SchedulePlayer(page, events->Clone(), LayoutOf(*ctx), ctx->pointer,
+                        std::move(reply), std::move(fail)))
         ->Schedule();
     return;
   }
-  base::DictValue text_event;
+  if (kind == "carry") {
+    Carry(page, params, *ctx->pointer, std::move(reply), std::move(fail));
+    return;
+  }
+  // `input.text` and `input.move_to` have their event as the params.
+  base::DictValue own_event;
   const base::DictValue* event = params.FindDict("event");
   if (kind == "text" && params.FindString("text")) {
-    text_event.Set("text", *params.FindString("text"));
-    event = &text_event;
+    own_event.Set("text", *params.FindString("text"));
+    event = &own_event;
+  } else if (kind == "move_to") {
+    own_event.Set("action", "move");
+    own_event.Set("x", params.FindDouble("x").value_or(0));
+    own_event.Set("y", params.FindDouble("y").value_or(0));
+    event = &own_event;
+    kind = "mouse";
   }
   if (!event) {
     std::move(fail).Run("not_supported",
@@ -156,7 +204,7 @@ void DispatchInputMethod(ContextRegistry& registry,
     return;
   }
   const std::optional<std::string> problem =
-      PlayInputEvent(page, kind, *event, LayoutOf(*ctx), ctx->held_buttons);
+      PlayInputEvent(page, kind, *event, LayoutOf(*ctx), *ctx->pointer);
   if (problem) {
     std::move(fail).Run("invalid_params", *problem);
     return;

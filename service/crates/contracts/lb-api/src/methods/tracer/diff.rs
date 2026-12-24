@@ -7,7 +7,7 @@ use super::model::ModelDiff;
 use crate::common::selectors::{PageId, ProfileSelector};
 
 lb_rpc::method!(
-    /// Changes of the model since a revision (cheap: built from the page's mutations).
+    /// Changes of the page since an earlier snapshot; `reset` when that snapshot is too old to compare with.
     TracerDiff, "tracer.diff", DiffParams => DiffResult
 );
 

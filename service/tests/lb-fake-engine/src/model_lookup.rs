@@ -27,7 +27,9 @@ fn text_matches(candidate: Option<&str>, wanted: &str, exact: bool) -> bool {
 
 fn matches(node: &Node, query: &Query) -> bool {
     match query {
-        Query::Css(css) => node.selectors.iter().any(|s| s.value == *css),
+        Query::Css(css) => css
+            .split(", ")
+            .any(|one| node.selectors.iter().any(|s| s.value == one)),
         Query::Xpath(xpath) => node.selectors.iter().any(|s| s.value == *xpath),
         Query::Text(text) => {
             text_matches(node.text.as_deref(), &text.text, text.exact)

@@ -9,24 +9,19 @@ use lb_api::common::input::{DeltaMode, MouseAction};
 use lb_api::common::selectors::{PageId, ProfileSelector};
 use lb_api::methods::input::mouse::{InputMouse, MouseParams};
 use lb_api::methods::input::move_to::{InputMoveTo, MoveToParams};
-use lb_api::methods::input::schedule::{InputSchedule, ScheduleParams, ScheduledEvent};
 use lb_api::methods::input::text::{InputText, TextParams};
 use lb_api::methods::input::wheel::{InputWheel, WheelParams};
-use lb_engine_link::EngineLink;
-use lb_humanize::{Point, Preset, Schedule, ScrollDevice};
-use lb_profile_schema::ProfileId;
+use lb_humanize::Point;
 use lb_rpc::Empty;
 use lb_server::MethodTable;
 
+use super::action::{self, Action};
 use super::forward::call;
-use crate::errors::{ApiResult, from_store};
-use crate::runtime::pointers::InputContext;
+use crate::errors::ApiResult;
 use crate::service::Service;
 
 /// Width of a target the call does not describe, CSS px (a button, a link).
 const TARGET_WIDTH: f64 = 24.0;
-/// Most events of one `input.schedule`.
-const SCHEDULE_LIMIT: usize = 10_000;
 
 pub(super) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     let s = service.clone();
@@ -51,61 +46,18 @@ pub(super) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     });
 }
 
-/// A natural action of one profile, being built.
-struct Action {
-    id: ProfileId,
-    link: EngineLink,
-    scroll: ScrollDevice,
-    schedule: Schedule,
-}
-
 /// The natural action of the profile `selector` names; `None` when its behaviour or `humanize` asks for direct input.
-async fn begin(
+fn begin(
     service: &Service,
     selector: &ProfileSelector,
     humanize: Option<bool>,
 ) -> ApiResult<Option<Action>> {
-    let id = service.profiles.resolve(&selector.0).map_err(from_store)?;
-    let (profile, _) = service.profiles.get(&id).map_err(from_store)?;
-    let mut input = InputContext::of(&profile);
-    if !humanize.unwrap_or(input.preset.natural) {
-        return Ok(None);
-    }
-    input.preset = Preset {
-        natural: true,
-        ..input.preset
-    };
-    let link = service.runtime.link(&id)?;
-    let schedule = service.pointers.begin(&id, &input);
-    Ok(Some(Action {
-        id,
-        link,
-        scroll: input.scroll,
-        schedule,
-    }))
+    let action = action::begin(service, selector, humanize)?;
+    Ok(action.natural.then_some(action))
 }
 
-/// Plays the schedule on the engine, in parts of at most 10 000 events, and records where the pointer ended.
 async fn finish(service: &Service, action: Action, page: Option<PageId>) -> ApiResult<Empty> {
-    let pointer = action.schedule.pointer();
-    let (events, _) = action.schedule.finish();
-    for part in events.chunks(SCHEDULE_LIMIT) {
-        let start = part.first().map_or(0, |event| event.at_ms);
-        let events = part
-            .iter()
-            .map(|event| ScheduledEvent {
-                at_ms: event.at_ms - start,
-                event: event.event.clone(),
-            })
-            .collect();
-        let params = ScheduleParams {
-            profile: ProfileSelector(action.id.0.to_string()),
-            page: page.clone(),
-            events,
-        };
-        action.link.call::<InputSchedule>(&params).await?;
-    }
-    service.pointers.end(&action.id, pointer);
+    action.play(service, page.as_ref()).await?;
     Ok(Empty {})
 }
 
@@ -117,7 +69,7 @@ fn remember(service: &Service, selector: &ProfileSelector, x: f64, y: f64) {
 }
 
 async fn move_to(service: &Service, params: MoveToParams) -> ApiResult<Empty> {
-    let Some(mut action) = begin(service, &params.profile, params.humanize).await? else {
+    let Some(mut action) = begin(service, &params.profile, params.humanize)? else {
         remember(service, &params.profile, params.x, params.y);
         return call::<InputMoveTo>(service, &params).await;
     };
@@ -130,7 +82,7 @@ async fn move_to(service: &Service, params: MoveToParams) -> ApiResult<Empty> {
 async fn mouse(service: &Service, params: MouseParams) -> ApiResult<Empty> {
     let humanize = if params.raw { Some(false) } else { None };
     let (at, event) = (Point::at(params.event.x, params.event.y), &params.event);
-    let Some(mut action) = begin(service, &params.profile, humanize).await? else {
+    let Some(mut action) = begin(service, &params.profile, humanize)? else {
         remember(service, &params.profile, at.x, at.y);
         return call::<InputMouse>(service, &params).await;
     };
@@ -160,7 +112,7 @@ async fn mouse(service: &Service, params: MouseParams) -> ApiResult<Empty> {
 }
 
 async fn text(service: &Service, params: TextParams) -> ApiResult<Empty> {
-    let Some(mut action) = begin(service, &params.profile, params.humanize).await? else {
+    let Some(mut action) = begin(service, &params.profile, params.humanize)? else {
         return call::<InputText>(service, &params).await;
     };
     action.schedule.type_text(&params.text, false);
@@ -172,7 +124,7 @@ async fn wheel(service: &Service, params: WheelParams) -> ApiResult<Empty> {
     // Natural scrolling covers vertical pixel deltas; anything else goes as asked.
     let vertical = event.delta_mode == DeltaMode::Pixel && event.delta_x == 0.0;
     let humanize = if vertical { None } else { Some(false) };
-    let Some(mut action) = begin(service, &params.profile, humanize).await? else {
+    let Some(mut action) = begin(service, &params.profile, humanize)? else {
         return call::<InputWheel>(service, &params).await;
     };
     let (at, delta) = (Point::at(event.x, event.y), event.delta_y);

@@ -18,6 +18,10 @@ with Client.connect(events=["profile.*", "page.*"]) as browser:
 - **Groups are attributes.** `browser.profiles.start(profile="Shop")` calls `profiles.start`; the keyword arguments are the
   params of the method. Only methods of the API exist (`_methods.py` is generated from `docs/api.schema.json`:
   `python tools/generate_methods.py`). `browser.call("some.method", {...})` reaches a method a newer service has.
+- **Typed params and results**: `luzarix_browser.types` holds a `TypedDict` for every params, result and event payload
+  (`from luzarix_browser.types import ProfileInfo`), and both clients declare their groups with them, so an editor or a
+  type checker knows each method's keyword arguments and what it returns. They describe the plain dictionaries the
+  client works with: nothing is converted at run time, and `typing_extensions` is only read by type checkers.
 - **Errors are typed by kind**: `except NotFound`, `except Conflict`, … (`luzarix_browser.errors`); `error.kind`,
   `error.retryable` and `error.detail` carry the rest. A broken connection raises `ConnectionClosed`.
 - **Events**: list the ones you want in `connect(events=[...])` (exact names or groups such as `page.*`), then
@@ -28,7 +32,10 @@ with Client.connect(events=["profile.*", "page.*"]) as browser:
 - `LB_API_ENDPOINT` names another endpoint (a second service for development); `connect(endpoint=...)` too.
 
 - **Frames** of a page, straight from shared memory (Windows): `FrameRing(name).read(timeout)` gives the newest picture
-  as bytes, or as a numpy array when numpy is there.
+  as bytes (B, G, R, X) with the rectangles that changed, or as a numpy array when numpy is there. The reader takes a
+  consumer entry of the ring and sleeps until the writer signals a new picture
+  ([`docs/frames.md`](../../docs/frames.md)); `examples/save_frames.py` saves a few as PNG files. Texture frames
+  (`kind="texture"`, D3D11 shared textures) are not read by this library.
 
 ```python
 delivery = browser.frames.open(profile="Shop", kind="ring", max_fps=30)

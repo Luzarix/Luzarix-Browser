@@ -1,23 +1,47 @@
 # Copyright 2026 The Luzarix Browser Authors
 # SPDX-License-Identifier: Apache-2.0
-# Native input injection, event schedules, the per-profile clipboard.
+# Native input injection: mouse, touch, pen, keys, drags.
 
 source_set("input") {
   sources = [
+    "drag_session.cc",
+    "drag_session.h",
+    "ime_input.cc",
+    "ime_input.h",
+    "key_input.cc",
+    "key_input.h",
     "key_mapping.cc",
     "key_mapping.h",
     "layout_map.cc",
     "layout_map.h",
     "native_input.cc",
     "native_input.h",
+    "page_drag.cc",
+    "page_drag.h",
+    "pointer_route.cc",
+    "pointer_route.h",
+    "touch_input.cc",
+    "touch_input.h",
+    "view_host.cc",
+    "view_host.h",
+    "window_press.cc",
+    "window_press.h",
   ]
   deps = [
     "//base",
     "//content/public/browser",
+    "//luzarix/browser/hooks",
+    "//luzarix/browser/window:popups",
     "//luzarix/core",
     "//ui/aura",
+    "//ui/base",
+    "//ui/base/clipboard:file_info",
+    "//ui/base/dragdrop:types",
+    "//ui/base/dragdrop/mojom",
     "//ui/base/ime",
     "//ui/events",
     "//ui/gfx",
+    "//ui/gfx/range",
+    "//ui/views",
   ]
 }

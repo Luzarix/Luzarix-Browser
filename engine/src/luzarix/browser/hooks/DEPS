@@ -19,5 +19,8 @@ include_rules = [
   "+third_party/blink/public/common/mediastream/media_devices.h",
   "+third_party/blink/public/common/user_agent",
   "+third_party/blink/public/mojom/ai/ai_manager.mojom-shared.h",
+  "+third_party/blink/public/mojom/choosers/file_chooser.mojom-forward.h",
   "+third_party/blink/public/mojom/speech/speech_synthesis.mojom-forward.h",
+  "+ui/base/cursor/mojom/cursor_type.mojom-shared.h",
+  "+ui/gfx/geometry",
 ]

@@ -7,8 +7,8 @@ use std::ptr;
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
-    JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
-    SetInformationJobObject,
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectBasicProcessIdList,
+    JobObjectExtendedLimitInformation, QueryInformationJobObject, SetInformationJobObject,
 };
 
 /// A group of processes; dropping it ends every process in it (and every process they started).
@@ -62,7 +62,31 @@ impl ProcessGroup {
         }
         Ok(())
     }
+
+    /// The ids of the processes in the group now.
+    pub fn pids(&self) -> io::Result<Vec<u32>> {
+        // JOBOBJECT_BASIC_PROCESS_ID_LIST: two u32 counts (one usize together), then the ids as usize.
+        let mut list = vec![0usize; 1 + MOST_PROCESSES];
+        // SAFETY: `list` holds the size given and is aligned for the structure; an unused length pointer may be null.
+        let read = unsafe {
+            QueryInformationJobObject(
+                self.job,
+                JobObjectBasicProcessIdList,
+                list.as_mut_ptr().cast(),
+                (list.len() * std::mem::size_of::<usize>()) as u32,
+                ptr::null_mut(),
+            )
+        };
+        if read == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        let count = (list[0] >> 32).min(MOST_PROCESSES);
+        Ok(list[1..=count].iter().map(|&pid| pid as u32).collect())
+    }
 }
+
+/// More processes than one engine ever has.
+const MOST_PROCESSES: usize = 4096;
 
 impl Drop for ProcessGroup {
     fn drop(&mut self) {

@@ -13,8 +13,10 @@ pub mod error;
 pub mod live;
 pub mod program;
 pub mod service;
+pub mod thumbs;
 pub mod window;
 
+use tauri::ipc::Invoke;
 use tauri::{Manager, RunEvent};
 
 use crate::program::opened::{self, OpenedFiles};
@@ -37,6 +39,7 @@ pub fn run() {
             app.manage(ServiceLink::default());
             app.manage(Operations::default());
             app.manage(live::LiveViews::default());
+            app.manage(thumbs::Thumbs::default());
             app.manage(OpenedFiles::default());
             app.manage(ProgramUpdates::default());
             service::events::listen(app.handle().clone());
@@ -56,8 +59,19 @@ pub fn run() {
     });
 }
 
-/// Every command the web interface may call.
-fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+/// Every command the web interface may call; those of the live views are listed with them.
+fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
+    let (live, others) = (live::handlers(), window_handlers());
+    move |invoke| {
+        if invoke.message.command().starts_with(live::COMMANDS) {
+            live(invoke)
+        } else {
+            others(invoke)
+        }
+    }
+}
+
+fn window_handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         commands::about::about_info,
         commands::service::service_info,
@@ -77,7 +91,9 @@ fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         commands::data::cookies_export,
         commands::data::storage_clear,
         commands::pages::pages_open,
+        commands::pages::profile_check_leaks,
         commands::transfer::transfer_export,
+        commands::transfer::transfer_sizes,
         commands::transfer::transfer_preview,
         commands::transfer::transfer_import,
         opened::opened_files,
@@ -86,11 +102,8 @@ fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         program::commands::program_check,
         program::commands::program_download,
         program::commands::program_install,
-        live::commands::live_open,
-        live::commands::live_attach,
-        live::commands::live_bounds,
-        live::commands::live_navigate,
-        live::commands::live_history,
+        thumbs::commands::thumbs_show,
+        thumbs::commands::thumb_picture,
         commands::operations::bulk_cancel,
         commands::profiles::profiles_all,
         commands::profiles::profiles_create,
@@ -104,6 +117,7 @@ fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         commands::proxies::proxies_import,
         commands::proxies::proxies_check,
         commands::proxies::proxies_rotate,
+        commands::proxies::proxies_label,
         commands::proxies::proxies_delete,
         commands::proxies::profiles_assign_proxy,
     ]

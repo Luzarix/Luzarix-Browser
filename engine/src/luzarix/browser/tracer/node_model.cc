@@ -40,8 +40,8 @@ base::DictValue Rect(const proto::BoundingRect& rect,
   return out;
 }
 
-base::DictValue Geometry(const proto::Geometry& geometry,
-                         const NodeContext& context) {
+base::DictValue Geometry(const TreeNode& node, const NodeContext& context) {
+  const proto::Geometry& geometry = node.attributes->geometry();
   const proto::BoundingRect& outer = geometry.outer_bounding_box();
   const proto::BoundingRect& visible = geometry.visible_bounding_box();
   const double area = static_cast<double>(outer.width()) * outer.height();
@@ -50,6 +50,9 @@ base::DictValue Geometry(const proto::Geometry& geometry,
   out.Set("viewport", Rect(outer, context.dpr, 0, 0));
   out.Set("page", Rect(outer, context.dpr, context.scroll_x, context.scroll_y));
   out.Set("visible_ratio", area > 0 ? std::clamp(shown / area, 0.0, 1.0) : 0.0);
+  if (node.covered) {
+    out.Set("occluded", true);
+  }
   return out;
 }
 
@@ -140,7 +143,7 @@ base::DictValue NodeModel(const TreeNode& node,
       out.Set("shadow", ShadowName(details->shadow));
     }
     if (node.attributes->has_geometry()) {
-      out.Set("geometry", Geometry(node.attributes->geometry(), context));
+      out.Set("geometry", Geometry(node, context));
     }
     return out;
   }
@@ -162,7 +165,7 @@ base::DictValue NodeModel(const TreeNode& node,
     out.Set("state", std::move(state));
   }
   if (node.attributes->has_geometry()) {
-    out.Set("geometry", Geometry(node.attributes->geometry(), context));
+    out.Set("geometry", Geometry(node, context));
   }
   base::ListValue actions = NodeActions(*node.attributes, role);
   if (!actions.empty()) {

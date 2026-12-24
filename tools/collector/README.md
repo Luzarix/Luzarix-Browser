@@ -29,3 +29,10 @@ set takes it as `vram_mb`; the engine decides Chrome's built-in AI by it (more t
 
 `samples/` keeps results of the owner's devices without personal fields (time zone, languages); the catalogue files
 `data/*/owner-devices.json` are made from them (`LB_WRITE_CATALOG=1 cargo test -p lb-catalog --test collected`).
+
+## Tables that come from no device
+
+- `keyboard_layouts.py` reads the keyboard libraries of Windows (`kbd*.dll`) into the catalogue's keyboard layouts;
+  nothing is installed and the computer's own input languages stay as they are.
+- `readings.py` turns the Unicode Han Database into the readings the service types Chinese and Japanese by
+  (`lb-humanize/data/readings/`).

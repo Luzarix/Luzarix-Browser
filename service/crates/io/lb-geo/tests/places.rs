@@ -1,10 +1,10 @@
 //! The fixture database (`tools/geo/make_test_mmdb.py`, documentation address ranges): places of IPv4 and IPv6
-//! addresses, languages and time zones from them, positions near them, and whole located exits.
+//! addresses, time zones from them, positions near them, and whole located exits.
 
 use std::net::IpAddr;
 
 use lb_geo::geolocation::position;
-use lb_geo::locale_from_country::{languages, timezone};
+use lb_geo::zones::timezone;
 use lb_geo::{ExitIps, GeoError, GeoIpDb, locate};
 use lb_profile_schema::Seed;
 use lb_profile_schema::locale::CountryCode;
@@ -53,13 +53,8 @@ fn the_database_places_ipv4_and_ipv6_addresses() {
 }
 
 #[test]
-fn languages_and_time_zones_follow_the_country_and_place() {
+fn time_zones_follow_the_country_and_place() {
     let code = |c: &str| CountryCode(c.into());
-    let tags =
-        |c: &str| -> Vec<String> { languages(&code(c)).0.into_iter().map(|t| t.0).collect() };
-    assert_eq!(tags("DE"), ["de-DE", "de", "en-US", "en"]);
-    assert_eq!(tags("US"), ["en-US", "en"]);
-    assert_eq!(tags("ZZ"), ["en-US", "en"]);
     assert_eq!(
         timezone(&code("DE"), None, Some((52.52, 13.41))).0,
         "Europe/Berlin"
@@ -111,6 +106,7 @@ fn an_exit_is_located_or_reported_unknown() {
     assert!(located.exit.udp);
     assert_eq!(located.timezone.0, "Europe/Berlin");
     assert_eq!(located.languages.0[0].0, "de-DE");
+    assert_eq!(located.keyboard.0, "de-DE");
     assert!(located.geolocation.is_some());
     let unknown = ExitIps {
         ips: vec![ip("8.8.4.4")],

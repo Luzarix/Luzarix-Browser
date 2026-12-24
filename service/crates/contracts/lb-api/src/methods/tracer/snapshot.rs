@@ -32,7 +32,7 @@ pub struct SnapshotParams {
     /// JSON model or compact text.
     #[serde(default)]
     pub format: SnapshotFormat,
-    /// Also a screenshot with numbered boxes around the actionable elements.
+    /// Also a picture of the viewport with boxes around the actionable elements, labelled with their refs.
     #[serde(default)]
     pub marks: bool,
     /// Largest number of nodes.
@@ -76,7 +76,7 @@ pub struct SnapshotResult {
     /// The text form (format `text`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
-    /// Screenshot with numbered boxes (`marks`).
+    /// The picture with labelled boxes (`marks`), one pixel to a CSS pixel.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub marks: Option<ImageResult>,
 }

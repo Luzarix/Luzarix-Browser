@@ -1,0 +1,15 @@
+diff --git a/components/permissions/permission_request_manager.cc b/components/permissions/permission_request_manager.cc
+--- a/components/permissions/permission_request_manager.cc
++++ b/components/permissions/permission_request_manager.cc
+@@ -231,11 +231,6 @@
+     return;
+   }
+ 
+-  if (display::Screen::Get()->IsHeadless()) {
+-    request->PermissionDenied();
+-    return;
+-  }
+-
+   if (source_frame->IsInactiveAndDisallowActivation(
+           content::DisallowActivationReasonId::kPermissionAddRequest)) {
+     request->Cancelled();

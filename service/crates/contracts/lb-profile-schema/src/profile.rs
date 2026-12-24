@@ -69,8 +69,8 @@ pub struct Profile {
     /// Switches for finding engine problems; empty in normal use.
     #[serde(default, skip_serializing_if = "Diagnostics::is_empty")]
     pub diagnostics: Diagnostics,
-    /// Fields the user fixed by hand (ADR 0009): a tool that generates the model again keeps them. The service and
-    /// the engine do not read them.
+    /// Fields the user fixed by hand (ADR 0009): a tool that generates the model again keeps them, and
+    /// so does the service when it gives a profile the fonts and voices of its exit's language.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(length(max = 64))]
     pub locks: Vec<FieldPath>,

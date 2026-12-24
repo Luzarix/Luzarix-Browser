@@ -21,7 +21,7 @@ pub struct ScreenshotParams {
     /// The page; absent means the active page.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub page: Option<PageId>,
-    /// The whole page instead of the viewport.
+    /// The whole document instead of the viewport, without a resize or a scroll.
     #[serde(default)]
     pub full_page: bool,
     /// Only this part of the viewport.

@@ -2,7 +2,7 @@ diff --git a/third_party/blink/public/web/web_node_tree_info.h b/third_party/bli
 new file mode 100644
 --- /dev/null
 +++ b/third_party/blink/public/web/web_node_tree_info.h
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,54 @@
 +// Copyright 2026 The Luzarix Browser Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -11,6 +11,7 @@ new file mode 100644
 +#define THIRD_PARTY_BLINK_PUBLIC_WEB_WEB_NODE_TREE_INFO_H_
 +
 +#include <cstddef>
++#include <cstdint>
 +#include <optional>
 +#include <utility>
 +#include <vector>
@@ -35,6 +36,14 @@ new file mode 100644
 +BLINK_EXPORT std::vector<std::pair<WebString, WebString>> GetElementAttributes(
 +    const WebElement& element);
 +
++// How often the DOM of |document| and its styles have changed, as Blink counts
++// them for its own caches.
++struct DocumentVersions {
++  uint64_t dom = 0;
++  uint64_t style = 0;
++};
++BLINK_EXPORT DocumentVersions GetDocumentVersions(const WebDocument& document);
++
 +// The elements of |document| that |expression| finds, in document order, at
 +// most |limit|: a CSS selector in the document and in every open or closed
 +// author shadow tree (a host's tree right after the host), or an XPath
@@ -52,7 +61,7 @@ diff --git a/third_party/blink/renderer/core/exported/web_node_tree_info.cc b/th
 new file mode 100644
 --- /dev/null
 +++ b/third_party/blink/renderer/core/exported/web_node_tree_info.cc
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,117 @@
 +// Copyright 2026 The Luzarix Browser Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -137,6 +146,13 @@ new file mode 100644
 +                     WebString(attribute.Value().GetString()));
 +  }
 +  return out;
++}
++
++DocumentVersions GetDocumentVersions(const WebDocument& document) {
++  const Document* inner = document.ConstUnwrap<Document>();
++  return inner ? DocumentVersions{inner->DomTreeVersion(),
++                                  inner->StyleVersion()}
++               : DocumentVersions();
 +}
 +
 +std::optional<std::vector<WebElement>> FindElements(const WebDocument& document,

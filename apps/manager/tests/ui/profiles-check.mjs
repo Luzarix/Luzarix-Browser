@@ -47,6 +47,14 @@ const COUNT = (text, status) => `window.__TAURI_INTERNALS__.invoke("profiles_all
 const OTHER_ROWS = (status) => `[...${TABLE}.querySelectorAll('[role=row][data-status]')]
   .filter((row) => row.dataset.status !== "${status}").length`;
 
+// What a failed check leaves behind, in words: the profiles' statuses, an open dialog, the messages on the screen.
+const STATE = `window.__TAURI_INTERNALS__.invoke("profiles_all").then((list) => JSON.stringify({
+  statuses: Object.fromEntries([...new Set(list.map((p) => p.status))].map((s) => [s, list.filter((p) => p.status === s).length])),
+  selected: document.querySelectorAll('[role=row][aria-selected=true]').length,
+  dialog: document.querySelector("[role=dialog]")?.innerText ?? null,
+  messages: [...document.querySelectorAll("[role=status], [role=alert]")].map((each) => each.innerText),
+}))`;
+
 async function search(cdp, text) {
   await press(cdp, "f", { ctrl: true });
   await evaluate(cdp, `(document.activeElement.select(), true)`);
@@ -58,11 +66,19 @@ async function search(cdp, text) {
 const STATUS_FILTER = (index) => `(document.querySelectorAll('[role=radiogroup] [role=radio]')[${index}].click(), true)`;
 const ROW_COUNT = `Number(${TABLE}?.getAttribute("aria-rowcount") ?? 0)`;
 
+// The profiles were created by another program (`lbctl`): the manager asks before it stops them.
+const GO_ON = `(() => {
+  const button = [...document.querySelectorAll("[role=dialog] button")].find((each) => each.innerText === "Go on");
+  button?.click();
+  return button !== undefined;
+})()`;
+
 // Space on the selection moves every found profile to `status`. Done when the service reports all of them there and
 // the window agrees for every row, not only the visible ones (checked through the status filter).
 async function flip(cdp, text, shown, status) {
-  const started = Date.now();
   await press(cdp, " ");
+  if (status === "stopped") await until(cdp, GO_ON);
+  const started = Date.now();
   await until(cdp, `${COUNT(text, status)}.then((count) => count === ${shown})`, 180000);
   const service = Date.now() - started;
   await evaluate(cdp, STATUS_FILTER(status === "running" ? 1 : 2));
@@ -89,6 +105,9 @@ try {
   else if (command === "bulk") await bulk(cdp, argument ?? "");
   else if (command === "picture") writeFileSync(argument ?? "manager.png", await screenshot(cdp));
   else console.log("usage: profiles-check.mjs scroll | bulk <search> | picture <file>");
+} catch (error) {
+  console.log(await evaluate(cdp, STATE));
+  throw error;
 } finally {
   cdp.close();
 }

@@ -1,0 +1,13 @@
+<!doctype html>
+<!-- Copyright 2026 The Luzarix Browser Authors. SPDX-License-Identifier: Apache-2.0 -->
+<!-- Row 7: the position the page gets once it has the permission. Reports one JSON object to POST /report. -->
+<meta charset="utf-8">
+<script>
+(async () => {
+  const permission = (await navigator.permissions.query({name: 'geolocation'})).state;
+  const position = await new Promise((resolve) => navigator.geolocation.getCurrentPosition(
+      ({coords}) => resolve({latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy}),
+      (error) => resolve({error: error.code}), {timeout: 15000}));
+  fetch('/report', {method: 'POST', body: JSON.stringify({permission, position})});
+})();
+</script>

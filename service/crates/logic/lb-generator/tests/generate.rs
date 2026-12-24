@@ -195,3 +195,37 @@ fn claimed_hardware_stays_within_the_host() {
         );
     }
 }
+
+#[test]
+fn the_sets_are_those_of_the_country_s_language() {
+    let catalog = catalogue();
+    for (country, fonts, voices) in [
+        ("AT", "windows-11/de-DE", "windows-11/de-DE"),
+        ("MX", "windows-11/es-ES", "windows-11/es-MX"),
+        ("JP", "windows-11/ja-JP", "windows-11/ja-JP"),
+        ("EE", "windows-11/en-US", "windows-11/en-US"),
+    ] {
+        let request = FingerprintRequest {
+            country: Some(CountryCode(country.into())),
+            ..Default::default()
+        };
+        let device = generate(&request, &seed(3), &catalog, true, None)
+            .expect("model")
+            .device;
+        assert_eq!(device.fonts.set.0, fonts, "{country}");
+        assert_eq!(device.voices.set.0, voices, "{country}");
+    }
+}
+
+#[test]
+fn the_catalogue_has_the_keyboard_of_every_country() {
+    let catalog = catalogue();
+    for first in 'A'..='Z' {
+        for second in 'A'..='Z' {
+            let country = CountryCode(format!("{first}{second}"));
+            let keyboard = lb_locale::computer(Some(&country)).keyboard;
+            let layout = catalog.keyboard(OsName::Windows, keyboard);
+            assert!(layout.is_some(), "{}: {keyboard}", country.0);
+        }
+    }
+}

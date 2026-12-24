@@ -85,6 +85,7 @@ def check_page(checks, label: str, run_: dict, model: dict) -> None:
     for context in WINDOWS:
         res = results(run_, context)
         got = res.get("screen")
+        checks.surface = "screen"
         checks.expect(f"{label}: {context} screen", same(got, expected_screen(model, context)), got)
         checks.expect(f"{label}: {context} window inside the available area", got and window_inside(got), got)
         if window is not None:
@@ -93,7 +94,9 @@ def check_page(checks, label: str, run_: dict, model: dict) -> None:
             bounds = [got.get(key) for key in ("outer_width", "outer_height", "screen_x", "screen_y")]
             checks.expect(f"{label}: {context} window as in the main frame", outer in (None, bounds), bounds)
             outer = outer or bounds
+        checks.surface = "touch"
         checks.expect(f"{label}: {context} touch and pointer", same(res.get("touch"), touch), res.get("touch"))
+        checks.surface = "media_queries"
         checks.expect(f"{label}: {context} media features", same(res.get("media_queries"), media),
                       res.get("media_queries"))
 

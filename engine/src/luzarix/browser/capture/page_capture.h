@@ -7,9 +7,14 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
+#include "base/containers/span.h"
 #include "base/memory/raw_ptr.h"
+#include "base/time/time.h"
 #include "components/viz/host/client_frame_sink_video_capturer.h"
+#include "luzarix/browser/capture/popup_layers.h"
+#include "luzarix/core/frames/ring_writer.h"
 #include "services/viz/privileged/mojom/compositing/frame_sink_video_capture.mojom.h"
 #include "ui/gfx/geometry/size.h"
 
@@ -25,7 +30,9 @@ class SharedTextures;
 // Pictures of one page into a frame ring (docs/frames.md): viz's
 // FrameSinkVideoCapturer on the page's view, BGRA in shared memory, each frame
 // copied into the ring with its damage. The capturer delivers a frame only
-// when the picture changes, so an idle page costs nothing.
+// when the picture changes, so an idle page costs nothing. The windows open in
+// front of the page (the list of a <select>, a menu, a bubble) are drawn over
+// it: PopupLayers.
 class PageCapture : public viz::mojom::FrameSinkVideoConsumer {
  public:
   // Starts capturing |view| into the ring |ring_name| at most |max_fps|; with
@@ -64,12 +71,25 @@ class PageCapture : public viz::mojom::FrameSinkVideoConsumer {
   // The frame size for the view's current size: its device pixels, scaled
   // down to fit |max_size_|.
   gfx::Size TargetSize() const;
+  // Another window is in front of the page, or one is at another place.
+  void OnPopupsChanged();
+  void OnPopupPainted(base::TimeTicks captured);
+  // Publishes the page's last picture with the popups over it. |damage|: what
+  // changed of the page; what the popups change is added.
+  void PublishWithPopups(std::vector<core::frames::FrameRect> damage,
+                         base::TimeTicks captured);
+  // Publishes rows of |stride| bytes; no |damage| means all of them.
+  void Publish(base::span<const uint8_t> pixels,
+               uint32_t stride,
+               base::span<const core::frames::FrameRect> damage,
+               base::TimeTicks captured);
   // Follows the frame size: new constraints and, for a new size, a new ring;
   // false when the size changed (or is empty).
   bool MatchSize(const gfx::Size& size);
 
   const raw_ptr<content::RenderWidgetHostView> view_;
   const std::wstring ring_name_;
+  const base::TimeDelta period_;
   const bool textures_wanted_;
   const gfx::Size max_size_;
   std::unique_ptr<viz::ClientFrameSinkVideoCapturer> capturer_;
@@ -77,6 +97,9 @@ class PageCapture : public viz::mojom::FrameSinkVideoConsumer {
   std::unique_ptr<SharedTextures> textures_;
   uint32_t next_texture_ = 0;
   gfx::Size size_;
+  PopupLayers popups_;
+  // While a popup is open: the page's last picture, without it.
+  std::vector<uint8_t> page_;
   uint64_t frames_ = 0;
   double last_latency_ms_ = 0;
 };

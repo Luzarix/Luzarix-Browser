@@ -1,0 +1,52 @@
+diff --git a/content/browser/web_contents/web_contents_view_aura.cc b/content/browser/web_contents/web_contents_view_aura.cc
+--- a/content/browser/web_contents/web_contents_view_aura.cc
++++ b/content/browser/web_contents/web_contents_view_aura.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "content/browser/web_contents/web_contents_view_aura.h"
++
++#include "luzarix/browser/hooks/page_drags.h"  // Luzarix
+ 
+ #include <stddef.h>
+ #include <stdint.h>
+@@ -852,8 +854,8 @@
+   aura::Window* window = GetContentNativeView();
+   CHECK(window);
+ 
+-  gfx::PointF screen_loc =
+-      gfx::PointF(display::Screen::Get()->GetCursorScreenPoint());
++  gfx::PointF screen_loc = gfx::PointF(luzarix::hooks::DragPointer(
++      display::Screen::Get()->GetCursorScreenPoint()));
+   gfx::PointF client_loc = screen_loc;
+   aura::client::ScreenPositionClient* screen_position_client =
+       aura::client::GetScreenPositionClient(window->GetRootWindow());
+@@ -1343,6 +1345,8 @@
+       // the platform drag loop or the window manager, must not satisfy this
+       // check.
+       if (event_info.source == ui::mojom::DragEventSource::kMouse &&
++          // Luzarix: the platform does not know the button of the API.
++          !luzarix::hooks::DragsInside(root_window) &&
+           !env->ConsumeLeftMousePressForDrag(content_native_view)) {
+         EndDrag(std::move(source_rwh_weak_ptr), result_op);
+         return;
+@@ -1587,7 +1591,8 @@
+   }
+ 
+   CHECK(transformed_pt.has_value(), base::NotFatalUntil::M158);
+-  gfx::PointF screen_pt(display::Screen::Get()->GetCursorScreenPoint());
++  gfx::PointF screen_pt(luzarix::hooks::DragPointer(
++      display::Screen::Get()->GetCursorScreenPoint()));
+   current_rwh_for_drag_->DragTargetDragEnter(
+       *current_drag_data_, transformed_pt.value(), screen_pt, op_mask,
+       ui::EventFlagsToWebEventModifiers(drop_metadata.flags),
+@@ -1843,7 +1848,8 @@
+ 
+   CHECK(transformed_pt.has_value(), base::NotFatalUntil::M158);
+ 
+-  gfx::PointF screen_pt(display::Screen::Get()->GetCursorScreenPoint());
++  gfx::PointF screen_pt(luzarix::hooks::DragPointer(
++      display::Screen::Get()->GetCursorScreenPoint()));
+   if (target_rwh != current_rwh_for_drag_.get()) {
+     if (current_rwh_for_drag_)
+       current_rwh_for_drag_->DragTargetDragLeave(transformed_pt.value(),

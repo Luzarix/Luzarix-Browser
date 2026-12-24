@@ -87,7 +87,7 @@ pub fn generate(
         &mut draws("screen"),
     )?;
     let (screens, window) = steps::screen::parts(os, screen, class);
-    let language = steps::locale::language(request.country.as_ref());
+    let language = lb_locale::computer(request.country.as_ref()).display;
     let mut device = json!({
         "os": steps::os::os(os),
         "browser": {"brand": "chrome", "version": "engine"},

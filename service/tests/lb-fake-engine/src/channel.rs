@@ -1,5 +1,7 @@
 //! The `lbc/1` conversation on a stream: `host.hello`, `host.ready`, then answers to the service.
 
+use std::time::Duration;
+
 use lb_control::host::{Capability, HostHelloParams};
 use lb_profile_schema::EngineVersion;
 use lb_rpc::{Id, JsonRpcVersion, Request};
@@ -8,6 +10,9 @@ use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader
 
 use crate::dispatch::call;
 use crate::state::Engine;
+
+/// How long a context with a page that closes slowly takes.
+const SLOW_CLOSE: Duration = Duration::from_secs(120);
 
 async fn write_line<W: AsyncWrite + Unpin>(writer: &mut W, message: &Value) -> std::io::Result<()> {
     let mut line = serde_json::to_vec(message).unwrap_or_default();
@@ -25,6 +30,7 @@ fn hello(token: &str) -> Value {
             Capability::RingFrames,
             Capability::Tracer,
             Capability::InputSchedule,
+            Capability::Cdp,
         ],
         pid: std::process::id(),
     };
@@ -55,6 +61,9 @@ pub async fn run<S: AsyncRead + AsyncWrite + Unpin>(stream: S, token: &str) -> s
         let Ok(request) = serde_json::from_str::<Request>(&line) else {
             continue;
         };
+        if request.method == "contexts.close" && engine.closes_slowly() {
+            tokio::time::sleep(SLOW_CLOSE).await;
+        }
         let outcome = call(
             &mut engine,
             &request.method,

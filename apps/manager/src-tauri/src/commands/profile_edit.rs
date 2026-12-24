@@ -11,6 +11,7 @@ use lb_api::methods::profiles::meta::ProfileMeta;
 use lb_api::methods::profiles::update::{ProfileUpdateParams, ProfilesUpdate};
 use lb_api::methods::proxies::info::ProxyUrl;
 use lb_profile_schema::profile::{FolderName, ProfileName, Tag};
+use lb_profile_schema::validation::FieldPath;
 use lb_profile_schema::{Device, Profile};
 use serde::Deserialize;
 
@@ -35,6 +36,9 @@ pub struct Draft {
     /// A model the user has looked at (`fingerprint.generate`): used as it is instead of a generated one.
     #[serde(default)]
     pub device: Option<Box<Device>>,
+    /// Fields of that model the user fixed: they stay when it is regenerated (ADR 0009).
+    #[serde(default)]
+    pub locks: Vec<FieldPath>,
     /// Proxy URLs, given to the profiles in turn (the first to the first profile, and so on, round again).
     #[serde(default)]
     pub proxies: Vec<String>,
@@ -64,6 +68,7 @@ pub fn create_params(index: usize, name: String, draft: &Draft) -> ProfileCreate
         behavior: Default::default(),
         start: Default::default(),
         automation: Default::default(),
+        locks: draft.locks.clone(),
     }
 }
 

@@ -81,9 +81,11 @@ def check_gpu_values(checks, label: str, run_: dict, stock: dict, model: dict) -
             if got is None or real is None:
                 continue
             exp = expected_webgl(gpu.get(kind), real)
+            checks.surface = "webgl"
             for part in ("parameters", "extensions", "precisions", "attributes"):
                 checks.expect(f"{label}: {context} {kind} {part} from the GPU set", got.get(part) == exp.get(part),
                               [exp.get(part), got.get(part)])
+        checks.surface = "webgpu"
         exp_gpu = expected_webgpu(gpu.get("webgpu"), base.get("webgpu"))
         checks.expect(f"{label}: {context} WebGPU adapter from the GPU set", mine.get("webgpu") == exp_gpu,
                       [exp_gpu, mine.get("webgpu")])
@@ -93,6 +95,7 @@ def check_gpu_behaviour(checks, label: str, run_: dict) -> None:
     """Each reported limit refuses one more and takes itself; nothing left out of the lists works."""
     tries = {"texture": INVALID_VALUE, "renderbuffer": INVALID_VALUE, "vertex_attrib": INVALID_VALUE,
              "texture_unit": INVALID_ENUM, "texture_3d": INVALID_VALUE, "samples": INVALID_OPERATION}
+    checks.surface = "gpu_behaviour"
     for context in CONTEXTS:
         behaviour = results(run_, context).get("gpu_behaviour") or {}
         for kind in ("webgl_limits", "webgl2_limits"):
@@ -137,6 +140,7 @@ def reduced_gpu(model: dict) -> dict:
 def check_webgl_readback(checks, stock: dict, runs: dict[str, dict]) -> None:
     """readPixels() returns what the GPU drew (ADR 0010): Chrome's own pixels under every model and seed, antialiased
     edges included, and two reads of the same pixels agree."""
+    checks.surface = "webgl"
     for context in CONTEXTS:
         base = results(stock, context).get("webgl_readback")
         if not base:

@@ -19,7 +19,7 @@ import threading
 import time
 from ctypes import wintypes
 from dataclasses import dataclass, field
-from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -36,8 +36,8 @@ CONTENT_TYPES = {".js": "text/javascript; charset=utf-8", ".json": "application/
 class Pages:
     """A loopback server: `pages[path]` for GET, every POST body (JSON) appended to `reports`.
 
-    `headers[path]` adds response headers to a page; `tls` serves HTTPS (each connection on its own thread:
-    an early connection of the browser stays idle); every GET is logged in `requests` (path, host, headers).
+    `headers[path]` adds response headers to a page; `tls` serves HTTPS. Each connection has its own thread: Chrome
+    opens some ahead of need and leaves them idle. Every GET is logged in `requests` (path, host, headers).
     """
 
     def __init__(self, pages: dict[str, bytes], headers: dict[str, dict[str, str]] | None = None,
@@ -71,7 +71,7 @@ class Pages:
             def log_message(self, *args):
                 pass
 
-        self.server = (ThreadingHTTPServer if tls else HTTPServer)(("127.0.0.1", 0), Handler)
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         if tls:
             self.server.socket = tls.wrap_socket(self.server.socket, server_side=True, do_handshake_on_connect=False)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -119,6 +119,11 @@ def start_on_desktop(command: list[str], desktop: str) -> None:
     kernel32.CloseHandle(process.hProcess)
 
 
+# Windows draws its keyboard layout indicator itself, in the process that has the input, on a desktop without a taskbar
+# (the hidden one the checks run on).
+SYSTEM_INDICATOR = ("UAC_InputIndicatorOverlayWnd", "UAC Input Indicator")
+
+
 @dataclass
 class Window:
     hwnd: int
@@ -130,8 +135,8 @@ class Window:
 
     @property
     def on_screen(self) -> bool:
-        """The desktop shows it: visible and not cloaked."""
-        return self.visible and not self.cloaked
+        """The desktop shows it, and it is the program's own: visible, not cloaked."""
+        return self.visible and not self.cloaked and self.class_name not in SYSTEM_INDICATOR
 
 
 def top_level_windows(pids: set[int]) -> list[Window]:

@@ -8,6 +8,7 @@ from surfaces_run import CONTEXTS, results
 
 
 def check_media_capabilities(checks, stock: dict, model_run: dict) -> None:
+    checks.surface = "media_capabilities"
     for context in CONTEXTS:
         base = results(stock, context).get("media_capabilities")
         mine = results(model_run, context).get("media_capabilities")

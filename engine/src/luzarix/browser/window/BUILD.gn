@@ -46,6 +46,28 @@ source_set("screen") {
   ]
 }
 
+# What is open in front of a page: windows of their own, the page's popup and
+# those of the browser.
+source_set("popups") {
+  sources = [
+    "page_popups.cc",
+    "page_popups.h",
+    "popup_watch.cc",
+    "popup_watch.h",
+  ]
+  public_deps = [
+    "//base",
+    "//ui/aura",
+    "//ui/gfx/geometry",
+    "//ui/views",
+  ]
+  deps = [
+    "//content/public/browser",
+    "//luzarix/core",
+    "//ui/base:types",
+  ]
+}
+
 group("window") {
   public_deps = [
     ":frames",

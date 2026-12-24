@@ -1,5 +1,6 @@
 //! Handlers of the fake engine, by group.
 
+pub(crate) mod cdp;
 pub(crate) mod data;
 pub(crate) mod element;
 pub(crate) mod input;

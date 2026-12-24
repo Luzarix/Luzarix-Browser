@@ -83,7 +83,9 @@ component updater does and other Chromium-based browsers do:
 1. While `service.settings` `widevine` is on (the default), the service asks Google's component update server
    (`https://update.googleapis.com/service/update2/json`, update protocol 3.1) for the component
    `oimompecagnajdejgnnjijobebaeigek` under its own updater name `luzarix`, a minute after it starts and then once a
-   day (every hour while it has none). The service makes the request, not a profile: no profile traffic is involved.
+   day (every hour while it has none). The first profile started on a new installation has it fetched at once and
+   waits for it up to 20 seconds, so that a profile's first session does not differ from its later ones; after a
+   failed try starts do not wait. The service makes the request, not a profile: no profile traffic is involved.
 2. A newer package (CRX3) is checked against the SHA-256 the server names, unpacked safely and kept as
    `components/WidevineCdm/<version>/` of the data folder; the older version is removed.
 3. Before a host starts, the service links the CDM into the host's own folder, `host-data/<profile>/WidevineCdm/<version>/`
@@ -93,7 +95,10 @@ component updater does and other Chromium-based browsers do:
    (`NotSupportedError`, as Chrome before its component arrives). A failed download leaves profiles without protected
    media; it never stops a start. `service.info` names the version the engines get (`widevine`).
 
-Without the VMP signature some services may refuse protected HD video; the presence checks pass as in Chrome. If
+Without the VMP signature some services may refuse protected HD video, and a site that runs a whole licence exchange
+can see that the program is not signed by Google; the presence checks pass as in Chrome. The signature is not
+imitated. PlayReady is not offered: its licence requests are signed by keys of the computer itself, so they would link
+the profiles of one computer; a page sees a computer without hardware protection of video, which many are. If
 Google changes its terms or the way the component is fetched, a release turns the setting off by default.
 `engine/build/widevine_check.py` checks the engine side (blocking).
 

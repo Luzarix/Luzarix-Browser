@@ -1,16 +1,17 @@
 import * as React from "react";
 import { useI18n } from "@/i18n/i18n";
-import type { CatalogSet } from "@/shared/api/types";
+import type { Catalog } from "@/shared/api/types";
 import { Input } from "@/shared/ui/input";
 import { Select } from "@/shared/ui/select";
 import type { FieldDef } from "./fields";
 import { coordinatesOf, coordinatesText, isCoordinates, startingPoint } from "./geo";
+import { keyboardNames } from "./keyboards";
 
 interface FieldInputProps {
   field: FieldDef;
   value: unknown;
   disabled: boolean;
-  catalog: CatalogSet[];
+  catalog: Catalog;
   /** What the service resolved for the field when it was auto (the geolocation's starting point). */
   resolved?: unknown;
   onChange: (value: unknown) => void;
@@ -66,13 +67,28 @@ function languages(text: string): unknown {
 
 function CatalogSelect({ field, value, disabled, catalog, onChange }: FieldInputProps) {
   const current = value as { set: string; version: number };
-  const sets = catalog.filter((each) => field.kind === "catalog" && each.kind === field.catalog);
+  const sets = catalog.sets.filter((each) => field.kind === "catalog" && each.kind === field.catalog);
   const known = sets.some((each) => each.set.set === current.set);
   return (
     <Select value={current.set} disabled={disabled} className="h-8 text-[13px]"
       onChange={(event) => onChange(sets.find((each) => each.set.set === event.target.value)?.set ?? current)}>
       {!known && <option value={current.set}>{current.set}</option>}
       {sets.map((each) => <option key={each.set.set} value={each.set.set}>{each.title}</option>)}
+    </Select>
+  );
+}
+
+/** Auto, or one of the keyboards the catalogue has, by the names people know them. */
+function KeyboardSelect({ value, disabled, catalog, onChange }: FieldInputProps) {
+  const { t, language } = useI18n();
+  const known = keyboardNames(catalog.keyboards, language);
+  const current = String(value);
+  const missing = current !== "auto" && !known.some(([tag]) => tag === current);
+  return (
+    <Select value={current} disabled={disabled} className="h-8 text-[13px]" onChange={(event) => onChange(event.target.value)}>
+      <option value="auto">{t("value.auto")}</option>
+      {missing && <option value={current}>{current}</option>}
+      {known.map(([tag, name]) => <option key={tag} value={tag}>{name}</option>)}
     </Select>
   );
 }
@@ -99,6 +115,8 @@ export function FieldInput(props: FieldInputProps) {
   switch (field.kind) {
     case "catalog":
       return <CatalogSelect {...props} />;
+    case "keyboard":
+      return <KeyboardSelect {...props} />;
     case "geolocation":
       return <GeoInput {...props} />;
     case "choice": {

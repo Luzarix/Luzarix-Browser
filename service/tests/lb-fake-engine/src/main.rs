@@ -2,6 +2,8 @@
 //! removes both variables before it starts children; the fake engine starts none.)
 
 #![forbid(unsafe_code)]
+// Like the real engine: a program without a console, or Windows opens one for each profile.
+#![cfg_attr(windows, windows_subsystem = "windows")]
 
 use std::time::Duration;
 

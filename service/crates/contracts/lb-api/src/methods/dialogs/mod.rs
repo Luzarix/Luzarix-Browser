@@ -1,4 +1,4 @@
-//! `dialogs`: JavaScript dialogs of pages.
+//! `dialogs`: the dialogs pages wait for.
 
 pub mod answer;
 

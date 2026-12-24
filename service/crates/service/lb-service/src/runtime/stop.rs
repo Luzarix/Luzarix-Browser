@@ -6,9 +6,12 @@ use std::time::Duration;
 
 use lb_control::contexts::{ContextCloseParams, ContextsClose};
 use lb_control::host::{HostShutdown, ShutdownParams};
+use lb_engine_link::EngineLink;
 use lb_profile_schema::ProfileId;
+use tokio::time::{Instant, timeout, timeout_at};
 
 use crate::service::Service;
+use crate::transfer::continuity::save_digest;
 
 /// How long an engine may take to write its data and exit, unless the caller says otherwise.
 pub(crate) const PATIENCE_MS: u32 = 30_000;
@@ -24,29 +27,35 @@ pub(crate) async fn stop_all(service: &Arc<Service>) {
     while stops.join_next().await.is_some() {}
 }
 
-/// Stops the profile's host and waits for its exit (at most `timeout_ms`, then it is killed).
+/// Stops the profile's host and waits for its exit; all of it takes at most `timeout_ms`, then the host is killed.
 pub(crate) async fn stop(service: &Arc<Service>, id: &ProfileId, timeout_ms: u32) {
     service.pointers.forget(id);
+    service.page_models.forget(id);
+    service.cdp.close(id);
     let Some((link, mut exited)) = service.runtime.request_stop(id) else {
         return;
     };
+    let end = Instant::now() + Duration::from_millis(u64::from(timeout_ms));
     if let Some(link) = link {
-        crate::transfer::continuity::save_digest(service, id, &link).await;
-        let _ = link
-            .call::<ContextsClose>(&ContextCloseParams {
-                profile: *id,
-                flush: true,
-            })
-            .await;
-        let _ = link
-            .call::<HostShutdown>(&ShutdownParams { timeout_ms })
-            .await;
+        let _ = timeout_at(end, close(service, id, &link, timeout_ms)).await;
     }
-    let wait = exited.wait_for(|done| *done);
-    let late = tokio::time::timeout(Duration::from_millis(u64::from(timeout_ms)), wait)
+    let late = timeout_at(end, exited.wait_for(|done| *done))
         .await
         .is_err();
     if late && let Some(mut killed) = service.runtime.kill(id) {
         let _ = killed.wait_for(|done| *done).await;
     }
+}
+
+/// The continuity digest (a third of the time at most: the flush matters more), the context, the host.
+async fn close(service: &Service, id: &ProfileId, link: &EngineLink, timeout_ms: u32) {
+    let share = Duration::from_millis(u64::from(timeout_ms / 3));
+    let _ = timeout(share, save_digest(service, id, link)).await;
+    let context = ContextCloseParams {
+        profile: *id,
+        flush: true,
+    };
+    let _ = link.call::<ContextsClose>(&context).await;
+    let shutdown = ShutdownParams { timeout_ms };
+    let _ = link.call::<HostShutdown>(&shutdown).await;
 }

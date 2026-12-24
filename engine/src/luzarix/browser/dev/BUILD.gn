@@ -23,6 +23,7 @@ source_set("dev") {
     "//luzarix/browser/capture",
     "//luzarix/browser/input",
     "//luzarix/browser/tracer",
+    "//luzarix/core",
     "//ui/aura",
     "//ui/events",
     "//ui/gfx",

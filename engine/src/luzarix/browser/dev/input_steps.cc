@@ -8,6 +8,8 @@
 #include "base/logging.h"
 #include "base/strings/utf_string_conversions.h"
 #include "luzarix/browser/dev/shown_page.h"
+#include "luzarix/browser/input/ime_input.h"
+#include "luzarix/browser/input/key_input.h"
 #include "luzarix/browser/input/native_input.h"
 #include "ui/events/event_constants.h"
 #include "ui/gfx/geometry/point.h"
@@ -102,8 +104,7 @@ bool RunInputStep(const base::DictValue& step) {
     input::Wheel(view, PointOf(step.FindList("at")),
                  gfx::Vector2d(d.x(), d.y()));
   } else if (const std::string* code = step.FindString("key")) {
-    const std::string* layout = step.FindString("layout");
-    if (!input::PressKey(view, *code, layout ? *layout : "en-US",
+    if (!input::PressKey(view, *code, core::AmericanLayout(),
                          ModifiersOf(step))) {
       LOG(ERROR) << "luzarix dev driver: unknown key " << *code;
     }
