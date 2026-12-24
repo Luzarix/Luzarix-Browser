@@ -76,7 +76,9 @@ QUIC (quinn) through the gateway and a UDP-capable test proxy in `service/tests/
   the relay, whose proxy would look for that address at its own end, or carries no UDP — which forwards each query
   unchanged through the route's way out to a public resolver over DNS over HTTPS (port 443; plain port 53 is blocked
   on many networks). Chrome makes every protocol choice itself (Alt-Svc, HTTPS records, racing); a route without UDP
-  makes QUIC fail and Chrome uses TCP, as where a network blocks UDP. Checked by `engine/build/http3_check.py`.
+  makes QUIC fail and Chrome uses TCP, as where a network blocks UDP. Checked by `engine/build/http3_check.py`; names
+  behind an HTTP proxy and behind a SOCKS5 proxy with UDP by `engine/build/names_check.py`: the page loads, the resolver
+  behind the proxy was asked, and the proxy saw tunnels only.
 - **WebRTC** modes (`network.webrtc`):
 
 | Mode | What a site sees | When |

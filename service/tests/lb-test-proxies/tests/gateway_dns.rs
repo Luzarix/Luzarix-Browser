@@ -1,6 +1,7 @@
 //! The DNS endpoint of a route whose proxy carries no UDP: a query that the engine's DNS client sends straight to the
 //! endpoint leaves through the proxy as a TCP tunnel to the resolver, while the same datagram through the gateway's
-//! relay is refused. The engine must therefore ask the endpoint itself (ADR 0006).
+//! relay is refused. The engine must therefore ask the endpoint itself (ADR 0006). The whole way to a resolver behind
+//! the proxy and back: `gateway_names.rs`.
 
 mod common;
 
