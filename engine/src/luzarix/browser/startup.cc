@@ -16,6 +16,7 @@
 #include "luzarix/browser/hooks/on_device_model.h"
 #include "luzarix/browser/hooks/renderer_preferences_source.h"
 #include "luzarix/browser/hooks/speech_voice_source.h"
+#include "luzarix/browser/hooks/update_request.h"
 #include "luzarix/browser/hooks/user_agent_source.h"
 #include "luzarix/browser/hooks/web_preferences_source.h"
 #include "luzarix/browser/hooks/window_source.h"
@@ -55,6 +56,7 @@ void OnBrowserProcessStarting() {
   hooks::SetUserAgentSource(&model::UserAgentOfContext);
   hooks::SetDeviceMemorySource(&model::DeviceMemoryOfContext);
   hooks::SetExtensionHardwareSource(&model::ExtensionHardwareOfContext);
+  hooks::SetUpdateModelSource(&model::ModelFor);
   hooks::SetKeyboardLayoutSource(&KeyboardLayoutOfContext);
   hooks::SetLocationProviderSource(&model::MakeModelLocationProvider);
   if (control::IsControlledHost()) {

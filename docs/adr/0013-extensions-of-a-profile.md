@@ -48,7 +48,10 @@ New in `lba/1`: `extensions.update` (`enabled`, `pinned`), the two library metho
 - The contract changes are additive.
 - An imported profile has its extensions installed and switched off until the recipient confirms them
   (`enable_extensions`, or `extensions.update` later): an empty `start.extensions` is enough for that.
-- Extensions are not updated in the background (the engine has Chrome's update service off); installing a newer package
-  updates them and keeps their data.
+- Extensions from the Chrome Web Store are updated by Chrome's own updater inside the engine, each profile for itself
+  and through its own connection. The service asks the store nothing: a list of every profile's extensions from this
+  computer's address would link the profiles. The package in the library stays as it was added.
+- Other extensions (folders, archives, a `.crx` without the store's signature) stay at their version; installing a
+  newer package updates them and keeps their data. The store is not asked about them.
 - An extension without a key has another id in every profile. Another extension or a site that expects a fixed id needs
   the packed file of its author.
