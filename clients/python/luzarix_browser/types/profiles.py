@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal, TypedDict, Union
 
 from .common import FilePath, OsName
-from .common_2 import Device, EngineVersion, ExtensionId, FingerprintRequest
-from .common_3 import MessageKey, ProfileId, ProfileSelector, Timestamp
+from .common_2 import Device, EngineVersion, ExtensionId
+from .common_3 import FingerprintRequest, MessageKey, ProfileId, ProfileSelector, Timestamp
 
 if TYPE_CHECKING:
     from typing_extensions import NotRequired

@@ -4,6 +4,27 @@ package api
 
 // Types of `common`.
 
+// DeviceClass: Kind of computer.
+type DeviceClass string
+
+// Values of DeviceClass.
+const (
+	// A desktop computer (no battery).
+	DeviceClassDesktop DeviceClass = "desktop"
+	// A laptop (battery, built-in display).
+	DeviceClassLaptop DeviceClass = "laptop"
+)
+
+// Surface: A fingerprint surface of the surface register (`docs/surfaces.md`, same order).
+type Surface = string
+
+// Diagnostics: Diagnostic switches. A disabled surface gets the engine's native value, which breaks the
+// fingerprint: this is for bisecting an engine problem only, and the validator reports it as an error.
+type Diagnostics struct {
+	// Surfaces the engine leaves native.
+	DisabledSurfaces []Surface `json:"disabled_surfaces,omitzero"`
+}
+
 // Empty: `{}`: params of a method that takes none (the member may also be left out), or the result of a method
 // that returns nothing.
 type Empty = map[string]any
@@ -215,27 +236,3 @@ type TextQuery struct {
 	// Equal instead of contained.
 	Exact bool `json:"exact,omitzero"`
 }
-
-// RoleQuery: A role query.
-type RoleQuery struct {
-	// ARIA role.
-	Role string `json:"role"`
-	// Accessible name (contained, ignoring case).
-	Name *string `json:"name,omitzero"`
-}
-
-// Query: What `tracer.query` and element locators look for; every frame and shadow tree is searched.
-// Set exactly one member.
-type Query struct {
-	// A CSS selector (applied in every frame and open or closed shadow tree).
-	CSS string `json:"css,omitzero"`
-	// An XPath expression (applied in every frame).
-	XPath string `json:"xpath,omitzero"`
-	// Nodes whose text or accessible name contains (or, `exact`, equals) the text, ignoring case and extra spaces.
-	Text *TextQuery `json:"text,omitzero"`
-	// Nodes of a role, optionally with an accessible name.
-	Role *RoleQuery `json:"role,omitzero"`
-}
-
-// RecipientCode: A recipient code: `lbr1` followed by the public transfer key in lowercase Bech32.
-type RecipientCode = string

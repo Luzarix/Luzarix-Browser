@@ -14,6 +14,7 @@ test("luzarix_core_unittests") {
     "frames/overlay_unittest.cc",
     "frames/ring_writer_unittest.cc",
     "frames/window_stack_unittest.cc",
+    "gpu/driver_filtering_unittest.cc",
     "gpu/webgl_parameters_unittest.cc",
     "gpu/webgpu_limits_unittest.cc",
     "keyboard/keyboard_layout_unittest.cc",

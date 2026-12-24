@@ -81,6 +81,10 @@ One browser context per profile, named by the **profile's id** in every later ca
   route. The engine opens TCP and UDP sockets to this address only and never resolves names itself.
   Until contexts get their own network (WU-B3-08) a host's network is set at its start: the engine refuses a
   context whose gateway differs (`not_supported`), and an official engine without a gateway refuses every context.
+- **Graphics driver** — a driver's control panel acts on a whole program, so the level of `device.graphics_driver` comes
+  with the host's start too: `LUZARIX_ANISOTROPIC_FILTERING` = `2`, `4`, `8` or `16` in its environment, absent for the
+  driver's default (ADR 0012). The engine refuses a context whose model names another level (`not_supported`); with the
+  surface `webgl` disabled the model counts as naming none.
 - **`data_key`** — the profile's 32-byte data key (base64): the engine encrypts cookies, passwords and the other
   encrypted fields with it, so a profile moves to another computer without re-encryption. It is a secret: the types
   never print it, the engine never logs it.

@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Protocol
 from .automation import CdpEndpoint
 from .clipboard import ClipboardContent, ClipboardSetParams
 from .common import BlobResult, Count
-from .common_2 import Empty, FingerprintRequest
-from .common_3 import ImageResult, ProfileTarget
+from .common_2 import Empty
+from .common_3 import FingerprintRequest, ImageResult, ProfileTarget
 from .cookies import CookieList, CookiesDeleteParams, CookiesExportParams, CookiesGetParams, CookiesSetParams
 from .dialogs import AnswerParams
 from .downloads import CancelParams, DownloadList, SetDirParams

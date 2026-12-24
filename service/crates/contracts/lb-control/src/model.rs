@@ -56,6 +56,16 @@ pub struct EngineModel {
     pub disabled_surfaces: Vec<Surface>,
 }
 
+impl EngineModel {
+    /// The anisotropic filtering the graphics driver forces, for [`crate::ENV_ANISOTROPIC_FILTERING`] of the host that
+    /// opens this model; `None`: the driver's default. With WebGL left native the host's own driver decides.
+    pub fn host_anisotropy(&self) -> Option<u32> {
+        let native = self.disabled_surfaces.contains(&Surface::Webgl);
+        let driver = self.device.graphics_driver.filter(|_| !native)?;
+        Some(driver.anisotropic_filtering.samples())
+    }
+}
+
 /// A document of the device catalogue (a GPU or voice set, a keyboard layout). Its format belongs to the catalogue; `lbc/1` carries
 /// it unchanged.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

@@ -70,6 +70,14 @@ fn open(engine: &mut Engine, params: Value) -> Outcome {
             "the context's gateway is not this host's gateway",
         )));
     }
+    // The same for the graphics driver's settings (ADR 0012).
+    let host_level = std::env::var(lb_control::ENV_ANISOTROPIC_FILTERING).ok();
+    if host_level != p.model.host_anisotropy().map(|level| level.to_string()) {
+        return Outcome::plain(Err(ErrorObject::new(
+            ErrorKind::NotSupported,
+            "the host was started with another anisotropic filtering",
+        )));
+    }
     let mut context = Context::default();
     let page = super::pages::add_page(&mut context, "about:blank", false);
     engine.contexts.insert(p.profile, context);

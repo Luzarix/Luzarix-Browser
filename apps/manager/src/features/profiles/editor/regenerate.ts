@@ -2,6 +2,7 @@
  * fixed field of the model and the seed is put back into the new one before it is shown and validated. */
 
 import type { DeviceModel, FingerprintRequest, GeneratedFingerprint, OsName, Profile } from "@/shared/api/types";
+import { mayBeAbsent } from "./fields";
 import { getAt, isLocked, setAt } from "./paths";
 
 const VENDORS = ["nvidia", "amd", "intel", "apple"];
@@ -43,7 +44,7 @@ export function withLocked<T extends Pick<Profile, "device" | "noise">>(profile:
   for (const lock of locks) {
     const kept = lock.startsWith("noise") || (sameOs && lock.startsWith("device"));
     const value = getAt(profile, lock);
-    if (kept && value !== undefined) next = setAt(next, lock, value);
+    if (kept && (value !== undefined || mayBeAbsent(lock))) next = setAt(next, lock, value);
   }
   return next;
 }
