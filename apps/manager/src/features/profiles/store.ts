@@ -41,6 +41,14 @@ export function applyNotices(profiles: ProfileMap, notices: Notice[]): Applied {
   return { profiles: next ?? profiles, proxiesChanged };
 }
 
+/** Whether a profile event names a proxy that is not in `known` (it came with an imported profile). */
+export function namesUnknownProxy(notices: Notice[], known: ReadonlyMap<string, unknown>): boolean {
+  return notices.some(({ params }) => {
+    const proxy = (params.profile as ProfileSummary | undefined)?.proxy;
+    return proxy !== undefined && !known.has(proxy);
+  });
+}
+
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 /** Rows ordered by name (numbers in names in their numeric order: `Shop 2` before `Shop 10`). */
