@@ -51,6 +51,7 @@ CHECKS: dict[str, list[str]] = {
     "locale": ["locale_check.py", "--exe", "{exe}", "--out", "{out}"],
     "pictures": ["pictures_check.py", "--exe", "{exe}", "--out", "{out}"],
     "drag": ["drag_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "pointer": ["pointer_check.py", "--exe", "{exe}", "--out", "{out}"],
     "profile_key": ["profile_key_check.py", "--exe", "{exe}", "--out", "{out}/profile_key.json"],
     "continuity": ["continuity_check.py", "--exe", "{exe}", "--out", "{out}"],
     "cookies": ["cookies_check.py", "--exe", "{exe}", "--out", "{out}"],

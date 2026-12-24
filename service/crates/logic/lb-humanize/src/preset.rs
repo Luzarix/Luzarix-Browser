@@ -7,9 +7,14 @@
 //!   longer before a word and after punctuation;
 //! - wheel: notches of 100 px (Chrome on Windows), 30–80 ms apart within a flick.
 //!
-//! `direct` input has no added movement or delays; `natural` uses the values below.
+//! `direct` input has no added movement or delays; `natural` uses the values below, as an average person has them.
+//! Every profile is a person of its own (`of_profile`): its pace, its press and its typing are drawn from its seed and
+//! stay the same in every run, so two profiles are not one hand.
 
+use lb_profile_schema::Seed;
 use lb_profile_schema::behavior::InputMode;
+
+use crate::noise::Noise;
 
 /// Parameters of one profile's input.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -56,6 +61,27 @@ impl Preset {
         }
     }
 
+    /// The preset of `mode` with the habits of the person the profile of `seed` is.
+    pub fn of_profile(mode: InputMode, seed: &Seed) -> Preset {
+        let mut noise = Noise::for_habits(seed);
+        let mut around = |typical: f64, spread: f64, low: f64, high: f64| {
+            noise.lognormal(typical, spread).clamp(low, high)
+        };
+        let average = Preset::for_mode(mode);
+        Preset {
+            fitts_a_ms: around(average.fitts_a_ms, 0.15, 100.0, 200.0),
+            fitts_b_ms: around(average.fitts_b_ms, 0.12, 155.0, 250.0),
+            bend: around(average.bend, 0.25, 0.06, 0.2),
+            overshoot_chance: around(average.overshoot_chance, 0.3, 0.15, 0.6),
+            click_hold_ms: around(average.click_hold_ms, 0.15, 65.0, 135.0),
+            aim_pause_ms: around(average.aim_pause_ms, 0.3, 60.0, 220.0),
+            key_hold_ms: around(average.key_hold_ms, 0.13, 75.0, 135.0),
+            key_interval_ms: around(average.key_interval_ms, 0.22, 120.0, 290.0),
+            key_spread: around(average.key_spread, 0.12, 0.27, 0.45),
+            ..average
+        }
+    }
+
     /// Natural input of an average adult with a mouse.
     pub fn natural() -> Preset {
         Preset {
@@ -74,5 +100,23 @@ impl Preset {
             typo_chance: 0.02,
             wheel_notch_px: 100.0,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_profile_is_one_person_of_its_own() {
+        let person =
+            |byte: u8| Preset::of_profile(InputMode::Natural, &Seed::from_bytes([byte; Seed::LEN]));
+        assert_eq!(person(1), person(1));
+        let holds: std::collections::BTreeSet<u64> = (0..50)
+            .map(|byte| person(byte).click_hold_ms.to_bits())
+            .collect();
+        assert!(holds.len() > 45, "{} hands of 50", holds.len());
+        let direct = Preset::of_profile(InputMode::Direct, &Seed::from_bytes([1; Seed::LEN]));
+        assert!(!direct.natural);
     }
 }

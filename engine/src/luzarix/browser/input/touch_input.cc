@@ -17,6 +17,7 @@
 #include "ui/events/event_sink.h"
 #include "ui/events/event_utils.h"
 #include "ui/events/pointer_details.h"
+#include "ui/gfx/geometry/point_conversions.h"
 
 namespace luzarix::input {
 
@@ -69,11 +70,11 @@ bool Drag(aura::Window* root,
 // Where the contact goes: the first finger's press holds the others too.
 PointerTarget Target(content::RenderWidgetHostView* view,
                      TouchAction action,
-                     const gfx::Point& at) {
+                     const gfx::PointF& at) {
   static base::NoDestructor<PointerRoute> route(PointerKind::kFinger);
   switch (action) {
     case TouchAction::kStart:
-      PressWindows(view, at);
+      PressWindows(view, gfx::ToRoundedPoint(at));
       return route->Press(view, at);
     case TouchAction::kMove:
       return route->Move(view, at, /*held=*/true);
@@ -93,7 +94,8 @@ bool Touch(content::RenderWidgetHostView* view,
   if (!host) {
     return false;
   }
-  if (Drag(host->window(), action, RootPoint(view, contact.at), modifiers)) {
+  const gfx::Point dragged = gfx::ToRoundedPoint(RootPoint(view, contact.at));
+  if (Drag(host->window(), action, dragged, modifiers)) {
     return true;
   }
   const PointerTarget target = Target(view, action, contact.at);

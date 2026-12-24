@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use lb_profile_schema::device::look::Look;
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::network::ProxyId;
 use lb_profile_schema::profile::ProfileColor;
@@ -28,6 +29,8 @@ pub struct ProfileRow {
     pub color: Option<ProfileColor>,
     /// OS of the model.
     pub os: OsName,
+    /// How the model looks to sites.
+    pub look: Look,
     /// Proxy.
     pub proxy: Option<ProxyId>,
     /// Revision.
@@ -50,6 +53,7 @@ impl ProfileRow {
             notes: profile.notes.clone(),
             color: profile.color,
             os: profile.device.os.name,
+            look: Look::of(&profile.device),
             proxy: profile.network.proxy,
             revision: profile.revision,
         }
@@ -141,6 +145,11 @@ impl ProfileIndex {
             .filter(|row| row.proxy.as_ref() == Some(proxy))
             .map(|row| row.id)
             .collect()
+    }
+
+    /// How many profiles look like `look`.
+    pub fn looking_like(&self, look: &Look) -> usize {
+        self.rows.values().filter(|row| row.look == *look).count()
     }
 
     /// Number of rows.

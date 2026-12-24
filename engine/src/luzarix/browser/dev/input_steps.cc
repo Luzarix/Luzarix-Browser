@@ -12,7 +12,7 @@
 #include "luzarix/browser/input/key_input.h"
 #include "luzarix/browser/input/native_input.h"
 #include "ui/events/event_constants.h"
-#include "ui/gfx/geometry/point.h"
+#include "ui/gfx/geometry/point_f.h"
 #include "ui/gfx/geometry/vector2d.h"
 
 namespace luzarix::dev {
@@ -21,10 +21,10 @@ namespace {
 
 using input::MouseButton;
 
-gfx::Point PointOf(const base::ListValue* at) {
+gfx::PointF PointOf(const base::ListValue* at) {
   return at && at->size() == 2
-             ? gfx::Point((*at)[0].GetInt(), (*at)[1].GetInt())
-             : gfx::Point();
+             ? gfx::PointF((*at)[0].GetInt(), (*at)[1].GetInt())
+             : gfx::PointF();
 }
 
 MouseButton ButtonOf(const base::DictValue& step) {
@@ -52,7 +52,7 @@ int FlagOf(MouseButton button) {
 void Mouse(content::RenderWidgetHostView* view,
            const std::string& action,
            const base::DictValue& step) {
-  const gfx::Point at = PointOf(step.FindList("at"));
+  const gfx::PointF at = PointOf(step.FindList("at"));
   const MouseButton button = ButtonOf(step);
   const int clicks = step.FindInt("clicks").value_or(1);
   if (action == "down") {
@@ -92,7 +92,7 @@ bool RunInputStep(const base::DictValue& step) {
     return true;
   }
   if (const base::ListValue* at = step.FindList("click")) {
-    const gfx::Point point = PointOf(at);
+    const gfx::PointF point = PointOf(at);
     const int clicks = step.FindInt("clicks").value_or(1);
     input::MouseMove(view, point, 0);
     input::MousePress(view, point, ButtonOf(step), clicks);
@@ -100,9 +100,10 @@ bool RunInputStep(const base::DictValue& step) {
   } else if (const std::string* action = step.FindString("mouse")) {
     Mouse(view, *action, step);
   } else if (const base::ListValue* delta = step.FindList("wheel")) {
-    const gfx::Point d = PointOf(delta);
+    const gfx::PointF d = PointOf(delta);
     input::Wheel(view, PointOf(step.FindList("at")),
-                 gfx::Vector2d(d.x(), d.y()));
+                 gfx::Vector2d(static_cast<int>(d.x()),
+                               static_cast<int>(d.y())));
   } else if (const std::string* code = step.FindString("key")) {
     if (!input::PressKey(view, *code, core::AmericanLayout(),
                          ModifiersOf(step))) {

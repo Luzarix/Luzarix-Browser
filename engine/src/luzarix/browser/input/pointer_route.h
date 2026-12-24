@@ -8,7 +8,7 @@
 
 #include "base/memory/raw_ptr.h"
 #include "ui/aura/window_tracker.h"
-#include "ui/gfx/geometry/point.h"
+#include "ui/gfx/geometry/point_f.h"
 
 namespace aura {
 class Window;
@@ -24,7 +24,7 @@ namespace luzarix::input {
 // a point in it, in DIPs; no root when the page is in no window.
 struct PointerTarget {
   raw_ptr<aura::Window> root;
-  gfx::Point at;
+  gfx::PointF at;
 };
 
 enum class PointerKind { kMouse, kFinger };
@@ -33,7 +33,7 @@ enum class PointerKind { kMouse, kFinger };
 // of the page (window::OpenPopups()), or over the page. An open menu takes all
 // events of the mouse, wherever it is, and finds its submenus itself.
 PointerTarget TargetAt(content::RenderWidgetHostView* page,
-                       gfx::Point at,
+                       gfx::PointF at,
                        PointerKind kind);
 
 // Which window a pointer reaches as it moves. A press holds the pointer: until
@@ -46,17 +46,17 @@ class PointerRoute {
   PointerRoute& operator=(const PointerRoute&) = delete;
   ~PointerRoute();
 
-  PointerTarget Press(content::RenderWidgetHostView* page, gfx::Point at);
+  PointerTarget Press(content::RenderWidgetHostView* page, gfx::PointF at);
   // |held|: a button is down, a finger is on the screen.
   PointerTarget Move(content::RenderWidgetHostView* page,
-                     gfx::Point at,
+                     gfx::PointF at,
                      bool held);
-  PointerTarget Release(content::RenderWidgetHostView* page, gfx::Point at);
+  PointerTarget Release(content::RenderWidgetHostView* page, gfx::PointF at);
 
   // The pointer went to |target|: the window it left with that, which the
   // platform tells so, with the pointer's place in it.
   std::optional<PointerTarget> Leave(content::RenderWidgetHostView* page,
-                                     gfx::Point at,
+                                     gfx::PointF at,
                                      const PointerTarget& target);
 
  private:

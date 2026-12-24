@@ -103,12 +103,12 @@ def look(ctx: Context, site: str | None = None, extension: str = ID) -> dict:
 
 
 def change(ctx: Context, ids: list[str], method: str, **params) -> dict:
-    """The answer of a call, and whether `extensions.changed` told `ids` after it."""
+    """The answer of a call, and whether `extensions.changed` told that `ids` are on after it."""
     ctx.told += ctx.host.received()
     ctx.told.clear()
     answer = ctx.ask(method, **params)
     return {"answer": answer,
-            "told": ctx.wait("extensions.changed", lambda event: event["extensions"] == ids, 10) is not None}
+            "told": ctx.wait("extensions.changed", lambda event: event["enabled"] == ids, 10) is not None}
 
 
 def names_on(client: Client, url: str) -> dict:

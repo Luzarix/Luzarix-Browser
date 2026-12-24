@@ -12,12 +12,22 @@ function report(body) {
   return fetch('/report', { method: 'POST', body: JSON.stringify(body) });
 }
 
+// For its first second or two a browser still reads the detection model from the disk, as Chrome does, and says
+// "downloadable".
+async function detectorOnceRead() {
+  for (let tries = 0; tries < 200; tries += 1) {
+    if (await LanguageDetector.availability() !== 'downloadable') break;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return LanguageDetector.availability();
+}
+
 async function availability() {
   const read = async (fn) => { try { return await fn(); } catch (e) { return 'throw ' + e.name; } };
   return {
     language_model: await read(() => LanguageModel.availability()),
     summarizer: await read(() => Summarizer.availability()),
-    detector: await read(() => LanguageDetector.availability()),
+    detector: await read(detectorOnceRead),
     translator_en_es: await read(() => Translator.availability(EN_ES)),
     translator_en_fr: await read(() => Translator.availability(EN_FR)),
   };
