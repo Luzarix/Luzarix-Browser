@@ -6,10 +6,13 @@ from __future__ import annotations
 
 import ctypes
 import os
+import statistics
 import sys
 
 # Throughput beyond the model's cores may grow by this much at most (timing noise of a busy PC).
 PLATEAU = 1.15
+# Further measurements when the first one shows a gain beyond the model's cores.
+REPEATS = 2
 
 MIB = 1 << 20
 GIB = 1 << 30
@@ -81,12 +84,28 @@ def check_hardware(checks, contexts: list[str], label: str, run_: dict, stock: d
                   mine == expected, {"host": base, "model": mine, "expected": expected})
 
 
-def check_scaling(checks, label: str, run_: dict, model: dict) -> None:
-    """Workers beyond the model's cores add no throughput."""
-    checks.surface = "timing"
-    cores = model["device"]["cpu"]["cores"]
-    table = throughput_by_workers(run_)
+def scales_beyond(table: dict[int, float], cores: int) -> bool | None:
+    """Whether workers beyond `cores` added throughput; None when the table cannot tell."""
     at_cores = table.get(cores)
     beyond = [value for workers, value in table.items() if workers > cores]
-    checks.expect(f"{label}: worker scaling stops at {cores} cores", at_cores and beyond and
-                  max(beyond) <= at_cores * PLATEAU, table)
+    return max(beyond) > at_cores * PLATEAU if at_cores and beyond else None
+
+
+def median_table(tables: list[dict[int, float]]) -> dict[int, float]:
+    """Per worker count the median of the measurements that have it."""
+    counts = sorted({workers for table in tables for workers in table})
+    return {workers: statistics.median(t[workers] for t in tables if workers in t) for workers in counts}
+
+
+def check_scaling(checks, label: str, run_: dict, model: dict, measure=None) -> None:
+    """Workers beyond the model's cores add no throughput. One measurement on a computer that is busy with other work
+    can show a gain that is not there: only when the first one does, `measure` (a further run of the same model) is
+    taken REPEATS times more and the medians are judged, against the same limit."""
+    checks.surface = "timing"
+    cores = model["device"]["cpu"]["cores"]
+    tables = [throughput_by_workers(run_)]
+    if measure and scales_beyond(tables[0], cores) is not False:
+        tables += [throughput_by_workers(measure()) for _ in range(REPEATS)]
+    judged = median_table(tables)
+    checks.expect(f"{label}: worker scaling stops at {cores} cores", scales_beyond(judged, cores) is False,
+                  judged if len(tables) == 1 else {"median": judged, "measurements": tables})

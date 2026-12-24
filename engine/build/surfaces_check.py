@@ -99,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     check_native(checks, stock, first, exp)
     check_hardware(checks, CONTEXTS, "model A", first, stock, model_a)
     check_hardware(checks, CONTEXTS, "model A with 4 GB", small, stock, model_small)
-    check_scaling(checks, "model A", first, model_a)
+    check_scaling(checks, "model A", first, model_a, lambda: run(args.exe, model_a, scaling=True))
     check_page(checks, "model A", first, model_a)
     check_page(checks, "model A with 4 GB", small, model_small)
     check_chrome_values(checks, "model A", first)
