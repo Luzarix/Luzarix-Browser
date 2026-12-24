@@ -2,8 +2,7 @@ import * as React from "react";
 import { useI18n } from "@/i18n/i18n";
 import { extensionsApi, type ExtensionSource, type PackageInfo } from "@/shared/api/extensions";
 import { useToast } from "@/shared/ui/toaster";
-import { useBulk } from "../use-bulk";
-import { fileName } from "./sources";
+import { useBulk, type BulkCall } from "../use-bulk";
 
 export interface Adding {
   library: PackageInfo[];
@@ -23,16 +22,20 @@ export function useAdd(ids: string[]): Adding {
   React.useEffect(() => {
     void readLibrary();
   }, [readLibrary]);
-  const nameOf = (source: ExtensionSource) =>
-    "path" in source ? fileName(source.path) : (library.find((entry) => entry.package === source.package)?.name ?? source.package);
   const add = async (sources: ExtensionSource[]) => {
     setBusy(true);
     try {
       let everywhere = ids.length;
       for (const source of sources) {
-        const done = await bulk("extension", ids, (list, force, operation) => extensionsApi.install(list, source, force, operation), "force_required");
+        let name = "";
+        const install: BulkCall = async (list, force, operation) => {
+          const added = await extensionsApi.install(list, source, force, operation);
+          name = added.name ?? name;
+          return added.outcomes;
+        };
+        const done = await bulk("extension", ids, install, "force_required");
         everywhere = Math.min(everywhere, done.length);
-        if (done.length > 0) toast(ids.length === 1 ? t("extensions.added", { name: nameOf(source) }) : tp("extensions.added_to", done.length, { name: nameOf(source) }));
+        if (done.length > 0) toast(ids.length === 1 ? t("extensions.added", { name }) : tp("extensions.added_to", done.length, { name }));
       }
       return everywhere;
     } finally {

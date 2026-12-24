@@ -7,8 +7,3 @@ const OTHERS = /\.(lbprofile|json|txt)$/i;
 export function extensionPaths(paths: string[]): string[] {
   return paths.filter((path) => !OTHERS.test(path));
 }
-
-/** The last part of a path, for a message. */
-export function fileName(path: string): string {
-  return path.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? path;
-}

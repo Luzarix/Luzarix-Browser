@@ -2,6 +2,8 @@
 //! profile has, adding from a file, a folder or the library, the switches, removing. Changes are bulk calls: one
 //! profile or many, each with its outcome.
 
+use std::sync::{Arc, OnceLock};
+
 use lb_api::common::delivery::FilePath;
 use lb_api::common::selectors::{ProfileSelector, ProfileTarget};
 use lb_api::methods::extensions::install::{ExtensionsInstall, InstallParams};
@@ -11,7 +13,7 @@ use lb_api::methods::extensions::remove::{ExtensionsRemove, RemoveParams};
 use lb_api::methods::extensions::update::{ExtensionUpdateParams, ExtensionsUpdate};
 use lb_profile_schema::start::ExtensionId;
 use lb_rpc::Empty;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tokio::sync::oneshot;
@@ -49,6 +51,14 @@ pub enum Source {
     Path(String),
     /// A package of the library.
     Package(String),
+}
+
+/// What came of adding an extension to profiles.
+#[derive(Debug, Serialize)]
+pub struct Added {
+    /// Its name, once a profile has it.
+    pub name: Option<String>,
+    pub outcomes: Vec<Outcome>,
 }
 
 /// The switches of an extension; what is not given stays.
@@ -105,16 +115,24 @@ pub async fn extensions_install(
     source: Source,
     force: bool,
     operation: Option<String>,
-) -> AppResult<Vec<Outcome>> {
+) -> AppResult<Added> {
     let watch = operations::watch(&app, operation, ids.len());
-    Ok(bulk::each(&link, ids, watch, move |link, id| {
+    let name = Arc::new(OnceLock::new());
+    let told = name.clone();
+    let outcomes = bulk::each(&link, ids, watch, move |link, id| {
         let params = install_params(id, source.clone(), force);
+        let told = told.clone();
         async move {
             let installed = link.call::<ExtensionsInstall>(&params).await;
-            installed.map(drop).map_err(named)
+            let _ = told.set(installed.map_err(named)?.name);
+            Ok(())
         }
     })
-    .await)
+    .await;
+    Ok(Added {
+        name: name.get().cloned(),
+        outcomes,
+    })
 }
 
 /// Switches an extension of the profiles on or off, pins or unpins its button.
