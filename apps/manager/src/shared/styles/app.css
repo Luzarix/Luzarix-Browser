@@ -36,7 +36,7 @@
     user-select: text;
   }
   ::selection {
-    background: color-mix(in oklab, var(--primary) 45%, transparent);
+    background: color-mix(in oklab, var(--lx-blue-500) 45%, transparent);
     color: #fff;
   }
   ::-webkit-scrollbar {
