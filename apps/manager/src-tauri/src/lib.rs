@@ -19,6 +19,7 @@ pub mod window;
 use tauri::ipc::Invoke;
 use tauri::{Manager, RunEvent};
 
+use crate::commands::extensions;
 use crate::program::opened::{self, OpenedFiles};
 use crate::program::updates::{self, ProgramUpdates};
 use crate::service::ServiceLink;
@@ -60,12 +61,15 @@ pub fn run() {
     });
 }
 
-/// Every command the web interface may call; those of the live views are listed with them.
+/// Every command the web interface may call; those of the live views and of the extensions are listed with them.
 fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
-    let (live, others) = (live::handlers(), window_handlers());
+    let (live, extensions, others) = (live::handlers(), extensions::handlers(), window_handlers());
     move |invoke| {
-        if invoke.message.command().starts_with(live::COMMANDS) {
+        let command = invoke.message.command();
+        if command.starts_with(live::COMMANDS) {
             live(invoke)
+        } else if command.starts_with(extensions::COMMANDS) {
+            extensions(invoke)
         } else {
             others(invoke)
         }
@@ -91,12 +95,6 @@ fn window_handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         commands::data::cookies_import,
         commands::data::cookies_export,
         commands::data::storage_clear,
-        commands::extensions::extensions_list,
-        commands::extensions::extensions_library,
-        commands::extensions::extensions_choose,
-        commands::extensions::extensions_install,
-        commands::extensions::extensions_update,
-        commands::extensions::extensions_remove,
         commands::pages::pages_open,
         commands::pages::profile_check_leaks,
         commands::transfer::transfer_export,
