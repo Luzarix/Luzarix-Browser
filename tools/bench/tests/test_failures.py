@@ -22,7 +22,7 @@ def through(way: proxy.Proxy, port: int) -> bytes:
     with socket.create_connection(("127.0.0.1", way.port), 5) as client:
         client.sendall(b"\x05\x01\x00")
         assert proxy.read(client, 2) == b"\x05\x00"
-        client.sendall(b"\x05\x01\x00\x03\x09127.0.0.1" + port.to_bytes(2, "big"))
+        client.sendall(b"\x05\x01\x00\x03\x0c" + proxy.FAR.encode() + port.to_bytes(2, "big"))
         assert proxy.read(client, 10)[:2] == b"\x05\x00"
         client.sendall(b"GET /keys HTTP/1.0\r\n\r\n")
         return proxy.read(client, 15)

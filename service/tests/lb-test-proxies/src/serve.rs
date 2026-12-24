@@ -2,14 +2,14 @@
 
 use std::future::Future;
 use std::io;
-use std::net::IpAddr;
+use std::net::{IpAddr, Ipv4Addr};
 
 use lb_upstream::FixedNames;
 use lb_upstream::names::addresses;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::{TcpListener, TcpStream};
 
-use crate::{Seen, TestServer};
+use crate::{FAR, Seen, TestServer};
 
 /// A server on `127.0.0.1` running `serve` for every connection.
 pub async fn listen<F, Fut>(serve: F) -> TestServer
@@ -33,12 +33,16 @@ where
     }
 }
 
-/// The first address of `host` by the proxy's own table (an IP address stays itself).
+/// The first address of `host` by the proxy's own table (an IP address stays itself, only [`FAR`] is on this computer).
 pub async fn resolve(names: &FixedNames, host: &str) -> io::Result<IpAddr> {
-    addresses(names, host)
+    let found = addresses(names, host)
         .await
-        .map(|ips| ips[0])
-        .map_err(|e| io::Error::other(e.to_string()))
+        .map_err(|e| io::Error::other(e.to_string()))?[0];
+    Ok(if found == FAR {
+        Ipv4Addr::LOCALHOST.into()
+    } else {
+        found
+    })
 }
 
 /// A connection to the target `host:port`.

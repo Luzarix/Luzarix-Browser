@@ -67,6 +67,12 @@ pub trait Upstream: Send + Sync + fmt::Debug {
     /// Whether the protocol can carry UDP at all (whether a given proxy really relays it is probed by the relay).
     fn carries_udp(&self) -> bool;
 
+    /// Whether this way leads to targets on this computer. Through a proxy it does not: the proxy would look for them on
+    /// its own computer.
+    fn reaches_this_computer(&self) -> bool {
+        false
+    }
+
     /// The addresses of `host` as seen from this way out, for an engine that never resolves names itself (its UDP:
     /// QUIC, WebRTC). [`UpstreamError::ResolveUnsupported`] unless the way out resolves names.
     fn resolve<'a>(&'a self, host: &'a str) -> Resolving<'a> {
