@@ -4,6 +4,7 @@
 use lb_api::common::geometry::Size;
 use lb_api::methods::fingerprint::generate::DeviceClass;
 use lb_catalog::Catalog;
+use lb_catalog::records::cards::SoldIn;
 use lb_catalog::records::screens::ScreenShare;
 use lb_profile_schema::device::os::OsName;
 use serde_json::{Value, json};
@@ -39,12 +40,26 @@ fn leaning(screen: &ScreenShare, class: Option<DeviceClass>) -> f64 {
     }
 }
 
-/// Draws the primary screen.
+/// The screen is of a size, in physical pixels, that computers with the chosen card were not sold with. A scaled size is
+/// rounded to whole CSS pixels, so the physical one comes out up to a scale's worth beside.
+fn never_sold(sold: Option<&SoldIn>, screen: &ScreenShare) -> bool {
+    let near = |css: u32, physical: u32| {
+        (f64::from(css) * screen.dpr - f64::from(physical)).abs() < screen.dpr
+    };
+    sold.is_some_and(|sold| {
+        sold.no_screens
+            .iter()
+            .any(|[width, height]| near(screen.width, *width) && near(screen.height, *height))
+    })
+}
+
+/// Draws the primary screen; `sold` tells what the computers with the chosen card had. A `wanted` size is taken as it is.
 pub fn screen<'a>(
     catalog: &'a Catalog,
     os: OsName,
     class: Option<DeviceClass>,
     wanted: Option<&Size>,
+    sold: Option<&SoldIn>,
     draws: &mut Draws,
 ) -> GenerateResult<&'a ScreenShare> {
     let key = super::os::key(os);
@@ -58,7 +73,7 @@ pub fn screen<'a>(
         .iter()
         .map(|s| match wanted {
             Some(size) if size.width != s.width || size.height != s.height => 0.0,
-            None if !runs_the_os(os, s) => 0.0,
+            None if !runs_the_os(os, s) || never_sold(sold, s) => 0.0,
             _ => s.share * leaning(s, class),
         })
         .collect();
