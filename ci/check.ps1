@@ -8,6 +8,7 @@
     checkers' own tests.
     Engine component: the pure C++ core built with CMake of Visual Studio Build Tools and its GoogleTest tests;
     the footprint of the patch series; the engine build scripts' tests on a fake tree. The three client libraries.
+    The examples of the developer guides run with the Python client's tests.
     The manager (apps/manager): TypeScript typecheck, lint and unit tests; its Tauri crate's rustfmt, clippy and tests.
 
 .EXAMPLE

@@ -1,5 +1,5 @@
 """A real `lbd` on a data folder and endpoint of its own, with the fake engine as the engine (the binaries come from
-`cargo build --workspace` in service/). Tests that need it skip when the binaries are not built."""
+`cargo build --workspace` in service/). Tests that need it skip when the binaries are not built, and fail in CI (the variable `CI`), where they must be."""
 
 from __future__ import annotations
 
@@ -31,6 +31,17 @@ def binaries() -> tuple[Path, Path] | None:
     folder = Path(target or SERVICE / "target") / "debug"
     lbd, engine = folder / f"lbd{suffix}", folder / f"lb-fake-engine{suffix}"
     return (lbd, engine) if lbd.exists() and engine.exists() else None
+
+
+def built_or_skip() -> tuple[Path, Path]:
+    """The binaries; without them the test is skipped on a developer's computer and fails in CI."""
+    built = binaries()
+    if built is None:
+        missing = "lbd and lb-fake-engine are not built (cargo build --workspace in service/)"
+        if os.environ.get("CI"):
+            pytest.fail(missing)
+        pytest.skip(missing)
+    return built
 
 
 class Service:
@@ -79,10 +90,7 @@ class Service:
 
 @pytest.fixture(scope="module")
 def service(tmp_path_factory):
-    built = binaries()
-    if built is None:
-        pytest.skip("lbd and lb-fake-engine are not built (cargo build --workspace in service/)")
-    environment = Service(tmp_path_factory.mktemp("lb-data"), *built)
+    environment = Service(tmp_path_factory.mktemp("lb-data"), *built_or_skip())
     process = environment.start()
     yield environment
     environment.stop(process)

@@ -1,5 +1,5 @@
 // A real `lbd` on a data folder and endpoint of its own, with the fake engine as the engine (the binaries come from
-// `cargo build --workspace` in service/). Tests that need it skip when the binaries are not built.
+// `cargo build --workspace` in service/). Tests that need it skip when the binaries are not built, and fail in CI.
 
 import { type ChildProcess, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
@@ -22,7 +22,10 @@ export function binaries(): { lbd: string; engine: string } | undefined {
   const folder = join(target ?? join(SERVICE, 'target'), 'debug');
   const lbd = join(folder, `lbd${suffix}`);
   const engine = join(folder, `lb-fake-engine${suffix}`);
-  return existsSync(lbd) && existsSync(engine) ? { lbd, engine } : undefined;
+  if (existsSync(lbd) && existsSync(engine)) return { lbd, engine };
+  // A skipped test looks like a passed one: in CI the programs must be there.
+  if (process.env.CI) throw new Error(`lbd and lb-fake-engine are not built in ${folder}`);
+  return undefined;
 }
 
 export class TestService {

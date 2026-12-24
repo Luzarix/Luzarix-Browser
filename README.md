@@ -18,6 +18,8 @@ An anti-detect browser with engine-level fingerprint emulation and a local API f
 
 Platforms: Windows x64 first; macOS later.
 
+Writing a program against it: [developer guides](docs/guides/README.md).
+
 ## Layout
 
 ```

@@ -1,6 +1,7 @@
 //! The library against a real `lbd` with the fake engine: the service starts on demand, a profile starts, its frames
 //! arrive in a ring and the input of a view reaches the page. `lbd` and `lb-fake-engine` come from
-//! `cargo build --workspace` (or `LB_LBD`, `LB_ENGINE_EXECUTABLE`); without them the test says so and passes.
+//! `cargo build --workspace` (or `LB_LBD`, `LB_ENGINE_EXECUTABLE`); without them the test says so and passes, except
+//! in CI (the variable `CI`), where it fails.
 
 #![cfg(windows)]
 
@@ -53,6 +54,10 @@ fn environment() -> Option<PathBuf> {
 #[test]
 fn a_program_views_a_page_and_sends_it_input() {
     let Some(data) = environment() else {
+        assert!(
+            std::env::var_os("CI").is_none(),
+            "lbd and lb-fake-engine are not built"
+        );
         eprintln!("skipped: build lbd and lb-fake-engine first (cargo build --workspace)");
         return;
     };
