@@ -8,7 +8,7 @@ import sys
 import time
 
 import pytest
-from conftest import Service, binaries
+from conftest import Service, built_or_skip
 
 from luzarix_browser import AsyncClient, ConnectionClosed, ServiceUnavailable, endpoint
 
@@ -57,10 +57,7 @@ def test_the_environment_names_another_endpoint(monkeypatch):
 
 
 def test_a_client_starts_the_service_when_none_runs(tmp_path, monkeypatch):
-    built = binaries()
-    if built is None:
-        pytest.skip("lbd and lb-fake-engine are not built")
-    environment = Service(tmp_path, *built)
+    environment = Service(tmp_path, *built_or_skip())
     for name, value in environment.variables.items():
         monkeypatch.setenv(name, value)
     hello = asyncio.run(_start_and_shut_down(environment.endpoint))

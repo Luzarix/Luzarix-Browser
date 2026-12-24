@@ -1,0 +1,12 @@
+lbctl profiles create Shop
+lbctl profiles create Work
+# Run in docs/guides/examples, where the folder my-extension is.
+lbctl extensions install Shop my-extension --pin
+lbctl extensions list Shop
+# The packages installed from files before; take an id from the answer for <package>.
+lbctl extensions library
+lbctl extensions install Work --package <package>
+# The identifier of this example's extension follows from the "key" in its manifest.
+lbctl extensions update Shop oiaoopmjldnfioieclhajhimlcepkedi --enabled false
+lbctl extensions update Shop oiaoopmjldnfioieclhajhimlcepkedi --pinned true
+lbctl extensions remove Shop oiaoopmjldnfioieclhajhimlcepkedi

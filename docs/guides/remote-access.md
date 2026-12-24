@@ -9,10 +9,12 @@ another computer needs the network: a WebSocket of the service, **off until you 
 
 ## Turn it on
 
-In the manager: **Settings → API access**. Turn it on, save, copy the token. Or with the command line:
+In the manager: **Settings → API access**. Turn it on, save, copy the token. Or with the command line (`settings.json` holds every setting; change `remote_access` in it):
 
+<!-- example: examples/remote-access.lbctl -->
 ```
-lbctl service settings > settings.json        (change "remote_access" in it)
+lbctl service settings > settings.json
+# In settings.json set "remote_access": {"enabled": true}
 lbctl service settings --set settings.json
 lbctl service remote-access
 lbctl service token
@@ -36,16 +38,28 @@ Do not put the port on the internet. For access from outside use a VPN or an SSH
 Beyond this computer the connection is encrypted with a certificate the service made for itself. No authority has signed
 it; your program knows it by its **fingerprint**, which the settings and `lbctl service remote-access` show.
 
+<!-- example: examples/remote-access.ts -->
 ```ts
-import { Client } from '@luzarix/browser';
+// A program that reaches the service over the network. In your own project import from '@luzarix/browser'.
+// Run: LUZARIX_URL=ws://127.0.0.1:9222 LUZARIX_TOKEN=... node remote-access.ts
+import { Client } from '../../../clients/typescript/src/index.ts';
 
 const browser = await Client.connect({
-  url: 'wss://192.0.2.7:9222',
-  fingerprint: 'AB:CD:…',
+  url: process.env.LUZARIX_URL ?? 'ws://127.0.0.1:9222',
+  fingerprint: process.env.LUZARIX_FINGERPRINT, // needed for wss://, from `lbctl service remote-access`
   token: process.env.LUZARIX_TOKEN,
   events: ['profile.*'],
 });
-await browser.api.profiles.start({ profile: 'Shop' });
+try {
+  await browser.api.profiles.create({ meta: { name: 'Remote' } });
+  await browser.api.profiles.start({ profile: 'Remote' });
+  await browser.waitEvent('profile.state', (state) => state.status === 'running', 120_000);
+  console.log('running over the network');
+  await browser.api.profiles.stop({ profile: 'Remote' });
+  await browser.api.profiles.delete({ profile: 'Remote' });
+} finally {
+  await browser.close();
+}
 ```
 
 In other languages: open the WebSocket, compare the SHA-256 of the certificate the service shows, and only then send
@@ -53,11 +67,7 @@ In other languages: open the WebSocket, compare the SHA-256 of the certificate t
 
 ## From a web page
 
-```ts
-import { Client } from '@luzarix/browser';   // the bundler takes the browser entry
-
-const browser = await Client.connect({ url: 'ws://127.0.0.1:9222', token });
-```
+The [TypeScript library](../../clients/typescript/README.md) has a browser entry that your bundler takes; `Client.connect({ url, token })` then uses the browser's own WebSocket.
 
 - Add the page's origin (`https://panel.example`, `http://localhost:5173`) to `origins`.
 - A service on another computer: open `https://192.0.2.7:9222` in the browser once, compare the fingerprint of the

@@ -1,9 +1,14 @@
 """Proxies: import a list, check, rotate, give a profile its proxy, check a running profile for leaks."""
 
+import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from luzarix_browser import ApiError, Client
+
+
+# Your proxy. The second line of the list below is only there to show the other form of an address.
+ADDRESS = os.environ.get("GUIDE_PROXY", "socks5://proxy.example:1080")
 
 
 class Rotation(BaseHTTPRequestHandler):
@@ -21,11 +26,10 @@ rotation = ThreadingHTTPServer(("127.0.0.1", 0), Rotation)
 threading.Thread(target=rotation.serve_forever, daemon=True).start()
 
 with Client.connect(client="guide/1.0", events=["profile.state", "proxy.health"]) as browser:
-    # One proxy per line; a line that is no proxy is reported, the others are added. Nothing listens on these
-    # addresses: put your own proxies here.
+    # One proxy per line; a line that is no proxy is reported, the others are added.
     # `import` is a word of Python, so the method is called by its name.
     imported = browser.call("proxies.import", {
-        "text": "socks5://user:secret@127.0.0.1:9\n127.0.0.1:10:user:secret\nnot a proxy",
+        "text": ADDRESS + "\nproxy.example:8080:user:secret\nnot a proxy",
         "default_protocol": "http",
         "tags": ["guide"],
     })
@@ -33,7 +37,7 @@ with Client.connect(client="guide/1.0", events=["profile.state", "proxy.health"]
     proxy = imported["added"][0]["id"]
 
     check = browser.proxies.check(proxy=proxy)
-    print("works:", check["ok"], "-", check.get("error"))
+    print("works:", check["ok"], "exit:", check.get("exit"), "error:", check.get("error"))
 
     browser.proxies.update(proxy=proxy, name="mobile",
                            rotate_url=f"http://127.0.0.1:{rotation.server_port}/change-ip")

@@ -1,0 +1,7 @@
+lbctl profiles create Shop --os windows --country DE
+lbctl profiles start Shop
+# Repeat until the answer says "running":
+lbctl profiles get Shop
+lbctl pages open Shop https://example.com/login
+lbctl tracer snapshot Shop --text
+lbctl profiles stop Shop

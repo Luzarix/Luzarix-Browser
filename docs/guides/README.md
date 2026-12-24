@@ -12,17 +12,17 @@ where it stops. The full reference is in [`docs/`](../), beginning with the API,
 | [Input](input.md) | Natural and direct input, keys, input methods, drag, touch |
 | [Reading pages](reading-pages.md) | The page model, text form, queries, element actions, the network log |
 | [Transfer](transfer.md) | Move a profile to another computer |
+| [Extensions](extensions.md) | Install, switch and pin a profile's extensions |
+| [Remote access](remote-access.md) | The API for web pages and other computers |
 | [Embedding in Rust](embedding-rust.md) | A page's picture inside your own window |
 | [Playwright and Puppeteer](playwright.md) | Drive a profile over CDP, and what that costs |
 | [MCP server](../mcp.md) | Tools for AI agents |
 
-<!-- Extensions: the guide is added here once the feature is merged. -->
-<!-- Network access to the API: the guide is added here once the feature is merged. -->
-
 ## Running the examples
 
-The examples are Python files in [`examples/`](examples/) that use the library in
-[`clients/python`](../../clients/python/README.md) (Python 3.10 or newer, no other packages):
+The files of [`examples/`](examples/) are what the guides show: Python programs that use
+[`clients/python`](../../clients/python/README.md) (Python 3.10 or newer, no other packages), lists of `lbctl`
+commands, and one program in TypeScript (Node 22.18 or newer).
 
 ```
 cd service
@@ -30,8 +30,9 @@ cargo build --workspace
 cd ..
 ```
 
-Then run one with `clients/python` on `PYTHONPATH` and `LB_LBD` naming the built `lbd`, for example
+Then run a program with `clients/python` on `PYTHONPATH` and `LB_LBD` naming the built `lbd`, for example
 `python docs/guides/examples/profiles.py`. A profile needs an engine to start: an installed one, or
 `LB_ENGINE_EXECUTABLE`. The tests run every example with the workspace's test engine, which answers like an engine but
 draws no real pages; that is why some examples open an address whose page it has a recording of. Point them at your own
-pages.
+pages. The short code of the [Playwright](playwright.md) guide is not among them: it needs Playwright or Puppeteer and a
+real engine.

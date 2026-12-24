@@ -6,10 +6,15 @@ The service keeps one list of proxies; a profile names one of them. Reference: [
 ```python
 """Proxies: import a list, check, rotate, give a profile its proxy, check a running profile for leaks."""
 
+import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from luzarix_browser import ApiError, Client
+
+
+# Your proxy. The second line of the list below is only there to show the other form of an address.
+ADDRESS = os.environ.get("GUIDE_PROXY", "socks5://proxy.example:1080")
 
 
 class Rotation(BaseHTTPRequestHandler):
@@ -27,11 +32,10 @@ rotation = ThreadingHTTPServer(("127.0.0.1", 0), Rotation)
 threading.Thread(target=rotation.serve_forever, daemon=True).start()
 
 with Client.connect(client="guide/1.0", events=["profile.state", "proxy.health"]) as browser:
-    # One proxy per line; a line that is no proxy is reported, the others are added. Nothing listens on these
-    # addresses: put your own proxies here.
+    # One proxy per line; a line that is no proxy is reported, the others are added.
     # `import` is a word of Python, so the method is called by its name.
     imported = browser.call("proxies.import", {
-        "text": "socks5://user:secret@127.0.0.1:9\n127.0.0.1:10:user:secret\nnot a proxy",
+        "text": ADDRESS + "\nproxy.example:8080:user:secret\nnot a proxy",
         "default_protocol": "http",
         "tags": ["guide"],
     })
@@ -39,7 +43,7 @@ with Client.connect(client="guide/1.0", events=["profile.state", "proxy.health"]
     proxy = imported["added"][0]["id"]
 
     check = browser.proxies.check(proxy=proxy)
-    print("works:", check["ok"], "-", check.get("error"))
+    print("works:", check["ok"], "exit:", check.get("exit"), "error:", check.get("error"))
 
     browser.proxies.update(proxy=proxy, name="mobile",
                            rotate_url=f"http://127.0.0.1:{rotation.server_port}/change-ip")
@@ -70,11 +74,13 @@ rotation.shutdown()
 
 ## What to know
 
+- **The example** takes its proxy from the variable `GUIDE_PROXY`.
 - **Addresses.** `protocol://[user:pass@]host:port` with `http`, `https`, `socks4`, `socks4a` or `socks5`;
   `proxies.import` also reads `host:port:user:pass`. Passwords are never returned by the API.
 - **Check** returns `ok`, the exit's IP and country, the delay, whether UDP and name resolution go through the proxy,
   IPv6, or the `error`. A listed proxy keeps the last result. **Rotate** calls the proxy's `rotate_url`, then checks.
-  Proxies of running profiles are checked every few minutes; a change raises the event `proxy.health`.
+  Proxies of running profiles are checked every few minutes; a change raises the event `proxy.health`. Every step of a
+  check has 8 s, so a proxy that does not answer can take a minute to be called dead.
 - **What is routed.** Every connection of the engine goes through the service's gateway, with a proxy or without one.
   Through a proxy, names are resolved by the proxy (SOCKS4, which carries no names, is the exception). A proxy that
   fails is an error: there is no fall back to a direct connection.

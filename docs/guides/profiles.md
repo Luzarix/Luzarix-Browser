@@ -70,7 +70,8 @@ with Client.connect(client="guide/1.0") as browser:
   profile in between. `device` and `noise` need the profile stopped.
 - **Fixed fields.** `locks` lists paths you set by hand (`device.cpu.cores`, `device.screens[0]`, `locale.timezone`).
   They are a note to whatever generates the model again: pass the locked values on as constraints or copy them over,
-  as the example does. `profiles.update` itself replaces what you send, locked or not.
+  as the example does. `profiles.update` itself replaces what you send, locked or not. `profiles.create` takes `locks`
+  too.
 - **Generating again** gives a site another computer. Sessions stay, but a site may ask for a new sign-in.
 - **Keyboard and places.** `device.keyboard`, `locale.languages` and `locale.timezone` accept `"auto"`: the service
   takes them from the exit's country at the first start and keeps them (`state.json`). `locale.geolocation` is
