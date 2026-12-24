@@ -92,4 +92,5 @@ target_compile_options(luzarix_core_unittests PRIVATE ${LUZARIX_WARNINGS})
 
 enable_testing()
 include(GoogleTest)
-gtest_discover_tests(luzarix_core_unittests)
+# The build asks the program for its list of tests; on a busy PC the default 5 s are not enough to start it.
+gtest_discover_tests(luzarix_core_unittests DISCOVERY_TIMEOUT 120)
