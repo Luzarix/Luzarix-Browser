@@ -122,16 +122,24 @@ Downloads are saved without a question. In an offscreen window nobody could answ
 an insecure address, so such files are kept too (nothing opens them); a visible window asks its user as Chrome does.
 Permission prompts of an offscreen window are asked as in a visible one and told as `dialog.opened`. The system's own
 location switch does not count: a site with the permission gets the profile's position whatever this PC has set.
-`network.request` is made of what Chrome's renderers report about each load anyway: no request is intercepted or takes
-another way because of the log. Requests of shared and service workers are not in it. Check:
-`engine/build/context_check.py`.
+`network.request` is made of the record Chrome's renderers keep of each load anyway: no request is intercepted, waits or
+takes another way because of the log. `worker` names the worker that made a request (`dedicated`, `shared`, `service` and
+the address of its script), the loading of its own script included; a dedicated worker's requests also name the page it
+belongs to, shared and service workers belong to none. A request of a page that its service worker answers is told twice
+when the worker asks the network for it: as the page's and as the worker's. While nobody listens, renderers report
+nothing about workers. Not in the log: loads that were given up (`AbortController`, a closed page), web sockets, and
+Chrome's own look whether a service worker's script changed when it did not. Checks:
+`engine/build/context_check.py`, `engine/build/worker_requests_check.py`.
 
 `network.rules.set` replaces the profile's rules; the first one whose `url_pattern` is the whole address counts (`*` is
 any text). They live in Chrome's own service for an administrator's headers and act where requests go to the network,
 after extensions and out of a page's sight: `block` ends one with `ERR_BLOCKED_BY_CLIENT`, `set_headers` sets a header
-or removes it with an empty value; frames, workers and web sockets too. A page keeps the way to the network it was
-loaded with, so the first rules of a profile count for the pages loaded after them. Without rules nothing stands
-between a page and the network. Check: `engine/build/rules_check.py`.
+or removes it with an empty value; frames, every kind of worker and web sockets too. A page keeps the way to the network
+it was loaded with, so the first rules of a profile count for the pages loaded after them. Service workers that run at
+that moment are stopped, as Chrome does with idle ones, and start with the rules at their next event; a shared worker
+gets them when its last page is gone and it starts anew. WebTransport and WebRTC are connections, not requests: no rule
+is about them. Without rules nothing stands between a page and the network. Checks: `engine/build/rules_check.py`,
+`engine/build/worker_requests_check.py`.
 
 A handler of `lba/1` in the service is therefore: check the call → resolve the profile to its host → pass the call on
 `lbc/1` → return the answer. Two exceptions: `input.move_to`, `input.mouse`, `input.text` and `input.wheel` of a

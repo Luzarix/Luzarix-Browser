@@ -1,0 +1,18 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# The requests of workers for the network log. Blink's core depends on this
+# target: no content, of Blink the public mojo types only.
+
+source_set("worker_requests") {
+  sources = [
+    "worker_requests.cc",
+    "worker_requests.h",
+  ]
+  public_deps = [
+    "//base",
+    "//luzarix/common/mojom:worker_requests",
+    "//mojo/public/cpp/bindings",
+    "//third_party/blink/public/mojom:mojom_platform",
+    "//url",
+  ]
+}

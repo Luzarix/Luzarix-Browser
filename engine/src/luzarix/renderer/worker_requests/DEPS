@@ -1,0 +1,15 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Include rules of //luzarix/renderer/worker_requests: Blink depends on it, so
+# it includes nothing of content and only mojo types of Blink.
+
+noparent = True
+
+include_rules = [
+  "+base",
+  "+luzarix/common/mojom/worker_requests.mojom.h",
+  "+luzarix/renderer/worker_requests",
+  "+mojo/public/cpp/bindings",
+  "+third_party/blink/public/mojom/loader",
+  "+url",
+]

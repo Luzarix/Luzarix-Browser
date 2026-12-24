@@ -169,7 +169,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `downloads` | `list`, `set_dir`, `cancel` | `{profile}` / `{profile, path}` / `{profile, download}` | |
 | `dialogs` | `answer` | `{profile, page?, accept, text?, username?, password?}` → `{}` | After `dialog.opened`; `text` for a prompt, `username` and `password` for a login; for a permission `accept` is Allow or Block, kept for the site as Chrome keeps it |
 | `permissions` | `set` | `{profile, origin, name, state}` → `{}` | The origin's site setting, as the user changes it in Chrome's settings; `prompt` returns it to the browser's default |
-| `network` | `log.subscribe` | `{profile, enabled, url_contains?}` → `{}` | `network.request` events: URL, method, status, timings — never bodies; ends with the connection |
+| `network` | `log.subscribe` | `{profile, enabled, url_contains?}` → `{}` | `network.request` events of the profile's pages and workers: URL, method, status, timings — never bodies; ends with the connection |
 | | `rules.set` | `{profile, rules}` → `{count}` | Block, or set request headers |
 | `script` | `evaluate` | `{profile, page?, expression, world?, await_promise?, timeout_ms?}` → `{value, type, exception?}` | `world`: `isolated` (default) or `main` (visible to careful pages) |
 | `automation` | `cdp.enable`, `cdp.disable` | `{profile}` → `{ws_url}` / `{}` | CDP for Playwright and Puppeteer: a WebSocket of the service on 127.0.0.1 with a secret in its path, for as long as the profile runs; leaves more traces than the native API ([`guides/playwright.md`](guides/playwright.md)) |
@@ -193,7 +193,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `proxy.health` | `{proxy, ok, latency_ms?, error?}` | A proxy in use stopped or started answering |
 | `engine.update_available` | `{version}` | Update policy `notify` |
 | `engine.install_progress` | `{version, done_bytes, total_bytes?}` | |
-| `network.request` | `{profile, page?, url, method, status?, resource_type, started_at, duration_ms?, from_cache, error?}` | After `network.log.subscribe` |
+| `network.request` | `{profile, page?, worker?: {kind, url}, url, method, status?, resource_type, started_at, duration_ms?, from_cache, error?}` | After `network.log.subscribe` |
 
 ## Tests
 

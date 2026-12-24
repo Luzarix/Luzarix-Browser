@@ -124,6 +124,8 @@ source_set("hooks") {
     "user_agent_source.h",
     "web_preferences_source.cc",
     "web_preferences_source.h",
+    "worker_sockets.cc",
+    "worker_sockets.h",
   ]
   public_deps = [
     ":device_values",
@@ -131,8 +133,10 @@ source_set("hooks") {
     ":window",
     "//luzarix/browser/hooks/fonts",
     "//luzarix/core",
+    "//mojo/public/cpp/bindings",
     "//third_party/blink/public/common",
     "//services/device/public/cpp/geolocation",
+    "//services/network/public/mojom",
     "//ui/base/cursor/mojom:cursor_type",
     "//ui/gfx/geometry",
   ]

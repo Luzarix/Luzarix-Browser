@@ -151,7 +151,7 @@ fn open(engine: &mut Engine, params: Value) -> Outcome {
         ("page.loaded".into(), loaded),
     ];
     if context.network_log {
-        events.push(document_request(&p.profile.0, &page.id.0, &page.url));
+        events.extend(document_requests(&p.profile.0, &page.id.0, &page.url));
     }
     Outcome {
         result: Ok(value(&page)),
@@ -182,7 +182,7 @@ fn navigate(engine: &mut Engine, params: Value) -> Outcome {
     page.title = title(&p.url);
     context.view = PageView::default();
     let event = json!({"profile": p.profile.0, "page": page.id, "url": page.url});
-    let request = document_request(&p.profile.0, &page.id.0, &page.url);
+    let requests = document_requests(&p.profile.0, &page.id.0, &page.url);
     let result = value(NavigationResult {
         page: page.clone(),
         status: Some(200),
@@ -192,12 +192,33 @@ fn navigate(engine: &mut Engine, params: Value) -> Outcome {
         ("page.loaded".into(), event),
     ];
     if context.network_log {
-        events.push(request);
+        events.extend(requests);
     }
     Outcome {
         result: Ok(result),
         events,
     }
+}
+
+/// A page of this address has a service worker, which asks for the page's document as well.
+const SERVICE_WORKER_MARK: &str = "with-service-worker";
+
+/// The `network.request` events of a page's document: the page's own and, at an address with the mark, its service
+/// worker's.
+fn document_requests(profile: &str, page: &str, url: &str) -> Vec<(String, Value)> {
+    let own = document_request(profile, page, url);
+    if !url.contains(SERVICE_WORKER_MARK) {
+        return vec![own];
+    }
+    let (name, mut asked) = document_request(profile, page, url);
+    if let Some(event) = asked.as_object_mut() {
+        event.remove("page");
+        event.insert(
+            "worker".into(),
+            json!({"kind": "service", "url": format!("{url}/sw.js")}),
+        );
+    }
+    vec![(name, asked), own]
 }
 
 /// The `network.request` event of a page's document (the fake engine's clock is a fixed instant).

@@ -101,6 +101,8 @@ source_set("control") {
     "storage_clear.h",
     "whole_page.cc",
     "whole_page.h",
+    "worker_requests.cc",
+    "worker_requests.h",
   ]
   if (is_win) {
     sources += [
@@ -152,6 +154,7 @@ source_set("control") {
     "//content/public/browser",
     "//content/public/common",
     "//crypto",
+    "//ipc",
     "//luzarix/browser/capture",
     "//luzarix/browser/hooks",
     "//luzarix/browser/hooks:dialogs",
@@ -165,6 +168,7 @@ source_set("control") {
     "//luzarix/browser/window:popups",
     "//luzarix/browser/window:screen",
     "//luzarix/common/mojom",
+    "//luzarix/common/mojom:worker_requests",
     "//luzarix/core",
     "//luzarix/network",
     "//mojo/public/cpp/bindings",

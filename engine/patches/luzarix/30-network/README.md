@@ -6,7 +6,8 @@ through the gateway, Chrome's own DNS client with the gateway's DNS endpoint —
 
 Patches: `closed-network.patch` (`//net`), `network-service.patch` (`//services/network`; spec `network_service.py`),
 `webrtc-local-names.patch` (content and Blink; spec `webrtc_local_names.py`), `request-rules.patch` (Chrome's header
-service; spec `request_rules.py`, check `engine/build/context_check.py`).
+service; spec `request_rules.py`, check `engine/build/rules_check.py`), `worker-requests.patch` (Blink; spec
+`worker_requests.py`, check `engine/build/worker_requests_check.py`).
 
 | Hook | Calls |
 |---|---|
@@ -24,3 +25,5 @@ service; spec `request_rules.py`, check `engine/build/context_check.py`).
 | `P2PSocketManager::DnsRequest::Resolve()` | `AddressOfLocalName()`: `.local` names are answered from this process, never asked for outside |
 | `ENABLE_MDNS` guards on the way of a name (`PeerConnectionDependencyFactory`, `RenderFrameHostImpl`, the interface binders) | removed: the page's request reaches the network service |
 | `HttpHeaderInjectionService::HasRules()`, `HttpHeaderInjectionClient::OnTargetBeforeSendHeadersComplete()` | `luzarix::hooks::RequestRules`: a request a rule of `network.rules.set` is about fails or goes out with the rule's headers, web sockets too |
+| `WebSocketConnectorImpl::Connect()` | `HeaderClientOfWorkerSocket()`: the rules for web sockets of shared and service workers, which have no frame |
+| `WorkerFetchContext::CreateResourceLoadInfoNotifierWrapper()`, `ResourceLoadInfoNotifierWrapper::NotifyResourceLoadCompleted()` | `luzarix::worker_requests::ObserverOf()`: while the request log is on, the record of a worker's finished load names the worker, or goes to the browser when no frame is told of it |

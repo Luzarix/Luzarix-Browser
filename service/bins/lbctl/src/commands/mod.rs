@@ -9,6 +9,7 @@ mod fingerprint;
 mod frames;
 mod input;
 mod locator;
+mod network;
 mod pages;
 mod permissions;
 mod profiles;
@@ -66,6 +67,9 @@ pub(crate) enum Command {
     /// Site permissions of a running profile.
     #[command(subcommand)]
     Permissions(permissions::PermissionCommand),
+    /// Requests of a running profile: follow them, block them, change their headers.
+    #[command(subcommand)]
+    Network(network::NetworkCommand),
     #[command(subcommand)]
     Tracer(tracer::TracerCommand),
     #[command(subcommand)]
@@ -90,6 +94,7 @@ impl Command {
             Command::Dialogs(command) => command.request(),
             Command::Downloads(command) => command.request(),
             Command::Permissions(command) => command.request(),
+            Command::Network(command) => command.request(),
             Command::Tracer(command) => command.request(),
             Command::Element(command) => command.request(),
         }

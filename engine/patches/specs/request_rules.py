@@ -1,11 +1,22 @@
 """The anchored edits of `30-network/request-rules.patch`: the rules of `network.rules.set` (block a request, change its
 headers). Chrome has a service that adds an administrator's headers to every request that goes to the network
 (`//components/enterprise/network_header_injection`); it keeps the context's rules too and asks them first. Without
-rules nothing is put between a page and the network."""
+rules nothing is put between a page and the network. Chrome asks that service about web sockets of frames only: those of
+shared and service workers ask it through a hook."""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "build"))
+
+from anchored import include_after  # noqa: E402
 
 PATCH = "luzarix/30-network/request-rules.patch"
 
 CORE = "components/enterprise/network_header_injection/core"
+
+OPTIONS = ("  content::ContentBrowserClient::WebSocketOptions options =\n"
+           "      GetContentClient()->browser()->GetWebSocketOptions(frame);\n")
 
 EDITS = {
     "components/enterprise/DEPS": [
@@ -41,5 +52,12 @@ EDITS = {
          "                            std::move(extended_net_log_events));\n"
          "    return;\n  }\n\n"
          "  net::HttpRequestHeaders headers_to_inject =\n"),
+    ],
+    "content/browser/websockets/websocket_connector_impl.cc": [
+        include_after("content/browser/websockets/websocket_connector_impl.h", "luzarix/browser/hooks/worker_sockets.h"),
+        (OPTIONS,
+         OPTIONS + "  // Luzarix: shared and service workers have no frame.\n"
+         "  if (!frame) {\n    options.header_client = luzarix::hooks::HeaderClientOfWorkerSocket(\n"
+         "        process->GetBrowserContext());\n  }\n"),
     ],
 }

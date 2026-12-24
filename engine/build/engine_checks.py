@@ -39,6 +39,7 @@ CHECKS: dict[str, list[str]] = {
     "watch": ["watch_check.py", "--exe", "{exe}", "--out", "{out}"],
     "context": ["context_check.py", "--exe", "{exe}", "--out", "{out}"],
     "rules": ["rules_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "workers": ["worker_requests_check.py", "--exe", "{exe}", "--out", "{out}"],
     "cdp": ["cdp_check.py", "--exe", "{exe}", "--out", "{out}"],
     "prompts": ["prompts_check.py", "--exe", "{exe}", "--out", "{out}"],
     "frame": ["frame_check.py", "--exe", "{exe}", "--out", "{out}"],

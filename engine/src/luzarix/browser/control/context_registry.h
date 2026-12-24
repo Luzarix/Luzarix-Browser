@@ -36,6 +36,7 @@ class ContextDownloads;
 class FramesDelivery;
 class PageEvents;
 class TracerWatch;
+class WorkerRequests;
 
 using RpcReplyCallback = base::OnceCallback<void(base::DictValue)>;
 using RpcErrorCallback =
@@ -74,6 +75,8 @@ struct OpenContext {
   std::map<std::string, std::unique_ptr<CdpConnection>> cdp;
   // `network.request` is on, for URLs containing this text.
   std::optional<std::string> network_log;
+  // Hears of the requests of shared and service workers while it is on.
+  std::unique_ptr<WorkerRequests> worker_requests;
 };
 
 // Manages open `lbc/1` browser contexts (`contexts.open / close / flush /

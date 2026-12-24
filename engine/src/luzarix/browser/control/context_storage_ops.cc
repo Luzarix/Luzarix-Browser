@@ -23,6 +23,7 @@
 #include "content/public/browser/storage_partition.h"
 #include "luzarix/browser/control/cdp_connections.h"
 #include "luzarix/browser/control/closed_windows.h"
+#include "luzarix/browser/control/worker_requests.h"
 #include "luzarix/browser/model/context_models.h"
 #include "luzarix/browser/profile/profile_context_options.h"
 #include "services/network/public/mojom/cookie_manager.mojom.h"
@@ -112,6 +113,7 @@ void ContextRegistry::Close(const base::DictValue& params,
   std::unique_ptr<OpenContext> ctx = std::move(it->second);
   contexts_.erase(it);
   ctx->cdp.clear();
+  ctx->worker_requests.reset();
   Profile* loaded = ctx->profile;
   FreezeSessionForStop(loaded);
   const bool flush = params.FindBool("flush").value_or(true);
@@ -183,6 +185,7 @@ void ContextRegistry::PrepareShutdown(base::OnceClosure done) {
   auto barrier = base::BarrierClosure(contexts_.size(), std::move(done));
   for (auto& [_, ctx] : contexts_) {
     ctx->cdp.clear();
+    ctx->worker_requests.reset();
     FreezeSessionForStop(ctx->profile);
     FlushProfileState(ctx->profile, barrier);
   }

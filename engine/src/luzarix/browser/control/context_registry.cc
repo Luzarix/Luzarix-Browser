@@ -35,6 +35,7 @@
 #include "luzarix/browser/control/page_events.h"
 #include "luzarix/browser/control/page_lookup.h"
 #include "luzarix/browser/control/tracer_watch.h"
+#include "luzarix/browser/control/worker_requests.h"
 #include "luzarix/browser/model/context_models.h"
 #include "luzarix/browser/profile/data_key_provider.h"
 #include "luzarix/browser/profile/host_data_key.h"
