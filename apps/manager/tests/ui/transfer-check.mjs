@@ -23,7 +23,7 @@ const RADIO = (pattern) => `([...${DIALOG}.querySelectorAll('[role=radio]')].fin
 const COUNT = `${invoke("profiles_all")}.then((list) => list.length)`;
 
 const TYPE = (testid, text) => `(() => {
-  const box = ${DIALOG}.querySelector('[data-testid=${testid}]');
+  const box = document.querySelector('[data-testid=${testid}]');
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, ${JSON.stringify(text)});
   box.dispatchEvent(new Event('input', {bubbles: true}));
   return true;
@@ -32,6 +32,8 @@ const TYPE = (testid, text) => `(() => {
 async function profileId(cdp) {
   const find = `${invoke("profiles_all")}.then((list) => list.find((p) => p.name === ${JSON.stringify(NAME)})?.id ?? null)`;
   if (!(await evaluate(cdp, find))) await evaluate(cdp, invoke("profiles_create", { draft: { names: [NAME] } }));
+  // Rows below the fold are not in the page: the table shows this check's profiles only.
+  await evaluate(cdp, TYPE("profiles-search", NAME));
   await until(cdp, `${find}.then((id) => id && !!document.querySelector('[role=row][data-id="' + id + '"]'))`);
   const id = await evaluate(cdp, find);
   // Site data to measure and to leave out.
@@ -90,6 +92,7 @@ async function continuityOf(cdp, known) {
   await evaluate(cdp, invoke("profiles_start", { ids: [added], confirm_errors: true, window_mode: "offscreen" }));
   const said = `/moved completely|difference|перенесён полностью|отличи/.test(document.querySelector('[role=status]').textContent)`;
   const toast = await until(cdp, said, 45000).then(() => true, () => false);
+  await until(cdp, `!!document.querySelector('[role=row][data-id="${added}"]')`);
   await evaluate(cdp, `(document.querySelector('[role=row][data-id="${added}"]').dispatchEvent(new MouseEvent('dblclick', {bubbles: true})), true)`);
   const card = await until(cdp, `!!document.querySelector('[data-testid=editor-continuity]')`, 15000).then(() => true, () => false);
   return { toast, card };

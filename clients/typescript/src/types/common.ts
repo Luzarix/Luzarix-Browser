@@ -3,7 +3,7 @@
 /** A level of anisotropic filtering, as the control panel offers them. */
 export type AnisotropicFiltering = 'x2' | 'x4' | 'x8' | 'x16';
 
-/** The token of remote access. `Debug` does not show it. */
+/** The token of remote access, as `service.remote_access.token` gives it. Keep it like a password. */
 export type ApiToken = string;
 
 /** The default audio output; latencies follow from the OS and the sample rate. */

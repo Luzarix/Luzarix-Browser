@@ -19,7 +19,7 @@ const (
 	AnisotropicFilteringX16 AnisotropicFiltering = "x16"
 )
 
-// ApiToken: The token of remote access. `Debug` does not show it.
+// ApiToken: The token of remote access, as `service.remote_access.token` gives it. Keep it like a password.
 type ApiToken = string
 
 // Audio: The default audio output; latencies follow from the OS and the sample rate.

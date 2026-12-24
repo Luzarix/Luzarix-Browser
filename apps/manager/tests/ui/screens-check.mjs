@@ -19,7 +19,7 @@ const FRAMES = `${CARDS}.map((card) => ({ id: card.dataset.id, frame: Number(car
   shown: card.getBoundingClientRect().top < innerHeight && card.querySelector('canvas').getBoundingClientRect().bottom > document.querySelector('[data-testid=screens-grid]').getBoundingClientRect().top }))`;
 /** The search box, the switches and the filter of the toolbar, none over another. */
 const APART = `(() => {
-  const parts = [...document.querySelectorAll("[data-testid=view-choice], [data-testid=status-filter]"), document.querySelector("input[aria-label]")];
+  const parts = [...document.querySelectorAll("[data-testid=view-choice], [data-testid=status-filter]"), document.querySelector("[data-testid=profiles-search]")];
   const boxes = parts.map((part) => part.getBoundingClientRect());
   return boxes.every((a, at) => boxes.slice(at + 1).every((b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top));
 })()`;

@@ -34,6 +34,7 @@ function SearchBox({ value, onChange, searchRef }: { value: string; onChange: (v
         onKeyDown={(event) => event.key === "Escape" && onChange("")}
         placeholder={t("profiles.search")}
         aria-label={t("profiles.search")}
+        data-testid="profiles-search"
         className="h-9 pr-8 pl-9"
       />
       {value && (
