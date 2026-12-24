@@ -30,6 +30,7 @@ CHECKS: dict[str, list[str]] = {
     "editor": ["editor-check.mjs", "--shots"],
     "live": ["live-check.mjs", "--shots"],
     "data": ["data-check.mjs", "--shots"],
+    "extensions": ["extensions-check.mjs", "--shots"],
     "check screen": ["check-screen.mjs", "--shots"],
     "proxies": ["proxies-check.mjs", "--shots"],
     "proxy label": ["proxy-label-check.mjs", "--shots"],
