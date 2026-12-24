@@ -8,6 +8,7 @@ import { BulkBar } from "./bulk-bar";
 import { CreateDialog } from "./create/create-dialog";
 import { CheckDialog } from "./check/check-dialog";
 import { EditorDialog } from "./editor/editor-dialog";
+import { ExtensionDialog } from "./extensions/extension-dialog";
 import { NO_FILTER } from "./filters";
 import { FoldersPanel } from "./folders-panel";
 import { MoveDialog } from "./move-dialog";
@@ -60,6 +61,7 @@ function Dialogs({ page }: { page: PageState }) {
       <ExportDialog rows={page.exporting && page.exporting.flatMap((id) => page.data.byId.get(id) ?? [])} onClose={() => page.setExporting(null)} />
       <ImportDialog path={page.importing} onClose={() => page.setImporting(null)} />
       <ProxyDialog ids={page.assigning} proxies={[...page.data.proxies.values()]} onClose={() => page.setAssigning(null)} onAssign={page.actions.assignProxy} />
+      <ExtensionDialog ids={page.extending} onClose={() => page.setExtending(null)} />
       <MoveDialog ids={page.moving} folders={page.folders} onClose={() => page.setMoving(null)} onMove={page.actions.move} />
       <RowMenu
         open={page.menu}
@@ -114,6 +116,7 @@ function ProfilesScreen() {
           onMove={() => page.setMoving(selected)}
           onProxy={() => page.setAssigning(selected)}
           onTransfer={() => page.setExporting(selected)}
+          onExtension={() => page.setExtending(selected)}
           onDelete={() => void actions.remove(selected)}
           onClear={() => page.setPicked(EMPTY_SELECTION)}
         />

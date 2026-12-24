@@ -3,9 +3,10 @@ import { editorApi } from "@/shared/api/editor";
 import { fingerprintApi } from "@/shared/api/fingerprint";
 import { asCommandError } from "@/shared/api/invoke";
 import type { CommandError, OsName, Profile, ProfileInfo, ValidationReport } from "@/shared/api/types";
+import { useExtensionChanges } from "../extensions/use-changes";
 import { isLocked, setAt, toggleLock } from "./paths";
 import { locksAfter, regenerateRequest, withLocked } from "./regenerate";
-import { changedSections } from "./sections";
+import { changedSections, rebased } from "./sections";
 import { useReport } from "./use-report";
 
 export type Busy = "loading" | "regenerating" | "saving" | null;
@@ -26,6 +27,8 @@ export interface Editor {
   regenerate: (os?: OsName) => Promise<void>;
   /** Saves the changed sections; true when saved. */
   save: () => Promise<boolean>;
+  /** Goes on from the profile as stored now, after a change made beside the draft; what was edited stays. */
+  reread: () => Promise<void>;
 }
 
 /** One profile as read and as edited. */
@@ -59,13 +62,23 @@ export function useEditor(id: string | null): Editor {
   }, [id]);
   const current = loaded && loaded.id === id ? loaded : null;
   const update = React.useCallback<Update>((change) => setLoaded((value) => (value ? change(value) : value)), []);
+  const reread = React.useCallback(async () => {
+    if (id) await editorApi.get(id).then((info) => update((value) => renewed(value, info)), () => undefined);
+  }, [id, update]);
+  // The service writes the extensions that are on into the profile, which gives it a new revision.
+  useExtensionChanges(id, () => void reread());
   const report = useReport(current?.draft ?? null, current?.info ?? null);
   const actions = editorActions(current, update, setWorking);
   const { info = null, draft = null, error = null } = current ?? {};
   const dirty = !!info && !!draft && Object.keys(changedSections(info.profile, draft)).length > 0;
   const running = !!info && info.status !== "stopped" && info.status !== "crashed";
   const busy: Busy = id && !current ? "loading" : working;
-  return { info, draft, report, error, busy, dirty, running, ...actions };
+  return { info, draft, report, error, busy, dirty, running, reread, ...actions };
+}
+
+function renewed(value: Loaded, info: ProfileInfo): Loaded {
+  if (!value.info || !value.draft || value.id !== info.profile.id || info.profile.revision < value.info.profile.revision) return value;
+  return { ...value, info, draft: rebased(value.info.profile, value.draft, info.profile) };
 }
 
 function editDraft(update: Update, change: (draft: Profile) => Profile) {

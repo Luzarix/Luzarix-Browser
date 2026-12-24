@@ -4,6 +4,7 @@
 pub mod about;
 pub mod data;
 pub mod editor;
+pub mod extensions;
 pub mod fingerprint;
 pub mod operations;
 pub mod pages;
