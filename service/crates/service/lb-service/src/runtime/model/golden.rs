@@ -10,7 +10,10 @@ use serde_json::{Value, json};
 
 use super::engine_model;
 
-const FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tests/fixtures/engine_models");
+const FOLDER: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../tests/fixtures/engine_models"
+);
 
 fn part<T: serde::de::DeserializeOwned>(file: &Value, name: &str) -> T {
     serde_json::from_value(file[name].clone()).expect(name)
