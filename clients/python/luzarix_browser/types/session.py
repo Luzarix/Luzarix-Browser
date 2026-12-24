@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, TypedDict
 
-from .common import ClientName
+from .common import ApiToken, ClientName
 
 if TYPE_CHECKING:
     from typing_extensions import NotRequired
@@ -28,7 +28,7 @@ class HelloParams(TypedDict):
     # Events this connection receives: exact names (`profile.state`) or a group with `*` (`page.*`).
     events: NotRequired[list[EventFilter]]
     # Token of remote access; required on a WebSocket connection, ignored on the local pipe or socket.
-    token: NotRequired[str | None]
+    token: NotRequired[ApiToken | None]
 
 
 # Result of `session.hello`.
@@ -39,7 +39,8 @@ class HelloResult(TypedDict):
     service: str
     # The client's name as recorded.
     client: ClientName
-    # Methods this service implements.
+    # Methods this service implements for this client: a network client is not offered those that only a program on
+    # the service's computer can call.
     methods: list[str]
     # Events this service can send.
     events: list[str]

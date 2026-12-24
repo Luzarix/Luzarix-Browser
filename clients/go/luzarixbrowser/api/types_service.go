@@ -37,10 +37,70 @@ const (
 type RemoteAccess struct {
 	// On.
 	Enabled bool `json:"enabled,omitzero"`
-	// Port; absent means a random free port.
+	// Port; absent means a free port chosen at every start of the service (`service.remote_access.status` names
+	// it).
 	Port *uint16 `json:"port,omitzero"`
-	// Listen on every interface (TLS) instead of loopback only.
+	// Listen on every IPv4 address of the computer (TLS) instead of loopback only.
 	AllInterfaces bool `json:"all_interfaces,omitzero"`
+	// Listen on this address of the computer only (TLS unless it is a loopback address); not with `all_interfaces`.
+	Address *string `json:"address,omitzero"`
+	// Web pages that may connect, by origin (`https://panel.example`, `http://localhost:5173`); any other page is
+	// refused. Programs, which send no `Origin`, are not concerned.
+	Origins []string `json:"origins,omitzero"`
+}
+
+// RemoteAccessProblem: What keeps the service from listening.
+type RemoteAccessProblem string
+
+// Values of RemoteAccessProblem.
+const (
+	// Another program uses the port.
+	RemoteAccessProblemPortInUse RemoteAccessProblem = "port_in_use"
+	// The computer does not have the address.
+	RemoteAccessProblemAddressMissing RemoteAccessProblem = "address_missing"
+	// The system does not let the service use the port.
+	RemoteAccessProblemNotPermitted RemoteAccessProblem = "not_permitted"
+	// This build of the service has no TLS: only a loopback address can be used.
+	RemoteAccessProblemNoTLS RemoteAccessProblem = "no_tls"
+	// Anything else; the message says it.
+	RemoteAccessProblemOther RemoteAccessProblem = "other"
+)
+
+// RemoteAccessError: Why the service does not listen.
+type RemoteAccessError struct {
+	// The reason, for programs.
+	Reason RemoteAccessProblem `json:"reason"`
+	// English text; may change between versions.
+	Message string `json:"message"`
+}
+
+// RemoteEndpoint: Where the service listens to the network.
+type RemoteEndpoint struct {
+	// The address (`127.0.0.1`; `0.0.0.0`: every IPv4 address of the computer).
+	Address string `json:"address"`
+	// The port.
+	Port uint16 `json:"port"`
+	// SHA-256 of the certificate (`AB:CD:…`), for clients to pin; absent on a loopback address, which has no TLS:
+	// there the URL is `ws://`, with a fingerprint it is `wss://`.
+	Fingerprint *string `json:"fingerprint,omitzero"`
+}
+
+// RemoteAccessStatus: Result of `service.remote_access.status`.
+type RemoteAccessStatus struct {
+	// The setting is on.
+	Enabled bool `json:"enabled"`
+	// Where the service listens; absent while it does not.
+	Listening *RemoteEndpoint `json:"listening,omitzero"`
+	// Why it does not listen although the setting is on.
+	Error *RemoteAccessError `json:"error,omitzero"`
+	// Connected network clients.
+	Clients uint32 `json:"clients"`
+}
+
+// RemoteAccessToken: Result of `service.remote_access.token` and `service.remote_access.replace_token`.
+type RemoteAccessToken struct {
+	// The token.
+	Token ApiToken `json:"token"`
 }
 
 // UpdatePolicy: How engine updates are installed.

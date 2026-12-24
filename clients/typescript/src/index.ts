@@ -7,7 +7,8 @@
 //   console.log((await browser.api.tracer.snapshot({ profile: 'Shop', format: 'text' })).text);
 //   await browser.close();
 
-export { Client, type ConnectOptions, type Group } from './client.ts';
+export { type Group } from './client.ts';
+export { Client, type ConnectOptions } from './node.ts';
 export { type ServiceEvent } from './connection.ts';
 export { apiEndpoint } from './endpoint.ts';
 export { ApiError, ConnectionClosed, ServiceUnavailable, isKind, type ErrorKind } from './errors.ts';

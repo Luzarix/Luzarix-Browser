@@ -14,6 +14,7 @@ pub mod common;
 pub mod envelope;
 pub mod errors;
 pub mod events;
+pub mod local_only;
 pub mod methods;
 pub mod session;
 pub mod tables;

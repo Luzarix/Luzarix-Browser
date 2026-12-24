@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Literal, TypedDict, Union
 
 from .common import (
-    Audio, AutoOr_KeyboardLayout, Battery, Browser, CatalogRef, ColorGamut, ColorScheme, Constraints, Contrast,
-    CountryCode, Cpu, MemoryGb, Os, OsName,
+    AnisotropicFiltering, Audio, AutoOr_KeyboardLayout, Battery, Browser, CatalogRef, ColorGamut, ColorScheme,
+    Contrast, CountryCode, Cpu, MemoryGb, Os,
 )
 
 if TYPE_CHECKING:
@@ -127,6 +127,13 @@ class TextRendering(TypedDict):
     tuned: NotRequired[TunedText | None]
 
 
+# The settings of the graphics driver that change what Chrome draws.
+class GraphicsDriver(TypedDict):
+    # Anisotropic filtering the driver forces on every program (NVIDIA's "Manage 3D settings"; its "Balanced" and
+    # "Quality" image settings choose `x4` and `x8`).
+    anisotropic_filtering: AnisotropicFiltering
+
+
 # The device a profile presents to sites.
 class Device(TypedDict):
     # Operating system.
@@ -165,6 +172,8 @@ class Device(TypedDict):
     theme: NotRequired[Theme]
     # How the system draws text (Windows; ADR 0010); absent: as the host draws it.
     text_rendering: NotRequired[TextRendering | None]
+    # What the user set in the graphics driver's control panel (ADR 0012); absent: the driver's defaults.
+    graphics_driver: NotRequired[GraphicsDriver | None]
 
 
 # Kind of computer.
@@ -222,24 +231,3 @@ FieldPath = str
 
 # 32 random bytes, base64 (standard alphabet, padded).
 Seed = str
-
-
-# What to generate.
-FingerprintRequest = TypedDict("FingerprintRequest", {
-    # Target OS; absent means the OS of this computer.
-    "os": 'NotRequired[OsName | None]',
-    # Take this computer's real values; such profiles look like one computer to a site.
-    "like_host": 'NotRequired[bool]',
-    # Country the device should fit (usually the proxy's exit country).
-    "country": 'NotRequired[CountryCode | None]',
-    # Desktop or laptop.
-    "class": 'NotRequired[DeviceClass | None]',
-    # Seed of the generator, kept as the profile's seed; random when absent.
-    "seed": 'NotRequired[Seed | None]',
-    # Values the result must have.
-    "constraints": 'NotRequired[Constraints]',
-})
-
-
-# Geolocation without fixed coordinates.
-GeolocationMode = Literal["auto", "block"]

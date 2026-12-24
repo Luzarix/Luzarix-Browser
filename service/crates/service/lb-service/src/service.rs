@@ -1,7 +1,7 @@
 //! Shared state of the service.
 
 use std::collections::BTreeSet;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use lb_api::methods::profiles::info::RunStatus;
 use lb_profile_schema::ProfileId;
@@ -57,10 +57,14 @@ pub struct Service {
     pub(crate) cdp: crate::runtime::cdp::CdpEndpoints,
     /// Pointers of the running profiles (natural input).
     pub(crate) pointers: crate::runtime::pointers::Pointers,
+    /// Access to the API over the network.
+    pub remote_access: crate::remote_access::RemoteAccess,
     /// Page models the clients were given last (`tracer.diff`).
     pub(crate) page_models: crate::runtime::page_models::PageModels,
     /// What the connections keep going in the engines.
     pub(crate) holdings: crate::runtime::holdings::Holdings,
+    /// Held while the waiting extension changes of a closed profile are read and written.
+    pub(crate) extension_work: tokio::sync::Mutex<()>,
     /// Events to clients.
     pub events: Arc<EventHub>,
     settings: Mutex<ServiceSettings>,
@@ -103,8 +107,10 @@ impl Service {
             streams: crate::runtime::streams::Streams::default(),
             cdp: crate::runtime::cdp::CdpEndpoints::default(),
             pointers: crate::runtime::pointers::Pointers::default(),
+            remote_access: crate::remote_access::RemoteAccess::default(),
             page_models: crate::runtime::page_models::PageModels::default(),
             holdings: crate::runtime::holdings::Holdings::default(),
+            extension_work: tokio::sync::Mutex::new(()),
             events,
             settings: Mutex::new(settings),
             shutdown,
@@ -130,12 +136,22 @@ impl Service {
 
     /// Replaces the settings and stores them.
     pub fn set_settings(&self, settings: ServiceSettings) -> ApiResult<ServiceSettings> {
+        self.change_settings(settings.clone(), |_| Ok(()))?;
+        Ok(settings)
+    }
+
+    /// Replaces the settings when `allows` agrees with the ones they replace, and answers those. Nobody changes them
+    /// between the two.
+    pub(crate) fn change_settings(
+        &self,
+        settings: ServiceSettings,
+        allows: impl FnOnce(&ServiceSettings) -> ApiResult<()>,
+    ) -> ApiResult<ServiceSettings> {
+        let mut current = self.settings.lock().unwrap_or_else(PoisonError::into_inner);
+        allows(&current)?;
         let bytes = serde_json::to_vec_pretty(&settings).unwrap_or_default();
         write_atomic(&self.layout.service_settings(), &bytes).map_err(|e| from_store(e.into()))?;
-        if let Ok(mut current) = self.settings.lock() {
-            *current = settings.clone();
-        }
-        Ok(settings)
+        Ok(std::mem::replace(&mut *current, settings))
     }
 
     /// Number of profiles that are starting, running or stopping.

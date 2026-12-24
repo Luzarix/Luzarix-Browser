@@ -2,6 +2,8 @@
 
 #![allow(dead_code, unreachable_pub)]
 
+pub mod network;
+
 use std::sync::Arc;
 use std::time::Duration;
 

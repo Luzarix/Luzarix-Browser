@@ -118,12 +118,7 @@ async fn bring_up(
     crate::widevine::prepare_host(service, &host_data).await;
     in_use::until_free(&service.layout.user_data(id)).await?;
     crate::translation_models::prepare_host(service, &host_data, &params.model.languages.0);
-    let launch = launch::spec(
-        install,
-        &host_data,
-        params.settings.window_mode,
-        network.environment(),
-    );
+    let launch = launch::spec(install, &host_data, &params, network.environment());
     let host = lb_launcher::launch(&launch)
         .await
         .map_err(|e| format!("the engine did not start: {e}"))?;
@@ -131,6 +126,9 @@ async fn bring_up(
         .call::<ContextsOpen>(&params)
         .await
         .map_err(|e| format!("the engine refused the profile: {}", e.message))?;
+    if params.settings.extension_changes.is_some() {
+        lb_extensions::pending::clear(&service.layout.user_data(id));
+    }
     if let Some(pid) = host.process.id() {
         let _ = pid_files::write(&service.layout, &host.id, pid, &install.executable);
     }

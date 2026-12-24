@@ -7,6 +7,7 @@
 #include <optional>
 
 #include "base/files/file_path.h"
+#include "luzarix/browser/hooks/extension_hardware.h"
 #include "luzarix/core/device_model.h"
 
 namespace content {
@@ -34,6 +35,11 @@ const core::DeviceModel* ModelFor(content::BrowserContext* context);
 // navigator.deviceMemory of |context|'s model for the request headers
 // (row 3); nullopt without a model or with `hardware` left native.
 std::optional<float> DeviceMemoryOfContext(content::BrowserContext* context);
+
+// The computer the extensions of |context| read (chrome.system.cpu and
+// chrome.system.memory); nothing without a model or with `hardware` native.
+hooks::ExtensionHardware ExtensionHardwareOfContext(
+    content::BrowserContext* context);
 
 }  // namespace luzarix::model
 

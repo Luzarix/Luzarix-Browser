@@ -12,6 +12,7 @@
 #include "base/files/file_path.h"
 #include "base/types/expected.h"
 #include "base/values.h"
+#include "luzarix/browser/profile_extensions/extension_changes.h"
 #include "luzarix/core/device_model.h"
 
 namespace luzarix::control {
@@ -32,6 +33,7 @@ struct OpenRequest {
   base::FilePath downloads;
   bool restore_session = true;
   std::vector<std::string> start_urls;
+  profile_extensions::ExtensionSettings extensions;
   base::ListValue catalog_refs;
   // Chrome's `webrtc.ip_handling_policy` for the model's WebRTC mode in
   // effect (docs/network.md): `proxy_udp` and `direct` gather like Chrome,

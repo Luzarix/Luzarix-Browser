@@ -9,6 +9,7 @@
 #include "luzarix/browser/control/control_endpoint.h"
 #include "luzarix/browser/dev/dev_driver.h"
 #include "luzarix/browser/hooks/device_memory_source.h"
+#include "luzarix/browser/hooks/extension_hardware.h"
 #include "luzarix/browser/hooks/keyboard_layout_source.h"
 #include "luzarix/browser/hooks/location_source.h"
 #include "luzarix/browser/hooks/on_device_model.h"
@@ -51,6 +52,7 @@ void OnBrowserProcessStarting() {
   model::LoadHostModel();
   hooks::SetUserAgentSource(&model::UserAgentOfContext);
   hooks::SetDeviceMemorySource(&model::DeviceMemoryOfContext);
+  hooks::SetExtensionHardwareSource(&model::ExtensionHardwareOfContext);
   hooks::SetKeyboardLayoutSource(&KeyboardLayoutOfContext);
   hooks::SetLocationProviderSource(&model::MakeModelLocationProvider);
   if (control::IsControlledHost()) {

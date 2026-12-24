@@ -25,6 +25,7 @@ luzarix/20-fingerprint/screen/model-window.patch
 luzarix/20-fingerprint/graphics/webgl-renderer-strings.patch
 luzarix/20-fingerprint/graphics/webgl-parameters.patch
 luzarix/20-fingerprint/graphics/webgpu.patch
+luzarix/20-fingerprint/graphics/driver-filtering.patch
 luzarix/20-fingerprint/fonts/font-filter.patch
 luzarix/20-fingerprint/fonts/text-rendering.patch
 luzarix/20-fingerprint/media/speech-voices.patch
@@ -44,5 +45,8 @@ luzarix/50-capture/page-cursors.patch
 luzarix/60-input/page-drags.patch
 luzarix/70-tracer/node-tree-info.patch
 luzarix/70-tracer/select-options.patch
+luzarix/80-extensions/web-store.patch
+luzarix/80-extensions/built-in-extensions.patch
+luzarix/80-extensions/extension-apis.patch
 luzarix/90-automation/navigator-webdriver.patch
 luzarix/90-automation/inspector-reads.patch

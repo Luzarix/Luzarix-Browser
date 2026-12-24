@@ -14,6 +14,7 @@
 #include "luzarix/browser/control/context_network.h"
 #include "luzarix/browser/hooks/battery_source.h"
 #include "luzarix/browser/hooks/host_disk.h"
+#include "luzarix/browser/model/driver_filtering.h"
 #include "luzarix/browser/model/engine_model_json.h"
 #include "luzarix/browser/model/model_location.h"
 #include "luzarix/browser/window/model_screen.h"
@@ -99,6 +100,10 @@ base::expected<OpenRequest, OpenProblem> ParseOpenRequest(
   if (!parsed) {
     return Problem("invalid_params", "bad model: " + model_problem);
   }
+  if (!model::HostFiltersLike(*parsed)) {
+    return Problem("not_supported",
+                   "the host was started with another anisotropic filtering");
+  }
   OpenRequest request;
   request.profile_id = *profile_id;
   request.model = std::move(*parsed);
@@ -109,6 +114,7 @@ base::expected<OpenRequest, OpenProblem> ParseOpenRequest(
   request.restore_session =
       settings->FindBool("restore_session").value_or(true);
   request.start_urls = StartUrls(*settings);
+  request.extensions = profile_extensions::ParseExtensionSettings(*settings);
   request.catalog_refs = CatalogRefs(*model);
   request.webrtc_policy = WebRtcPolicy(*model);
   request.quic = model->FindBool("quic").value_or(true);
