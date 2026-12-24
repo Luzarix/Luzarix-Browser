@@ -10,7 +10,6 @@
 
 pub mod archive;
 pub mod crx;
-mod der;
 pub mod error;
 pub mod folder;
 pub mod icon;

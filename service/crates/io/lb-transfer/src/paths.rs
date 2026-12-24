@@ -51,6 +51,7 @@ fn safe_part(part: &str) -> bool {
         && !device_name(part)
 }
 
+/// Whether `path` is a relative path with `/` that names a file below its folder on every system.
 pub fn safe_relative(path: &str) -> bool {
     !path.is_empty()
         && !path.starts_with('/')
