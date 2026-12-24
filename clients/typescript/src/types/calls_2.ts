@@ -12,7 +12,9 @@ import type { EngineInstallProgress, EngineUpdateAvailable } from './engines.ts'
 import type { ExtensionsChanged } from './extensions.ts';
 import type { FramesStats } from './frames.ts';
 import type { NetworkRequest } from './network.ts';
-import type { PageClosed, PageCreated, PageCursor, PageLoaded, PageNavigated, PageTitle } from './pages.ts';
+import type {
+  PageClosed, PageCrashed, PageCreated, PageCursor, PageLoaded, PageNavigated, PageTitle,
+} from './pages.ts';
 import type { ProfileAdded, ProfileExportProgress, ProfileImportProgress } from './profiles_2.ts';
 import type { ProfileRemoved, ProfileStateChanged, ProfileUpdated, ProfileWarning } from './profiles_3.ts';
 import type { ProxyHealth } from './proxies.ts';
@@ -82,6 +84,7 @@ export interface EventParams {
   'frames.stats': FramesStats;
   'network.request': NetworkRequest;
   'page.closed': PageClosed;
+  'page.crashed': PageCrashed;
   'page.created': PageCreated;
   'page.cursor': PageCursor;
   'page.loaded': PageLoaded;

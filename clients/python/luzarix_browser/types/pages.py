@@ -75,6 +75,15 @@ class PageClosed(TypedDict):
     page: PageId
 
 
+# `page.crashed`: a page lost its document because its process ended unexpectedly (a crash, no memory left, a kill
+# from outside). The tab stays open and shows Chrome's crash page until it is reloaded or navigated.
+class PageCrashed(TypedDict):
+    # The profile.
+    profile: ProfileId
+    # The page.
+    page: PageId
+
+
 # `page.created`: a tab was opened (by a call, a link or a script).
 class PageCreated(TypedDict):
     # The profile.

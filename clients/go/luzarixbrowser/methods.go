@@ -123,6 +123,7 @@ const (
 	EventFramesStats           = "frames.stats"
 	EventNetworkRequest        = "network.request"
 	EventPageClosed            = "page.closed"
+	EventPageCrashed           = "page.crashed"
 	EventPageCreated           = "page.created"
 	EventPageCursor            = "page.cursor"
 	EventPageLoaded            = "page.loaded"
