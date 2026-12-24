@@ -23,7 +23,18 @@ pub struct HelloParams {
     pub events: Vec<EventFilter>,
     /// Token of remote access; required on a WebSocket connection, ignored on the local pipe or socket.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub token: Option<String>,
+    pub token: Option<ApiToken>,
+}
+
+/// The token of remote access. `Debug` does not show it.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(transparent)]
+pub struct ApiToken(#[schemars(length(min = 1, max = 256))] pub String);
+
+impl std::fmt::Debug for ApiToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ApiToken(..)")
+    }
 }
 
 /// Result of `session.hello`.
@@ -36,7 +47,8 @@ pub struct HelloResult {
     pub service: String,
     /// The client's name as recorded.
     pub client: ClientName,
-    /// Methods this service implements.
+    /// Methods this service implements for this client: a network client is not offered those that only a program on
+    /// the service's computer can call.
     pub methods: Vec<String>,
     /// Events this service can send.
     pub events: Vec<String>,

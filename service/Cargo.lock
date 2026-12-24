@@ -1923,14 +1923,22 @@ dependencies = [
 name = "lb-server"
 version = "0.1.0"
 dependencies = [
+ "futures-util",
  "lb-api",
  "lb-platform",
  "lb-profile-schema",
  "lb-rpc",
+ "rcgen",
+ "rustls",
  "serde",
  "serde_json",
+ "sha2",
+ "subtle",
  "time",
  "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
+ "tracing",
  "uuid",
 ]
 

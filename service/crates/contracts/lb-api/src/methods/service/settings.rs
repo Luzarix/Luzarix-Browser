@@ -142,10 +142,19 @@ pub struct RemoteAccess {
     /// On.
     #[serde(default)]
     pub enabled: bool,
-    /// Port; absent means a random free port.
+    /// Port; absent means a free port chosen at every start of the service (`service.remote_access.status` names it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(range(min = 1))]
     pub port: Option<u16>,
-    /// Listen on every interface (TLS) instead of loopback only.
+    /// Listen on every IPv4 address of the computer (TLS) instead of loopback only.
     #[serde(default)]
     pub all_interfaces: bool,
+    /// Listen on this address of the computer only (TLS unless it is a loopback address); not with `all_interfaces`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub address: Option<IpAddr>,
+    /// Web pages that may connect, by origin (`https://panel.example`, `http://localhost:5173`); any other page is
+    /// refused. Programs, which send no `Origin`, are not concerned.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(length(max = 32))]
+    pub origins: Vec<String>,
 }

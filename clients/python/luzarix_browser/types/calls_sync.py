@@ -39,13 +39,15 @@ from .proxies import (
     ProxyRotateParams, ProxyUpdateParams,
 )
 from .script import EvaluateParams, EvaluateResult
-from .service import ServiceSettings, ServiceStatus, SettingsSetParams, ShutdownParams
+from .service import (
+    RemoteAccessStatus, RemoteAccessToken, ServiceSettings, ServiceStatus, SettingsSetParams, ShutdownParams,
+)
 from .session import HelloParams, HelloResult
 from .storage import StorageClearParams
 from .stream import StreamHandle, StreamStartParams, StreamStopParams, StreamTotals
 from .tracer import AtPointParams, DiffParams, DiffResult, NodeAtPoint, QueryParams
 from .tracer_2 import QueryResult, SnapshotParams, SnapshotResult, UnwatchParams, WatchParams, WatchResult
-from .transfer import Contact, ContactAddParams, ContactList, ContactRemoveParams, TransferIdentityInfo
+from .transfer import Contact, ContactAddParams, ContactList, ContactRemoveParams
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
@@ -193,12 +195,19 @@ class SyncScriptCalls(Protocol):
     def evaluate(self, **params: Unpack[EvaluateParams]) -> EvaluateResult: ...
 
 
+class SyncServiceRemoteAccessCalls(Protocol):
+    def replace_token(self) -> RemoteAccessToken: ...
+    def status(self) -> RemoteAccessStatus: ...
+    def token(self) -> RemoteAccessToken: ...
+
+
 class SyncServiceSettingsCalls(Protocol):
     def get(self) -> ServiceSettings: ...
     def set(self, **params: Unpack[SettingsSetParams]) -> ServiceSettings: ...
 
 
 class SyncServiceCalls(Protocol):
+    remote_access: "SyncServiceRemoteAccessCalls"
     settings: "SyncServiceSettingsCalls"
     def info(self) -> ServiceStatus: ...
     def shutdown(self, **params: Unpack[ShutdownParams]) -> Empty: ...
@@ -230,8 +239,3 @@ class SyncTransferContactsCalls(Protocol):
     def add(self, **params: Unpack[ContactAddParams]) -> Contact: ...
     def list(self) -> ContactList: ...
     def remove(self, **params: Unpack[ContactRemoveParams]) -> Empty: ...
-
-
-class SyncTransferCalls(Protocol):
-    contacts: "SyncTransferContactsCalls"
-    def identity(self) -> TransferIdentityInfo: ...

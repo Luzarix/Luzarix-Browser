@@ -239,5 +239,5 @@ var MethodScriptEvaluate = Method[EvaluateParams, EvaluateResult]{"script.evalua
 // MethodServiceInfo is `service.info`.
 var MethodServiceInfo = Method[Empty, ServiceStatus]{"service.info"}
 
-// MethodServiceSettingsGet is `service.settings.get`.
-var MethodServiceSettingsGet = Method[Empty, ServiceSettings]{"service.settings.get"}
+// MethodServiceRemoteAccessReplaceToken is `service.remote_access.replace_token`.
+var MethodServiceRemoteAccessReplaceToken = Method[Empty, RemoteAccessToken]{"service.remote_access.replace_token"}
