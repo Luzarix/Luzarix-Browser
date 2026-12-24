@@ -89,7 +89,7 @@ const RULES: &[Rule] = &[
     rule("cookies.export", When::With(&["/to/file"]), FILE),
     rule("downloads.set_dir", When::Always, PATH),
     rule("automation.cdp.enable", When::Always, CDP),
-    rule("extensions.install", When::Always, PATH),
+    rule("extensions.install", When::With(&["/path"]), PATH),
 ];
 
 /// The refusal of a call of a network client, when the call is for programs on the service's computer only.

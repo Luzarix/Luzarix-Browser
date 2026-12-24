@@ -64,9 +64,9 @@ listens, or why it does not.
 
 | Calls | Refused |
 |---|---|
-| `profiles.export`, `import`, `import_preview`, `element.upload`, `downloads.set_dir`, `extensions.install` | always: they take a path |
+| `profiles.export`, `import`, `import_preview`, `element.upload`, `downloads.set_dir` | always: they take a path |
 | `pages.screenshot`, `pages.pdf`, `element.screenshot`, `cookies.export`, `stream.start` | with a file target; leave `to` out |
-| `input.drag`, `engines.install` | with `files`, with `dev_path` |
+| `input.drag`, `engines.install`, `extensions.install` | with `files`, with `dev_path`, with `path` (a package of the library is installed) |
 | `pages.open`, `pages.navigate`, `profiles.create`, `profiles.update` | with an address that is not `http`, `https`, `data` or `about:blank` |
 | `frames.open`, `automation.cdp.enable` | always: shared memory, an endpoint on 127.0.0.1 |
 | `stream.start` | from another computer: the stream is served on 127.0.0.1 |
@@ -207,7 +207,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `downloads` | `list`, `set_dir`, `cancel` | `{profile}` / `{profile, path}` / `{profile, download}` | |
 | `dialogs` | `answer` | `{profile, page?, accept, text?, username?, password?}` → `{}` | After `dialog.opened`; `text` for a prompt, `username` and `password` for a login; for a permission `accept` is Allow or Block, kept for the site as Chrome keeps it |
 | `permissions` | `set` | `{profile, origin, name, state}` → `{}` | The origin's site setting, as the user changes it in Chrome's settings; `prompt` returns it to the browser's default |
-| `network` | `log.subscribe` | `{profile, enabled, url_contains?}` → `{}` | `network.request` events: URL, method, status, timings — never bodies; ends with the connection |
+| `network` | `log.subscribe` | `{profile, enabled, url_contains?}` → `{}` | `network.request` events of the profile's pages and workers: URL, method, status, timings — never bodies; ends with the connection |
 | | `rules.set` | `{profile, rules}` → `{count}` | Block, or set request headers |
 | `script` | `evaluate` | `{profile, page?, expression, world?, await_promise?, timeout_ms?}` → `{value, type, exception?}` | `world`: `isolated` (default) or `main` (visible to careful pages) |
 | `automation` | `cdp.enable`, `cdp.disable` | `{profile}` → `{ws_url}` / `{}` | CDP for Playwright and Puppeteer: a WebSocket of the service on 127.0.0.1 with a secret in its path, for as long as the profile runs; leaves more traces than the native API ([`guides/playwright.md`](guides/playwright.md)) |
@@ -228,6 +228,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `profile.export_progress`, `profile.import_progress` | `{path, done_bytes, total_bytes?}` | During a transfer |
 | `page.created` | `{profile, page: PageInfo}` | A tab opened (by a call, a link or a script) |
 | `page.closed`, `page.navigated`, `page.loaded`, `page.title`, `page.cursor` | `{profile, page, ...}` | `cursor`: the CSS name of the cursor the page wants under the pointer (`url`: a picture of the page's own), told when it changes, for embedding applications that draw their own |
+| `page.crashed` | `{profile, page}` | A tab lost its document: its process crashed, ran out of memory or was ended from outside. The tab stays open; `pages.reload` or `pages.navigate` brings it back |
 | `dialog.opened` | `{profile, page, kind, message, default_text?, origin?, permissions?}` | Answer with `dialogs.answer`. `kind`: `alert`, `confirm`, `prompt`, `beforeunload`, `login` (the server `origin` asks for a name and a password; told again after a wrong one), or `permission`: `origin` asks for `permissions`; unanswered it stays open, as with a person who ignores it |
 | `download.started`, `download.progress`, `download.finished` | `{profile, download \| id, ...}` | |
 | `extensions.changed` | `{profile, enabled}` | An extension was installed, removed, switched or pinned, by a call or by the user in the window; `enabled`: the ids that are on |
@@ -236,7 +237,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `proxy.health` | `{proxy, ok, latency_ms?, error?}` | A proxy in use stopped or started answering |
 | `engine.update_available` | `{version}` | Update policy `notify` |
 | `engine.install_progress` | `{version, done_bytes, total_bytes?}` | |
-| `network.request` | `{profile, page?, url, method, status?, resource_type, started_at, duration_ms?, from_cache, error?}` | After `network.log.subscribe` |
+| `network.request` | `{profile, page?, worker?: {kind, url}, url, method, status?, resource_type, started_at, duration_ms?, from_cache, error?}` | After `network.log.subscribe` |
 
 ## Tests
 

@@ -1,0 +1,130 @@
+diff --git a/components/update_client/update_checker.cc b/components/update_client/update_checker.cc
+--- a/components/update_client/update_checker.cc
++++ b/components/update_client/update_checker.cc
+@@ -38,6 +38,7 @@
+ #include "components/update_client/task_traits.h"
+ #include "components/update_client/update_client.h"
+ #include "components/update_client/update_engine.h"
++#include "components/update_client/update_query_params.h"  // Luzarix
+ #include "components/update_client/utils.h"
+ #include "url/gurl.h"
+ 
+@@ -104,7 +105,12 @@
+     scoped_refptr<UpdateContext> context,
+     const base::flat_map<std::string, std::string>& additional_attributes,
+     UpdateCheckCallback update_check_callback) {
+-  return;
++  // Luzarix: only the extensions of a profile are asked about. Chrome's own
++  // components stay silent, as the base layer leaves them.
++  if (config_->GetProdId() !=
++      UpdateQueryParams::GetProdIdString(UpdateQueryParams::CRX)) {
++    return;
++  }
+   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+ 
+   update_check_callback_ = std::move(update_check_callback);
+diff --git a/chrome/browser/extensions/updater/chrome_update_client_config.cc b/chrome/browser/extensions/updater/chrome_update_client_config.cc
+--- a/chrome/browser/extensions/updater/chrome_update_client_config.cc
++++ b/chrome/browser/extensions/updater/chrome_update_client_config.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/extensions/updater/chrome_update_client_config.h"
++
++#include "luzarix/browser/hooks/update_request.h"  // Luzarix
+ 
+ #include <algorithm>
+ #include <set>
+@@ -60,6 +62,11 @@
+ 
+ using FactoryCallback = ChromeUpdateClientConfig::FactoryCallback;
+ 
++// Luzarix: Chrome's address. The client of Chrome's components, whose settings
++// this one takes, keeps the base layer's.
++constexpr char kExtensionUpdateUrl[] =
++    "https://update.googleapis.com/service/update2/json";
++
+ // static
+ static FactoryCallback& GetFactoryCallback() {
+   static base::NoDestructor<FactoryCallback> factory;
+@@ -224,7 +231,7 @@
+   if (url_override_.has_value()) {
+     return {*url_override_};
+   }
+-  return impl_.UpdateUrl();
++  return {GURL(kExtensionUpdateUrl)};
+ }
+ 
+ std::vector<GURL> ChromeUpdateClientConfig::PingUrl() const {
+@@ -232,7 +239,7 @@
+   if (url_override_.has_value()) {
+     return {*url_override_};
+   }
+-  return impl_.PingUrl();
++  return {GURL(kExtensionUpdateUrl)};
+ }
+ 
+ std::string ChromeUpdateClientConfig::GetProdId() const {
+@@ -287,10 +294,10 @@
+                 context_->GetDefaultStoragePartition()
+                     ->GetURLLoaderFactoryForBrowserProcess(),
+                 // Only extension updates that require authentication are served
+-                // from chrome.9oo91e.qjz9zk, so send cookies if and only if that
++                // from chrome.google.com, so send cookies if and only if that
+                 // is the download domain.
+                 base::BindRepeating([](const GURL& url) {
+-                  return url.DomainIs("chrome.9oo91e.qjz9zk");
++                  return url.DomainIs("chrome.google.com");
+                 })));
+   }
+   return network_fetcher_factory_;
+@@ -366,7 +373,9 @@
+ std::unique_ptr<update_client::ProtocolHandlerFactory>
+ ChromeUpdateClientConfig::GetProtocolHandlerFactory() const {
+   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+-  return impl_.GetProtocolHandlerFactory();
++  // Luzarix: the computer the requests name is the device model's.
++  return luzarix::hooks::WithModelSystem(context_.get(),
++                                         impl_.GetProtocolHandlerFactory());
+ }
+ 
+ std::optional<bool> ChromeUpdateClientConfig::IsMachineExternallyManaged()
+diff --git a/chrome/browser/extensions/updater/authenticated_network_fetcher.cc b/chrome/browser/extensions/updater/authenticated_network_fetcher.cc
+--- a/chrome/browser/extensions/updater/authenticated_network_fetcher.cc
++++ b/chrome/browser/extensions/updater/authenticated_network_fetcher.cc
+@@ -30,7 +30,7 @@
+ namespace {
+ 
+ std::optional<GURL> MaybeGetRetryURL(const GURL& url, int response_code) {
+-  if (!url.DomainIs("9oo91e.qjz9zk")) {
++  if (!url.DomainIs("google.com")) {
+     return std::nullopt;
+   }
+   if (response_code != net::HTTP_UNAUTHORIZED &&
+diff --git a/chrome/browser/extensions/updater/extension_updater.cc b/chrome/browser/extensions/updater/extension_updater.cc
+--- a/chrome/browser/extensions/updater/extension_updater.cc
++++ b/chrome/browser/extensions/updater/extension_updater.cc
+@@ -422,6 +422,12 @@
+       if (!Manifest::IsAutoUpdateableLocation(extension->location())) {
+         return true;
+       }
++      // Luzarix: only what came from the store is asked about. Chrome takes a
++      // missing update address for the store's, and the service installs
++      // folders and archives of the user in the location of store extensions.
++      if (!extension->from_webstore()) {
++        return true;
++      }
+     } else {
+       // Remove pending extensions that aren't from an autoupdatable
+       // source.
+diff --git a/chrome/browser/extensions/BUILD.gn b/chrome/browser/extensions/BUILD.gn
+--- a/chrome/browser/extensions/BUILD.gn
++++ b/chrome/browser/extensions/BUILD.gn
+@@ -624,6 +624,7 @@
+     "//components/universal_optout",
+     "//components/update_client",
+     "//components/update_client:common_impl",
++    "//luzarix/browser/hooks:update_request",
+     "//components/user_prefs",
+     "//components/vector_icons",
+     "//content/public/browser",

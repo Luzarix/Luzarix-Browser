@@ -14,6 +14,7 @@ use lb_api::methods::pages::info::PageInfo;
 use lb_api::methods::pages::list::PagesList;
 use serde::Serialize;
 use tokio::sync::Mutex;
+use tokio::task::JoinSet;
 
 use crate::service::ServiceLink;
 
@@ -49,13 +50,17 @@ fn selector(id: &str) -> ProfileSelector {
     ProfileSelector(id.to_string())
 }
 
-async fn close(link: &ServiceLink, id: &str, feed: Feed) {
+/// Ends a delivery without waiting for its end: the cards on screen come first.
+fn close(link: &ServiceLink, id: &str, feed: Feed) {
+    let link = link.clone();
     let params = FramesCloseParams {
         profile: selector(id),
         frames: feed.frames,
     };
-    // A profile that stopped has closed its deliveries itself.
-    let _ = link.call::<FramesClose>(&params).await;
+    tokio::spawn(async move {
+        // A profile that stopped has closed its deliveries itself.
+        let _ = link.call::<FramesClose>(&params).await;
+    });
 }
 
 async fn active_page(link: &ServiceLink, id: &str) -> Option<PageInfo> {
@@ -83,7 +88,8 @@ async fn open(link: &ServiceLink, id: &str, page: &PageInfo) -> Option<Feed> {
     })
 }
 
-/// Keeps exactly the deliveries of `ids` (following each profile's active page) and describes their cards.
+/// Keeps exactly the deliveries of `ids` (following each profile's active page) and describes their cards. The
+/// profiles are asked at the same time, so a slow one does not hold the others' pictures.
 async fn show(
     link: &ServiceLink,
     feeds: &mut HashMap<String, Feed>,
@@ -96,34 +102,49 @@ async fn show(
         .collect();
     for id in gone {
         if let Some(feed) = feeds.remove(&id) {
-            close(link, &id, feed).await;
+            close(link, &id, feed);
         }
+    }
+    let mut asked = JoinSet::new();
+    for (at, id) in ids.iter().enumerate() {
+        let (link, id, feed) = (link.clone(), id.clone(), feeds.remove(id));
+        asked.spawn(async move { (at, follow(&link, id, feed).await) });
     }
     let mut cards = Vec::with_capacity(ids.len());
-    for id in ids {
-        cards.push(follow(link, feeds, id).await);
+    while let Some(joined) = asked.join_next().await {
+        let Ok((at, (card, feed))) = joined else {
+            continue;
+        };
+        if let Some(feed) = feed {
+            feeds.insert(card.id.clone(), feed);
+        }
+        cards.push((at, card));
     }
-    cards
+    cards.sort_by_key(|(at, _)| *at);
+    cards.into_iter().map(|(_, card)| card).collect()
 }
 
-async fn follow(link: &ServiceLink, feeds: &mut HashMap<String, Feed>, id: &str) -> ThumbInfo {
-    let page = active_page(link, id).await;
+/// The card of profile `id` and its delivery: `feed` while the active page is the same, else a new one.
+async fn follow(link: &ServiceLink, id: String, feed: Option<Feed>) -> (ThumbInfo, Option<Feed>) {
+    let page = active_page(link, &id).await;
     let wanted = page.as_ref().map(|page| page.id.0.as_str());
-    if feeds.get(id).map(|feed| feed.page.as_str()) != wanted {
-        if let Some(feed) = feeds.remove(id) {
-            close(link, id, feed).await;
+    let feed = if feed.as_ref().map(|feed| feed.page.as_str()) == wanted {
+        feed
+    } else {
+        if let Some(feed) = feed {
+            close(link, &id, feed);
         }
-        if let Some(page) = &page
-            && let Some(feed) = open(link, id, page).await
-        {
-            feeds.insert(id.to_string(), feed);
+        match &page {
+            Some(page) => open(link, &id, page).await,
+            None => None,
         }
-    }
+    };
     let (title, url) = page.map_or_else(Default::default, |page| (page.title, page.url));
-    ThumbInfo {
-        id: id.to_string(),
+    let card = ThumbInfo {
+        id,
         title,
         url,
-        feed: feeds.get(id).map(|feed| feed.frames.0.clone()),
-    }
+        feed: feed.as_ref().map(|feed| feed.frames.0.clone()),
+    };
+    (card, feed)
 }

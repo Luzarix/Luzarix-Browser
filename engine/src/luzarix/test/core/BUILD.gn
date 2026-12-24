@@ -25,8 +25,10 @@ test("luzarix_core_unittests") {
     "speech/voices_unittest.cc",
     "strings/angle_renderer_unittest.cc",
     "strings/client_hints_unittest.cc",
+    "strings/update_system_unittest.cc",
     "strings/user_agent_unittest.cc",
     "tracer/tracer_text_unittest.cc",
+    "window/activation_unittest.cc",
   ]
   deps = [
     "//luzarix/core",

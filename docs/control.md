@@ -48,11 +48,11 @@ and kinds; the service passes the engine's errors of passed-through calls to the
 |---|---|---|---|
 | `host.hello` | engine → service | `{token, engine_version, versions, capabilities, pid}` → `{version, log_levels}` | First message |
 | `host.ready` | event | `{}` | Contexts may be opened |
-| `host.stats` | service → engine | — → `{processes: [{pid, kind, memory_bytes, cpu_percent, profile?}]}` | `kind`: `browser`, `gpu`, `network`, `renderer`, `utility`, `other` |
-| `host.log_level` | service → engine | `{category, level}` → `{}` | Turns engine log categories up or down while it runs; `*` for all |
+| `host.stats` | service → engine | — → `{processes: [{pid, kind, memory_bytes, cpu_percent, profile?}]}` | Every process of the host with its private memory and its processor time over one second (100 = one core), so the answer takes that second. `kind`: `browser`, `gpu`, `network`, `renderer`, `utility`, `other` |
+| `host.log_level` | service → engine | `{category, level}` → `{}` | Turns the engine's log up or down while it runs. Its messages have no categories of their own: only `*` changes anything |
 | `host.shutdown` | service → engine | `{timeout_ms}` → `{}` | Closes every context with a flush and exits; the service ends the job after the timeout |
-| `host.child_crashed` | event | `{pid, kind, exit_code, profile?, pages?, dump?}` | A renderer crash is a crashed tab; the host itself crashing is seen by the service as a closed channel |
-| `host.warning` | event | `{category, message, profile?}` | Never secrets or cookie values |
+| `host.child_crashed` | event | `{pid, kind, exit_code, profile?, pages?, dump?}` | A process that ended without being asked. A renderer's `pages` are the crashed tabs: the service tells its clients `page.crashed` for each. The engine starts the GPU and network processes anew by itself; the host itself crashing is seen by the service as a closed channel. Check: `engine/build/processes_check.py` |
+| `host.warning` | event | `{category, message, profile?}` | Goes to the service's log. Never secrets or cookie values |
 | `host.windows_closed` | event | `{profile}` | The user closed the last window of the profile in a visible host: the service stops the profile as `profiles.stop` does (the closed window stays in the session for the next start) |
 
 Capabilities: `pooled_contexts`, `offscreen_window`, `ring_frames`, `gpu_texture`, `video_encode`, `tracer`,
@@ -67,7 +67,7 @@ One browser context per profile, named by the **profile's id** in every later ca
 | `contexts.open` | `{profile, model, network, data_key, paths, settings}` → `{}` | Opens restored tabs and start pages |
 | `contexts.close` | `{profile, flush?}` → `{}` | `flush` (default) writes cookies, storage and the session first |
 | `contexts.flush` | `{profile}` → `{}` | Writes cookies, storage and the session now |
-| `contexts.compact` | `{profile}` → `{before_bytes, after_bytes}` | Compacts databases without dropping records, before a transfer |
+| `contexts.compact` | `{profile}` → `{before_bytes, after_bytes}` | Writes the LevelDB databases of the open profile anew; see below |
 | `contexts.digest` | `{profile}` → `ContinuityDigest` | See below |
 
 - **`model`** — the resolved device model: the profile's `device` section ([`profile.md`](profile.md)) with every
@@ -100,6 +100,15 @@ One browser context per profile, named by the **profile's id** in every later ca
   picks its screen and window classes at start. An offscreen host takes the first context's primary model screen
   (bounds and work area in CSS pixels, device pixel ratio, colour depth, refresh rate) before any window exists.
 
+### Compaction
+
+`contexts.compact` runs what Chrome runs after "Clear browsing data": Local Storage, the service workers' registrations
+and the index of the file systems are written anew without overwritten and deleted records, which LevelDB otherwise keeps
+on the disk for long. Everything current stays, open pages go on, and a run cut off leaves the old database in place, so
+a loading page is no reason to refuse. IndexedDB compacts itself when a database closes; SQLite files are compacted by
+the service, on the copies of an export ([`transfer.md`](transfer.md)); caches belong to an exact copy and stay. The
+service calls it at every orderly stop, before the digest. Check: `engine/build/continuity_check.py`.
+
 ### Extensions
 
 | Method | Params → result | Notes |
@@ -115,14 +124,19 @@ At `contexts.open`, right after the profile's data are loaded and before any ext
 off every installed extension that `settings.extensions` does not list and switches on the listed ones that only the
 user had switched off. Then it does what `settings.extension_changes` says (`remove`, `install`, `pin`, `unpin`) and
 opens the tabs. A package that cannot be installed is a `host.warning`, not a failed start. `extensions.changed` follows
-every change with the ids that are on, whoever made it. Check: `engine/build/extensions_check.py`.
+every change with the ids that are on, whoever made it, Chrome's own updater included (extensions from the store only,
+`engine/patches/luzarix/80-extensions/README.md`). Checks: `engine/build/extensions_check.py`,
+`extension_updates_check.py`.
 
 ### Continuity digest
 
 What a site can recognise a profile by, without any value: per signal group of the parity set a SHA-256
 (`surfaces`); every cookie's shape (`domain`, `name`, `path`, `partition_key`, `session`, `expires_minute`, `created`,
-`http_only`, `secure`, `same_site`, `priority`); per origin the storage kinds present and a hash of their keys; a hash
-of the site settings (permissions, remembered Client Hints, HSTS, Alt-Svc); the catalogue sets; the engine version.
+`http_only`, `secure`, `same_site`, `priority`); per origin the storage kinds present and a hash over what is there
+(Local Storage, IndexedDB databases by name; the storage of an origin embedded in another site counts as its own); a hash
+of the site settings (permissions, remembered Client Hints); `connections`: what the browser remembers of the way to a
+site (`strict_transport` — HTTPS only, `alternative_service` — HTTP/3), each as a hash with its expiry, read from the
+profile's files; the catalogue sets; the engine version.
 The service writes it into a transfer file and compares it with a digest taken at the recipient's first start
 ([`transfer.md`](transfer.md)).
 
@@ -144,16 +158,24 @@ Downloads are saved without a question. In an offscreen window nobody could answ
 an insecure address, so such files are kept too (nothing opens them); a visible window asks its user as Chrome does.
 Permission prompts of an offscreen window are asked as in a visible one and told as `dialog.opened`. The system's own
 location switch does not count: a site with the permission gets the profile's position whatever this PC has set.
-`network.request` is made of what Chrome's renderers report about each load anyway: no request is intercepted or takes
-another way because of the log. Requests of shared and service workers are not in it. Check:
-`engine/build/context_check.py`.
+`network.request` is made of the record Chrome's renderers keep of each load anyway: no request is intercepted, waits or
+takes another way because of the log. `worker` names the worker that made a request (`dedicated`, `shared`, `service` and
+the address of its script), the loading of its own script included; a dedicated worker's requests also name the page it
+belongs to, shared and service workers belong to none. A request of a page that its service worker answers is told twice
+when the worker asks the network for it: as the page's and as the worker's. While nobody listens, renderers report
+nothing about workers. Not in the log: loads that were given up (`AbortController`, a closed page), web sockets, and
+Chrome's own look whether a service worker's script changed when it did not. Checks:
+`engine/build/context_check.py`, `engine/build/worker_requests_check.py`.
 
 `network.rules.set` replaces the profile's rules; the first one whose `url_pattern` is the whole address counts (`*` is
 any text). They live in Chrome's own service for an administrator's headers and act where requests go to the network,
 after extensions and out of a page's sight: `block` ends one with `ERR_BLOCKED_BY_CLIENT`, `set_headers` sets a header
-or removes it with an empty value; frames, workers and web sockets too. A page keeps the way to the network it was
-loaded with, so the first rules of a profile count for the pages loaded after them. Without rules nothing stands
-between a page and the network. Check: `engine/build/rules_check.py`.
+or removes it with an empty value; frames, every kind of worker and web sockets too. A page keeps the way to the network
+it was loaded with, so the first rules of a profile count for the pages loaded after them. Service workers that run at
+that moment are stopped, as Chrome does with idle ones, and start with the rules at their next event; a shared worker
+gets them when its last page is gone and it starts anew. WebTransport and WebRTC are connections, not requests: no rule
+is about them. Without rules nothing stands between a page and the network. Checks: `engine/build/rules_check.py`,
+`engine/build/worker_requests_check.py`.
 
 A handler of `lba/1` in the service is therefore: check the call → resolve the profile to its host → pass the call on
 `lbc/1` → return the answer. Two exceptions: `input.move_to`, `input.mouse`, `input.text` and `input.wheel` of a
@@ -194,6 +216,24 @@ bubble that stays only while it is active, and the popup of an extension, close 
 question stays until it is answered (`dialogs.answer`), and an element under it cannot be pressed before that. Pictures
 of the page alone (`pages.screenshot`) do not show these windows, its frames do ([`frames.md`](frames.md)). Check:
 `engine/build/menus_check.py`.
+
+**Focus.** One offscreen window of a profile is active at a time, as Windows has it, and its page alone has the focus;
+the focus of the computer's desktop is never touched, and the windows of another profile are not concerned. Keys go to
+the active window: to a bubble while it is open. A press, a key and `pages.activate` make the window of their page the
+active one, so the page of the profile's other window loses its focus. What a page sees, with the focus in a text field
+before (Chrome for Testing 159; `visibilitychange` never comes, `document.activeElement` stays):
+
+| Over the page | Opened | Closed |
+|---|---|---|
+| Context menu, `<select>`, date picker, suggestions | keeps the focus; `blur` of the field only when the press leaves it | nothing |
+| Extension's popup, permission question, a window of the page | `blur` of the element, `blur` of the window, `document.hasFocus()` false, no `:focus-visible` | `focus` of the window, `focus` of the element |
+| The same, by a press on the page | | both `focus` events come before `mousedown` |
+| Script's dialog | the script stands | all four at once, after the script went on: `blur`, `blur`, `focus`, `focus` |
+| Find bar (Ctrl+F) | `keydown`, then as a popup | as a popup |
+
+`engine/build/focus_reference.json` has the events one by one, `engine/build/focus_check.py` compares an offscreen page
+with them. In a visible host the desktop says which window is active: input and `pages.activate` do not change it, so
+they never take the user's focus.
 
 **Keys by value.** `input.key` and the keys of a schedule name a key by `code` or by `key`, the value it gives in the
 profile's keyboard layout (or else in the US one). The layouts are Windows' own (`tools/collector/keyboard_layouts.py`):

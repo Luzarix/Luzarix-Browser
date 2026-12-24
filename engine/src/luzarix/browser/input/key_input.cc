@@ -8,10 +8,7 @@
 #include <utility>
 
 #include "luzarix/browser/input/page_drag.h"
-#include "luzarix/browser/input/view_host.h"
-#include "ui/aura/client/focus_client.h"
-#include "ui/aura/env.h"
-#include "ui/aura/window.h"
+#include "luzarix/browser/input/window_focus.h"
 #include "ui/aura/window_tree_host.h"
 #include "ui/base/ime/input_method.h"
 #include "ui/base/ime/text_input_client.h"
@@ -41,25 +38,8 @@ void InsertCharacter(ui::InputMethod* input_method,
   }
 }
 
-// The window that has the keyboard, as on the platform: the newest shown
-// window host with a focused window (a dialog), else the page's own. A page's
-// popup (<select>, the date picker) never takes the focus: the page's view
-// forwards keys to it; an open menu takes them from the page's window too.
-aura::WindowTreeHost* KeyboardHost(content::RenderWidgetHostView* view) {
-  aura::WindowTreeHost* chosen = HostOf(view);
-  for (aura::WindowTreeHost* host :
-       aura::Env::GetInstance()->window_tree_hosts()) {
-    aura::client::FocusClient* focus =
-        aura::client::GetFocusClient(host->window());
-    if (host->window()->IsVisible() && focus && focus->GetFocusedWindow()) {
-      chosen = host;
-    }
-  }
-  return chosen;
-}
-
 ui::InputMethod* KeyboardOf(content::RenderWidgetHostView* view) {
-  aura::WindowTreeHost* host = HostOf(view) ? KeyboardHost(view) : nullptr;
+  aura::WindowTreeHost* host = KeyboardHost(view);
   return host ? host->GetInputMethod() : nullptr;
 }
 

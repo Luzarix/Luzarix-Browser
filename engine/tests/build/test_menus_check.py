@@ -12,6 +12,8 @@ SEEN = {
     "after Escape": False, "the third menu": True, "after a press beside": False,
     "presses of the page": [[*check.MENU_AT]] * 3 + [[*check.BESIDE]],
     "before the suggestions": False, "the suggestions": True, "suggested": ["luzarix"], "after a suggestion": False,
+    "before the find bar": False, "the find bar": True, "after the find bar": False,
+    "before a dialog": False, "a dialog": True, "after a dialog": False,
     "the extension's popup": [1700, 80], "after a press on the page": None,
     "the extension said": ["ready", "open", "shown", "pressed"], "on the desktop": [],
 }
@@ -28,6 +30,8 @@ def test_each_fault_is_named():
     # The press on the entry went to the page under the menu.
     seen["presses of the page"].insert(1, [*check.RELOAD_AT])
     seen["suggested"] = []
+    seen["the find bar"] = False
+    seen["after a dialog"] = True
     seen["the extension's popup"] = None
     del seen["after a press on the page"]
     seen["the extension said"] = ["ready", "open"]
@@ -36,6 +40,7 @@ def test_each_fault_is_named():
         "the menu is in the frames", "an entry picked with the mouse does its work",
         "the page gets its own presses only", "a suggestion is taken with the mouse",
         "the extension's popup is in the frames", "it gets its own presses", "a press on the page closes it",
+        "the find bar is in the frames while it is open", "a dialog is in the frames while it is open",
         "nothing on the desktop"]
 
 

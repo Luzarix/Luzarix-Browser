@@ -7,6 +7,7 @@
 
 #include "luzarix/browser/control/clipboard_handlers.h"
 #include "luzarix/browser/control/control_endpoint.h"
+#include "luzarix/browser/control/network_rules.h"
 #include "luzarix/browser/dev/dev_driver.h"
 #include "luzarix/browser/hooks/device_memory_source.h"
 #include "luzarix/browser/hooks/extension_hardware.h"
@@ -15,9 +16,11 @@
 #include "luzarix/browser/hooks/on_device_model.h"
 #include "luzarix/browser/hooks/renderer_preferences_source.h"
 #include "luzarix/browser/hooks/speech_voice_source.h"
+#include "luzarix/browser/hooks/update_request.h"
 #include "luzarix/browser/hooks/user_agent_source.h"
 #include "luzarix/browser/hooks/web_preferences_source.h"
 #include "luzarix/browser/hooks/window_source.h"
+#include "luzarix/browser/hooks/worker_sockets.h"
 #include "luzarix/browser/input/layout_map.h"
 #include "luzarix/browser/model/context_models.h"
 #include "luzarix/browser/model/language_detection_model.h"
@@ -53,6 +56,7 @@ void OnBrowserProcessStarting() {
   hooks::SetUserAgentSource(&model::UserAgentOfContext);
   hooks::SetDeviceMemorySource(&model::DeviceMemoryOfContext);
   hooks::SetExtensionHardwareSource(&model::ExtensionHardwareOfContext);
+  hooks::SetUpdateModelSource(&model::ModelFor);
   hooks::SetKeyboardLayoutSource(&KeyboardLayoutOfContext);
   hooks::SetLocationProviderSource(&model::MakeModelLocationProvider);
   if (control::IsControlledHost()) {
@@ -61,6 +65,7 @@ void OnBrowserProcessStarting() {
   hooks::SetWebPreferencesSource(&model::ApplyModelWebPreferences);
   hooks::SetRendererPreferencesSource(&model::ApplyModelTextRendering);
   hooks::SetModelWindowSource(&model::ModelWindowOfContext);
+  hooks::SetWorkerSocketSource(&control::RulesOfWorkerSocket);
   hooks::SetSpeechVoiceSource({&model::SendModelVoices, &model::ToHostVoice});
   hooks::SetOnDeviceModelSource(
       {&model::OnDeviceModelOfContext, &model::DownloadModelOfContext});

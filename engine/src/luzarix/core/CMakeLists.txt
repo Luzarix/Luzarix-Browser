@@ -53,9 +53,11 @@ add_library(luzarix_core STATIC
   speech/voices.cc
   strings/angle_renderer.cc
   strings/client_hints.cc
+  strings/update_system.cc
   strings/user_agent.cc
   tracer/roles.cc
   tracer/text.cc
+  window/activation.cc
 )
 target_include_directories(luzarix_core PUBLIC "${LUZARIX_SRC_ROOT}")
 target_compile_options(luzarix_core PRIVATE ${LUZARIX_WARNINGS})
@@ -81,8 +83,10 @@ add_executable(luzarix_core_unittests
   ${LUZARIX_TEST_DIR}/speech/voices_unittest.cc
   ${LUZARIX_TEST_DIR}/strings/angle_renderer_unittest.cc
   ${LUZARIX_TEST_DIR}/strings/client_hints_unittest.cc
+  ${LUZARIX_TEST_DIR}/strings/update_system_unittest.cc
   ${LUZARIX_TEST_DIR}/strings/user_agent_unittest.cc
   ${LUZARIX_TEST_DIR}/tracer/tracer_text_unittest.cc
+  ${LUZARIX_TEST_DIR}/window/activation_unittest.cc
 )
 target_include_directories(luzarix_core_unittests PRIVATE "${LUZARIX_TEST_DIR}/shim")
 target_link_libraries(luzarix_core_unittests PRIVATE luzarix_core GTest::gtest_main)
@@ -90,4 +94,5 @@ target_compile_options(luzarix_core_unittests PRIVATE ${LUZARIX_WARNINGS})
 
 enable_testing()
 include(GoogleTest)
-gtest_discover_tests(luzarix_core_unittests)
+# The build asks the program for its list of tests; on a busy PC the default 5 s are not enough to start it.
+gtest_discover_tests(luzarix_core_unittests DISCOVERY_TIMEOUT 120)

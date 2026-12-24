@@ -57,3 +57,9 @@ def test_the_clipboard_check_names_what_failed():
             "copied": {"text": "copied here", "html": "copied <b>here</b>"}, "cleared": {}, "computer_changes": 0}
     assert clipboard_check.failures(seen) == []
     assert clipboard_check.failures({**seen, "computer_changes": 1}) == ["the computer's clipboard is untouched"]
+
+
+def test_the_queries_wait_for_the_cross_site_frame():
+    answers = iter([[], [], [{"role": "link"}]])
+    assert reading_check.wait_for_frames(lambda query: next(answers), pause=0)
+    assert not reading_check.wait_for_frames(lambda query: [], limit=0, pause=0)

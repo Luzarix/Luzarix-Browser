@@ -4,7 +4,8 @@ import { asCommandError } from "@/shared/api/invoke";
 import { profilesApi } from "@/shared/api/profiles";
 import { proxiesApi } from "@/shared/api/proxies";
 import type { CommandError, Notice, ProfileRow, ProxyInfo } from "@/shared/api/types";
-import { applyNotices, fromList, sortedRows, type ProfileMap } from "./store";
+import { useLatest } from "@/shared/lib/hooks";
+import { applyNotices, fromList, namesUnknownProxy, sortedRows, type ProfileMap } from "./store";
 
 export interface ProfilesData {
   /** Every profile, ordered by name. */
@@ -35,6 +36,7 @@ export function useProfiles(): ProfilesData {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<CommandError | null>(null);
   const { proxies, loadProxies } = useProxies();
+  const known = useLatest(proxies);
   // Events that arrive while a load is under way are applied on top of its result.
   const buffered = React.useRef<Notice[] | null>(null);
 
@@ -66,10 +68,10 @@ export function useProfiles(): ProfilesData {
             return;
           }
           setProfiles((current) => applyNotices(current, notices).profiles);
-          if (notices.some((notice) => notice.method.startsWith("proxy."))) void loadProxies();
+          if (notices.some((notice) => notice.method.startsWith("proxy.")) || namesUnknownProxy(notices, known.current)) void loadProxies();
         }),
       ),
-    [loadProxies],
+    [loadProxies, known],
   );
 
   React.useEffect(

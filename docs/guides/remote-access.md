@@ -20,6 +20,9 @@ lbctl service remote-access
 lbctl service token
 ```
 
+In Windows PowerShell 5 write the first line as `cmd /c "lbctl service settings > settings.json"`: its own `>` makes a
+UTF-16 file, which `lbctl` does not read.
+
 | `remote_access` | |
 |---|---|
 | `{"enabled": true, "port": 9222}` | Programs and pages on this computer: `ws://127.0.0.1:9222` |

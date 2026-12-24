@@ -142,6 +142,10 @@ async fn the_digest_survives_and_another_country_is_one_difference() {
                 .exists(),
             "digest at stop"
         );
+        let databases = sender.service.layout.user_data(&sender.id(name));
+        let log = databases.join("Default/Local Storage/leveldb/000003.log");
+        let size = std::fs::metadata(log).expect("the run's database").len();
+        assert_eq!(size, 1 << 10, "compacted at stop");
         let file = transfer(&mut sender, &mut recipient, name, "move").await;
         import(&mut recipient, &file, "update").await;
     }

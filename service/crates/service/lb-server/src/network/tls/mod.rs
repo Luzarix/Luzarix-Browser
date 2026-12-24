@@ -1,14 +1,14 @@
 //! TLS of the network listener: a self-signed certificate of this installation. Clients pin its fingerprint, so it
 //! needs no authority; it names nothing but `localhost`, so it tells a scanner nothing about the computer.
 //!
-//! rustls with `ring`, whose C part builds with the Windows toolchain only until stage E builds on macOS itself (the
+//! rustls with aws-lc, whose C part builds with the Windows toolchain only until stage E builds on macOS itself (the
 //! macOS check of the workspace runs on Windows): elsewhere there is no TLS yet, and so no access beyond loopback.
 
 #[cfg(windows)]
-#[path = "with_ring.rs"]
+#[path = "with_rustls.rs"]
 mod provider;
 #[cfg(not(windows))]
-#[path = "without_ring.rs"]
+#[path = "without_rustls.rs"]
 mod provider;
 
 use std::io;

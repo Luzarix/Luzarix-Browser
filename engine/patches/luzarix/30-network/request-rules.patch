@@ -80,3 +80,27 @@ diff --git a/chrome/browser/enterprise/network_header_injection/http_header_inje
    net::HttpRequestHeaders headers_to_inject =
        service_->GetHeadersForUrl(request_url);
  
+diff --git a/content/browser/websockets/websocket_connector_impl.cc b/content/browser/websockets/websocket_connector_impl.cc
+--- a/content/browser/websockets/websocket_connector_impl.cc
++++ b/content/browser/websockets/websocket_connector_impl.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "content/browser/websockets/websocket_connector_impl.h"
++
++#include "luzarix/browser/hooks/worker_sockets.h"  // Luzarix
+ 
+ #include <algorithm>
+ 
+@@ -135,6 +137,11 @@
+ 
+   content::ContentBrowserClient::WebSocketOptions options =
+       GetContentClient()->browser()->GetWebSocketOptions(frame);
++  // Luzarix: shared and service workers have no frame.
++  if (!frame) {
++    options.header_client = luzarix::hooks::HeaderClientOfWorkerSocket(
++        process->GetBrowserContext());
++  }
+ 
+   content::ContentBrowserClient::WebSocketFactory factory = base::BindOnce(
+       ConnectCalledByContentBrowserClient, requested_protocols,

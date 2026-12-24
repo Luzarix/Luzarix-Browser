@@ -34,6 +34,8 @@ lb-frames = { path = "../../../service/crates/io/lb-frames" }
 lb-screen = { path = "../../../service/crates/platform/lb-screen" }
 tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["rustls-tls", "zip"] }
 tauri-plugin-single-instance = "2.5.5"
+# The system's "choose a file or a folder" window (called from Rust only: the web interface has no permission for it).
+tauri-plugin-dialog = { version = "2.9.0", default-features = false }
 
 [dev-dependencies]
 tempfile = "3.27.0"

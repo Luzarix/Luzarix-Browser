@@ -2,7 +2,7 @@ import * as React from "react";
 import { subscribe } from "@/shared/api/events";
 import { operationsApi } from "@/shared/api/operations";
 
-export type OperationKind = "create" | "start" | "stop" | "remove" | "move" | "assign";
+export type OperationKind = "create" | "start" | "stop" | "remove" | "move" | "assign" | "extension";
 
 /** A bulk action the window shows while it runs. */
 export interface Operation {
