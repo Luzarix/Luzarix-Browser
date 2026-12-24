@@ -5,20 +5,20 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use lb_api::methods::proxies::info::ProxyProtocol;
+use lb_api::methods::proxies::info::{ProxyFailure, ProxyProtocol};
 use lb_proxy_check::{Setup, check, rotate};
 use lb_socks::Destination;
 use lb_upstream::{Associating, Connecting, Upstream, UpstreamError};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
-/// An upstream that refuses everything.
+/// An upstream that wants another password.
 #[derive(Debug)]
 struct Dead;
 
 impl Upstream for Dead {
     fn connect<'a>(&'a self, _: &'a Destination) -> Connecting<'a> {
-        Box::pin(async { Err(UpstreamError::Refused("test".into())) })
+        Box::pin(async { Err(UpstreamError::Auth("wrong password".into())) })
     }
 
     fn associate(&self) -> Associating<'_> {
@@ -42,7 +42,11 @@ async fn a_dead_proxy_is_reported_without_waiting_for_the_database() {
     let found = tokio::time::timeout(Duration::from_secs(5), checking)
         .await
         .expect("answered at once");
-    assert!(!found.ok && found.error.is_some(), "{found:?}");
+    assert_eq!(
+        (found.ok, found.reason),
+        (false, Some(ProxyFailure::Auth)),
+        "{found:?}"
+    );
     assert!(!asked.load(Ordering::SeqCst), "the database was asked for");
 }
 

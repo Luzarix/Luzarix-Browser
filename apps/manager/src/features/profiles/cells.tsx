@@ -3,6 +3,7 @@ import { useI18n } from "@/i18n/i18n";
 import type { OsName, ProfileRow, ProxyInfo, RunStatus } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
 import { flag } from "@/shared/lib/format";
+import { proxyFailure } from "@/shared/lib/proxy-failure";
 import { Chip } from "@/shared/ui/chip";
 
 const STATUS_LOOK: Record<RunStatus, { dot: string; text: string }> = {
@@ -56,7 +57,7 @@ export function ProxyChip({ id, proxy }: { id?: string; proxy?: ProxyInfo }) {
   const check = proxy.last_check;
   const address = proxy.name ?? `${proxy.host}:${proxy.port}`;
   if (!check) return <Chip title={t("proxy.unchecked")}>{address}</Chip>;
-  if (!check.ok) return <Chip tone="danger" title={check.error ?? t("proxy.failed")}>{address}</Chip>;
+  if (!check.ok) return <Chip tone="danger" title={proxyFailure(t, check)}>{address}</Chip>;
   const country = check.exit?.country ?? "";
   return (
     <Chip tone="success" title={address}>

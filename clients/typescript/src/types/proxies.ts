@@ -16,6 +16,9 @@ export interface ProxyAddParams {
   rotate_url?: string | null;
 }
 
+/** What went wrong with a proxy. */
+export type ProxyFailure = 'unreachable' | 'auth' | 'refused' | 'protocol' | 'resolve' | 'no_exit';
+
 /** Result of a proxy check. */
 export interface ProxyCheck {
   /** The proxy works. */
@@ -30,6 +33,8 @@ export interface ProxyCheck {
   remote_dns?: boolean;
   /** The exit has IPv6. */
   ipv6?: boolean;
+  /** What went wrong. */
+  reason?: ProxyFailure | null;
   /** Why it failed. */
   error?: string | null;
 }
@@ -58,6 +63,8 @@ export interface ProxyHealth {
   ok: boolean;
   /** Round trip. */
   latency_ms?: number | null;
+  /** What went wrong. */
+  reason?: ProxyFailure | null;
   /** Why it failed. */
   error?: string | null;
 }

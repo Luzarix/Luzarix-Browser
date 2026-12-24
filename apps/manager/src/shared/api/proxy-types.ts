@@ -8,11 +8,16 @@ export interface ProxyExit {
   udp: boolean;
 }
 
+/** What went wrong with a proxy. */
+export type ProxyFailure = "unreachable" | "auth" | "refused" | "protocol" | "resolve" | "no_exit";
+
 export interface ProxyCheck {
   ok: boolean;
   checked_at: string;
   latency_ms?: number;
+  /** Absent while the country database is not available. */
   exit?: ProxyExit;
+  reason?: ProxyFailure;
   error?: string;
 }
 

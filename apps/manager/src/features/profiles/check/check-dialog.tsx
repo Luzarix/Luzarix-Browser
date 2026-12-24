@@ -4,6 +4,7 @@ import type { ProxyInfo } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
 import { errorText } from "@/shared/lib/error-text";
 import { relativeTime } from "@/shared/lib/format";
+import { proxyFailure } from "@/shared/lib/proxy-failure";
 import { Button } from "@/shared/ui/button";
 import { Chip, type ChipTone } from "@/shared/ui/chip";
 import { Dialog } from "@/shared/ui/dialog";
@@ -19,9 +20,9 @@ function ProxyLine({ proxy }: { proxy: ProxyInfo }) {
   const { t, language } = useI18n();
   const check = proxy.last_check;
   if (!check) return <p className="text-[13px] text-warning">{t("check.not_checked")}</p>;
-  if (!check.ok) return <p className="text-[13px] text-danger">{t("check.proxy_failed", { error: check.error ?? "" })}</p>;
+  if (!check.ok) return <p className="text-[13px] text-danger">{t("check.proxy_failed", { reason: proxyFailure(t, check) })}</p>;
   const exit = check.exit;
-  const place = exit ? [exit.ips[0], exit.country, exit.city].filter(Boolean).join(" · ") : "";
+  const place = exit ? [exit.ips[0], exit.country, exit.city].filter(Boolean).join(" · ") : t("proxies.place_unknown");
   return (
     <p data-testid="check-exit" className="text-[13px]">
       {t("check.exit", { place, latency: check.latency_ms ?? "?", udp: exit?.udp ? t("check.udp_yes") : t("check.udp_no") })}
