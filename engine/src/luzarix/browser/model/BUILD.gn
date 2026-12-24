@@ -46,6 +46,7 @@ source_set("model") {
   public_deps = [
     "//base",
     "//luzarix/browser/hooks",
+    "//luzarix/browser/hooks:device_values",
     "//luzarix/browser/hooks:on_device_model",
     "//luzarix/core",
   ]

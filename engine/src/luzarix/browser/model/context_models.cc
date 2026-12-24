@@ -118,4 +118,13 @@ std::optional<float> DeviceMemoryOfContext(content::BrowserContext* context) {
   return static_cast<float>(core::NavigatorDeviceMemory(model->memory_gb));
 }
 
+hooks::ExtensionHardware ExtensionHardwareOfContext(
+    content::BrowserContext* context) {
+  const core::DeviceModel* model = ModelFor(context);
+  if (!model || !core::SurfaceOn(*model, "hardware")) {
+    return {};
+  }
+  return {.cpu_cores = model->cpu_cores, .memory_gb = model->memory_gb};
+}
+
 }  // namespace luzarix::model

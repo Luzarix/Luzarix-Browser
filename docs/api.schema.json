@@ -2535,7 +2535,7 @@
           "items": {
             "$ref": "#/$defs/ExtensionId"
           },
-          "description": "Installed extensions that are enabled.",
+          "description": "Installed extensions that are on; every other installed one is off.",
           "maxItems": 64
         }
       },
@@ -9094,7 +9094,19 @@
         },
         "enabled": {
           "type": "boolean",
-          "description": "Enabled."
+          "description": "On."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Its button is on the toolbar, not only in the extensions menu.",
+          "default": false
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Icon as a `data:` URL."
         }
       },
       "required": [
@@ -9113,21 +9125,93 @@
           "$ref": "#/$defs/ProfileSelector",
           "description": "The profile."
         },
+        "force": {
+          "type": "boolean",
+          "description": "Act on a profile created by another client.",
+          "default": false
+        },
         "path": {
-          "$ref": "#/$defs/FilePath",
-          "description": "Folder or `.crx` file."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FilePath"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Folder with a `manifest.json`, a `.crx` or a `.zip` file."
+        },
+        "package": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PackageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A package of the library."
         },
         "enable": {
           "type": "boolean",
           "description": "Enable it.",
           "default": true
+        },
+        "pin": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Pin its button to the toolbar; without it the button stays as it is (in the extensions menu at first)."
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "description": "Params of `extensions.install`: `path` or `package`."
+    },
+    "PackageId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "Id of a package in the library: the beginning of the hash of its files."
+    },
+    "ExtensionUpdateParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileSelector",
+          "description": "The profile."
+        },
+        "force": {
+          "type": "boolean",
+          "description": "Act on a profile created by another client.",
+          "default": false
+        },
+        "extension": {
+          "$ref": "#/$defs/ExtensionId",
+          "description": "The extension."
+        },
+        "enabled": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "On or off."
+        },
+        "pinned": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "On the toolbar, or in the extensions menu."
         }
       },
       "required": [
         "profile",
-        "path"
+        "extension"
       ],
-      "description": "Params of `extensions.install`."
+      "description": "Params of `extensions.update`: what is not given stays as it is."
     },
     "RemoveParams": {
       "type": "object",
@@ -9136,6 +9220,11 @@
         "profile": {
           "$ref": "#/$defs/ProfileSelector",
           "description": "The profile."
+        },
+        "force": {
+          "type": "boolean",
+          "description": "Act on a profile created by another client.",
+          "default": false
         },
         "extension": {
           "$ref": "#/$defs/ExtensionId",
@@ -9147,6 +9236,75 @@
         "extension"
       ],
       "description": "Params of `extensions.remove`."
+    },
+    "PackageList": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "packages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PackageInfo"
+          },
+          "description": "The packages, by name."
+        }
+      },
+      "required": [
+        "packages"
+      ],
+      "description": "Result of `extensions.library.list`."
+    },
+    "PackageInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "package": {
+          "$ref": "#/$defs/PackageId",
+          "description": "Id."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name."
+        },
+        "version": {
+          "type": "string",
+          "description": "Version."
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Icon as a `data:` URL."
+        },
+        "size_bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Size of its files."
+        }
+      },
+      "required": [
+        "package",
+        "name",
+        "version",
+        "size_bytes"
+      ],
+      "description": "A package of the library."
+    },
+    "PackageTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "package": {
+          "$ref": "#/$defs/PackageId",
+          "description": "The package."
+        }
+      },
+      "required": [
+        "package"
+      ],
+      "description": "Params that name a package."
     },
     "ProfileAdded": {
       "type": "object",
@@ -9634,6 +9792,28 @@
         "download"
       ],
       "description": "`download.finished`: completed, cancelled or failed."
+    },
+    "ExtensionsChanged": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "enabled": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExtensionId"
+          },
+          "description": "The extensions that are on now."
+        }
+      },
+      "required": [
+        "profile",
+        "enabled"
+      ],
+      "description": "`extensions.changed`: an extension was installed, removed, switched on or off, or pinned: by a call, or by the user\nin the profile's own window. `extensions.list` tells the rest."
     },
     "TracerChanged": {
       "type": "object",
@@ -10958,9 +11138,33 @@
         "$ref": "#/$defs/ExtensionInfo"
       }
     },
+    "extensions.update": {
+      "params": {
+        "$ref": "#/$defs/ExtensionUpdateParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ExtensionInfo"
+      }
+    },
     "extensions.remove": {
       "params": {
         "$ref": "#/$defs/RemoveParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "extensions.library.list": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/PackageList"
+      }
+    },
+    "extensions.library.remove": {
+      "params": {
+        "$ref": "#/$defs/PackageTarget"
       },
       "result": {
         "$ref": "#/$defs/Empty"
@@ -11051,6 +11255,11 @@
     "download.finished": {
       "params": {
         "$ref": "#/$defs/DownloadFinished"
+      }
+    },
+    "extensions.changed": {
+      "params": {
+        "$ref": "#/$defs/ExtensionsChanged"
       }
     },
     "tracer.changed": {

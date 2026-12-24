@@ -17,4 +17,7 @@ enable_widevine = true
 # The Reporting API and network error logging, off in ungoogled-chromium: a site that names an endpoint sees a browser
 # that never reports. Reports leave through the gateway like everything else (docs/network.md).
 enable_reporting = true
+# The component extension that gives `chrome.runtime` to Google Meet, off in ungoogled-chromium: the page would see that
+# this is not Chrome (engine/patches/luzarix/80-extensions/README.md).
+enable_hangout_services_extension = true
 target_cpu = "x64"

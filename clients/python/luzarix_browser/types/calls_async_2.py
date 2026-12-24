@@ -4,17 +4,23 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol
 
-from .transfer import TransferIdentityInfo
+from .common_2 import Empty
+from .transfer import Contact, ContactAddParams, ContactList, ContactRemoveParams, TransferIdentityInfo
 from .calls_async import (
     AsyncAutomationCalls, AsyncClipboardCalls, AsyncCookiesCalls, AsyncDialogsCalls, AsyncDownloadsCalls,
     AsyncElementCalls, AsyncEnginesCalls, AsyncExtensionsCalls, AsyncFingerprintCalls, AsyncFramesCalls,
     AsyncInputCalls, AsyncNetworkCalls, AsyncPagesCalls, AsyncPermissionsCalls, AsyncProfilesCalls, AsyncProxiesCalls,
     AsyncScriptCalls, AsyncServiceCalls, AsyncSessionCalls, AsyncStorageCalls, AsyncStreamCalls, AsyncTracerCalls,
-    AsyncTransferContactsCalls,
 )
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
+
+
+class AsyncTransferContactsCalls(Protocol):
+    async def add(self, **params: Unpack[ContactAddParams]) -> Contact: ...
+    async def list(self) -> ContactList: ...
+    async def remove(self, **params: Unpack[ContactRemoveParams]) -> Empty: ...
 
 
 class AsyncTransferCalls(Protocol):

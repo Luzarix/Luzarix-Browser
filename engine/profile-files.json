@@ -315,6 +315,24 @@
       "note": "extension files"
     },
     {
+      "glob": "Extension Packages/**",
+      "class": "data",
+      "part": "extensions",
+      "note": "extension changes waiting for the next start (the service's)"
+    },
+    {
+      "glob": "Default/Unpacked Extensions/**",
+      "class": "data",
+      "part": "extensions",
+      "note": "extensions the user loaded from an archive"
+    },
+    {
+      "glob": "Default/DNR Extension Rules/**",
+      "class": "data",
+      "part": "extensions",
+      "note": "dynamic rules of declarativeNetRequest"
+    },
+    {
       "glob": "Default/Local Extension Settings/**",
       "class": "data",
       "part": "extensions",

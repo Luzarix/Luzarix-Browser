@@ -21,6 +21,7 @@ lb-diag.workspace = true
 lb-encoder.workspace = true
 lb-engine-link.workspace = true
 lb-engine-store.workspace = true
+lb-extensions.workspace = true
 lb-generator.workspace = true
 lb-formats.workspace = true
 lb-gateway.workspace = true

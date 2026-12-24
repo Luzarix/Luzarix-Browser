@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Check of extensions",
+  "version": "1.2.3",
+  "permissions": ["identity", "management", "scripting", "storage", "system.cpu", "system.memory", "tabs"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": {"service_worker": "worker.js"},
+  "web_accessible_resources": [{"resources": ["seen.txt"], "matches": ["http://127.0.0.1/*"]}],
+  "content_scripts": [{"matches": ["http://127.0.0.1/*"], "js": ["content.js"], "run_at": "document_start"}]
+}

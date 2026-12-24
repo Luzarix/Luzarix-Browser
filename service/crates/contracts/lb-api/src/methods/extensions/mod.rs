@@ -1,8 +1,10 @@
-//! `extensions`: extensions of a profile.
+//! `extensions`: extensions of a profile, and the packages they were installed from.
 
 pub mod install;
+pub mod library;
 pub mod list;
 pub mod remove;
+pub mod update;
 
 use lb_rpc::CatalogEntry;
 
@@ -10,5 +12,8 @@ use lb_rpc::CatalogEntry;
 pub const METHODS: &[CatalogEntry] = &[
     CatalogEntry::method::<list::ExtensionsList>(),
     CatalogEntry::method::<install::ExtensionsInstall>(),
+    CatalogEntry::method::<update::ExtensionsUpdate>(),
     CatalogEntry::method::<remove::ExtensionsRemove>(),
+    CatalogEntry::method::<library::ExtensionsLibraryList>(),
+    CatalogEntry::method::<library::ExtensionsLibraryRemove>(),
 ];

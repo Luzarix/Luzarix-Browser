@@ -82,6 +82,8 @@ pub enum Capability {
     PortablePreferences,
     /// The hardened CDP endpoint.
     Cdp,
+    /// Extensions installed, switched and removed through the engine (`extensions.*`).
+    Extensions,
 }
 
 /// Verbosity of a log category.

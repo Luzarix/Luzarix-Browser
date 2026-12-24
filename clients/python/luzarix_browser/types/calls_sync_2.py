@@ -4,16 +4,23 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol
 
-from .transfer import TransferIdentityInfo
+from .common_2 import Empty
+from .transfer import Contact, ContactAddParams, ContactList, ContactRemoveParams, TransferIdentityInfo
 from .calls_sync import (
     SyncAutomationCalls, SyncClipboardCalls, SyncCookiesCalls, SyncDialogsCalls, SyncDownloadsCalls, SyncElementCalls,
     SyncEnginesCalls, SyncExtensionsCalls, SyncFingerprintCalls, SyncFramesCalls, SyncInputCalls, SyncNetworkCalls,
     SyncPagesCalls, SyncPermissionsCalls, SyncProfilesCalls, SyncProxiesCalls, SyncScriptCalls, SyncServiceCalls,
-    SyncSessionCalls, SyncStorageCalls, SyncStreamCalls, SyncTracerCalls, SyncTransferContactsCalls,
+    SyncSessionCalls, SyncStorageCalls, SyncStreamCalls, SyncTracerCalls,
 )
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
+
+
+class SyncTransferContactsCalls(Protocol):
+    def add(self, **params: Unpack[ContactAddParams]) -> Contact: ...
+    def list(self) -> ContactList: ...
+    def remove(self, **params: Unpack[ContactRemoveParams]) -> Empty: ...
 
 
 class SyncTransferCalls(Protocol):

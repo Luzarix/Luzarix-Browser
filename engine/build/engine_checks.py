@@ -40,6 +40,7 @@ CHECKS: dict[str, list[str]] = {
     "context": ["context_check.py", "--exe", "{exe}", "--out", "{out}"],
     "rules": ["rules_check.py", "--exe", "{exe}", "--out", "{out}"],
     "cdp": ["cdp_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "extensions": ["extensions_check.py", "--exe", "{exe}", "--out", "{out}"],
     "prompts": ["prompts_check.py", "--exe", "{exe}", "--out", "{out}"],
     "menus": ["menus_check.py", "--exe", "{exe}", "--out", "{out}"],
     "frame": ["frame_check.py", "--exe", "{exe}", "--out", "{out}"],
