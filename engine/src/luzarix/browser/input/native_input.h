@@ -4,9 +4,9 @@
 #ifndef LUZARIX_BROWSER_INPUT_NATIVE_INPUT_H_
 #define LUZARIX_BROWSER_INPUT_NATIVE_INPUT_H_
 
-#include <string>
-#include <string_view>
+#include <vector>
 
+#include "base/files/file_path.h"
 #include "ui/gfx/geometry/point.h"
 #include "ui/gfx/geometry/vector2d.h"
 
@@ -16,44 +16,42 @@ class RenderWidgetHostView;
 
 namespace luzarix::input {
 
-enum class MouseButton { kLeft, kMiddle, kRight };
+enum class MouseButton { kLeft, kMiddle, kRight, kBack, kForward };
 
 // Input into a page's window as the platform delivers it (plan §8): mouse and
 // wheel enter the window host's event sink, keys and text its input method,
 // so the page sees trusted, complete sequences (pointer and mouse events,
 // click counts, keydown / keypress / input / keyup, composition) and the
-// browser's own handlers run. Points are CSS pixels of |view|.
+// browser's own handlers run. Points are CSS pixels of |view|; one over a
+// window open in front of the page - its popup, a menu or a bubble of the
+// browser - goes to that window (PointerRoute). |modifiers| are the held
+// modifier keys (ui::EF_SHIFT_DOWN ...).
 void MouseMove(content::RenderWidgetHostView* view,
                const gfx::Point& at,
-               int buttons_down);
+               int buttons_down,
+               int modifiers = 0);
 void MousePress(content::RenderWidgetHostView* view,
                 const gfx::Point& at,
                 MouseButton button,
-                int click_count);
+                int click_count,
+                int modifiers = 0);
 void MouseRelease(content::RenderWidgetHostView* view,
                   const gfx::Point& at,
                   MouseButton button,
-                  int click_count);
+                  int click_count,
+                  int modifiers = 0);
+// The pointer comes to |at| with |files| from the desktop, its left button
+// held: MouseMove() drags them on, MouseRelease() drops them. False while
+// something else is dragged, or when the page has no window.
+bool CarryFiles(content::RenderWidgetHostView* view,
+                const gfx::Point& at,
+                const std::vector<base::FilePath>& files);
 // |delta| as the page reads it (positive y scrolls down), in wheel units
 // (120 per notch on Windows).
 void Wheel(content::RenderWidgetHostView* view,
            const gfx::Point& at,
-           const gfx::Vector2d& delta);
-
-// Press and release of the key |code| on |layout| with |modifiers|
-// (ui::EF_SHIFT_DOWN ...), typing its character when it has one; false for
-// an unknown code. Keys go to the active window, as the platform sends them:
-// an open menu or popup of the page's window before the page itself.
-bool PressKey(content::RenderWidgetHostView* view,
-              std::string_view code,
-              std::string_view layout,
-              int modifiers);
-
-// IME: the composition shown while typing, then the committed text.
-void ComposeText(content::RenderWidgetHostView* view,
-                 const std::u16string& text);
-void CommitText(content::RenderWidgetHostView* view,
-                const std::u16string& text);
+           const gfx::Vector2d& delta,
+           int modifiers = 0);
 
 }  // namespace luzarix::input
 

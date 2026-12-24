@@ -48,6 +48,7 @@ const REQUIRED: &[&str] = &[
     "profiles.update",
     "profiles.delete",
     "profiles.clone",
+    "profiles.export_preview",
     "profiles.export",
     "profiles.import_preview",
     "profiles.import",
@@ -55,6 +56,7 @@ const REQUIRED: &[&str] = &[
     "profiles.start",
     "profiles.stop",
     "profiles.kill",
+    "profiles.check_leaks",
     "fingerprint.generate",
     "fingerprint.validate",
     "fingerprint.catalog.list",
@@ -126,7 +128,10 @@ const REQUIRED: &[&str] = &[
     "automation.cdp.disable",
     "extensions.list",
     "extensions.install",
+    "extensions.update",
     "extensions.remove",
+    "extensions.library.list",
+    "extensions.library.remove",
 ];
 
 #[test]

@@ -6,6 +6,7 @@
 use lb_control::contexts::ContextOpenParams;
 use lb_control::model::EngineModel;
 use lb_control::route::{ContextPaths, ContextSettings, DataKey, NetworkRoute};
+use lb_extensions::pending::Pending;
 use lb_profile_schema::device::keyboard::KeyboardLayout;
 use lb_profile_schema::geolocation::Geolocation;
 use lb_profile_schema::locale::{LanguageList, LanguageTag, TimeZoneName};
@@ -33,6 +34,7 @@ pub(crate) fn open_params(
         restore_session: profile.start.restore_session,
         urls: profile.start.urls.clone(),
         extensions: profile.start.extensions.clone(),
+        extension_changes: Pending::of(&service.layout.user_data(id)).changes(),
         blocking: profile.network.blocking,
         system_clipboard: window_mode == WindowMode::Visible,
     };
@@ -57,22 +59,8 @@ pub(crate) fn open_params(
 
 fn engine_model(profile: &Profile, state: &ProfileState) -> EngineModel {
     let resolved = &state.resolved;
-    let languages = profile
-        .locale
-        .languages
-        .value()
-        .cloned()
-        .or_else(|| resolved.languages.clone())
-        .unwrap_or_else(|| {
-            LanguageList(vec![LanguageTag("en-US".into()), LanguageTag("en".into())])
-        });
-    let keyboard = profile
-        .device
-        .keyboard
-        .value()
-        .cloned()
-        .or_else(|| resolved.keyboard.clone())
-        .unwrap_or_else(|| layout_of(&languages.0[0]));
+    let languages = languages_of(profile, resolved);
+    let keyboard = keyboard_of(profile, resolved);
     let geolocation = match profile.locale.geolocation {
         Geolocation::Fixed(coordinates) => Some(coordinates),
         Geolocation::Mode(lb_profile_schema::geolocation::GeolocationMode::Block) => None,
@@ -93,6 +81,7 @@ fn engine_model(profile: &Profile, state: &ProfileState) -> EngineModel {
             .or_else(|| resolved.timezone.clone())
             .unwrap_or_else(|| TimeZoneName("UTC".into())),
         geolocation,
+        keyboard_keys: model_sets::keyboard_document(device.os.name, &keyboard),
         keyboard,
         noise: profile.noise.clone(),
         behavior: profile.behavior,
@@ -105,6 +94,24 @@ fn engine_model(profile: &Profile, state: &ProfileState) -> EngineModel {
         quic: resolved.quic.unwrap_or(false),
         disabled_surfaces: profile.diagnostics.disabled_surfaces.clone(),
     }
+}
+
+fn languages_of(profile: &Profile, resolved: &Resolved) -> LanguageList {
+    let set = profile.locale.languages.value().cloned();
+    set.or_else(|| resolved.languages.clone())
+        .unwrap_or_else(|| {
+            LanguageList(vec![LanguageTag("en-US".into()), LanguageTag("en".into())])
+        })
+}
+
+/// The keyboard layout in effect: the profile's, the pinned one, or that of its first language.
+pub(crate) fn keyboard_of(profile: &Profile, resolved: &Resolved) -> KeyboardLayout {
+    let set = profile.device.keyboard.value().cloned();
+    set.or_else(|| resolved.keyboard.clone())
+        .unwrap_or_else(|| {
+            let first = &languages_of(profile, resolved).0[0];
+            KeyboardLayout(lb_locale::countries::keyboard_of_language(&first.0).into())
+        })
 }
 
 /// The mode in effect; `auto` is the pinned one, or follows the exit's UDP for a profile pinned before the mode was.
@@ -126,16 +133,8 @@ fn webrtc(mode: WebRtcMode, resolved: &Resolved) -> WebRtcEffective {
     }
 }
 
-/// The layout of a language with a region (`de-DE`); `en-US` otherwise.
-fn layout_of(language: &LanguageTag) -> KeyboardLayout {
-    let tag = &language.0;
-    let region = tag.split('-').nth(1).filter(|r| r.len() == 2);
-    KeyboardLayout(if region.is_some() {
-        tag.clone()
-    } else {
-        "en-US".into()
-    })
-}
+#[cfg(test)]
+mod golden;
 
 #[cfg(test)]
 mod tests {

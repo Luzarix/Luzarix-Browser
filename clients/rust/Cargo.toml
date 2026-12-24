@@ -1,0 +1,28 @@
+[package]
+name = "luzarix-browser"
+description = "Luzarix Browser for Rust programs: the lba/1 client, page frames and input forwarding"
+workspace = "../../service"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+lb-api.workspace = true
+lb-api-client.workspace = true
+lb-frames.workspace = true
+lb-rpc.workspace = true
+lb-screen.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["sync"] }
+
+[target.'cfg(windows)'.dependencies]
+# The reader of a ring's shared textures.
+lb-encoder.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "time"] }

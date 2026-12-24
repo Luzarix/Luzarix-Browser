@@ -33,7 +33,9 @@ pub fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome {
         "pages" => handlers::pages::call(engine, method, params),
         "input" | "clipboard" => handlers::input::call(engine, method, params),
         "element" => handlers::element::call(engine, method, params),
+        "extensions" => handlers::extensions::call(engine, method, params),
         "tracer" => handlers::tracer::call(engine, method, params),
+        "cdp" => handlers::cdp::call(engine, method, params),
         "cookies" | "storage" | "permissions" | "downloads" | "dialogs" => {
             handlers::data::call(engine, method, params)
         }

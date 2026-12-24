@@ -61,6 +61,7 @@ def check_rendered(checks, label: str, run_: dict, stock: dict) -> None:
 
 def check_audio(checks, stock: dict, runs: dict[str, tuple[dict, dict]]) -> None:
     """`runs`: label -> (the run, its model)."""
+    checks.surface = "audio"
     for label, (run_, model) in runs.items():
         check_output(checks, label, run_, stock, model)
         check_rendered(checks, label, run_, stock)

@@ -6,6 +6,7 @@ use std::path::Path;
 use lb_catalog::{Catalog, builtin};
 use lb_platform::host::{HostFacts, HostGpu};
 use lb_profile_schema::device::os::OsName;
+use lb_profile_schema::validation::ValidationReport;
 use lb_profile_schema::{Profile, ProfileState};
 use lb_validator::{Context, rules, validate};
 use serde_json::{Value, json};
@@ -100,6 +101,10 @@ fn broken_os_sets() -> Vec<(&'static str, Breaker)> {
             mac(&mut c.profile);
             c.profile["device"]["gpu"] =
                 json!({"set": "nvidia-rtx-3060-d3d11-win11", "version": 1});
+        }),
+        ("gpu.driver_filtering_matches_gpu", |c| {
+            mac(&mut c.profile);
+            c.profile["device"]["graphics_driver"] = json!({"anisotropic_filtering": "x16"});
         }),
         ("cpu.apple_core_counts", |c| {
             mac(&mut c.profile);
@@ -204,37 +209,31 @@ fn a_coherent_mac_passes_every_rule() {
     }
 }
 
+/// The report on a profile alone: no state, no host.
+fn report_of(profile: Value, catalog: &Catalog) -> ValidationReport {
+    let profile: Profile = serde_json::from_value(profile).expect("profile");
+    validate(&Context {
+        profile: &profile,
+        state: None,
+        catalog,
+        host_os: None,
+        host: None,
+    })
+}
+
 #[test]
 fn the_report_scores_and_orders_findings() {
     let catalog = catalogue();
     let mut bad = case();
     bad.profile["device"]["gpu"]["set"] = json!("no-such-gpu");
     bad.profile["device"]["screens"][0]["dpr"] = json!(1.33);
-    let broken: Profile = serde_json::from_value(bad.profile).expect("profile");
-    let report = validate(&Context {
-        profile: &broken,
-        state: None,
-        catalog: &catalog,
-        host_os: None,
-        host: None,
-    });
+    let report = report_of(bad.profile, &catalog);
     assert_eq!(report.score, 100 - 25 - 8);
     assert_eq!(
         report.findings[0].rule.0, "catalog.references_exist",
         "errors first"
     );
-    let clean: Profile = serde_json::from_value(profile()).expect("profile");
-    assert_eq!(
-        validate(&Context {
-            profile: &clean,
-            state: None,
-            catalog: &catalog,
-            host_os: None,
-            host: None,
-        })
-        .score,
-        100
-    );
+    assert_eq!(report_of(profile(), &catalog).score, 100);
 }
 
 #[test]

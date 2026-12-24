@@ -18,11 +18,14 @@ source_set("profile_keys") {
   ]
 }
 
-# Values of the host's model for //services/device (battery): //base only.
+# Values of the model for //services/device (battery) and the extension APIs
+# of //extensions/browser (processors, memory): //base only.
 source_set("device_values") {
   sources = [
     "battery_source.cc",
     "battery_source.h",
+    "extension_hardware.cc",
+    "extension_hardware.h",
     "host_disk.cc",
     "host_disk.h",
   ]
@@ -39,6 +42,18 @@ source_set("dialogs") {
   public_deps = [ "//base" ]
 }
 
+# A page's file dialog, for //chrome/browser.
+source_set("file_dialogs") {
+  sources = [
+    "file_dialogs.cc",
+    "file_dialogs.h",
+  ]
+  public_deps = [
+    "//base",
+    "//third_party/blink/public/mojom:mojom_platform",
+  ]
+}
+
 # Chrome's field-trial launches that pages can see, for
 # //chrome/browser/metrics (before the feature list exists): //base and the
 # pure core only.
@@ -49,6 +64,20 @@ source_set("chrome_launches") {
   ]
   public_deps = [ "//base" ]
   deps = [ "//luzarix/core" ]
+}
+
+# The request rules of a context, for Chrome's header service
+# (//components/enterprise/network_header_injection): no content.
+source_set("request_rules") {
+  sources = [
+    "request_rules.cc",
+    "request_rules.h",
+  ]
+  public_deps = [
+    "//luzarix/core",
+    "//net",
+  ]
+  deps = [ "//url" ]
 }
 
 # The browser window of a context's model, for Chrome's window sizer:
@@ -86,6 +115,10 @@ source_set("hooks") {
     "location_source.h",
     "media_devices_limit.cc",
     "media_devices_limit.h",
+    "page_cursors.cc",
+    "page_cursors.h",
+    "page_drags.cc",
+    "page_drags.h",
     "renderer_preferences_source.cc",
     "renderer_preferences_source.h",
     "speech_voice_source.cc",
@@ -103,5 +136,7 @@ source_set("hooks") {
     "//luzarix/core",
     "//third_party/blink/public/common",
     "//services/device/public/cpp/geolocation",
+    "//ui/base/cursor/mojom:cursor_type",
+    "//ui/gfx/geometry",
   ]
 }

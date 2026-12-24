@@ -25,7 +25,8 @@ token already come in the environment.
     opened as `<user-data>/Default` once its model and key are registered),
   - the profile's window mode `--luzarix-window=offscreen|visible` (no fingerprint value),
   - the browser's interface language: `intl.app_locale` in the host folder's `Local State`, written before the start
-    (the model's first language; Chrome's own words — file chooser, form controls — show it),
+    (Chrome's locale for the model's first language, `de-DE` → `de`; it is the default of `Intl`, and Chrome's own words
+    — file chooser, form controls — show it),
   - the profile's network route in the environment, like the control channel: `LUZARIX_GATEWAY` (the host's gateway
     listener), `LUZARIX_GATEWAY_TOKEN` (the route's SOCKS5 user name), `LUZARIX_GATEWAY_MODE=transparent`,
     `LUZARIX_GATEWAY_DNS` (the route's DNS endpoint).

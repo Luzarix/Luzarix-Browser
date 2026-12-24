@@ -1,11 +1,12 @@
-"""Named shared memory of Windows, read only."""
+"""Named shared memory of Windows: a ring is read, and its consumer entries are written."""
 
 from __future__ import annotations
 
 import ctypes
 from ctypes import wintypes
 
-FILE_MAP_READ = 0x0004
+# Read and write: a reader puts its process id into the ring's consumer entries.
+FILE_MAP_ACCESS = 0x0004 | 0x0002
 
 _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 _kernel32.OpenFileMappingW.restype = wintypes.HANDLE
@@ -31,11 +32,11 @@ class SharedMemory:
     slot_size = 0
 
     def __init__(self, name: str):
-        section = _kernel32.OpenFileMappingW(FILE_MAP_READ, False, name)
+        section = _kernel32.OpenFileMappingW(FILE_MAP_ACCESS, False, name)
         if not section:
             raise ctypes.WinError(ctypes.get_last_error())
         try:
-            self._base = _kernel32.MapViewOfFile(section, FILE_MAP_READ, 0, 0, 0)
+            self._base = _kernel32.MapViewOfFile(section, FILE_MAP_ACCESS, 0, 0, 0)
             if not self._base:
                 raise ctypes.WinError(ctypes.get_last_error())
         finally:
@@ -49,6 +50,9 @@ class SharedMemory:
 
     def u64(self, offset: int) -> int:
         return ctypes.c_uint64.from_address(self._base + offset).value
+
+    def set_u64(self, offset: int, value: int) -> None:
+        ctypes.c_uint64.from_address(self._base + offset).value = value
 
     def rect(self, offset: int) -> tuple[int, int, int, int]:
         return tuple((ctypes.c_uint32 * 4).from_address(self._base + offset))

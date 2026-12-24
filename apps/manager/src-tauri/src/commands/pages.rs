@@ -1,8 +1,9 @@
-//! Pages of a running profile: the Check screen opens a check site in the profile's own window.
+//! What the Check screen asks of a running profile: a check site opened in its own window, the leak check.
 
-use lb_api::common::selectors::ProfileSelector;
+use lb_api::common::selectors::{ProfileSelector, ProfileTarget};
 use lb_api::common::wait::WaitUntil;
 use lb_api::methods::pages::open::{PageOpenParams, PagesOpen};
+use lb_api::methods::profiles::check_leaks::{LeakReport, ProfilesCheckLeaks};
 use tauri::State;
 
 use crate::error::AppResult;
@@ -19,4 +20,16 @@ pub async fn pages_open(link: State<'_, ServiceLink>, id: String, url: String) -
         timeout_ms: None,
     };
     link.call::<PagesOpen>(&params).await.map(drop)
+}
+
+/// Looks for ways past the route of the running profile `id` (about ten seconds).
+#[tauri::command(rename_all = "snake_case")]
+pub async fn profile_check_leaks(
+    link: State<'_, ServiceLink>,
+    id: String,
+) -> AppResult<LeakReport> {
+    let params = ProfileTarget {
+        profile: ProfileSelector(id),
+    };
+    link.call::<ProfilesCheckLeaks>(&params).await
 }

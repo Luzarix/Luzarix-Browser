@@ -1,0 +1,46 @@
+name: manager-ui
+run-name: manager windows ${{ github.ref_name }}
+
+# The manager in its real window against the fake engine: every script of `apps/manager/tests/ui/` with pictures of the
+# screen (docs/ci.md). Runs by hand and when a push changes the manager.
+
+on:
+  push:
+    paths:
+      - .github/workflows/manager-ui.yml
+      - ci/manager_ui.py
+      - apps/manager/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manager-ui-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/program-env
+      - name: Build the service with the fake engine
+        shell: bash
+        run: cargo build --locked -p lbd -p lbctl -p lb-fake-engine
+        working-directory: service
+      - name: Build the manager
+        shell: bash
+        run: npm run build && cd src-tauri && cargo build --locked --features tauri/custom-protocol
+        working-directory: apps/manager
+      - name: Check its windows
+        shell: bash
+        run: python ci/manager_ui.py "$RUNNER_TEMP/manager-ui"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: manager-ui
+          path: ${{ runner.temp }}/manager-ui
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,232 @@
+diff --git a/v8/src/execution/messages.h b/v8/src/execution/messages.h
+--- a/v8/src/execution/messages.h
++++ b/v8/src/execution/messages.h
+@@ -142,6 +142,10 @@
+ 
+   static MaybeDirectHandle<Object> GetFormattedStack(
+       Isolate* isolate, DirectHandle<JSObject> maybe_error_object);
++  // Luzarix: the same text for a DevTools client: runs no page code and
++  // leaves the error as it is.
++  static MaybeDirectHandle<Object> PeekStack(Isolate* isolate,
++                                             DirectHandle<JSObject> error);
+   static void SetFormattedStack(Isolate* isolate,
+                                 DirectHandle<JSObject> maybe_error_object,
+                                 DirectHandle<JSAny> formatted_stack);
+diff --git a/v8/src/execution/messages.cc b/v8/src/execution/messages.cc
+--- a/v8/src/execution/messages.cc
++++ b/v8/src/execution/messages.cc
+@@ -1158,6 +1158,45 @@
+ }
+ 
+ // static
++MaybeDirectHandle<Object> ErrorUtils::PeekStack(Isolate* isolate,
++                                                DirectHandle<JSObject> error) {
++  // Luzarix: the text of GetFormattedStack() that calls no
++  // Error.prepareStackTrace and is not kept: the page's own first read of the
++  // stack still makes that call.
++  ErrorUtils::StackPropertyLookupResult lookup =
++      ErrorUtils::GetErrorStackProperty(isolate, error);
++  Handle<FixedArray> frames;
++  if (IsErrorStackData(*lookup.error_stack)) {
++    auto data = Cast<ErrorStackData>(lookup.error_stack);
++    if (data->HasFormattedStack()) {
++      return direct_handle(data->formatted_stack(), isolate);
++    }
++    frames = handle(data->raw_data_for_call_site_infos(), isolate);
++  } else if (IsFixedArray(*lookup.error_stack)) {
++    frames = handle(Cast<FixedArray>(*lookup.error_stack), isolate);
++  } else {
++    return lookup.error_stack;
++  }
++  frames = CallSiteInfo::ExpandDeferredFrames(isolate, frames);
++  IncrementalStringBuilder builder(isolate);
++  builder.AppendString(Object::NoSideEffectsToString(isolate, error));
++  const uint32_t count =
++      frames->ulength().value() / CallSiteInfo::Fields::kCount;
++  for (uint32_t i = 0; i < count; ++i) {
++    builder.AppendCStringLiteral("\n    at ");
++    DirectHandle<CallSiteInfo> frame =
++        CallSiteInfo::ConstructFromRawData(isolate, frames, i);
++    v8::TryCatch try_catch(reinterpret_cast<v8::Isolate*>(isolate));
++    SerializeCallSiteInfo(isolate, frame, &builder);
++  }
++  DirectHandle<String> text;
++  if (!builder.Finish().ToHandle(&text)) {
++    return {};
++  }
++  return text;
++}
++
++// static
+ void ErrorUtils::SetFormattedStack(Isolate* isolate,
+                                    DirectHandle<JSObject> maybe_error_object,
+                                    DirectHandle<JSAny> formatted_stack) {
+diff --git a/v8/src/debug/debug-interface.h b/v8/src/debug/debug-interface.h
+--- a/v8/src/debug/debug-interface.h
++++ b/v8/src/debug/debug-interface.h
+@@ -563,6 +563,13 @@
+ V8_EXPORT_PRIVATE bool IsBuiltinOrApiFunction(v8::Local<v8::Function> function);
+ V8_EXPORT_PRIVATE bool IsBuiltinOrApiFunction(v8::Local<v8::Value> value);
+ 
++// Luzarix: the value of a property (a name or an index) as far as it can be
++// read without running the page's code: data, attributes of the platform and an
++// error's stack. Empty for the rest.
++V8_EXPORT_PRIVATE v8::MaybeLocal<v8::Value> PeekProperty(
++    v8::Local<v8::Context> context, v8::Local<v8::Object> object,
++    v8::Local<v8::Value> key);
++
+ void GlobalLexicalScopeNames(v8::Local<v8::Context> context,
+                              std::vector<v8::Global<v8::String>>* names);
+ 
+diff --git a/v8/src/debug/debug-interface.cc b/v8/src/debug/debug-interface.cc
+--- a/v8/src/debug/debug-interface.cc
++++ b/v8/src/debug/debug-interface.cc
+@@ -22,9 +22,11 @@
+ #include "src/debug/debug-property-iterator.h"
+ #include "src/debug/debug-stack-trace-iterator.h"
+ #include "src/debug/debug.h"
++#include "src/execution/messages.h"  // Luzarix
+ #include "src/execution/vm-state-inl.h"
+ #include "src/heap/heap.h"
+ #include "src/objects/js-generator-inl.h"
++#include "src/objects/lookup-inl.h"  // Luzarix
+ #include "src/objects/script-inl.h"
+ #include "src/objects/shared-function-info-inl.h"
+ #include "src/objects/templates-inl.h"
+@@ -1365,6 +1367,67 @@
+   return IsBuiltinOrApiFunction(value.As<v8::Function>());
+ }
+ 
++namespace {
++
++// Luzarix: V8's own getter of an error's `stack`, whatever property holds it.
++bool IsErrorStackGetter(i::Isolate* isolate, i::Tagged<i::Object> getter) {
++  i::Tagged<i::Object> own =
++      *isolate->factory()->error_stack_getter_fun_template();
++  if (i::IsJSFunction(getter)) {
++    i::Tagged<i::SharedFunctionInfo> shared =
++        i::Cast<i::JSFunction>(getter)->shared();
++    return shared->IsApiFunction() &&
++           i::Tagged<i::Object>(shared->api_func_data()) == own;
++  }
++  return getter == own;
++}
++
++// Luzarix: a getter of the platform (the DOM), which calls no page code. A
++// getter of the language may: RegExp's `flags` reads other properties.
++bool IsPlatformGetter(i::Tagged<i::Object> getter) {
++  return i::IsFunctionTemplateInfo(getter) ||
++         (i::IsJSFunction(getter) &&
++          i::Cast<i::JSFunction>(getter)->shared()->IsApiFunction());
++}
++
++}  // namespace
++
++MaybeLocal<Value> PeekProperty(Local<Context> context, Local<Object> object,
++                               Local<Value> key) {
++  i::Isolate* isolate = i::Isolate::Current();
++  i::DirectHandle<i::JSReceiver> receiver = Utils::OpenDirectHandle(*object);
++  bool valid = false;
++  i::PropertyKey lookup_key(isolate, Utils::OpenDirectHandle(*key), &valid);
++  if (!valid) return {};
++  i::LookupIterator it(isolate, receiver, lookup_key,
++                       i::LookupIterator::PROTOTYPE_CHAIN_SKIP_INTERCEPTOR);
++  while (it.state() == i::LookupIterator::ACCESS_CHECK && it.HasAccess()) {
++    it.Next();
++  }
++  if (it.state() == i::LookupIterator::DATA) {
++    i::DirectHandle<i::Object> value = it.GetDataValue();
++    return Utils::ToLocal(value);
++  }
++  // Nothing there, or a proxy.
++  if (it.state() != i::LookupIterator::ACCESSOR) return {};
++  i::DirectHandle<i::Object> accessors = it.GetAccessors();
++  if (i::IsAccessorPair(*accessors)) {
++    i::Tagged<i::Object> getter =
++        i::Cast<i::AccessorPair>(*accessors)->getter();
++    if (IsErrorStackGetter(isolate, getter)) {
++      i::DirectHandle<i::Object> stack;
++      if (!i::IsJSObject(*receiver) ||
++          !i::ErrorUtils::PeekStack(isolate, i::Cast<i::JSObject>(receiver))
++               .ToHandle(&stack)) {
++        return {};
++      }
++      return Utils::ToLocal(stack);
++    }
++    if (!IsPlatformGetter(getter)) return {};
++  }
++  return object->Get(context, key);
++}
++
+ void GlobalLexicalScopeNames(v8::Local<v8::Context> v8_context,
+                              std::vector<v8::Global<v8::String>>* names) {
+   auto context = Utils::OpenDirectHandle(*v8_context);
+diff --git a/v8/src/inspector/value-mirror.cc b/v8/src/inspector/value-mirror.cc
+--- a/v8/src/inspector/value-mirror.cc
++++ b/v8/src/inspector/value-mirror.cc
+@@ -340,7 +340,10 @@
+   if (!object->GetOwnPropertyDescriptor(context, name).ToLocal(&descriptor)) {
+     return v8::MaybeLocal<v8::Value>();
+   }
+-  if (!descriptor->IsObject()) return object->Get(context, name);
++  // Luzarix: here and below, nothing of the page runs for a DevTools client.
++  if (!descriptor->IsObject()) {
++    return v8::debug::PeekProperty(context, object, name);
++  }
+ 
+   v8::Local<v8::Object> descriptorObject = descriptor.As<v8::Object>();
+   v8::Maybe<bool> hasGet =
+@@ -349,7 +352,7 @@
+     return v8::MaybeLocal<v8::Value>();
+   }
+   if (!hasGet.FromJust()) {
+-    return object->Get(context, name);
++    return v8::debug::PeekProperty(context, object, name);
+   }
+   if (v8::debug::SideEffectCheckScope::IsActive(isolate)) {
+     return v8::MaybeLocal<v8::Value>();
+@@ -365,7 +368,7 @@
+     return v8::MaybeLocal<v8::Value>();
+   }
+ 
+-  return object->Get(context, name);
++  return v8::debug::PeekProperty(context, object, name);
+ }
+ 
+ // Build a description from an exception using the following pattern:
+@@ -1655,7 +1658,8 @@
+                                                           v8Name)) {
+             v8::TryCatch tryCatchFunction(isolate);
+             v8::Local<v8::Value> value;
+-            if (object->Get(context, v8Name).ToLocal(&value)) {
++            if (v8::debug::PeekProperty(context, object, v8Name)
++                    .ToLocal(&value)) {
+               if (value->IsPromise() &&
+                   value.As<v8::Promise>()->State() == v8::Promise::kRejected) {
+                 value.As<v8::Promise>()->MarkAsHandled();
+@@ -1846,7 +1850,8 @@
+     v8::Isolate* isolate = v8::Isolate::GetCurrent();
+     v8::TryCatch tryCatch(isolate);
+     v8::Local<v8::Value> lengthValue;
+-    if (value->Get(context, toV8String(isolate, "length"))
++    if (v8::debug::PeekProperty(context, value,
++                                toV8String(isolate, "length"))
+             .ToLocal(&lengthValue)) {
+       if (lengthValue->IsInt32()) {
+         return std::make_unique<ObjectMirror>(
+diff --git a/v8/src/inspector/injected-script.cc b/v8/src/inspector/injected-script.cc
+--- a/v8/src/inspector/injected-script.cc
++++ b/v8/src/inspector/injected-script.cc
+@@ -828,7 +828,11 @@
+     v8::TryCatch tryCatch(isolate);
+     for (uint32_t i = 0; i < v8Columns->Length(); ++i) {
+       v8::Local<v8::Value> column;
+-      if (v8Columns->Get(context, i).ToLocal(&column) && column->IsString()) {
++      // Luzarix: runs no getter of the page.
++      if (v8::debug::PeekProperty(context, v8Columns,
++                                  v8::Integer::NewFromUnsigned(isolate, i))
++              .ToLocal(&column) &&
++          column->IsString()) {
+         String16 name = toProtocolString(isolate, column.As<v8::String>());
+         if (columnSet.find(name) == columnSet.end()) {
+           columnSet.insert(name);

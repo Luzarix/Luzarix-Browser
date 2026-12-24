@@ -32,7 +32,7 @@ describe('against a real service', { skip }, () => {
       const page = await client.api.pages.open({ profile: 'Scenario', url: 'https://example.com/login' });
       assert.equal(page.url, 'https://example.com/login');
       const snapshot = await client.api.tracer.snapshot({ profile: 'Scenario' });
-      assert.equal(snapshot.model.url, 'https://example.com/login');
+      assert.equal(snapshot.model?.url, 'https://example.com/login');
       await client.api.profiles.stop({ profile: 'Scenario' });
       await client.api.profiles.delete({ profile: 'Scenario' });
     } finally {
@@ -51,7 +51,7 @@ describe('against a real service', { skip }, () => {
       await client.api.profiles.create({ meta: { name: 'Twice' } });
       await assert.rejects(client.api.profiles.create({ meta: { name: 'Twice' } }),
         (error: unknown) => isKind(error, 'conflict'));
-      await assert.rejects(client.api.profiles.create({ meta: { name: 'Wrong' }, no_such_member: 1 }),
+      await assert.rejects(client.call('profiles.create', { meta: { name: 'Wrong' }, no_such_member: 1 }),
         (error: unknown) => isKind(error, 'invalid_params'));
       await client.api.profiles.delete({ profile: 'Twice' });
     } finally {

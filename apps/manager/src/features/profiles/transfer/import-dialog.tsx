@@ -10,6 +10,7 @@ import { Field, Input } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
 import { Switch } from "@/shared/ui/switch";
 import { useToast } from "@/shared/ui/toaster";
+import { awaitContinuity } from "./continuity";
 import { profileSize, sizeText } from "./transfer";
 import { useImport, type ImportState } from "./use-import";
 
@@ -21,7 +22,7 @@ function Sender({ preview }: { preview: ImportPreview }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{sender.name ?? t("import.sender_unnamed")}</span>
         <Chip tone={sender.trusted ? "success" : sender.known ? "neutral" : "warning"}>
-          {t(sender.trusted ? "import.trusted" : sender.known ? "import.known" : "import.unknown")}
+          {t(sender.own ? "import.own" : sender.trusted ? "import.trusted" : sender.known ? "import.known" : "import.unknown")}
         </Chip>
         <span className="text-text-3">{dateTime(preview.created_at, language)}</span>
       </div>
@@ -74,6 +75,7 @@ export function ImportDialog({ path, onClose }: { path: string | null; onClose: 
   const add = async () => {
     const result = await state.add();
     if (!result) return;
+    awaitContinuity(result.profiles.map((profile) => profile.id));
     toast(tp("import.added", result.profiles.length));
     onClose();
   };

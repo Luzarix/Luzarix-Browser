@@ -1,0 +1,7 @@
+<!doctype html>
+<!-- The frame of page.html: the same scenes in a frame's own contexts. -->
+<meta charset="utf-8">
+<script src="/scenes.js"></script>
+<script>
+contextReport().then((report) => parent.postMessage(report, "*"));
+</script>

@@ -1,7 +1,7 @@
 //! Commands of the live view: open its window, attach the page's frames to the place the window leaves for them, follow
 //! that place on resize, close; and the page controls of its toolbar (address, back, forward, reload).
 
-use lb_api::common::selectors::ProfileSelector;
+use lb_api::common::selectors::{PageId, ProfileSelector};
 use lb_api::common::wait::WaitUntil;
 use lb_api::methods::pages::back::PagesBack;
 use lb_api::methods::pages::forward::PagesForward;
@@ -44,16 +44,17 @@ pub async fn live_open(
     Ok(())
 }
 
-/// Starts drawing profile `id` in the live window `label`, at `bounds` of its web view; the frame size back.
+/// Starts drawing `page` of profile `id` (its active page without one) in the live window `label`, at `bounds` of its web view; the frame size back.
 #[tauri::command(rename_all = "snake_case")]
 pub async fn live_attach(
     app: AppHandle,
     link: State<'_, ServiceLink>,
     label: String,
     id: String,
+    page: Option<PageId>,
     bounds: Bounds,
 ) -> AppResult<(u32, u32)> {
-    attach(&app, &link, &label, &id, bounds).await
+    attach(&app, &link, &label, (&id, page), bounds).await
 }
 
 /// Moves the page's place in the live window `label` (after a resize).

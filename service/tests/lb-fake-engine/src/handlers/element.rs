@@ -1,84 +1,75 @@
-//! `element.*`: the element is found in the recorded model of the page (`not_found` when it is not there); actions
-//! are recorded with the node and the point they aim at (see `fake:inputs`), as the engine's native input would play
-//! them.
+//! `element.locate` and `element.files` on a recorded page: the element where scrolling has brought it, pressable
+//! when it is in view and nothing covers it, with the options of its list; a file dialog is always there to take
+//! files (they are recorded, see `fake:inputs`).
 
 use lb_api::ErrorObject;
-use lb_api::common::selectors::ElementLocator;
-use lb_api::methods::element::screenshot::ElementScreenshotParams;
-use lb_api::methods::element::scroll_into_view::ElementBox;
-use lb_api::methods::element::select::{SelectParams, SelectResult};
-use lb_tracer_model::geometry::Rect;
+use lb_api::common::geometry::Rect;
+use lb_api::common::selectors::ElementTarget;
+use lb_control::element::{FilesGiven, FilesParams, Located, PressSpot};
 use lb_tracer_model::node::Node;
+use lb_tracer_model::page::Viewport;
 use serde_json::{Value, json};
 
-use super::{page_output, parse, tracer, value};
+use super::{parse, tracer, value};
 use crate::dispatch::{Outcome, not_found, unsupported};
 use crate::model_lookup;
 use crate::state::Engine;
 
 pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome {
-    if !KNOWN.contains(&method) {
-        return unsupported(method);
-    }
-    Outcome::plain(target(engine, &params).and_then(|node| act(engine, method, params, &node)))
-}
-
-const KNOWN: [&str; 8] = [
-    "element.click",
-    "element.type",
-    "element.hover",
-    "element.focus",
-    "element.upload",
-    "element.select",
-    "element.scroll_into_view",
-    "element.screenshot",
-];
-
-/// The node `params.element` names on the page `params` names.
-fn target(engine: &mut Engine, params: &Value) -> Result<Node, ErrorObject> {
-    let locator: ElementLocator = parse(params["element"].clone())?;
-    let profile = params["profile"].as_str().unwrap_or_default().to_string();
-    let model = tracer::model_of(engine, &profile, params["page"].as_str())?;
-    model_lookup::resolve(&model, &locator)
-        .cloned()
-        .ok_or_else(|| not_found("element"))
-}
-
-fn rect(node: &Node) -> Rect {
-    node.geometry.as_ref().map(|g| g.viewport).unwrap_or(Rect {
-        x: 0.0,
-        y: 0.0,
-        width: 0.0,
-        height: 0.0,
+    Outcome::plain(match method {
+        "element.locate" => parse::<ElementTarget>(params).and_then(|p| locate(engine, &p)),
+        "element.files" => files(engine, params),
+        _ => return unsupported(method),
     })
 }
 
-fn act(
-    engine: &mut Engine,
-    method: &str,
-    params: Value,
-    node: &Node,
-) -> Result<Value, ErrorObject> {
-    let profile = params["profile"].as_str().unwrap_or_default().to_string();
-    let r = rect(node);
-    match method {
-        "element.click" | "element.type" | "element.hover" | "element.focus" | "element.upload" => {
-            let context = engine
-                .context(&profile)
-                .ok_or_else(|| not_found("context"))?;
-            context.inputs.push(json!({
-                "method": method, "params": params, "ref": node.node_ref,
-                "point": {"x": r.x + r.width / 2.0, "y": r.y + r.height / 2.0},
-            }));
-            Ok(json!({}))
-        }
-        "element.select" => {
-            parse::<SelectParams>(params).map(|p| value(SelectResult { selected: p.values }))
-        }
-        "element.scroll_into_view" => Ok(value(ElementBox { rect: r })),
-        "element.screenshot" => {
-            parse::<ElementScreenshotParams>(params).and_then(|p| page_output::png(&p.to, p.format))
-        }
-        _ => Ok(json!({})),
+fn locate(engine: &mut Engine, target: &ElementTarget) -> Result<Value, ErrorObject> {
+    let profile = &target.profile.0;
+    let page = target.page.as_ref().map(|id| id.0.as_str());
+    let model = tracer::model_of(engine, profile, page)?;
+    let found = model_lookup::resolve(&model, &target.element);
+    let mut node = found.cloned().ok_or_else(|| not_found("element"))?;
+    node.selectors.clear();
+    let context = engine
+        .context(profile)
+        .ok_or_else(|| not_found("context"))?;
+    if let Some(geometry) = &mut node.geometry {
+        geometry.viewport.y -= context.view.scrolled;
     }
+    Ok(value(Located {
+        press: press_spot(&node, &model.viewport),
+        options: context.view.options(&model, &node),
+        viewport: model.viewport,
+        scroller: None,
+        node,
+    }))
+}
+
+/// The middle of the element when it is in view and nothing covers it.
+fn press_spot(node: &Node, viewport: &Viewport) -> Option<PressSpot> {
+    let geometry = node.geometry.as_ref().filter(|g| !g.occluded)?;
+    let place = geometry.viewport;
+    let (x, y) = (place.x + place.width / 2.0, place.y + place.height / 2.0);
+    let shown = x > 0.0 && y > 0.0 && x < viewport.width && y < viewport.height;
+    shown.then_some(PressSpot {
+        x,
+        y,
+        area: Rect {
+            x: place.x + place.width / 4.0,
+            y: place.y + place.height / 4.0,
+            width: place.width / 2.0,
+            height: place.height / 2.0,
+        },
+    })
+}
+
+fn files(engine: &mut Engine, params: Value) -> Result<Value, ErrorObject> {
+    let given: FilesParams = parse(params.clone())?;
+    let context = engine
+        .context(&given.profile.0)
+        .ok_or_else(|| not_found("context"))?;
+    context
+        .inputs
+        .push(json!({"method": "element.files", "params": params}));
+    Ok(value(FilesGiven { answered: true }))
 }

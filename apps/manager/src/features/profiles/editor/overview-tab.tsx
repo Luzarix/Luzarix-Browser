@@ -5,6 +5,7 @@ import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui/button";
 import { Chip, type ChipTone } from "@/shared/ui/chip";
 import { gpuName, shortSeed } from "../create/describe";
+import { ContinuityCard } from "./continuity-card";
 import { FindingLines } from "./fingerprint-tab";
 import { MetaCard } from "./meta-card";
 import type { Editor } from "./use-editor";
@@ -50,6 +51,7 @@ export function OverviewTab({ editor }: { editor: Editor }) {
   return (
     <div className="flex flex-col gap-4">
       <MetaCard editor={editor} />
+      <ContinuityCard report={editor.info?.continuity} />
       <section className="flex flex-col gap-3 rounded-[14px] border border-white/[0.07] bg-surface-2/50 p-4">
         <header className="flex flex-wrap items-center gap-2">
           {report && <Chip tone={scoreTone(report)}>{t("preview.score", { score: report.score })}</Chip>}

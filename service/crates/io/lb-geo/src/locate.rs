@@ -1,7 +1,8 @@
 //! From the exit addresses to the values the profile pins: the exit (addresses, country, city, UDP), languages,
-//! time zone and position.
+//! keyboard, time zone and position.
 
 use lb_profile_schema::Seed;
+use lb_profile_schema::device::keyboard::KeyboardLayout;
 use lb_profile_schema::geolocation::Coordinates;
 use lb_profile_schema::locale::{LanguageList, TimeZoneName};
 use lb_profile_schema::resolved::Exit;
@@ -10,7 +11,7 @@ use crate::error::{GeoError, GeoResult};
 use crate::exit_ip::ExitIps;
 use crate::geoip_db::GeoIpDb;
 use crate::geolocation::position;
-use crate::locale_from_country::{languages, timezone};
+use crate::zones::timezone;
 
 /// The values of a route's exit.
 #[derive(Debug, Clone, PartialEq)]
@@ -19,6 +20,8 @@ pub struct Located {
     pub exit: Exit,
     /// `navigator.languages` of the exit's country.
     pub languages: LanguageList,
+    /// The keyboard layout of the exit's country.
+    pub keyboard: KeyboardLayout,
     /// The time zone of the exit's place.
     pub timezone: TimeZoneName,
     /// A position near the exit's place (none when the database has no coordinates).
@@ -42,7 +45,8 @@ pub fn locate(exit: &ExitIps, database: &GeoIpDb, udp: bool, seed: &Seed) -> Geo
         .position
         .map(|(latitude, longitude)| position(latitude, longitude, place.accuracy_km, seed));
     Ok(Located {
-        languages: languages(&place.country),
+        languages: lb_locale::languages_in(&place.country),
+        keyboard: KeyboardLayout(lb_locale::computer(Some(&place.country)).keyboard.into()),
         timezone: timezone(&place.country, place.time_zone.as_deref(), place.position),
         geolocation,
         exit: Exit {

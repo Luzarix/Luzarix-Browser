@@ -6,9 +6,37 @@ mod support;
 use std::time::Duration;
 
 use lb_api::common::delivery::FilePath;
+use lb_profile_schema::ProfileId;
+use lb_profile_schema::resolved::Resolved;
+use lb_service::Service;
 use lb_test_proxies::ip_echo::ip_echo;
 use serde_json::json;
 use support::{client, service, wait_states};
+
+/// The interface locale the host of a profile starts with.
+fn interface_locale(service: &Service, id: &ProfileId) -> String {
+    let state = std::fs::read(service.layout.host_data(id).join("Local State")).expect("state");
+    let state: serde_json::Value = serde_json::from_slice(&state).expect("json");
+    state["intl"]["app_locale"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string()
+}
+
+/// The computer is one of Germany: its zone, languages, keyboard, fonts, voices and Chrome's own language.
+fn assert_german(service: &Service, id: &ProfileId, resolved: &Resolved) {
+    assert_eq!(resolved.timezone.as_ref().expect("zone").0, "Europe/Berlin");
+    assert_eq!(
+        resolved.languages.as_ref().expect("languages").0[0].0,
+        "de-DE"
+    );
+    assert_eq!(resolved.keyboard.as_ref().expect("keyboard").0, "de-DE");
+    assert!(resolved.geolocation.is_some());
+    let (profile, _) = service.profiles.get(id).expect("profile");
+    assert_eq!(profile.device.fonts.set.0, "windows-11/de-DE");
+    assert_eq!(profile.device.voices.set.0, "windows-11/de-DE");
+    assert_eq!(interface_locale(service, id), "de");
+}
 
 #[tokio::test(flavor = "multi_thread")]
 async fn geo_values_are_pinned_at_the_first_start() {
@@ -46,12 +74,7 @@ async fn geo_values_are_pinned_at_the_first_start() {
             ("DE", Some("Berlin"))
         );
         assert!(exit.udp, "direct routes carry UDP");
-        assert_eq!(resolved.timezone.as_ref().expect("zone").0, "Europe/Berlin");
-        assert_eq!(
-            resolved.languages.as_ref().expect("languages").0[0].0,
-            "de-DE"
-        );
-        assert!(resolved.geolocation.is_some());
+        assert_german(&service, &id, &resolved);
         if let Some(first) = &pinned {
             assert_eq!(first, &resolved, "pinned values stay");
         }

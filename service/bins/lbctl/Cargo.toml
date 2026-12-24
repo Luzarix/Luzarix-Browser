@@ -14,4 +14,4 @@ workspace = true
 clap = { workspace = true }
 lb-api-client.workspace = true
 serde_json.workspace = true
-tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "signal"] }

@@ -23,10 +23,14 @@ pub struct Context {
     pub clipboard: Option<String>,
     /// Input events received (for `fake:inputs`).
     pub inputs: Vec<Value>,
+    /// What the active page shows after the input it got.
+    pub view: crate::page_view::PageView,
     /// Open frame deliveries, each writing its ring.
     pub frames: Vec<crate::frames::FrameSource>,
     /// Number for the next frame delivery id.
     pub next_frames: u32,
+    /// Extensions.
+    pub extensions: crate::extensions::Extensions,
     /// `network.request` events asked for (`network.log.subscribe`).
     pub network_log: bool,
 }
@@ -38,6 +42,8 @@ pub struct Engine {
     pub contexts: BTreeMap<ProfileId, Context>,
     /// Log levels by category.
     pub log_levels: BTreeMap<String, String>,
+    /// Open DevTools connections with the parts of an unfinished command.
+    pub cdp: BTreeMap<String, String>,
     /// Set by `host.shutdown`.
     pub shutting_down: bool,
 }
@@ -47,5 +53,11 @@ impl Engine {
     pub fn context(&mut self, profile: &str) -> Option<&mut Context> {
         let id = ProfileId(profile.parse().ok()?);
         self.contexts.get_mut(&id)
+    }
+
+    /// A page whose address holds `fake:slow-close` makes closing its context take long.
+    pub fn closes_slowly(&self) -> bool {
+        let mut pages = self.contexts.values().flat_map(|context| &context.pages);
+        pages.any(|page| page.url.contains("fake:slow-close"))
     }
 }

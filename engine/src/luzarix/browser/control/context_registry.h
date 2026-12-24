@@ -6,6 +6,7 @@
 
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -13,9 +14,11 @@
 #include "base/files/file_path.h"
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
+#include "base/memory/ref_counted.h"
 #include "base/memory/weak_ptr.h"
 #include "base/values.h"
 #include "luzarix/browser/control/open_request.h"
+#include "luzarix/browser/control/pointer_events.h"
 
 class BrowserWindowInterface;
 class Profile;
@@ -25,10 +28,18 @@ namespace content {
 class WebContents;
 }
 
+namespace luzarix::profile_extensions {
+class ExtensionWatcher;
+}
+
 namespace luzarix::control {
 
 class ClosedWindowsWatcher;
+class CdpConnection;
+class ContextDownloads;
 class FramesDelivery;
+class PageEvents;
+class TracerWatch;
 
 using RpcReplyCallback = base::OnceCallback<void(base::DictValue)>;
 using RpcErrorCallback =
@@ -39,8 +50,8 @@ using RpcEventCallback =
 struct OpenContext {
   OpenContext();
   ~OpenContext();
-  OpenContext(OpenContext&&);
-  OpenContext& operator=(OpenContext&&);
+  OpenContext(const OpenContext&) = delete;
+  OpenContext& operator=(const OpenContext&) = delete;
 
   std::string profile_id;
   base::FilePath profile_path;
@@ -49,14 +60,26 @@ struct OpenContext {
   base::ListValue catalog_refs;
   bool restore_session = true;
   int next_page_seq = 1;
-  // Mouse buttons held by input of the API (ui::EF_*_MOUSE_BUTTON).
-  int held_buttons = 0;
+  scoped_refptr<Pointer> pointer = base::MakeRefCounted<Pointer>();
   // Revision of the last tracer snapshot of each page.
   std::map<std::string, uint64_t> tracer_revisions;
+  // Open `tracer.watch`es by the id of their page, then by their own (`w1`).
+  int next_watch_seq = 1;
+  std::map<std::string, std::map<std::string, std::unique_ptr<TracerWatch>>>
+      watches;
   // Open `frames.open` deliveries by id (`fr-1`, ...).
   int next_frames_seq = 1;
   std::map<std::string, std::unique_ptr<FramesDelivery>> frames;
+  // The open pages of all its windows by id; |events| keeps them current.
   std::map<std::string, raw_ptr<content::WebContents>> pages;
+  std::unique_ptr<PageEvents> events;
+  std::unique_ptr<ContextDownloads> downloads;
+  // Sends `extensions.changed`.
+  std::unique_ptr<profile_extensions::ExtensionWatcher> extension_watcher;
+  // Open DevTools connections (`cdp.open`) by the id the service gave them.
+  std::map<std::string, std::unique_ptr<CdpConnection>> cdp;
+  // `network.request` is on, for URLs containing this text.
+  std::optional<std::string> network_log;
 };
 
 // Manages open `lbc/1` browser contexts (`contexts.open / close / flush /
@@ -104,6 +127,20 @@ class ContextRegistry {
                        RpcReplyCallback reply,
                        RpcErrorCallback fail,
                        Profile* profile);
+  // The last steps of an open context: its extensions, then its tabs, then the
+  // answer.
+  void PrepareContext(OpenContext& ctx,
+                      OpenRequest request,
+                      RpcReplyCallback reply,
+                      RpcErrorCallback fail);
+  void OnExtensionsPrepared(const std::string& profile_id,
+                            std::vector<std::string> enabled,
+                            const std::vector<std::string>& start_urls,
+                            RpcReplyCallback reply,
+                            RpcErrorCallback fail,
+                            std::vector<std::string> problems);
+  void EmitExtensions(const std::string& profile_id,
+                      std::vector<std::string> enabled);
   void LaunchContextTabs(OpenContext& ctx,
                          const std::vector<std::string>& start_urls);
   void FlushProfileState(Profile* profile, base::OnceClosure done);

@@ -3,6 +3,8 @@
 
 #include "luzarix/browser/control/control_server.h"
 
+#include <optional>
+#include <string_view>
 #include <utility>
 
 #include "base/json/json_reader.h"
@@ -15,22 +17,23 @@
 #include "chrome/browser/lifetime/application_lifetime.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
-#include "luzarix/browser/control/data_handlers.h"
-#include "luzarix/browser/control/dialog_handlers.h"
-#include "luzarix/browser/control/frames_handlers.h"
+#include "luzarix/browser/control/file_chooser.h"
 #include "luzarix/browser/control/host_methods.h"
-#include "luzarix/browser/control/clipboard_handlers.h"
-#include "luzarix/browser/control/input_handlers.h"
-#include "luzarix/browser/control/page_handlers.h"
+#include "luzarix/browser/control/method_groups.h"
 #include "luzarix/browser/control/pipe_client_win.h"
 #include "luzarix/browser/control/rpc_errors.h"
-#include "luzarix/browser/control/tracer_handlers.h"
 
 namespace luzarix::control {
 
 namespace {
 
 constexpr int kHelloRequestId = 1;
+
+// Whole numbers have no fraction: base::Value keeps counts of bytes as doubles.
+std::optional<std::string> Write(const base::DictValue& message) {
+  return base::WriteJsonWithOptions(
+      message, base::OPTIONS_OMIT_DOUBLE_TYPE_PRESERVATION);
+}
 
 }  // namespace
 
@@ -58,6 +61,7 @@ ControlServer::ControlServer()
                                             KeepAliveRestartOption::DISABLED)),
       contexts_(base::BindRepeating(&ControlServer::SendEvent,
                                     base::Unretained(this))) {
+  FileChooser::TakeOver();
   ReportDialogs(contexts_, base::BindRepeating(&ControlServer::SendEvent,
                                                base::Unretained(this)));
 }
@@ -80,7 +84,7 @@ void ControlServer::SendHello(const std::string& token) {
   msg.Set("id", kHelloRequestId);
   msg.Set("method", "host.hello");
   msg.Set("params", std::move(params));
-  if (auto json = base::WriteJson(msg)) {
+  if (auto json = Write(msg)) {
     pipe_->SendLine(std::move(*json));
   }
 }
@@ -133,27 +137,9 @@ void ControlServer::DispatchRequest(base::Value id,
         weak_factory_.GetWeakPtr(), std::move(reply)));
   } else if (contexts_.Dispatch(method, params, &reply, &fail)) {
     return;
-  } else if (IsInputMethod(method)) {
-    DispatchInputMethod(contexts_, method, params, std::move(reply),
-                        std::move(fail));
-  } else if (IsClipboardMethod(method)) {
-    DispatchClipboardMethod(contexts_, method, params, std::move(reply),
-                            std::move(fail));
-  } else if (IsDataMethod(method)) {
-    DispatchDataMethod(contexts_, method, params, std::move(reply),
-                       std::move(fail));
-  } else if (IsDialogMethod(method)) {
-    DispatchDialogMethod(contexts_, method, params, std::move(reply),
-                         std::move(fail));
-  } else if (IsFramesMethod(method)) {
-    DispatchFramesMethod(contexts_, method, params, std::move(reply),
-                         std::move(fail));
-  } else if (IsTracerMethod(method)) {
-    DispatchTracerMethod(contexts_, method, params, std::move(reply),
-                         std::move(fail));
-  } else if (IsPageMethod(method)) {
-    DispatchPageMethod(contexts_, method, params, std::move(reply),
-                       std::move(fail));
+  } else if (const MethodGroup* group = GroupOf(method)) {
+    group->dispatch(contexts_, method, params, std::move(reply),
+                    std::move(fail));
   } else {
     std::move(fail).Run("method_not_found", "unsupported method: " + method);
   }
@@ -167,7 +153,7 @@ void ControlServer::SendReply(base::Value id, base::DictValue result) {
   msg.Set("jsonrpc", "2.0");
   msg.Set("id", std::move(id));
   msg.Set("result", std::move(result));
-  if (auto json = base::WriteJson(msg)) {
+  if (auto json = Write(msg)) {
     pipe_->SendLine(std::move(*json));
   }
 }
@@ -182,7 +168,7 @@ void ControlServer::SendError(base::Value id,
   msg.Set("jsonrpc", "2.0");
   msg.Set("id", std::move(id));
   msg.Set("error", RpcError(kind, std::move(message)));
-  if (auto json = base::WriteJson(msg)) {
+  if (auto json = Write(msg)) {
     pipe_->SendLine(std::move(*json));
   }
 }
@@ -195,7 +181,7 @@ void ControlServer::SendEvent(std::string method, base::DictValue params) {
   msg.Set("jsonrpc", "2.0");
   msg.Set("method", std::move(method));
   msg.Set("params", std::move(params));
-  if (auto json = base::WriteJson(msg)) {
+  if (auto json = Write(msg)) {
     pipe_->SendLine(std::move(*json));
   }
 }

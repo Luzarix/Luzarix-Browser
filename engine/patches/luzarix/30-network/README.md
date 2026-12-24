@@ -5,7 +5,8 @@ behind the gateway as a SOCKS5 proxy (`--proxy-server`), or transparent (ADR 000
 through the gateway, Chrome's own DNS client with the gateway's DNS endpoint — HTTP/3 as in a real Chrome).
 
 Patches: `closed-network.patch` (`//net`), `network-service.patch` (`//services/network`; spec `network_service.py`),
-`webrtc-local-names.patch` (content and Blink; spec `webrtc_local_names.py`).
+`webrtc-local-names.patch` (content and Blink; spec `webrtc_local_names.py`), `request-rules.patch` (Chrome's header
+service; spec `request_rules.py`, check `engine/build/context_check.py`).
 
 | Hook | Calls |
 |---|---|
@@ -22,3 +23,4 @@ Patches: `closed-network.patch` (`//net`), `network-service.patch` (`//services/
 | `NetworkContext::CreateMdnsResponder()` | `CreateLocalNameResponder()`: Chrome's `<uuid>.local` names without multicast DNS (ungoogled-chromium builds with `enable_mdns=false`) |
 | `P2PSocketManager::DnsRequest::Resolve()` | `AddressOfLocalName()`: `.local` names are answered from this process, never asked for outside |
 | `ENABLE_MDNS` guards on the way of a name (`PeerConnectionDependencyFactory`, `RenderFrameHostImpl`, the interface binders) | removed: the page's request reaches the network service |
+| `HttpHeaderInjectionService::HasRules()`, `HttpHeaderInjectionClient::OnTargetBeforeSendHeadersComplete()` | `luzarix::hooks::RequestRules`: a request a rule of `network.rules.set` is about fails or goes out with the rule's headers, web sockets too |

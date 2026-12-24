@@ -83,7 +83,7 @@ pub async fn storage_clear(
 }
 
 /// A file name without characters Windows refuses (`<>:"/\|?*` and control characters).
-fn safe_name(name: &str) -> String {
+pub fn safe_name(name: &str) -> String {
     let cleaned: String = name
         .chars()
         .map(|c| {

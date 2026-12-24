@@ -7,13 +7,20 @@ use lb_rpc::{CatalogEntry, catalog_table};
 use schemars::generate::SchemaSettings;
 use serde_json::{Value, json};
 
+use crate::carry::InputCarry;
+use crate::cdp::{CdpClose, CdpClosed, CdpMessage, CdpOpen, CdpSend};
 use crate::contexts::{
     ContextsClose, ContextsCompact, ContextsDigest, ContextsFlush, ContextsOpen,
+};
+use crate::element::{ElementFiles, ElementLocate};
+use crate::extensions::{
+    EngineExtensionsInstall, EngineExtensionsList, EngineExtensionsRemove, EngineExtensionsUpdate,
 };
 use crate::host::{
     HostChildCrashed, HostHello, HostLogLevel, HostReady, HostShutdown, HostStats, HostWarning,
     HostWindowsClosed,
 };
+use crate::marked::PagesMarked;
 use crate::{CONTROL_VERSION, passthrough};
 
 /// The service's own calls on the engine; the passed-through groups follow them.
@@ -26,6 +33,17 @@ pub const SERVICE_METHODS: &[CatalogEntry] = &[
     CatalogEntry::method::<ContextsFlush>(),
     CatalogEntry::method::<ContextsCompact>(),
     CatalogEntry::method::<ContextsDigest>(),
+    CatalogEntry::method::<ElementLocate>(),
+    CatalogEntry::method::<ElementFiles>(),
+    CatalogEntry::method::<InputCarry>(),
+    CatalogEntry::method::<PagesMarked>(),
+    CatalogEntry::method::<EngineExtensionsList>(),
+    CatalogEntry::method::<EngineExtensionsInstall>(),
+    CatalogEntry::method::<EngineExtensionsUpdate>(),
+    CatalogEntry::method::<EngineExtensionsRemove>(),
+    CatalogEntry::method::<CdpOpen>(),
+    CatalogEntry::method::<CdpSend>(),
+    CatalogEntry::method::<CdpClose>(),
 ];
 
 /// The engine's calls on the service.
@@ -37,6 +55,8 @@ pub const HOST_EVENTS: &[CatalogEntry] = &[
     CatalogEntry::event::<HostChildCrashed>(),
     CatalogEntry::event::<HostWarning>(),
     CatalogEntry::event::<HostWindowsClosed>(),
+    CatalogEntry::event::<CdpMessage>(),
+    CatalogEntry::event::<CdpClosed>(),
 ];
 
 /// `$id` of the schema.

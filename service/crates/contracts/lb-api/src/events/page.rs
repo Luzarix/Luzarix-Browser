@@ -76,7 +76,7 @@ pub struct PageCursor {
     pub profile: ProfileId,
     /// The page.
     pub page: PageId,
-    /// CSS cursor name (`pointer`, `text`, `default`).
+    /// CSS name of the cursor (`pointer`, `text`, `default`); `url` for a picture of the page's own.
     pub cursor: String,
 }
 lb_rpc::event!(PageCursor, "page.cursor");

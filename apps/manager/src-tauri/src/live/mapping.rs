@@ -123,6 +123,7 @@ pub(super) fn page_input(event: &ScreenInput, geometry: &Geometry) -> Option<Pag
             code: Some(code.to_string()),
             key: None,
             modifiers: modifiers(held),
+            ime: None,
         }),
     })
 }

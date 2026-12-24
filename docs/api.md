@@ -44,7 +44,7 @@ versions it speaks in `session.hello`; the service picks the highest common one 
 ## Remote access
 
 For web pages and for programs on other computers ([guide](guides/remote-access.md),
-[ADR 0012](adr/0012-remote-access.md)). Settings (`remote_access`): `enabled`, `port` (a free one when absent), `address`
+[ADR 0014](adr/0014-remote-access.md)). Settings (`remote_access`): `enabled`, `port` (a free one when absent), `address`
 (one address of the computer) or `all_interfaces`, `origins`. `service.remote_access.status` tells where the service
 listens, or why it does not.
 
@@ -130,8 +130,9 @@ request ids for 10 minutes).
   out.
 - An **element** is `{"ref": "f0:n12"}` (a node reference from the page model, stable while its document lives) or
   `{"query": {...}}` (the first node a page-model query finds: `{"css": "…"}`, `{"xpath": "…"}`,
-  `{"text": {"text": "…", "exact": false}}`, `{"role": {"role": "button", "name": "Sign in"}}`). Element actions go through native input: the element is scrolled into view, the
-  pointer moves to it, the click is trusted.
+  `{"text": {"text": "…", "exact": false}}`, `{"role": {"role": "button", "name": "Sign in"}}`). Element actions are
+  native input: the element is scrolled into view with the wheel, the pointer moves to it, the click is trusted. A
+  query waits for its element, a reference to a node that is gone fails at once.
 - **Ownership.** `profiles.update`, `profiles.delete`, `profiles.stop`, `profiles.kill` and `profiles.reclaim` on a
   profile whose creator is another client fail with `force_required` unless the call has `force: true`; the other
   client learns of it from the events (`by`). Starting, cloning, reading and page work need no `force`.
@@ -155,21 +156,23 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `remove` | `{version, channel?}` → `{}` | `conflict` while profiles run on it |
 | | `check_updates` | — → `EngineUpdates` | |
 | `profiles` | `list` | `{status?, labels?, folder?, tags?, search?, after?, limit?}` → `ProfileList` | Summaries, paged |
-| | `get` | `{profile}` → `ProfileInfo` | `profile.json` + `state.json` + run status, creator, engine, CDP URL |
+| | `get` | `{profile}` → `ProfileInfo` | `profile.json` + `state.json` + run status, creator, engine, CDP URL; `continuity` of an imported profile after its first start |
 | | `create` | `{meta, device?, locale?, network?, proxy_url?, behavior?, start?, automation?}` → `ProfileInfo` | `device`: `{"generate": {...}}` (default: like this computer) or `{"model": {...}}`; a fresh seed; `conflict` on a taken name |
 | | `update` | `{profile, force?, if_revision?, meta?, device?, locale?, network?, noise?, behavior?, start?, automation?, diagnostics?, locks?}` → `ProfileInfo` | Each given section replaces the stored one; `device` / `noise` need the profile stopped; `locks`: fields fixed by hand (ADR 0009) |
 | | `delete` | `{profile, force?}` → `{}` | A running profile is stopped first |
 | | `clone` | `{profile, name, copy_data?, fresh_fingerprint?}` → `ProfileInfo` | Source stopped |
 | | `export` | `{profiles, to, include?, protect, mode?, exclude_sites?}` → `ExportResult` | One encrypted, signed `.lbprofile` file ([`transfer.md`](transfer.md)); `protect`: `{"recipients": [...]}` or `{"password": "..."}`; `mode` `move` (default) or `copy`; stopped profiles only |
-| | `import_preview` | `{path, password?}` → `ImportPreview` | Sender, profiles, part and site sizes, warnings; nothing is written |
+| | `export_preview` | `{profiles}` → `ExportPreview` | What an export would take: bytes on disk by part (every optional part counted) and by site; nothing is written |
+| | `import_preview` | `{path, password?}` → `ImportPreview` | Sender (`own`: written on this computer), profiles, part and site sizes, warnings; nothing is written |
 | | `import` | `{path, password?, on_conflict?, enable_extensions?}` → `ImportResult` | Updates the engine first when the file needs a newer one; atomic |
 | | `reclaim` | `{profile, force?}` → `ProfileInfo` | A handed-over profile may start here again |
 | | `start` | `{profile, window_mode?, engine?, confirm_errors?}` → `ProfileInfo` | Returns once `starting`; `profile.state` follows |
 | | `stop` | `{profile, force?, timeout_ms?}` → `ProfileInfo` | Clean: cookies and storage flushed, session kept; killed after `timeout_ms` (30 s) |
 | | `kill` | `{profile, force?}` → `ProfileInfo` | Immediate |
+| | `check_leaks` | `{profile}` → `LeakReport` | Whether anything of a running profile goes past its route: connections, WebRTC, DNS (docs/network.md) |
 | `fingerprint` | `generate` | `{os?, like_host?, country?, class?, seed?, constraints?}` → `{device, noise, report}` | Deterministic for a given seed |
 | | `validate` | `{device, locale?, network?, diagnostics?, exit_country?}` → `ValidationReport` | Score and findings |
-| | `catalog.list` | `{kind?, os?}` → `CatalogList` | GPU, font and voice sets |
+| | `catalog.list` | `{kind?, os?}` → `CatalogList` | GPU, font and voice sets, the keyboards of `device.keyboard` |
 | `transfer` | `identity` | — → `{recipient_code, key_fingerprint}` | This manager's recipient code `lbr1…` |
 | | `contacts.list`, `contacts.add`, `contacts.remove` | — / `{name, recipient_code, trusted?}` / `{recipient_code}` | Known senders and recipients |
 | `proxies` | `list` | `{tags?, search?, after?, limit?}` → `ProxyList` | Passwords are never returned |
@@ -181,10 +184,10 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `pages` | `list` | `{profile}` → `{pages}` | |
 | | `open` | `{profile, url?, background?, wait?, timeout_ms?}` → `PageInfo` | |
 | | `close`, `activate` | `{profile, page}` → `{}` / `PageInfo` | |
-| | `navigate` | `{profile, page?, url, referrer?, wait?, timeout_ms?}` → `NavigationResult` | `wait`: `commit`, `dom_content_loaded`, `load` (default), `network_idle` |
-| | `reload`, `back`, `forward` | `{profile, page?, wait?, ...}` → `NavigationResult` | |
+| | `navigate` | `{profile, page?, url, referrer?, wait?, timeout_ms?}` → `NavigationResult` | `wait`: `commit`, `dom_content_loaded`, `load` (default), `network_idle` (nothing loaded for 500 ms after `load`). `timeout`: it takes longer than `timeout_ms`; `navigation_failed`: with Chrome's error (`net::ERR_…`). A server's own error page is a page, with its `status`. As after an address typed by a person, the active page has the keyboard; except for `commit`, a shown page has also drawn and takes clicks and keys |
+| | `reload`, `back`, `forward` | `{profile, page?, wait?, ...}` → `NavigationResult` | `invalid_state` without an entry to go to |
 | | `resize` | `{profile, page?, width, height}` → `WindowBounds` | Outer size, kept within the display |
-| | `screenshot` | `{profile, page?, full_page?, clip?, format?, quality?, to?}` → `ImageResult` | From the window's own frames |
+| | `screenshot` | `{profile, page?, full_page?, clip?, format?, quality?, to?}` → `ImageResult` | From the window's own frames, of a tab in the background too. `full_page`: the whole document, drawn from what the page paints (frames of other sites included) without a resize or a scroll the page could notice; what the page loads only on scrolling is not there yet, and WebP ends at 16383 pixels |
 | | `pdf` | `{profile, page?, landscape?, print_background?, scale?, paper_*?, to?}` → `BlobResult` | |
 | `input` | `mouse`, `key`, `wheel`, `touch` | `{profile, page?, event, raw?}` → `{}` | Native, trusted input; a press is preceded by movement unless `raw` |
 | | `text` | `{profile, page?, text, humanize?}` → `{}` | Key by key with natural rhythm, or one IME commit |
@@ -192,23 +195,27 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `schedule` | `{profile, page?, events: [{at_ms, event}]}` → `{played, duration_ms}` | Played by the engine itself, with exact timing |
 | | `drag` | `{profile, page?, from, to, button?, files?, humanize?}` → `{}` | Also drops files |
 | `clipboard` | `get`, `set` | `{profile}` / `{profile, content}` | What the profile's pages see: an offscreen profile has a clipboard of its own, a visible one uses the computer's |
-| `tracer` | `snapshot` | `{profile, page?, scope?, root?, format?, marks?, max_nodes?}` → `{revision, model? \| text?, marks?}` | `scope`: `interactive`, `full`, `text`; `format` `text`: one line per actionable element, or the readable text (scope `text`) |
+| `tracer` | `snapshot` | `{profile, page?, scope?, root?, format?, marks?, max_nodes?}` → `{revision, model? \| text?, marks?}` | `scope`: `interactive`, `full`, `text`; `format` `text`: one line per actionable element, or the readable text (scope `text`); `marks`: also a WebP picture of the viewport, one pixel to a CSS pixel, with a box and the `ref` at each element that can be acted on and seen |
 | | `at_point`, `query` | `{x, y}` / `{query, limit?}` → `{node?}` / `{nodes}` | Through every frame and shadow tree |
-| | `diff` | `{profile, page?, since}` → `{revision, diff}` | |
+| | `diff` | `{profile, page?, since}` → `{revision, diff}` | Between the snapshot `since` names and the page now |
 | | `watch`, `unwatch` | `{profile, page?, min_interval_ms?}` → `{watch}` / `{profile, watch}` → `{}` | `tracer.changed` events |
-| `element` | `click`, `type`, `select`, `hover`, `focus`, `scroll_into_view`, `upload`, `screenshot` | `{profile, page?, element, ...}` | Native input; `not_actionable` when hidden, covered or disabled; `timeout_ms` waits for actionability (5 s) |
-| `frames` | `open`, `close` | `{profile, page?, kind, max_fps?, max_size?}` → `FramesHandle` / `{profile, frames}` → `{}` | `kind`: `ring` (shared memory, `lfr/1` layout) or `texture` (D3D11 shared textures, `lfr` 1.1, [`frames.md`](frames.md)) |
+| `element` | `click`, `type`, `select`, `hover`, `focus`, `scroll_into_view`, `upload`, `screenshot` | `{profile, page?, element, ...}` | Native input; `not_actionable` when hidden, covered or disabled; `timeout_ms` waits for actionability (5 s). `type` writes after what the field holds, or `clear`s it first; `select` takes values or labels; `upload` clicks the input, or its label when the input is hidden; `screenshot` shows the part in view |
+| `frames` | `open`, `close` | `{profile, page?, kind, max_fps?, max_size?}` → `FramesHandle` / `{profile, frames}` → `{}` | `kind`: `ring` (shared memory, `lfr/1` layout) or `texture` (D3D11 shared textures, `lfr` 1.1, [`frames.md`](frames.md)). A delivery ends with the connection that opened it |
 | `stream` | `start`, `stop` | `{profile, page?, codec?, fps?, max_size?, to?}` → `{stream, url?}` / `{profile, stream}` → `{frames, bytes}` | Hardware H.264 to a loopback WebSocket (WebCodecs) or a file; HEVC and AV1 later ([`frames.md`](frames.md)) |
 | `cookies` | `get`, `set`, `delete`, `import`, `export` | see schema | Running profile. Every attribute (partition, creation and access times); `set` counts the cookies stored (invalid ones are left out); import / export as JSON (`Cookie` objects; import also reads the exports of cookie extensions and automation tools: `expirationDate`, `httpOnly`, `sameSite`, `hostOnly`) or Netscape `cookies.txt` |
 | `storage` | `clear` | `{profile, types, origins?}` → `{count}` | `count`: the kinds cleared; session storage goes with local storage; with `origins`, cookies, HTTP cache and history of their registrable domains |
 | `downloads` | `list`, `set_dir`, `cancel` | `{profile}` / `{profile, path}` / `{profile, download}` | |
-| `dialogs` | `answer` | `{profile, page?, accept, text?}` → `{}` | After `dialog.opened` |
-| `permissions` | `set` | `{profile, origin, name, state}` → `{}` | |
-| `network` | `log.subscribe` | `{profile, enabled, url_contains?}` → `{}` | `network.request` events: URL, method, status, timings — never bodies |
+| `dialogs` | `answer` | `{profile, page?, accept, text?, username?, password?}` → `{}` | After `dialog.opened`; `text` for a prompt, `username` and `password` for a login; for a permission `accept` is Allow or Block, kept for the site as Chrome keeps it |
+| `permissions` | `set` | `{profile, origin, name, state}` → `{}` | The origin's site setting, as the user changes it in Chrome's settings; `prompt` returns it to the browser's default |
+| `network` | `log.subscribe` | `{profile, enabled, url_contains?}` → `{}` | `network.request` events: URL, method, status, timings — never bodies; ends with the connection |
 | | `rules.set` | `{profile, rules}` → `{count}` | Block, or set request headers |
 | `script` | `evaluate` | `{profile, page?, expression, world?, await_promise?, timeout_ms?}` → `{value, type, exception?}` | `world`: `isolated` (default) or `main` (visible to careful pages) |
-| `automation` | `cdp.enable`, `cdp.disable` | `{profile}` → `{ws_url}` / `{}` | Hardened CDP on 127.0.0.1 with a token path; leaves more traces than the native API |
-| `extensions` | `list`, `install`, `remove` | `{profile}` / `{profile, path, enable?}` / `{profile, extension}` | Stopped profile for install and remove |
+| `automation` | `cdp.enable`, `cdp.disable` | `{profile}` → `{ws_url}` / `{}` | CDP for Playwright and Puppeteer: a WebSocket of the service on 127.0.0.1 with a secret in its path, for as long as the profile runs; leaves more traces than the native API ([`guides/playwright.md`](guides/playwright.md)) |
+| `extensions` | `list` | `{profile}` → `{extensions}` | Id, name, version, on or off, pinned, icon; the browser's own are not listed. Running or stopped profile, as every method of the group. Guide: [`guides/extensions.md`](guides/extensions.md) |
+| | `install` | `{profile, path? \| package?, enable?, pin?, force?}` → `ExtensionInfo` | `path`: an unpacked folder, a `.crx` (signature checked) or a `.zip`; `package`: from the library. Installing a newer version updates; `conflict` for an older one |
+| | `update` | `{profile, extension, enabled?, pinned?, force?}` → `ExtensionInfo` | On or off; button on the toolbar or in the menu |
+| | `remove` | `{profile, extension, force?}` → `{}` | With its data; in a stopped profile at the next start, before any page opens |
+| | `library.list`, `library.remove` | — → `{packages}` / `{package}` → `{}` | Packages installed before, kept once for every profile; profiles keep their copies |
 
 ## Events (1.0)
 
@@ -220,9 +227,10 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `profile.warning` | `{id, source, message_key, args?}` | Validator, network protection, engine |
 | `profile.export_progress`, `profile.import_progress` | `{path, done_bytes, total_bytes?}` | During a transfer |
 | `page.created` | `{profile, page: PageInfo}` | A tab opened (by a call, a link or a script) |
-| `page.closed`, `page.navigated`, `page.loaded`, `page.title`, `page.cursor` | `{profile, page, ...}` | `cursor`: the CSS cursor, for embedding applications that draw their own |
-| `dialog.opened` | `{profile, page, kind, message, default_text?}` | Answer with `dialogs.answer` |
+| `page.closed`, `page.navigated`, `page.loaded`, `page.title`, `page.cursor` | `{profile, page, ...}` | `cursor`: the CSS name of the cursor the page wants under the pointer (`url`: a picture of the page's own), told when it changes, for embedding applications that draw their own |
+| `dialog.opened` | `{profile, page, kind, message, default_text?, origin?, permissions?}` | Answer with `dialogs.answer`. `kind`: `alert`, `confirm`, `prompt`, `beforeunload`, `login` (the server `origin` asks for a name and a password; told again after a wrong one), or `permission`: `origin` asks for `permissions`; unanswered it stays open, as with a person who ignores it |
 | `download.started`, `download.progress`, `download.finished` | `{profile, download \| id, ...}` | |
+| `extensions.changed` | `{profile, enabled}` | An extension was installed, removed, switched or pinned, by a call or by the user in the window; `enabled`: the ids that are on |
 | `tracer.changed` | `{profile, page, watch, revision}` | Watched model changed |
 | `frames.stats` | `{profile, frames, fps, dropped, latency_ms}` | Once a second per frame delivery |
 | `proxy.health` | `{proxy, ok, latency_ms?, error?}` | A proxy in use stopped or started answering |

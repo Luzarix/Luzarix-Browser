@@ -4,6 +4,7 @@
 
 mod support;
 
+use serde_json::json;
 use support::command_line::{Environment, sibling};
 
 /// A running profile `Web` of a fresh service.
@@ -70,12 +71,14 @@ fn other_page_groups_over_the_command_line() {
     env.lbctl(&["clipboard", "set", "Web", "copied"]);
     let clipboard = env.lbctl(&["clipboard", "get", "Web"]);
     assert_eq!(clipboard["text"], "copied", "{clipboard}");
-    let frames = env.lbctl(&["frames", "open", "Web", "--fps", "15"]);
+    let (mut watching, frames) = env.lbctl_staying(&["frames", "open", "Web", "--fps", "15"]);
     let id = frames["frames"]
         .as_str()
         .expect("a frame delivery")
         .to_string();
     env.lbctl(&["frames", "close", "Web", &id]);
+    watching.kill().expect("it was still there");
+    watching.wait().expect("ended");
     let stream = env.lbctl(&["stream", "start", "Web", "--fps", "15"]);
     assert!(
         stream["url"]
@@ -124,16 +127,16 @@ fn tracer_and_elements_over_the_command_line() {
         env.lbctl(&["tracer", "at", "Web", "700", "450"])["node"]["ref"],
         "f0:n10"
     );
-    assert_eq!(
-        env.lbctl(&["tracer", "diff", "Web", "7"])["diff"]["reset"],
-        false
-    );
+    let diff = env.lbctl(&["tracer", "diff", "Web", "7"])["diff"].clone();
+    assert_eq!((&diff["reset"], &diff["to"]), (&json!(false), &json!(7)));
+    let unknown = env.lbctl(&["tracer", "diff", "Web", "3"])["diff"].clone();
+    assert_eq!(unknown["reset"], true, "nobody was given revision 3");
     elements_over_the_command_line(&env);
     env.lbctl(&["profiles", "stop", "Web"]);
     env.lbctl(&["service", "shutdown"]);
 }
 
-/// `lbctl element ...` on the recorded login form.
+/// `lbctl element ...` on the recorded login and order forms.
 fn elements_over_the_command_line(env: &Environment) {
     env.lbctl(&["element", "click", "Web", "f0:n10"]);
     env.lbctl(&[
@@ -145,10 +148,6 @@ fn elements_over_the_command_line(env: &Environment) {
         "--input",
         "ann@example.com",
     ]);
-    assert_eq!(
-        env.lbctl(&["element", "select", "Web", "f0:n8", "--value", "on"])["selected"][0],
-        "on"
-    );
     let shot = env.data.join("element.png");
     env.lbctl(&[
         "element",
@@ -161,4 +160,7 @@ fn elements_over_the_command_line(env: &Environment) {
     ]);
     assert!(shot.exists(), "the element's image is in the file");
     fails(env, &["element", "hover", "Web", "f0:n999"], "no element");
+    env.lbctl(&["pages", "navigate", "Web", "https://shop.example/order"]);
+    let choice = ["element", "select", "Web", "f0:n3", "--value", "Germany"];
+    assert_eq!(env.lbctl(&choice)["selected"][0], "de");
 }

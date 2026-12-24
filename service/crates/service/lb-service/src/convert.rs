@@ -13,9 +13,11 @@ use crate::service::Service;
 
 /// `profiles.get` view of a profile.
 pub fn profile_info(service: &Service, profile: Profile, state: ProfileState) -> ProfileInfo {
+    let id = profile.id;
     let status = service.registry.status(&profile.id);
     let creator = service.registry.creator(&profile.id);
     let (engine, started_by) = service.runtime.describe(&profile.id);
+    let cdp_url = service.cdp.url(&profile.id);
     ProfileInfo {
         profile,
         state,
@@ -24,7 +26,8 @@ pub fn profile_info(service: &Service, profile: Profile, state: ProfileState) ->
         engine,
         started_by,
         error: None,
-        cdp_url: None,
+        cdp_url,
+        continuity: crate::transfer::continuity::report(service, &id),
     }
 }
 

@@ -15,15 +15,21 @@ class WebContents;
 
 namespace luzarix::hooks {
 
-// Who hears that a page opened a JavaScript dialog (lbc/1 `dialog.opened`):
-// the page, the kind (`alert`, `confirm`, `prompt`, `beforeunload`), the
-// message and a prompt's default text. Set by the control endpoint; the UI
-// thread only.
-using DialogSink =
-    base::RepeatingCallback<void(content::WebContents* contents,
-                                 std::string_view kind,
-                                 const std::u16string& message,
-                                 const std::u16string& default_text)>;
+// A dialog a page waits for: `alert`, `confirm`, `prompt`, `beforeunload` or
+// `login` (a server asks for a name and a password).
+struct PageDialog {
+  std::string_view kind;
+  std::u16string message;
+  // Of a prompt.
+  std::u16string default_text;
+  // Who asks for a login.
+  std::string origin;
+};
+
+// Who hears that a page opened a dialog (lbc/1 `dialog.opened`). Set by the
+// control endpoint; the UI thread only.
+using DialogSink = base::RepeatingCallback<void(content::WebContents* contents,
+                                                const PageDialog& dialog)>;
 
 void SetDialogSink(DialogSink sink);
 
@@ -36,6 +42,12 @@ void NotifyDialogOpened(content::WebContents* contents,
 
 // The same for a beforeunload dialog.
 void NotifyBeforeUnloadDialog(content::WebContents* contents);
+
+// Chrome shows its login dialog, which says |authority| and |explanation|.
+void NotifyLoginDialog(content::WebContents* contents,
+                       const std::u16string& authority,
+                       const std::u16string& explanation,
+                       const std::string& origin);
 
 }  // namespace luzarix::hooks
 

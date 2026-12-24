@@ -1,0 +1,720 @@
+{
+ "format": "lb-catalog/1",
+ "kind": "voice_sets",
+ "records": [
+  {
+   "id": "windows-11/en-GB",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft George - English (United Kingdom)",
+     "lang": "en-GB",
+     "local_service": true,
+     "default": true
+    },
+    {
+     "name": "Microsoft Hazel - English (United Kingdom)",
+     "lang": "en-GB",
+     "local_service": true,
+     "default": false
+    },
+    {
+     "name": "Microsoft Susan - English (United Kingdom)",
+     "lang": "en-GB",
+     "local_service": true,
+     "default": false
+    }
+   ]
+  },
+  {
+   "id": "windows-11/de-DE",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Hedda - German (Germany)",
+     "lang": "de-DE",
+     "local_service": true,
+     "default": true
+    },
+    {
+     "name": "Microsoft Katja - German (Germany)",
+     "lang": "de-DE",
+     "local_service": true,
+     "default": false
+    },
+    {
+     "name": "Microsoft Stefan - German (Germany)",
+     "lang": "de-DE",
+     "local_service": true,
+     "default": false
+    }
+   ]
+  },
+  {
+   "id": "windows-11/fr-FR",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Hortense - French (France)",
+     "lang": "fr-FR",
+     "local_service": true,
+     "default": true
+    },
+    {
+     "name": "Microsoft Julie - French (France)",
+     "lang": "fr-FR",
+     "local_service": true,
+     "default": false
+    },
+    {
+     "name": "Microsoft Paul - French (France)",
+     "lang": "fr-FR",
+     "local_service": true,
+     "default": false
+    }
+   ]
+  },
+  {
+   "id": "windows-11/es-ES",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Helena - Spanish (Spain)",
+     "lang": "es-ES",
+     "local_service": true,
+     "default": true
+    },
+    {
+     "name": "Microsoft Laura - Spanish (Spain)",
+     "lang": "es-ES",
+     "local_service": true,
+     "default": false
+    },
+    {
+     "name": "Microsoft Pablo - Spanish (Spain)",
+     "lang": "es-ES",
+     "local_service": true,
+     "default": false
+    }
+   ]
+  },
+  {
+   "id": "windows-11/es-MX",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Raul - Spanish (Mexico)",
+     "lang": "es-MX",
+     "local_service": true,
+     "default": true
+    },
+    {
+     "name": "Microsoft Sabina - Spanish (Mexico)",
+     "lang": "es-MX",
+     "local_service": true,
+     "default": false
+    }
+   ]
+  },
+  {
+   "id": "windows-11/it-IT",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Cosimo - Italian (Italy)",
+     "lang": "it-IT",
+     "local_service": true,
+     "default": true
+    },
+    {
+     "name": "Microsoft Elsa - Italian (Italy)",
+     "lang": "it-IT",
+     "local_service": true,
+     "default": false
+    }
+   ]
+  },
+  {
+   "id": "windows-11/pt-BR",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Daniel - Portuguese (Brazil)",
+     "lang": "pt-BR",
+     "local_service": true,
+     "default": true
+    },
+    {
+     "name": "Microsoft Maria - Portuguese (Brazil)",
+     "lang": "pt-BR",
+     "local_service": true,
+     "default": false
+    }
+   ]
+  },
+  {
+   "id": "windows-11/pt-PT",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Helia - Portuguese (Portugal)",
+     "lang": "pt-PT",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/pl-PL",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Adam - Polish (Poland)",
+     "lang": "pl-PL",
+     "local_service": true,
+     "default": true
+    },
+    {
+     "name": "Microsoft Paulina - Polish (Poland)",
+     "lang": "pl-PL",
+     "local_service": true,
+     "default": false
+    }
+   ]
+  },
+  {
+   "id": "windows-11/nl-NL",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Frank - Dutch (Netherlands)",
+     "lang": "nl-NL",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/tr-TR",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Tolga - Turkish (Turkey)",
+     "lang": "tr-TR",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/ru-RU",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Irina - Russian (Russia)",
+     "lang": "ru-RU",
+     "local_service": true,
+     "default": true
+    },
+    {
+     "name": "Microsoft Pavel - Russian (Russia)",
+     "lang": "ru-RU",
+     "local_service": true,
+     "default": false
+    }
+   ]
+  },
+  {
+   "id": "windows-11/cs-CZ",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Jakub - Czech (Czech Republic)",
+     "lang": "cs-CZ",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/sk-SK",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Filip - Slovak (Slovakia)",
+     "lang": "sk-SK",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/hu-HU",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Szabolcs - Hungarian (Hungary)",
+     "lang": "hu-HU",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/ro-RO",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Andrei - Romanian (Romania)",
+     "lang": "ro-RO",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/bg-BG",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Ivan - Bulgarian (Bulgaria)",
+     "lang": "bg-BG",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/el-GR",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Stefanos - Greek (Greece)",
+     "lang": "el-GR",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/hr-HR",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Matej - Croatian (Croatia)",
+     "lang": "hr-HR",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/sl-SI",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Lado - Slovenian (Slovenia)",
+     "lang": "sl-SI",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/sv-SE",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Bengt - Swedish (Sweden)",
+     "lang": "sv-SE",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/da-DK",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Helle - Danish (Denmark)",
+     "lang": "da-DK",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/nb-NO",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Jon - Norwegian (Bokmål)",
+     "lang": "nb-NO",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/fi-FI",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Heidi - Finnish (Finland)",
+     "lang": "fi-FI",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/he-IL",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Asaf - Hebrew (Israel)",
+     "lang": "he-IL",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/ar-SA",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Naayf - Arabic (Saudi)",
+     "lang": "ar-SA",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/th-TH",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Pattara - Thai (Thailand)",
+     "lang": "th-TH",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/vi-VN",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft An - Vietnamese (Vietnam)",
+     "lang": "vi-VN",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/id-ID",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Andika - Indonesian (Indonesia)",
+     "lang": "id-ID",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/ja-JP",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Ayumi - Japanese (Japan)",
+     "lang": "ja-JP",
+     "local_service": true,
+     "default": true
+    },
+    {
+     "name": "Microsoft Haruka - Japanese (Japan)",
+     "lang": "ja-JP",
+     "local_service": true,
+     "default": false
+    },
+    {
+     "name": "Microsoft Ichiro - Japanese (Japan)",
+     "lang": "ja-JP",
+     "local_service": true,
+     "default": false
+    },
+    {
+     "name": "Microsoft Sayaka - Japanese (Japan)",
+     "lang": "ja-JP",
+     "local_service": true,
+     "default": false
+    }
+   ]
+  },
+  {
+   "id": "windows-11/ko-KR",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Heami - Korean (Korean)",
+     "lang": "ko-KR",
+     "local_service": true,
+     "default": true
+    }
+   ]
+  },
+  {
+   "id": "windows-11/zh-CN",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Huihui - Chinese (Simplified, PRC)",
+     "lang": "zh-CN",
+     "local_service": true,
+     "default": true
+    },
+    {
+     "name": "Microsoft Kangkang - Chinese (Simplified, PRC)",
+     "lang": "zh-CN",
+     "local_service": true,
+     "default": false
+    },
+    {
+     "name": "Microsoft Yaoyao - Chinese (Simplified, PRC)",
+     "lang": "zh-CN",
+     "local_service": true,
+     "default": false
+    }
+   ]
+  },
+  {
+   "id": "windows-11/zh-TW",
+   "version": 1,
+   "source": {
+    "origin": "public",
+    "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+    "collected_at": "2026-12-23"
+   },
+   "os": "windows",
+   "voices": [
+    {
+     "name": "Microsoft Hanhan - Chinese (Traditional, Taiwan)",
+     "lang": "zh-TW",
+     "local_service": true,
+     "default": true
+    },
+    {
+     "name": "Microsoft Yating - Chinese (Traditional, Taiwan)",
+     "lang": "zh-TW",
+     "local_service": true,
+     "default": false
+    },
+    {
+     "name": "Microsoft Zhiwei - Chinese (Traditional, Taiwan)",
+     "lang": "zh-TW",
+     "local_service": true,
+     "default": false
+    }
+   ]
+  }
+ ]
+}

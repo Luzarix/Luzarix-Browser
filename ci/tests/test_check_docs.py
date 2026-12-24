@@ -32,3 +32,14 @@ def test_register_rows_need_an_owner(tmp_path, monkeypatch):
         encoding="utf-8",
     )
     assert docs.rows_without_owner(register) == ["conflicts.md: row 3a has no owner work unit"]
+
+
+def test_risks_need_a_test_that_exists(tmp_path, monkeypatch):
+    monkeypatch.setattr(docs, "REPO", tmp_path)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "there.py").write_text("", encoding="utf-8")
+    register = tmp_path / "conflicts.md"
+    rows = ["`tests/there.py` case `one`, `beside.py`", "`tests/gone.py`", "later: on a Mac (WU-E-07)", "some day"]
+    register.write_text("\n".join(f"| {n} | risk | {test} |" for n, test in enumerate(rows, 1)), encoding="utf-8")
+    assert docs.risks_without_test(register) == ["conflicts.md: row 2 names a missing test: tests/gone.py",
+                                                 "conflicts.md: row 4 names no test"]

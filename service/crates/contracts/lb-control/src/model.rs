@@ -36,6 +36,10 @@ pub struct EngineModel {
     pub geolocation: Option<Coordinates>,
     /// Keyboard layout in effect.
     pub keyboard: KeyboardLayout,
+    /// What its keys type: a document of the device catalogue. Absent for a layout the catalogue does not know, which
+    /// then types as the US one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keyboard_keys: Option<CatalogDocument>,
     /// The profile's seed.
     pub noise: Noise,
     /// Input behaviour.
@@ -52,7 +56,17 @@ pub struct EngineModel {
     pub disabled_surfaces: Vec<Surface>,
 }
 
-/// A document of the device catalogue (a GPU or voice set). Its format belongs to the catalogue; `lbc/1` carries
+impl EngineModel {
+    /// The anisotropic filtering the graphics driver forces, for [`crate::ENV_ANISOTROPIC_FILTERING`] of the host that
+    /// opens this model; `None`: the driver's default. With WebGL left native the host's own driver decides.
+    pub fn host_anisotropy(&self) -> Option<u32> {
+        let native = self.disabled_surfaces.contains(&Surface::Webgl);
+        let driver = self.device.graphics_driver.filter(|_| !native)?;
+        Some(driver.anisotropic_filtering.samples())
+    }
+}
+
+/// A document of the device catalogue (a GPU or voice set, a keyboard layout). Its format belongs to the catalogue; `lbc/1` carries
 /// it unchanged.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(transparent)]

@@ -8,6 +8,8 @@
 #include <utility>
 
 #include "base/i18n/case_conversion.h"
+#include "base/strings/string_number_conversions.h"
+#include "base/strings/string_split.h"
 #include "base/strings/utf_string_conversions.h"
 #include "luzarix/core/tracer/text.h"
 
@@ -81,6 +83,34 @@ std::optional<NodeQuery> ParseNodeQuery(const base::DictValue& query) {
     return std::nullopt;
   }
   return out;
+}
+
+std::optional<NodeId> ParseNodeRef(std::string_view ref) {
+  const std::optional<std::pair<std::string_view, std::string_view>> parts =
+      base::SplitStringOnce(ref, ':');
+  NodeId id;
+  if (!parts || !parts->first.starts_with("f") ||
+      !parts->second.starts_with("n") ||
+      !base::StringToInt(parts->first.substr(1), &id.frame) ||
+      !base::StringToInt(parts->second.substr(1), &id.dom_node_id) ||
+      id.frame < 0) {
+    return std::nullopt;
+  }
+  return id;
+}
+
+std::vector<TreeNode> NodesAt(const ContentTree& tree, NodeId id, bool whole) {
+  for (const TreeNode& node : tree.nodes) {
+    if (node.frame == id.frame && node.dom_node_id == id.dom_node_id) {
+      const auto first = tree.nodes.begin() + node.begin;
+      return std::vector<TreeNode>(
+          first, whole ? tree.nodes.begin() + node.end : first + 1);
+    }
+  }
+  if (static_cast<size_t>(id.frame) >= tree.frames.size()) {
+    return {};
+  }
+  return {BareNode(id.frame, id.dom_node_id)};
 }
 
 std::vector<TreeNode> MatchingNodes(const ContentTree& tree,

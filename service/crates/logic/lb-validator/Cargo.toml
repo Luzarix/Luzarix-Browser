@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 lb-catalog.workspace = true
+lb-locale.workspace = true
 lb-platform.workspace = true
 lb-profile-schema.workspace = true
 serde_json.workspace = true

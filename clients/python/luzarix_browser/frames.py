@@ -12,6 +12,7 @@ from __future__ import annotations
 import sys
 import time
 from dataclasses import dataclass
+from typing import Any
 
 HEADER_SIZE = 4096
 MAGIC = 0x3152464C   # "LFR1"
@@ -23,8 +24,10 @@ AT_SEQ, AT_FRAME, AT_TIME, AT_WIDTH, AT_HEIGHT, AT_STRIDE = 0, 8, 16, 24, 28, 32
 META, META_SIZE = 512, 256
 META_DPR, META_DAMAGE_COUNT, META_CONTENT, META_DAMAGE = 8, 12, 16, 32
 MAX_DAMAGE = 8
-# How often the ring is asked for a new frame.
+# How often a ring is asked for a new frame when it has no free consumer entry.
 POLL_SECONDS = 0.001
+# The longest sleep on the writer's signal before the ring is looked at again.
+WAKE_SECONDS = 0.05
 
 Rect = tuple[int, int, int, int]
 
@@ -44,6 +47,7 @@ class Frame:
     height: int
     stride: int
     pixels: bytes
+    """A copy of the picture (B, G, R, X), `stride * height` bytes; `memoryview(pixels)` slices it without copying."""
     dpr: float
     content: Rect
     """The page's viewport in the frame: x, y, width, height."""
@@ -60,44 +64,59 @@ class Frame:
 
 class FrameRing:
     """The newest frame of a ring, by its name. A page that changes its size gets a new ring of the same name; `read`
-    goes on with that one."""
+    goes on with that one. Use one ring from one thread."""
 
     def __init__(self, name: str):
         self.name = name
         self._seen = 0
-        self._memory = _open(name)
+        # None between a closed ring and the one that follows.
+        self._memory: Any = None
+        self._registration: Any = None
+        self._take(_open(name))
+
+    def _take(self, memory) -> None:
+        from ._consumers import Registration  # noqa: PLC0415 (Windows only)
+
+        self._memory, self._seen = memory, 0
+        self._registration = Registration.take(memory, self.name)
 
     def read(self, timeout: float | None = None) -> Frame | None:
         """The newest frame not read yet; waits for one up to `timeout` seconds. `None` when the time is over or the
         delivery ended."""
         end = None if timeout is None else time.monotonic() + timeout
         while True:
-            if self._memory.u32(AT_STATE) != OPEN and not self._reopen(end):
+            if (self._memory is None or self._memory.u32(AT_STATE) != OPEN) and not self._reopen(end):
                 return None
             frame = self._newest()
             if frame:
                 self._seen = frame.number
                 return frame
-            if end is not None and time.monotonic() >= end:
+            left = WAKE_SECONDS if end is None else end - time.monotonic()
+            if left <= 0:
                 return None
-            time.sleep(POLL_SECONDS)
+            if self._registration:
+                self._registration.wait(min(left, WAKE_SECONDS))
+            else:
+                time.sleep(POLL_SECONDS)
 
     def _reopen(self, end: float | None) -> bool:
         """Waits for the ring that follows a closed one: a moment when the size changed, never when the page is gone."""
+        # The closed ring is let go first: the writer cannot make a larger one of this name while it is held.
+        self.close()
         limit = min(end or float("inf"), time.monotonic() + 1)
-        while time.monotonic() < limit:
+        while True:
             try:
                 memory = _open(self.name)
             except (OSError, NotARing):
-                time.sleep(POLL_SECONDS)
-                continue
-            if memory.u32(AT_STATE) == OPEN:
-                self._memory.close()
-                self._memory, self._seen = memory, 0
-                return True
-            memory.close()
+                memory = None
+            if memory is not None:
+                if memory.u32(AT_STATE) == OPEN:
+                    self._take(memory)
+                    return True
+                memory.close()
+            if time.monotonic() >= limit:
+                return False
             time.sleep(POLL_SECONDS)
-        return False
 
     def _newest(self) -> Frame | None:
         memory = self._memory
@@ -121,8 +140,13 @@ class FrameRing:
         return frame if memory.u64(at + AT_SEQ) == before else None
 
     def close(self) -> None:
-        """Lets go of the shared memory; `frames.close` ends the delivery."""
-        self._memory.close()
+        """Gives the consumer entry back and lets go of the shared memory; `frames.close` ends the delivery."""
+        if self._registration:
+            self._registration.release()
+            self._registration = None
+        if self._memory is not None:
+            self._memory.close()
+            self._memory = None
 
     def __enter__(self) -> "FrameRing":
         return self
