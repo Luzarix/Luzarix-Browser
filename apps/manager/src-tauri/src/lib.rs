@@ -121,6 +121,7 @@ fn window_handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         commands::proxies::proxies_add,
         commands::proxies::proxies_import,
         commands::proxies::proxies_check,
+        commands::proxies::proxies_check_url,
         commands::proxies::proxies_rotate,
         commands::proxies::proxies_label,
         commands::proxies::proxies_delete,

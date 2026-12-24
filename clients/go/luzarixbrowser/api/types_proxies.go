@@ -61,6 +61,9 @@ type ProxyCheckParams struct {
 	Proxy *ProxyId `json:"proxy,omitzero"`
 	// A proxy that is not listed.
 	URL *ProxyUrl `json:"url,omitzero"`
+	// The service asked for the exit IP (an `http` or `https` URL that answers with the caller's address), instead
+	// of the ones of the settings.
+	Service *string `json:"service,omitzero"`
 }
 
 // ProxyDeleteParams: Params of `proxies.delete`.

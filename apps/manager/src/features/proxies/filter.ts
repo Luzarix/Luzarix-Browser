@@ -1,0 +1,34 @@
+/** Search and state filter of the proxy list. Pure functions. */
+
+import type { ProxyInfo } from "@/shared/api/types";
+
+/** Every proxy, those that worked at the last check, or those that did not. */
+export type StateChoice = "all" | "working" | "failed";
+
+export interface ProxyFilter {
+  search: string;
+  state: StateChoice;
+}
+
+export const NO_PROXY_FILTER: ProxyFilter = { search: "", state: "all" };
+
+function inState(proxy: ProxyInfo, state: StateChoice): boolean {
+  return state === "all" || (proxy.last_check !== undefined && proxy.last_check.ok === (state === "working"));
+}
+
+/** The proxies the table shows, in the order given. */
+export function filterProxies(proxies: ProxyInfo[], { search, state }: ProxyFilter): ProxyInfo[] {
+  const wanted = search.trim().toLowerCase();
+  return proxies.filter((proxy) => {
+    const exit = proxy.last_check?.exit;
+    const text = [proxy.name, `${proxy.host}:${proxy.port}`, proxy.protocol, exit?.country, exit?.city, ...(exit?.ips ?? []), ...(proxy.tags ?? [])].join(" ");
+    return inState(proxy, state) && text.toLowerCase().includes(wanted);
+  });
+}
+
+/** Whether a proxy with this address and user is in the list already. */
+export function isListed(proxies: ProxyInfo[], address: { protocol: string; host: string; port: string; user: string }): boolean {
+  return proxies.some((proxy) =>
+    proxy.protocol === address.protocol && proxy.host.toLowerCase() === address.host.trim().toLowerCase() &&
+    proxy.port === Number(address.port) && (proxy.username ?? "") === address.user);
+}

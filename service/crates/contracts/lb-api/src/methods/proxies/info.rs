@@ -51,12 +51,12 @@ pub enum ProxyProtocol {
     Socks5,
 }
 
-/// A proxy as a URL: `protocol://[user:password@]host:port`.
+/// A proxy as a URL: `protocol://[user:password@]host:port`, `@`, `:`, `/` and `%` in the name and password as `%XX`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(transparent)]
 pub struct ProxyUrl(
     #[schemars(regex(
-        pattern = r"^(http|https|socks4|socks4a|socks5)://([^@/\s]+@)?[^@/\s:]+:[0-9]{1,5}$"
+        pattern = r"^(http|https|socks4|socks4a|socks5)://([^@/\s]+@)?([^@/\s:\[\]]+|\[[0-9A-Fa-f:.]+\]):[0-9]{1,5}$"
     ))]
     pub String,
 );

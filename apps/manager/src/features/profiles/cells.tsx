@@ -61,9 +61,9 @@ export function ProxyChip({ id, proxy }: { id?: string; proxy?: ProxyInfo }) {
   const country = check.exit?.country ?? "";
   return (
     <Chip tone="success" title={address}>
-      <span>{flag(country)}</span>
+      {country && <span className="shrink-0 text-[14px]">{flag(country)}</span>}
       <span className="truncate">{[country, check.exit?.city].filter(Boolean).join(" · ") || address}</span>
-      {check.latency_ms !== undefined && <span className="text-text-3">{check.latency_ms} ms</span>}
+      {check.latency_ms !== undefined && <span className="text-text-3">{t("proxies.milliseconds", { count: check.latency_ms })}</span>}
     </Chip>
   );
 }

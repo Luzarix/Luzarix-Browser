@@ -8,7 +8,8 @@ export type FieldKind =
   | { kind: "optional_choice"; member: string; absent: string; options: readonly string[] }
   | { kind: "catalog"; catalog: "gpu" | "fonts" | "voices" }
   | { kind: "text"; pattern: RegExp }
-  | { kind: "auto_text"; pattern: RegExp; list?: "timezones" }
+  | { kind: "auto_text"; pattern: RegExp }
+  | { kind: "timezone" }
   | { kind: "languages" }
   | { kind: "keyboard" }
   | { kind: "geolocation" };
@@ -87,7 +88,7 @@ export const GROUPS: FieldGroup[] = [
     id: "place",
     fields: [
       { id: "languages", path: "locale.languages", kind: "languages" },
-      { id: "timezone", path: "locale.timezone", kind: "auto_text", pattern: /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/, list: "timezones" },
+      { id: "timezone", path: "locale.timezone", kind: "timezone" },
       { id: "geolocation", path: "locale.geolocation", kind: "geolocation" },
     ],
   },

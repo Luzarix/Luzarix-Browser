@@ -1,9 +1,9 @@
 import { useI18n } from "@/i18n/i18n";
+import { proxyUrl } from "@/shared/lib/proxy-lines";
 import { Field, Input } from "@/shared/ui/input";
 import { FingerprintPreview } from "./fingerprint-preview";
 import type { Form } from "./form";
 import { PlaceFields, ProtocolSelect } from "./place-fields";
-import { proxyUrl } from "./proxy-lines";
 import { SystemFields } from "./system-fields";
 import type { Preview } from "./use-preview";
 

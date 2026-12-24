@@ -6,6 +6,13 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
+/* Windows draws country flags as two letters; this font has them as pictures. */
+@font-face {
+  font-family: "Country Flags";
+  src: url("../assets/country-flags.woff2") format("woff2");
+  unicode-range: U+1F1E6-1F1FF;
+}
+
 :root {
   color-scheme: dark;
   --radius: 14px;
@@ -103,7 +110,7 @@
   --radius-lg: var(--radius);
   --radius-xl: 20px;
 
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-sans: "Country Flags", "Geist Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "Cascadia Code", Consolas, monospace;
 
   --shadow-e2: var(--lx-e-2);
@@ -115,6 +122,7 @@
   --ease-lx: var(--lx-ease);
   --ease-lx-soft: var(--lx-ease-soft);
 
+  --animate-pop: lx-pop 160ms var(--lx-ease) both;
   --animate-spin-slow: lx-spin 1.6s linear infinite;
   --animate-fade-in: lx-fade-in 220ms var(--lx-ease) both;
   --animate-rise: lx-rise 420ms var(--lx-ease) both;
@@ -128,6 +136,10 @@
   @keyframes lx-fade-in {
     from { opacity: 0; }
     to { opacity: 1; }
+  }
+  @keyframes lx-pop {
+    from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+    to { opacity: 1; transform: none; }
   }
   @keyframes lx-rise {
     from { opacity: 0; transform: translateY(8px); }

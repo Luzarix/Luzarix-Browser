@@ -1,6 +1,7 @@
 // The Proxies screen in a running debug build (WU-B6-04), driven over DevTools: 1000 proxies pasted at once with a few
 // lines that are not proxies (every rejected line is reported with its number), then a check of the ten proxies a
-// search leaves, with its progress shown in place, and the test proxies deleted again.
+// search leaves, with its progress shown in place, one proxy pasted whole into the form for a single one and checked
+// before it is added, and the test proxies deleted again.
 //
 //   node tests/ui/proxies-check.mjs [--shots <folder>]
 //
@@ -33,6 +34,23 @@ const FILL = (selector, text) => `(() => {
   return true;
 })()`;
 
+/** Pastes a whole proxy into the address of the form for one, and checks it there; nothing is added. */
+async function oneByHand(cdp, shot) {
+  await until(cdp, `!!${TESTID("proxy-host")}`);
+  await evaluate(cdp, `(() => {
+    const data = new DataTransfer();
+    data.setData('text', 'http://ann%40home:p%3Aw@203.0.113.77:8000');
+    ${TESTID("proxy-host")}.dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+    return true;
+  })()`);
+  await until(cdp, `${TESTID("proxy-host")}.value === '203.0.113.77'`);
+  const fields = await evaluate(cdp, `['port', 'user', 'password'].map((name) => document.querySelector('[data-testid=proxy-' + name + ']').value)`);
+  await evaluate(cdp, `(${TESTID("proxy-check-now")}.click(), true)`);
+  await until(cdp, `${TESTID("proxy-check")}.dataset.state === 'done'`, 30000);
+  await shot("by-hand");
+  return { fields: fields.join(" "), added: (await evaluate(cdp, invoke("proxies_all"))).some((proxy) => proxy.host === "203.0.113.77") };
+}
+
 async function main() {
   const at = process.argv.indexOf("--shots");
   const shots = at > 0 ? process.argv[at + 1] : null;
@@ -44,7 +62,11 @@ async function main() {
   await evaluate(cdp, `([...document.querySelectorAll('nav button')].find((b) => ['Proxies', 'Прокси'].includes(b.getAttribute('aria-label'))).click(), true)`);
   await until(cdp, `!!${TESTID("proxies-add")}`);
   await evaluate(cdp, `(${TESTID("proxies-add")}.click(), true)`);
+  const single = await oneByHand(cdp, shot);
+  await evaluate(cdp, `(${TESTID("proxy-mode")}.querySelectorAll('[role=radio]')[1].click(), true)`);
   await until(cdp, `!!${DIALOG}?.querySelector('textarea')`);
+  // The thousand dead proxies are not checked: the check of two of them is measured below.
+  await evaluate(cdp, `(${TESTID("check-after")}.click(), true)`);
   await evaluate(cdp, FILL(`${DIALOG}.querySelector('textarea')`, lines()));
   const started = Date.now();
   await evaluate(cdp, `(${TESTID("proxies-import")}.click(), true)`);
@@ -71,6 +93,8 @@ async function main() {
   const ours = all.filter((p) => p.host.startsWith("198.51.100.") || p.host.startsWith("203.0.113.")).map((p) => p.id);
   await evaluate(cdp, invoke("proxies_delete", { ids: ours, detach: true }));
   const checks = {
+    "a pasted proxy fills the fields": single.fields === "8000 ann@home p:w",
+    "a check by hand adds nothing": !single.added,
     "1000 proxies added": after - before === 1000,
     "the three broken lines named": BAD.every((line) => report.includes(String(line))),
     "import within 30 s": importMs < 30000,

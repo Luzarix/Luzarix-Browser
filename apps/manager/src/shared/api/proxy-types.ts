@@ -29,6 +29,7 @@ export interface ProxyInfo {
   protocol: ProxyProtocol;
   host: string;
   port: number;
+  username?: string;
   used_by: number;
   tags?: string[];
   rotate_url?: string;

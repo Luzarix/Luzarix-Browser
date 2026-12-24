@@ -2,9 +2,9 @@ import * as React from "react";
 import { useI18n } from "@/i18n/i18n";
 import { controlClass, Field, Input } from "@/shared/ui/input";
 import { cn } from "@/shared/lib/cn";
+import { readProxyLines } from "@/shared/lib/proxy-lines";
 import { MAX_COUNT, type Form } from "./form";
 import { PlaceFields, ProtocolSelect } from "./place-fields";
-import { readProxyLines } from "./proxy-lines";
 import { SystemFields } from "./system-fields";
 
 interface Props {

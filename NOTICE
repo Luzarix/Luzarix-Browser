@@ -54,3 +54,7 @@ Third-party components are listed below as they are added, each with its licence
 - The language detection model engine/resources/language_detection.tflite is Chromium's
   components/test/data/translate/valid_model.tflite (https://chromium.googlesource.com/chromium/src, tag
   159.0.8154.58), Copyright The Chromium Authors, licensed under the BSD 3-Clause License.
+- The country flags apps/manager/src/shared/assets/country-flags.woff2 are the font of country-flag-emoji-polyfill 0.1.10
+  (https://github.com/talkjs/country-flag-emoji-polyfill), Copyright TalkJS, licensed under the MIT License; its
+  pictures are Twemoji (https://github.com/twitter/twemoji), Copyright Twitter, Inc and other contributors, licensed
+  under CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/), used unchanged.

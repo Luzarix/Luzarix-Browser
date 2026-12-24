@@ -3,6 +3,7 @@ import { dataApi } from "@/shared/api/data";
 import { editorApi } from "@/shared/api/editor";
 import { asCommandError } from "@/shared/api/invoke";
 import { proxiesApi } from "@/shared/api/proxies";
+import { storedCheckService } from "@/shared/lib/check-service";
 import type { CommandError, LeakReport, ProfileInfo, ProxyInfo, ValidationReport } from "@/shared/api/types";
 
 export interface CheckState {
@@ -76,7 +77,7 @@ export function useCheck(id: string | null): CheckState {
     if (!id || !current?.proxy) return;
     setChecking(true);
     try {
-      await proxiesApi.check([current.proxy.id]);
+      await proxiesApi.check([current.proxy.id], storedCheckService());
       await reload(id);
     } finally {
       setChecking(false);

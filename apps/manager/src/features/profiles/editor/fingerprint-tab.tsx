@@ -5,7 +5,7 @@ import { editorApi } from "@/shared/api/editor";
 import type { Catalog, Finding, OsName } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
 import { LockButton } from "../lock-button";
-import { FieldInput, TimezoneList } from "./field-input";
+import { FieldInput } from "./field-input";
 import { ForeignOsNotice } from "../foreign-os";
 import { GROUPS, needsStopped, type FieldDef } from "./fields";
 import { findingsAt, getAt, isLocked } from "./paths";
@@ -84,7 +84,6 @@ export function FingerprintTab({ editor }: { editor: Editor }) {
           {group.fields.map((field) => <FieldRow key={field.path} field={field} editor={editor} catalog={catalog} />)}
         </section>
       ))}
-      <TimezoneList />
     </div>
   );
 }

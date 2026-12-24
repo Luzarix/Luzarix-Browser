@@ -3310,8 +3310,8 @@
     },
     "ProxyUrl": {
       "type": "string",
-      "pattern": "^(http|https|socks4|socks4a|socks5)://([^@/\\s]+@)?[^@/\\s:]+:[0-9]{1,5}$",
-      "description": "A proxy as a URL: `protocol://[user:password@]host:port`."
+      "pattern": "^(http|https|socks4|socks4a|socks5)://([^@/\\s]+@)?([^@/\\s:\\[\\]]+|\\[[0-9A-Fa-f:.]+\\]):[0-9]{1,5}$",
+      "description": "A proxy as a URL: `protocol://[user:password@]host:port`, `@`, `:`, `/` and `%` in the name and password as `%XX`."
     },
     "ProfileUpdateParams": {
       "type": "object",
@@ -4970,6 +4970,13 @@
             }
           ],
           "description": "A proxy that is not listed."
+        },
+        "service": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The service asked for the exit IP (an `http` or `https` URL that answers with the caller's address), instead of\nthe ones of the settings."
         }
       },
       "description": "Params of `proxies.check`: exactly one of `proxy` and `url`."

@@ -37,7 +37,7 @@ pub async fn round(service: &Arc<Service>) {
         let (service, gate) = (service.clone(), gate.clone());
         checks.spawn(async move {
             let _turn = gate.acquire_owned().await;
-            if let Err(problem) = check_listed(&service, &proxy).await {
+            if let Err(problem) = check_listed(&service, &proxy, None).await {
                 tracing::debug!(proxy = %proxy.0, "health check: {}", problem.message);
             }
         });

@@ -2,7 +2,8 @@
 
 import type { DeviceModel, Draft, FingerprintRequest } from "@/shared/api/types";
 import { draftNames } from "../names";
-import { proxyUrl, readProxyLines, readTags, type ProxyProtocol } from "./proxy-lines";
+import { proxyUrl, readProxyLines, type ProxyProtocol } from "@/shared/lib/proxy-lines";
+import { tagsFrom } from "@/shared/lib/tags";
 
 export type Mode = "single" | "bulk";
 export type OsChoice = "host" | "windows" | "macos";
@@ -60,7 +61,7 @@ export function problem(form: Form, preview: DeviceModel | null): string | null 
 export function buildDraft(form: Form, existing: string[], preview: DeviceModel | null, locks: string[] = []): Draft {
   const common = {
     folder: form.folder.trim() || undefined,
-    tags: readTags(form.tags),
+    tags: tagsFrom(form.tags),
     fingerprint: fingerprintRequest(form),
   };
   if (form.mode === "single") {

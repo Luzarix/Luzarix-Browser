@@ -45,6 +45,13 @@ impl Setup {
             extra_roots: Vec::new(),
         }
     }
+
+    /// Checks with one service chosen by the caller; `None` when it is not an `http` or `https` URL.
+    pub fn asking(service: &str) -> Option<Setup> {
+        let url = reqwest::Url::parse(service.trim()).ok()?;
+        let usable = matches!(url.scheme(), "http" | "https") && url.has_host();
+        usable.then(|| Setup::new(vec![url.into()]))
+    }
 }
 
 fn now() -> Timestamp {

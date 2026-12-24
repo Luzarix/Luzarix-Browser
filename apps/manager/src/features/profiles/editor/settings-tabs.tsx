@@ -6,14 +6,10 @@ import { Field } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
 import { Select } from "@/shared/ui/select";
 import { Switch } from "@/shared/ui/switch";
+import { proxyChoices } from "../proxy-choices";
 import type { Editor } from "./use-editor";
 
 const WEBRTC = ["auto", "proxy_udp", "tcp_only", "disabled", "direct"] as const;
-
-function proxyLabel(proxy: ProxyInfo): string {
-  const where = proxy.last_check?.exit ? ` · ${proxy.last_check.exit.country}` : "";
-  return `${proxy.name ?? `${proxy.host}:${proxy.port}`} (${proxy.protocol})${where}`;
-}
 
 function useProxies(): ProxyInfo[] {
   const [proxies, setProxies] = React.useState<ProxyInfo[]>([]);
@@ -41,21 +37,13 @@ export function NetworkTab({ editor }: { editor: Editor }) {
   return (
     <div className="flex flex-col gap-4">
       <Field label={t("editor.proxy")} hint={t("editor.proxy_hint")}>
-        <Select value={network.proxy ?? ""} onChange={(event) => editor.edit("network.proxy", event.target.value || undefined)}>
-          <option value="">{t("editor.no_proxy")}</option>
-          {proxies.map((proxy) => <option key={proxy.id} value={proxy.id}>{proxyLabel(proxy)}</option>)}
-        </Select>
+        <Select value={network.proxy ?? ""} choices={proxyChoices(proxies, t("editor.no_proxy"))} onChange={(id) => editor.edit("network.proxy", id || undefined)} />
       </Field>
       <Field label={t("editor.webrtc")} hint={t(`editor.webrtc_${network.webrtc}`)}>
-        <Select value={network.webrtc} onChange={(event) => editor.edit("network.webrtc", event.target.value)}>
-          {WEBRTC.map((mode) => <option key={mode} value={mode}>{t(`value.${mode}`)}</option>)}
-        </Select>
+        <Select value={network.webrtc} choices={WEBRTC.map((mode) => ({ value: mode, label: t(`value.${mode}`) }))} onChange={(mode) => editor.edit("network.webrtc", mode)} />
       </Field>
       <Field label={t("editor.quic")} hint={t("editor.quic_hint")}>
-        <Select value={network.quic} onChange={(event) => editor.edit("network.quic", event.target.value)}>
-          <option value="auto">{t("value.auto")}</option>
-          <option value="disabled">{t("value.disabled")}</option>
-        </Select>
+        <Select value={network.quic} choices={["auto", "disabled"].map((mode) => ({ value: mode, label: t(`value.${mode}`) }))} onChange={(mode) => editor.edit("network.quic", mode)} />
       </Field>
     </div>
   );

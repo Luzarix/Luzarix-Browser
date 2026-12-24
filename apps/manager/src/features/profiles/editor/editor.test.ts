@@ -6,7 +6,8 @@ import { coordinatesOf, coordinatesText, startingPoint } from "./geo";
 import { keyboardNames } from "./keyboards";
 import { covers, findingsAt, getAt, isLocked, setAt, steps, toggleLock } from "./paths";
 import { gpuVendor, locksAfter, regenerateRequest, withLocked } from "./regenerate";
-import { changedSections, metaOf, needsStop, rebased, tagsFrom } from "./sections";
+import { tagsFrom } from "@/shared/lib/tags";
+import { changedSections, metaOf, needsStop, rebased } from "./sections";
 
 function profile(): Profile {
   return {
