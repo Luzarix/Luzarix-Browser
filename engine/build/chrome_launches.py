@@ -4,7 +4,8 @@ ungoogled-chromium applies no field-trial seed, so an engine without these launc
 of its version (2026-12-19: fenced frames still exposed, navigator.globalPrivacyControl missing). This reads the public
 stable Windows seed of the pinned milestone, keeps the studies that reach every desktop Chrome of the version (no
 country, locale, hardware, enterprise, Google-group or layer filter) and their experiments of 99 % or more, and of
-those the features pages can see: Blink's runtime features and the base features content maps onto them. It writes
+those the features pages can see: Blink's runtime features, the base features content maps onto them and the network
+features a server sees in the handshake or in the request headers. It writes
 `engine/src/luzarix/core/chrome/launches.h`, which the engine adds to its feature switches at start; `--check` says
 whether the file still lists what the seed launches.
 
@@ -25,6 +26,9 @@ import common
 OUT = common.ENGINE / "src" / "luzarix" / "core" / "chrome" / "launches.h"
 SEED_URL = "https://clientservices.googleapis.com/chrome-variations/seed?osname=win&channel=stable&milestone={}"
 LAUNCH_SHARE = 0.99
+# Base features of the network stack that change the TLS handshake or the headers of a request.
+SERVER_VISIBLE = {"EnableTLS13EarlyData", "FrameAncestorsHeader", "FrameTopHeader", "SuppressTLS12FalseStart",
+                  "TLSKeyExchangeECCPreferP384", "UseNewAlpsCodepointHttp2"}
 STABLE, WINDOWS, DESKTOP, X86_64 = 3, 0, 0, 0
 # Filter fields (components/variations/proto/study.proto) that narrow a study to part of the stable population.
 AUDIENCE_FIELDS = {6: "locale", 8: "hardware_class", 9: "exclude_hardware_class", 10: "country",
@@ -126,12 +130,12 @@ def launches(seed: bytes, version: str) -> dict[str, tuple[bool, str]]:
 
 
 def web_visible(src: Path) -> set[str]:
-    """Blink's runtime features (and their base features) and the base features content maps onto them."""
+    """Blink's runtime features (and their base features), those content maps onto them, and what servers see."""
     blink = (src / "third_party/blink/renderer/platform/runtime_enabled_features.json5").read_text(encoding="utf-8")
     names = set(re.findall(r'\bname:\s*"([A-Za-z0-9_]+)"', blink))
     names |= set(re.findall(r'\bbase_feature:\s*"([A-Za-z0-9_]+)"', blink))
     content = (src / "content/child/runtime_features.cc").read_text(encoding="utf-8")
-    return names | {name[1:] for name in re.findall(r"features::(k[A-Za-z0-9_]+)", content)}
+    return names | SERVER_VISIBLE | {name[1:] for name in re.findall(r"features::(k[A-Za-z0-9_]+)", content)}
 
 
 def header(found: dict[str, tuple[bool, str]], version: str, serial: str) -> str:

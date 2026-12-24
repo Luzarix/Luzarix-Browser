@@ -69,3 +69,12 @@ def test_the_header_lists_both_states_and_checks_without_its_date():
     assert 'std::array<const char*, 1> kLaunchedOn = {\n    "GlobalPrivacyControlApi",  // S / E\n' in made
     assert '"FencedFrames",  // T / D' in made
     assert cl.body(made) == cl.body(cl.header(found, VERSION, "serial-b"))
+
+
+def test_features_of_pages_and_of_the_handshake_are_watched(tmp_path):
+    blink = tmp_path / "third_party/blink/renderer/platform/runtime_enabled_features.json5"
+    content = tmp_path / "content/child/runtime_features.cc"
+    for path, text in ((blink, '{name: "Shown", base_feature: "ShownBase"}'), (content, "wf::EnableX, raw_ref(features::kMapped)")):
+        path.parent.mkdir(parents=True)
+        path.write_text(text, encoding="utf-8")
+    assert cl.web_visible(tmp_path) == {"Shown", "ShownBase", "Mapped"} | cl.SERVER_VISIBLE
