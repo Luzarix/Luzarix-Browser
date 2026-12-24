@@ -95,7 +95,7 @@ export function ImportDialog({ path, onClose }: { path: string | null; onClose: 
       className="w-[min(620px,94vw)]" footer={footer}>
       <div className="flex flex-col gap-4">
         <Field label={t("import.file")} hint={t("import.file_hint")}>
-          <Input data-testid="import-path" value={state.path} placeholder="C:\\…\\profiles.lbprofile" className="font-mono text-[13px]" onChange={(event) => state.set({ path: event.target.value })} />
+          <Input data-testid="import-path" value={state.path} placeholder={"C:\\…\\profiles.lbprofile"} className="font-mono text-[13px]" onChange={(event) => state.set({ path: event.target.value })} />
         </Field>
         <Field label={t("import.password")} hint={t("import.password_hint")}>
           <Input data-testid="import-password" value={state.password} type="password" onChange={(event) => state.set({ password: event.target.value })} />

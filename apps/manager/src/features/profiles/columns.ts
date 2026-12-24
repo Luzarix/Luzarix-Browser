@@ -26,10 +26,10 @@ export function columnsFor(width: number): Columns {
   const folder = width >= FOLDER_FROM;
   const lastStart = width >= LAST_START_FROM;
   // Beside the folders in the smallest window (960 px) every column still fits, the row's buttons included.
-  const parts = width >= WIDE ? ["44px", "108px", "minmax(146px,1.5fr)", "92px", "minmax(150px,1.4fr)"] : ["44px", "102px", "minmax(112px,1.6fr)", "86px", "minmax(136px,1.4fr)"];
+  const parts = width >= WIDE ? ["44px", "104px", "minmax(142px,1.4fr)", "86px", "minmax(150px,1.7fr)"] : ["44px", "102px", "minmax(112px,1.6fr)", "86px", "minmax(136px,1.4fr)"];
   if (tags) parts.push("minmax(100px,1fr)");
   if (folder) parts.push("minmax(90px,0.9fr)");
-  if (lastStart) parts.push("116px");
+  if (lastStart) parts.push("108px");
   parts.push("104px");
   return { template: parts.join(" "), tags, folder, lastStart };
 }

@@ -43,5 +43,5 @@ export function Tabs({ tabs, value, onValue, className, children, ...props }: Ta
 }
 
 export function TabPanel({ className, ...props }: Primitive.TabsContentProps) {
-  return <Primitive.Content className={cn("-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pt-5 pb-1 focus:outline-none", className)} {...props} />;
+  return <Primitive.Content className={cn("-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pt-5 pb-5 focus:outline-none", className)} {...props} />;
 }

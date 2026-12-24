@@ -9,7 +9,7 @@ import { Chip } from "@/shared/ui/chip";
 import { Flag } from "@/shared/ui/flag";
 import { IconPlate } from "@/shared/ui/icon-plate";
 
-/** Fits the smallest window (960 px): the columns with their gaps take 822 px at least. */
+/** Fits the smallest window (960 px): the columns with their gaps take 830 px at least. */
 export const PROXY_COLUMNS = "grid-cols-[minmax(132px,1.4fr)_70px_minmax(136px,1.6fr)_64px_48px_72px_96px_120px]";
 
 export interface RowActions {
@@ -56,7 +56,7 @@ export function ProxyRow({ proxy, checking, actions }: { proxy: ProxyInfo; check
   const check = proxy.last_check;
   const when = check ? relativeTime(check.checked_at, language) : null;
   return (
-    <div role="row" data-id={proxy.id} className={cn("grid min-h-14 items-center gap-3 border-b border-white/[0.055] px-4 py-2 text-[13px] [content-visibility:auto] [contain-intrinsic-height:56px] hover:bg-brand-400/[0.09]", PROXY_COLUMNS)}>
+    <div role="row" data-id={proxy.id} className={cn("grid min-h-14 items-center gap-3 border-b border-white/[0.055] px-5 py-2 text-[13px] [content-visibility:auto] [contain-intrinsic-height:56px] hover:bg-brand-400/[0.09]", PROXY_COLUMNS)}>
       <span className="flex min-w-0 items-center gap-3">
         <Tile proxy={proxy} />
         <span className="flex min-w-0 flex-col">
