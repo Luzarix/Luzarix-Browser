@@ -49,6 +49,10 @@ void PopupWatch::FollowBrowser() {
   for (views::Widget* window : OwnedWindows(browser)) {
     Follow(window);
   }
+  for (views::Widget* panel :
+       views::Widget::GetAllChildWidgets(browser->GetNativeView())) {
+    Follow(panel);
+  }
 }
 
 void PopupWatch::ChangedSoon() {
