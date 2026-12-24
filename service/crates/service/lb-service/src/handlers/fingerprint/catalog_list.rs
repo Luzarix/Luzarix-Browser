@@ -1,4 +1,5 @@
-//! `fingerprint.catalog.list`: the GPU, font and voice sets a profile can pin, the keyboards it can have.
+//! `fingerprint.catalog.list`: the GPU, font and voice sets a profile can pin, the keyboards it can have, the kinds of
+//! computers it can be.
 
 use std::sync::Arc;
 
@@ -15,7 +16,7 @@ use lb_profile_schema::device::keyboard::KeyboardLayout;
 use lb_server::{CallContext, MethodTable};
 
 use crate::errors::ApiResult;
-use crate::fingerprint::catalog;
+use crate::fingerprint::{catalog, host_os};
 use crate::service::Service;
 
 pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
@@ -153,13 +154,20 @@ fn handle(
     if wanted(CatalogKind::Voices) {
         sets.extend(voices(catalog, &params));
     }
-    let keyboards = match params.kind {
-        Some(_) => Vec::new(),
-        None => catalog
-            .keyboards(params.os)
-            .into_iter()
+    if params.kind.is_some() {
+        return Ok(CatalogList {
+            sets,
+            keyboards: Vec::new(),
+            classes: Vec::new(),
+        });
+    }
+    let keyboards = catalog.keyboards(params.os).into_iter();
+    let host = lb_platform::host::facts();
+    Ok(CatalogList {
+        sets,
+        keyboards: keyboards
             .map(|name| KeyboardLayout(name.to_string()))
             .collect(),
-    };
-    Ok(CatalogList { sets, keyboards })
+        classes: lb_generator::classes(catalog, params.os.unwrap_or(host_os()), Some(&host)),
+    })
 }

@@ -5,9 +5,10 @@ use std::collections::BTreeSet;
 
 use lb_api::methods::fingerprint::generate::{DeviceClass, FingerprintRequest};
 use lb_catalog::{Catalog, builtin};
-use lb_generator::generate;
+use lb_generator::{classes, generate};
 use lb_platform::host::{HostFacts, HostGpu};
 use lb_profile_schema::device::look::Look;
+use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::{Device, Seed};
 
 /// Screens no laptop with a Turing card had, in physical pixels.
@@ -139,6 +140,13 @@ fn a_wish_no_sold_computer_meets_is_refused_with_the_reason() {
     assert!(refused.0.contains("at least 8"), "{refused}");
     assert!(refused.0.contains("can claim 6"), "{refused}");
     assert!(is_laptop(&device(&laptop, 1, &host(8))));
+}
+
+#[test]
+fn the_kinds_of_computers_it_can_be_are_known_beforehand() {
+    let on = |cores| classes(catalogue(), OsName::Windows, Some(&host(cores)));
+    assert_eq!(on(6), [DeviceClass::Desktop]);
+    assert_eq!(on(8), [DeviceClass::Desktop, DeviceClass::Laptop]);
 }
 
 #[test]

@@ -5,7 +5,7 @@ import { asCommandError } from "@/shared/api/invoke";
 import type { CommandError, OsName, Profile, ProfileInfo, ValidationReport } from "@/shared/api/types";
 import { useExtensionChanges } from "../extensions/use-changes";
 import { toggleLock, withValue } from "./paths";
-import { locksAfter, regenerateRequest, withLocked } from "./regenerate";
+import { generateOfAnyKind, locksAfter, regenerateRequest, withLocked } from "./regenerate";
 import { changedSections, rebased } from "./sections";
 import { useReport } from "./use-report";
 
@@ -104,7 +104,7 @@ function editorActions(current: Loaded | null, update: Update, setWorking: (busy
     setWorking("regenerating");
     try {
       const locks = draft.locks ?? [];
-      const generated = await fingerprintApi.generate(regenerateRequest(draft, locks, os, info.state.resolved?.exit?.country));
+      const generated = await generateOfAnyKind(regenerateRequest(draft, locks, os, info.state.resolved?.exit?.country), fingerprintApi.generate);
       const next = { ...withLocked(draft, generated, locks), locks: locksAfter(draft, generated, locks) };
       update((value) => ({ ...value, draft: next, error: null }));
     } catch (thrown) {

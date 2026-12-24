@@ -24,14 +24,28 @@ pub struct Generated {
     pub language: String,
 }
 
+const CLASSES: [DeviceClass; 2] = [DeviceClass::Desktop, DeviceClass::Laptop];
+
+/// The kinds of computers a model can be of on `host` with no other wish than the OS.
+pub fn classes(catalog: &Catalog, os: OsName, host: Option<&HostFacts>) -> Vec<DeviceClass> {
+    let from = Choice {
+        catalog,
+        os,
+        test_data: false,
+        host,
+        most_cores: steps::hardware::most_cores(&Default::default(), host),
+    };
+    let possible = |class: &DeviceClass| steps::gpu::class_weight(&from, *class) > 0.0;
+    CLASSES.into_iter().filter(possible).collect()
+}
+
 /// A desktop or a laptop, as common as the GPUs the catalogue has for each.
 fn choose_class(from: &Choice<'_>, draws: &mut Draws) -> GenerateResult<DeviceClass> {
-    let classes = [DeviceClass::Desktop, DeviceClass::Laptop];
-    let weights = classes.map(|class| steps::gpu::class_weight(from, class));
+    let weights = CLASSES.map(|class| steps::gpu::class_weight(from, class));
     let index = draws
         .weighted(&weights)
         .ok_or_else(|| crate::error::missing("GPU set", steps::os::key(from.os)))?;
-    Ok(classes[index])
+    Ok(CLASSES[index])
 }
 
 /// The parts that follow the class and the OS alone: audio, media devices, battery, touch, storage, theme and how

@@ -1,6 +1,6 @@
 /** The new-profile form: its fields, the request of the fingerprint they describe, and the draft they make. Pure. */
 
-import type { Draft, FingerprintRequest, ProfileColor, ProxyInfo } from "@/shared/api/types";
+import type { DeviceClass, Draft, FingerprintRequest, ProfileColor, ProxyInfo } from "@/shared/api/types";
 import { PROTOCOLS, proxyUrl, readProxyLines, type ProxyProtocol } from "@/shared/lib/proxy-lines";
 import { tagsFrom } from "@/shared/lib/tags";
 import { draftNames } from "../names";
@@ -9,7 +9,7 @@ import type { Making } from "./making";
 
 export type Mode = "single" | "bulk";
 export type OsChoice = "host" | "windows" | "macos";
-export type KindChoice = "auto" | "desktop" | "laptop";
+export type KindChoice = "auto" | DeviceClass;
 /** No proxy, one of the list, or one (for many profiles: several) written here. */
 export type ProxySource = "none" | "saved" | "new";
 
@@ -44,6 +44,12 @@ export function emptyForm(name: string, folder: string): Form {
     mode: "single", name, folder, tags: "", notes: "", os: "host", kind: "auto", country: "", likeHost: false,
     proxySource: "none", savedProxy: "", proxy: "", count: 10, proxies: "", protocol: PROTOCOLS[0],
   };
+}
+
+/** The kinds of computers to choose from: those this computer can be; every one while that is not known. */
+export function kindChoices(possible: readonly DeviceClass[]): KindChoice[] {
+  const kinds: DeviceClass[] = ["desktop", "laptop"];
+  return ["auto", ...kinds.filter((kind) => possible.length === 0 || possible.includes(kind))];
 }
 
 /** What the generated models must fit. */

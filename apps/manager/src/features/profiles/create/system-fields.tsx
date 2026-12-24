@@ -1,5 +1,7 @@
 import * as React from "react";
 import { useI18n } from "@/i18n/i18n";
+import { editorApi } from "@/shared/api/editor";
+import type { DeviceClass, OsName } from "@/shared/api/types";
 import { flag } from "@/shared/lib/format";
 import { Field, Line } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
@@ -7,7 +9,27 @@ import { Select } from "@/shared/ui/select";
 import { SwitchRow } from "@/shared/ui/switch-row";
 import { ForeignOsNotice } from "../foreign-os";
 import { countryOptions } from "./describe";
-import type { Form, KindChoice, OsChoice } from "./form";
+import { kindChoices, type Form, type KindChoice, type OsChoice } from "./form";
+
+const KIND_NAMES = { auto: "create.kind_auto", desktop: "create.kind_desktop", laptop: "create.kind_laptop" } as const satisfies Record<KindChoice, string>;
+
+/** The kinds of computers this one can be as `os`; empty until the service said it. */
+function useKinds(os: OsName | undefined): DeviceClass[] {
+  const [known, setKnown] = React.useState<{ os?: OsName; kinds: DeviceClass[] } | null>(null);
+  React.useEffect(() => {
+    let live = true;
+    editorApi.catalog(os).then(
+      ({ classes }) => {
+        if (live) setKnown({ os, kinds: classes });
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [os]);
+  return known && known.os === os ? known.kinds : [];
+}
 
 interface Props {
   form: Form;
@@ -22,11 +44,12 @@ export function SystemFields({ form, onChange }: Props) {
     { value: "windows", label: t("os.windows") },
     { value: "macos", label: t("os.macos") },
   ];
-  const kinds: { value: KindChoice; label: string }[] = [
-    { value: "auto", label: t("create.kind_auto") },
-    { value: "desktop", label: t("create.kind_desktop") },
-    { value: "laptop", label: t("create.kind_laptop") },
-  ];
+  const kinds = kindChoices(useKinds(form.os === "host" ? undefined : form.os));
+  // Another system may not offer the kind chosen before.
+  const lost = !kinds.includes(form.kind);
+  React.useEffect(() => {
+    if (lost) onChange({ kind: "auto" });
+  }, [lost, onChange]);
   const countries = React.useMemo(
     () => [{ value: "", label: t("create.country_auto") }, ...countryOptions(language).map(({ code, name }) => ({ value: code, label: name, note: code, icon: flag(code) }))],
     [language, t],
@@ -38,8 +61,8 @@ export function SystemFields({ form, onChange }: Props) {
         <ForeignOsNotice os={form.os === "host" ? null : form.os} />
       </Line>
       <div className="grid grid-cols-2 gap-3">
-        <Field label={t("create.kind")}>
-          <Select value={form.kind} choices={kinds} onChange={(kind) => onChange({ kind })} />
+        <Field label={t("create.kind")} hint={kinds.includes("laptop") ? undefined : t("create.no_laptop")}>
+          <Select value={form.kind} choices={kinds.map((value) => ({ value, label: t(KIND_NAMES[value]) }))} onChange={(kind) => onChange({ kind })} />
         </Field>
         <Field label={t("create.country")}>
           <Select value={form.country} choices={countries} onChange={(country) => onChange({ country })} />

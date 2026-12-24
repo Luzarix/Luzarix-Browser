@@ -148,6 +148,7 @@
   "create.kind_auto": "Any",
   "create.kind_desktop": "Desktop",
   "create.kind_laptop": "Laptop",
+  "create.no_laptop": "No laptop: none was sold with such a graphics card and so few processor threads.",
   "create.country": "Country",
   "create.country_auto": "Auto",
   "create.country_hint": "Language, fonts and voices follow it: pick the proxy's country.",

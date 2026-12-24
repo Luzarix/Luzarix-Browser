@@ -1,6 +1,8 @@
 /** "Regenerate" with fixed fields (ADR 0009): `fingerprint.generate` gets what its constraints can carry, and every
  * fixed field of the model and the seed is put back into the new one before it is shown and validated. */
 
+import type { fingerprintApi } from "@/shared/api/fingerprint";
+import { asCommandError } from "@/shared/api/invoke";
 import type { DeviceModel, FingerprintRequest, GeneratedFingerprint, OsName, Profile } from "@/shared/api/types";
 import { mayBeAbsent } from "./fields";
 import { getAt, isLocked, setAt } from "./paths";
@@ -27,6 +29,17 @@ export function constraintsOf(device: DeviceModel, locks: readonly string[]): Co
   const vendor = isLocked(locks, "device.gpu") ? gpuVendor(device.gpu.set) : undefined;
   if (vendor) constraints.gpu_vendor = vendor;
   return constraints;
+}
+
+/** A model for `request`. Where this computer cannot be of the profile's kind (a laptop with few processors was never
+ * sold with some graphics cards), one of the kind it can be. */
+export async function generateOfAnyKind(request: FingerprintRequest, generate: typeof fingerprintApi.generate): Promise<GeneratedFingerprint> {
+  try {
+    return await generate(request);
+  } catch (thrown) {
+    if (!request.class || asCommandError(thrown).kind !== "not_supported") throw thrown;
+    return generate({ ...request, class: undefined });
+  }
 }
 
 /** What to ask for: the profile's OS (or `os`), its kind of computer, and the fixed values the generator takes. */
