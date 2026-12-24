@@ -24,7 +24,7 @@ export function Toaster({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div role="status" className="pointer-events-none fixed right-4 bottom-4 z-[60] flex w-[min(380px,90vw)] flex-col gap-2">
+      <div role="status" data-testid="messages" className="pointer-events-none fixed right-4 bottom-4 z-[60] flex w-[min(380px,90vw)] flex-col gap-2">
         {toasts.map((toast) => (
           <ToastCard key={toast.id} toast={toast} />
         ))}
