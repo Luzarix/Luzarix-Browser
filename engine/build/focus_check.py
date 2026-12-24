@@ -4,8 +4,9 @@ Pass: for the context menu, a list, a date picker, suggestions, an extension's p
 dialog and the find bar the page of an offscreen window gets the events of a visible Chrome, in its order, and the same
 `document.hasFocus()`, `document.activeElement`, `:focus-visible` and `document.visibilityState` meanwhile.
 
-`--visible` measures the reference: the program runs with its windows on the caller's desktop, which must be a hidden
-one, and gets window messages (`visible_window.py`).
+The expected values are those of Chrome for Testing (`focus_reference.json`). `--visible` measures them again: the
+program runs with its windows on the caller's desktop, which must be a hidden one, and gets window messages
+(`visible_window.py`); after a new milestone a run of the new Chrome says whether they still hold.
 
 Usage: python engine/build/focus_check.py --out <folder> [--exe <chrome.exe>] [--visible] [--scenario <name> ...]
 """
@@ -29,6 +30,7 @@ from visible_window import VisibleChrome
 
 PROFILE = "00000000-0000-4000-8000-00000000b424"
 SETTLE_SECONDS, STEP_SECONDS, EXTENSION_SECONDS = 1.5, 1.2, 30
+REFERENCE = Path(__file__).with_name("focus_reference.json")
 REFERENCE_ARGS = ["--no-sandbox", "--disable-field-trial-config", "--window-size=1200,900", "--window-position=20,20",
                   "--disable-features=CalculateNativeWinOcclusion"]
 
@@ -140,6 +142,18 @@ def measure(stage: Stage, names: list[str]) -> dict:
     return seen
 
 
+def failures(seen: dict, reference: dict) -> list[str]:
+    """The parts of a scenario in which the page saw something else than in the reference."""
+    found = []
+    for name, parts in seen.items():
+        for part, measured in parts.items():
+            for what in ("story", "state"):
+                expected = reference[name][part][what]
+                if measured[what] != expected:
+                    found.append(f"{name}, {part}: the {what} is {measured[what]}, not {expected}")
+    return found
+
+
 def run_visible(exe: Path, pages: Pages, names: list[str]) -> dict:
     added = write_extension(Path(tempfile.mkdtemp(prefix="lb-focus-")) / "extension")
     session = Session(exe, [*REFERENCE_ARGS, f"--load-extension={added}"])
@@ -190,7 +204,9 @@ def main(argv: list[str] | None = None) -> int:
         (args.out / "reports.json").write_text(json.dumps(pages.reports, indent=1), encoding="utf-8")
         pages.close()
     (args.out / "focus.json").write_text(json.dumps(seen, indent=1), encoding="utf-8")
-    return 0
+    wrong = failures(seen, json.loads(REFERENCE.read_text(encoding="utf-8")))
+    print("\n".join(["FAIL", *wrong]) if wrong else f"PASS: {len(seen)} scenarios as in Chrome")
+    return 1 if wrong else 0
 
 
 if __name__ == "__main__":
