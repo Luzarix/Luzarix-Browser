@@ -80,6 +80,14 @@ def test_browserleaks_pages_read_both_tab_separated_and_split_forms():
     assert fonts["fonts and metrics"] == "155 fonts and 117 unique metrics found"
 
 
+def test_the_font_hashes_of_browserleaks_are_read_with_and_without_a_colon():
+    metrics, glyphs = "CE699BF2C75B7C53565C0FAF2398F2EE", "25B3CCD5"
+    for mark in ("", ":"):
+        page = f"Font Metrics{mark}\nFingerprint\n\u2714 {metrics}\nUnicode Glyphs{mark}\nFingerprint\n\u2714 {glyphs}"
+        found = facts.extract("browserleaks-fonts", blob(page))
+        assert (found["font metrics hash"], found["unicode glyphs hash"]) == (metrics, glyphs)
+
+
 def test_a_renderer_string_with_nested_parentheses_is_read_whole():
     renderer = "ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 (0x00002184) Direct3D11 vs_5_0 ps_5_0, D3D11)"
     found = facts.extract("creepjs", f"gpu: Google Inc. (NVIDIA) {renderer} userAgent: x")
