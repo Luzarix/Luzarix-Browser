@@ -6,6 +6,9 @@ use lb_api::methods::fingerprint::catalog_list::{
     CatalogKind, CatalogList, CatalogListParams, CatalogSet, FingerprintCatalogList,
 };
 use lb_catalog::Catalog;
+use lb_catalog::collected::gpu_name;
+use lb_catalog::family::card_of;
+use lb_catalog::records::gpu::GpuSetRecord;
 use lb_catalog::records::{Origin, Source};
 use lb_profile_schema::CatalogRef;
 use lb_profile_schema::device::keyboard::KeyboardLayout;
@@ -27,13 +30,35 @@ fn provenance(source: &Source) -> String {
     let origin = match source.origin {
         Origin::Public => "public source",
         Origin::OwnerDevice => "the owner's device",
+        Origin::Derived => "a card of the same generation",
         Origin::Test => "test data",
     };
     format!("{origin}: {} ({})", source.reference, source.collected_at)
 }
 
+/// The GPU's name; its device number too where the catalogue has several cards of that name.
+fn gpu_title(catalog: &Catalog, gpu: &GpuSetRecord) -> String {
+    let name = gpu_name(&gpu.unmasked_renderer);
+    let Some((family, card)) = card_of(&catalog.gpu_cards, gpu) else {
+        return name;
+    };
+    let same = family.cards.iter().filter(|each| each.name == card.name);
+    let laptop = if card.class == "laptop" {
+        ", laptop"
+    } else {
+        ""
+    };
+    if same.count() > 1 {
+        format!("{name} ({}{laptop})", card.device_id)
+    } else if laptop.is_empty() {
+        name
+    } else {
+        format!("{name} (laptop)")
+    }
+}
+
 fn gpus(catalog: &Catalog, params: &CatalogListParams) -> Vec<CatalogSet> {
-    let fits = |g: &&lb_catalog::records::gpu::GpuSetRecord| {
+    let fits = |g: &&GpuSetRecord| {
         params.os.is_none_or(|os| os == g.os) && g.source.origin != Origin::Test
     };
     catalog
@@ -53,10 +78,7 @@ fn gpus(catalog: &Catalog, params: &CatalogListParams) -> Vec<CatalogSet> {
                     version: gpu.version,
                 },
                 os: gpu.os,
-                title: format!(
-                    "{}, {backend}",
-                    lb_catalog::collected::gpu_name(&gpu.unmasked_renderer)
-                ),
+                title: format!("{}, {backend}", gpu_title(catalog, gpu)),
                 provenance: provenance(&gpu.source),
             }
         })

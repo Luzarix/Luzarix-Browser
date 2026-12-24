@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::load::CatalogError;
 use crate::records::Record;
+use crate::records::cards::GpuCardsRecord;
 use crate::records::fonts::FontSetRecord;
 use crate::records::hardware::HardwareStatsRecord;
 use crate::records::screens::ScreenSetRecord;
@@ -108,6 +109,30 @@ pub fn font_sets(sets: &[FontSetRecord]) -> Result<(), CatalogError> {
         }
         if set.families.is_empty() && set.includes.is_empty() {
             return Err(error(place, "an empty set"));
+        }
+    }
+    Ok(())
+}
+
+/// Cards: a name with a device number of four digits and a class, once each; memory, speed and share known.
+pub fn cards(families: &[GpuCardsRecord]) -> Result<(), CatalogError> {
+    for family in families {
+        let place = format!("gpu_cards/{}", family.id.0);
+        let mut seen = BTreeSet::new();
+        for card in &family.cards {
+            let digits = card.device_id.strip_prefix("0x").unwrap_or_default();
+            if digits.len() != 4 || u16::from_str_radix(digits, 16).is_err() {
+                return Err(error(place, format!("bad number {:?}", card.device_id)));
+            }
+            if !["desktop", "laptop"].contains(&card.class.as_str()) {
+                return Err(error(place, format!("unknown class {:?}", card.class)));
+            }
+            if card.vram_mb == 0 || card.speed == 0 || !(0.0..=1.0).contains(&card.share) {
+                return Err(error(place, format!("{}: a value is missing", card.name)));
+            }
+            if !seen.insert((&card.name, &card.device_id)) {
+                return Err(error(place, format!("{} listed twice", card.name)));
+            }
         }
     }
     Ok(())

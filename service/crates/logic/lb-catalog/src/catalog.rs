@@ -7,8 +7,10 @@ use lb_profile_schema::device::os::OsName;
 
 use crate::check;
 use crate::collected::os_key;
+use crate::family;
 use crate::load::{CatalogError, CatalogFile, parse};
 use crate::records::Record;
+use crate::records::cards::GpuCardsRecord;
 use crate::records::codecs::CodecSetRecord;
 use crate::records::fonts::FontSetRecord;
 use crate::records::gpu::GpuSetRecord;
@@ -20,8 +22,10 @@ use crate::records::voices::VoiceSetRecord;
 /// Every record of the catalogue, checked.
 #[derive(Debug, Clone, Default)]
 pub struct Catalog {
-    /// GPU sets.
+    /// GPU sets: the recorded ones, then those of their sister cards.
     pub gpu_sets: Vec<GpuSetRecord>,
+    /// The cards of each GPU architecture.
+    pub gpu_cards: Vec<GpuCardsRecord>,
     /// Font sets.
     pub font_sets: Vec<FontSetRecord>,
     /// Voice sets.
@@ -51,6 +55,7 @@ impl Catalog {
         for (name, text) in files {
             match parse(name, text)? {
                 CatalogFile::GpuSets(records) => catalog.gpu_sets.extend(records),
+                CatalogFile::GpuCards(records) => catalog.gpu_cards.extend(records),
                 CatalogFile::FontSets(records) => catalog.font_sets.extend(records),
                 CatalogFile::VoiceSets(records) => catalog.voice_sets.extend(records),
                 CatalogFile::Screens(records) => catalog.screens.extend(records),
@@ -59,12 +64,16 @@ impl Catalog {
                 CatalogFile::Hardware(records) => catalog.hardware.extend(records),
             }
         }
+        let sisters = family::sisters(&catalog.gpu_sets, &catalog.gpu_cards);
+        catalog.gpu_sets.extend(sisters);
         catalog.check()?;
         Ok(catalog)
     }
 
     fn check(&self) -> Result<(), CatalogError> {
         check::records("gpu_sets", &self.gpu_sets)?;
+        check::records("gpu_cards", &self.gpu_cards)?;
+        check::cards(&self.gpu_cards)?;
         check::records("font_sets", &self.font_sets)?;
         check::records("voice_sets", &self.voice_sets)?;
         check::records("screens", &self.screens)?;

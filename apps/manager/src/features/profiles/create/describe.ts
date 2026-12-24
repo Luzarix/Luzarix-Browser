@@ -2,16 +2,21 @@
 
 /** Tokens of a GPU set id that name the API or the OS, not the card (`d3d11`, `win11`, `metal`). */
 const API_OR_OS = /^(d3d\d+|win\d+|windows|metal|macos\d*|vulkan|gl|gles|angle|opengl)$/;
-const UPPER = new Set(["nvidia", "amd", "gtx", "rtx", "rx", "uhd", "hd", "xt", "ti", "gt", "mx"]);
-const PROPER: Record<string, string> = { intel: "Intel", apple: "Apple", radeon: "Radeon", geforce: "GeForce", iris: "Iris", arc: "Arc" };
+const UPPER = new Set(["nvidia", "amd", "gtx", "rtx", "rx", "uhd", "hd", "xt", "ti", "gt", "mx", "super"]);
+const PROPER: Record<string, string> = { intel: "Intel", apple: "Apple", radeon: "Radeon", geforce: "GeForce", iris: "Iris", arc: "Arc", with: "with" };
+/** The device number after a card's model (`1f82` in `gtx-1650-1f82`): several cards share one name. */
+const DEVICE_NUMBER = /^[0-9a-f]{4}$/;
 
 /** `nvidia-geforce-gtx-1660-d3d11-win11` → `NVIDIA GeForce GTX 1660`. */
 export function gpuName(set: string): string {
-  return set
-    .split("-")
-    .filter((token) => !API_OR_OS.test(token))
+  const tokens = set.split("-").filter((token) => !API_OR_OS.test(token));
+  const last = tokens.length - 1;
+  const model = tokens.findIndex((token) => /\d/.test(token));
+  return tokens
+    .filter((token, index) => index !== last || model === last || !DEVICE_NUMBER.test(token))
     .map((token) => (UPPER.has(token) ? token.toUpperCase() : (PROPER[token] ?? token.charAt(0).toUpperCase() + token.slice(1))))
-    .join(" ");
+    .join(" ")
+    .replace("Max Q", "Max-Q");
 }
 
 /** Countries offered for a device model (two-letter codes); the window shows their names in its language. */

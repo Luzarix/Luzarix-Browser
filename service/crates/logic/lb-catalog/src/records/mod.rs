@@ -1,5 +1,6 @@
 //! Record types, one module per kind, and what every record has: id, version, origin.
 
+pub mod cards;
 pub mod codecs;
 pub mod fonts;
 pub mod gpu;
@@ -19,6 +20,8 @@ pub enum Origin {
     Public,
     /// One of the owner's own devices, through the collector (`tools/collector`).
     OwnerDevice,
+    /// Made from records of the kinds above (a sister card of a recorded one, `family`).
+    Derived,
     /// Made up for tests; never offered by the generator.
     Test,
 }

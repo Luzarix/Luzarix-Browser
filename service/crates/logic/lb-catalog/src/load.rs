@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::records::cards::GpuCardsRecord;
 use crate::records::codecs::CodecSetRecord;
 use crate::records::fonts::FontSetRecord;
 use crate::records::gpu::GpuSetRecord;
@@ -19,6 +20,8 @@ pub const FORMAT: &str = "lb-catalog/1";
 pub enum CatalogFile {
     /// `data/gpu_sets/`.
     GpuSets(Vec<GpuSetRecord>),
+    /// `data/gpu_cards/`.
+    GpuCards(Vec<GpuCardsRecord>),
     /// `data/font_sets/`.
     FontSets(Vec<FontSetRecord>),
     /// `data/voice_sets/`.
