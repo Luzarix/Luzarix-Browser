@@ -173,6 +173,24 @@ question stays until it is answered (`dialogs.answer`), and an element under it 
 of the page alone (`pages.screenshot`) do not show these windows, its frames do ([`frames.md`](frames.md)). Check:
 `engine/build/menus_check.py`.
 
+**Focus.** One offscreen window of a profile is active at a time, as Windows has it, and its page alone has the focus;
+the focus of the computer's desktop is never touched, and the windows of another profile are not concerned. Keys go to
+the active window: to a bubble while it is open. A press, a key and `pages.activate` make the window of their page the
+active one, so the page of the profile's other window loses its focus. What a page sees, with the focus in a text field
+before (Chrome for Testing 159; `visibilitychange` never comes, `document.activeElement` stays):
+
+| Over the page | Opened | Closed |
+|---|---|---|
+| Context menu, `<select>`, date picker, suggestions | keeps the focus; `blur` of the field only when the press leaves it | nothing |
+| Extension's popup, permission question, a window of the page | `blur` of the element, `blur` of the window, `document.hasFocus()` false, no `:focus-visible` | `focus` of the window, `focus` of the element |
+| The same, by a press on the page | | both `focus` events come before `mousedown` |
+| Script's dialog | the script stands | all four at once, after the script went on: `blur`, `blur`, `focus`, `focus` |
+| Find bar (Ctrl+F) | `keydown`, then as a popup | as a popup |
+
+`engine/build/focus_reference.json` has the events one by one, `engine/build/focus_check.py` compares an offscreen page
+with them. In a visible host the desktop says which window is active: input and `pages.activate` do not change it, so
+they never take the user's focus.
+
 **Keys by value.** `input.key` and the keys of a schedule name a key by `code` or by `key`, the value it gives in the
 profile's keyboard layout (or else in the US one). The layouts are Windows' own (`tools/collector/keyboard_layouts.py`):
 each key has its virtual key, what it types alone, with Shift, with AltGr and with both, and the characters its dead

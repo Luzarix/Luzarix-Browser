@@ -43,7 +43,80 @@ diff --git a/ui/display/win/screen_win_headless.cc b/ui/display/win/screen_win_h
 diff --git a/ui/views/win/hwnd_message_handler_headless.cc b/ui/views/win/hwnd_message_handler_headless.cc
 --- a/ui/views/win/hwnd_message_handler_headless.cc
 +++ b/ui/views/win/hwnd_message_handler_headless.cc
-@@ -111,6 +111,11 @@
+@@ -6,8 +6,13 @@
+ 
+ #include <dwmapi.h>
+ 
++#include <vector>
++
++#include "base/functional/bind.h"
+ #include "base/notreached.h"
++#include "base/task/single_thread_task_runner.h"
+ #include "base/trace_event/trace_event.h"
++#include "luzarix/browser/window/window_activation.h"
+ #include "ui/base/mojom/window_show_state.mojom.h"
+ #include "ui/base/win/hwnd_metrics.h"
+ #include "ui/display/win/screen_win.h"
+@@ -42,6 +47,37 @@
+   return bounds;
+ }
+ 
++// Luzarix: the windows in the order they were active (window_activation.h),
++// each known by its handler.
++luzarix::window::WindowId IdOf(const HWNDMessageHandlerHeadless* handler) {
++  return reinterpret_cast<luzarix::window::WindowId>(handler);
++}
++
++HWNDMessageHandlerHeadless* HandlerOf(luzarix::window::WindowId id) {
++  return reinterpret_cast<HWNDMessageHandlerHeadless*>(id);
++}
++
++// That of the window itself or of its nearest owner that is known to have one,
++// else a desktop for the first owner and what it owns.
++luzarix::window::WindowId DesktopOf(HWND window) {
++  HWND first = window;
++  for (HWND owner = window; owner; owner = ::GetWindow(owner, GW_OWNER)) {
++    first = owner;
++    if (const luzarix::window::WindowId known = luzarix::window::KnownDesktop(
++            reinterpret_cast<luzarix::window::WindowId>(owner))) {
++      return known;
++    }
++  }
++  return reinterpret_cast<luzarix::window::WindowId>(first);
++}
++
++bool IsOwnedBy(HWND window, HWND owner) {
++  while (window && window != owner) {
++    window = ::GetWindow(window, GW_OWNER);
++  }
++  return window != nullptr;
++}
++
+ }  // namespace
+ 
+ HWNDMessageHandlerHeadless::HWNDMessageHandlerHeadless(
+@@ -49,7 +85,19 @@
+     const std::string& debugging_id)
+     : HWNDMessageHandler(delegate, debugging_id) {}
+ 
+-HWNDMessageHandlerHeadless::~HWNDMessageHandlerHeadless() = default;
++HWNDMessageHandlerHeadless::~HWNDMessageHandlerHeadless() {
++  luzarix::window::OffscreenActivation().Remove(IdOf(this));
++}
++
++void HWNDMessageHandlerHeadless::CloseNow() {
++  // Luzarix: Windows activates the next window when the active one goes.
++  is_closing_ = true;
++  auto weak_ptr = GetWeakPtr();
++  Deactivate();
++  if (weak_ptr) {
++    HWNDMessageHandler::CloseNow();
++  }
++}
+ 
+ void HWNDMessageHandlerHeadless::Init(HWND parent, const gfx::Rect& bounds) {
+   TRACE_EVENT0("views", "HWNDMessageHandlerHeadless::Init");
+@@ -111,6 +159,11 @@
  }
  
  gfx::Rect HWNDMessageHandlerHeadless::GetClientAreaBoundsInScreen() const {
@@ -55,7 +128,7 @@ diff --git a/ui/views/win/hwnd_message_handler_headless.cc b/ui/views/win/hwnd_m
    gfx::Insets client_insets;
    const int frame_thickness = ui::GetFrameThicknessFromScreenRect(bounds_);
    if (!GetClientAreaInsets(&client_insets, frame_thickness)) {
-@@ -126,6 +131,11 @@
+@@ -126,6 +179,11 @@
      if (!::GetClientRect(hwnd(), &client_rect)) {
        return gfx::Rect(window_rect);
      }
@@ -67,7 +140,33 @@ diff --git a/ui/views/win/hwnd_message_handler_headless.cc b/ui/views/win/hwnd_m
  
      client_insets.set_left(client_rect.left - window_rect.left);
      client_insets.set_right(window_rect.right - client_rect.right);
-@@ -304,7 +314,8 @@
+@@ -271,6 +329,8 @@
+   // platform window manager would do.
+   if (!is_visible_) {
+     is_visible_ = true;
++    // Luzarix: a window that does not get active now may do so later.
++    luzarix::window::OffscreenActivation().Add(IdOf(this), DesktopOf(hwnd()));
+     delegate_->HandleVisibilityChanged(/*visible=*/true);
+     if (!weak_ptr) {
+       return;
+@@ -288,6 +348,16 @@
+   // window visibility state.
+   if (is_visible_) {
+     is_visible_ = false;
++    // Luzarix: a hidden window does not keep the focus. Not at once: the caller
++    // may still need this object, and other windows learn of it.
++    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
++        FROM_HERE, base::BindOnce(
++                       [](base::WeakPtr<HWNDMessageHandler> window) {
++                         if (window && !window->IsVisible()) {
++                           window->Deactivate();
++                         }
++                       },
++                       GetWeakPtr()));
+     delegate_->HandleVisibilityChanged(/*visible=*/false);
+   }
+ }
+@@ -304,7 +374,8 @@
  
    auto weak_ptr = GetWeakPtr();
  
@@ -77,7 +176,71 @@ diff --git a/ui/views/win/hwnd_message_handler_headless.cc b/ui/views/win/hwnd_m
    if (!weak_ptr) {
      return;
    }
-@@ -452,6 +463,7 @@
+@@ -382,16 +453,58 @@
+ 
+ void HWNDMessageHandlerHeadless::Activate() {
+   if (!is_active_ && delegate_->CanActivate() && IsTopLevelWindow(hwnd())) {
+-    is_active_ = true;
+-    delegate_->HandleActivationChanged(/*active=*/true);
++    // Luzarix: one window of a desktop is active at a time. As in Windows, the
++    // one that was learns of it first - and may change it again.
++    auto& activation = luzarix::window::OffscreenActivation();
++    if (HWNDMessageHandlerHeadless* const before = HandlerOf(
++            activation.Enter(IdOf(this), DesktopOf(hwnd())))) {
++      auto weak_ptr = GetWeakPtr();
++      before->SetActive(false);
++      if (!weak_ptr || is_active_ || !activation.IsActive(IdOf(this))) {
++        return;
++      }
++    }
++    SetActive(true);
+   }
+ }
+ 
+ void HWNDMessageHandlerHeadless::Deactivate() {
+   if (is_active_) {
+-    is_active_ = false;
+-    delegate_->HandleActivationChanged(/*active=*/false);
+-  }
++    // Luzarix: another window is active then, if there is one.
++    if (HWNDMessageHandlerHeadless* const next = NextActive()) {
++      next->Activate();
++      return;
++    }
++    luzarix::window::OffscreenActivation().Leave(IdOf(this));
++    SetActive(false);
++  }
++}
++
++void HWNDMessageHandlerHeadless::SetActive(bool active) {
++  is_active_ = active;
++  delegate_->HandleActivationChanged(active);
++}
++
++HWNDMessageHandlerHeadless* HWNDMessageHandlerHeadless::NextActive() const {
++  std::vector<HWNDMessageHandlerHeadless*> next;
++  for (const luzarix::window::WindowId id :
++       luzarix::window::OffscreenActivation().After(IdOf(this))) {
++    HWNDMessageHandlerHeadless* const other = HandlerOf(id);
++    if (other->is_visible_ && !other->is_closing_ && !other->IsMinimized() &&
++        other->delegate_->CanActivate() && !IsOwnedBy(other->hwnd(), hwnd())) {
++      next.push_back(other);
++    }
++  }
++  // Windows activates the owner before any other window.
++  for (HWND owner = ::GetWindow(hwnd(), GW_OWNER); owner;
++       owner = ::GetWindow(owner, GW_OWNER)) {
++    for (HWNDMessageHandlerHeadless* const other : next) {
++      if (other->hwnd() == owner) {
++        return other;
++      }
++    }
++  }
++  return next.empty() ? nullptr : next.front();
+ }
+ 
+ void HWNDMessageHandlerHeadless::SetAlwaysOnTop(bool on_top) {
+@@ -452,6 +565,7 @@
        return;
      }
  
@@ -85,7 +248,7 @@ diff --git a/ui/views/win/hwnd_message_handler_headless.cc b/ui/views/win/hwnd_m
      if (window_state_ != WindowState::kMaximized) {
        restored_bounds_ = bounds_;
      }
-@@ -463,6 +475,14 @@
+@@ -463,6 +577,14 @@
  
    } else {
      if (window_state_ != WindowState::kFullscreen) {
@@ -100,7 +263,7 @@ diff --git a/ui/views/win/hwnd_message_handler_headless.cc b/ui/views/win/hwnd_m
        return;
      }
  
-@@ -543,6 +563,14 @@
+@@ -543,6 +665,14 @@
  }
  
  gfx::Rect HWNDMessageHandlerHeadless::GetZoomedWindowBounds() {
@@ -118,11 +281,30 @@ diff --git a/ui/views/win/hwnd_message_handler_headless.cc b/ui/views/win/hwnd_m
 diff --git a/ui/views/win/hwnd_message_handler_headless.h b/ui/views/win/hwnd_message_handler_headless.h
 --- a/ui/views/win/hwnd_message_handler_headless.h
 +++ b/ui/views/win/hwnd_message_handler_headless.h
-@@ -115,6 +115,7 @@
+@@ -36,6 +36,7 @@
+   ~HWNDMessageHandlerHeadless() override;
+ 
+   void Init(HWND parent, const gfx::Rect& bounds) override;
++  void CloseNow() override;  // Luzarix
+ 
+   gfx::Rect GetWindowBoundsInScreen() const override;
+   gfx::Rect GetClientAreaBoundsInScreen() const override;
+@@ -111,10 +112,18 @@
+   // for the upper layers to retrieve.
+   void SetHeadlessWindowBounds(const gfx::Rect& bounds);
+ 
++  // Luzarix: tells the window that it is, or is not, the active one.
++  void SetActive(bool active);
++
++  // Luzarix: the window that gets active after this one; null without one.
++  HWNDMessageHandlerHeadless* NextActive() const;
++
+   bool is_visible_ = false;
    bool is_active_ = false;
    bool is_always_on_top_ = false;
    bool was_active_before_minimize_ = false;
 +  bool maximized_before_fullscreen_ = false;  // Luzarix
++  bool is_closing_ = false;                   // Luzarix
  
    enum class WindowState {
      kNormal,
