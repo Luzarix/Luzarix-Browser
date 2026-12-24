@@ -64,9 +64,9 @@ listens, or why it does not.
 
 | Calls | Refused |
 |---|---|
-| `profiles.export`, `import`, `import_preview`, `element.upload`, `downloads.set_dir`, `extensions.install` | always: they take a path |
+| `profiles.export`, `import`, `import_preview`, `element.upload`, `downloads.set_dir` | always: they take a path |
 | `pages.screenshot`, `pages.pdf`, `element.screenshot`, `cookies.export`, `stream.start` | with a file target; leave `to` out |
-| `input.drag`, `engines.install` | with `files`, with `dev_path` |
+| `input.drag`, `engines.install`, `extensions.install` | with `files`, with `dev_path`, with `path` (a package of the library is installed) |
 | `pages.open`, `pages.navigate`, `profiles.create`, `profiles.update` | with an address that is not `http`, `https`, `data` or `about:blank` |
 | `frames.open`, `automation.cdp.enable` | always: shared memory, an endpoint on 127.0.0.1 |
 | `stream.start` | from another computer: the stream is served on 127.0.0.1 |
