@@ -7,12 +7,17 @@ import { readPicture } from "./picture";
 const PERIOD_MS = 1000;
 /** Cards scrolled into view together are asked for once. */
 const SETTLE_MS = 80;
+/** A new delivery has its first picture a moment later: it is asked for at this pace, a few times. */
+const FIRST_MS = 150;
+const FIRST_TRIES = 8;
 
 interface Card {
   canvas: HTMLCanvasElement;
   visible: boolean;
   feed: string | null;
   seen: number;
+  /** How many more times the first picture of the delivery is asked for quickly. */
+  tries: number;
 }
 
 export class Feed {
@@ -37,7 +42,7 @@ export class Feed {
   /** Takes a card's canvas into the loop; returns how to take it out. */
   add(id: string, canvas: HTMLCanvasElement): () => void {
     this.stopped = false;
-    this.cards.set(id, { canvas, visible: false, feed: null, seen: 0 });
+    this.cards.set(id, { canvas, visible: false, feed: null, seen: 0, tries: 0 });
     this.elements.set(canvas, id);
     this.observer.observe(canvas);
     return () => {
@@ -77,9 +82,11 @@ export class Feed {
       }
     } catch {
       // The service is away: the next round asks again.
+      for (const card of this.cards.values()) card.tries = 0;
     } finally {
       this.busy = false;
-      this.schedule(PERIOD_MS);
+      const first = [...this.cards.values()].some((card) => card.visible && card.tries > 0);
+      this.schedule(first ? FIRST_MS : PERIOD_MS);
     }
   }
 
@@ -89,8 +96,10 @@ export class Feed {
     if (card.feed !== feed) {
       card.feed = feed;
       card.seen = 0;
+      card.tries = FIRST_TRIES;
     }
     const picture = readPicture(await thumbsApi.picture(id, card.seen));
+    card.tries = picture ? 0 : Math.max(0, card.tries - 1);
     if (!picture) return;
     card.seen = picture.seen;
     card.canvas.width = picture.width;
