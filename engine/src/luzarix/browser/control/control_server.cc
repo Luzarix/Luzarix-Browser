@@ -17,6 +17,7 @@
 #include "chrome/browser/lifetime/application_lifetime.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
+#include "luzarix/browser/control/dialog_handlers.h"
 #include "luzarix/browser/control/file_chooser.h"
 #include "luzarix/browser/control/host_methods.h"
 #include "luzarix/browser/control/method_groups.h"

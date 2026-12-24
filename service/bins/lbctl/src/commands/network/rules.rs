@@ -39,12 +39,13 @@ impl RulesArgs {
 /// headers of a pattern belong into one.
 fn headers_by_pattern(given: &[String]) -> Vec<(&str, serde_json::Map<String, Value>)> {
     let mut patterns: Vec<(&str, serde_json::Map<String, Value>)> = Vec::new();
-    for pair in given.chunks_exact(2) {
-        let (pattern, header) = (pair[0].as_str(), pair[1].as_str());
+    for [pattern, header] in given.as_chunks::<2>().0 {
         let (name, value) = header.split_once('=').unwrap_or((header, ""));
-        let at = patterns.iter().position(|(known, _)| *known == pattern);
+        let at = patterns
+            .iter()
+            .position(|(known, _)| *known == pattern.as_str());
         let at = at.unwrap_or_else(|| {
-            patterns.push((pattern, serde_json::Map::new()));
+            patterns.push((pattern.as_str(), serde_json::Map::new()));
             patterns.len() - 1
         });
         patterns[at].1.insert(name.into(), value.into());
