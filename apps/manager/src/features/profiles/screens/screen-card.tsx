@@ -1,5 +1,5 @@
 import * as React from "react";
-import { MoreHorizontal, Pencil, Square } from "lucide-react";
+import { MoreHorizontal, Pencil } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ThumbInfo } from "@/shared/api/thumbs";
 import type { ProfileRow } from "@/shared/api/types";
@@ -7,6 +7,7 @@ import { Button } from "@/shared/ui/button";
 import { Avatar } from "../avatar";
 import { StatusCell } from "../cells";
 import type { RowHandlers } from "../row";
+import { StartStop } from "../start-stop";
 import type { Feed } from "./feed";
 
 interface ScreenCardProps {
@@ -39,9 +40,7 @@ function Actions({ row, handlers }: Pick<ScreenCardProps, "row" | "handlers">) {
   const { t } = useI18n();
   return (
     <span className="flex shrink-0 items-center gap-0.5">
-      <Button variant="ghost" size="icon-sm" aria-label={t("action.stop")} title={t("action.stop")} disabled={row.status === "stopping"} onClick={() => handlers.startStop(row)} className="hover:text-danger">
-        <Square className="fill-current" />
-      </Button>
+      <StartStop row={row} onClick={handlers.startStop} />
       <Button variant="ghost" size="icon-sm" aria-label={t("action.edit")} title={t("action.edit")} onClick={() => handlers.open(row.id)}>
         <Pencil />
       </Button>
@@ -62,7 +61,7 @@ export const ScreenCard = React.memo(function ScreenCard({ row, info, feed, hand
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2">
             <span className="truncate text-[13px] font-medium" title={info?.title}>{row.name}</span>
-            <StatusCell row={row} />
+            {row.status !== "running" && <span className="ml-2 shrink-0"><StatusCell row={row} /></span>}
           </p>
           <p data-testid="screen-address" className="truncate text-[12px] text-text-3" title={info?.url}>
             {info?.url || " "}

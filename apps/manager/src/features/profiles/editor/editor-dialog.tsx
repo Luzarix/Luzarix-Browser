@@ -88,7 +88,7 @@ export function EditorDialog({ id, onClose }: EditorDialogProps) {
       title={editor.draft?.name ?? t("editor.title")}
       description={editor.running ? t("editor.running_title") : t("editor.description")}
       className="h-[min(760px,88vh)] w-[min(820px,94vw)]"
-      bodyClassName="flex flex-col overflow-hidden"
+      bodyClassName="flex flex-col overflow-hidden pb-0"
       icon={Fingerprint}
       footer={<Footer editor={editor} onClose={onClose} />}
     >

@@ -18,7 +18,7 @@ export function StatusCell({ row }: { row: ProfileRow }) {
   const { t } = useI18n();
   if (row.status === "stopped") {
     return (
-      <span title={row.error} className="inline-flex min-w-0 items-center gap-1.5 px-2 text-[12.5px] text-text-2">
+      <span title={row.error} className="inline-flex min-w-0 items-center gap-1.5 text-[12.5px] text-text-2">
         <span className="size-[7px] shrink-0 rounded-full border border-text-3" />
         <span className="truncate">{t(row.transferred ? "status.transferred" : "status.stopped")}</span>
       </span>
@@ -26,7 +26,7 @@ export function StatusCell({ row }: { row: ProfileRow }) {
   }
   const { tone, dot } = STATUS_LOOK[row.status];
   return (
-    <Chip tone={tone} title={row.error} className="w-fit gap-1.5 px-2">
+    <Chip tone={tone} title={row.error} className="-ml-2 w-fit gap-1.5 px-2">
       <span className={cn("size-[7px] shrink-0 rounded-full", dot)} />
       <span className="truncate">{t(`status.${row.status}`)}</span>
     </Chip>

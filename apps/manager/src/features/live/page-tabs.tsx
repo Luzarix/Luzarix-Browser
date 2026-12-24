@@ -12,7 +12,7 @@ function PageTab({ id, page, single }: { id: string; page: Page; single: boolean
     <div role="tab" aria-selected={page.active} data-testid="live-tab" title={title}
       className={cn(
         "group flex h-8 max-w-52 min-w-24 flex-1 cursor-default items-center gap-1.5 rounded-t-[11px] pr-1.5 pl-3 text-[12.5px] transition-colors duration-100",
-        page.active ? "bg-surface-2 font-medium text-foreground" : "text-text-2 hover:bg-white/[0.055] hover:text-foreground",
+        page.active ? "bg-surface-2 font-medium text-foreground shadow-[inset_0_2px_0_var(--lx-blue-400)]" : "text-text-2 hover:bg-white/[0.055] hover:text-foreground",
       )}
       onMouseDown={(event) => event.button === 0 && !page.active && void liveApi.activatePage(id, page.id)}
       onAuxClick={(event) => event.button === 1 && !single && void liveApi.closePage(id, page.id)}

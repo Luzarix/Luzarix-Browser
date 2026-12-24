@@ -62,15 +62,17 @@ export function FingerprintPreview({ profile }: { profile: MakingEditor }) {
   const { report, busy, draft } = profile;
   const loading = busy !== null;
   return (
-    <section data-testid="fingerprint-preview" className="lx-lit flex min-h-0 flex-col overflow-hidden rounded-[18px]">
-      <header className="shrink-0 p-4 pb-3"><ScoreHead title={t("preview.title")} report={draft.device ? report : null} locks={draft.locks.length} /></header>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4"><Body profile={profile} /></div>
-      <footer className="flex shrink-0 flex-col gap-2.5 border-t border-white/[0.09] bg-ink/25 p-4">
+    <section data-testid="fingerprint-preview" className="lx-lit mb-5 flex min-h-0 flex-col overflow-hidden rounded-[18px]">
+      <header className="shrink-0 px-4 pt-3.5 pb-2"><ScoreHead title={t("preview.title")} report={draft.device ? report : null} locks={draft.locks.length} /></header>
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
+        <Body profile={profile} />
+        <p className="border-t border-white/[0.09] pt-3 text-[12px] leading-relaxed text-text-3">{t("preview.unique")} {t("preview.lock_note")}</p>
+      </div>
+      <footer className="flex shrink-0 flex-col border-t border-white/[0.09] bg-ink/25 p-3">
         <Button data-testid="preview-regenerate" variant="secondary" disabled={loading} onClick={() => void profile.regenerate()}>
           <RefreshCw className={cn(loading && "animate-spin-slow")} />
           {t("preview.regenerate")}
         </Button>
-        <p className="text-[12px] leading-relaxed text-text-3">{t("preview.unique")} {t("preview.lock_note")}</p>
       </footer>
     </section>
   );

@@ -42,7 +42,7 @@ function useRowActions(state: ProxiesState, label: RowActions["label"]): RowActi
 function Columns() {
   const { t } = useI18n();
   return (
-    <div className={cn("lx-columns grid h-10 shrink-0 items-center gap-3 px-4", PROXY_COLUMNS)}>
+    <div className={cn("lx-columns grid h-10 shrink-0 items-center gap-3 px-5", PROXY_COLUMNS)}>
       {["proxy", "type", "exit", "latency", "udp", "profiles", "checked"].map((column) => <span key={column} className="truncate">{t(`proxies.col_${column}`)}</span>)}
       <span />
     </div>

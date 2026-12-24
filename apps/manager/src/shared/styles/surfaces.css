@@ -14,7 +14,8 @@
   .lx-sheet {
     position: relative;
     background:
-      radial-gradient(620px 230px at 12% 0, var(--hue-bloom), transparent 72%),
+      radial-gradient(680px 250px at 14% 0, var(--hue-bloom), transparent 72%),
+      radial-gradient(520px 200px at 92% 0, rgba(123, 92, 255, 0.17), transparent 72%),
       linear-gradient(180deg, #131d3e, #0e1732 340px);
     border: 1px solid var(--lx-glass-border);
     box-shadow: var(--lx-e-3);
