@@ -14,6 +14,9 @@
 #include "ui/aura/window.h"
 #include "ui/aura/window_tree_host.h"
 #include "ui/base/ime/input_method.h"
+#include "ui/views/controls/webview/webview.h"
+#include "ui/views/view.h"
+#include "ui/views/view_utils.h"
 #include "ui/views/widget/widget.h"
 
 namespace luzarix::input {
@@ -25,6 +28,33 @@ bool HasFocusInside(aura::WindowTreeHost* host) {
   aura::client::FocusClient* const focus =
       aura::client::GetFocusClient(host->window());
   return focus && focus->GetFocusedWindow();
+}
+
+// The part of the browser window that shows |page|.
+views::View* PartOfPage(views::View* under, const content::WebContents* page) {
+  if (const auto* const shown = views::AsViewClass<views::WebView>(under);
+      shown && shown->web_contents() == page) {
+    return under;
+  }
+  for (views::View* const child : under->children()) {
+    if (views::View* const found = PartOfPage(child, page)) {
+      return found;
+    }
+  }
+  return nullptr;
+}
+
+// The browser window keeps its own note of the part that has the focus: what
+// opens next over the page (the find bar, a permission question) gives the
+// focus back to that part when it closes.
+void NoteFocus(content::WebContents* page) {
+  views::Widget* const browser =
+      views::Widget::GetTopLevelWidgetForNativeView(page->GetNativeView());
+  views::View* const part =
+      browser ? PartOfPage(browser->GetRootView(), page) : nullptr;
+  if (part) {
+    part->RequestFocus();
+  }
 }
 
 }  // namespace
@@ -74,6 +104,7 @@ void ReturnPageFocus(content::WebContents* page) {
         frame->GetRenderWidgetHost()->SetActive(true);
       });
   host->GetInputMethod()->SetFocusedTextInputClient(view->GetTextInputClient());
+  NoteFocus(page);
 }
 
 }  // namespace luzarix::input
