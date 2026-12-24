@@ -7,6 +7,7 @@ pub mod browser;
 pub mod cpu;
 pub mod fonts;
 pub mod gpu;
+pub mod graphics_driver;
 pub mod keyboard;
 pub mod media_devices;
 pub mod memory;
@@ -29,6 +30,7 @@ use browser::Browser;
 use cpu::Cpu;
 use fonts::{FontFamily, FontSet};
 use gpu::GpuSet;
+use graphics_driver::GraphicsDriver;
 use keyboard::KeyboardLayout;
 use media_devices::MediaDevices;
 use memory::MemoryGb;
@@ -93,4 +95,7 @@ pub struct Device {
     /// How the system draws text (Windows; ADR 0010); absent: as the host draws it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text_rendering: Option<TextRendering>,
+    /// What the user set in the graphics driver's control panel (ADR 0012); absent: the driver's defaults.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub graphics_driver: Option<GraphicsDriver>,
 }

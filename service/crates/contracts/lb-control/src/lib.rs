@@ -36,3 +36,7 @@ pub const ENV_CHANNEL: &str = "LUZARIX_BROWSER_CONTROL_CHANNEL";
 
 /// Environment variable with the host's one-time token.
 pub const ENV_TOKEN: &str = "LUZARIX_BROWSER_CONTROL_TOKEN";
+
+/// Environment variable with the anisotropic filtering (`2`, `4`, `8` or `16`) the host's graphics driver forces on
+/// everything it draws (ADR 0012); absent: the driver's default. The host's GPU process reads it at its start.
+pub const ENV_ANISOTROPIC_FILTERING: &str = "LUZARIX_ANISOTROPIC_FILTERING";

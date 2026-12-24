@@ -1,0 +1,20 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# What ANGLE and Dawn ask in the GPU process. libGLESv2.dll links it too, so
+# it depends on the core and the system alone.
+
+if (is_win) {
+  # ANGLE's targets drop Chromium's own include directories.
+  config("include_root") {
+    include_dirs = [ "//" ]
+  }
+
+  source_set("driver_sampler") {
+    sources = [
+      "driver_sampler.h",
+      "win/driver_sampler_win.cc",
+    ]
+    public_deps = [ "//luzarix/core:driver_filtering" ]
+    public_configs = [ ":include_root" ]
+  }
+}
