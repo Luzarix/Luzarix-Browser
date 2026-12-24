@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Download } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { subscribe } from "@/shared/api/events";
 import { programApi, type ProgramView, type UpdateMode, type UpdateStage } from "@/shared/api/program";
@@ -57,13 +58,13 @@ export function ProgramSection() {
   const { update, preferences, version } = view;
   if (update.stage === "off") {
     return (
-      <Section title={t("settings.program")}>
+      <Section icon={Download} title={t("settings.program")}>
         <p className="text-[13px] text-text-2">{t("settings.program_none")}</p>
       </Section>
     );
   }
   return (
-    <Section title={t("settings.program")}>
+    <Section icon={Download} title={t("settings.program")}>
       <Field label={t("settings.program_mode")} hint={t(`settings.program_mode_${preferences.updates}`)}>
         <Segmented value={preferences.updates} onChange={setMode}
           options={MODES.map((mode) => ({ value: mode, label: t(`settings.program_label_${mode}`) }))} />

@@ -33,6 +33,7 @@ export interface ProfileRow extends ProfileSummary {
 }
 
 export type { ProxyCheck, ProxyExit, ProxyImportResult, ProxyInfo, ProxyProtocol } from "./proxy-types";
+export type { Draft } from "./draft";
 export type { LeakFinding, LeakReport, LeakVerdict } from "./leak-types";
 export type { RemoteAccessStatus } from "./remote-access-types";
 
@@ -189,20 +190,6 @@ export interface CatalogSet {
 export interface Catalog {
   sets: CatalogSet[];
   keyboards: string[];
-}
-
-/** New profiles: one per name; each gets its own seed. */
-export interface Draft {
-  names: string[];
-  folder?: string;
-  tags?: string[];
-  fingerprint?: FingerprintRequest;
-  /** A model the user looked at, used as it is (one profile). */
-  device?: DeviceModel;
-  /** Field paths of that model the user fixed. */
-  locks?: string[];
-  /** Proxy URLs, given to the profiles in turn. */
-  proxies?: string[];
 }
 
 /** How far a bulk action the window follows is (`bulk-progress`). */

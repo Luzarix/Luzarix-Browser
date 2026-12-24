@@ -1,19 +1,12 @@
-/** Selection of table rows: click, Ctrl+click, Shift+click ranges, select all. Pure functions. */
+/** Selection of table rows: a click adds or removes a row, Shift+click adds a range, select all. Pure functions. */
 
 export interface Selection {
   ids: ReadonlySet<string>;
-  /** The row a Shift+click range starts from. */
+  /** The row a Shift+click range starts from: the last one clicked. */
   anchor: string | null;
 }
 
 export const EMPTY_SELECTION: Selection = { ids: new Set(), anchor: null };
-
-export interface Modifiers {
-  /** Shift: a range from the anchor. */
-  range: boolean;
-  /** Ctrl (or a checkbox): add or remove one row. */
-  toggle: boolean;
-}
 
 function between(order: readonly string[], from: string, to: string): string[] {
   const start = order.indexOf(from);
@@ -22,21 +15,15 @@ function between(order: readonly string[], from: string, to: string): string[] {
   return order.slice(Math.min(start, end), Math.max(start, end) + 1);
 }
 
-/** The selection after a click on `id`; `order` is the table's visible order. */
-export function clickRow(selection: Selection, order: readonly string[], id: string, modifiers: Modifiers): Selection {
-  if (modifiers.range && selection.anchor) {
-    const range = between(order, selection.anchor, id);
-    const ids = new Set(modifiers.toggle ? selection.ids : []);
-    for (const each of range) ids.add(each);
-    return { ids, anchor: selection.anchor };
-  }
-  if (modifiers.toggle) {
-    const ids = new Set(selection.ids);
-    if (ids.has(id)) ids.delete(id);
-    else ids.add(id);
-    return { ids, anchor: id };
-  }
-  return { ids: new Set([id]), anchor: id };
+/** The selection after a click on `id`; `order` is the table's visible order. Rows selected before stay selected;
+ * with `range` every row from the last one clicked joins them. */
+export function clickRow(selection: Selection, order: readonly string[], id: string, range: boolean): Selection {
+  const ids = new Set(selection.ids);
+  if (range && selection.anchor) {
+    for (const each of between(order, selection.anchor, id)) ids.add(each);
+  } else if (ids.has(id)) ids.delete(id);
+  else ids.add(id);
+  return { ids, anchor: id };
 }
 
 /** Every visible row, or none when all of them are selected already. */

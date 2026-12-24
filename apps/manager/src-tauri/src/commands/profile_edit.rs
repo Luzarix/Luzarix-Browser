@@ -10,7 +10,12 @@ use lb_api::methods::profiles::get::ProfilesGet;
 use lb_api::methods::profiles::meta::ProfileMeta;
 use lb_api::methods::profiles::update::{ProfileUpdateParams, ProfilesUpdate};
 use lb_api::methods::proxies::info::ProxyUrl;
-use lb_profile_schema::profile::{FolderName, ProfileName, Tag};
+use lb_profile_schema::automation::Automation;
+use lb_profile_schema::behavior::Behavior;
+use lb_profile_schema::locale::Locale;
+use lb_profile_schema::network::Network;
+use lb_profile_schema::profile::{FolderName, ProfileColor, ProfileName, Tag};
+use lb_profile_schema::start::Start;
 use lb_profile_schema::validation::FieldPath;
 use lb_profile_schema::{Device, Profile};
 use serde::Deserialize;
@@ -42,6 +47,35 @@ pub struct Draft {
     /// Proxy URLs, given to the profiles in turn (the first to the first profile, and so on, round again).
     #[serde(default)]
     pub proxies: Vec<String>,
+    /// Colour mark of every profile.
+    #[serde(default)]
+    pub color: Option<ProfileColor>,
+    /// Notes of every profile.
+    #[serde(default)]
+    pub notes: String,
+    /// What the user set by hand before the profiles exist, for every one of them.
+    #[serde(flatten)]
+    pub settings: DraftSettings,
+}
+
+/// The sections of new profiles beside their model; what is not named is as the service makes it.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct DraftSettings {
+    /// Languages, time zone, place.
+    #[serde(default)]
+    pub locale: Locale,
+    /// A proxy of the list, WebRTC, QUIC.
+    #[serde(default)]
+    pub network: Network,
+    /// How the input of programs reaches the pages.
+    #[serde(default)]
+    pub behavior: Behavior,
+    /// The window, the session, the pages opened first.
+    #[serde(default)]
+    pub start: Start,
+    /// The DevTools endpoint.
+    #[serde(default)]
+    pub automation: Automation,
 }
 
 /// `profiles.create` params of profile `index` of the draft.
@@ -58,16 +92,16 @@ pub fn create_params(index: usize, name: String, draft: &Draft) -> ProfileCreate
             folder: draft.folder.clone().map(FolderName),
             tags: draft.tags.iter().cloned().map(Tag).collect(),
             labels: BTreeMap::new(),
-            color: None,
-            notes: String::new(),
+            color: draft.color,
+            notes: draft.notes.clone(),
         },
         device,
-        locale: Default::default(),
-        network: Default::default(),
+        locale: draft.settings.locale.clone(),
+        network: draft.settings.network.clone(),
         proxy_url,
-        behavior: Default::default(),
-        start: Default::default(),
-        automation: Default::default(),
+        behavior: draft.settings.behavior.clone(),
+        start: draft.settings.start.clone(),
+        automation: draft.settings.automation.clone(),
         locks: draft.locks.clone(),
     }
 }
@@ -132,5 +166,26 @@ mod tests {
         assert_eq!(third["device"]["generate"]["os"], "windows");
         assert_eq!(third["device"]["generate"]["country"], "DE");
         assert_eq!(third["proxy_url"], "socks5://10.0.0.1:1080");
+        assert_eq!(third["locale"]["timezone"], "auto");
+    }
+
+    #[test]
+    fn what_was_set_by_hand_reaches_the_profile() {
+        let draft: Draft = serde_json::from_str(
+            r#"{"names":["Shop"],"color":"teal","notes":"for tests",
+                "locale":{"languages":["de-DE"],"timezone":"Europe/Berlin","geolocation":"auto"},
+                "network":{"webrtc":"disabled","quic":"auto"},
+                "start":{"window_mode":"visible","restore_session":false,"urls":["https://example.com/"]},
+                "behavior":{"input":"direct"},"automation":{"cdp":true}}"#,
+        )
+        .expect("draft");
+        let made = serde_json::to_value(create_params(0, "Shop".into(), &draft)).expect("json");
+        assert_eq!(made["meta"]["color"], "teal");
+        assert_eq!(made["meta"]["notes"], "for tests");
+        assert_eq!(made["locale"]["timezone"], "Europe/Berlin");
+        assert_eq!(made["network"]["webrtc"], "disabled");
+        assert_eq!(made["start"]["urls"][0], "https://example.com/");
+        assert_eq!(made["behavior"]["input"], "direct");
+        assert_eq!(made["automation"]["cdp"], true);
     }
 }

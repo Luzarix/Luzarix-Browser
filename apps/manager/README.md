@@ -22,7 +22,7 @@ The manager finds `lbd` next to its executable, or at `LB_LBD`, and starts the s
 ## Layout
 
 ```
-src/app/            the window: providers, title bar, the rail of screens
+src/app/            the window: providers, title bar, the sidebar with the language menu
 src/features/       one folder per screen (profiles, service); a feature imports shared/ and i18n/ only
 src/shared/api/     typed calls of the Rust commands, one file per lba/1 group, and the service's events
 src/shared/ui/      the manager's own kit on the Luzarix tokens (button, chip, input, select, switch, checkbox,

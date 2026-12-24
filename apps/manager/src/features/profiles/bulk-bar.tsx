@@ -1,9 +1,13 @@
+import * as React from "react";
 import { FileOutput, FolderInput, Globe, Play, Puzzle, Square, Trash2, X } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { Button } from "@/shared/ui/button";
 
 interface BulkBarProps {
   count: number;
+  /** How many profiles the table shows. */
+  shown: number;
+  onAll: () => void;
   onStart: () => void;
   onStop: () => void;
   onMove: () => void;
@@ -14,44 +18,52 @@ interface BulkBarProps {
   onClear: () => void;
 }
 
-/** Actions for the selected profiles, floating over the bottom of the table while something is selected. */
-export function BulkBar({ count, onStart, onStop, onMove, onProxy, onTransfer, onExtension, onDelete, onClear }: BulkBarProps) {
+/** An action whose name stands beside its icon only where the bar has room for all the names. */
+function Action({ icon: Icon, label, danger, testId, keys, onClick }: {
+  icon: React.ComponentType; label: string; danger?: boolean; testId?: string; keys?: string; onClick: () => void;
+}) {
+  return (
+    <Button size="sm" variant={danger ? "destructive" : "secondary"} data-testid={testId} aria-label={label} title={keys ? `${label} (${keys})` : label} onClick={onClick}
+      className="w-8 px-0 @min-[1120px]:w-auto @min-[1120px]:px-3.5">
+      <Icon />
+      <span className="hidden @min-[1120px]:inline">{label}</span>
+    </Button>
+  );
+}
+
+function Chosen({ count, shown, onAll }: Pick<BulkBarProps, "count" | "shown" | "onAll">) {
   const { t, tp } = useI18n();
+  return (
+    <>
+      <span className="text-[13px] font-medium whitespace-nowrap tabular-nums">{tp("bulk.selected", count)}</span>
+      {count < shown ? (
+        <button type="button" data-testid="bulk-all" onClick={onAll} title="Ctrl+A"
+          className="mr-1 cursor-pointer rounded-full px-2 py-1 text-[12px] whitespace-nowrap text-brand-200 transition-colors hover:bg-white/[0.12] hover:text-white">
+          {t("bulk.all", { count: shown })}
+        </button>
+      ) : <span className="w-1.5" />}
+    </>
+  );
+}
+
+/** Actions for the selected profiles, floating over the bottom of the table while something is selected. */
+export function BulkBar({ count, shown, onAll, onStart, onStop, onMove, onProxy, onTransfer, onExtension, onDelete, onClear }: BulkBarProps) {
+  const { t } = useI18n();
   if (count === 0) return null;
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center">
-      <div role="toolbar" className="lx-surface pointer-events-auto flex animate-rise items-center gap-1.5 rounded-full py-1.5 pr-1.5 pl-4 shadow-e4">
-        <span className="pr-2 text-[13px] font-medium tabular-nums">{tp("bulk.selected", count)}</span>
-        <Button size="sm" onClick={onStart} title="Space">
-          <Play className="fill-current" />
-          {t("action.start")}
+    <div className="@container pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center px-3">
+      <div role="toolbar" className="pointer-events-auto flex animate-rise items-center gap-1.5 rounded-full border border-brand-300/45 bg-surface-3/90 py-1.5 pr-1.5 pl-4 shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_18px_50px_-12px_rgba(46,91,240,.8)] backdrop-blur-xl">
+        <Chosen count={count} shown={shown} onAll={onAll} />
+        <Button size="sm" onClick={onStart} title="Space"><Play className="fill-current" />{t("action.start")}</Button>
+        <Button size="sm" variant="secondary" aria-label={t("action.stop")} title={t("action.stop")} onClick={onStop}>
+          <Square className="fill-current" /><span className="hidden @min-[720px]:inline">{t("action.stop")}</span>
         </Button>
-        <Button size="sm" variant="secondary" onClick={onStop}>
-          <Square className="fill-current" />
-          {t("action.stop")}
-        </Button>
-        <Button size="sm" variant="secondary" onClick={onMove}>
-          <FolderInput />
-          {t("action.move")}
-        </Button>
-        <Button size="sm" variant="secondary" onClick={onProxy}>
-          <Globe />
-          {t("action.proxy")}
-        </Button>
-        <Button size="sm" variant="secondary" onClick={onTransfer}>
-          <FileOutput />
-          {t("action.transfer")}
-        </Button>
-        <Button size="icon-sm" variant="secondary" data-testid="bulk-extension" aria-label={t("action.extension")} title={t("action.extension")} onClick={onExtension}>
-          <Puzzle />
-        </Button>
-        <Button size="sm" variant="destructive" onClick={onDelete} title="Delete">
-          <Trash2 />
-          {t("action.delete")}
-        </Button>
-        <Button size="icon-sm" variant="ghost" aria-label={t("bulk.clear")} title={`${t("bulk.clear")} (Esc)`} onClick={onClear}>
-          <X />
-        </Button>
+        <Action icon={FolderInput} label={t("action.move")} onClick={onMove} />
+        <Action icon={Globe} label={t("action.proxy")} onClick={onProxy} />
+        <Action icon={Puzzle} label={t("action.extension")} testId="bulk-extension" onClick={onExtension} />
+        <Action icon={FileOutput} label={t("action.transfer")} onClick={onTransfer} />
+        <Action icon={Trash2} label={t("action.delete")} keys="Delete" danger onClick={onDelete} />
+        <Button size="icon-sm" variant="ghost" aria-label={t("bulk.clear")} title={`${t("bulk.clear")} (Esc)`} onClick={onClear}><X /></Button>
       </div>
     </div>
   );

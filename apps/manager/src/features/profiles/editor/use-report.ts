@@ -1,23 +1,24 @@
 import * as React from "react";
 import { editorApi } from "@/shared/api/editor";
-import type { Profile, ProfileInfo, ValidationReport } from "@/shared/api/types";
+import type { ValidationReport } from "@/shared/api/types";
 import { stableText } from "./sections";
+import type { EditedSections } from "./use-editor";
 
 /** Edits settle this long before the validator is asked. */
 const SETTLE_MS = 250;
 
 /** The validator's report of the draft (model, locale, network), asked again whenever they change. Locale rules
- * compare with the proxy's exit country the service pinned at the last start. */
-export function useReport(draft: Profile | null, info: ProfileInfo | null): ValidationReport | null {
+ * compare with `exit`, the country of the proxy's exit. */
+export function useReport(draft: Pick<EditedSections, "device" | "locale" | "network"> | null, exit?: string): ValidationReport | null {
   const [entry, setEntry] = React.useState<{ key: string; report: ValidationReport } | null>(null);
-  const key = draft ? stableText([draft.device, draft.locale, draft.network]) : "";
-  const exit = info?.state.resolved?.exit?.country;
+  const device = draft?.device;
+  const key = draft && device ? stableText([device, draft.locale, draft.network]) : "";
   React.useEffect(() => {
-    if (!draft) return;
+    if (!draft || !device) return;
     let live = true;
     const timer = window.setTimeout(async () => {
       try {
-        const report = await editorApi.validate(draft.device, draft.locale, draft.network, exit);
+        const report = await editorApi.validate(device, draft.locale, draft.network, exit);
         if (live) setEntry({ key, report });
       } catch {
         // A model the service cannot read gets no report; the save tells why.

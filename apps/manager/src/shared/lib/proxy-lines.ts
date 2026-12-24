@@ -2,8 +2,8 @@
 
 export type ProxyProtocol = "http" | "https" | "socks4" | "socks5";
 
-/** The types a proxy can have, the most used first. */
-export const PROTOCOLS: ProxyProtocol[] = ["socks5", "http", "https", "socks4"];
+/** The types a proxy can have, in the order every choice shows them. */
+export const PROTOCOLS: ProxyProtocol[] = ["http", "https", "socks4", "socks5"];
 
 /** The form the service accepts (`ProxyUrl` of `lba/1`). */
 const URL_FORM = /^(http|https|socks4|socks4a|socks5):\/\/([^@/\s]+@)?([^@/\s:[\]]+|\[[0-9A-Fa-f:.]+\]):[0-9]{1,5}$/;

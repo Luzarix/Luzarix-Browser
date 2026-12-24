@@ -70,12 +70,20 @@ describe("filters", () => {
 describe("selection", () => {
   const order = ["a", "b", "c", "d"];
 
-  it("selects one row, toggles with Ctrl and ranges with Shift", () => {
-    let selection = clickRow(EMPTY_SELECTION, order, "b", { range: false, toggle: false });
-    selection = clickRow(selection, order, "d", { range: true, toggle: false });
-    expect([...selection.ids]).toEqual(["b", "c", "d"]);
-    selection = clickRow(selection, order, "c", { range: false, toggle: true });
-    expect([...selection.ids].sort()).toEqual(["b", "d"]);
+  it("adds a row with each click, takes it back with the next one", () => {
+    let selection = clickRow(EMPTY_SELECTION, order, "b", false);
+    selection = clickRow(selection, order, "d", false);
+    expect([...selection.ids]).toEqual(["b", "d"]);
+    selection = clickRow(selection, order, "b", false);
+    expect([...selection.ids]).toEqual(["d"]);
+  });
+
+  it("adds a range from the last row clicked with Shift", () => {
+    let selection = clickRow(EMPTY_SELECTION, order, "a", false);
+    selection = clickRow(selection, order, "c", false);
+    selection = clickRow(selection, order, "d", true);
+    expect([...selection.ids].sort()).toEqual(["a", "c", "d"]);
+    expect([...clickRow(EMPTY_SELECTION, order, "b", true).ids]).toEqual(["b"]);
   });
 
   it("selects all, then none", () => {

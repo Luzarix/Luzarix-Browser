@@ -29,14 +29,14 @@ export function Checkbox({
         onToggle(event);
       }}
       className={cn(
-        "grid size-4 shrink-0 place-items-center rounded-[5px] border transition-[background,border-color,box-shadow] duration-150",
+        "grid size-[18px] shrink-0 place-items-center rounded-[6px] border transition-[background,border-color,box-shadow] duration-150",
         checked || mixed
           ? "border-brand-400 bg-brand-500 text-white shadow-[0_0_10px_-2px_rgba(46,91,240,.9)]"
-          : "border-white/20 bg-white/[0.03] hover:border-white/35",
+          : "border-brand-200/40 bg-white/[0.05] group-hover:border-brand-300 hover:border-brand-300 hover:bg-brand-400/20",
         className,
       )}
     >
-      {mixed ? <Minus className="size-3" strokeWidth={3} /> : checked && <Check className="size-3" strokeWidth={3} />}
+      {mixed ? <Minus className="size-3" strokeWidth={3} /> : checked && <Check className="size-3 animate-pop" strokeWidth={3.5} />}
     </button>
   );
 }

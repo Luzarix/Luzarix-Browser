@@ -7,9 +7,9 @@ import { proxyFailure } from "@/shared/lib/proxy-failure";
 import { Chip } from "@/shared/ui/chip";
 
 const STATUS_LOOK: Record<RunStatus, { dot: string; text: string }> = {
-  stopped: { dot: "bg-text-3", text: "text-text-2" },
+  stopped: { dot: "bg-text-3", text: "text-text-3" },
   starting: { dot: "bg-warning animate-pulse-soft", text: "text-warning" },
-  running: { dot: "bg-success shadow-[0_0_10px_rgba(46,216,167,.8)]", text: "text-success" },
+  running: { dot: "bg-success shadow-[0_0_0_3px_rgba(46,216,167,.22),0_0_12px_rgba(46,216,167,.95)]", text: "text-success" },
   stopping: { dot: "bg-warning animate-pulse-soft", text: "text-warning" },
   crashed: { dot: "bg-danger", text: "text-danger" },
 };

@@ -1,6 +1,8 @@
 import * as React from "react";
+import { Activity, Compass } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ServiceSettings } from "@/shared/api/types";
+import { CardTitle } from "@/shared/ui/card-title";
 import { Field } from "@/shared/ui/input";
 import { NumberInput } from "@/shared/ui/number-input";
 import { Segmented } from "@/shared/ui/segmented";
@@ -10,10 +12,10 @@ import type { EngineComponents } from "./use-settings";
 
 export type Change = (update: (draft: ServiceSettings) => ServiceSettings) => void;
 
-export function Section({ title, children }: { title: string; children: React.ReactNode }) {
+export function Section({ icon, title, children }: { icon: React.ComponentType<{ className?: string }>; title: string; children: React.ReactNode }) {
   return (
-    <section className="lx-surface flex flex-col gap-4 rounded-[14px] p-5">
-      <h2 className="text-[11px] font-semibold tracking-wider text-text-3 uppercase">{title}</h2>
+    <section className="lx-surface lx-lift flex flex-col gap-4 rounded-[16px] p-5">
+      <CardTitle icon={icon}>{title}</CardTitle>
       {children}
     </section>
   );
@@ -52,7 +54,7 @@ export function EngineSection({ draft, change, engines, components }: {
   const options = [{ value: "latest", label: t("settings.engine_latest") }, { value: "dev", label: t("settings.engine_dev") },
     ...engines.map((version) => ({ value: version, label: version }))];
   return (
-    <Section title={t("settings.engine")}>
+    <Section icon={Compass} title={t("settings.engine")}>
       <Field label={t("settings.engine_updates")} hint={t(`settings.updates_${draft.engine_updates}`)}>
         <Segmented value={draft.engine_updates} onChange={(mode) => change((d) => ({ ...d, engine_updates: mode }))}
           options={(["auto", "notify", "off"] as const).map((mode) => ({ value: mode, label: t(`settings.updates_label_${mode}`) }))} />
@@ -72,7 +74,7 @@ export function EngineSection({ draft, change, engines, components }: {
 export function ProcessSection({ draft, change }: { draft: ServiceSettings; change: Change }) {
   const { t } = useI18n();
   return (
-    <Section title={t("settings.processes")}>
+    <Section icon={Activity} title={t("settings.processes")}>
       <NumberField label={t("settings.idle_exit")} hint={t("settings.idle_exit_hint")} value={draft.idle_exit_minutes} min={0} max={1440}
         onChange={(idle_exit_minutes) => change((d) => ({ ...d, idle_exit_minutes }))} />
     </Section>

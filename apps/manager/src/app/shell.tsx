@@ -12,7 +12,7 @@ import { Logo } from "@/shared/ui/logo";
 import { TitleBar } from "@/shared/ui/title-bar";
 import { Nav, type Page } from "./nav";
 
-/** The manager window: title bar, the rail of screens, and the current screen. */
+/** The manager window: title bar, the sidebar, and the current screen on its sheet. */
 export function Shell() {
   const [page, setPage] = React.useState<Page>("profiles");
   // A transfer file opened with the manager is added on the profile screen.
@@ -30,7 +30,7 @@ export function Shell() {
       </TitleBar>
       <div className="relative flex min-h-0 flex-1">
         <Nav page={page} onPage={setPage} />
-        <main className="relative min-w-0 flex-1 overflow-clip rounded-tl-[20px] border-t border-l border-white/[0.06] bg-canvas/60">
+        <main className="lx-sheet mr-2 mb-2 min-w-0 flex-1 overflow-clip rounded-[20px]">
           <Glow tint="sky" className="-top-56 right-[-120px] size-[560px]" />
           <Glow tint="cyan" still className="right-[18%] bottom-[-180px] size-[420px]" />
           {/* The profile screen stays mounted: its scroll, filters, selection and running actions survive a visit elsewhere. */}

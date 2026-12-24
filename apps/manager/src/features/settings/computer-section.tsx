@@ -1,6 +1,7 @@
 import * as React from "react";
+import { Monitor } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
-import type { Language } from "@/i18n/catalog";
+import { LANGUAGE_NAMES, LANGUAGES } from "@/i18n/catalog";
 import { serviceApi } from "@/shared/api/service";
 import { CopyText } from "@/shared/ui/copy-text";
 import { Segmented } from "@/shared/ui/segmented";
@@ -38,17 +39,14 @@ function Line({ label, hint, children }: { label: string; hint?: string; childre
   );
 }
 
-const LANGUAGE_OPTIONS: { value: Language; label: string }[] = [
-  { value: "en", label: "English" },
-  { value: "ru", label: "Русский" },
-];
+const LANGUAGE_OPTIONS = LANGUAGES.map((value) => ({ value, label: LANGUAGE_NAMES[value] }));
 
 /** This computer: the window's language (kept by the manager), the data folder and the recipient code. */
 export function ComputerSection() {
   const { t, language, setLanguage } = useI18n();
   const { dataDir, code } = useComputer();
   return (
-    <Section title={t("settings.computer")}>
+    <Section icon={Monitor} title={t("settings.computer")}>
       <Line label={t("settings.language")}>
         <Segmented value={language} onChange={setLanguage} options={LANGUAGE_OPTIONS} className="w-60" />
       </Line>

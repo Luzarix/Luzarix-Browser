@@ -1,5 +1,5 @@
 import * as React from "react";
-import { FileInput, LayoutGrid, Plus, Rows3 } from "lucide-react";
+import { AppWindow, FileInput, LayoutGrid, Plus, Rows3 } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { OsName } from "@/shared/api/types";
 import { Button } from "@/shared/ui/button";
@@ -46,7 +46,7 @@ export function Toolbar({ view, onView, filter, onFilter, shown, total, searchRe
     </>
   );
   return (
-    <PageHeader title={t("profiles.title")} count={shown === total ? tp("profiles.count", total) : t("profiles.shown", { shown, total })} actions={actions}>
+    <PageHeader icon={AppWindow} title={t("profiles.title")} count={shown === total ? tp("profiles.count", total) : t("profiles.shown", { shown, total })} actions={actions}>
       <SearchInput testId="profiles-search" inputRef={searchRef} label={t("profiles.search")} value={filter.search} className="max-w-[360px]"
         onValue={(search) => onFilter({ ...filter, search })} />
       <Segmented compact testId="status-filter" value={filter.status} options={statuses} onChange={(status) => onFilter({ ...filter, status })} />

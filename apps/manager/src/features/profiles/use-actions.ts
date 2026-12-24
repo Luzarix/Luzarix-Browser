@@ -20,7 +20,8 @@ export interface ProfileActions {
   move: (ids: string[], folder: string | null) => Promise<void>;
   assignProxy: (ids: string[], proxy: string | null) => Promise<void>;
   copy: (row: ProfileRow) => Promise<void>;
-  create: (draft: Draft) => Promise<boolean>;
+  /** The names of the profiles made. */
+  create: (draft: Draft) => Promise<string[]>;
 }
 
 function pick(byId: ProfileMap, ids: string[], test: (row: ProfileRow) => boolean): string[] {
@@ -75,7 +76,7 @@ export function useProfileActions(byId: ProfileMap): ProfileActions {
       const call = (names: string[], _override: boolean, operation?: string) => profilesApi.create({ ...draft, names }, operation);
       const done = await bulk("create", draft.names, call, "force_required");
       if (done.length > 0) toast(tp("create.done", done.length));
-      return done.length > 0;
+      return done.map((outcome) => outcome.id);
     };
     const toggle = async (ids: string[]) => {
       const stopped = pick(byId, ids, startable);

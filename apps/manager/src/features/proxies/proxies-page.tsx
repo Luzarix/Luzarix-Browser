@@ -41,8 +41,8 @@ function useRowActions(state: ProxiesState, label: RowActions["label"]): RowActi
 function Columns() {
   const { t } = useI18n();
   return (
-    <div className={cn("grid gap-3 border-y border-white/[0.05] px-5 py-2 text-[11px] font-semibold tracking-wider text-text-3 uppercase", PROXY_COLUMNS)}>
-      {["proxy", "type", "exit", "latency", "udp", "profiles", "checked"].map((column) => <span key={column}>{t(`proxies.col_${column}`)}</span>)}
+    <div className={cn("grid gap-3 border-y border-white/[0.08] bg-white/[0.04] px-4 py-2 text-[11px] font-semibold tracking-wider text-text-3 uppercase", PROXY_COLUMNS)}>
+      {["proxy", "type", "exit", "latency", "udp", "profiles", "checked"].map((column) => <span key={column} className="truncate">{t(`proxies.col_${column}`)}</span>)}
       <span />
     </div>
   );

@@ -1,3 +1,4 @@
+import { Network } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ServiceSettings } from "@/shared/api/types";
 import { Field, Input } from "@/shared/ui/input";
@@ -11,7 +12,7 @@ export function NetworkSection({ draft, change }: { draft: ServiceSettings; chan
   const { t } = useI18n();
   const services = (draft.ip_check_services ?? []).join("\n");
   return (
-    <Section title={t("settings.network")}>
+    <Section icon={Network} title={t("settings.network")}>
       <Field label={t("settings.doh")} hint={t("settings.doh_hint")}>
         <Input defaultValue={draft.dns_over_https.url} spellCheck={false}
           onBlur={(event) => {

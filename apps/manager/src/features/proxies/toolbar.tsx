@@ -1,4 +1,4 @@
-import { LoaderCircle, Plus, RefreshCw, X } from "lucide-react";
+import { Globe, LoaderCircle, Plus, RefreshCw, X } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ProxyInfo } from "@/shared/api/types";
 import { Button } from "@/shared/ui/button";
@@ -56,7 +56,7 @@ export function Toolbar({ state, filter, onFilter, shown, service, onService, on
     </>
   );
   return (
-    <PageHeader title={t("proxies.title")} count={shown.length === total ? tp("proxies.total", total) : t("proxies.count", { shown: shown.length, total })} actions={actions}>
+    <PageHeader icon={Globe} title={t("proxies.title")} count={shown.length === total ? tp("proxies.total", total) : t("proxies.count", { shown: shown.length, total })} actions={actions}>
       <SearchInput testId="proxies-search" label={t("proxies.search")} value={filter.search} className="max-w-[360px]" onValue={(search) => onFilter({ ...filter, search })} />
       <Segmented compact testId="proxy-state" value={filter.state} options={states} onChange={(next) => onFilter({ ...filter, state: next })} />
       <div className="ml-auto flex shrink-0 items-center gap-2">

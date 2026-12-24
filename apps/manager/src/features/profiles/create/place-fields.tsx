@@ -1,19 +1,18 @@
 import { useI18n } from "@/i18n/i18n";
 import { cn } from "@/shared/lib/cn";
-import { PROTOCOLS, type ProxyProtocol } from "@/shared/lib/proxy-lines";
-import { Field, Input } from "@/shared/ui/input";
-import { Select } from "@/shared/ui/select";
+import { Disclosure } from "@/shared/ui/disclosure";
+import { controlClass, Field, Input } from "@/shared/ui/input";
 import { SuggestInput } from "@/shared/ui/suggest-input";
+import { ColorRow } from "../color-row";
 import type { Form } from "./form";
 
 interface Props {
   form: Form;
   onChange: (patch: Partial<Form>) => void;
-  folders: string[];
 }
 
 /** Folder and tags, the same in both modes. */
-export function PlaceFields({ form, onChange, folders }: Props) {
+export function PlaceFields({ form, onChange, folders }: Props & { folders: string[] }) {
   const { t } = useI18n();
   return (
     <div className="grid grid-cols-2 gap-3">
@@ -27,10 +26,15 @@ export function PlaceFields({ form, onChange, folders }: Props) {
   );
 }
 
-const TYPES = PROTOCOLS.map((protocol) => ({ value: protocol, label: protocol.toUpperCase() }));
-
-/** The type of proxy lines written without a scheme (`host:port:user:pass`). */
-export function ProtocolSelect({ value, onChange, className }: { value: ProxyProtocol; onChange: (protocol: ProxyProtocol) => void; className?: string }) {
+/** The colour mark and the notes: for the user's eyes only, folded away. */
+export function NoteFields({ form, onChange }: Props) {
   const { t } = useI18n();
-  return <Select aria-label={t("create.protocol")} value={value} choices={TYPES} onChange={onChange} className={cn("w-[118px] shrink-0", className)} />;
+  return (
+    <Disclosure label={t("create.marks")}>
+      <ColorRow value={form.color} onChange={(color) => onChange({ color })} />
+      <Field label={t("editor.notes")}>
+        <textarea value={form.notes} rows={2} onChange={(event) => onChange({ notes: event.target.value })} className={cn(controlClass, "h-auto min-h-16 py-2")} />
+      </Field>
+    </Disclosure>
+  );
 }
