@@ -1,0 +1,33 @@
+// Copyright 2026 The Luzarix Browser Authors
+// SPDX-License-Identifier: Apache-2.0
+
+module luzarix.mojom;
+
+import "mojo/public/mojom/base/big_string.mojom";
+import "mojo/public/mojom/base/values.mojom";
+
+enum ScriptWorld {
+  // The program's own world: the page's scripts do not see it.
+  kIsolated,
+  // The page's.
+  kMain,
+};
+
+// What became of a script.
+struct ScriptOutcome {
+  // None for what has no form as data: undefined, a function, a symbol.
+  mojo_base.mojom.Value value;
+  // `typeof` the value; "undefined" when the script threw.
+  string type;
+  // What the script or its promise threw, and where.
+  string? exception;
+};
+
+// Implemented by every render frame (frame-associated).
+interface PageScript {
+  // Runs |expression| in this frame's document. A promise it gives is waited
+  // for when |await_promise| is set.
+  Evaluate(mojo_base.mojom.BigString expression,
+           ScriptWorld world,
+           bool await_promise) => (ScriptOutcome outcome);
+};

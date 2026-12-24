@@ -177,6 +177,15 @@ gets them when its last page is gone and it starts anew. WebTransport and WebRTC
 is about them. Without rules nothing stands between a page and the network. Checks: `engine/build/rules_check.py`,
 `engine/build/worker_requests_check.py`.
 
+`script.evaluate` runs a script in the renderer as one of the page's own `<script>`s would run, not through `eval`: a
+page's policy may forbid `eval` and report it, and a page may put a function of its own in its place. The names a
+script declares with `const`, `let` or `class` are its own, so the same script can run again. The answer comes the
+moment the script has run or its promise has settled, also when it leaves a dialog behind that opens right after it;
+a script that opens a dialog itself waits, as the page does, until the dialog is answered. In the page's world
+(`world: "main"`) a page sees only what the script itself does: no other name in its window, no error event, no
+violation of its policy. `exception` holds what was thrown and its place as V8 tells it; the error's `stack` is not
+read, which would call the page's `Error.prepareStackTrace`. Check: `engine/build/script_check.py`.
+
 A handler of `lba/1` in the service is therefore: check the call → resolve the profile to its host → pass the call on
 `lbc/1` → return the answer. Two exceptions: `input.move_to`, `input.mouse`, `input.text` and `input.wheel` of a
 profile with natural behaviour (`behavior.input`), and every `input.drag`, reach the engine as an `input.schedule`
