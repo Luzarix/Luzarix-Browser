@@ -55,7 +55,7 @@ function Actions({ row, handlers }: Pick<ScreenCardProps, "row" | "handlers">) {
 /** One running profile: the picture of its active page (a click opens the live view), its name, state and address. */
 export const ScreenCard = React.memo(function ScreenCard({ row, info, feed, handlers, onLive }: ScreenCardProps) {
   return (
-    <article data-id={row.id} className="overflow-hidden rounded-[14px] border border-white/[0.07] bg-surface-1/80 transition-colors duration-200 hover:border-brand-400/40">
+    <article data-id={row.id} className="overflow-hidden rounded-[14px] border border-white/[0.07] bg-surface-1/80 transition-colors duration-100 hover:border-brand-400/40">
       <Picture row={row} feed={feed} onLive={onLive} />
       <div className="flex items-center gap-2 border-t border-white/[0.05] py-2 pr-1.5 pl-3">
         <div className="min-w-0 flex-1">

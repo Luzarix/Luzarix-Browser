@@ -7,7 +7,6 @@ import { SettingsPage } from "@/features/settings/settings-page";
 import { WelcomeDialog } from "@/features/welcome/welcome-dialog";
 import { subscribe } from "@/shared/api/events";
 import { programApi } from "@/shared/api/program";
-import { Glow } from "@/shared/ui/glow";
 import { Logo } from "@/shared/ui/logo";
 import { TitleBar } from "@/shared/ui/title-bar";
 import { Nav, type Page } from "./nav";
@@ -19,8 +18,6 @@ export function Shell() {
   React.useEffect(() => subscribe(() => programApi.onFilesOpened(() => setPage("profiles"))), []);
   return (
     <div className="lx-nebula relative flex h-full flex-col overflow-clip">
-      <Glow tint="blue" className="-top-40 -left-32 size-[520px]" />
-      <Glow tint="violet" still className="-bottom-48 left-24 size-[420px] opacity-70" />
       <TitleBar className="relative">
         <Logo />
         <span className="text-[13px] font-semibold tracking-tight">
@@ -31,8 +28,6 @@ export function Shell() {
       <div className="relative flex min-h-0 flex-1">
         <Nav page={page} onPage={setPage} />
         <main className="lx-sheet mr-2 mb-2 min-w-0 flex-1 overflow-clip rounded-[20px]">
-          <Glow tint="sky" className="-top-56 right-[-120px] size-[560px]" />
-          <Glow tint="cyan" still className="right-[18%] bottom-[-180px] size-[420px]" />
           {/* The profile screen stays mounted: its scroll, filters, selection and running actions survive a visit elsewhere. */}
           <div className={page === "profiles" ? "relative h-full" : "hidden"}>
             <ProfilesPage />

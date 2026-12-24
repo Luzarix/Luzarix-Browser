@@ -13,7 +13,7 @@ export function LinkIndicator({ className }: { className?: string }) {
       <span
         className={cn(
           "size-2 rounded-full",
-          link === "connected" && "bg-success shadow-[0_0_8px_rgba(46,216,167,.8)]",
+          link === "connected" && "bg-success",
           link === "connecting" && "animate-pulse-soft bg-warning",
           link === "offline" && "bg-danger",
         )}

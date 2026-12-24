@@ -16,7 +16,7 @@ export function PageHeader({ icon: Icon, title, count, actions, children }: Page
   return (
     <header className="flex shrink-0 flex-col gap-3 px-5 pt-4 pb-3">
       <div className="flex h-9 items-center gap-3">
-        <span className="lx-aurora-fill grid size-9 shrink-0 place-items-center rounded-[11px] text-white shadow-[inset_0_1px_0_rgba(255,255,255,.35),0_8px_22px_-8px_rgba(91,140,255,.95)]">
+        <span className="grid size-9 shrink-0 place-items-center rounded-[11px] border border-brand-400/30 bg-brand-500/22 text-brand-200">
           <Icon className="size-[18px]" />
         </span>
         <h1 className="truncate text-[20px] font-semibold tracking-tight">{title}</h1>

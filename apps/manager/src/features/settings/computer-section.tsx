@@ -1,9 +1,10 @@
 import * as React from "react";
 import { Monitor } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
-import { LANGUAGE_NAMES, LANGUAGES } from "@/i18n/catalog";
+import { LANGUAGE_FLAGS, LANGUAGE_NAMES, LANGUAGES } from "@/i18n/catalog";
 import { serviceApi } from "@/shared/api/service";
 import { CopyText } from "@/shared/ui/copy-text";
+import { Flag } from "@/shared/ui/flag";
 import { Segmented } from "@/shared/ui/segmented";
 import { Section } from "./sections";
 
@@ -39,7 +40,7 @@ function Line({ label, hint, children }: { label: string; hint?: string; childre
   );
 }
 
-const LANGUAGE_OPTIONS = LANGUAGES.map((value) => ({ value, label: LANGUAGE_NAMES[value] }));
+const LANGUAGE_OPTIONS = LANGUAGES.map((value) => ({ value, label: LANGUAGE_NAMES[value], icon: <Flag country={LANGUAGE_FLAGS[value]} className="text-[15px]" /> }));
 
 /** This computer: the window's language (kept by the manager), the data folder and the recipient code. */
 export function ComputerSection() {

@@ -24,7 +24,7 @@ function Card({ icon, title, children, wide }: { icon: React.ComponentType<{ cla
 
 /** A count worth seeing from afar. */
 function Count({ value, alive }: { value: number; alive?: boolean }) {
-  return <span className={cn("text-[26px] leading-none font-semibold tabular-nums", alive && "text-success drop-shadow-[0_0_12px_rgba(46,216,167,.6)]")}>{value}</span>;
+  return <span className={cn("text-[26px] leading-none font-semibold tabular-nums", alive && "text-success")}>{value}</span>;
 }
 
 function Cards({ view }: { view: ServiceView }) {
