@@ -1,6 +1,8 @@
 //! One proxy: the latency of a connection through it, its exit addresses (several services, majority vote), the
-//! place of the exit in the GeoIP database, UDP (one datagram answered through it), remote DNS and IPv6.
+//! place of the exit in the GeoIP database, UDP (one datagram answered through it), remote DNS and IPv6. The
+//! database, which may have to be downloaded first, is asked for only when the proxy has answered.
 
+use std::future::Future;
 use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -19,8 +21,6 @@ use lb_upstream::Upstream;
 pub struct Setup {
     /// "What is my IP" services.
     pub services: Vec<String>,
-    /// The GeoIP database (no place without one).
-    pub database: Option<Arc<GeoIpDb>>,
     /// A UDP server that answers the probe datagram (a STUN server).
     pub udp_server: Destination,
     /// The probe datagram.
@@ -32,11 +32,10 @@ pub struct Setup {
 }
 
 impl Setup {
-    /// Checks with `services` and `database`, Cloudflare's STUN server and 8 s per step.
-    pub fn new(services: Vec<String>, database: Option<Arc<GeoIpDb>>) -> Setup {
+    /// Checks with `services`, Cloudflare's STUN server and 8 s per step.
+    pub fn new(services: Vec<String>) -> Setup {
         Setup {
             services,
-            database,
             udp_server: Destination {
                 address: Address::Domain("stun.cloudflare.com".into()),
                 port: 3478,
@@ -97,8 +96,7 @@ fn failed(checked_at: Timestamp, latency_ms: Option<u32>, error: String) -> Prox
 }
 
 /// The exit with its place, when the database knows it.
-fn placed(ips: &[IpAddr], udp: bool, setup: &Setup) -> Option<Exit> {
-    let database = setup.database.as_ref()?;
+fn placed(ips: &[IpAddr], udp: bool, database: &GeoIpDb) -> Option<Exit> {
     let place = ips
         .iter()
         .find_map(|ip| database.lookup(*ip).ok().flatten())?;
@@ -110,11 +108,12 @@ fn placed(ips: &[IpAddr], udp: bool, setup: &Setup) -> Option<Exit> {
     })
 }
 
-/// Checks the proxy behind `upstream` (of `protocol`).
+/// Checks the proxy behind `upstream` (of `protocol`); `database` is the GeoIP database (no place without one).
 pub async fn check(
     upstream: Arc<dyn Upstream>,
     protocol: ProxyProtocol,
     setup: &Setup,
+    database: impl Future<Output = Option<Arc<GeoIpDb>>>,
 ) -> ProxyCheck {
     let checked_at = now();
     let (latency_ms, found) = tokio::join!(
@@ -139,11 +138,12 @@ pub async fn check(
         )
         .await
             == UdpSupport::Works;
+    let database = database.await;
     ProxyCheck {
         ok: true,
         checked_at,
         latency_ms,
-        exit: placed(&exit.ips, udp, setup),
+        exit: database.and_then(|database| placed(&exit.ips, udp, &database)),
         remote_dns: protocol != ProxyProtocol::Socks4,
         ipv6: exit.ips.iter().any(IpAddr::is_ipv6),
         error: None,

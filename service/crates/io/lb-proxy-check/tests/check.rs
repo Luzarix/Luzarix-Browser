@@ -1,33 +1,24 @@
-//! Many checks run in parallel, never more than the limit at once; a proxy that does not answer is a failed check;
-//! rotation links succeed on 2xx only.
+//! A proxy that does not answer is a failed check, at once and without the GeoIP database; rotation links succeed on
+//! 2xx only.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use lb_api::methods::proxies::info::ProxyProtocol;
-use lb_proxy_check::{Setup, check_many, rotate};
+use lb_proxy_check::{Setup, check, rotate};
 use lb_socks::Destination;
 use lb_upstream::{Associating, Connecting, Upstream, UpstreamError};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
-/// An upstream whose connections take 50 ms and fail; it counts how many are open at once.
-#[derive(Debug, Default)]
-struct Slow {
-    now: AtomicUsize,
-    most: AtomicUsize,
-}
+/// An upstream that refuses everything.
+#[derive(Debug)]
+struct Dead;
 
-impl Upstream for Slow {
+impl Upstream for Dead {
     fn connect<'a>(&'a self, _: &'a Destination) -> Connecting<'a> {
-        Box::pin(async move {
-            let open = self.now.fetch_add(1, Ordering::SeqCst) + 1;
-            self.most.fetch_max(open, Ordering::SeqCst);
-            tokio::time::sleep(Duration::from_millis(50)).await;
-            self.now.fetch_sub(1, Ordering::SeqCst);
-            Err(UpstreamError::Refused("test".into()))
-        })
+        Box::pin(async { Err(UpstreamError::Refused("test".into())) })
     }
 
     fn associate(&self) -> Associating<'_> {
@@ -39,23 +30,20 @@ impl Upstream for Slow {
     }
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn checks_run_in_parallel_within_the_limit() {
-    let slow = Arc::new(Slow::default());
-    let setup = Arc::new(Setup::new(vec!["http://192.0.2.1/".into()], None));
-    let jobs = (0..12)
-        .map(|n| (n, slow.clone() as Arc<dyn Upstream>, ProxyProtocol::Socks5))
-        .collect();
-    let results = check_many(jobs, setup, 3).await;
-    assert_eq!(results.len(), 12);
-    assert!(
-        results
-            .iter()
-            .all(|(_, check)| !check.ok && check.error.is_some())
-    );
-    let most = slow.most.load(Ordering::SeqCst);
-    // Each check opens two connections at once (latency and one service).
-    assert!((4..=6).contains(&most), "{most} connections at once");
+#[tokio::test]
+async fn a_dead_proxy_is_reported_without_waiting_for_the_database() {
+    let setup = Setup::new(vec!["http://192.0.2.1/".into()]);
+    let asked = AtomicBool::new(false);
+    let database = async {
+        asked.store(true, Ordering::SeqCst);
+        std::future::pending().await
+    };
+    let checking = check(Arc::new(Dead), ProxyProtocol::Socks5, &setup, database);
+    let found = tokio::time::timeout(Duration::from_secs(5), checking)
+        .await
+        .expect("answered at once");
+    assert!(!found.ok && found.error.is_some(), "{found:?}");
+    assert!(!asked.load(Ordering::SeqCst), "the database was asked for");
 }
 
 async fn answering(status: &'static str) -> String {

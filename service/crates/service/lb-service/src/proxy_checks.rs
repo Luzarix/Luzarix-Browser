@@ -14,20 +14,15 @@ use crate::errors::{ApiResult, from_store};
 use crate::runtime::{geo, network};
 use crate::service::Service;
 
-/// The setup of checks: the settings' IP services (or the defaults) and the GeoIP database when it is available.
-pub async fn setup(service: &Service) -> Setup {
-    let settings = service.settings();
-    let database = geo::database(service, &settings).await.ok();
-    Setup::new(geo::ip_services(&settings), database)
-}
-
 /// Checks the proxy at `address`.
 pub async fn check_address(service: &Service, address: &ProxyAddress) -> ApiResult<ProxyCheck> {
     let settings = network::settings(service)?;
     let upstream = lb_upstream::for_proxy(address, &settings)
         .map_err(|e| crate::errors::error(lb_api::ErrorKind::InvalidParams, e.to_string()))?;
-    let setup = setup(service).await;
-    Ok(lb_proxy_check::check(upstream, address.protocol, &setup).await)
+    let settings = service.settings();
+    let setup = Setup::new(geo::ip_services(&settings));
+    let database = async { geo::database(service, &settings).await.ok() };
+    Ok(lb_proxy_check::check(upstream, address.protocol, &setup, database).await)
 }
 
 /// Checks a listed proxy, keeps the result and announces a change of health.
