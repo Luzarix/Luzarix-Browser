@@ -9,11 +9,11 @@ export function LinkIndicator({ className }: { className?: string }) {
   const service = view?.hello.service ?? "lbd";
   const text = link === "connected" ? t("link.connected", { service }) : link === "connecting" ? t("link.connecting") : t("link.offline");
   return (
-    <span role="status" title={text} className={cn("flex items-center gap-2 text-[12px] text-text-2", className)}>
+    <span role="status" title={text} className={cn("flex h-6 items-center gap-2 rounded-full border border-white/10 bg-white/[0.045] px-2.5 text-[12px] text-text-2", className)}>
       <span
         className={cn(
-          "size-2 rounded-full",
-          link === "connected" && "bg-success",
+          "size-[7px] rounded-full",
+          link === "connected" && "bg-success shadow-[0_0_8px_rgba(46,216,167,.8)]",
           link === "connecting" && "animate-pulse-soft bg-warning",
           link === "offline" && "bg-danger",
         )}

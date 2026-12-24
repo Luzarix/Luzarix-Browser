@@ -1,10 +1,11 @@
-import { LoaderCircle } from "lucide-react";
+import * as React from "react";
+import { Cookie, Fingerprint, LayoutDashboard, LoaderCircle, Network, Play, Puzzle } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { errorText } from "@/shared/lib/error-text";
 import { Button } from "@/shared/ui/button";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { Dialog } from "@/shared/ui/dialog";
-import { TabList, TabPanel, Tabs } from "@/shared/ui/tabs";
+import { TabPanel, Tabs } from "@/shared/ui/tabs";
 import { useToast } from "@/shared/ui/toaster";
 import { DataTab } from "./data-tab";
 import { ExtensionsTab } from "./extensions-tab";
@@ -19,17 +20,24 @@ interface EditorDialogProps {
   onClose: () => void;
 }
 
-const TABS = ["overview", "fingerprint", "network", "data", "start", "extensions"] as const;
+const TABS = [
+  { value: "overview", icon: LayoutDashboard },
+  { value: "fingerprint", icon: Fingerprint },
+  { value: "network", icon: Network },
+  { value: "data", icon: Cookie },
+  { value: "start", icon: Play },
+  { value: "extensions", icon: Puzzle },
+];
 
 function Body({ editor }: { editor: Editor }) {
   const { t } = useI18n();
+  const [tab, setTab] = React.useState("overview");
   if (!editor.draft) {
     if (editor.error) return <p className="text-[13px] text-warning">{errorText(t, editor.error)}</p>;
     return <div className="flex justify-center py-10"><LoaderCircle className="size-5 animate-spin-slow text-text-3" /></div>;
   }
   return (
-    <Tabs defaultValue="overview">
-      <TabList tabs={TABS.map((tab) => ({ value: tab, label: t(`editor.tab_${tab}`) }))} />
+    <Tabs value={tab} onValue={setTab} tabs={TABS.map((each) => ({ ...each, label: t(`editor.tab_${each.value}`) }))} className="flex-1">
       <TabPanel value="overview"><OverviewTab editor={editor} /></TabPanel>
       <TabPanel value="fingerprint"><FingerprintTab editor={editor} /></TabPanel>
       <TabPanel value="network"><NetworkTab editor={editor} /></TabPanel>
@@ -79,7 +87,9 @@ export function EditorDialog({ id, onClose }: EditorDialogProps) {
       onOpenChange={(open) => !open && void close()}
       title={editor.draft?.name ?? t("editor.title")}
       description={editor.running ? t("editor.running_title") : t("editor.description")}
-      className="h-[min(760px,88vh)] w-[min(780px,94vw)]"
+      className="h-[min(760px,88vh)] w-[min(820px,94vw)]"
+      bodyClassName="flex flex-col overflow-hidden"
+      icon={Fingerprint}
       footer={<Footer editor={editor} onClose={onClose} />}
     >
       <Body editor={editor} />

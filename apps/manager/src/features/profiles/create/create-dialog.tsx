@@ -1,11 +1,11 @@
 import * as React from "react";
-import { LoaderCircle } from "lucide-react";
+import { Fingerprint, LoaderCircle, Network, Play, Plus, Puzzle, SlidersHorizontal } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { Draft, ProxyInfo } from "@/shared/api/types";
 import { Button } from "@/shared/ui/button";
 import { Dialog } from "@/shared/ui/dialog";
 import { Segmented } from "@/shared/ui/segmented";
-import { TabList, TabPanel, Tabs } from "@/shared/ui/tabs";
+import { TabPanel, Tabs } from "@/shared/ui/tabs";
 import { FingerprintTab } from "../editor/fingerprint-tab";
 import { NetworkFields, StartTab } from "../editor/settings-tabs";
 import type { Chosen } from "../extensions/sources";
@@ -52,6 +52,8 @@ function useChoices(open: boolean, names: string[], folder: string | undefined) 
 
 type Choices = ReturnType<typeof useChoices>;
 
+const ICONS: Record<string, React.ComponentType> = { main: SlidersHorizontal, fingerprint: Fingerprint, network: Network, start: Play, extensions: Puzzle };
+
 const TABS: Record<Mode, string[]> = {
   single: ["main", "fingerprint", "network", "start", "extensions"],
   bulk: ["main", "network", "start", "extensions"],
@@ -63,21 +65,19 @@ function Settings({ choices, folders, proxies, onSubmit }: { choices: Choices; f
   const { form, change, profile, extensions, setExtensions } = choices;
   const [tab, setTab] = React.useState("main");
   const tabs = TABS[form.mode];
-  const label = (name: string) => (name === "extensions" && extensions.length > 0 ? `${t("editor.tab_extensions")} · ${extensions.length}` : t(`editor.tab_${name}`));
-  const panel = "-mx-1 px-1 pb-1";
   return (
-    <Tabs value={tabs.includes(tab) ? tab : "main"} onValueChange={setTab} className="min-w-0">
-      <TabList tabs={tabs.map((name) => ({ value: name, label: label(name) }))} />
-      <TabPanel value="main" className={panel}><MainTab form={form} onChange={change} folders={folders} proxies={proxies} onSubmit={onSubmit} /></TabPanel>
-      <TabPanel value="fingerprint" className={panel}><FingerprintTab editor={profile} /></TabPanel>
-      <TabPanel value="network" className={panel}>
+    <Tabs value={tabs.includes(tab) ? tab : "main"} onValue={setTab}
+      tabs={tabs.map((name) => ({ value: name, label: t(`editor.tab_${name}`), icon: ICONS[name], count: name === "extensions" ? extensions.length : undefined }))}>
+      <TabPanel value="main"><MainTab form={form} onChange={change} folders={folders} proxies={proxies} onSubmit={onSubmit} /></TabPanel>
+      <TabPanel value="fingerprint"><FingerprintTab editor={profile} /></TabPanel>
+      <TabPanel value="network">
         <div className="flex flex-col gap-4">
           <ProxyField form={form} onChange={change} proxies={proxies} />
           <NetworkFields editor={profile} />
         </div>
       </TabPanel>
-      <TabPanel value="start" className={panel}><StartTab editor={profile} /></TabPanel>
-      <TabPanel value="extensions" className={panel}>
+      <TabPanel value="start"><StartTab editor={profile} /></TabPanel>
+      <TabPanel value="extensions">
         {form.mode === "bulk" && <p className="mb-3 text-[12px] text-text-3">{tp("extensions.dialog_text", form.count)}</p>}
         <ChosenExtensionsTab chosen={extensions} onChange={setExtensions} />
       </TabPanel>
@@ -112,8 +112,8 @@ function Footer({ blocked, busy, onCancel, onSubmit }: { blocked: string | null;
   return (
     <>
       {blocked && blocked !== "create.name" && <span className="mr-auto self-center text-[12px] text-text-2">{t(blocked)}</span>}
-      <Button variant="ghost" size="sm" onClick={onCancel}>{t("confirm.cancel")}</Button>
-      <Button data-testid="create-submit" size="sm" disabled={blocked !== null || busy} onClick={onSubmit}>
+      <Button variant="ghost" onClick={onCancel}>{t("confirm.cancel")}</Button>
+      <Button data-testid="create-submit" disabled={blocked !== null || busy} onClick={onSubmit}>
         {busy && <LoaderCircle className="animate-spin-slow" />}
         {t("create.submit")}
       </Button>
@@ -136,7 +136,7 @@ export function CreateDialog(props: CreateDialogProps) {
     { value: "bulk", label: t("create.mode_bulk") },
   ];
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={t("create.title")} description={t(single ? "create.lead_single" : "create.lead_bulk")}
+    <Dialog open={open} onOpenChange={onOpenChange} icon={Plus} title={t("create.title")} description={t(single ? "create.lead_single" : "create.lead_bulk")}
       aside={<Segmented compact testId="create-mode" value={form.mode} options={modes} onChange={(mode) => change({ mode })} />}
       footer={<Footer blocked={blocked} busy={busy} onCancel={() => onOpenChange(false)} onSubmit={() => void submit()} />}
       className={single ? "h-[min(780px,92vh)] w-[min(980px,95vw)]" : "h-[min(780px,92vh)] w-[min(680px,94vw)]"} bodyClassName="flex overflow-hidden">

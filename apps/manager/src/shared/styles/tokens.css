@@ -1,0 +1,139 @@
+/* The Luzarix design tokens (Aurora Nebula v1.0), the same values and names the website uses, so the manager reads as
+   part of the product; brand-only tokens carry the --lx-* prefix. Dark only, as the website: the brand's light palette is
+   not verified yet. Depth is lightness: the ground is a deep indigo, whatever stands on it is lighter, whatever is sunk
+   into a panel (a field) is darker. */
+
+:root {
+  color-scheme: dark;
+  --radius: 14px;
+
+  --background: #0b1228;
+  --foreground: #edf1fc;
+  --popover: #182448;
+  --muted-foreground: #aab8da;
+  --border: #2a3868;
+  --primary: #2e5bf0;
+
+  /* Ground and surfaces, from the deepest up. */
+  --lx-abyss: #050a19;
+  --lx-ink: #080e21;
+  --lx-canvas: #0b1228;
+  --lx-surface-1: #111a37;
+  --lx-surface-2: #172345;
+  --lx-surface-3: #1f2d56;
+  --lx-line: #2a3868;
+  --lx-line-soft: #1f2a4e;
+
+  --lx-blue-200: #b9ccff;
+  --lx-blue-300: #8fb0ff;
+  --lx-blue-400: #5b8cff;
+  --lx-blue-500: #2e5bf0;
+  --lx-blue-600: #1e43c7;
+  --lx-cyan: #35d0e6;
+  --lx-violet: #7b5cff;
+
+  --lx-text-soft: #d3ddf5; /* names of fields, labels: between the text and what explains it */
+  --lx-text-2: #aab8da;
+  --lx-text-3: #8c9ac4; /* the quietest text, a shade above the website's: small print on a lit panel stays 4.5:1 */
+
+  --lx-success: #2ed8a7;
+  --lx-warning: #f5b33c;
+  --lx-danger: #ff6b79; /* a shade above the website's, for the same reason */
+
+  --lx-e-1: 0 1px 3px rgba(3, 6, 20, 0.4), inset 0 1px 0 rgba(200, 215, 255, 0.07);
+  --lx-e-2: 0 10px 28px -14px rgba(3, 6, 20, 0.7), inset 0 1px 0 rgba(200, 215, 255, 0.09);
+  --lx-e-3: 0 20px 48px -18px rgba(3, 6, 20, 0.75), inset 0 1px 0 rgba(200, 215, 255, 0.1);
+  --lx-e-4: 0 36px 90px -28px rgba(3, 6, 20, 0.85), inset 0 1px 0 rgba(200, 215, 255, 0.11);
+  --lx-glow-focus: 0 0 0 2px rgba(91, 140, 255, 0.6), 0 0 18px -4px rgba(46, 91, 240, 0.6);
+  --lx-glass-border: rgba(170, 192, 255, 0.14);
+
+  --lx-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --lx-ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* A hue names a meaning (the brand, a neighbour on the aurora, a state) and brings its light: the icon, the plate it
+   stands on, the bloom in the corner of a lit surface and the light along its edge. Everything inside inherits it. */
+:root,
+[data-hue="brand"] {
+  --hue-ink: #b9ccff;
+  --hue-plate: rgba(61, 107, 255, 0.24);
+  --hue-bloom: rgba(74, 120, 255, 0.26);
+  --hue-edge: rgba(143, 176, 255, 0.55);
+}
+[data-hue="cyan"] {
+  --hue-ink: #6fe0f0;
+  --hue-plate: rgba(53, 208, 230, 0.16);
+  --hue-bloom: rgba(53, 208, 230, 0.17);
+  --hue-edge: rgba(53, 208, 230, 0.45);
+}
+[data-hue="violet"] {
+  --hue-ink: #c4b5ff;
+  --hue-plate: rgba(123, 92, 255, 0.27);
+  --hue-bloom: rgba(123, 92, 255, 0.27);
+  --hue-edge: rgba(150, 124, 255, 0.52);
+}
+[data-hue="success"] {
+  --hue-ink: #2ed8a7;
+  --hue-plate: rgba(46, 216, 167, 0.15);
+  --hue-bloom: rgba(46, 216, 167, 0.16);
+  --hue-edge: rgba(46, 216, 167, 0.42);
+}
+[data-hue="warning"] {
+  --hue-ink: #f5b33c;
+  --hue-plate: rgba(245, 179, 60, 0.15);
+  --hue-bloom: rgba(245, 179, 60, 0.14);
+  --hue-edge: rgba(245, 179, 60, 0.42);
+}
+[data-hue="danger"] {
+  --hue-ink: #ff6b79;
+  --hue-plate: rgba(255, 92, 107, 0.16);
+  --hue-bloom: rgba(255, 92, 107, 0.17);
+  --hue-edge: rgba(255, 92, 107, 0.48);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-ring: var(--lx-blue-400);
+
+  --color-abyss: var(--lx-abyss);
+  --color-ink: var(--lx-ink);
+  --color-canvas: var(--lx-canvas);
+  --color-surface-1: var(--lx-surface-1);
+  --color-surface-2: var(--lx-surface-2);
+  --color-surface-3: var(--lx-surface-3);
+  --color-line: var(--lx-line);
+  --color-line-soft: var(--lx-line-soft);
+  --color-brand-200: var(--lx-blue-200);
+  --color-brand-300: var(--lx-blue-300);
+  --color-brand-400: var(--lx-blue-400);
+  --color-brand-500: var(--lx-blue-500);
+  --color-brand-600: var(--lx-blue-600);
+  --color-soft: var(--lx-text-soft);
+  --color-text-2: var(--lx-text-2);
+  --color-text-3: var(--lx-text-3);
+  --color-success: var(--lx-success);
+  --color-warning: var(--lx-warning);
+  --color-danger: var(--lx-danger);
+
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: var(--radius);
+  --radius-xl: 20px;
+
+  --font-sans: "Country Flags", "Geist Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  --shadow-e1: var(--lx-e-1);
+  --shadow-e2: var(--lx-e-2);
+  --shadow-e3: var(--lx-e-3);
+  --shadow-e4: var(--lx-e-4);
+  --shadow-glow: var(--lx-glow-focus);
+
+  --ease-lx: var(--lx-ease);
+  --ease-lx-soft: var(--lx-ease-soft);
+}
