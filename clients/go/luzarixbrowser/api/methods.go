@@ -167,6 +167,9 @@ var MethodPagesScreenshot = Method[ScreenshotParams, ImageResult]{"pages.screens
 // MethodPermissionsSet is `permissions.set`.
 var MethodPermissionsSet = Method[PermissionSetParams, Empty]{"permissions.set"}
 
+// MethodProfilesCheckLeaks is `profiles.check_leaks`.
+var MethodProfilesCheckLeaks = Method[ProfileTarget, LeakReport]{"profiles.check_leaks"}
+
 // MethodProfilesClone is `profiles.clone`.
 var MethodProfilesClone = Method[ProfileCloneParams, ProfileInfo]{"profiles.clone"}
 
@@ -178,6 +181,9 @@ var MethodProfilesDelete = Method[ProfileAction, Empty]{"profiles.delete"}
 
 // MethodProfilesExport is `profiles.export`.
 var MethodProfilesExport = Method[ProfileExportParams, ExportResult]{"profiles.export"}
+
+// MethodProfilesExportPreview is `profiles.export_preview`.
+var MethodProfilesExportPreview = Method[ExportPreviewParams, ExportPreview]{"profiles.export_preview"}
 
 // MethodProfilesGet is `profiles.get`.
 var MethodProfilesGet = Method[ProfileTarget, ProfileInfo]{"profiles.get"}
@@ -235,9 +241,3 @@ var MethodServiceInfo = Method[Empty, ServiceStatus]{"service.info"}
 
 // MethodServiceSettingsGet is `service.settings.get`.
 var MethodServiceSettingsGet = Method[Empty, ServiceSettings]{"service.settings.get"}
-
-// MethodServiceSettingsSet is `service.settings.set`.
-var MethodServiceSettingsSet = Method[SettingsSetParams, ServiceSettings]{"service.settings.set"}
-
-// MethodServiceShutdown is `service.shutdown`.
-var MethodServiceShutdown = Method[ShutdownParams, Empty]{"service.shutdown"}

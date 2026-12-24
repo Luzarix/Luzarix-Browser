@@ -41,10 +41,14 @@ def moved_pixels(a: bytes, b: bytes) -> int:
     return sum(1 for i in range(0, min(len(a), len(b)), 4) if a[i:i + 4] != b[i:i + 4])
 
 
-def check_canvas(checks, stock: dict, first: dict, again: dict, other_seed: dict, disabled: dict) -> dict:
+def check_canvas(checks, stock: dict, first: dict, again: dict, other_seed: dict | None = None,
+                 disabled: dict | None = None) -> dict:
+    """`other_seed` and `disabled`: runs of another seed and with the surface left native, when there are."""
     views = {name: canvas_view(r) for name, r in
-             [("stock", stock), ("a", first), ("a_again", again), ("b", other_seed), ("disabled", disabled)]}
+             [("stock", stock), ("a", first), ("a_again", again), ("b", other_seed or {"reports": {}}),
+              ("disabled", disabled or {"reports": {}})]}
     moved = {}
+    checks.surface = "canvas"
     for key, a in views["a"].items():
         name = f"{key[0]} {key[1]}"
         base = views["stock"].get(key)
@@ -58,10 +62,12 @@ def check_canvas(checks, stock: dict, first: dict, again: dict, other_seed: dict
         checks.expect(f"canvas {name}: pixels painted one by one read back exactly", a["painted"] == 0,
                       a["painted"])
         checks.expect(f"canvas {name}: same after a restart", a["sha"] == views["a_again"].get(key, {}).get("sha"))
-        checks.expect(f"canvas {name}: another seed, the same pixels", a["sha"] == views["b"].get(key, {}).get("sha"))
+        if other_seed:
+            checks.expect(f"canvas {name}: another seed, the same pixels", a["sha"] == views["b"].get(key, {}).get("sha"))
         if base:
             # Only what the model's fonts and text settings draw otherwise than the host (none for model A).
             moved[name] = moved_pixels(base["pixels"], a["pixels"])
+        if base and disabled:
             checks.expect(f"canvas {name}: native when disabled",
                           views["disabled"].get(key, {}).get("sha") == base["sha"])
     for one in CONTEXTS:

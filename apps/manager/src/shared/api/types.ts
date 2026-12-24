@@ -157,6 +157,8 @@ export interface ProfileInfo {
   creator: string;
   error?: string;
   cdp_url?: string;
+  /** How an imported profile compared with the sender's at its first start here. */
+  continuity?: { differences: { message_key: string; args?: Record<string, string> }[] };
 }
 
 /** The sections of `profiles.update` (each replaces the stored one whole). */
@@ -196,6 +198,8 @@ export interface Draft {
   fingerprint?: FingerprintRequest;
   /** A model the user looked at, used as it is (one profile). */
   device?: DeviceModel;
+  /** Field paths of that model the user fixed. */
+  locks?: string[];
   /** Proxy URLs, given to the profiles in turn. */
   proxies?: string[];
 }

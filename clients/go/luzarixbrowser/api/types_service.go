@@ -29,7 +29,7 @@ const (
 	HostModeAuto HostMode = "auto"
 	// One browser process per profile.
 	HostModeIsolated HostMode = "isolated"
-	// Up to `pool_size` profiles in one browser process; renderers are never shared.
+	// Up to `pool_size` profiles in one browser process; renderers are never shared (reserved).
 	HostModePooled HostMode = "pooled"
 )
 
@@ -58,9 +58,9 @@ const (
 
 // ServiceSettings: Settings of the service (`service.json`).
 type ServiceSettings struct {
-	// How profiles share engine processes.
+	// How profiles share engine processes. Every profile runs in a process of its own for now, whatever this says.
 	HostMode HostMode `json:"host_mode,omitzero"`
-	// Profiles per engine host in the pooled mode.
+	// Profiles per engine host in the pooled mode (reserved, see `host_mode`).
 	PoolSize *uint8 `json:"pool_size,omitzero"`
 	// How engine updates are installed.
 	EngineUpdates UpdatePolicy `json:"engine_updates,omitzero"`

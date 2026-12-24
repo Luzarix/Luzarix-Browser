@@ -33,6 +33,17 @@ type DragParams struct {
 	Humanize *bool `json:"humanize,omitzero"`
 }
 
+// ImeStep: What an input method makes of a key press. The page sees the key as `Process`, as Windows gives it to
+// Chrome.
+type ImeStep struct {
+	// Text the press commits, in place of the composition.
+	Commit *string `json:"commit,omitzero"`
+	// The composition after the press.
+	Composition *string `json:"composition,omitzero"`
+	// The page gets the key itself too, as the space after a Korean word.
+	Passes bool `json:"passes,omitzero"`
+}
+
 // MouseAction: What a mouse event does.
 type MouseAction string
 
@@ -109,12 +120,15 @@ type InputEventKey struct {
 	Kind string `json:"kind"`
 	// What it does.
 	Action KeyAction `json:"action"`
-	// Physical key (`KeyA`, `Enter`, `ArrowLeft`).
+	// Physical key (`KeyA`, `Enter`, `ArrowLeft`), on the profile's layout.
 	Code *string `json:"code,omitzero"`
-	// Key value (`a`, `Enter`).
+	// Key value (`a`, `Enter`): the key that gives it is found by the layout, or by the US one; with `code`, it
+	// says what that key gives.
 	Key *string `json:"key,omitzero"`
 	// Held modifiers.
 	Modifiers []Modifier `json:"modifiers,omitzero"`
+	// What an input method (Japanese, Chinese, Korean) makes of the key.
+	Ime *ImeStep `json:"ime,omitzero"`
 }
 
 // InputEventWheel is a form of InputEvent. A wheel event.
@@ -158,12 +172,15 @@ type InputEventText struct {
 type KeyEvent struct {
 	// What it does.
 	Action KeyAction `json:"action"`
-	// Physical key (`KeyA`, `Enter`, `ArrowLeft`).
+	// Physical key (`KeyA`, `Enter`, `ArrowLeft`), on the profile's layout.
 	Code *string `json:"code,omitzero"`
-	// Key value (`a`, `Enter`).
+	// Key value (`a`, `Enter`): the key that gives it is found by the layout, or by the US one; with `code`, it
+	// says what that key gives.
 	Key *string `json:"key,omitzero"`
 	// Held modifiers.
 	Modifiers []Modifier `json:"modifiers,omitzero"`
+	// What an input method (Japanese, Chinese, Korean) makes of the key.
+	Ime *ImeStep `json:"ime,omitzero"`
 }
 
 // KeyParams: Params of `input.key`.
@@ -224,22 +241,4 @@ type ScheduledEvent struct {
 	AtMs uint32 `json:"at_ms"`
 	// The event.
 	Event InputEvent `json:"event"`
-}
-
-// ScheduleParams: Params of `input.schedule`.
-type ScheduleParams struct {
-	// The profile.
-	Profile ProfileSelector `json:"profile"`
-	// The page; absent means the active page.
-	Page *PageId `json:"page,omitzero"`
-	// The events, ordered by time.
-	Events []ScheduledEvent `json:"events"`
-}
-
-// ScheduleResult: Result of `input.schedule`, returned when the schedule has been played.
-type ScheduleResult struct {
-	// Events played.
-	Played uint32 `json:"played"`
-	// Real duration.
-	DurationMs uint32 `json:"duration_ms"`
 }

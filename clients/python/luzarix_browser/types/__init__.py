@@ -26,6 +26,7 @@ from .permissions import *  # noqa: F401,F403
 from .profiles import *  # noqa: F401,F403
 from .profiles_2 import *  # noqa: F401,F403
 from .profiles_3 import *  # noqa: F401,F403
+from .profiles_4 import *  # noqa: F401,F403
 from .proxies import *  # noqa: F401,F403
 from .script import *  # noqa: F401,F403
 from .service import *  # noqa: F401,F403

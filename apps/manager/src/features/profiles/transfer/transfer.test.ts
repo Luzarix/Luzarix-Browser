@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { profileSize, recipientCodes, sizeText, strongPassword, transferFileName } from "./transfer";
+import { profileSize, recipientCodes, sizeText, strongPassword, transferFileName, chosenSize, totalsOf } from "./transfer";
 
 const CODE = "lbr1qpzry9x8gf2tvdw0s3jn54khce6mua7l";
 
@@ -21,5 +21,25 @@ describe("transfer rules", () => {
     expect(transferFileName(["A", "B"], "2 profiles", now)).toBe("2 profiles 2026-12-18");
     expect([sizeText(512), sizeText(1536), sizeText(25 * 1024 * 1024)]).toEqual(["512 B", "1.5 KB", "25 MB"]);
     expect(profileSize({ id: "p", name: "n", revision: 1, os: "windows", parts: { data: 10, state: 5 } })).toBe(15);
+  });
+});
+
+describe("export sizes", () => {
+  const totals = totalsOf({
+    profiles: [
+      { id: "a", name: "A", parts: { passport: 10, site_data: 100, history: 50, caches: 1000 }, sites: { "a.example": 40 } },
+      { id: "b", name: "B", parts: { passport: 10, site_data: 30 }, sites: { "a.example": 5, "b.example": 20 } },
+    ],
+  });
+  const include = { history: true, passwords: true, proxy: true, extensions: true, caches: false };
+
+  it("adds profiles up, the largest site first", () => {
+    expect(totals.parts.site_data).toBe(130);
+    expect(totals.sites).toEqual([["a.example", 45], ["b.example", 20]]);
+  });
+
+  it("counts the chosen parts without the sites left out", () => {
+    expect(chosenSize(totals, include, new Set())).toBe(200);
+    expect(chosenSize(totals, { ...include, history: false }, new Set(["a.example"]))).toBe(105);
   });
 });

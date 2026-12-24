@@ -2174,6 +2174,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4050469837a6ff301cd14c1f8f24f88549e6d548f24f64e2148eb0f72cebc51f"
 
 [[package]]
+name = "luzarix-browser"
+version = "0.1.0"
+dependencies = [
+ "lb-api",
+ "lb-api-client",
+ "lb-encoder",
+ "lb-frames",
+ "lb-rpc",
+ "lb-screen",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "matchers"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2974,6 +2988,15 @@ checksum = "915e33dccbe7deb2b8a342dc4c517503fe85e0230ddbae40a4fb0220493dad9b"
 dependencies = [
  "sha2",
  "walkdir",
+]
+
+[[package]]
+name = "rust-view"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "luzarix-browser",
+ "tokio",
 ]
 
 [[package]]

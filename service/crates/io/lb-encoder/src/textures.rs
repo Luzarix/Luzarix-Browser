@@ -158,6 +158,22 @@ impl SharedTextures {
         }
     }
 
+    /// The device the textures are open on: what draws them must use it.
+    pub fn device(&self) -> &ID3D11Device {
+        &self.device
+    }
+
+    /// Texture `index` (a frame's `texture` - 1).
+    pub fn texture(&self, index: usize) -> Option<&ID3D11Texture2D> {
+        self.textures.get(index)
+    }
+
+    /// Makes the device's later GPU work wait until the ring's fence reaches `value`, without blocking the caller.
+    pub fn queue_wait(&self, value: u64) -> Result<(), String> {
+        // SAFETY: a COM call on the context and the fence we hold.
+        unsafe { self.context.Wait(&self.fence, value) }.map_err(|e| error("fence wait", e))
+    }
+
     /// Waits on the CPU until the ring's fence reaches `value` (the frame is complete in its texture).
     pub fn wait(&self, value: u64, timeout: Duration) -> bool {
         // SAFETY: the event belongs to this object; the fence signals it once.

@@ -8,14 +8,18 @@ export interface AnswerParams {
   profile: ProfileSelector;
   /** The page; absent means the active page. */
   page?: PageId | null;
-  /** OK (true) or Cancel (false). */
+  /** OK, Sign in or Allow (true); Cancel or Block (false). */
   accept: boolean;
   /** Text entered into a `prompt`. */
   text?: string | null;
+  /** The name a `login` dialog asks for. */
+  username?: string | null;
+  /** The password a `login` dialog asks for. */
+  password?: string | null;
 }
 
 /** Kind of dialog. */
-export type DialogKind = 'alert' | 'confirm' | 'prompt' | 'beforeunload';
+export type DialogKind = 'alert' | 'confirm' | 'prompt' | 'beforeunload' | 'login' | 'permission';
 
 /** `dialog.opened`: a page opened a dialog; answer it with `dialogs.answer`. */
 export interface DialogOpened {
@@ -25,8 +29,12 @@ export interface DialogOpened {
   page: PageId;
   /** Kind. */
   kind: DialogKind;
-  /** Its message. */
+  /** Its message; what a `login` dialog or a `permission` prompt says, in the browser's language. */
   message: string;
   /** Default text of a `prompt`. */
   default_text?: string | null;
+  /** Who asks for a `login` or a `permission` (`https://example.com`). */
+  origin?: string | null;
+  /** What a `permission` prompt asks for: a name of `permissions.set`, or Chrome's own (`pointer_lock`). */
+  permissions?: string[];
 }

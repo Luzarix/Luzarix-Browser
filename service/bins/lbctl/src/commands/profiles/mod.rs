@@ -4,6 +4,7 @@ mod check_leaks;
 mod create;
 mod delete;
 mod export;
+mod export_preview;
 mod get;
 mod import;
 mod import_preview;
@@ -35,6 +36,8 @@ pub(crate) enum ProfileCommand {
     CheckLeaks(check_leaks::CheckLeaksArgs),
     /// Delete a profile and its data.
     Delete(delete::DeleteArgs),
+    /// Sizes of what an export would take, by part and by site.
+    ExportPreview(export_preview::ExportPreviewArgs),
     /// Write stopped profiles to one encrypted, signed `.lbprofile` file.
     Export(export::ExportArgs),
     /// Open and check a `.lbprofile` file without importing it.
@@ -58,6 +61,7 @@ impl ProfileCommand {
             ProfileCommand::CheckLeaks(args) => args.request(),
             ProfileCommand::Delete(args) => args.request(),
             ProfileCommand::Export(args) => args.request(),
+            ProfileCommand::ExportPreview(args) => args.request(),
             ProfileCommand::ImportPreview(args) => args.request(),
             ProfileCommand::Import(args) => args.request(),
             ProfileCommand::Reclaim(args) => args.request(),

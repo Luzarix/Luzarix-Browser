@@ -89,7 +89,7 @@ class PageCursor(TypedDict):
     profile: ProfileId
     # The page.
     page: PageId
-    # CSS cursor name (`pointer`, `text`, `default`).
+    # CSS name of the cursor (`pointer`, `text`, `default`); `url` for a picture of the page's own.
     cursor: str
 
 
@@ -203,7 +203,7 @@ class ScreenshotParams(TypedDict):
     profile: ProfileSelector
     # The page; absent means the active page.
     page: NotRequired[PageId | None]
-    # The whole page instead of the viewport.
+    # The whole document instead of the viewport, without a resize or a scroll.
     full_page: NotRequired[bool]
     # Only this part of the viewport.
     clip: NotRequired[Rect | None]

@@ -2,8 +2,9 @@
 monitor of the model's scale. Headless Chromium multiplies the frame of a 100 % monitor (8 px at 125 % is 10, Windows
 has 9), keeps a frame inside a maximised window (Windows puts it outside the screen), rounds the scaled screen up
 twice (1707 px become 1708), leaves the taskbar's strip free in fullscreen, forgets there that the window was
-maximised, asks Windows for no metric of the monitor's DPI (the frame stays 8 px at every scale) and does not lay out
-a window again that was maximised at its start."""
+maximised, asks Windows for no metric of the monitor's DPI (the frame stays 8 px at every scale), does not lay out a window again
+that was maximised at its start and takes the client area of a window without a frame (a menu, a list of suggestions)
+for one at the screen's corner."""
 
 PATCH = "luzarix/40-window/window-frame.patch"
 
@@ -33,6 +34,12 @@ EDITS = {
          "  return GetSystemMetricsForScaleFactor(display.device_scale_factor(), metric);\n"),
     ],
     f"{HANDLER}.cc": [
+        ("    client_insets.set_left(client_rect.left - window_rect.left);\n",
+         "    // Luzarix: Windows gives the client rectangle in the window's own\n"
+         "    // coordinates.\n"
+         "    ::MapWindowPoints(hwnd(), HWND_DESKTOP,\n"
+         "                      reinterpret_cast<POINT*>(&client_rect), 2);\n\n"
+         "    client_insets.set_left(client_rect.left - window_rect.left);\n"),
         ("  gfx::Rect bounds = GetZoomedWindowBounds();\n\n  auto weak_ptr = GetWeakPtr();\n\n"
          "  SetBoundsInternal(bounds, /*force_size_changed=*/false);\n",
          "  gfx::Rect bounds = GetZoomedWindowBounds();\n\n  auto weak_ptr = GetWeakPtr();\n\n"

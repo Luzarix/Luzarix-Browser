@@ -81,7 +81,7 @@ export interface PageCursor {
   profile: ProfileId;
   /** The page. */
   page: PageId;
-  /** CSS cursor name (`pointer`, `text`, `default`). */
+  /** CSS name of the cursor (`pointer`, `text`, `default`); `url` for a picture of the page's own. */
   cursor: string;
 }
 
@@ -195,7 +195,7 @@ export interface ScreenshotParams {
   profile: ProfileSelector;
   /** The page; absent means the active page. */
   page?: PageId | null;
-  /** The whole page instead of the viewport. */
+  /** The whole document instead of the viewport, without a resize or a scroll. */
   full_page?: boolean;
   /** Only this part of the viewport. */
   clip?: Rect | null;

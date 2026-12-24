@@ -16,14 +16,18 @@ class AnswerParams(TypedDict):
     profile: ProfileSelector
     # The page; absent means the active page.
     page: NotRequired[PageId | None]
-    # OK (true) or Cancel (false).
+    # OK, Sign in or Allow (true); Cancel or Block (false).
     accept: bool
     # Text entered into a `prompt`.
     text: NotRequired[str | None]
+    # The name a `login` dialog asks for.
+    username: NotRequired[str | None]
+    # The password a `login` dialog asks for.
+    password: NotRequired[str | None]
 
 
 # Kind of dialog.
-DialogKind = Literal["alert", "confirm", "prompt", "beforeunload"]
+DialogKind = Literal["alert", "confirm", "prompt", "beforeunload", "login", "permission"]
 
 
 # `dialog.opened`: a page opened a dialog; answer it with `dialogs.answer`.
@@ -34,7 +38,11 @@ class DialogOpened(TypedDict):
     page: PageId
     # Kind.
     kind: DialogKind
-    # Its message.
+    # Its message; what a `login` dialog or a `permission` prompt says, in the browser's language.
     message: str
     # Default text of a `prompt`.
     default_text: NotRequired[str | None]
+    # Who asks for a `login` or a `permission` (`https://example.com`).
+    origin: NotRequired[str | None]
+    # What a `permission` prompt asks for: a name of `permissions.set`, or Chrome's own (`pointer_lock`).
+    permissions: NotRequired[list[str]]
