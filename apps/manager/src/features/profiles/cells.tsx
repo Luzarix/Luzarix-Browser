@@ -1,29 +1,35 @@
-import { Command } from "lucide-react";
+import { Command, Globe, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { OsName, ProfileRow, ProxyInfo, RunStatus } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
 import { proxyFailure } from "@/shared/lib/proxy-failure";
-import { Chip } from "@/shared/ui/chip";
+import { Chip, type ChipTone } from "@/shared/ui/chip";
 import { Flag } from "@/shared/ui/flag";
 
-const STATUS_LOOK: Record<RunStatus, { dot: string; text: string }> = {
-  stopped: { dot: "bg-text-3", text: "text-text-3" },
-  starting: { dot: "bg-warning animate-pulse-soft", text: "text-warning" },
-  running: { dot: "bg-success shadow-[0_0_0_3px_rgba(46,216,167,.18)]", text: "text-success" },
-  stopping: { dot: "bg-warning animate-pulse-soft", text: "text-warning" },
-  crashed: { dot: "bg-danger", text: "text-danger" },
+const STATUS_LOOK: Record<Exclude<RunStatus, "stopped">, { tone: ChipTone; dot: string }> = {
+  starting: { tone: "warning", dot: "bg-warning animate-pulse-soft" },
+  running: { tone: "success", dot: "bg-success" },
+  stopping: { tone: "warning", dot: "bg-warning animate-pulse-soft" },
+  crashed: { tone: "danger", dot: "bg-danger" },
 };
 
-/** The run status as a dot and a word; a running profile glows (glow is a state). */
+/** The run status: a lit chip for a profile something happens with, quiet words for one that rests. */
 export function StatusCell({ row }: { row: ProfileRow }) {
   const { t } = useI18n();
-  const look = STATUS_LOOK[row.status];
-  const label = row.transferred && row.status === "stopped" ? t("status.transferred") : t(`status.${row.status}`);
+  if (row.status === "stopped") {
+    return (
+      <span title={row.error} className="inline-flex min-w-0 items-center gap-1.5 px-2 text-[12.5px] text-text-2">
+        <span className="size-[7px] shrink-0 rounded-full border border-text-3" />
+        <span className="truncate">{t(row.transferred ? "status.transferred" : "status.stopped")}</span>
+      </span>
+    );
+  }
+  const { tone, dot } = STATUS_LOOK[row.status];
   return (
-    <span title={row.error} className={cn("inline-flex min-w-0 items-center gap-2 text-[12px] font-medium", look.text)}>
-      <span className={cn("size-2 shrink-0 rounded-full", look.dot)} />
-      <span className="truncate">{label}</span>
-    </span>
+    <Chip tone={tone} title={row.error} className="w-fit gap-1.5 px-2">
+      <span className={cn("size-[7px] shrink-0 rounded-full", dot)} />
+      <span className="truncate">{t(`status.${row.status}`)}</span>
+    </Chip>
   );
 }
 
@@ -43,28 +49,31 @@ export function OsCell({ os }: { os: OsName }) {
   const Mark = os === "windows" ? WindowsMark : Command;
   return (
     <span className="inline-flex items-center gap-2 text-[13px] text-text-2">
-      <Mark className="size-3.5 shrink-0 text-brand-300/90" />
+      <Mark className="size-3.5 shrink-0 text-brand-300" />
       {t(`os.${os}`)}
     </span>
   );
 }
 
-/** The profile's proxy: exit country and latency when it works, otherwise its address and what is wrong. */
-export function ProxyChip({ id, proxy }: { id?: string; proxy?: ProxyInfo }) {
+/** The profile's proxy: where it comes out and how fast when it works, otherwise what is wrong with it. */
+export function ProxyCell({ id, proxy }: { id?: string; proxy?: ProxyInfo }) {
   const { t } = useI18n();
-  if (!id) return <span className="text-[12px] text-text-3">{t("proxy.none")}</span>;
+  if (!id) return <span className="text-[12.5px] text-text-3">{t("proxy.none")}</span>;
   if (!proxy) return <Chip tone="warning">{t("proxy.unknown")}</Chip>;
   const check = proxy.last_check;
   const address = proxy.name ?? `${proxy.host}:${proxy.port}`;
-  if (!check) return <Chip title={t("proxy.unchecked")}>{address}</Chip>;
-  if (!check.ok) return <Chip tone="danger" title={proxyFailure(t, check)}>{address}</Chip>;
-  const country = check.exit?.country ?? "";
+  if (check && !check.ok) {
+    const failure = proxyFailure(t, check);
+    return <Chip tone="danger" title={`${address}: ${failure}`}><TriangleAlert className="size-3.5 shrink-0" /><span className="truncate">{failure}</span></Chip>;
+  }
+  const country = check?.exit?.country ?? "";
+  const place = [country, check?.exit?.city].filter(Boolean).join(" · ") || address;
   return (
-    <Chip tone="success" title={address}>
-      {country && <Flag country={country} className="text-[14px]" />}
-      <span className="truncate">{[country, check.exit?.city].filter(Boolean).join(" · ") || address}</span>
-      {check.latency_ms !== undefined && <span className="text-text-3">{t("proxies.milliseconds", { count: check.latency_ms })}</span>}
-    </Chip>
+    <span title={check ? address : t("proxy.unchecked")} className="flex min-w-0 items-center gap-2 text-[13px]">
+      {country ? <Flag country={country} className="text-[16px]" /> : <Globe className="size-4 shrink-0 text-text-3" />}
+      <span className="truncate">{place}</span>
+      {check?.latency_ms !== undefined && <span className="shrink-0 text-[12px] text-text-3 tabular-nums">{t("proxies.milliseconds", { count: check.latency_ms })}</span>}
+    </span>
   );
 }
 

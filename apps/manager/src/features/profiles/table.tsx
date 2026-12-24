@@ -32,7 +32,7 @@ function Header({ columns, rows, selection, onToggleAll }: { columns: Columns; r
     <div
       role="row"
       style={{ gridTemplateColumns: columns.template }}
-      className="sticky top-0 z-10 grid h-9 items-center gap-3 border-b border-white/[0.07] bg-surface-1 pr-2 text-[11px] font-semibold tracking-wider text-text-3 uppercase"
+      className="sticky top-0 z-10 grid h-10 items-center gap-3 border-b border-line bg-[#131d3d] pr-2 text-[11px] font-semibold tracking-[0.08em] text-text-2 uppercase"
     >
       <span className="flex justify-center">
         <Checkbox checked={count > 0 && count === rows.length} mixed={count > 0 && count < rows.length} label={t("action.select")} onToggle={onToggleAll} />

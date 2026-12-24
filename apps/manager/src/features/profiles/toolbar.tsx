@@ -41,8 +41,8 @@ export function Toolbar({ view, onView, filter, onFilter, shown, total, searchRe
   ];
   const actions = (
     <>
-      <Button data-testid="profiles-import" size="sm" variant="secondary" onClick={onImport} className="h-9"><FileInput />{t("profiles.import")}</Button>
-      <Button size="sm" onClick={onCreate} title="Ctrl+N" className="h-9"><Plus />{t("profiles.create")}</Button>
+      <Button data-testid="profiles-import" variant="secondary" onClick={onImport}><FileInput />{t("profiles.import")}</Button>
+      <Button onClick={onCreate} title="Ctrl+N"><Plus />{t("profiles.create")}</Button>
     </>
   );
   return (
@@ -50,7 +50,7 @@ export function Toolbar({ view, onView, filter, onFilter, shown, total, searchRe
       <SearchInput testId="profiles-search" inputRef={searchRef} label={t("profiles.search")} value={filter.search} className="max-w-[360px]"
         onValue={(search) => onFilter({ ...filter, search })} />
       <Segmented compact testId="status-filter" value={filter.status} options={statuses} onChange={(status) => onFilter({ ...filter, status })} />
-      <Select aria-label={t("column.os")} value={filter.os} choices={systems} onChange={(os) => onFilter({ ...filter, os })} className="h-9 w-[122px] shrink-0 text-[13px]" />
+      <Select aria-label={t("column.os")} value={filter.os} choices={systems} onChange={(os) => onFilter({ ...filter, os })} className="h-9 w-[128px] shrink-0 rounded-full text-[13px]" />
       <Segmented compact iconsOnly testId="view-choice" value={view} options={views} onChange={onView} className="ml-auto" />
     </PageHeader>
   );
