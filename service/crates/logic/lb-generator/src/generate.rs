@@ -1,7 +1,7 @@
 //! The whole generation: request + seed → device model and the profile's seed.
 
 use lb_api::methods::fingerprint::generate::{DeviceClass, FingerprintRequest};
-use lb_catalog::Catalog;
+use lb_catalog::{Catalog, family};
 use lb_platform::host::HostFacts;
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::noise::Noise;
@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use crate::error::{GenerateError, GenerateResult};
 use crate::random::Draws;
 use crate::steps;
+use crate::steps::gpu::Choice;
 
 /// A generated model.
 #[derive(Debug, Clone, PartialEq)]
@@ -24,19 +25,12 @@ pub struct Generated {
 }
 
 /// A desktop or a laptop, as common as the GPUs the catalogue has for each.
-fn choose_class(
-    catalog: &Catalog,
-    os: OsName,
-    test_data: bool,
-    host: Option<&HostFacts>,
-    draws: &mut Draws,
-) -> GenerateResult<DeviceClass> {
+fn choose_class(from: &Choice<'_>, draws: &mut Draws) -> GenerateResult<DeviceClass> {
     let classes = [DeviceClass::Desktop, DeviceClass::Laptop];
-    let weights =
-        classes.map(|class| steps::gpu::class_weight(catalog, os, class, test_data, host));
+    let weights = classes.map(|class| steps::gpu::class_weight(from, class));
     let index = draws
         .weighted(&weights)
-        .ok_or_else(|| crate::error::missing("GPU set", steps::os::key(os)))?;
+        .ok_or_else(|| crate::error::missing("GPU set", steps::os::key(from.os)))?;
     Ok(classes[index])
 }
 
@@ -54,9 +48,53 @@ fn class_parts(device: &mut Value, os: OsName, class: DeviceClass, seed: &Seed) 
     }
 }
 
+/// The parts one computer is sold with: the card, and the processors, memory and screen that go with it.
+fn sold_parts(
+    request: &FingerprintRequest,
+    seed: &Seed,
+    from: &Choice<'_>,
+    class: DeviceClass,
+) -> GenerateResult<Value> {
+    let draws = |step: &str| Draws::new(seed, step);
+    let (catalog, os) = (from.catalog, from.os);
+    let gpu = steps::gpu::gpu(from, class, &mut draws("gpu"))?;
+    let sold = family::sold_in(&catalog.gpu_cards, gpu);
+    let hardware = steps::hardware::hardware(
+        catalog,
+        os,
+        &request.constraints,
+        from.host,
+        sold.map_or(0, |sold| sold.least_cores),
+        &mut draws("hardware"),
+    )?;
+    let screen = steps::screen::screen(
+        catalog,
+        os,
+        Some(class),
+        request.constraints.screen.as_ref(),
+        sold,
+        &mut draws("screen"),
+    )?;
+    let (screens, window) = steps::screen::parts(os, screen, class);
+    let mut parts = json!({
+        "cpu": {"cores": hardware.cores},
+        "memory_gb": hardware.memory_gb,
+        "gpu": {"set": gpu.id.0, "version": gpu.version},
+        "screens": screens,
+        "window": window,
+    });
+    if let Some(driver) =
+        steps::graphics_driver::graphics_driver(gpu, &mut draws("graphics_driver"))
+    {
+        parts["graphics_driver"] = driver;
+    }
+    Ok(parts)
+}
+
 /// Generates a model for `request` with `seed` (the request's own seed is ignored here: the caller resolves it).
 /// With `host`, the claimed hardware stays within it (cores ≤ its cores, a GPU of its vendor — a page measures the
-/// real ones). `test_data` lets records of origin `test` be chosen (tests only).
+/// real ones). The card, the processors and the screen are those of a computer that was sold (ADR 0015). `test_data`
+/// lets records of origin `test` be chosen (tests only).
 pub fn generate(
     request: &FingerprintRequest,
     seed: &Seed,
@@ -65,46 +103,25 @@ pub fn generate(
     host: Option<&HostFacts>,
 ) -> GenerateResult<Generated> {
     let os = request.os.unwrap_or(OsName::Windows);
-    let draws = |step: &str| Draws::new(seed, step);
+    let from = Choice {
+        catalog,
+        os,
+        test_data,
+        host,
+        most_cores: steps::hardware::most_cores(&request.constraints, host),
+    };
     let class = match request.class {
         Some(class) => class,
-        None => choose_class(catalog, os, test_data, host, &mut draws("class"))?,
+        None => choose_class(&from, &mut Draws::new(seed, "class"))?,
     };
-    let hardware = steps::hardware::hardware(
-        catalog,
-        os,
-        &request.constraints,
-        host,
-        &mut draws("hardware"),
-    )?;
-    let gpu = steps::gpu::gpu(catalog, os, class, test_data, host, &mut draws("gpu"))?;
-    let screen = steps::screen::screen(
-        catalog,
-        os,
-        Some(class),
-        request.constraints.screen.as_ref(),
-        &mut draws("screen"),
-    )?;
-    let (screens, window) = steps::screen::parts(os, screen, class);
     let language = lb_locale::computer(request.country.as_ref()).display;
-    let mut device = json!({
-        "os": steps::os::os(os),
-        "browser": {"brand": "chrome", "version": "engine"},
-        "cpu": {"cores": hardware.cores},
-        "memory_gb": hardware.memory_gb,
-        "gpu": {"set": gpu.id.0, "version": gpu.version},
-        "screens": screens,
-        "window": window,
-        "fonts": steps::sets::fonts(catalog, os, language)?,
-        "voices": steps::sets::voices(catalog, os, language)?,
-        "keyboard": "auto",
-    });
+    let mut device = sold_parts(request, seed, &from, class)?;
+    device["os"] = steps::os::os(os);
+    device["browser"] = json!({"brand": "chrome", "version": "engine"});
+    device["fonts"] = json!(steps::sets::fonts(catalog, os, language)?);
+    device["voices"] = json!(steps::sets::voices(catalog, os, language)?);
+    device["keyboard"] = json!("auto");
     class_parts(&mut device, os, class, seed);
-    if let Some(driver) =
-        steps::graphics_driver::graphics_driver(gpu, &mut draws("graphics_driver"))
-    {
-        device["graphics_driver"] = driver;
-    }
     let device: Device = serde_json::from_value(device)
         .map_err(|e| GenerateError(format!("the generated model is invalid: {e}")))?;
     let noise = steps::seeds::noise(seed);

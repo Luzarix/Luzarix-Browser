@@ -1,7 +1,9 @@
 //! The GPU set: one of the catalogue's sets for the OS and device class, weighted by how often real Chrome devices
 //! of that OS report its renderer. With the host known, only sets of the host GPU's vendor: the page sees the real
 //! GPU's rendering and compute output, so the claimed one must be of its family (register row 34) — and, where the
-//! catalogue has such a set, of its architecture, not faster and with no more video memory (ADR 0015).
+//! catalogue has such a set, of its architecture, not faster and with no more video memory (ADR 0015). A card of laptops
+//! comes only with as many logical processors as the weakest laptop with it had: where the profile may not claim so many,
+//! another card or form is drawn.
 
 use lb_api::methods::fingerprint::generate::DeviceClass;
 use lb_catalog::Catalog;
@@ -12,11 +14,26 @@ use lb_catalog::records::gpu::GpuSetRecord;
 use lb_platform::host::HostFacts;
 use lb_profile_schema::device::os::OsName;
 
-use crate::error::{GenerateResult, missing};
+use crate::error::{GenerateError, GenerateResult, missing};
 use crate::random::Draws;
 
 /// The smallest weight of a set whose renderer the statistics do not list.
 pub const UNLISTED_WEIGHT: f64 = 0.001;
+
+/// What the sets are chosen from.
+#[derive(Debug, Clone, Copy)]
+pub struct Choice<'a> {
+    /// The catalogue.
+    pub catalog: &'a Catalog,
+    /// The OS of the device.
+    pub os: OsName,
+    /// Sets of origin `test` may be chosen (tests only).
+    pub test_data: bool,
+    /// The computer the profile runs on.
+    pub host: Option<&'a HostFacts>,
+    /// The most logical processors the device can have.
+    pub most_cores: u16,
+}
 
 fn class_name(class: DeviceClass) -> &'static str {
     match class {
@@ -25,19 +42,15 @@ fn class_name(class: DeviceClass) -> &'static str {
     }
 }
 
-fn candidates<'a>(
-    catalog: &'a Catalog,
-    os: OsName,
-    class: DeviceClass,
-    test_data: bool,
-    host: Option<&HostFacts>,
-) -> Vec<&'a GpuSetRecord> {
-    let adapters = host.map(HostFacts::adapters).unwrap_or_default();
+/// The sets of a class that go with this computer's GPU, whatever its processor.
+fn like_the_gpu<'a>(from: &Choice<'a>, class: DeviceClass) -> Vec<&'a GpuSetRecord> {
+    let catalog = from.catalog;
+    let adapters = from.host.map(HostFacts::adapters).unwrap_or_default();
     let mut sets: Vec<&GpuSetRecord> = catalog
         .gpu_sets
         .iter()
-        .filter(|g| g.os == os && g.classes.iter().any(|c| c == class_name(class)))
-        .filter(|g| test_data || g.source.origin != Origin::Test)
+        .filter(|g| g.os == from.os && g.classes.iter().any(|c| c == class_name(class)))
+        .filter(|g| from.test_data || g.source.origin != Origin::Test)
         .filter(|g| vendor_fits(g, &adapters))
         .collect();
     let fits = |g: &GpuSetRecord| {
@@ -46,6 +59,17 @@ fn candidates<'a>(
     if sets.iter().any(|g| fits(g)) {
         sets.retain(|g| fits(g));
     }
+    sets
+}
+
+/// The logical processors of the weakest computer sold with the set's card.
+fn least_cores(from: &Choice<'_>, set: &GpuSetRecord) -> u16 {
+    family::sold_in(&from.catalog.gpu_cards, set).map_or(0, |sold| sold.least_cores)
+}
+
+fn candidates<'a>(from: &Choice<'a>, class: DeviceClass) -> Vec<&'a GpuSetRecord> {
+    let mut sets = like_the_gpu(from, class);
+    sets.retain(|set| least_cores(from, set) <= from.most_cores);
     sets
 }
 
@@ -62,40 +86,45 @@ fn weight(catalog: &Catalog, set: &GpuSetRecord) -> f64 {
         .map_or(UNLISTED_WEIGHT, |share| share.max(UNLISTED_WEIGHT / 10.0))
 }
 
-/// How common the GPUs of a class are that the catalogue has for the OS (and the host); 0 when it has none.
-pub fn class_weight(
-    catalog: &Catalog,
-    os: OsName,
-    class: DeviceClass,
-    test_data: bool,
-    host: Option<&HostFacts>,
-) -> f64 {
-    candidates(catalog, os, class, test_data, host)
+/// How common the GPUs of a class are that can be chosen; 0 when there is none.
+pub fn class_weight(from: &Choice<'_>, class: DeviceClass) -> f64 {
+    candidates(from, class)
         .into_iter()
-        .map(|set| weight(catalog, set))
+        .map(|set| weight(from.catalog, set))
         .sum()
+}
+
+/// Why there is no set of a class.
+fn none(from: &Choice<'_>, class: DeviceClass) -> GenerateError {
+    let class_name = class_name(class);
+    let least = like_the_gpu(from, class)
+        .into_iter()
+        .map(|set| least_cores(from, set))
+        .min();
+    match least {
+        Some(least) => GenerateError(format!(
+            "every {class_name} with a graphics card like this computer's has at least {least} logical processors, \
+             the profile can claim {}",
+            from.most_cores
+        )),
+        None => missing(
+            "GPU set",
+            &format!(
+                "{} {class_name} (of this computer's GPU vendor)",
+                super::os::key(from.os)
+            ),
+        ),
+    }
 }
 
 /// Draws a GPU set.
 pub fn gpu<'a>(
-    catalog: &'a Catalog,
-    os: OsName,
+    from: &Choice<'a>,
     class: DeviceClass,
-    test_data: bool,
-    host: Option<&HostFacts>,
     draws: &mut Draws,
 ) -> GenerateResult<&'a GpuSetRecord> {
-    let candidates = candidates(catalog, os, class, test_data, host);
-    let weights: Vec<f64> = candidates.iter().map(|g| weight(catalog, g)).collect();
-    let index = draws.weighted(&weights).ok_or_else(|| {
-        missing(
-            "GPU set",
-            &format!(
-                "{} {} (of this computer's GPU vendor)",
-                super::os::key(os),
-                class_name(class)
-            ),
-        )
-    })?;
+    let candidates = candidates(from, class);
+    let weights: Vec<f64> = candidates.iter().map(|g| weight(from.catalog, g)).collect();
+    let index = draws.weighted(&weights).ok_or_else(|| none(from, class))?;
     Ok(candidates[index])
 }

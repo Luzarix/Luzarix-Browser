@@ -27,23 +27,38 @@ fn stats(catalog: &Catalog, os: OsName) -> GenerateResult<&HardwareStatsRecord> 
         .ok_or_else(|| missing("hardware statistics", key))
 }
 
-/// Draws cores and memory; with the host known, never more cores than it has (WebAssembly workers measure them).
+/// The most logical processors the device can have: the wanted number, and never more than the host has (WebAssembly
+/// workers measure them).
+pub fn most_cores(constraints: &Constraints, host: Option<&HostFacts>) -> u16 {
+    let real = host.map_or(0, |h| h.cores);
+    let most = if real == 0 { u16::MAX } else { real };
+    constraints.cores.map_or(most, |wanted| wanted.min(most))
+}
+
+/// Draws cores and memory; the cores between the `least` a computer with the chosen card has and the most the host allows.
 pub fn hardware(
     catalog: &Catalog,
     os: OsName,
     constraints: &Constraints,
     host: Option<&HostFacts>,
+    least: u16,
     draws: &mut Draws,
 ) -> GenerateResult<Hardware> {
     let stats = stats(catalog, os)?;
     let cores = match constraints.cores {
         Some(cores) => cores,
         None => {
-            let most = host.map_or(u16::MAX, |h| if h.cores == 0 { u16::MAX } else { h.cores });
+            let possible = least..=most_cores(constraints, host);
             let weights: Vec<f64> = stats
                 .cores
                 .iter()
-                .map(|s| if s.value <= most { s.share } else { 0.0 })
+                .map(|s| {
+                    if possible.contains(&s.value) {
+                        s.share
+                    } else {
+                        0.0
+                    }
+                })
                 .collect();
             let index = draws
                 .weighted(&weights)
