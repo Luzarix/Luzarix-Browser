@@ -43,8 +43,8 @@ keeps it for the next start.
 
 ## In the manager
 
-Open the profile's editor and its "Extensions" tab. There is no Save button here: every change is made at once, and it
-reaches a running profile immediately and a stopped one at its next start.
+Open the profile's editor and its "Extensions" tab. Every change here is made at once, "Save" is only for the other
+tabs; it reaches a running profile immediately and a stopped one at its next start.
 
 - **Add:** drop a folder, a `.crx` or a `.zip` file onto the window, choose a file or a folder, or take one from
   "Added before".

@@ -58,10 +58,12 @@ async function main() {
 
   await evaluate(cdp, FILL(TESTID("proxies-search"), "203.0.113.10:"));
   await until(cdp, `document.querySelectorAll('[data-testid=proxy-table] [role=row]').length === 2`);
+  const checkStarted = Date.now();
   await evaluate(cdp, `(${TESTID("proxies-check-all")}.click(), true)`);
   await until(cdp, `!!${TESTID("check-progress")}`, 5000);
   await shot("checking");
   await until(cdp, `!${TESTID("check-progress")}`, 120000);
+  const checkMs = Date.now() - checkStarted;
   const all = await evaluate(cdp, invoke("proxies_all"));
   const checked = all.filter((p) => p.host === "203.0.113.10" && p.last_check);
   await shot("checked");
@@ -73,9 +75,11 @@ async function main() {
     "the three broken lines named": BAD.every((line) => report.includes(String(line))),
     "import within 30 s": importMs < 30000,
     "both searched proxies checked (failed, as TEST-NET)": checked.length === 2 && checked.every((p) => p.last_check.ok === false),
+    "the reason: they do not answer": checked.every((p) => p.last_check.reason === "unreachable"),
+    "dead proxies known within 15 s": checkMs < 15000,
   };
   for (const [name, passed] of Object.entries(checks)) console.log(`${passed ? "ok  " : "FAIL"} ${name}`);
-  console.log(`import of 1003 lines: ${importMs} ms`);
+  console.log(`import of 1003 lines: ${importMs} ms, check of two dead proxies: ${checkMs} ms`);
   cdp.close();
   process.exit(Object.values(checks).every(Boolean) ? 0 : 1);
 }

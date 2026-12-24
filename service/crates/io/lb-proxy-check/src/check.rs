@@ -7,14 +7,14 @@ use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use lb_api::methods::proxies::info::{ProxyCheck, ProxyProtocol};
+use lb_api::methods::proxies::info::{ProxyCheck, ProxyFailure, ProxyProtocol};
 use lb_geo::{GeoIpDb, exit_ips};
 use lb_profile_schema::Timestamp;
 use lb_profile_schema::resolved::Exit;
 use lb_socks::{Address, Destination};
 use lb_udp_relay::probe::stun_binding_request;
 use lb_udp_relay::{UdpSupport, has_udp};
-use lb_upstream::Upstream;
+use lb_upstream::{Upstream, UpstreamError};
 
 /// What every check uses.
 #[derive(Debug, Clone)]
@@ -74,16 +74,39 @@ fn first_target(setup: &Setup) -> Option<Destination> {
     })
 }
 
+/// Why a check failed.
+type Failure = (ProxyFailure, String);
+
 /// Milliseconds until a connection through the proxy to the first service is open.
-async fn latency(upstream: &dyn Upstream, setup: &Setup) -> Option<u32> {
-    let target = first_target(setup)?;
+async fn latency(upstream: &dyn Upstream, setup: &Setup) -> Result<u32, Failure> {
+    let target = first_target(setup)
+        .ok_or_else(|| (ProxyFailure::NoExit, "no IP service to ask".to_string()))?;
     let started = Instant::now();
-    let opened = tokio::time::timeout(setup.limit, upstream.connect(&target)).await;
-    matches!(opened, Ok(Ok(_)))
-        .then(|| u32::try_from(started.elapsed().as_millis()).unwrap_or(u32::MAX))
+    match tokio::time::timeout(setup.limit, upstream.connect(&target)).await {
+        Ok(Ok(_)) => Ok(u32::try_from(started.elapsed().as_millis()).unwrap_or(u32::MAX)),
+        Ok(Err(error)) => Err((reason(&error), error.to_string())),
+        Err(_) => Err((
+            ProxyFailure::Unreachable,
+            format!("no answer within {} s", setup.limit.as_secs()),
+        )),
+    }
 }
 
-fn failed(checked_at: Timestamp, latency_ms: Option<u32>, error: String) -> ProxyCheck {
+fn reason(error: &UpstreamError) -> ProxyFailure {
+    match error {
+        UpstreamError::Unreachable(_) | UpstreamError::Timeout(_) | UpstreamError::Io(_) => {
+            ProxyFailure::Unreachable
+        }
+        UpstreamError::Auth(_) => ProxyFailure::Auth,
+        UpstreamError::Protocol(_) | UpstreamError::Tls(_) => ProxyFailure::Protocol,
+        UpstreamError::Resolve(_) => ProxyFailure::Resolve,
+        UpstreamError::Refused(_)
+        | UpstreamError::UdpUnsupported
+        | UpstreamError::ResolveUnsupported => ProxyFailure::Refused,
+    }
+}
+
+fn failed(checked_at: Timestamp, latency_ms: Option<u32>, (reason, error): Failure) -> ProxyCheck {
     ProxyCheck {
         ok: false,
         checked_at,
@@ -91,6 +114,7 @@ fn failed(checked_at: Timestamp, latency_ms: Option<u32>, error: String) -> Prox
         exit: None,
         remote_dns: false,
         ipv6: false,
+        reason: Some(reason),
         error: Some(error),
     }
 }
@@ -116,7 +140,7 @@ pub async fn check(
     database: impl Future<Output = Option<Arc<GeoIpDb>>>,
 ) -> ProxyCheck {
     let checked_at = now();
-    let (latency_ms, found) = tokio::join!(
+    let (opened, found) = tokio::join!(
         latency(upstream.as_ref(), setup),
         exit_ips(
             upstream.clone(),
@@ -127,7 +151,14 @@ pub async fn check(
     );
     let exit = match found {
         Ok(exit) => exit,
-        Err(e) => return failed(checked_at, latency_ms, e.to_string()),
+        // The connection's own error says more than "no service answered".
+        Err(e) => {
+            let latency_ms = opened.as_ref().ok().copied();
+            let failure = opened
+                .err()
+                .unwrap_or_else(|| (ProxyFailure::NoExit, e.to_string()));
+            return failed(checked_at, latency_ms, failure);
+        }
     };
     let udp = upstream.carries_udp()
         && has_udp(
@@ -142,10 +173,11 @@ pub async fn check(
     ProxyCheck {
         ok: true,
         checked_at,
-        latency_ms,
+        latency_ms: opened.ok(),
         exit: database.and_then(|database| placed(&exit.ips, udp, &database)),
         remote_dns: protocol != ProxyProtocol::Socks4,
         ipv6: exit.ips.iter().any(IpAddr::is_ipv6),
+        reason: None,
         error: None,
     }
 }

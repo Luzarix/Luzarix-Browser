@@ -81,7 +81,28 @@ pub struct ProxyCheck {
     /// The exit has IPv6.
     #[serde(default)]
     pub ipv6: bool,
+    /// What went wrong.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<ProxyFailure>,
     /// Why it failed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+}
+
+/// What went wrong with a proxy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ProxyFailure {
+    /// The proxy does not answer, or drops the connection.
+    Unreachable,
+    /// It wants a user name and password, or other ones.
+    Auth,
+    /// It answers and will not connect.
+    Refused,
+    /// Its answer is not one of this proxy type.
+    Protocol,
+    /// A host name was not found.
+    Resolve,
+    /// It connects, and no IP service answers through it.
+    NoExit,
 }

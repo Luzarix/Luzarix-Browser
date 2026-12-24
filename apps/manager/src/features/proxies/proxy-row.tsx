@@ -3,6 +3,7 @@ import { useI18n } from "@/i18n/i18n";
 import type { ProxyInfo } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
 import { flag, relativeTime } from "@/shared/lib/format";
+import { proxyFailure } from "@/shared/lib/proxy-failure";
 import { Button } from "@/shared/ui/button";
 import { Chip } from "@/shared/ui/chip";
 
@@ -23,9 +24,10 @@ function Exit({ proxy, checking }: { proxy: ProxyInfo; checking: boolean }) {
     return <span className="flex items-center gap-1.5 text-text-3"><LoaderCircle className="size-3.5 animate-spin-slow" />{t("proxies.checking")}</span>;
   }
   if (!check) return <span className="text-text-3">{t("proxies.never_checked")}</span>;
-  if (!check.ok || !check.exit) {
-    return <span className="truncate text-danger" title={check.error}>{t("proxies.failed")}{check.error ? ` · ${check.error}` : ""}</span>;
+  if (!check.ok) {
+    return <span className="truncate text-danger" title={check.error}>{proxyFailure(t, check)}</span>;
   }
+  if (!check.exit) return <span className="truncate text-text-2">{t("proxies.place_unknown")}</span>;
   const place = [check.exit.city, check.exit.country].filter(Boolean).join(", ");
   return (
     <span className="truncate" title={check.exit.ips.join(", ")}>

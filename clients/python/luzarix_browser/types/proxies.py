@@ -24,6 +24,10 @@ class ProxyAddParams(TypedDict):
     rotate_url: NotRequired[str | None]
 
 
+# What went wrong with a proxy.
+ProxyFailure = Literal["unreachable", "auth", "refused", "protocol", "resolve", "no_exit"]
+
+
 # Result of a proxy check.
 class ProxyCheck(TypedDict):
     # The proxy works.
@@ -38,6 +42,8 @@ class ProxyCheck(TypedDict):
     remote_dns: NotRequired[bool]
     # The exit has IPv6.
     ipv6: NotRequired[bool]
+    # What went wrong.
+    reason: NotRequired[ProxyFailure | None]
     # Why it failed.
     error: NotRequired[str | None]
 
@@ -66,6 +72,8 @@ class ProxyHealth(TypedDict):
     ok: bool
     # Round trip.
     latency_ms: NotRequired[int | None]
+    # What went wrong.
+    reason: NotRequired[ProxyFailure | None]
     # Why it failed.
     error: NotRequired[str | None]
 

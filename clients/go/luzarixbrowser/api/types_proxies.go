@@ -16,6 +16,25 @@ type ProxyAddParams struct {
 	RotateURL *string `json:"rotate_url,omitzero"`
 }
 
+// ProxyFailure: What went wrong with a proxy.
+type ProxyFailure string
+
+// Values of ProxyFailure.
+const (
+	// The proxy does not answer, or drops the connection.
+	ProxyFailureUnreachable ProxyFailure = "unreachable"
+	// It wants a user name and password, or other ones.
+	ProxyFailureAuth ProxyFailure = "auth"
+	// It answers and will not connect.
+	ProxyFailureRefused ProxyFailure = "refused"
+	// Its answer is not one of this proxy type.
+	ProxyFailureProtocol ProxyFailure = "protocol"
+	// A host name was not found.
+	ProxyFailureResolve ProxyFailure = "resolve"
+	// It connects, and no IP service answers through it.
+	ProxyFailureNoExit ProxyFailure = "no_exit"
+)
+
 // ProxyCheck: Result of a proxy check.
 type ProxyCheck struct {
 	// The proxy works.
@@ -30,6 +49,8 @@ type ProxyCheck struct {
 	RemoteDns bool `json:"remote_dns,omitzero"`
 	// The exit has IPv6.
 	Ipv6 bool `json:"ipv6,omitzero"`
+	// What went wrong.
+	Reason *ProxyFailure `json:"reason,omitzero"`
 	// Why it failed.
 	Error *string `json:"error,omitzero"`
 }
@@ -58,6 +79,8 @@ type ProxyHealth struct {
 	Ok bool `json:"ok"`
 	// Round trip.
 	LatencyMs *uint32 `json:"latency_ms,omitzero"`
+	// What went wrong.
+	Reason *ProxyFailure `json:"reason,omitzero"`
 	// Why it failed.
 	Error *string `json:"error,omitzero"`
 }

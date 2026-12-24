@@ -45,6 +45,7 @@ pub async fn check_listed(service: &Arc<Service>, proxy: &ProxyId) -> ApiResult<
             proxy: *proxy,
             ok: check.ok,
             latency_ms: check.latency_ms,
+            reason: check.reason,
             error: check.error.clone(),
         });
     }

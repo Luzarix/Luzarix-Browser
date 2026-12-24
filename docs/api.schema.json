@@ -4782,6 +4782,17 @@
           "description": "The exit has IPv6.",
           "default": false
         },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProxyFailure"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What went wrong."
+        },
         "error": {
           "type": [
             "string",
@@ -4795,6 +4806,41 @@
         "checked_at"
       ],
       "description": "Result of a proxy check."
+    },
+    "ProxyFailure": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "unreachable",
+          "description": "The proxy does not answer, or drops the connection."
+        },
+        {
+          "type": "string",
+          "const": "auth",
+          "description": "It wants a user name and password, or other ones."
+        },
+        {
+          "type": "string",
+          "const": "refused",
+          "description": "It answers and will not connect."
+        },
+        {
+          "type": "string",
+          "const": "protocol",
+          "description": "Its answer is not one of this proxy type."
+        },
+        {
+          "type": "string",
+          "const": "resolve",
+          "description": "A host name was not found."
+        },
+        {
+          "type": "string",
+          "const": "no_exit",
+          "description": "It connects, and no IP service answers through it."
+        }
+      ],
+      "description": "What went wrong with a proxy."
     },
     "ProxyAddParams": {
       "type": "object",
@@ -9923,6 +9969,17 @@
           "format": "uint32",
           "minimum": 0,
           "description": "Round trip."
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProxyFailure"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What went wrong."
         },
         "error": {
           "type": [
