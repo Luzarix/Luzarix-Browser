@@ -34,7 +34,6 @@ def compose_args(layout: Layout, config: str) -> str:
     parts = [
         (layout.ungoogled / "flags.gn").read_text(encoding="utf-8"),
         (layout.ungoogled_windows / "flags.windows.gn").read_text(encoding="utf-8"),
-        "chrome_pgo_phase=0\n",
         (GN_ARGS / f"windows_x64_{config}.gn").read_text(encoding="utf-8"),
         libclang_lines(layout),
     ]

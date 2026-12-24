@@ -10,7 +10,8 @@ dcheck_always_on = false
 symbol_level = 0
 blink_symbol_level = 0
 v8_symbol_level = 0
-chrome_pgo_phase = 0
+# With the profile Google builds Chrome with (fetch.py): the speed of Chrome, and of every answer a page can time.
+chrome_pgo_phase = 2
 proprietary_codecs = true
 ffmpeg_branding = "Chrome"
 enable_widevine = true
