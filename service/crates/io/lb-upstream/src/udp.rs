@@ -95,12 +95,17 @@ impl UdpAssociation {
     }
 
     /// Receives one datagram into `buffer`: its source and where its payload lies. Relayed datagrams that are not
-    /// whole (fragments) or not SOCKS5 datagrams are dropped, as most clients do.
+    /// whole (fragments) or not SOCKS5 datagrams are dropped, as most clients do. In direct mode a target that refused
+    /// a datagram does not end the association, whose other targets may answer: Windows reports the refusal as a reset
+    /// of the next receive, and Chrome's own sockets pass over it as well.
     pub async fn recv(&self, buffer: &mut [u8]) -> UpstreamResult<(Destination, Range<usize>)> {
         loop {
             match &self.way {
                 Way::Direct { .. } => {
-                    let (size, from) = self.socket.recv_from(buffer).await?;
+                    let (size, from) = match self.socket.recv_from(buffer).await {
+                        Err(e) if e.kind() == io::ErrorKind::ConnectionReset => continue,
+                        got => got?,
+                    };
                     return Ok((source(from), 0..size));
                 }
                 Way::Relayed { .. } => {
