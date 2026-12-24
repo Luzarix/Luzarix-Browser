@@ -28,4 +28,7 @@ tokio-rustls.workspace = true
 lb-api.workspace = true
 lb-gateway.workspace = true
 lb-geo.workspace = true
+lb-platform.workspace = true
 lb-udp-relay.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["io-std"] }

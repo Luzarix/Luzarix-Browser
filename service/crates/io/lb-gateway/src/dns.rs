@@ -6,10 +6,9 @@
 //! way.
 
 use std::io;
-use std::net::{Ipv4Addr, SocketAddr};
+use std::net::SocketAddr;
 use std::sync::Arc;
 
-use lb_socks::{Address, Destination};
 use lb_upstream::Upstream;
 use lb_upstream::tls::connector;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -17,16 +16,9 @@ use tokio::net::{TcpListener, TcpStream, UdpSocket};
 use tokio::task::JoinHandle;
 
 use crate::dns_ports::bind_pair;
+use crate::resolver::Resolver;
 use crate::route::{Route, Way};
 
-/// The DNS over HTTPS resolver queries go to (through the route): a public one, as many devices use.
-pub const RESOLVER: Destination = Destination {
-    address: Address::V4(Ipv4Addr::new(1, 1, 1, 1)),
-    port: 443,
-};
-/// The resolver's TLS name and path.
-const RESOLVER_NAME: &str = "cloudflare-dns.com";
-const RESOLVER_PATH: &str = "/dns-query";
 /// Largest UDP answer sent back whole (Chrome's EDNS buffer); larger ones are truncated with TC.
 const UDP_ANSWER_LIMIT: usize = 1232;
 
@@ -52,34 +44,41 @@ impl Drop for DnsEndpoint {
     }
 }
 
-/// Opens the DNS endpoint of `route`.
-pub async fn open(route: Arc<Route>) -> io::Result<DnsEndpoint> {
+/// Opens the DNS endpoint of `route`; `resolver` answers.
+pub async fn open(route: Arc<Route>, resolver: Arc<Resolver>) -> io::Result<DnsEndpoint> {
     let (udp, tcp, address) = bind_pair().await?;
+    let far = Arc::new(FarSide { route, resolver });
     let tasks = vec![
-        tokio::spawn(serve_udp(udp, route.clone())),
-        tokio::spawn(serve_tcp(tcp, route)),
+        tokio::spawn(serve_udp(udp, far.clone())),
+        tokio::spawn(serve_tcp(tcp, far)),
     ];
     Ok(DnsEndpoint { address, tasks })
 }
 
-async fn serve_udp(socket: Arc<UdpSocket>, route: Arc<Route>) {
+/// What a query needs: the route it leaves by and the resolver at its other end.
+struct FarSide {
+    route: Arc<Route>,
+    resolver: Arc<Resolver>,
+}
+
+async fn serve_udp(socket: Arc<UdpSocket>, far: Arc<FarSide>) {
     let mut buffer = vec![0u8; 4096];
     while let Ok((size, from)) = socket.recv_from(&mut buffer).await {
         let query = buffer[..size].to_vec();
-        let (socket, route) = (socket.clone(), route.clone());
+        let (socket, far) = (socket.clone(), far.clone());
         tokio::spawn(async move {
-            if let Ok(answer) = ask(&route, &query).await {
+            if let Ok(answer) = ask(&far, &query).await {
                 let _ = socket.send_to(&fit_udp(answer), from).await;
             }
         });
     }
 }
 
-async fn serve_tcp(listener: TcpListener, route: Arc<Route>) {
+async fn serve_tcp(listener: TcpListener, far: Arc<FarSide>) {
     while let Ok((engine, _)) = listener.accept().await {
-        let route = route.clone();
+        let far = far.clone();
         tokio::spawn(async move {
-            let _ = pipe_tcp(engine, &route).await;
+            let _ = pipe_tcp(engine, &far).await;
         });
     }
 }
@@ -92,19 +91,22 @@ fn upstream(route: &Route) -> io::Result<Arc<dyn Upstream>> {
 }
 
 /// One query through the route over DNS over HTTPS; the answer message.
-async fn ask(route: &Route, query: &[u8]) -> io::Result<Vec<u8>> {
-    let tunnel = upstream(route)?
-        .connect(&RESOLVER)
+async fn ask(far: &FarSide, query: &[u8]) -> io::Result<Vec<u8>> {
+    let resolver = &far.resolver;
+    let tunnel = upstream(&far.route)?
+        .connect(&resolver.address)
         .await
         .map_err(|e| io::Error::other(e.to_string()))?;
-    let tls = connector(&[]).map_err(|e| io::Error::other(e.to_string()))?;
+    let tls = connector(&resolver.extra_roots).map_err(|e| io::Error::other(e.to_string()))?;
     let mut stream = tls
-        .connect(RESOLVER_NAME, tunnel)
+        .connect(&resolver.name, tunnel)
         .await
         .map_err(io::Error::other)?;
     let head = format!(
-        "POST {RESOLVER_PATH} HTTP/1.1\r\nHost: {RESOLVER_NAME}\r\nContent-Type: application/dns-message\r\n\
+        "POST {} HTTP/1.1\r\nHost: {}\r\nContent-Type: application/dns-message\r\n\
          Accept: application/dns-message\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        resolver.path,
+        resolver.name,
         query.len()
     );
     stream.write_all(head.as_bytes()).await?;
@@ -168,7 +170,7 @@ fn question_end(message: &[u8]) -> Option<usize> {
 }
 
 /// DNS over TCP from the engine: each length-prefixed query answered through the route.
-async fn pipe_tcp(mut engine: TcpStream, route: &Route) -> io::Result<()> {
+async fn pipe_tcp(mut engine: TcpStream, far: &FarSide) -> io::Result<()> {
     loop {
         let mut prefix = [0u8; 2];
         if engine.read_exact(&mut prefix).await.is_err() {
@@ -176,7 +178,7 @@ async fn pipe_tcp(mut engine: TcpStream, route: &Route) -> io::Result<()> {
         }
         let mut query = vec![0u8; usize::from(u16::from_be_bytes(prefix))];
         engine.read_exact(&mut query).await?;
-        let answer = ask(route, &query).await?;
+        let answer = ask(far, &query).await?;
         let length = u16::try_from(answer.len()).map_err(io::Error::other)?;
         engine.write_all(&length.to_be_bytes()).await?;
         engine.write_all(&answer).await?;
