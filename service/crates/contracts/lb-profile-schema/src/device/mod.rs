@@ -9,6 +9,7 @@ pub mod fonts;
 pub mod gpu;
 pub mod graphics_driver;
 pub mod keyboard;
+pub mod look;
 pub mod media_devices;
 pub mod memory;
 pub mod os;

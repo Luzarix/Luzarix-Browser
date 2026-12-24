@@ -181,6 +181,11 @@ impl ProfileStore {
         self.index().using_proxy(proxy)
     }
 
+    /// How many profiles look like `look` to sites.
+    pub fn looking_like(&self, look: &lb_profile_schema::device::look::Look) -> usize {
+        self.index().looking_like(look)
+    }
+
     /// Number of profiles.
     pub fn len(&self) -> usize {
         self.index().len()

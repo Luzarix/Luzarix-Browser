@@ -153,3 +153,33 @@ async fn clones_get_their_own_id_and_optionally_a_fresh_seed() {
     let all = client.call(5, "profiles.list", json!({})).await;
     assert_eq!(all["result"]["total"], 3);
 }
+
+/// What a site ties visits together by when they come from one address.
+fn look(created: &serde_json::Value) -> String {
+    let device = &created["result"]["profile"]["device"];
+    let screen = &device["screens"][0];
+    format!(
+        "{} {} {} {} {} {} {}",
+        device["cpu"]["cores"],
+        screen["width"],
+        screen["height"],
+        screen["avail_height"],
+        screen["dpr"],
+        device["theme"],
+        device["text_rendering"]
+    )
+}
+
+#[tokio::test]
+async fn profiles_do_not_look_alike() {
+    let setup = setup("looks");
+    let mut client = setup.client("manager", &[]).await;
+    let mut looks = std::collections::BTreeSet::new();
+    for number in 1..=15 {
+        let given = json!({"meta": {"name": format!("P{number}")}, "device": {"generate": {"os": "windows"}}});
+        let created = client.call(number, "profiles.create", given).await;
+        assert!(created["error"].is_null(), "{}", created["error"]);
+        looks.insert(look(&created));
+    }
+    assert_eq!(looks.len(), 15, "{looks:#?}");
+}

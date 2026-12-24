@@ -8,7 +8,7 @@ use lb_api::methods::fingerprint::generate::{
 use lb_server::{CallContext, MethodTable};
 
 use crate::errors::ApiResult;
-use crate::fingerprint::{generate, report, shell};
+use crate::fingerprint::{generate_distinct, report, shell};
 use crate::service::Service;
 
 pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
@@ -24,8 +24,8 @@ fn handle(
     context: &CallContext,
     request: FingerprintRequest,
 ) -> ApiResult<GeneratedFingerprint> {
-    let _ = (service, context);
-    let generated = generate(&request)?;
+    let _ = context;
+    let generated = generate_distinct(service, &request)?;
     let profile = shell(generated.device.clone(), None, None);
     let report = report(&profile, None, request.country.as_ref())?;
     Ok(GeneratedFingerprint {

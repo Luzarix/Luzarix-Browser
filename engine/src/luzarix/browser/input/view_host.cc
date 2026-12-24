@@ -6,6 +6,7 @@
 #include "content/public/browser/render_widget_host_view.h"
 #include "ui/aura/window.h"
 #include "ui/aura/window_tree_host.h"
+#include "ui/gfx/geometry/point_conversions.h"
 
 namespace luzarix::input {
 
@@ -14,15 +15,15 @@ aura::WindowTreeHost* HostOf(content::RenderWidgetHostView* view) {
   return window ? window->GetHost() : nullptr;
 }
 
-gfx::Point RootPoint(content::RenderWidgetHostView* view, gfx::Point at) {
+gfx::PointF RootPoint(content::RenderWidgetHostView* view, gfx::PointF at) {
   aura::Window* window = view->GetNativeView();
   aura::Window::ConvertPointToTarget(window, window->GetRootWindow(), &at);
   return at;
 }
 
-gfx::Point HostPoint(aura::Window* root, gfx::Point at) {
+gfx::Point HostPoint(aura::Window* root, gfx::PointF at) {
   root->GetHost()->ConvertDIPToPixels(&at);
-  return at;
+  return gfx::ToRoundedPoint(at);
 }
 
 }  // namespace luzarix::input

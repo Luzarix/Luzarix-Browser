@@ -103,6 +103,34 @@ fn paths_bow_slightly_and_speed_is_bell_shaped() {
     );
 }
 
+/// Steps between whole pixels that go back at once, as a share of all.
+fn to_and_fro(samples: &[Sample]) -> f64 {
+    let mut pixels: Vec<(i64, i64)> = samples
+        .iter()
+        .map(|s| (s.point.x.round() as i64, s.point.y.round() as i64))
+        .collect();
+    pixels.dedup();
+    let back = pixels
+        .windows(3)
+        .filter(|w| {
+            (w[1].0 - w[0].0) * (w[2].0 - w[1].0) < 0 || (w[1].1 - w[0].1) * (w[2].1 - w[1].1) < 0
+        })
+        .count();
+    back as f64 / pixels.len() as f64
+}
+
+#[test]
+fn a_hand_does_not_jump_to_and_fro() {
+    let mut noise = noise(15);
+    let shares: Vec<f64> = moves(400, &mut noise)
+        .iter()
+        .map(|(.., samples)| to_and_fro(samples))
+        .collect();
+    let share = mean(&shares);
+    println!("steps back at once {:.1} %", share * 100.0);
+    assert!(share < 0.03, "{:.1} %", share * 100.0);
+}
+
 #[test]
 fn typing_has_the_rhythm_of_a_typist() {
     let mut noise = noise(13);

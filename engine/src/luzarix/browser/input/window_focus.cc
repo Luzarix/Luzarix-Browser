@@ -3,8 +3,10 @@
 
 #include "luzarix/browser/input/window_focus.h"
 
+#include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_widget_host.h"
 #include "content/public/browser/render_widget_host_view.h"
+#include "content/public/browser/web_contents.h"
 #include "luzarix/browser/input/view_host.h"
 #include "luzarix/browser/window/page_popups.h"
 #include "luzarix/browser/window/window_mode.h"
@@ -57,13 +59,21 @@ aura::WindowTreeHost* KeyboardHost(content::RenderWidgetHostView* page) {
   return own;
 }
 
-void ReturnPageFocus(content::RenderWidgetHostView* page) {
-  aura::WindowTreeHost* const host = HostOf(page);
-  if (!host || !page->HasFocus()) {
+void ReturnPageFocus(content::WebContents* page) {
+  content::RenderWidgetHostView* const view = page->GetRenderWidgetHostView();
+  aura::WindowTreeHost* const host = HostOf(view);
+  if (!host || !view->HasFocus()) {
     return;
   }
-  page->GetRenderWidgetHost()->Focus();
-  host->GetInputMethod()->SetFocusedTextInputClient(page->GetTextInputClient());
+  view->GetRenderWidgetHost()->Focus();
+  // Travels apart from the focus: without it the "not active" of the moment the
+  // dialog opened, read by the page after the focus, would be the last word.
+  // Frames of other sites have a widget of their own.
+  page->GetPrimaryMainFrame()->ForEachRenderFrameHost(
+      [](content::RenderFrameHost* frame) {
+        frame->GetRenderWidgetHost()->SetActive(true);
+      });
+  host->GetInputMethod()->SetFocusedTextInputClient(view->GetTextInputClient());
 }
 
 }  // namespace luzarix::input

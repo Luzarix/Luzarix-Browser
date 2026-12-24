@@ -45,8 +45,8 @@ MENU_AT = (400, 300)
 RELOAD_AT = (MENU_AT[0] + 40, MENU_AT[1] + 78)
 BESIDE = (300, 700)
 FIELD_AT = (120, 35)
-# The first suggestion, below the field.
-SUGGESTION_AT = (90, 80)
+# The first suggestion: the list opens below the field, around its middle.
+SUGGESTION_AT = (150, 80)
 WORD = "Luzarix"
 SETTLE_SECONDS = 1.5
 EXTENSION_SECONDS = 30
