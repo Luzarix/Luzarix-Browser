@@ -67,6 +67,7 @@ export function Toolbar({ view, onView, filter, onFilter, shown, total, searchRe
       </Button>
       <Segmented
         compact
+        testId="view-choice"
         value={view}
         options={[
           { value: "table", label: t("view.table") },
@@ -76,7 +77,7 @@ export function Toolbar({ view, onView, filter, onFilter, shown, total, searchRe
       />
       <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
         <SearchBox value={filter.search} onChange={(search) => onFilter({ ...filter, search })} searchRef={searchRef} />
-        <Segmented compact value={filter.status} options={statuses} onChange={(status) => onFilter({ ...filter, status })} />
+        <Segmented compact testId="status-filter" value={filter.status} options={statuses} onChange={(status) => onFilter({ ...filter, status })} />
         <Select
           value={filter.os}
           aria-label={t("column.os")}
