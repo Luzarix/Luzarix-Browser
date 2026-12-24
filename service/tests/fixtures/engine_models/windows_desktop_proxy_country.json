@@ -1,0 +1,1315 @@
+{
+  "profile": {
+    "schema": "lbp/1",
+    "id": "00000000-0000-4000-8000-000000000001",
+    "name": "desktop-behind-a-proxy",
+    "labels": {},
+    "tags": [],
+    "notes": "",
+    "revision": 14,
+    "device": {
+      "os": {
+        "name": "windows",
+        "version": "11",
+        "build": "26100",
+        "arch": "x86_64",
+        "bitness": 64
+      },
+      "browser": {
+        "brand": "chrome",
+        "version": "engine"
+      },
+      "cpu": {
+        "cores": 8
+      },
+      "memory_gb": 16,
+      "gpu": {
+        "set": "nvidia-geforce-gtx-1660-d3d11-win11",
+        "version": 1
+      },
+      "screens": [
+        {
+          "width": 1920,
+          "height": 1080,
+          "left": 0,
+          "top": 0,
+          "avail_width": 1920,
+          "avail_height": 1032,
+          "avail_left": 0,
+          "avail_top": 0,
+          "dpr": 1.0,
+          "color_depth": 24,
+          "refresh_hz": 60,
+          "gamut": "srgb",
+          "hdr": false,
+          "internal": false
+        }
+      ],
+      "window": {
+        "width": 1600,
+        "height": 900,
+        "x": 160,
+        "y": 60,
+        "frame": "windows-11",
+        "maximized": false
+      },
+      "audio": {
+        "sample_rate": 48000,
+        "max_channel_count": 2
+      },
+      "media_devices": {
+        "cameras": 1,
+        "microphones": 1,
+        "speakers": 1
+      },
+      "fonts": {
+        "set": "windows-11/de-DE",
+        "version": 1
+      },
+      "voices": {
+        "set": "windows-11/de-DE",
+        "version": 1
+      },
+      "keyboard": "auto",
+      "touch_points": 0,
+      "battery": "none",
+      "storage_gb": 512,
+      "theme": {
+        "color_scheme": "light",
+        "reduced_motion": false,
+        "contrast": "no-preference",
+        "forced_colors": false,
+        "inverted_colors": false
+      },
+      "graphics_driver": {
+        "anisotropic_filtering": "x16"
+      }
+    },
+    "locale": {
+      "languages": "auto",
+      "timezone": "auto",
+      "geolocation": "auto"
+    },
+    "network": {
+      "proxy": "73040319-08e9-40f2-80cf-f7d2c4cc2c97",
+      "webrtc": "auto",
+      "quic": "auto"
+    },
+    "noise": {
+      "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0="
+    },
+    "behavior": {
+      "input": "natural"
+    },
+    "start": {
+      "window_mode": "offscreen",
+      "restore_session": true,
+      "urls": [
+        "https://example.com/"
+      ]
+    },
+    "automation": {
+      "cdp": false
+    }
+  },
+  "state": {
+    "schema": "lbp-state/1",
+    "profile_id": "00000000-0000-4000-8000-000000000001",
+    "resolved": {
+      "exit": {
+        "ips": [
+          "203.0.113.7"
+        ],
+        "country": "DE",
+        "udp": true
+      },
+      "languages": [
+        "de-DE",
+        "de",
+        "en-US",
+        "en"
+      ],
+      "timezone": "Europe/Berlin",
+      "keyboard": "de-DE",
+      "webrtc": "proxy_udp",
+      "quic": true,
+      "geolocation": {
+        "latitude": 52.52,
+        "longitude": 13.405,
+        "accuracy_m": 1200.0
+      }
+    }
+  },
+  "model": {
+    "device": {
+      "os": {
+        "name": "windows",
+        "version": "11",
+        "build": "26100",
+        "arch": "x86_64",
+        "bitness": 64
+      },
+      "browser": {
+        "brand": "chrome",
+        "version": "engine"
+      },
+      "cpu": {
+        "cores": 8
+      },
+      "memory_gb": 16,
+      "gpu": {
+        "set": "nvidia-geforce-gtx-1660-d3d11-win11",
+        "version": 1
+      },
+      "screens": [
+        {
+          "width": 1920,
+          "height": 1080,
+          "left": 0,
+          "top": 0,
+          "avail_width": 1920,
+          "avail_height": 1032,
+          "avail_left": 0,
+          "avail_top": 0,
+          "dpr": 1.0,
+          "color_depth": 24,
+          "refresh_hz": 60,
+          "gamut": "srgb",
+          "hdr": false,
+          "internal": false
+        }
+      ],
+      "window": {
+        "width": 1600,
+        "height": 900,
+        "x": 160,
+        "y": 60,
+        "frame": "windows-11",
+        "maximized": false
+      },
+      "audio": {
+        "sample_rate": 48000,
+        "max_channel_count": 2
+      },
+      "media_devices": {
+        "cameras": 1,
+        "microphones": 1,
+        "speakers": 1
+      },
+      "fonts": {
+        "set": "windows-11/de-DE",
+        "version": 1
+      },
+      "voices": {
+        "set": "windows-11/de-DE",
+        "version": 1
+      },
+      "keyboard": "auto",
+      "touch_points": 0,
+      "battery": "none",
+      "storage_gb": 512,
+      "theme": {
+        "color_scheme": "light",
+        "reduced_motion": false,
+        "contrast": "no-preference",
+        "forced_colors": false,
+        "inverted_colors": false
+      },
+      "graphics_driver": {
+        "anisotropic_filtering": "x16"
+      }
+    },
+    "gpu": {
+      "id": "nvidia-geforce-gtx-1660-d3d11-win11",
+      "version": 1,
+      "source": {
+        "origin": "owner_device",
+        "reference": "owner's PC: NVIDIA GeForce GTX 1660, Windows 11, Chrome for Testing 158.0.8127.107 (tools/collector)",
+        "collected_at": "2026-12-04"
+      },
+      "os": "windows",
+      "backend": "d3d11",
+      "classes": [
+        "desktop"
+      ],
+      "unmasked_vendor": "Google Inc. (NVIDIA)",
+      "unmasked_renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 (0x00002184) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "vram_mb": 5966,
+      "webgl": {
+        "parameters": {
+          "ALIASED_LINE_WIDTH_RANGE": [
+            1,
+            1
+          ],
+          "ALIASED_POINT_SIZE_RANGE": [
+            1,
+            1024
+          ],
+          "ALPHA_BITS": 8,
+          "BLUE_BITS": 8,
+          "DEPTH_BITS": 24,
+          "GREEN_BITS": 8,
+          "MAX_COMBINED_TEXTURE_IMAGE_UNITS": 32,
+          "MAX_CUBE_MAP_TEXTURE_SIZE": 16384,
+          "MAX_FRAGMENT_UNIFORM_VECTORS": 1024,
+          "MAX_RENDERBUFFER_SIZE": 16384,
+          "MAX_TEXTURE_IMAGE_UNITS": 16,
+          "MAX_TEXTURE_MAX_ANISOTROPY_EXT": 16,
+          "MAX_TEXTURE_SIZE": 16384,
+          "MAX_VARYING_VECTORS": 30,
+          "MAX_VERTEX_ATTRIBS": 16,
+          "MAX_VERTEX_TEXTURE_IMAGE_UNITS": 16,
+          "MAX_VERTEX_UNIFORM_VECTORS": 4095,
+          "MAX_VIEWPORT_DIMS": [
+            32767,
+            32767
+          ],
+          "RED_BITS": 8,
+          "RENDERER": "WebKit WebGL",
+          "SAMPLES": 4,
+          "SAMPLE_BUFFERS": 1,
+          "SHADING_LANGUAGE_VERSION": "WebGL GLSL ES 1.0 (OpenGL ES GLSL ES 1.0 Chromium)",
+          "STENCIL_BITS": 0,
+          "SUBPIXEL_BITS": 4,
+          "VENDOR": "WebKit",
+          "VERSION": "WebGL 1.0 (OpenGL ES 2.0 Chromium)"
+        },
+        "extensions": [
+          "ANGLE_instanced_arrays",
+          "EXT_blend_minmax",
+          "EXT_clip_control",
+          "EXT_color_buffer_half_float",
+          "EXT_depth_clamp",
+          "EXT_disjoint_timer_query",
+          "EXT_float_blend",
+          "EXT_frag_depth",
+          "EXT_polygon_offset_clamp",
+          "EXT_shader_texture_lod",
+          "EXT_texture_compression_bptc",
+          "EXT_texture_compression_rgtc",
+          "EXT_texture_filter_anisotropic",
+          "EXT_texture_mirror_clamp_to_edge",
+          "EXT_sRGB",
+          "KHR_parallel_shader_compile",
+          "OES_element_index_uint",
+          "OES_fbo_render_mipmap",
+          "OES_standard_derivatives",
+          "OES_texture_float",
+          "OES_texture_float_linear",
+          "OES_texture_half_float",
+          "OES_texture_half_float_linear",
+          "OES_vertex_array_object",
+          "WEBGL_blend_func_extended",
+          "WEBGL_color_buffer_float",
+          "WEBGL_compressed_texture_s3tc",
+          "WEBGL_compressed_texture_s3tc_srgb",
+          "WEBGL_debug_renderer_info",
+          "WEBGL_debug_shaders",
+          "WEBGL_depth_texture",
+          "WEBGL_draw_buffers",
+          "WEBGL_lose_context",
+          "WEBGL_multi_draw",
+          "WEBGL_polygon_mode"
+        ],
+        "shader_precision": {
+          "FRAGMENT/HIGH_FLOAT": [
+            127,
+            127,
+            23
+          ],
+          "FRAGMENT/HIGH_INT": [
+            31,
+            30,
+            0
+          ],
+          "FRAGMENT/LOW_FLOAT": [
+            127,
+            127,
+            23
+          ],
+          "FRAGMENT/LOW_INT": [
+            31,
+            30,
+            0
+          ],
+          "FRAGMENT/MEDIUM_FLOAT": [
+            127,
+            127,
+            23
+          ],
+          "FRAGMENT/MEDIUM_INT": [
+            31,
+            30,
+            0
+          ],
+          "VERTEX/HIGH_FLOAT": [
+            127,
+            127,
+            23
+          ],
+          "VERTEX/HIGH_INT": [
+            31,
+            30,
+            0
+          ],
+          "VERTEX/LOW_FLOAT": [
+            127,
+            127,
+            23
+          ],
+          "VERTEX/LOW_INT": [
+            31,
+            30,
+            0
+          ],
+          "VERTEX/MEDIUM_FLOAT": [
+            127,
+            127,
+            23
+          ],
+          "VERTEX/MEDIUM_INT": [
+            31,
+            30,
+            0
+          ]
+        }
+      },
+      "webgl2": {
+        "parameters": {
+          "ALIASED_LINE_WIDTH_RANGE": [
+            1,
+            1
+          ],
+          "ALIASED_POINT_SIZE_RANGE": [
+            1,
+            1024
+          ],
+          "ALPHA_BITS": 8,
+          "BLUE_BITS": 8,
+          "DEPTH_BITS": 24,
+          "GREEN_BITS": 8,
+          "MAX_3D_TEXTURE_SIZE": 2048,
+          "MAX_ARRAY_TEXTURE_LAYERS": 2048,
+          "MAX_CLIENT_WAIT_TIMEOUT_WEBGL": 0,
+          "MAX_COLOR_ATTACHMENTS": 8,
+          "MAX_COMBINED_FRAGMENT_UNIFORM_COMPONENTS": 200704,
+          "MAX_COMBINED_TEXTURE_IMAGE_UNITS": 32,
+          "MAX_COMBINED_UNIFORM_BLOCKS": 24,
+          "MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS": 212988,
+          "MAX_CUBE_MAP_TEXTURE_SIZE": 16384,
+          "MAX_DRAW_BUFFERS": 8,
+          "MAX_ELEMENTS_INDICES": 2147483647,
+          "MAX_ELEMENTS_VERTICES": 2147483647,
+          "MAX_ELEMENT_INDEX": 4294967294,
+          "MAX_FRAGMENT_INPUT_COMPONENTS": 120,
+          "MAX_FRAGMENT_UNIFORM_BLOCKS": 12,
+          "MAX_FRAGMENT_UNIFORM_COMPONENTS": 4096,
+          "MAX_FRAGMENT_UNIFORM_VECTORS": 1024,
+          "MAX_PROGRAM_TEXEL_OFFSET": 7,
+          "MAX_RENDERBUFFER_SIZE": 16384,
+          "MAX_SAMPLES": 8,
+          "MAX_SERVER_WAIT_TIMEOUT": 0,
+          "MAX_TEXTURE_IMAGE_UNITS": 16,
+          "MAX_TEXTURE_LOD_BIAS": 2,
+          "MAX_TEXTURE_MAX_ANISOTROPY_EXT": 16,
+          "MAX_TEXTURE_SIZE": 16384,
+          "MAX_TRANSFORM_FEEDBACK_INTERLEAVED_COMPONENTS": 120,
+          "MAX_TRANSFORM_FEEDBACK_SEPARATE_ATTRIBS": 4,
+          "MAX_TRANSFORM_FEEDBACK_SEPARATE_COMPONENTS": 4,
+          "MAX_UNIFORM_BLOCK_SIZE": 65536,
+          "MAX_UNIFORM_BUFFER_BINDINGS": 24,
+          "MAX_VARYING_COMPONENTS": 120,
+          "MAX_VARYING_VECTORS": 30,
+          "MAX_VERTEX_ATTRIBS": 16,
+          "MAX_VERTEX_OUTPUT_COMPONENTS": 120,
+          "MAX_VERTEX_TEXTURE_IMAGE_UNITS": 16,
+          "MAX_VERTEX_UNIFORM_BLOCKS": 12,
+          "MAX_VERTEX_UNIFORM_COMPONENTS": 16380,
+          "MAX_VERTEX_UNIFORM_VECTORS": 4095,
+          "MAX_VIEWPORT_DIMS": [
+            32767,
+            32767
+          ],
+          "MIN_PROGRAM_TEXEL_OFFSET": -8,
+          "RED_BITS": 8,
+          "RENDERER": "WebKit WebGL",
+          "SAMPLES": 4,
+          "SAMPLE_BUFFERS": 1,
+          "SHADING_LANGUAGE_VERSION": "WebGL GLSL ES 3.00 (OpenGL ES GLSL ES 3.0 Chromium)",
+          "STENCIL_BITS": 0,
+          "SUBPIXEL_BITS": 4,
+          "UNIFORM_BUFFER_OFFSET_ALIGNMENT": 256,
+          "VENDOR": "WebKit",
+          "VERSION": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "extensions": [
+          "EXT_clip_control",
+          "EXT_color_buffer_float",
+          "EXT_color_buffer_half_float",
+          "EXT_conservative_depth",
+          "EXT_depth_clamp",
+          "EXT_disjoint_timer_query_webgl2",
+          "EXT_float_blend",
+          "EXT_polygon_offset_clamp",
+          "EXT_render_snorm",
+          "EXT_texture_compression_bptc",
+          "EXT_texture_compression_rgtc",
+          "EXT_texture_filter_anisotropic",
+          "EXT_texture_mirror_clamp_to_edge",
+          "EXT_texture_norm16",
+          "KHR_parallel_shader_compile",
+          "NV_shader_noperspective_interpolation",
+          "OES_draw_buffers_indexed",
+          "OES_sample_variables",
+          "OES_shader_multisample_interpolation",
+          "OES_texture_float_linear",
+          "OVR_multiview2",
+          "WEBGL_blend_func_extended",
+          "WEBGL_clip_cull_distance",
+          "WEBGL_compressed_texture_s3tc",
+          "WEBGL_compressed_texture_s3tc_srgb",
+          "WEBGL_debug_renderer_info",
+          "WEBGL_debug_shaders",
+          "WEBGL_lose_context",
+          "WEBGL_multi_draw",
+          "WEBGL_polygon_mode",
+          "WEBGL_provoking_vertex",
+          "WEBGL_shader_pixel_local_storage",
+          "WEBGL_stencil_texturing"
+        ],
+        "shader_precision": {
+          "FRAGMENT/HIGH_FLOAT": [
+            127,
+            127,
+            23
+          ],
+          "FRAGMENT/HIGH_INT": [
+            31,
+            30,
+            0
+          ],
+          "FRAGMENT/LOW_FLOAT": [
+            127,
+            127,
+            23
+          ],
+          "FRAGMENT/LOW_INT": [
+            31,
+            30,
+            0
+          ],
+          "FRAGMENT/MEDIUM_FLOAT": [
+            127,
+            127,
+            23
+          ],
+          "FRAGMENT/MEDIUM_INT": [
+            31,
+            30,
+            0
+          ],
+          "VERTEX/HIGH_FLOAT": [
+            127,
+            127,
+            23
+          ],
+          "VERTEX/HIGH_INT": [
+            31,
+            30,
+            0
+          ],
+          "VERTEX/LOW_FLOAT": [
+            127,
+            127,
+            23
+          ],
+          "VERTEX/LOW_INT": [
+            31,
+            30,
+            0
+          ],
+          "VERTEX/MEDIUM_FLOAT": [
+            127,
+            127,
+            23
+          ],
+          "VERTEX/MEDIUM_INT": [
+            31,
+            30,
+            0
+          ]
+        }
+      },
+      "webgpu": {
+        "vendor": "nvidia",
+        "architecture": "turing",
+        "device": "",
+        "description": "",
+        "features": [
+          "atomic-vec2u-min-max",
+          "bgra8unorm-storage",
+          "chromium-experimental-multi-draw-indirect",
+          "chromium-experimental-sampling-resource-table",
+          "chromium-experimental-timestamp-query-inside-passes",
+          "clip-distances",
+          "core-features-and-limits",
+          "depth-clip-control",
+          "depth32float-stencil8",
+          "dual-source-blending",
+          "float32-blendable",
+          "float32-filterable",
+          "indirect-first-instance",
+          "primitive-index",
+          "rg11b10ufloat-renderable",
+          "shader-f16",
+          "subgroup-size-control",
+          "subgroups",
+          "texture-component-swizzle",
+          "texture-compression-bc",
+          "texture-compression-bc-sliced-3d",
+          "texture-compression-unaligned",
+          "texture-formats-tier1",
+          "texture-formats-tier2",
+          "timestamp-query"
+        ],
+        "limits": {
+          "maxBindGroups": 4,
+          "maxBindGroupsPlusVertexBuffers": 24,
+          "maxBindingsPerBindGroup": 1000,
+          "maxBufferSize": 2147483648,
+          "maxColorAttachmentBytesPerSample": 128,
+          "maxColorAttachments": 8,
+          "maxComputeInvocationsPerWorkgroup": 1024,
+          "maxComputeWorkgroupSizeX": 1024,
+          "maxComputeWorkgroupSizeY": 1024,
+          "maxComputeWorkgroupSizeZ": 64,
+          "maxComputeWorkgroupStorageSize": 32768,
+          "maxComputeWorkgroupsPerDimension": 65535,
+          "maxDynamicStorageBuffersPerPipelineLayout": 8,
+          "maxDynamicUniformBuffersPerPipelineLayout": 10,
+          "maxImmediateSize": 64,
+          "maxInterStageShaderVariables": 28,
+          "maxSampledTexturesPerShaderStage": 48,
+          "maxSamplersPerShaderStage": 16,
+          "maxStorageBufferBindingSize": 2147483644,
+          "maxStorageBuffersInFragmentStage": 16,
+          "maxStorageBuffersInVertexStage": 16,
+          "maxStorageBuffersPerShaderStage": 16,
+          "maxStorageTexturesInFragmentStage": 8,
+          "maxStorageTexturesInVertexStage": 8,
+          "maxStorageTexturesPerShaderStage": 8,
+          "maxTextureArrayLayers": 2048,
+          "maxTextureDimension1D": 16384,
+          "maxTextureDimension2D": 16384,
+          "maxTextureDimension3D": 2048,
+          "maxUniformBufferBindingSize": 65536,
+          "maxUniformBuffersPerShaderStage": 12,
+          "maxVertexAttributes": 30,
+          "maxVertexBufferArrayStride": 2048,
+          "maxVertexBuffers": 8,
+          "minStorageBufferOffsetAlignment": 256,
+          "minUniformBufferOffsetAlignment": 256
+        }
+      }
+    },
+    "fonts": [
+      "Arial",
+      "Arial Black",
+      "Bahnschrift",
+      "Calibri",
+      "Cambria",
+      "Cambria Math",
+      "Candara",
+      "Cascadia Code",
+      "Cascadia Mono",
+      "Comic Sans MS",
+      "Consolas",
+      "Constantia",
+      "Corbel",
+      "Courier New",
+      "Ebrima",
+      "Franklin Gothic Medium",
+      "Gabriola",
+      "Gadugi",
+      "Georgia",
+      "HoloLens MDL2 Assets",
+      "Impact",
+      "Ink Free",
+      "Javanese Text",
+      "Leelawadee UI",
+      "Lucida Console",
+      "Lucida Sans Unicode",
+      "Malgun Gothic",
+      "Marlett",
+      "Microsoft Himalaya",
+      "Microsoft JhengHei",
+      "Microsoft New Tai Lue",
+      "Microsoft PhagsPa",
+      "Microsoft Sans Serif",
+      "Microsoft Tai Le",
+      "Microsoft YaHei",
+      "Microsoft Yi Baiti",
+      "MingLiU-ExtB",
+      "Mongolian Baiti",
+      "MS Gothic",
+      "MV Boli",
+      "Myanmar Text",
+      "Nirmala UI",
+      "Palatino Linotype",
+      "Segoe Fluent Icons",
+      "Segoe MDL2 Assets",
+      "Segoe Print",
+      "Segoe Script",
+      "Segoe UI",
+      "Segoe UI Emoji",
+      "Segoe UI Historic",
+      "Segoe UI Symbol",
+      "Segoe UI Variable",
+      "SimSun",
+      "Sitka",
+      "Sylfaen",
+      "Symbol",
+      "Tahoma",
+      "Times New Roman",
+      "Trebuchet MS",
+      "Verdana",
+      "Webdings",
+      "Wingdings",
+      "Yu Gothic"
+    ],
+    "voices": {
+      "id": "windows-11/de-DE",
+      "version": 1,
+      "source": {
+        "origin": "public",
+        "reference": "voices a Windows language pack installs: Microsoft's list of text-to-speech voices; the names as public code quotes getVoices() (GitHub code search, the spelling most sources agree on)",
+        "collected_at": "2026-12-23"
+      },
+      "os": "windows",
+      "voices": [
+        {
+          "name": "Microsoft Hedda - German (Germany)",
+          "lang": "de-DE",
+          "local_service": true,
+          "default": true
+        },
+        {
+          "name": "Microsoft Katja - German (Germany)",
+          "lang": "de-DE",
+          "local_service": true,
+          "default": false
+        },
+        {
+          "name": "Microsoft Stefan - German (Germany)",
+          "lang": "de-DE",
+          "local_service": true,
+          "default": false
+        },
+        {
+          "name": "Google Deutsch",
+          "lang": "de-DE",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google US English",
+          "lang": "en-US",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google UK English Female",
+          "lang": "en-GB",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google UK English Male",
+          "lang": "en-GB",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google español",
+          "lang": "es-ES",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google español de Estados Unidos",
+          "lang": "es-US",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google français",
+          "lang": "fr-FR",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google हिन्दी",
+          "lang": "hi-IN",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google Bahasa Indonesia",
+          "lang": "id-ID",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google italiano",
+          "lang": "it-IT",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google 日本語",
+          "lang": "ja-JP",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google 한국의",
+          "lang": "ko-KR",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google Nederlands",
+          "lang": "nl-NL",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google polski",
+          "lang": "pl-PL",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google português do Brasil",
+          "lang": "pt-BR",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google русский",
+          "lang": "ru-RU",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google 普通话（中国大陆）",
+          "lang": "zh-CN",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google 粤語（香港）",
+          "lang": "zh-HK",
+          "local_service": false,
+          "default": false
+        },
+        {
+          "name": "Google 國語（臺灣）",
+          "lang": "zh-TW",
+          "local_service": false,
+          "default": false
+        }
+      ]
+    },
+    "languages": [
+      "de-DE",
+      "de",
+      "en-US",
+      "en"
+    ],
+    "keyboard": "de-DE",
+    "webrtc": "proxy_udp",
+    "quic": true,
+    "timezone": "Europe/Berlin",
+    "behavior": {
+      "input": "natural"
+    },
+    "noise": {
+      "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0="
+    },
+    "public_ips": [
+      "203.0.113.7"
+    ],
+    "geolocation": {
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "accuracy_m": 1200.0
+    },
+    "keyboard_keys": {
+      "id": "windows/de-DE",
+      "version": 1,
+      "source": {
+        "origin": "public",
+        "reference": "Windows layout German (00000407, kbdgr.dll)",
+        "collected_at": "2026-12-23"
+      },
+      "locales": [
+        "de-DE",
+        "de-AT"
+      ],
+      "keys": {
+        "Backquote": "^",
+        "Backslash": "#",
+        "BracketLeft": "ü",
+        "BracketRight": "+",
+        "Comma": ",",
+        "Digit0": "0",
+        "Digit1": "1",
+        "Digit2": "2",
+        "Digit3": "3",
+        "Digit4": "4",
+        "Digit5": "5",
+        "Digit6": "6",
+        "Digit7": "7",
+        "Digit8": "8",
+        "Digit9": "9",
+        "Equal": "´",
+        "IntlBackslash": "<",
+        "KeyA": "a",
+        "KeyB": "b",
+        "KeyC": "c",
+        "KeyD": "d",
+        "KeyE": "e",
+        "KeyF": "f",
+        "KeyG": "g",
+        "KeyH": "h",
+        "KeyI": "i",
+        "KeyJ": "j",
+        "KeyK": "k",
+        "KeyL": "l",
+        "KeyM": "m",
+        "KeyN": "n",
+        "KeyO": "o",
+        "KeyP": "p",
+        "KeyQ": "q",
+        "KeyR": "r",
+        "KeyS": "s",
+        "KeyT": "t",
+        "KeyU": "u",
+        "KeyV": "v",
+        "KeyW": "w",
+        "KeyX": "x",
+        "KeyY": "z",
+        "KeyZ": "y",
+        "Minus": "ß",
+        "Period": ".",
+        "Quote": "ä",
+        "Semicolon": "ö",
+        "Slash": "-"
+      },
+      "typing": {
+        "keys": {
+          "Backquote": {
+            "vk": 220,
+            "types": [
+              "^",
+              "°"
+            ],
+            "dead": [
+              0
+            ]
+          },
+          "Backslash": {
+            "vk": 191,
+            "types": [
+              "#",
+              "'"
+            ]
+          },
+          "BracketLeft": {
+            "vk": 186,
+            "types": [
+              "ü",
+              "Ü"
+            ]
+          },
+          "BracketRight": {
+            "vk": 187,
+            "types": [
+              "+",
+              "*",
+              "~"
+            ]
+          },
+          "Comma": {
+            "vk": 188,
+            "types": [
+              ",",
+              ";"
+            ]
+          },
+          "Digit0": {
+            "vk": 48,
+            "types": [
+              "0",
+              "=",
+              "}"
+            ]
+          },
+          "Digit1": {
+            "vk": 49,
+            "types": [
+              "1",
+              "!"
+            ]
+          },
+          "Digit2": {
+            "vk": 50,
+            "types": [
+              "2",
+              "\"",
+              "²"
+            ]
+          },
+          "Digit3": {
+            "vk": 51,
+            "types": [
+              "3",
+              "§",
+              "³"
+            ]
+          },
+          "Digit4": {
+            "vk": 52,
+            "types": [
+              "4",
+              "$"
+            ]
+          },
+          "Digit5": {
+            "vk": 53,
+            "types": [
+              "5",
+              "%"
+            ]
+          },
+          "Digit6": {
+            "vk": 54,
+            "types": [
+              "6",
+              "&"
+            ]
+          },
+          "Digit7": {
+            "vk": 55,
+            "types": [
+              "7",
+              "/",
+              "{"
+            ]
+          },
+          "Digit8": {
+            "vk": 56,
+            "types": [
+              "8",
+              "(",
+              "["
+            ]
+          },
+          "Digit9": {
+            "vk": 57,
+            "types": [
+              "9",
+              ")",
+              "]"
+            ]
+          },
+          "Equal": {
+            "vk": 221,
+            "types": [
+              "´",
+              "`"
+            ],
+            "dead": [
+              0,
+              1
+            ]
+          },
+          "IntlBackslash": {
+            "vk": 226,
+            "types": [
+              "<",
+              ">",
+              "|"
+            ]
+          },
+          "KeyA": {
+            "vk": 65,
+            "types": [
+              "a",
+              "A"
+            ]
+          },
+          "KeyB": {
+            "vk": 66,
+            "types": [
+              "b",
+              "B"
+            ]
+          },
+          "KeyC": {
+            "vk": 67,
+            "types": [
+              "c",
+              "C"
+            ]
+          },
+          "KeyD": {
+            "vk": 68,
+            "types": [
+              "d",
+              "D"
+            ]
+          },
+          "KeyE": {
+            "vk": 69,
+            "types": [
+              "e",
+              "E",
+              "€"
+            ]
+          },
+          "KeyF": {
+            "vk": 70,
+            "types": [
+              "f",
+              "F"
+            ]
+          },
+          "KeyG": {
+            "vk": 71,
+            "types": [
+              "g",
+              "G"
+            ]
+          },
+          "KeyH": {
+            "vk": 72,
+            "types": [
+              "h",
+              "H"
+            ]
+          },
+          "KeyI": {
+            "vk": 73,
+            "types": [
+              "i",
+              "I"
+            ]
+          },
+          "KeyJ": {
+            "vk": 74,
+            "types": [
+              "j",
+              "J"
+            ]
+          },
+          "KeyK": {
+            "vk": 75,
+            "types": [
+              "k",
+              "K"
+            ]
+          },
+          "KeyL": {
+            "vk": 76,
+            "types": [
+              "l",
+              "L"
+            ]
+          },
+          "KeyM": {
+            "vk": 77,
+            "types": [
+              "m",
+              "M",
+              "µ"
+            ]
+          },
+          "KeyN": {
+            "vk": 78,
+            "types": [
+              "n",
+              "N"
+            ]
+          },
+          "KeyO": {
+            "vk": 79,
+            "types": [
+              "o",
+              "O"
+            ]
+          },
+          "KeyP": {
+            "vk": 80,
+            "types": [
+              "p",
+              "P"
+            ]
+          },
+          "KeyQ": {
+            "vk": 81,
+            "types": [
+              "q",
+              "Q",
+              "@"
+            ]
+          },
+          "KeyR": {
+            "vk": 82,
+            "types": [
+              "r",
+              "R"
+            ]
+          },
+          "KeyS": {
+            "vk": 83,
+            "types": [
+              "s",
+              "S"
+            ]
+          },
+          "KeyT": {
+            "vk": 84,
+            "types": [
+              "t",
+              "T"
+            ]
+          },
+          "KeyU": {
+            "vk": 85,
+            "types": [
+              "u",
+              "U"
+            ]
+          },
+          "KeyV": {
+            "vk": 86,
+            "types": [
+              "v",
+              "V"
+            ]
+          },
+          "KeyW": {
+            "vk": 87,
+            "types": [
+              "w",
+              "W"
+            ]
+          },
+          "KeyX": {
+            "vk": 88,
+            "types": [
+              "x",
+              "X"
+            ]
+          },
+          "KeyY": {
+            "vk": 90,
+            "types": [
+              "z",
+              "Z"
+            ]
+          },
+          "KeyZ": {
+            "vk": 89,
+            "types": [
+              "y",
+              "Y"
+            ]
+          },
+          "Minus": {
+            "vk": 219,
+            "types": [
+              "ß",
+              "?",
+              "\\",
+              "ẞ"
+            ]
+          },
+          "Period": {
+            "vk": 190,
+            "types": [
+              ".",
+              ":"
+            ]
+          },
+          "Quote": {
+            "vk": 222,
+            "types": [
+              "ä",
+              "Ä"
+            ]
+          },
+          "Semicolon": {
+            "vk": 192,
+            "types": [
+              "ö",
+              "Ö"
+            ]
+          },
+          "Slash": {
+            "vk": 189,
+            "types": [
+              "-",
+              "_"
+            ]
+          }
+        },
+        "dead": {
+          "^": {
+            "a": "â",
+            "e": "ê",
+            "i": "î",
+            "o": "ô",
+            "u": "û",
+            "A": "Â",
+            "E": "Ê",
+            "I": "Î",
+            "O": "Ô",
+            "U": "Û",
+            " ": "^"
+          },
+          "`": {
+            "a": "à",
+            "e": "è",
+            "i": "ì",
+            "o": "ò",
+            "u": "ù",
+            "A": "À",
+            "E": "È",
+            "I": "Ì",
+            "O": "Ò",
+            "U": "Ù",
+            " ": "`"
+          },
+          "´": {
+            "a": "á",
+            "e": "é",
+            "i": "í",
+            "o": "ó",
+            "u": "ú",
+            "y": "ý",
+            "A": "Á",
+            "E": "É",
+            "I": "Í",
+            "O": "Ó",
+            "U": "Ú",
+            "Y": "Ý",
+            " ": "´"
+          }
+        }
+      }
+    }
+  }
+}

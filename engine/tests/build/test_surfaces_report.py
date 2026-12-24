@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 import engine_checks
+import profile_keyboard
 import profile_model
 import report_rows
 import surfaces_report
@@ -57,6 +58,23 @@ def test_a_profile_becomes_the_engines_model():
     assert model["noise"] == profile["noise"]
     ready = json.loads(MODEL.read_text(encoding="utf-8"))
     assert profile_model.model_of(ready) is ready
+
+
+def test_the_golden_models_of_the_service_are_built_the_same():
+    """The files the Rust test `golden` of lb-service compares with the service's own building."""
+    files = sorted((REPO / "service/tests/fixtures/engine_models").glob("*.json"))
+    assert len(files) >= 3
+    for path in files:
+        golden = json.loads(path.read_text(encoding="utf-8"))
+        built = profile_model.model_of({"profile": golden["profile"], "state": golden["state"]})
+        assert built == golden["model"], path.name
+
+
+def test_a_language_alone_picks_the_services_keyboard():
+    found = {language: profile_keyboard.keyboard_of_language(language)
+             for language in ("de-AT", "en-GB", "zh-CN", "ja", "es-419", "vi-VN", "xx")}
+    assert found == {"de-AT": "de-AT", "en-GB": "en-GB", "zh-CN": "en-US", "ja": "ja-JP", "es-419": "es-MX",
+                     "vi-VN": "en-US", "xx": "en-US"}
 
 
 def test_the_position_is_the_models_or_unavailable():
