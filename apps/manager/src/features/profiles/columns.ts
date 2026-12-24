@@ -3,6 +3,8 @@
 export interface Columns {
   /** CSS grid template of a row. */
   template: string;
+  /** The system by its name and not by its mark alone. */
+  osName: boolean;
   tags: boolean;
   folder: boolean;
   lastStart: boolean;
@@ -26,10 +28,10 @@ export function columnsFor(width: number): Columns {
   const folder = width >= FOLDER_FROM;
   const lastStart = width >= LAST_START_FROM;
   // Beside the folders in the smallest window (960 px) every column still fits, the row's buttons included.
-  const parts = width >= WIDE ? ["44px", "104px", "minmax(142px,1.4fr)", "86px", "minmax(150px,1.7fr)"] : ["44px", "102px", "minmax(112px,1.6fr)", "86px", "minmax(136px,1.4fr)"];
+  const parts = width >= WIDE ? ["44px", "104px", "minmax(142px,1.4fr)", "86px", "minmax(150px,1.7fr)"] : ["44px", "102px", "minmax(134px,1.3fr)", "28px", "minmax(150px,1.2fr)"];
   if (tags) parts.push("minmax(100px,1fr)");
   if (folder) parts.push("minmax(90px,0.9fr)");
   if (lastStart) parts.push("108px");
   parts.push("104px");
-  return { template: parts.join(" "), tags, folder, lastStart };
+  return { template: parts.join(" "), osName: width >= WIDE, tags, folder, lastStart };
 }

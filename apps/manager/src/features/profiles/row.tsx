@@ -78,7 +78,7 @@ export const Row = React.memo(function Row({ row, proxy, selected, columns, top,
       </span>
       <StatusCell row={row} />
       <NameCell row={row} />
-      <OsCell os={row.os} />
+      <OsCell os={row.os} named={columns.osName} />
       <span className="flex min-w-0"><ProxyCell id={row.proxy} proxy={proxy} /></span>
       {columns.tags && <TagsCell tags={row.tags} />}
       {columns.folder && <span className="truncate text-[13px] text-text-2">{row.folder}</span>}

@@ -139,7 +139,7 @@ export function CreateDialog(props: CreateDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange} icon={Plus} title={t("create.title")} description={t(single ? "create.lead_single" : "create.lead_bulk")}
       aside={<Segmented compact testId="create-mode" value={form.mode} options={modes} onChange={(mode) => change({ mode })} />}
       footer={<Footer blocked={blocked} busy={busy} onCancel={() => onOpenChange(false)} onSubmit={() => void submit()} />}
-      className={single ? "h-[min(780px,92vh)] w-[min(980px,95vw)]" : "h-[min(780px,92vh)] w-[min(680px,94vw)]"} bodyClassName="flex overflow-hidden pb-0">
+      className={single ? "h-[min(780px,92vh)] w-[min(980px,95vw)]" : "h-[min(780px,92vh)] w-[min(740px,94vw)]"} bodyClassName="flex overflow-hidden pb-0">
       <div className={single ? "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_330px] grid-rows-[minmax(0,1fr)] gap-5" : "grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)]"}>
         <Settings choices={choices} folders={folders} proxies={proxies} onSubmit={() => void submit()} />
         {single && <FingerprintPreview profile={profile} />}

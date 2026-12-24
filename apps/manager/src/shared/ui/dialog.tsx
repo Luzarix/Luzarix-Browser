@@ -40,6 +40,12 @@ function Head({ title, description, icon: Icon, aside }: Pick<DialogProps, "titl
   );
 }
 
+/** Without a field of its own to begin with, a dialog takes the focus itself, not its first button. */
+function focusDialog(event: Event) {
+  event.preventDefault();
+  (event.currentTarget as HTMLElement).focus();
+}
+
 /** A lit panel in the middle of the dimmed window: what it is about, its contents, and what can be done at its foot. */
 export function Dialog({ open, onOpenChange, title, description, icon, hue = "brand", aside, className, bodyClassName, children, footer }: DialogProps) {
   return (
@@ -48,7 +54,7 @@ export function Dialog({ open, onOpenChange, title, description, icon, hue = "br
         <Primitive.Overlay className="fixed inset-0 z-50 animate-fade-in bg-abyss/70" />
         {/* The dialog is centred by the grid, so that its own `transform` is free for the way in. */}
         <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center">
-          <Primitive.Content data-hue={hue} {...(description ? {} : { "aria-describedby": undefined })}
+          <Primitive.Content data-hue={hue} onOpenAutoFocus={focusDialog} {...(description ? {} : { "aria-describedby": undefined })}
             className={cn("lx-dialog pointer-events-auto flex max-h-[90vh] w-[min(560px,92vw)] animate-settle flex-col overflow-hidden rounded-[22px] focus:outline-none", className)}>
             <Head title={title} description={description} icon={icon} aside={aside} />
             <div className={cn("min-h-0 flex-1 overflow-y-auto px-6 pt-4 pb-5", bodyClassName)}>{children}</div>

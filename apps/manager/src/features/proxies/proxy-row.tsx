@@ -7,6 +7,7 @@ import { proxyFailure } from "@/shared/lib/proxy-failure";
 import { Button } from "@/shared/ui/button";
 import { Chip } from "@/shared/ui/chip";
 import { Flag } from "@/shared/ui/flag";
+import { HostPort } from "@/shared/ui/host-port";
 import { IconPlate } from "@/shared/ui/icon-plate";
 
 /** Fits the smallest window (960 px): the columns with their gaps take 830 px at least. */
@@ -29,25 +30,28 @@ function Exit({ proxy, checking }: { proxy: ProxyInfo; checking: boolean }) {
   if (!check) return <span className="text-text-3">{t("proxies.never_checked")}</span>;
   if (!check.ok) {
     return (
-      <Chip tone="danger" className="w-fit" title={[proxyFailure(t, check), check.error].filter(Boolean).join(": ")}>
-        <TriangleAlert className="size-3.5 shrink-0" /><span className="truncate">{proxyFailure(t, check)}</span>
-      </Chip>
+      <span className="flex min-w-0 items-center gap-2 leading-4 text-danger" title={[proxyFailure(t, check), check.error].filter(Boolean).join(": ")}>
+        <TriangleAlert className="size-4 shrink-0" /><span className="line-clamp-2">{proxyFailure(t, check)}</span>
+      </span>
     );
   }
   if (!check.exit) return <span className="truncate text-text-2">{t("proxies.place_unknown")}</span>;
   const place = [check.exit.city, check.exit.country].filter(Boolean).join(", ");
   return (
-    <span className="flex min-w-0 flex-col" title={check.exit.ips.join(", ")}>
-      <span className="truncate">{check.exit.ips[0]}</span>
-      {place && <span className="truncate text-[12px] text-text-2">{place}</span>}
+    <span className="flex min-w-0 items-center gap-2" title={check.exit.ips.join(", ")}>
+      {check.exit.country && <Flag country={check.exit.country} className="text-[16px] min-[1100px]:hidden" />}
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate">{check.exit.ips[0]}</span>
+        {place && <span className="truncate text-[12px] text-text-2">{place}</span>}
+      </span>
     </span>
   );
 }
 
-/** The country the proxy comes out in; a globe until it is known. */
+/** The country the proxy comes out in, a globe until it is known; in a narrow window the flag stands with the exit. */
 function Tile({ proxy }: { proxy: ProxyInfo }) {
   const country = proxy.last_check?.ok ? proxy.last_check.exit?.country : undefined;
-  return <IconPlate size="md" className="bg-white/[0.06] text-text-3">{country ? <Flag country={country} className="text-[18px]" /> : <Globe />}</IconPlate>;
+  return <IconPlate size="md" className="hidden bg-white/[0.06] text-text-3 min-[1100px]:grid">{country ? <Flag country={country} className="text-[18px]" /> : <Globe />}</IconPlate>;
 }
 
 /** One proxy: address, protocol, exit as last seen, latency, UDP, profiles using it, last check, actions. */
@@ -60,8 +64,8 @@ export function ProxyRow({ proxy, checking, actions }: { proxy: ProxyInfo; check
       <span className="flex min-w-0 items-center gap-3">
         <Tile proxy={proxy} />
         <span className="flex min-w-0 flex-col">
-          <span className="truncate text-[13.5px] font-medium">{proxy.name ?? `${proxy.host}:${proxy.port}`}</span>
-          {proxy.name && <span className="truncate text-[12px] text-text-3">{proxy.host}:{proxy.port}</span>}
+          <span className="flex min-w-0 text-[13.5px] font-medium">{proxy.name ? <span className="truncate">{proxy.name}</span> : <HostPort host={proxy.host} port={proxy.port} />}</span>
+          {proxy.name && <span className="flex min-w-0 text-[12px] text-text-3"><HostPort host={proxy.host} port={proxy.port} /></span>}
           {!!proxy.tags?.length && (
             <span className="mt-0.5 flex min-w-0 gap-1">
               {proxy.tags.map((tag) => <Chip key={tag} className="min-w-0"><span className="truncate">{tag}</span></Chip>)}

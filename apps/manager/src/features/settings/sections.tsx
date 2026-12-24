@@ -30,7 +30,7 @@ export function EngineSection({ draft, change, engines, components }: {
   const options = [{ value: "latest", label: t("settings.engine_latest") }, { value: "dev", label: t("settings.engine_dev") },
     ...engines.map((version) => ({ value: version, label: version }))];
   return (
-    <Card hue="brand" icon={Compass} title={t("settings.engine")}>
+    <Card lit icon={Compass} title={t("settings.engine")}>
       <Field label={t("settings.engine_updates")} hint={t(`settings.updates_${draft.engine_updates}`)}>
         <Segmented value={draft.engine_updates} onChange={(mode) => change((d) => ({ ...d, engine_updates: mode }))}
           options={(["auto", "notify", "off"] as const).map((mode) => ({ value: mode, label: t(`settings.updates_label_${mode}`) }))} />
@@ -50,7 +50,7 @@ export function EngineSection({ draft, change, engines, components }: {
 export function ProcessSection({ draft, change }: { draft: ServiceSettings; change: Change }) {
   const { t } = useI18n();
   return (
-    <Card hue="success" icon={Activity} title={t("settings.processes")}>
+    <Card lit icon={Activity} title={t("settings.processes")}>
       <NumberField label={t("settings.idle_exit")} hint={t("settings.idle_exit_hint")} value={draft.idle_exit_minutes} min={0} max={1440}
         onChange={(idle_exit_minutes) => change((d) => ({ ...d, idle_exit_minutes }))} />
     </Card>

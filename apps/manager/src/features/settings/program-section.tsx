@@ -58,13 +58,13 @@ export function ProgramSection() {
   const { update, preferences, version } = view;
   if (update.stage === "off") {
     return (
-      <Card hue="violet" icon={Download} title={t("settings.program")}>
+      <Card lit icon={Download} title={t("settings.program")}>
         <p className="text-[13px] text-text-2">{t("settings.program_none")}</p>
       </Card>
     );
   }
   return (
-    <Card hue="violet" icon={Download} title={t("settings.program")}>
+    <Card lit icon={Download} title={t("settings.program")}>
       <Field label={t("settings.program_mode")} hint={t(`settings.program_mode_${preferences.updates}`)}>
         <Segmented value={preferences.updates} onChange={setMode}
           options={MODES.map((mode) => ({ value: mode, label: t(`settings.program_label_${mode}`) }))} />

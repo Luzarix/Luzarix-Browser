@@ -38,7 +38,7 @@ export function ComputerSection() {
   const { t, language, setLanguage } = useI18n();
   const { dataDir, code } = useComputer();
   return (
-    <Card hue="cyan" icon={Monitor} title={t("settings.computer")}>
+    <Card lit icon={Monitor} title={t("settings.computer")}>
       <Line label={t("settings.language")}>
         <Segmented value={language} onChange={setLanguage} options={LANGUAGE_OPTIONS} className="w-60" />
       </Line>
