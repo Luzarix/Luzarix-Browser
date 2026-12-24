@@ -35,6 +35,7 @@ pub fn run() {
     }
     let app = builder
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             app.manage(ServiceLink::default());
             app.manage(Operations::default());
@@ -90,6 +91,12 @@ fn window_handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         commands::data::cookies_import,
         commands::data::cookies_export,
         commands::data::storage_clear,
+        commands::extensions::extensions_list,
+        commands::extensions::extensions_library,
+        commands::extensions::extensions_choose,
+        commands::extensions::extensions_install,
+        commands::extensions::extensions_update,
+        commands::extensions::extensions_remove,
         commands::pages::pages_open,
         commands::pages::profile_check_leaks,
         commands::transfer::transfer_export,

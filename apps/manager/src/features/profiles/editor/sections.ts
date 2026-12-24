@@ -46,6 +46,14 @@ export function changedSections(original: Profile, draft: Profile): ProfileSecti
   return out;
 }
 
+/** The draft over a newer state of the stored profile: what was edited stays, the rest is as stored now. The extensions
+ * that are on are never edited here: the service keeps their list. */
+export function rebased(original: Profile, draft: Profile, stored: Profile): Profile {
+  const edited = Object.keys({ ...original, ...draft }).filter((key) => stableText(original[key]) !== stableText(draft[key]));
+  const next: Profile = { ...stored, ...Object.fromEntries(edited.map((key) => [key, draft[key]])) };
+  return { ...next, start: { ...next.start, extensions: stored.start.extensions } };
+}
+
 /** Sections that need the profile stopped (`profiles.update` refuses them while it runs). */
 export function needsStop(sections: ProfileSections): boolean {
   return sections.device !== undefined || sections.noise !== undefined;

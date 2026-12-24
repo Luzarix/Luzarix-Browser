@@ -1,10 +1,10 @@
 import * as React from "react";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { subscribe } from "@/shared/api/events";
 import { asCommandError } from "@/shared/api/invoke";
 import { programApi } from "@/shared/api/program";
 import { transferApi, type ImportPreview, type ImportResult, type OnConflict } from "@/shared/api/transfer";
 import type { CommandError } from "@/shared/api/types";
+import { useDroppedPaths } from "@/shared/lib/dropped-paths";
 
 export interface ImportState {
   path: string;
@@ -78,25 +78,8 @@ export function useOpenedTransferFile(onFile: (path: string) => void) {
 
 /** Calls `onFile` with the path of a `.lbprofile` file dropped onto the window. */
 export function useDroppedTransferFile(onFile: (path: string) => void) {
-  const latest = React.useRef(onFile);
-  React.useEffect(() => {
-    latest.current = onFile;
+  useDroppedPaths((paths) => {
+    const file = paths.find((path) => path.toLowerCase().endsWith(".lbprofile"));
+    if (file) onFile(file);
   });
-  React.useEffect(() => {
-    let unlisten: (() => void) | null = null;
-    let live = true;
-    getCurrentWebview()
-      .onDragDropEvent((event) => {
-        const file = event.payload.type === "drop" ? event.payload.paths.find((path) => path.toLowerCase().endsWith(".lbprofile")) : undefined;
-        if (file) latest.current(file);
-      })
-      .then((stop) => {
-        if (live) unlisten = stop;
-        else stop();
-      }, () => undefined);
-    return () => {
-      live = false;
-      unlisten?.();
-    };
-  }, []);
 }
