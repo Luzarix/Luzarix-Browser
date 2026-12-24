@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { GeneratedFingerprint, Profile } from "@/shared/api/types";
+import type { FingerprintRequest, GeneratedFingerprint, Profile } from "@/shared/api/types";
 import { exportName, formatOf, kindsOf } from "./cookie-text";
 import { GROUPS } from "./fields";
 import { coordinatesOf, coordinatesText, startingPoint } from "./geo";
 import { keyboardNames } from "./keyboards";
 import { covers, findingsAt, getAt, isLocked, setAt, steps, toggleLock } from "./paths";
-import { gpuVendor, locksAfter, regenerateRequest, withLocked } from "./regenerate";
+import { generateOfAnyKind, gpuVendor, locksAfter, regenerateRequest, withLocked } from "./regenerate";
 import { tagsFrom } from "@/shared/lib/tags";
 import { changedSections, metaOf, needsStop, rebased } from "./sections";
 
@@ -74,6 +74,20 @@ describe("regenerate", () => {
     expect(request).toMatchObject({ os: "windows", class: "desktop" });
     expect(gpuVendor("intel-uhd-630-d3d11-win10")).toBe("intel");
     expect(gpuVendor("unknown-card")).toBeUndefined();
+  });
+
+  it("takes another kind of computer only where the profile's is not possible here", async () => {
+    const asked: FingerprintRequest[] = [];
+    const answers = (problem: string) => async (request: FingerprintRequest) => {
+      asked.push(request);
+      if (request.class === "laptop") throw { kind: problem, message: "no" };
+      return generated();
+    };
+    const laptop = { os: "windows", class: "laptop" } as const;
+    await generateOfAnyKind(laptop, answers("not_supported"));
+    expect(asked.map((request) => request.class)).toEqual(["laptop", undefined]);
+    await expect(generateOfAnyKind(laptop, answers("unreachable"))).rejects.toMatchObject({ kind: "unreachable" });
+    await expect(generateOfAnyKind({ os: "windows" }, async () => Promise.reject({ kind: "not_supported", message: "no" }))).rejects.toMatchObject({ kind: "not_supported" });
   });
 
   it("keeps every fixed field and takes the rest from the new model", () => {

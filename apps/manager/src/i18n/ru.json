@@ -158,6 +158,7 @@
   "create.kind_auto": "Любой",
   "create.kind_desktop": "Настольный",
   "create.kind_laptop": "Ноутбук",
+  "create.no_laptop": "Без ноутбуков: с такой видеокартой и таким процессором их не продавали.",
   "create.country": "Страна",
   "create.country_auto": "Авто",
   "create.country_hint": "От неё зависят язык, шрифты и голоса: выбирайте страну прокси.",

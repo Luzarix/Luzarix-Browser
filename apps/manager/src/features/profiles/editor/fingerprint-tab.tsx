@@ -15,7 +15,7 @@ import type { FieldsEditor } from "./use-editor";
 const LEVEL_ICON = { error: CircleAlert, warning: TriangleAlert, info: Info } as const;
 const LEVEL_TONE = { error: "text-danger", warning: "text-warning", info: "text-text-2" } as const;
 
-const NO_CATALOG: Catalog = { sets: [], keyboards: [] };
+const NO_CATALOG: Catalog = { sets: [], keyboards: [], classes: [] };
 
 /** The catalogue of an OS, read once per OS while the tab is open. */
 function useCatalog(os: OsName | undefined): Catalog {

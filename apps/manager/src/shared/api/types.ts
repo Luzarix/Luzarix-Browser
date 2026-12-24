@@ -75,6 +75,9 @@ export interface Outcome {
   error?: CommandError;
 }
 
+/** A kind of computer. */
+export type DeviceClass = "desktop" | "laptop";
+
 /** What a generated model must fit (`fingerprint.generate` params). */
 export interface FingerprintRequest {
   /** Absent: the OS of this computer. */
@@ -83,7 +86,7 @@ export interface FingerprintRequest {
   like_host?: boolean;
   /** Two-letter code of the country the device should fit (usually the proxy's exit). */
   country?: string;
-  class?: "desktop" | "laptop";
+  class?: DeviceClass;
   /** Seed of the generator, kept as the profile's; random when absent. */
   seed?: string;
   /** Values the result must have. */
@@ -186,10 +189,11 @@ export interface CatalogSet {
   title: string;
 }
 
-/** The device catalogue of one system: its sets and the keyboards a profile may have. */
+/** The device catalogue of one system: its sets, the keyboards a profile may have and the kinds of computers it can be here. */
 export interface Catalog {
   sets: CatalogSet[];
   keyboards: string[];
+  classes: DeviceClass[];
 }
 
 /** How far a bulk action the window follows is (`bulk-progress`). */

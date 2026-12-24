@@ -4421,6 +4421,13 @@
             "$ref": "#/$defs/KeyboardLayout"
           },
           "description": "The keyboards `device.keyboard` may name, in alphabetical order; empty when `kind` asks for sets only."
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DeviceClass"
+          },
+          "description": "What `class` of `fingerprint.generate` can be on this computer, for the asked OS or else the computer's own: no\nlaptop was sold with some graphics cards and few processors. Empty when `kind` asks for sets only."
         }
       },
       "required": [
