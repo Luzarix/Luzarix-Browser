@@ -35,7 +35,7 @@ and the speed.
 
 ## Consequences
 
-- On a computer with a GTX 1660 profiles name seven desktop cards and eight of laptops; laptops become possible at all.
+- On a computer with a GTX 1660 profiles name seven desktop cards and ten of laptops; laptops become possible at all.
 - Existing profiles keep their pinned set.
 - Pictures without text stay equal among profiles of one computer, as they are among real computers with cards of one
   generation (ADR 0012).
