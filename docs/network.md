@@ -32,7 +32,8 @@ engine network service (closed)                lbd gateway                      
   a way the profile no longer has; the service raises `proxy.health` and `profile.warning`. There is no fallback to a
   direct connection: a profile whose proxy is not in the list does not start.
 - **Direct mode** (a profile without a proxy) also goes through the gateway: the same protection, the same
-  accounting, one place to audit.
+  accounting, one place to audit. A closed port of this computer is refused at once: Windows would ask it three more
+  times and take two seconds, Chrome switches that off for its own sockets, and a page can time the answer.
 - **Names**: through a proxy, target names travel to the proxy unresolved (HTTP(S) `CONNECT`, SOCKS4a, SOCKS5);
   only SOCKS4, which carries no names, and direct mode need a lookup, and that goes over DNS over HTTPS (RFC 8484,
   the system's TLS) to the server of the service setting `dns_over_https` (Cloudflare by default), reached at its
