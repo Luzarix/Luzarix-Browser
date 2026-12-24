@@ -12,8 +12,24 @@ use lb_server::{EventHub, Server};
 use lb_service::Service;
 use lb_store::StoreLayout;
 
+/// What `lbd` says to any argument: it has none.
+const USAGE: &str = concat!(
+    "lbd ",
+    env!("CARGO_PKG_VERSION"),
+    ", the service of Luzarix Browser. It takes no arguments.\n",
+    "LB_DATA_DIR and LB_API_ENDPOINT name another data folder and endpoint; talk to it with lbctl."
+);
+
 #[tokio::main]
 async fn main() -> std::process::ExitCode {
+    // Somebody who asks for help must not get a running service.
+    if let Some(argument) = std::env::args().nth(1) {
+        println!("{USAGE}");
+        return match argument.as_str() {
+            "--help" | "-h" | "--version" => std::process::ExitCode::SUCCESS,
+            _ => std::process::ExitCode::FAILURE,
+        };
+    }
     match run().await {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(problem) => {

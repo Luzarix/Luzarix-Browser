@@ -35,6 +35,16 @@ fn kill(pid: u32) {
     assert!(status.is_ok_and(|o| o.status.success()), "kills {pid}");
 }
 
+/// Neither a question nor a mistyped argument starts a service in the user's data folder.
+#[test]
+fn lbd_with_an_argument_only_says_what_it_is() {
+    let env = Environment::new("usage", 30);
+    let help = env.run(&sibling("lbd"), &["--help"]);
+    assert!(help.status.success());
+    assert!(String::from_utf8_lossy(&help.stdout).contains("takes no arguments"));
+    assert!(!env.run(&sibling("lbd"), &["--port"]).status.success());
+}
+
 #[test]
 fn profiles_over_the_command_line() {
     let env = Environment::new("profiles", 30);
