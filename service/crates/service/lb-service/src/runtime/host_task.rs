@@ -161,7 +161,7 @@ async fn watch_host(service: &Arc<Service>, id: &ProfileId, host: Host) -> Resul
     counters::started(service, id);
     let mut events = events;
     while let Ok(event) = events.try_recv() {
-        host_events::publish(service, event);
+        host_events::publish(service, id, event);
     }
     open_cdp(service, id).await;
     set_status(service, id, RunStatus::Running, None);

@@ -28,10 +28,36 @@ pub struct ContinuityDigest {
     pub cookies: Vec<CookieShape>,
     /// Stored data per origin.
     pub storage: BTreeMap<String, StorageShape>,
-    /// Hash of the site settings (permissions, remembered Client Hints, HSTS, Alt-Svc).
+    /// Hash of the site settings (permissions, remembered Client Hints).
     pub site_settings: Sha256Hex,
+    /// What the browser remembers of the connections to sites, as its files hold it: a site sees it in the first
+    /// request (HTTPS at once, HTTP/3). Empty in digests of engines before it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub connections: Vec<ConnectionMemory>,
     /// Catalogue sets of the model.
     pub catalog: Vec<CatalogRef>,
+}
+
+/// One remembered fact about the connections to a site.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ConnectionMemory {
+    /// What is remembered.
+    pub kind: ConnectionMemoryKind,
+    /// Hash over the site and the fact; names no host.
+    pub id: Sha256Hex,
+    /// Expiry, seconds since 1970, rounded down to the minute.
+    pub expires_minute: i64,
+}
+
+/// Kinds of remembered connection facts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ConnectionMemoryKind {
+    /// HTTPS only (HSTS).
+    StrictTransport,
+    /// Another protocol or address of the site (Alt-Svc), HTTP/3 above all.
+    AlternativeService,
 }
 
 /// A cookie without its value.
@@ -70,6 +96,7 @@ pub struct CookieShape {
 pub struct StorageShape {
     /// Kinds of storage present.
     pub kinds: Vec<StorageType>,
-    /// Hash of the sorted keys of every storage of the origin (not of the values).
+    /// Hash over what is there: every Local Storage and every IndexedDB database by name, each partition (storage of
+    /// the origin embedded in another site) of its own; nothing of the contents.
     pub keys: Sha256Hex,
 }

@@ -1,5 +1,6 @@
 //! `lbctl`: every command is one call of the service API; `--json` prints the answer as it is. `frames open` stays
-//! until Ctrl+C: a frame delivery ends with the connection that opened it.
+//! until Ctrl+C: a frame delivery ends with the connection that opened it. `network log` stays too and prints the
+//! requests as they come, one line each.
 
 #![forbid(unsafe_code)]
 
@@ -26,15 +27,23 @@ struct Cli {
 async fn main() -> std::process::ExitCode {
     let cli = Cli::parse();
     let client = format!("lbctl/{}", env!("CARGO_PKG_VERSION"));
-    let api = match lb_api_client::connect(&client, &[], !cli.no_start).await {
+    let (method, params) = cli.command.request();
+    let followed: &[&str] = match method {
+        "network.log.subscribe" => &["network.request"],
+        _ => &[],
+    };
+    let mut api = match lb_api_client::connect(&client, followed, !cli.no_start).await {
         Ok(api) => api,
         Err(problem) => {
             eprintln!("lbctl: cannot reach the service: {problem}");
             return std::process::ExitCode::from(2);
         }
     };
-    let (method, params) = cli.command.request();
     match api.raw(method, params).await {
+        Ok(_) if !followed.is_empty() => {
+            follow(&mut api, cli.json).await;
+            std::process::ExitCode::SUCCESS
+        }
         Ok(result) => {
             output::print(method, &result, cli.json);
             if method == "frames.open" {
@@ -45,6 +54,19 @@ async fn main() -> std::process::ExitCode {
         Err(problem) => {
             eprintln!("lbctl: {problem}");
             std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+/// Prints the events the connection listens to until Ctrl+C or until the service ends.
+async fn follow(api: &mut lb_api_client::ApiClient, json: bool) {
+    loop {
+        tokio::select! {
+            _ = tokio::signal::ctrl_c() => return,
+            event = api.events.recv() => match event {
+                Some((name, params)) => output::print_event(&name, &params, json),
+                None => return,
+            },
         }
     }
 }

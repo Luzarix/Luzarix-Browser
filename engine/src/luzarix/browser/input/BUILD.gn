@@ -24,6 +24,8 @@ source_set("input") {
     "touch_input.h",
     "view_host.cc",
     "view_host.h",
+    "window_focus.cc",
+    "window_focus.h",
     "window_press.cc",
     "window_press.h",
   ]
@@ -31,6 +33,7 @@ source_set("input") {
     "//base",
     "//content/public/browser",
     "//luzarix/browser/hooks",
+    "//luzarix/browser/window:mode",
     "//luzarix/browser/window:popups",
     "//luzarix/core",
     "//ui/aura",

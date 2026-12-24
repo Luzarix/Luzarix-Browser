@@ -13,6 +13,7 @@
 #include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/web_contents.h"
 #include "luzarix/browser/control/page_lookup.h"
+#include "luzarix/browser/window/window_mode.h"
 #include "ui/base/base_window.h"
 #include "ui/display/display.h"
 #include "ui/display/screen.h"
@@ -49,6 +50,10 @@ void ActivatePage(PageCall call) {
   BrowserWindowInterface* window = FindPageWindow(*call.ctx, call.page);
   TabStripModel* strip = window->GetTabStripModel();
   strip->ActivateTabAt(strip->GetIndexOfWebContents(call.page));
+  // A shown window would take the focus from the user's desktop.
+  if (window::IsOffscreen()) {
+    window->GetWindow()->Activate();
+  }
   std::move(call.reply)
       .Run(call.registry->BuildPageInfo(*call.ctx, call.page, true));
 }

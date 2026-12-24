@@ -72,7 +72,8 @@ QUIC (quinn) through the gateway and a UDP-capable test proxy in `service/tests/
 - **QUIC / HTTP/3** as in a real Chrome (ADR [0006](adr/0006-transparent-network-mode.md)): the engine runs in the
   *transparent* mode — no proxy configuration; every transport socket of its network process is a SOCKS5 CONNECT
   through the gateway to the destination's address, every datagram socket (QUIC, WebRTC) goes through the UDP relay,
-  and Chrome's own DNS client asks the route's **DNS endpoint** (`127.0.0.1`, UDP and TCP), which forwards each query
+  and Chrome's own DNS client asks the route's **DNS endpoint** (`127.0.0.1`, UDP and TCP) directly — never through
+  the relay, whose proxy would look for that address at its own end, or carries no UDP — which forwards each query
   unchanged through the route's way out to a public resolver over DNS over HTTPS (port 443; plain port 53 is blocked
   on many networks). Chrome makes every protocol choice itself (Alt-Svc, HTTPS records, racing); a route without UDP
   makes QUIC fail and Chrome uses TCP, as where a network blocks UDP. Checked by `engine/build/http3_check.py`.
@@ -140,13 +141,39 @@ What must never happen, and the engine change that prevents it (patches `30-netw
 
 | Leak | Prevention |
 |---|---|
-| A TCP or UDP socket to anything but the gateway | the network process allows sockets only to the gateway's address; anything else fails with `ERR_ACCESS_DENIED` and a `host.warning` |
-| A DNS query by the engine (system resolver, built-in resolver, DoH, mDNS resolution) | resolver, built-in DoH and mDNS resolution off; names travel inside SOCKS5 |
-| A proxy setting from the system (PAC, WPAD, system proxy) | the route is fixed by the service; proxy auto-detection off |
-| Background services that phone home (component updates, variations, Safe Browsing, GCM / push, sync, translation, spelling dictionaries, network time, captive portal detection, domain reliability) | off (ungoogled-chromium plus our list); whatever remains still goes through the gateway |
+| A TCP or UDP socket to anything but the gateway | the network process allows sockets only to the gateway's address; anything else fails with `ERR_ACCESS_DENIED` and a line in the engine's log, which the checks read |
+| A DNS query past the gateway (system resolver, DoH, multicast DNS) | Chrome's DNS client knows one server, the route's DNS endpoint; the system resolver is never asked, multicast DNS is not built in |
+| A proxy setting from the system (PAC, WPAD, system proxy) | behind a gateway the computer's settings are not read and no proxy is searched for (`system-proxy.patch`); a proxy extension still works, through the gateway |
+| Background services that phone home | off, one by one ([below](#background-services)); whatever remains still goes through the gateway |
 | The real IP through WebRTC | the modes above; candidates only with the exit IP and the profile's own local address |
 | The real IPv6 address | no direct sockets at all, so nothing of the host's addresses is reachable |
 | One profile's route used by another | per-profile token; the token never leaves the service and the engine |
+
+## Background services
+
+Chrome talks to Google's servers on its own account. Such a request would go through the profile's proxy, cost its
+traffic and tell the exit's network that this browser is no Chrome of its user, so every service is off. The check
+`background` (`engine/build/background_check.py`) runs an engine as the service starts it on a route that leads only to
+two test pages and writes down every name asked for and every address connected to: first an idle profile, then a page
+that makes Chrome turn to each service. Nothing but the pages' own names may be asked for.
+
+| Service | How it is off | What the check does |
+|---|---|---|
+| Component updates | ungoogled-chromium: no update request is built | the updater is told to begin at once |
+| Variations (field trials) | ungoogled-chromium: no seed is fetched; the launches pages can see come from the engine (`chrome-launches.patch`) | idle; the pages' side: `chrome_surface` |
+| Safe Browsing | built without (`safe_browsing_mode=0`) | a downloaded program, a sent password |
+| GCM, push messages | ungoogled-chromium: the client does not start | a push subscription |
+| Sync, sign-in | ungoogled-chromium: no Google account in the browser, no API keys | idle |
+| Translation | ungoogled-chromium: off, its ranking model is not fetched | a page in another language |
+| Spelling dictionaries | not downloaded; the spelling checker of Windows works | misspelled text in a language without a dictionary |
+| Network time, captive portal detection, certificate reports | ungoogled-chromium: off | a site with a bad certificate |
+| Domain reliability, crash reports, WebRTC logs, metrics | ungoogled-chromium: off or not built | idle and busy |
+| Search for a proxy (PAC, WPAD) | `system-proxy.patch` | idle: the name `wpad` |
+| Multicast DNS, search for Cast devices | built without (`enable_mdns=false`) | sockets: `closed_network`, `leaks` |
+
+One of them a site can notice: with the permission for notifications `pushManager.subscribe()` fails with `AbortError`,
+as in a Chrome whose network does not reach Google's push servers. The `Reporting-Endpoints` and `NEL` reports of
+*sites* stay on, as in Chrome (check `reporting`).
 
 ## Leak tests
 
