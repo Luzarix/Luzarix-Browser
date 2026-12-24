@@ -12,6 +12,19 @@ source_set("mode") {
   deps = [ "//base" ]
 }
 
+# Which offscreen window is active. //ui/views depends on it: base and the core
+# only.
+source_set("activation") {
+  sources = [
+    "window_activation.cc",
+    "window_activation.h",
+  ]
+  public_deps = [
+    "//base",
+    "//luzarix/core",
+  ]
+}
+
 # The display clock of offscreen windows. //ui/views depends on it: it may use
 # //ui/compositor and viz, never //ui/views or //ui/aura.
 source_set("frames") {
@@ -70,6 +83,7 @@ source_set("popups") {
 
 group("window") {
   public_deps = [
+    ":activation",
     ":frames",
     ":mode",
     ":screen",

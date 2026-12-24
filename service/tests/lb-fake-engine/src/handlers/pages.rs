@@ -6,8 +6,10 @@ use lb_api::methods::pages::list::PageList;
 use lb_api::methods::pages::navigate::NavigateParams;
 use lb_api::methods::pages::navigation::NavigationResult;
 use lb_api::methods::pages::open::PageOpenParams;
+use lb_api::{ErrorKind, ErrorObject};
 use serde_json::{Value, json};
 
+use super::page_requests::document_requests;
 use super::{parse, value};
 use crate::dispatch::{Outcome, not_found, unsupported};
 use crate::fixtures::title;
@@ -168,7 +170,7 @@ fn open(engine: &mut Engine, params: Value) -> Outcome {
         ("page.loaded".into(), loaded),
     ];
     if context.network_log {
-        events.push(document_request(&p.profile.0, &page.id.0, &page.url));
+        events.extend(document_requests(&p.profile.0, &page.id.0, &page.url));
     }
     Outcome {
         result: Ok(value(&page)),
@@ -195,11 +197,14 @@ fn navigate(engine: &mut Engine, params: Value) -> Outcome {
     else {
         return Outcome::plain(Err(not_found("page")));
     };
+    if p.url == CRASH_ADDRESS {
+        return crash(&p.profile.0, page);
+    }
     page.url = p.url.clone();
     page.title = title(&p.url);
     context.view = PageView::default();
     let event = json!({"profile": p.profile.0, "page": page.id, "url": page.url});
-    let request = document_request(&p.profile.0, &page.id.0, &page.url);
+    let requests = document_requests(&p.profile.0, &page.id.0, &page.url);
     let result = value(NavigationResult {
         page: page.clone(),
         status: Some(200),
@@ -209,7 +214,7 @@ fn navigate(engine: &mut Engine, params: Value) -> Outcome {
         ("page.loaded".into(), event),
     ];
     if context.network_log {
-        events.push(request);
+        events.extend(requests);
     }
     Outcome {
         result: Ok(result),
@@ -217,11 +222,18 @@ fn navigate(engine: &mut Engine, params: Value) -> Outcome {
     }
 }
 
-/// The `network.request` event of a page's document (the fake engine's clock is a fixed instant).
-fn document_request(profile: &str, page: &str, url: &str) -> (String, Value) {
-    let event = json!({
-        "profile": profile, "page": page, "url": url, "method": "GET", "status": 200,
-        "resource_type": "document", "started_at": "2026-12-07T00:00:00Z", "duration_ms": 12,
-    });
-    ("network.request".into(), event)
+/// Chrome's own address that ends the process of the page it is opened in.
+const CRASH_ADDRESS: &str = "chrome://crash";
+
+/// A page whose process crashed: it stays open and the navigation fails.
+fn crash(profile: &str, page: &PageInfo) -> Outcome {
+    let event = json!({"pid": std::process::id() + 1, "kind": "renderer", "exit_code": -1_073_741_819,
+                       "profile": profile, "pages": [page.id]});
+    Outcome {
+        result: Err(ErrorObject::new(
+            ErrorKind::NavigationFailed,
+            "the page crashed",
+        )),
+        events: vec![("host.child_crashed".into(), event)],
+    }
 }

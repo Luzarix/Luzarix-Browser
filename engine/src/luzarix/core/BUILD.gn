@@ -59,12 +59,16 @@ source_set("core") {
     "strings/angle_renderer.h",
     "strings/client_hints.cc",
     "strings/client_hints.h",
+    "strings/update_system.cc",
+    "strings/update_system.h",
     "strings/user_agent.cc",
     "strings/user_agent.h",
     "tracer/roles.cc",
     "tracer/roles.h",
     "tracer/text.cc",
     "tracer/text.h",
+    "window/activation.cc",
+    "window/activation.h",
   ]
   public_deps = [ ":driver_filtering" ]
 }

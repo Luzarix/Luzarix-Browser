@@ -1,5 +1,5 @@
 //! Pass one of an export: every entry of every profile, snapshotted (data files are copied — SQLite compacted — into
-//! the scratch folder, so the archive matches the hashes) and hashed.
+//! the scratch folder and cleared of what belongs to this computer, so the archive matches the hashes) and hashed.
 
 use std::fs::File;
 use std::io::Read;
@@ -17,6 +17,7 @@ use sha2::{Digest, Sha256};
 use super::{ExportRequest, ProfileSource};
 use crate::compact::{Copied, copy};
 use crate::error::{TransferError, TransferResult};
+use crate::machine_state::leave_behind;
 use crate::paths::{EntryKind, archive_path};
 
 /// Where the bytes of an entry come from.
@@ -193,6 +194,7 @@ fn data_entries(
         {
             plan.compacted += 1;
         }
+        leave_behind(&relative, &snapshot).map_err(|e| TransferError::io(&relative, &e))?;
         let (size, sha256) = hash_file(&snapshot).map_err(|e| TransferError::io(&relative, &e))?;
         let path = archive_path(&source.id, &EntryKind::Data(relative));
         let content = entry(path, size, sha256, rule.class, rule.part, site);

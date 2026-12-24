@@ -119,6 +119,7 @@ export const Events = [
   'frames.stats',
   'network.request',
   'page.closed',
+  'page.crashed',
   'page.created',
   'page.cursor',
   'page.loaded',

@@ -26,11 +26,12 @@ pub struct HelloParams {
     pub token: Option<ApiToken>,
 }
 
-/// The token of remote access. `Debug` does not show it.
+/// The token of remote access, as `service.remote_access.token` gives it. Keep it like a password.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(transparent)]
 pub struct ApiToken(#[schemars(length(min = 1, max = 256))] pub String);
 
+// Written by hand, so that no log shows the token.
 impl std::fmt::Debug for ApiToken {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("ApiToken(..)")

@@ -1,0 +1,117 @@
+diff --git a/third_party/blink/public/mojom/loader/resource_load_info.mojom b/third_party/blink/public/mojom/loader/resource_load_info.mojom
+--- a/third_party/blink/public/mojom/loader/resource_load_info.mojom
++++ b/third_party/blink/public/mojom/loader/resource_load_info.mojom
+@@ -136,4 +136,8 @@
+   // be set for proxy auth.
+   // This is part of an investigation so will be short lived. crbug.com/40269642
+   bool did_use_server_http_auth;
++
++  // Luzarix: the script of the page's dedicated worker that made the request,
++  // while the browser logs requests (`network.log.subscribe`).
++  url.mojom.Url? luzarix_worker;
+ };
+diff --git a/third_party/blink/public/platform/resource_load_info_notifier_wrapper.h b/third_party/blink/public/platform/resource_load_info_notifier_wrapper.h
+--- a/third_party/blink/public/platform/resource_load_info_notifier_wrapper.h
++++ b/third_party/blink/public/platform/resource_load_info_notifier_wrapper.h
+@@ -6,6 +6,7 @@
+ #define THIRD_PARTY_BLINK_PUBLIC_PLATFORM_RESOURCE_LOAD_INFO_NOTIFIER_WRAPPER_H_
+ 
+ #include "base/byte_size.h"
++#include "base/functional/callback.h"
+ #include "base/sequence_checker.h"
+ #include "base/task/single_thread_task_runner.h"
+ #include "build/build_config.h"
+@@ -64,6 +65,13 @@
+       const network::URLLoaderCompletionStatus& status);
+   void NotifyResourceLoadCanceled(int net_error);
+ 
++  // Luzarix: |observer| gets the finished record on the thread of the load,
++  // and whether a frame is told of it afterwards.
++  void SetLuzarixObserver(
++      base::OnceCallback<void(bool, mojom::ResourceLoadInfo&)> observer) {
++    luzarix_observer_ = std::move(observer);
++  }
++
+  private:
+   SEQUENCE_CHECKER(sequence_checker_);
+ 
+@@ -78,6 +86,8 @@
+   mojom::ResourceLoadInfoPtr resource_load_info_;
+ 
+   bool is_ad_resource_ = false;
++
++  base::OnceCallback<void(bool, mojom::ResourceLoadInfo&)> luzarix_observer_;
+ };
+ 
+ }  // namespace blink
+diff --git a/third_party/blink/renderer/platform/exported/resource_load_info_notifier_wrapper.cc b/third_party/blink/renderer/platform/exported/resource_load_info_notifier_wrapper.cc
+--- a/third_party/blink/renderer/platform/exported/resource_load_info_notifier_wrapper.cc
++++ b/third_party/blink/renderer/platform/exported/resource_load_info_notifier_wrapper.cc
+@@ -196,6 +196,13 @@
+   resource_load_info_->total_received_bytes = status.encoded_data_length;
+   resource_load_info_->raw_body_bytes = status.encoded_body_length;
+ 
++  // Luzarix: the requests of workers for `network.log.subscribe`.
++  if (luzarix_observer_) {
++    std::move(luzarix_observer_)
++        .Run(weak_wrapper_resource_load_info_notifier_.MaybeValid(),
++             *resource_load_info_);
++  }
++
+   if (task_runner_->BelongsToCurrentThread()) {
+     if (weak_wrapper_resource_load_info_notifier_) {
+       weak_wrapper_resource_load_info_notifier_->NotifyResourceLoadCompleted(
+diff --git a/third_party/blink/renderer/core/loader/worker_fetch_context.cc b/third_party/blink/renderer/core/loader/worker_fetch_context.cc
+--- a/third_party/blink/renderer/core/loader/worker_fetch_context.cc
++++ b/third_party/blink/renderer/core/loader/worker_fetch_context.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "third_party/blink/renderer/core/loader/worker_fetch_context.h"
++
++#include "luzarix/renderer/worker_requests/worker_requests.h"  // Luzarix
+ 
+ #include "base/feature_list.h"
+ #include "base/task/single_thread_task_runner.h"
+@@ -350,7 +352,18 @@
+ 
+ std::unique_ptr<ResourceLoadInfoNotifierWrapper>
+ WorkerFetchContext::CreateResourceLoadInfoNotifierWrapper() {
+-  return web_context_->CreateResourceLoadInfoNotifierWrapper();
++  auto wrapper = web_context_->CreateResourceLoadInfoNotifierWrapper();
++  // Luzarix: the requests of workers for `network.log.subscribe`.
++  auto* worker = DynamicTo<WorkerGlobalScope>(global_scope_.Get());
++  if (worker && luzarix::worker_requests::AreLogged()) {
++    using Kind = luzarix::mojom::WorkerKind;
++    const Kind kind = worker->IsServiceWorkerGlobalScope() ? Kind::kService
++                      : worker->IsSharedWorkerGlobalScope() ? Kind::kShared
++                                                           : Kind::kDedicated;
++    wrapper->SetLuzarixObserver(luzarix::worker_requests::ObserverOf(
++        kind, worker->IsUrlValid() ? GURL(worker->Url()) : GURL()));
++  }
++  return wrapper;
+ }
+ 
+ void WorkerFetchContext::SetFirstPartyCookie(ResourceRequest& out_request) {
+diff --git a/third_party/blink/renderer/core/loader/DEPS b/third_party/blink/renderer/core/loader/DEPS
+--- a/third_party/blink/renderer/core/loader/DEPS
++++ b/third_party/blink/renderer/core/loader/DEPS
+@@ -36,6 +36,7 @@
+   "+base/containers/flat_set.h",
+   "+base/no_destructor.h",
+   "+base/strings/utf_string_conversions.h",
++  "+luzarix/renderer/worker_requests",
+   "+services/network/public/cpp/client_hints.h",
+   "+services/network/public/cpp/no_vary_search_header_parser.h",
+   "+services/network/public/cpp/shared_url_loader_factory.h",
+diff --git a/third_party/blink/renderer/core/BUILD.gn b/third_party/blink/renderer/core/BUILD.gn
+--- a/third_party/blink/renderer/core/BUILD.gn
++++ b/third_party/blink/renderer/core/BUILD.gn
+@@ -446,6 +446,7 @@
+     "//ui/gfx/geometry",
+     "//ui/gfx/geometry:geometry_skia",
+     "//ui/strings",
++    "//luzarix/renderer/worker_requests",
+   ]
+ 
+   if (is_mac) {

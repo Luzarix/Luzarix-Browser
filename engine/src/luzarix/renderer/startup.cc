@@ -8,12 +8,15 @@
 #include "luzarix/renderer/heap_limit_observer.h"
 #include "luzarix/renderer/model_receiver.h"
 #include "luzarix/renderer/tracer/tracer_agent.h"
+#include "luzarix/renderer/worker_requests_receiver.h"
 
 namespace luzarix::renderer {
 
 void OnRenderThreadStarted() {
   static base::NoDestructor<ModelReceiver> receiver;
   content::RenderThread::Get()->AddObserver(receiver.get());
+  static base::NoDestructor<WorkerRequestsReceiver> worker_requests;
+  content::RenderThread::Get()->AddObserver(worker_requests.get());
 }
 
 void OnRenderFrameCreated(content::RenderFrame* render_frame) {

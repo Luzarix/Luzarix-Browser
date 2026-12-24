@@ -1,0 +1,123 @@
+"""Chrome's background services are silent (docs/network.md "Leak model"): an engine asks for nothing its pages do not.
+
+The engine runs as the service starts it, on a route that leads only to this computer and writes down every name asked
+for (`wpad` of a proxy search too) and every address connected to (`local_gateway.py`). Component updates are told to begin at once instead of after a
+minute. First the profile stays on an empty page; then a page does what makes Chrome turn to services of its own: text
+in another language (translation), misspelled text in an editable field in that language (spelling dictionaries), a
+download and a sent password (Safe Browsing), a site with a bad certificate (captive portal detection, network time,
+certificate reports), a push subscription (GCM).
+Pass: nobody asked for any name or address but the pages' own.
+
+Usage: python engine/build/background_check.py --out <folder> [--exe <chrome.exe>]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import common
+from engine_session import Pages
+from lbc_host import EngineError, Host
+from local_gateway import LocalRoute
+from reporting_check import certificate
+
+MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
+PROFILE = "00000000-0000-4000-8000-00000000b309"
+SITE, BAD_SITE = "work.test", "badcert.test"
+IDLE_SECONDS, BUSY_SECONDS = 20, 20
+PAGE = """<!doctype html><html lang="fr"><meta charset="utf-8"><title>Une page</title>
+<p>Bonjour tout le monde. Cette page est écrite en français pour que le navigateur propose de la traduire.</p>
+<textarea lang="fr" spellcheck="true" autofocus>Cete frase contiens des fautess.</textarea>
+<form action="/signed" target="inside" method="get"><input name="user" value="anna">
+<input type="password" name="secret" value="not a real one"><button>OK</button></form><iframe name="inside"></iframe>
+<a id="file" href="/setup.exe" download>setup</a>
+<script type="module">
+document.querySelector("textarea").focus();
+document.querySelector("form").requestSubmit();
+document.querySelector("#file").click();
+let push = "none";
+try {
+  const worker = await navigator.serviceWorker.register("/worker.js");
+  await navigator.serviceWorker.ready;
+  const key = Uint8Array.from(atob("BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM="
+    .replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
+  push = await worker.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: key}).then(() => "subscribed");
+} catch (problem) { push = problem.name; }
+fetch("/report", {method: "POST", body: JSON.stringify({push})});
+</script></html>""".encode("utf-8")
+
+
+def foreign(route: LocalRoute) -> dict[str, list]:
+    """The names and addresses that are not the pages' own."""
+    own = set(route.addresses.values())
+    return {"names": sorted(set(route.names) - set(route.sites)),
+            "targets": sorted({f"{address}:{port}" for address, port in route.targets if address not in own})}
+
+
+def visit(host: Host, pages: Pages) -> None:
+    page = host.wait_event("page.created", 30)["page"]["id"]
+    host.call("permissions.set", {"profile": PROFILE, "origin": f"https://{SITE}", "name": "notifications",
+                                  "state": "granted"})
+    host.call("pages.navigate", {"profile": PROFILE, "page": page, "url": f"https://{SITE}/", "wait": "load"})
+    pages.wait(1, 30)
+    try:
+        host.call("pages.navigate", {"profile": PROFILE, "page": page, "url": f"https://{BAD_SITE}/", "wait": "load"})
+    except EngineError:
+        pass  # the certificate error page
+
+
+def run(exe: Path, work: Path) -> dict:
+    (work / "good").mkdir()
+    (work / "bad").mkdir()
+    tls, key = certificate(work / "good")
+    pages = Pages({"/": PAGE, "/worker.js": b"self.onfetch = () => {};", "/signed": b"ok", "/setup.exe": b"MZ" + bytes(4096)},
+                  tls=tls)
+    unknown = Pages({"/": b"never shown"}, tls=certificate(work / "bad")[0])
+    route = LocalRoute({SITE: {443: pages.server.server_port}, BAD_SITE: {443: unknown.server.server_port}})
+    host = Host(exe, work / "host", args=["--luzarix-window=offscreen", "--component-updater=fast-update",
+                                          f"--ignore-certificate-errors-spki-list={key}"], route=route)
+    try:
+        host.start()
+        host.open(PROFILE, json.loads(MODEL.read_text(encoding="utf-8")), host.profile_dir, ["about:blank"],
+                  restore_session=False)
+        time.sleep(IDLE_SECONDS)
+        idle = foreign(route)
+        visit(host, pages)
+        time.sleep(BUSY_SECONDS)
+        return {"idle": idle, "busy": foreign(route), "page": pages.reports, "asked": sorted(set(route.names)),
+                "paths": sorted({r["path"] for r in pages.requests})}
+    finally:
+        host.stop()
+        for part in (pages, unknown, route):
+            part.close()
+
+
+def judged(seen: dict) -> dict[str, bool]:
+    silent = {"names": [], "targets": []}
+    return {"an idle profile asks for nothing": seen["idle"] == silent,
+            "a page that makes Chrome think of its services asks for its own sites only": seen["busy"] == silent,
+            "the page did its part": {"/", "/worker.js", "/signed", "/setup.exe"} <= set(seen["paths"])
+            and bool(seen["page"]) and BAD_SITE in seen["asked"]}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--exe", type=Path, help="the engine (default: the dev build of the work root)")
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args(argv)
+    args.out.mkdir(parents=True, exist_ok=True)
+    seen = run(args.exe or common.dev_exe(), Path(tempfile.mkdtemp(prefix="lb-background-")))
+    checks = judged(seen)
+    (args.out / "background.json").write_text(json.dumps({"checks": checks, **seen}, indent=1), encoding="utf-8")
+    for name, passed in checks.items():
+        print(f"{'ok  ' if passed else 'FAIL'} {name}")
+    return 0 if all(checks.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

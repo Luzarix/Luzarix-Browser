@@ -79,6 +79,16 @@ type PageClosed struct {
 	Page PageId `json:"page"`
 }
 
+// PageCrashed: `page.crashed`: a page lost its document because its process ended unexpectedly (a crash, no
+// memory left, a kill from outside). The tab stays open and shows Chrome's crash page until it is reloaded or
+// navigated.
+type PageCrashed struct {
+	// The profile.
+	Profile ProfileId `json:"profile"`
+	// The page.
+	Page PageId `json:"page"`
+}
+
 // PageCreated: `page.created`: a tab was opened (by a call, a link or a script).
 type PageCreated struct {
 	// The profile.

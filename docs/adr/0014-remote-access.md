@@ -40,5 +40,10 @@ computer that can reach the port, or by somebody who listens to the network.
 - A browser asks its user to accept the certificate once (it cannot pin one); Node and other programs pin it.
 - Video streams and CDP endpoints stay on `127.0.0.1`: `stream.start` works for network clients on the same computer,
   others get `local_only` until streams go through this listener.
-- TLS is rustls with `ring`, already in the lock file through the test servers. It is built for Windows only until the
-  macOS stage has a toolchain for its C part: elsewhere the listener stays on loopback.
+- TLS is rustls with aws-lc (`aws-lc-rs`), for the listener and for the test servers alike. rustls deprecates its other
+  provider, `ring`, for having no post-quantum key exchange; with aws-lc a client that knows X25519MLKEM768 uses it, so
+  traffic recorded today stays closed to a later quantum computer. The price is size: the release `lbd` grew from 20.14
+  to 21.02 MB. It needs no tool beyond the C compiler (without NASM it links the assembler objects its crate carries) and
+  comes under ISC, Apache-2.0, MIT and BSD-3-Clause.
+- On macOS there is no TLS yet: the C code of aws-lc is left out of that target, whose checks run on Windows without a
+  compiler for it. The listener therefore opens on loopback only there, until the macOS stage builds on macOS itself.

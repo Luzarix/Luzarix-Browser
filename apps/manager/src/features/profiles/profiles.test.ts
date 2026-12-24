@@ -3,7 +3,7 @@ import type { ProfileRow, ProfileSummary } from "@/shared/api/types";
 import { applyFilter, folderCounts, NO_FILTER } from "./filters";
 import { draftNames, nextName } from "./names";
 import { clickRow, EMPTY_SELECTION, keepOnly, toggleAll } from "./selection";
-import { applyNotices, fromList, sortedRows } from "./store";
+import { applyNotices, fromList, namesUnknownProxy, sortedRows } from "./store";
 
 function profile(id: string, name: string, extra: Partial<ProfileSummary> = {}): ProfileSummary {
   return { id, name, os: "windows", status: "stopped", revision: 1, ...extra };
@@ -35,6 +35,13 @@ describe("store", () => {
   it("keeps the same map when no profile event came", () => {
     const profiles = fromList(LIST);
     expect(applyNotices(profiles, [{ method: "engine.install_progress", params: {} }]).profiles).toBe(profiles);
+  });
+
+  it("notices a proxy that came with an imported profile", () => {
+    const notices = [{ method: "profile.added", params: { profile: profile("d", "Ads", { proxy: "p2" }) } }];
+    expect(namesUnknownProxy(notices, new Map([["p1", {}]]))).toBe(true);
+    expect(namesUnknownProxy(notices, new Map([["p2", {}]]))).toBe(false);
+    expect(namesUnknownProxy([{ method: "profile.state", params: { id: "a" } }], new Map())).toBe(false);
   });
 
   it("clears the last error when a profile starts again", () => {

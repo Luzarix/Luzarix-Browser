@@ -56,6 +56,7 @@ impl Drop for FrameSource {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Release);
         if let Some(thread) = self.thread.take() {
+            thread.thread().unpark();
             let _ = thread.join();
         }
     }
@@ -95,8 +96,18 @@ fn publish(writer: &mut FrameWriter, width: u32, height: u32, period: Duration, 
             return;
         }
         frame += 1;
-        let due = start + period * frame;
-        std::thread::sleep(due.saturating_duration_since(Instant::now()));
+        wait_until(start + period * frame, stop);
+    }
+}
+
+/// Sleeps until `due`, or until the delivery is closed (its owner unparks the thread).
+fn wait_until(due: Instant, stop: &AtomicBool) {
+    while !stop.load(Ordering::Acquire) {
+        let left = due.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return;
+        }
+        std::thread::park_timeout(left);
     }
 }
 
@@ -104,5 +115,19 @@ fn publish(writer: &mut FrameWriter, width: u32, height: u32, period: Duration, 
 fn paint(pixels: &mut [u8], stride: u32, x: u32, width: u32, value: u8) {
     for row in pixels.chunks_exact_mut(stride as usize) {
         row[(x * 4) as usize..((x + width) * 4) as usize].fill(value);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_delivery_of_one_frame_a_second_ends_at_once() {
+        let source = FrameSource::start("ends-at-once".into(), Some((64, 36)), 1).expect("ring");
+        std::thread::sleep(Duration::from_millis(100));
+        let asked = Instant::now();
+        drop(source);
+        assert!(asked.elapsed() < Duration::from_millis(500));
     }
 }

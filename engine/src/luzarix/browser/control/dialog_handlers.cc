@@ -8,7 +8,9 @@
 #include <utility>
 
 #include "base/functional/bind.h"
+#include "base/memory/weak_ptr.h"
 #include "base/strings/utf_string_conversions.h"
+#include "base/task/single_thread_task_runner.h"
 #include "chrome/browser/profiles/profile.h"
 #include "content/public/browser/javascript_dialog_manager.h"
 #include "content/public/browser/web_contents.h"
@@ -17,6 +19,7 @@
 #include "luzarix/browser/control/page_lookup.h"
 #include "luzarix/browser/control/permission_prompts.h"
 #include "luzarix/browser/hooks/dialog_events.h"
+#include "luzarix/browser/input/window_focus.h"
 
 namespace luzarix::control {
 
@@ -45,6 +48,16 @@ void OnDialog(ContextRegistry* registry,
     params.Set("origin", dialog.origin);
   }
   emit.Run("dialog.opened", std::move(params));
+}
+
+// Runs behind the tasks that take the dialog's window away: the page has the
+// focus again when the client goes on.
+void ReplyWhenClosed(base::WeakPtr<content::WebContents> page,
+                     RpcReplyCallback reply) {
+  if (page) {
+    input::ReturnPageFocus(page->GetRenderWidgetHostView());
+  }
+  std::move(reply).Run(base::DictValue());
 }
 
 }  // namespace
@@ -93,7 +106,9 @@ void DispatchDialogMethod(ContextRegistry& registry,
     std::move(fail).Run("not_found", "no dialog is open on the page");
     return;
   }
-  std::move(reply).Run(base::DictValue());
+  base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+      FROM_HERE,
+      base::BindOnce(&ReplyWhenClosed, page->GetWeakPtr(), std::move(reply)));
 }
 
 }  // namespace luzarix::control

@@ -9,6 +9,7 @@
 
 #include "base/memory/weak_ptr.h"
 #include "base/values.h"
+#include "luzarix/browser/control/child_crashes.h"
 #include "luzarix/browser/control/context_registry.h"
 
 class ScopedKeepAlive;
@@ -44,6 +45,7 @@ class ControlServer {
   std::unique_ptr<ScopedKeepAlive> keep_alive_;
   std::unique_ptr<PipeClientWin> pipe_;
   ContextRegistry contexts_;
+  ChildCrashes child_crashes_{contexts_};
   bool welcomed_ = false;
   bool shutting_down_ = false;
   base::WeakPtrFactory<ControlServer> weak_factory_{this};

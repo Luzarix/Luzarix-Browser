@@ -30,6 +30,9 @@ or deleted (limits: 256 MB packed, 512 MB unpacked, 10,000 files). A running pro
 
 The same extension for several profiles is installed once from the file and then from the library (`--package`).
 
+In the manager: open the profile's editor, tab "Extensions", and drop the folder or the file onto the window, choose it,
+or take one added before. For several profiles select them in the table and press the button with the puzzle piece.
+
 The identifier is the one Chrome gives: that of the `.crx`, or that of the `key` in the manifest. An extension with
 neither gets one that belongs to the profile and the extension's name: it stays the same with a newer version and tells
 nothing about this computer or your other profiles.
@@ -47,9 +50,15 @@ keeps it for the next start.
 through the profile's own connection and installs it. A profile without a window has nobody to answer Chrome's question
 before the installation; use `extensions.install` with a file there.
 
-- Extensions are not updated by themselves. Install the newer version over the old one, from the store or with
-  `extensions.install`; the extension keeps its data.
+- Extensions from the store are kept up to date by the profile itself, as in Chrome: at its start and every few hours
+  while it runs, through its own connection. This also holds for a `.crx` file from the store that you installed with
+  `extensions.install`.
+- When a newer version asks for more permissions, Chrome switches the extension off. Agree in the profile's window, or
+  switch it on again in the manager or with `extensions.update`: that accepts the permissions.
 - Extensions of manifest version 2 work.
+
+Your own extensions (a folder, a `.zip` file, a `.crx` file that is not from the store) stay at their version. Install the
+newer one over the old one with `extensions.install`; the extension keeps its data. The store never hears of them.
 
 ## What an extension and a page can see
 
