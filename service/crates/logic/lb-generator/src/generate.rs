@@ -23,7 +23,7 @@ pub struct Generated {
     pub language: String,
 }
 
-/// A desktop or a laptop, among the classes the catalogue has GPU sets for.
+/// A desktop or a laptop, as common as the GPUs the catalogue has for each.
 fn choose_class(
     catalog: &Catalog,
     os: OsName,
@@ -31,12 +31,11 @@ fn choose_class(
     host: Option<&HostFacts>,
     draws: &mut Draws,
 ) -> GenerateResult<DeviceClass> {
-    let classes: Vec<DeviceClass> = [DeviceClass::Desktop, DeviceClass::Laptop]
-        .into_iter()
-        .filter(|class| steps::gpu::available(catalog, os, *class, test_data, host))
-        .collect();
+    let classes = [DeviceClass::Desktop, DeviceClass::Laptop];
+    let weights =
+        classes.map(|class| steps::gpu::class_weight(catalog, os, class, test_data, host));
     let index = draws
-        .weighted(&vec![1.0; classes.len()])
+        .weighted(&weights)
         .ok_or_else(|| crate::error::missing("GPU set", steps::os::key(os)))?;
     Ok(classes[index])
 }

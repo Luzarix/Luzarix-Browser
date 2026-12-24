@@ -192,6 +192,7 @@
   "validator.catalog.references_exist": "The set {set} is missing from the catalogue.",
   "validator.gpu.set_matches_os": "The graphics set was collected on {set_os}, the profile shows {os}.",
   "validator.gpu.angle_backend_matches_os": "The WebGL renderer «{renderer}» does not fit the system.",
+  "validator.gpu.draws_like_host": "The profile claims {gpu}, which is faster or of another generation than this computer's {host}: a site that measures the drawing can tell.",
   "validator.gpu.driver_filtering_matches_gpu": "Only NVIDIA's driver forces anisotropic filtering on Chrome, and the profile's graphics card is {gpu}.",
   "validator.cpu.apple_core_counts": "No Apple chip has {cores} cores.",
   "validator.memory.plausible_for_cores": "{memory_gb} GB of memory is unusual for {cores} cores.",

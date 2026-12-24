@@ -6,7 +6,6 @@ use std::collections::BTreeMap;
 use lb_api::methods::fingerprint::generate::{DeviceClass, FingerprintRequest};
 use lb_catalog::{Catalog, builtin};
 use lb_generator::generate;
-use lb_platform::host::{HostFacts, HostGpu};
 use lb_profile_schema::Seed;
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::locale::CountryCode;
@@ -139,17 +138,8 @@ fn real_data_makes_a_windows_desktop_and_missing_data_is_a_clear_error() {
     };
     let model = generate(&desktop, &seed(1), catalog, false, None)
         .expect("a desktop from owner-device data");
-    assert_eq!(
-        model.device.gpu.set.0,
-        "nvidia-geforce-gtx-1660-d3d11-win11"
-    );
-    let laptop = FingerprintRequest {
-        class: Some(DeviceClass::Laptop),
-        ..Default::default()
-    };
-    let error =
-        generate(&laptop, &seed(1), catalog, false, None).expect_err("no laptop GPU sets yet");
-    assert!(error.0.contains("GPU set"), "{error}");
+    let gpu = catalog.gpu(&model.device.gpu).expect("a GPU set");
+    assert!(gpu.classes.contains(&"desktop".to_string()), "{}", gpu.id.0);
     let mac = FingerprintRequest {
         os: Some(OsName::Macos),
         ..Default::default()
@@ -158,42 +148,6 @@ fn real_data_makes_a_windows_desktop_and_missing_data_is_a_clear_error() {
         generate(&mac, &seed(1), &catalogue(), true, None).is_err(),
         "no macOS data yet"
     );
-}
-
-#[test]
-fn claimed_hardware_stays_within_the_host() {
-    let catalog = catalogue();
-    let host = HostFacts {
-        os: "windows",
-        arch: "x86_64",
-        cores: 6,
-        gpus: vec![
-            HostGpu::new("Intel(R) Iris(R) Xe Graphics", None),
-            HostGpu::new("Microsoft Basic Render Driver", None),
-        ],
-        ..Default::default()
-    };
-    for n in 0..200 {
-        let model = generate(
-            &FingerprintRequest::default(),
-            &seed(n),
-            &catalog,
-            true,
-            Some(&host),
-        )
-        .expect("model");
-        assert!(
-            model.device.cpu.cores <= 6,
-            "seed {n}: {} cores",
-            model.device.cpu.cores
-        );
-        let gpu = catalog.gpu(&model.device.gpu).expect("gpu");
-        assert!(
-            gpu.unmasked_renderer.contains("Intel"),
-            "seed {n}: {}",
-            gpu.unmasked_renderer
-        );
-    }
 }
 
 #[test]

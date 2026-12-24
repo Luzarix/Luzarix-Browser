@@ -8,6 +8,7 @@ fingerprint databases are never used (plan §1.4, §5.3). A new file must be add
 |---|---|---|---|
 | `font_sets/` | `font_sets` | Family names per OS version: base set, Feature-on-Demand packs, sets per display language | Microsoft's "Windows 10 font list" and "Windows 11 font list" (learn.microsoft.com), 2026-12-04 |
 | `gpu_sets/` | `gpu_sets` | WebGL 1/2 parameters, extensions, precisions, WebGPU info, features, limits per GPU and backend, and the GPU's dedicated video memory `vram_mb` (MiB, as DXGI reports it; absent when not collected) | `owner-devices.json`: collector on the owner's devices (`tools/collector/samples/`) |
+| `gpu_cards/` | `gpu_cards` | The cards of one GPU architecture: name, PCI device number, desktop or laptop, memory, speed against each other, share. Every recorded GPU set also stands for its sister cards (`src/family.rs`, ADR 0015) | `nvidia.json`: names, numbers and shares of the Apify fingerprint-suite network, numbers checked with the PCI ID list, 2026-12-24 |
 | `voice_sets/` | `voice_sets` | `speechSynthesis.getVoices()` per OS and language | `owner-devices.json` (collector) |
 | `screens/` | `screens` | screen sizes with available area and shares | Apify fingerprint-suite network, Chrome desktop per OS (Apache-2.0, `NOTICE`), 2026-12-04 |
 | `hardware/` | `hardware` | shares of core counts, `deviceMemory` and WebGL renderers per OS | the same network |

@@ -20,6 +20,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../data/font_sets/windows-11.json"),
     ),
     (
+        "gpu_cards/nvidia.json",
+        include_str!("../data/gpu_cards/nvidia.json"),
+    ),
+    (
         "gpu_sets/owner-devices.json",
         include_str!("../data/gpu_sets/owner-devices.json"),
     ),

@@ -1,11 +1,21 @@
 //! Whether a GPU set fits the display adapters of this computer: a page sees the real GPU's rendering and compute
-//! output, how fast it is and how much it can allocate, so the claimed GPU is of its vendor and not larger.
+//! output, how fast it is and how much it can allocate, so the claimed GPU is of its vendor and architecture, not
+//! noticeably faster and not larger (ADR 0015).
 
 use crate::collected::gpu_vendor;
+use crate::family;
+use crate::records::cards::GpuCardsRecord;
 use crate::records::gpu::GpuSetRecord;
 
 /// Dedicated memory up to this size (MiB) says little: integrated GPUs take what they need from the system's memory.
 const SHARED_MEMORY_MB: u32 = 1024;
+
+/// How much faster than the real card a claimed one may be, percent. Cards of one name differ by as much: factory
+/// clocks, coolers and power limits of laptops.
+const FASTER_PERCENT: u32 = 20;
+
+/// Cards of one size report a little more or less memory; the part that is not noticed, percent.
+const MEMORY_PERCENT: u32 = 5;
 
 /// A display adapter as the OS names it, with its dedicated video memory (MiB) where the driver says it.
 pub type Adapter<'a> = (&'a str, Option<u32>);
@@ -39,5 +49,28 @@ pub fn memory_fits(set: &GpuSetRecord, adapters: &[Adapter<'_>]) -> bool {
     same.is_empty()
         || same
             .iter()
-            .any(|memory| memory.is_none_or(|mb| claimed <= mb))
+            .any(|memory| memory.is_none_or(|mb| claimed <= mb + mb * MEMORY_PERCENT / 100))
+}
+
+/// The set's card draws as an adapter does: of its architecture and at most a little faster. What is not known fits.
+pub fn family_fits(
+    set: &GpuSetRecord,
+    adapters: &[Adapter<'_>],
+    families: &[GpuCardsRecord],
+) -> bool {
+    let Some((claimed, card)) = family::card_of(families, set) else {
+        return true;
+    };
+    let same_vendor: Vec<&str> = adapters
+        .iter()
+        .map(|(name, _)| *name)
+        .filter(|name| gpu_vendor(name) == claimed.vendor)
+        .collect();
+    same_vendor.is_empty()
+        || same_vendor.iter().any(|name| {
+            *name == card.name
+                || family::named(families, name).is_none_or(|(real, speed)| {
+                    real.id == claimed.id && card.speed * 100 <= speed * (100 + FASTER_PERCENT)
+                })
+        })
 }

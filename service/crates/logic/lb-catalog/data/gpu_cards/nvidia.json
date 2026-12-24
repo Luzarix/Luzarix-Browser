@@ -1,0 +1,46 @@
+{
+ "format": "lb-catalog/1",
+ "kind": "gpu_cards",
+ "records": [
+  {
+   "id": "nvidia/turing",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz (2026-12-24); architecture: Dawn's gpu_info.json; memory: what Direct3D reports for the size; speed: rounded averages of public game benchmarks", "collected_at": "2026-12-24"},
+   "vendor": "nvidia",
+   "architecture": "turing",
+   "cards": [
+    {"name": "NVIDIA GeForce GTX 1660 SUPER", "device_id": "0x21C4", "class": "desktop", "vram_mb": 5966, "speed": 114, "share": 0.005201},
+    {"name": "NVIDIA GeForce RTX 2060", "device_id": "0x1F08", "class": "desktop", "vram_mb": 5966, "speed": 138, "share": 0.003546},
+    {"name": "NVIDIA GeForce RTX 2060 SUPER", "device_id": "0x1F06", "class": "desktop", "vram_mb": 8010, "speed": 157, "share": 0.002955},
+    {"name": "NVIDIA GeForce GTX 1650", "device_id": "0x1F82", "class": "desktop", "vram_mb": 3962, "speed": 69, "share": 0.002719},
+    {"name": "NVIDIA GeForce GTX 1660 Ti", "device_id": "0x2182", "class": "desktop", "vram_mb": 5966, "speed": 116, "share": 0.002364},
+    {"name": "NVIDIA GeForce RTX 2060", "device_id": "0x1E89", "class": "desktop", "vram_mb": 5966, "speed": 138, "share": 0.002009},
+    {"name": "NVIDIA GeForce RTX 2070 SUPER", "device_id": "0x1E84", "class": "desktop", "vram_mb": 8010, "speed": 183, "share": 0.002009},
+    {"name": "NVIDIA GeForce GTX 1650", "device_id": "0x1F0A", "class": "desktop", "vram_mb": 3962, "speed": 73, "share": 0.001537},
+    {"name": "NVIDIA GeForce GTX 1650", "device_id": "0x2188", "class": "desktop", "vram_mb": 3962, "speed": 73, "share": 0.000827},
+    {"name": "NVIDIA GeForce GTX 1660", "device_id": "0x2184", "class": "desktop", "vram_mb": 5966, "speed": 100, "share": 0.000709},
+    {"name": "NVIDIA GeForce GTX 1650 SUPER", "device_id": "0x2187", "class": "desktop", "vram_mb": 3962, "speed": 90, "share": 0.000591},
+    {"name": "NVIDIA GeForce RTX 2080 SUPER", "device_id": "0x1E81", "class": "desktop", "vram_mb": 8010, "speed": 205, "share": 0.000591},
+    {"name": "NVIDIA GeForce RTX 2080", "device_id": "0x1E87", "class": "desktop", "vram_mb": 8010, "speed": 193, "share": 0.000355},
+    {"name": "NVIDIA GeForce RTX 2070", "device_id": "0x1F07", "class": "desktop", "vram_mb": 8010, "speed": 162, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 2080 Ti", "device_id": "0x1E04", "class": "desktop", "vram_mb": 11048, "speed": 236, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 2080 Ti", "device_id": "0x1E07", "class": "desktop", "vram_mb": 11048, "speed": 236, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 2070", "device_id": "0x1F02", "class": "desktop", "vram_mb": 8010, "speed": 162, "share": 0.000118},
+    {"name": "NVIDIA GeForce RTX 2060", "device_id": "0x1F03", "class": "desktop", "vram_mb": 12080, "speed": 142, "share": 0.000118},
+    {"name": "NVIDIA GeForce GTX 1650", "device_id": "0x1F9D", "class": "laptop", "vram_mb": 3962, "speed": 66, "share": 0.001537},
+    {"name": "NVIDIA GeForce GTX 1650 Ti", "device_id": "0x1F95", "class": "laptop", "vram_mb": 3962, "speed": 74, "share": 0.001182},
+    {"name": "NVIDIA GeForce RTX 2060", "device_id": "0x1F15", "class": "laptop", "vram_mb": 5966, "speed": 118, "share": 0.000709},
+    {"name": "NVIDIA GeForce GTX 1650", "device_id": "0x1F91", "class": "laptop", "vram_mb": 3962, "speed": 64, "share": 0.000591},
+    {"name": "NVIDIA GeForce GTX 1660 Ti", "device_id": "0x2191", "class": "laptop", "vram_mb": 5966, "speed": 100, "share": 0.000473},
+    {"name": "NVIDIA GeForce RTX 2060", "device_id": "0x1F11", "class": "laptop", "vram_mb": 5966, "speed": 118, "share": 0.000355},
+    {"name": "NVIDIA GeForce RTX 2070 with Max-Q Design", "device_id": "0x1F14", "class": "laptop", "vram_mb": 8010, "speed": 130, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 2070 with Max-Q Design", "device_id": "0x1F50", "class": "laptop", "vram_mb": 8010, "speed": 130, "share": 0.000236},
+    {"name": "NVIDIA GeForce GTX 1650 Ti with Max-Q Design", "device_id": "0x1F95", "class": "laptop", "vram_mb": 3962, "speed": 62, "share": 0.000236},
+    {"name": "NVIDIA GeForce GTX 1650", "device_id": "0x1F99", "class": "laptop", "vram_mb": 3962, "speed": 64, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 2060", "device_id": "0x1F51", "class": "laptop", "vram_mb": 5966, "speed": 118, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 2080 Super with Max-Q Design", "device_id": "0x1E93", "class": "laptop", "vram_mb": 8010, "speed": 155, "share": 0.000118},
+    {"name": "NVIDIA GeForce RTX 2060 with Max-Q Design", "device_id": "0x1F12", "class": "laptop", "vram_mb": 5966, "speed": 95, "share": 0.000118}
+   ]
+  }
+ ]
+}

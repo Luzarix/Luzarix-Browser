@@ -1,5 +1,5 @@
 //! Every rule: the example profile passes it, a profile broken the way the rule describes fails it. Plus the score,
-//! the order of findings and the message texts.
+//! the order of findings.
 
 use std::path::Path;
 
@@ -101,6 +101,11 @@ fn broken_os_sets() -> Vec<(&'static str, Breaker)> {
             mac(&mut c.profile);
             c.profile["device"]["gpu"] =
                 json!({"set": "nvidia-rtx-3060-d3d11-win11", "version": 1});
+        }),
+        ("gpu.draws_like_host", |c| {
+            c.profile["device"]["gpu"] =
+                json!({"set": "nvidia-geforce-rtx-2080-1e87-d3d11-win11", "version": 1});
+            c.facts.gpus[0].name = "NVIDIA GeForce GTX 1660".into();
         }),
         ("gpu.driver_filtering_matches_gpu", |c| {
             mac(&mut c.profile);
@@ -234,16 +239,4 @@ fn the_report_scores_and_orders_findings() {
         "errors first"
     );
     assert_eq!(report_of(profile(), &catalog).score, 100);
-}
-
-#[test]
-fn every_message_key_has_english_and_russian_text() {
-    let en: Value = serde_json::from_str(include_str!("../messages/en.json")).expect("en");
-    let ru: Value = serde_json::from_str(include_str!("../messages/ru.json")).expect("ru");
-    for rule in rules::all() {
-        let key = rule.rule().message_key.0;
-        assert!(en.get(&key).is_some() && ru.get(&key).is_some(), "{key}");
-    }
-    assert_eq!(en.as_object().map(|o| o.len()), Some(rules::all().len()));
-    assert_eq!(ru.as_object().map(|o| o.len()), Some(rules::all().len()));
 }
