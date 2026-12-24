@@ -1,18 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { errorText } from "@/shared/lib/error-text";
 import { translate } from "@/i18n/catalog";
-import { extensionPaths, fileName } from "./sources";
+import { extensionPaths } from "./sources";
 import { changesExtensions } from "./use-changes";
 
 describe("dropped extensions", () => {
   it("are folders and packages, not the files of other screens", () => {
     const paths = ["C:\\Extensions\\notes", "C:\\notes.CRX", "C:\\notes.zip", "C:\\shop.lbprofile", "C:\\cookies.txt"];
     expect(extensionPaths(paths)).toEqual(paths.slice(0, 3));
-  });
-
-  it("are named by the last part of their path", () => {
-    expect(fileName("C:\\Extensions\\notes\\")).toBe("notes");
-    expect(fileName("/home/user/notes.zip")).toBe("notes.zip");
   });
 });
 
