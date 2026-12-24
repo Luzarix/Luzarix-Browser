@@ -26,6 +26,21 @@ const FILES: [&str; 2] = ["crx", "zip"];
 /// Detail of the service's `conflict`: the profile has a newer version (the window has a text for it).
 const OLDER: &str = "extension_older";
 
+/// How every command of the extensions begins.
+pub const COMMANDS: &str = "extensions_";
+
+/// The commands of the extensions.
+pub fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        extensions_list,
+        extensions_library,
+        extensions_choose,
+        extensions_install,
+        extensions_update,
+        extensions_remove,
+    ]
+}
+
 /// Where a new extension comes from.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]

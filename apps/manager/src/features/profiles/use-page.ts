@@ -11,12 +11,8 @@ import { useShortcuts } from "./use-shortcuts";
 /** How the profiles are shown: the table of all, or the pictures of the running ones. */
 export type PageView = "table" | "screens";
 
-/** State of the profile page: data, filter, selection, open dialogs, actions and keys. */
-export function usePage() {
-  const data = useProfiles();
-  const [filter, setFilter] = React.useState<Filter>(NO_FILTER);
-  const [view, setView] = React.useState<PageView>("table");
-  const [picked, setPicked] = React.useState<Selection>(EMPTY_SELECTION);
+/** The dialogs and the menu of the page: what each is open for, `null` when it is closed. */
+function useDialogs() {
   const [creating, setCreating] = React.useState(false);
   const [moving, setMoving] = React.useState<string[] | null>(null);
   const [menu, setMenu] = React.useState<OpenMenu | null>(null);
@@ -26,6 +22,20 @@ export function usePage() {
   const [importing, setImporting] = React.useState<string | null>(null);
   const [assigning, setAssigning] = React.useState<string[] | null>(null);
   const [extending, setExtending] = React.useState<string[] | null>(null);
+  return {
+    creating, setCreating, moving, setMoving, menu, setMenu, editing, setEditing, checking, setChecking,
+    exporting, setExporting, importing, setImporting, assigning, setAssigning, extending, setExtending,
+  };
+}
+
+/** State of the profile page: data, filter, selection, open dialogs, actions and keys. */
+export function usePage() {
+  const data = useProfiles();
+  const [filter, setFilter] = React.useState<Filter>(NO_FILTER);
+  const [view, setView] = React.useState<PageView>("table");
+  const [picked, setPicked] = React.useState<Selection>(EMPTY_SELECTION);
+  const dialogs = useDialogs();
+  const { setCreating, setEditing, setMenu } = dialogs;
   const searchRef = React.useRef<HTMLInputElement>(null);
   const actions = useProfileActions(data.byId);
 
@@ -50,7 +60,7 @@ export function usePage() {
       startStop: (row) => void latest.current.actions.toggle([row.id]),
       menu: (row, anchor) => setMenu({ row, anchor }),
     }),
-    [latest],
+    [latest, setEditing, setMenu],
   );
 
   useShortcuts({
@@ -64,8 +74,7 @@ export function usePage() {
 
   return {
     data, filter, setFilter, view, setView, visible, selection, setPicked, selected, folders, names,
-    creating, setCreating, moving, setMoving, menu, setMenu, editing, setEditing, checking, setChecking, exporting, setExporting, importing, setImporting, assigning, setAssigning, searchRef, actions, handlers,
-    extending, setExtending,
+    searchRef, actions, handlers, ...dialogs,
     toggleAll: () => setPicked(toggleAll(selection, order)),
   };
 }
