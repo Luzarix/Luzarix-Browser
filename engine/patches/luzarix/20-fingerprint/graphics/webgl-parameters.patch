@@ -10,7 +10,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
  
  #include <inttypes.h>
  
-@@ -1481,6 +1483,9 @@
+@@ -1482,6 +1484,9 @@
    max_viewport_dims_ = {};
    context_provider->ContextGL()->GetIntegerv(GL_MAX_VIEWPORT_DIMS,
                                               max_viewport_dims_.data());
@@ -20,7 +20,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
    InitializeWebGLContextLimits(context_provider.get());
  
    scoped_refptr<DrawingBuffer> buffer =
-@@ -1588,34 +1593,62 @@
+@@ -1589,34 +1594,62 @@
    GLint num_combined_texture_image_units = 0;
    ContextGL()->GetIntegerv(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS,
                             &num_combined_texture_image_units);
@@ -83,7 +83,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
  
    // These two values from EXT_draw_buffers are lazily queried.
    max_draw_buffers_ = 0;
-@@ -4001,6 +4034,12 @@
+@@ -3999,6 +4032,12 @@
      return false;
    if (disabled_extensions_.Contains(String(tracker->ExtensionName())))
      return false;
@@ -96,7 +96,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
    return true;
  }
  
-@@ -4672,6 +4711,10 @@
+@@ -4684,6 +4723,10 @@
    GLint precision = 0;
    ContextGL()->GetShaderPrecisionFormat(shader_type, precision_type, range,
                                          &precision);
@@ -107,7 +107,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
    return MakeGarbageCollected<WebGLShaderPrecisionFormat>(range[0], range[1],
                                                            precision);
  }
-@@ -5599,6 +5642,12 @@
+@@ -5602,6 +5645,12 @@
    }
    if (!ValidateSize(function_name, width, height))
      return;
@@ -120,7 +120,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
    RenderbufferStorageImpl(target, 0, internalformat, width, height,
                            function_name);
    ApplyDepthAndStencilTest();
-@@ -7670,6 +7719,11 @@
+@@ -7673,6 +7722,11 @@
  void WebGLRenderingContextBase::vertexAttrib1f(GLuint index, GLfloat v0) {
    if (isContextLost())
      return;
@@ -132,7 +132,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
    ContextGL()->VertexAttrib1f(index, v0);
    SetVertexAttribType(index, kFloat32ArrayType);
  }
-@@ -7680,6 +7734,11 @@
+@@ -7683,6 +7737,11 @@
      return;
    if (v.size() < 1) {
      SynthesizeGLError(GL_INVALID_VALUE, "vertexAttrib1fv", "invalid array");
@@ -144,7 +144,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
      return;
    }
    ContextGL()->VertexAttrib1fv(index, v.data());
-@@ -7691,6 +7750,11 @@
+@@ -7694,6 +7753,11 @@
                                                 GLfloat v1) {
    if (isContextLost())
      return;
@@ -156,7 +156,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
    ContextGL()->VertexAttrib2f(index, v0, v1);
    SetVertexAttribType(index, kFloat32ArrayType);
  }
-@@ -7701,6 +7765,11 @@
+@@ -7704,6 +7768,11 @@
      return;
    if (v.size() < 2) {
      SynthesizeGLError(GL_INVALID_VALUE, "vertexAttrib2fv", "invalid array");
@@ -168,7 +168,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
      return;
    }
    ContextGL()->VertexAttrib2fv(index, v.data());
-@@ -7713,6 +7782,11 @@
+@@ -7716,6 +7785,11 @@
                                                 GLfloat v2) {
    if (isContextLost())
      return;
@@ -180,7 +180,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
    ContextGL()->VertexAttrib3f(index, v0, v1, v2);
    SetVertexAttribType(index, kFloat32ArrayType);
  }
-@@ -7723,6 +7797,11 @@
+@@ -7726,6 +7800,11 @@
      return;
    if (v.size() < 3) {
      SynthesizeGLError(GL_INVALID_VALUE, "vertexAttrib3fv", "invalid array");
@@ -192,7 +192,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
      return;
    }
    ContextGL()->VertexAttrib3fv(index, v.data());
-@@ -7736,6 +7815,11 @@
+@@ -7739,6 +7818,11 @@
                                                 GLfloat v3) {
    if (isContextLost())
      return;
@@ -204,7 +204,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
    ContextGL()->VertexAttrib4f(index, v0, v1, v2, v3);
    SetVertexAttribType(index, kFloat32ArrayType);
  }
-@@ -7746,6 +7830,11 @@
+@@ -7749,6 +7833,11 @@
      return;
    if (v.size() < 4) {
      SynthesizeGLError(GL_INVALID_VALUE, "vertexAttrib4fv", "invalid array");
@@ -216,7 +216,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
      return;
    }
    ContextGL()->VertexAttrib4fv(index, v.data());
-@@ -8130,6 +8219,8 @@
+@@ -8133,6 +8222,8 @@
    if (!isContextLost()) {
      ContextGL()->GetFloatv(pname, &value);
    }
@@ -225,7 +225,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
    return WebGLAny(script_state, value);
  }
  
-@@ -8139,6 +8230,8 @@
+@@ -8142,6 +8233,8 @@
    GLint value = 0;
    if (!isContextLost()) {
      ContextGL()->GetIntegerv(pname, &value);
@@ -234,7 +234,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
      switch (pname) {
        case GL_IMPLEMENTATION_COLOR_READ_FORMAT:
        case GL_IMPLEMENTATION_COLOR_READ_TYPE:
-@@ -8161,6 +8254,8 @@
+@@ -8164,6 +8257,8 @@
    GLint64 value = 0;
    if (!isContextLost())
      ContextGL()->GetInteger64v(pname, &value);
@@ -243,7 +243,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
    return WebGLAny(script_state, value);
  }
  
-@@ -8179,6 +8274,8 @@
+@@ -8182,6 +8277,8 @@
    std::array<GLfloat, 4> value = {0};
    if (!isContextLost())
      ContextGL()->GetFloatv(pname, value.data());
@@ -252,7 +252,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
    unsigned length = 0;
    switch (pname) {
      case GL_ALIASED_POINT_SIZE_RANGE:
-@@ -8203,6 +8300,8 @@
+@@ -8206,6 +8303,8 @@
    std::array<GLint, 4> value = {0};
    if (!isContextLost())
      ContextGL()->GetIntegerv(pname, value.data());
@@ -261,7 +261,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
    unsigned length = 0;
    switch (pname) {
      case GL_MAX_VIEWPORT_DIMS:
-@@ -9447,7 +9546,12 @@
+@@ -9448,7 +9547,12 @@
      ContextGL()->GetIntegerv(GL_MAX_COLOR_ATTACHMENTS_EXT,
                               &max_color_attachments_);
    // WEBGL_draw_buffers requires MAX_COLOR_ATTACHMENTS >= MAX_DRAW_BUFFERS.
@@ -275,7 +275,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_ba
  }
  
  GLint WebGLRenderingContextBase::MaxColorAttachments() {
-@@ -9457,7 +9561,9 @@
+@@ -9458,7 +9562,9 @@
    if (!max_color_attachments_)
      ContextGL()->GetIntegerv(GL_MAX_COLOR_ATTACHMENTS_EXT,
                               &max_color_attachments_);
@@ -331,7 +331,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_b
    bound_indexed_uniform_buffers_.clear();
    bound_indexed_uniform_buffers_.resize(max_uniform_buffer_bindings);
  
-@@ -931,6 +945,14 @@
+@@ -936,6 +950,14 @@
      GLsizei width,
      GLsizei height,
      const char* function_name) {
@@ -346,7 +346,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_b
    if (!samples) {
      ContextGL()->RenderbufferStorage(target, internalformat, width, height);
    } else {
-@@ -3198,6 +3220,11 @@
+@@ -3203,6 +3225,11 @@
                                                   GLint w) {
    if (isContextLost())
      return;
@@ -358,7 +358,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_b
    ContextGL()->VertexAttribI4i(index, x, y, z, w);
    SetVertexAttribType(index, kInt32ArrayType);
  }
-@@ -3208,6 +3235,11 @@
+@@ -3213,6 +3240,11 @@
      return;
    if (v.size() < 4) {
      SynthesizeGLError(GL_INVALID_VALUE, "vertexAttribI4iv", "invalid array");
@@ -370,7 +370,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_b
      return;
    }
    ContextGL()->VertexAttribI4iv(index, v.data());
-@@ -3221,6 +3253,11 @@
+@@ -3226,6 +3258,11 @@
                                                    GLuint w) {
    if (isContextLost())
      return;
@@ -382,7 +382,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_b
    ContextGL()->VertexAttribI4ui(index, x, y, z, w);
    SetVertexAttribType(index, kUint32ArrayType);
  }
-@@ -3231,6 +3268,11 @@
+@@ -3236,6 +3273,11 @@
      return;
    if (v.size() < 4) {
      SynthesizeGLError(GL_INVALID_VALUE, "vertexAttribI4uiv", "invalid array");

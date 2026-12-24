@@ -9,7 +9,7 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
  #include "content/public/browser/security_principal.h"
  #include "content/public/browser/site_instance.h"
  #include "content/public/browser/site_isolation_mode.h"
-@@ -1905,6 +1906,9 @@
+@@ -1907,6 +1908,9 @@
    for (auto& part : extra_parts_) {
      part->RenderProcessWillLaunch(host);
    }

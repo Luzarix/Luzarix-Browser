@@ -1,7 +1,7 @@
 diff --git a/content/browser/BUILD.gn b/content/browser/BUILD.gn
 --- a/content/browser/BUILD.gn
 +++ b/content/browser/BUILD.gn
-@@ -2536,7 +2536,8 @@
+@@ -2537,7 +2537,8 @@
      deps += [ "//media/mojo/mojom" ]
    }
  
@@ -28,7 +28,7 @@ diff --git a/content/browser/browser_interface_binders.cc b/content/browser/brow
 diff --git a/content/browser/renderer_host/render_frame_host_impl.h b/content/browser/renderer_host/render_frame_host_impl.h
 --- a/content/browser/renderer_host/render_frame_host_impl.h
 +++ b/content/browser/renderer_host/render_frame_host_impl.h
-@@ -2798,10 +2798,8 @@
+@@ -2813,10 +2813,8 @@
    bool IsDocumentOnLoadCompletedInMainFrame() override;
    const std::vector<blink::mojom::FaviconURLPtr>& FaviconURLs() override;
  
@@ -52,7 +52,7 @@ diff --git a/content/browser/renderer_host/render_frame_host_impl.cc b/content/b
  
  #if BUILDFLAG(IS_POSIX)
  #include <signal.h>
-@@ -20506,7 +20504,6 @@
+@@ -20590,7 +20588,6 @@
    return remote;
  }
  
@@ -60,7 +60,7 @@ diff --git a/content/browser/renderer_host/render_frame_host_impl.cc b/content/b
  void RenderFrameHostImpl::CreateMdnsResponder(
      mojo::PendingReceiver<network::mojom::MdnsResponder> receiver) {
    // If WebRTC is blocked by this document's Connection Allowlist, bind a no-op
-@@ -20523,7 +20520,6 @@
+@@ -20607,7 +20604,6 @@
    GetStoragePartition()->GetNetworkContext()->CreateMdnsResponder(
        std::move(receiver));
  }
