@@ -25,7 +25,7 @@ WorkerRequests::~WorkerRequests() {
 void WorkerRequests::OnRenderProcessHostCreated(
     content::RenderProcessHost* host) {
   if (host->GetBrowserContext() == context_) {
-    Tell(*host, receivers_.BindNewPipeAndPassRemote());
+    Tell(*host, NewLog());
   }
 }
 
@@ -35,10 +35,15 @@ void WorkerRequests::TellProcesses(bool logged) {
     content::RenderProcessHost* host = it.GetCurrentValue();
     if (host->GetBrowserContext() == context_ &&
         host->IsInitializedAndNotDead()) {
-      Tell(*host, logged ? receivers_.BindNewPipeAndPassRemote()
-                         : mojo::NullRemote());
+      Tell(*host, logged ? NewLog() : mojo::NullRemote());
     }
   }
+}
+
+mojo::PendingRemote<mojom::WorkerRequestLog> WorkerRequests::NewLog() {
+  mojo::PendingRemote<mojom::WorkerRequestLog> log;
+  receivers_.Add(this, log.InitWithNewPipeAndPassReceiver());
+  return log;
 }
 
 void WorkerRequests::Tell(content::RenderProcessHost& host,

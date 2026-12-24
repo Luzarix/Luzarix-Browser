@@ -42,6 +42,7 @@ class WorkerRequests : public mojom::WorkerRequestLog,
  private:
   // Gives every process of the context a log of its own, or none.
   void TellProcesses(bool logged);
+  mojo::PendingRemote<mojom::WorkerRequestLog> NewLog();
   void Tell(content::RenderProcessHost& host,
             mojo::PendingRemote<mojom::WorkerRequestLog> log);
 
