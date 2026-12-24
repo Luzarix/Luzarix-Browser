@@ -3,7 +3,7 @@
 
 mod support;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use lb_server::Server;
@@ -60,7 +60,7 @@ fn row(name: &str, version: &str, enabled: bool, pinned: bool) -> (String, Strin
     (name.into(), version.into(), enabled, pinned)
 }
 
-async fn install(calls: &mut Client, profile: &str, folder: &PathBuf) -> String {
+async fn install(calls: &mut Client, profile: &str, folder: &Path) -> String {
     let params = json!({"profile": profile, "path": folder.to_string_lossy()});
     let done = checked(calls, 5, "extensions.install", params, None).await;
     done["result"]["id"].as_str().expect("an id").to_string()
