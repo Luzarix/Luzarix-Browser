@@ -17,7 +17,7 @@ const HEADING = (text) => `[...document.querySelectorAll('h1')].some((h) => h.te
 const STORED_WIDEVINE = `window.__TAURI_INTERNALS__.invoke("settings_get").then((s) => s.widevine)`;
 const SWITCH = `document.querySelector('[data-testid=widevine-switch]')`;
 const CHOOSE = (label) =>
-  `([...document.querySelectorAll('[role=radio]')].find((b) => b.textContent === ${JSON.stringify(label)}).click(), true)`;
+  `([...document.querySelectorAll('[role=radio]')].find((b) => b.textContent.endsWith(${JSON.stringify(label)})).click(), true)`;
 
 /** Switches Widevine off and saves, then on and saves; true when the service stored each. */
 async function flipWidevine(cdp) {
