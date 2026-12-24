@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useI18n } from "@/i18n/i18n";
 import { controlClass, Field, Input } from "@/shared/ui/input";
+import { NumberInput } from "@/shared/ui/number-input";
 import { cn } from "@/shared/lib/cn";
 import { readProxyLines } from "@/shared/lib/proxy-lines";
 import { MAX_COUNT, type Form } from "./form";
@@ -44,12 +45,12 @@ export function BulkForm({ form, onChange, folders }: Props) {
   const { t } = useI18n();
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-[1fr_120px] gap-3">
+      <div className="grid grid-cols-[1fr_140px] gap-3">
         <Field label={t("create.name")} hint={t("create.count_hint")}>
           <Input autoFocus value={form.name} maxLength={110} onChange={(event) => onChange({ name: event.target.value })} />
         </Field>
         <Field label={t("create.count")}>
-          <Input type="number" min={1} max={MAX_COUNT} value={form.count} onChange={(event) => onChange({ count: Number(event.target.value) || 0 })} />
+          <NumberInput min={1} max={MAX_COUNT} value={form.count} onChange={(count) => onChange({ count })} />
         </Field>
       </div>
       <PlaceFields form={form} onChange={onChange} folders={folders} />

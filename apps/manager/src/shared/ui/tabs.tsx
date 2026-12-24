@@ -14,7 +14,7 @@ export function TabList({ tabs, className }: { tabs: { value: string; label: str
           key={tab.value}
           value={tab.value}
           className={cn(
-            "relative -mb-px h-9 px-3 text-[13px] font-medium text-text-2 transition-colors duration-200 hover:text-foreground",
+            "relative -mb-px h-9 cursor-pointer rounded-[8px] px-3 text-[13px] font-medium text-text-2 transition-[color,box-shadow] duration-200 hover:text-foreground focus-visible:shadow-glow focus-visible:outline-none",
             "data-[state=active]:text-foreground data-[state=active]:after:absolute data-[state=active]:after:inset-x-2 data-[state=active]:after:bottom-0",
             "data-[state=active]:after:h-0.5 data-[state=active]:after:rounded-full data-[state=active]:after:bg-brand-400",
             "data-[state=active]:after:shadow-[0_0_10px_rgba(91,140,255,.9)]",

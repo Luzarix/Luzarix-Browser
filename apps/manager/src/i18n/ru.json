@@ -782,5 +782,7 @@
   "proxies.add_count": "Добавить {count}",
   "proxies.done": "Готово",
   "proxies.line_listed": "уже есть в списке",
-  "proxies.line_wrong": "не похоже на адрес прокси"
+  "proxies.line_wrong": "не похоже на адрес прокси",
+  "number.less": "Меньше",
+  "number.more": "Больше"
 }

@@ -1,9 +1,9 @@
 import * as React from "react";
-import { ChevronRight, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
-import { cn } from "@/shared/lib/cn";
 import { errorText } from "@/shared/lib/error-text";
 import { PROTOCOLS } from "@/shared/lib/proxy-lines";
+import { Disclosure } from "@/shared/ui/disclosure";
 import { Field, Input } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
 import { CheckCard } from "./check-card";
@@ -60,30 +60,21 @@ function Account({ single }: { single: Single }) {
 
 function Extras({ single }: { single: Single }) {
   const { t } = useI18n();
-  const [open, setOpen] = React.useState(false);
   const { fields, change } = single;
   return (
-    <div className="flex flex-col gap-3">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-fit cursor-pointer items-center gap-1.5 text-[13px] text-text-2 hover:text-foreground">
-        <ChevronRight className={cn("size-4 transition-transform duration-200 ease-lx", open && "rotate-90")} />
-        {t("proxies.extras")}
-      </button>
-      {open && (
-        <>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t("proxies.name")}>
-              <Input value={fields.name} maxLength={128} placeholder={t("proxies.optional")} onChange={(event) => change({ name: event.target.value })} />
-            </Field>
-            <Field label={t("create.tags")}>
-              <Input value={fields.tags} placeholder="eu, mobile" onChange={(event) => change({ tags: event.target.value })} />
-            </Field>
-          </div>
-          <Field label={t("proxies.rotate_link")} hint={t("proxies.rotate_link_hint")}>
-            <Input value={fields.rotate} placeholder="https://" onChange={(event) => change({ rotate: event.target.value })} />
-          </Field>
-        </>
-      )}
-    </div>
+    <Disclosure label={t("proxies.extras")}>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={t("proxies.name")}>
+          <Input value={fields.name} maxLength={128} placeholder={t("proxies.optional")} onChange={(event) => change({ name: event.target.value })} />
+        </Field>
+        <Field label={t("create.tags")}>
+          <Input value={fields.tags} placeholder="eu, mobile" onChange={(event) => change({ tags: event.target.value })} />
+        </Field>
+      </div>
+      <Field label={t("proxies.rotate_link")} hint={t("proxies.rotate_link_hint")}>
+        <Input value={fields.rotate} placeholder="https://" onChange={(event) => change({ rotate: event.target.value })} />
+      </Field>
+    </Disclosure>
   );
 }
 

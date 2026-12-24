@@ -18,7 +18,7 @@ export function Shell() {
   // A transfer file opened with the manager is added on the profile screen.
   React.useEffect(() => subscribe(() => programApi.onFilesOpened(() => setPage("profiles"))), []);
   return (
-    <div className="lx-nebula relative flex h-full flex-col overflow-hidden">
+    <div className="lx-nebula relative flex h-full flex-col overflow-clip">
       <Glow tint="blue" className="-top-40 -left-32 size-[520px]" />
       <Glow tint="violet" still className="-bottom-48 left-24 size-[420px] opacity-70" />
       <TitleBar className="relative">
@@ -30,7 +30,7 @@ export function Shell() {
       </TitleBar>
       <div className="relative flex min-h-0 flex-1">
         <Nav page={page} onPage={setPage} />
-        <main className="relative min-w-0 flex-1 overflow-hidden rounded-tl-[20px] border-t border-l border-white/[0.06] bg-canvas/60">
+        <main className="relative min-w-0 flex-1 overflow-clip rounded-tl-[20px] border-t border-l border-white/[0.06] bg-canvas/60">
           <Glow tint="sky" className="-top-56 right-[-120px] size-[560px]" />
           <Glow tint="cyan" still className="right-[18%] bottom-[-180px] size-[420px]" />
           {/* The profile screen stays mounted: its scroll, filters, selection and running actions survive a visit elsewhere. */}
