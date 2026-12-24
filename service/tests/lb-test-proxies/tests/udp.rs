@@ -68,7 +68,8 @@ async fn direct_udp_reaches_targets_by_address_and_by_name() {
 #[tokio::test]
 async fn a_port_that_refuses_a_datagram_leaves_the_others_reachable() {
     let echo = udp_echo().await;
-    // Windows reports the refusal of an IPv6 target; for 127.0.0.1 it says nothing.
+    // With a port of ::1 this fails every time without the repair, with one of 127.0.0.1 it did not. A page of the
+    // engine lost its socket to either.
     let closed = std::net::UdpSocket::bind("[::1]:0")
         .and_then(|socket| socket.local_addr())
         .expect("a free port");
