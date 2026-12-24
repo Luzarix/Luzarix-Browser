@@ -90,6 +90,27 @@ std::vector<PagePopup> OpenPopups(content::RenderWidgetHostView* page) {
   return stack;
 }
 
+std::vector<PagePopup> OpenPanels(content::RenderWidgetHostView* page) {
+  aura::Window* const window = page ? page->GetNativeView() : nullptr;
+  views::Widget* const browser =
+      window && window->IsVisible()
+          ? views::Widget::GetTopLevelWidgetForNativeView(window)
+          : nullptr;
+  std::vector<PagePopup> panels;
+  if (!browser) {
+    return panels;
+  }
+  // The children lie over each other in their order.
+  for (aura::Window* child : browser->GetNativeView()->children()) {
+    views::Widget* const widget = views::Widget::GetWidgetForNativeView(child);
+    if (widget && widget != browser && widget->IsVisible()) {
+      panels.push_back(
+          {child, nullptr, widget, widget->GetWindowBoundsInScreen()});
+    }
+  }
+  return panels;
+}
+
 const aura::Window* PageWindow(const aura::Window* window) {
   aura::client::TransientWindowClient* client =
       aura::client::GetTransientWindowClient();

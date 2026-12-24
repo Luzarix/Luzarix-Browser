@@ -45,7 +45,7 @@ SCENARIOS = {
     "suggestions": ([("click", page.FIELD), ("key", "ArrowDown")], [ESCAPE]),
     "extension popup": ([("click", page.ADDED), ("shown",)], [ESCAPE]),
     "extension popup, a press beside": ([("click", page.ADDED), ("shown",)], [("click", page.BESIDE)]),
-    "permission": ([("click", page.PLACE)], [("answer",)]),
+    "permission": ([("click", page.PLACE)], [ESCAPE]),
     "alert": ([("click", page.ALERT)], [("answer",)]),
     "find bar": ([("find",)], [ESCAPE]),
     "window of the page": ([("click", page.WINDOW)], [("pause",)]),

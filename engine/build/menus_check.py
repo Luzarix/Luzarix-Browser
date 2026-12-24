@@ -1,5 +1,6 @@
 """The browser's own windows in front of an offscreen page (WU-B4-02): the context menu, the suggestions of a text field
-and the popup of an extension are in the page's frames (`frames.open`) and take native input of `lbc/1`.
+and the popup of an extension are in the page's frames (`frames.open`) and take native input of `lbc/1`; so are the find
+bar and a script's dialog, parts of the browser's own window.
 
 Pass: a right click shows the menu, "Reload" picked with the mouse reloads the page, Escape and a press beside the menu
 close it, the page gets that press and nothing the menu took; a value typed and sent before is suggested in its field
@@ -23,7 +24,7 @@ from engine_session import Pages
 from lbc_host import Host, Route
 from menus_extension import EXTENSION_COLOUR, write_extension
 from offscreen_popups import on_screen
-from ring_picture import RingPicture, newest
+from ring_picture import RingPicture, is_colour, middle_of, newest
 from tracer_check import MODEL
 
 PROFILE = "00000000-0000-4000-8000-00000000b423"
@@ -50,20 +51,6 @@ WORD = "Luzarix"
 SETTLE_SECONDS = 1.5
 EXTENSION_SECONDS = 30
 STEP_SECONDS = 0.8
-
-
-def is_colour(seen: list[int], wanted: list[int]) -> bool:
-    return all(abs(a - b) <= 8 for a, b in zip(seen, wanted, strict=True))
-
-
-def middle_of(picture: RingPicture, colour: list[int], step: int = 8) -> tuple[int, int] | None:
-    """The middle of what has this colour; None when nothing has."""
-    found = [(x, y) for y in range(0, picture.height, step) for x in range(0, picture.width, step)
-             if is_colour(picture.pixel(x, y), colour)]
-    if not found:
-        return None
-    xs, ys = [x for x, _ in found], [y for _, y in found]
-    return (min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2
 
 
 class Stage:
@@ -153,6 +140,25 @@ def suggestions(stage: Stage) -> dict:
     return seen
 
 
+def panels(stage: Stage) -> dict:
+    """The find bar in the upper right corner of the page, a script's dialog in the middle of its upper edge."""
+    width = stage.picture().width
+    seen: dict = {}
+    for name, at in (("the find bar", (width - 150, 20)), ("a dialog", (width // 2, 60))):
+        seen[f"before {name}"] = stage.covered(at)
+        if name == "a dialog":
+            stage.ask("script.evaluate", expression="void setTimeout(() => alert('Hello'), 0)", world="main")
+            stage.host.wait_event("dialog.opened", 10)
+        else:
+            stage.ask("input.key", event={"action": "press", "code": "KeyF", "modifiers": ["control"]})
+        stage.settle()
+        seen[name] = stage.covered(at)
+        stage.press("Escape")
+        stage.settle()
+        seen[f"after {name}"] = stage.covered(at)
+    return seen
+
+
 def extension(stage: Stage) -> dict:
     stage.ask("script.evaluate", expression="void (location.hash = 'open')", world="main")
     stage.wait_said("shown")
@@ -182,7 +188,7 @@ def run(exe: Path, route: Route, out: Path) -> dict:
         time.sleep(SETTLE_SECONDS)
         stage = Stage(host, pages, page)
         stage.wait_said("ready")
-        seen = {**menu(stage), **suggestions(stage), **extension(stage)}
+        seen = {**menu(stage), **suggestions(stage), **panels(stage), **extension(stage)}
         return {**seen, "on the desktop": stage.on_desktop}
     finally:
         host.stop()
@@ -205,6 +211,8 @@ def failures(seen: dict) -> list[str]:
         "the extension's popup is in the frames": bool(seen["the extension's popup"]),
         "it gets its own presses": seen["the extension said"] == ["ready", "open", "shown", "pressed"],
         "a press on the page closes it": seen.get("after a press on the page", True) is None,
+        **{f"{name} is in the frames while it is open": [seen[f"{when}{name}"] for when in ("before ", "", "after ")]
+           == [False, True, False] for name in ("the find bar", "a dialog")},
         "nothing on the desktop": not seen["on the desktop"],
     }
     return [name for name, passed in checks.items() if not passed]
