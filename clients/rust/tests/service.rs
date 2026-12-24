@@ -21,14 +21,18 @@ use serde_json::{Value, json};
 
 const LIMIT: Duration = Duration::from_secs(60);
 
-/// The program `variable` names, else the one built into the same target folder as this test.
+/// The program `variable` names, else the one built into the same target folder as this test (cargo versions differ in
+/// how deep below it they put tests).
 fn program(variable: &str, name: &str) -> Option<PathBuf> {
     if let Some(path) = std::env::var_os(variable) {
         return Some(path.into());
     }
     let test = std::env::current_exe().ok()?;
-    let path = test.parent()?.parent()?.join(format!("{name}.exe"));
-    path.exists().then_some(path)
+    let mut folders = test.ancestors().skip(1).take(6);
+    folders.find_map(|folder| {
+        let path = folder.join(format!("{name}.exe"));
+        path.is_file().then_some(path)
+    })
 }
 
 /// An own data folder and endpoint for the service this test starts; `None` without its programs.
