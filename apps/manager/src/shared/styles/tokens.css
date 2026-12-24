@@ -13,6 +13,7 @@
   /* Ground and surfaces, from the deepest up. */
   --lx-abyss: #050a19;
   --lx-ink: #080e21;
+  --lx-canvas: #0b1228;
   --lx-surface-1: #111a37;
   --lx-surface-2: #172345;
   --lx-line: #2a3868;
@@ -89,6 +90,7 @@
 
   --color-abyss: var(--lx-abyss);
   --color-ink: var(--lx-ink);
+  --color-canvas: var(--lx-canvas);
   --color-surface-1: var(--lx-surface-1);
   --color-surface-2: var(--lx-surface-2);
   --color-line: var(--lx-line);

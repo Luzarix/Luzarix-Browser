@@ -16,7 +16,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-line outline-brand-400/50;
   }
   html,
   body,
