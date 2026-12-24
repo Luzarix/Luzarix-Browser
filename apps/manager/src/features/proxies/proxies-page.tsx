@@ -9,7 +9,8 @@ import { cn } from "@/shared/lib/cn";
 import { errorText } from "@/shared/lib/error-text";
 import { Button } from "@/shared/ui/button";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
-import { EmptyState } from "@/shared/ui/empty-state";
+import { EmptyState, LoadingState } from "@/shared/ui/empty-state";
+import { Progress } from "@/shared/ui/progress";
 import { useToast } from "@/shared/ui/toaster";
 import { AddDialog } from "./add/add-dialog";
 import { filterProxies, NO_PROXY_FILTER } from "./filter";
@@ -41,18 +42,24 @@ function useRowActions(state: ProxiesState, label: RowActions["label"]): RowActi
 function Columns() {
   const { t } = useI18n();
   return (
-    <div className={cn("grid gap-3 border-y border-white/[0.08] bg-white/[0.04] px-4 py-2 text-[11px] font-semibold tracking-wider text-text-3 uppercase", PROXY_COLUMNS)}>
+    <div className={cn("lx-columns grid h-10 shrink-0 items-center gap-3 px-4", PROXY_COLUMNS)}>
       {["proxy", "type", "exit", "latency", "udp", "profiles", "checked"].map((column) => <span key={column} className="truncate">{t(`proxies.col_${column}`)}</span>)}
       <span />
     </div>
   );
 }
 
+/** How far the check of the list is, along the upper edge of the table. */
+function CheckProgress({ checking }: Pick<ProxiesState, "checking">) {
+  const percent = checking && checking.ids.size > 0 ? (100 * (checking.progress?.done ?? 0)) / checking.ids.size : 0;
+  return <div className="h-1 shrink-0 border-t border-line">{checking && <Progress percent={percent} className="h-[3px] rounded-none" />}</div>;
+}
+
 /** What stands in the table when it has no rows: nothing was added, or nothing fits the filter. */
 function Nothing({ added, onAdd, onReset }: { added: boolean; onAdd: () => void; onReset: () => void }) {
   const { t } = useI18n();
-  if (added) return <EmptyState icon={Search} title={t("proxies.nothing_title")} action={<Button size="sm" variant="secondary" onClick={onReset}>{t("proxies.nothing_reset")}</Button>} />;
-  return <EmptyState icon={Globe} title={t("proxies.empty_title")} text={t("proxies.empty_text")} action={<Button size="sm" onClick={onAdd}><Plus />{t("proxies.add")}</Button>} />;
+  if (added) return <EmptyState icon={Search} title={t("proxies.nothing_title")} action={<Button variant="secondary" onClick={onReset}>{t("proxies.nothing_reset")}</Button>} />;
+  return <EmptyState icon={Globe} title={t("proxies.empty_title")} text={t("proxies.empty_text")} action={<Button onClick={onAdd}><Plus />{t("proxies.add")}</Button>} />;
 }
 
 /** The proxy list: exits as last checked, checks of one or all with progress, adding one or many, rotating, deleting. */
@@ -72,9 +79,11 @@ export function ProxiesPage() {
   return (
     <div className="flex h-full flex-col">
       <Toolbar state={state} filter={filter} onFilter={setFilter} shown={shown} service={service} onService={setService} onAdd={() => setAdding(true)} />
+      <CheckProgress checking={state.checking} />
       <Columns />
       <div role="table" data-testid="proxy-table" className="min-h-0 flex-1 overflow-y-auto">
         {state.error && <p className="px-5 py-3 text-[13px] text-warning">{errorText(t, state.error)}</p>}
+        {state.loading && state.proxies.length === 0 && <LoadingState text={t("link.connecting")} />}
         {!state.loading && !state.error && shown.length === 0 && (
           <Nothing added={state.proxies.length > 0} onAdd={() => setAdding(true)} onReset={() => setFilter(NO_PROXY_FILTER)} />
         )}

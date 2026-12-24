@@ -24,7 +24,7 @@ function CheckAll({ state, shown }: Pick<ToolbarProps, "state" | "shown">) {
   const { t } = useI18n();
   if (!state.checking) {
     return (
-      <Button data-testid="proxies-check-all" size="sm" variant="secondary" className="h-9" disabled={shown.length === 0} onClick={() => void state.check(shown.map((proxy) => proxy.id))}>
+      <Button data-testid="proxies-check-all" variant="secondary" disabled={shown.length === 0} onClick={() => void state.check(shown.map((proxy) => proxy.id))}>
         <RefreshCw />{t("proxies.check_all")}
       </Button>
     );
@@ -32,10 +32,10 @@ function CheckAll({ state, shown }: Pick<ToolbarProps, "state" | "shown">) {
   return (
     <>
       <span data-testid="check-progress" className="flex items-center gap-1.5 text-[13px] text-text-2 tabular-nums">
-        <LoaderCircle className="size-4 animate-spin-slow" />
+        <LoaderCircle className="size-4 animate-spin-slow text-(--hue-ink)" />
         {t("proxies.check_progress", { done: state.checking.progress?.done ?? 0, total: state.checking.ids.size })}
       </span>
-      <Button size="sm" variant="ghost" className="h-9" onClick={state.cancelCheck}><X />{t("proxies.cancel")}</Button>
+      <Button variant="ghost" onClick={state.cancelCheck}><X />{t("proxies.cancel")}</Button>
     </>
   );
 }
@@ -52,7 +52,7 @@ export function Toolbar({ state, filter, onFilter, shown, service, onService, on
   const actions = (
     <>
       <CheckAll state={state} shown={shown} />
-      <Button data-testid="proxies-add" size="sm" className="h-9" onClick={onAdd}><Plus />{t("proxies.add")}</Button>
+      <Button data-testid="proxies-add" onClick={onAdd}><Plus />{t("proxies.add")}</Button>
     </>
   );
   return (
@@ -60,8 +60,8 @@ export function Toolbar({ state, filter, onFilter, shown, service, onService, on
       <SearchInput testId="proxies-search" label={t("proxies.search")} value={filter.search} className="max-w-[360px]" onValue={(search) => onFilter({ ...filter, search })} />
       <Segmented compact testId="proxy-state" value={filter.state} options={states} onChange={(next) => onFilter({ ...filter, state: next })} />
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <span className="text-[12px] text-text-3">{t("proxies.service")}</span>
-        <ServiceSelect value={service} onChange={onService} className="h-9 w-[172px] text-[13px]" />
+        <span className="text-[12.5px] text-text-2">{t("proxies.service")}</span>
+        <ServiceSelect value={service} onChange={onService} className="h-9 w-[176px] rounded-full text-[13px]" />
       </div>
     </PageHeader>
   );

@@ -69,6 +69,17 @@
     border: 1px solid var(--lx-line);
   }
 
+  /* The names of a table's columns; opaque, the rows pass under it. */
+  .lx-columns {
+    background: #131d3d;
+    border-bottom: 1px solid var(--lx-line);
+    color: var(--lx-text-2);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
   /* The tile with the first letter of a profile, in the profile's own colour (`--mark`). */
   .lx-mark {
     color: color-mix(in oklab, var(--mark) 55%, #fff);

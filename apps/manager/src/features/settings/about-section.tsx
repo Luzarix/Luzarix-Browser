@@ -27,7 +27,7 @@ export function AboutSection() {
   return (
     <Card hue="brand" icon={Info} title={t("settings.about")}>
       <p className="text-[13px]">{t("settings.about_version", { version: about.version, license: about.license })}</p>
-      <pre data-testid="about-notice" className="max-h-72 overflow-y-auto lx-well rounded-[12px] p-3.5 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap text-text-2 select-text">
+      <pre data-testid="about-notice" className="lx-well max-h-72 overflow-y-auto rounded-[12px] p-3.5 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap text-text-2 select-text">
         {about.notice}
       </pre>
     </Card>
