@@ -71,6 +71,12 @@
   }
 
   /* The names of a table's columns; opaque, the rows pass under it. */
+  /* The ground of a long list: the sheet's own colour, but solid. Over the sheet's gradient, every step of scrolling
+   * would paint the whole list again. Its corners follow the sheet's own (20px less its edge). */
+  .lx-list {
+    background: #0e1732;
+    border-bottom-right-radius: 19px;
+  }
   .lx-columns {
     background: #131d3d;
     border-bottom: 1px solid var(--lx-line);

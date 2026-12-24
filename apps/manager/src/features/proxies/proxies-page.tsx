@@ -83,7 +83,7 @@ export function ProxiesPage({ offline, onReconnect }: PageLink) {
       <Toolbar state={state} filter={filter} onFilter={setFilter} shown={shown} offline={offline} service={service} onService={setService} onAdd={() => setAdding(true)} />
       <CheckProgress checking={state.checking} />
       <Columns />
-      <div role="table" data-testid="proxy-table" className="min-h-0 flex-1 overflow-y-auto">
+      <div role="table" data-testid="proxy-table" className="lx-list min-h-0 rounded-bl-[19px] flex-1 overflow-y-auto">
         {state.error && state.proxies.length === 0 && <FailedState error={state.error} onRetry={() => void Promise.all([state.reload(), onReconnect()])} />}
         {state.error && state.proxies.length > 0 && <p className="px-5 py-3 text-[13px] text-warning">{errorText(t, state.error)}</p>}
         {state.loading && state.proxies.length === 0 && <LoadingState text={t("link.connecting")} />}

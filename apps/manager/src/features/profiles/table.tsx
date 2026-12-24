@@ -61,7 +61,7 @@ export function ProfileTable({ rows, proxies, selection, handlers, onToggleAll }
     getItemKey: (index) => rows[index].id,
   });
   return (
-    <div ref={scroller} role="grid" aria-rowcount={rows.length} data-testid="profile-table" className="h-full overflow-auto">
+    <div ref={scroller} role="grid" aria-rowcount={rows.length} data-testid="profile-table" className="lx-list h-full overflow-auto">
       <Header columns={columns} rows={rows} selection={selection} onToggleAll={onToggleAll} />
       <div role="rowgroup" style={{ height: virtualizer.getTotalSize() }} className="relative">
         {virtualizer.getVirtualItems().map((item) => {
