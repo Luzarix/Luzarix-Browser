@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 AnisotropicFiltering = Literal["x2", "x4", "x8", "x16"]
 
 
-# The token of remote access. `Debug` does not show it.
+# The token of remote access, as `service.remote_access.token` gives it. Keep it like a password.
 ApiToken = str
 
 
