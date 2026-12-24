@@ -11,6 +11,7 @@
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
+#include "base/process/kill.h"
 #include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "base/values.h"
@@ -33,6 +34,8 @@ class PageLoad : public content::WebContentsObserver {
     // Why the navigation failed.
     net::Error error = net::OK;
     bool timed_out = false;
+    // The page's process ended before it was done.
+    bool crashed = false;
   };
   using Done = base::OnceCallback<void(Outcome)>;
 
@@ -65,6 +68,8 @@ class PageLoad : public content::WebContentsObserver {
       const content::GlobalRequestID& request_id,
       const GURL& original_url,
       const blink::mojom::ResourceLoadInfo& info) override;
+  void PrimaryMainFrameRenderProcessGone(
+      base::TerminationStatus status) override;
   void WebContentsDestroyed() override;
 
   void Loaded();

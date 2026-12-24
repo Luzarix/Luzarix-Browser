@@ -7,6 +7,7 @@ use lb_engine_link::EngineEvent;
 use lb_profile_schema::ProfileId;
 use tokio::sync::mpsc;
 
+use super::host_reports;
 use super::stop::{PATIENCE_MS, stop};
 use crate::service::Service;
 
@@ -36,6 +37,7 @@ pub(super) fn forward(
                 let page = event.params["page"].as_str().unwrap_or_default();
                 service.page_models.forget_page(&id, page);
             }
+            host_reports::take(&service, &id, &event.method, &event.params);
             publish(&service, event);
         }
     });

@@ -110,7 +110,7 @@ class ContextRegistry {
               RpcErrorCallback fail);
   void PrepareShutdown(base::OnceClosure done);
 
-  OpenContext* Find(const std::string& profile_id);
+  OpenContext* Find(const std::string& profile_id) const;
   // The channel's event sender (lbc/1 events of contexts and their pages).
   const RpcEventCallback& emitter() const { return emit_event_; }
   std::string ProfileIdForPath(const base::FilePath& profile_path) const;

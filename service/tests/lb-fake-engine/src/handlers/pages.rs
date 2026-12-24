@@ -6,8 +6,10 @@ use lb_api::methods::pages::list::PageList;
 use lb_api::methods::pages::navigate::NavigateParams;
 use lb_api::methods::pages::navigation::NavigationResult;
 use lb_api::methods::pages::open::PageOpenParams;
+use lb_api::{ErrorKind, ErrorObject};
 use serde_json::{Value, json};
 
+use super::page_requests::document_requests;
 use super::{parse, value};
 use crate::dispatch::{Outcome, not_found, unsupported};
 use crate::fixtures::title;
@@ -195,6 +197,9 @@ fn navigate(engine: &mut Engine, params: Value) -> Outcome {
     else {
         return Outcome::plain(Err(not_found("page")));
     };
+    if p.url == CRASH_ADDRESS {
+        return crash(&p.profile.0, page);
+    }
     page.url = p.url.clone();
     page.title = title(&p.url);
     context.view = PageView::default();
@@ -217,32 +222,18 @@ fn navigate(engine: &mut Engine, params: Value) -> Outcome {
     }
 }
 
-/// A page of this address has a service worker, which asks for the page's document as well.
-const SERVICE_WORKER_MARK: &str = "with-service-worker";
+/// Chrome's own address that ends the process of the page it is opened in.
+const CRASH_ADDRESS: &str = "chrome://crash";
 
-/// The `network.request` events of a page's document: the page's own and, at an address with the mark, its service
-/// worker's.
-fn document_requests(profile: &str, page: &str, url: &str) -> Vec<(String, Value)> {
-    let own = document_request(profile, page, url);
-    if !url.contains(SERVICE_WORKER_MARK) {
-        return vec![own];
+/// A page whose process crashed: it stays open and the navigation fails.
+fn crash(profile: &str, page: &PageInfo) -> Outcome {
+    let event = json!({"pid": std::process::id() + 1, "kind": "renderer", "exit_code": -1_073_741_819,
+                       "profile": profile, "pages": [page.id]});
+    Outcome {
+        result: Err(ErrorObject::new(
+            ErrorKind::NavigationFailed,
+            "the page crashed",
+        )),
+        events: vec![("host.child_crashed".into(), event)],
     }
-    let (name, mut asked) = document_request(profile, page, url);
-    if let Some(event) = asked.as_object_mut() {
-        event.remove("page");
-        event.insert(
-            "worker".into(),
-            json!({"kind": "service", "url": format!("{url}/sw.js")}),
-        );
-    }
-    vec![(name, asked), own]
-}
-
-/// The `network.request` event of a page's document (the fake engine's clock is a fixed instant).
-fn document_request(profile: &str, page: &str, url: &str) -> (String, Value) {
-    let event = json!({
-        "profile": profile, "page": page, "url": url, "method": "GET", "status": 200,
-        "resource_type": "document", "started_at": "2026-12-07T00:00:00Z", "duration_ms": 12,
-    });
-    ("network.request".into(), event)
 }

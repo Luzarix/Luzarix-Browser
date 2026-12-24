@@ -14,10 +14,6 @@ class ContextRegistry;
 // lbc/1 today (the service enables features by them, never by version).
 base::ListValue AdvertisedCapabilities();
 
-// `host.stats`: the browser process and the live renderers, each renderer with
-// the profile of its context.
-base::DictValue CollectHostStats(const ContextRegistry& contexts);
-
 // `host.log_level` {category, level}; only `*` changes anything so far.
 void ApplyLogLevel(const base::DictValue& params);
 

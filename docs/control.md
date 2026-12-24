@@ -48,11 +48,11 @@ and kinds; the service passes the engine's errors of passed-through calls to the
 |---|---|---|---|
 | `host.hello` | engine → service | `{token, engine_version, versions, capabilities, pid}` → `{version, log_levels}` | First message |
 | `host.ready` | event | `{}` | Contexts may be opened |
-| `host.stats` | service → engine | — → `{processes: [{pid, kind, memory_bytes, cpu_percent, profile?}]}` | `kind`: `browser`, `gpu`, `network`, `renderer`, `utility`, `other` |
-| `host.log_level` | service → engine | `{category, level}` → `{}` | Turns engine log categories up or down while it runs; `*` for all |
+| `host.stats` | service → engine | — → `{processes: [{pid, kind, memory_bytes, cpu_percent, profile?}]}` | Every process of the host with its private memory and its processor time over one second (100 = one core), so the answer takes that second. `kind`: `browser`, `gpu`, `network`, `renderer`, `utility`, `other` |
+| `host.log_level` | service → engine | `{category, level}` → `{}` | Turns the engine's log up or down while it runs. Its messages have no categories of their own: only `*` changes anything |
 | `host.shutdown` | service → engine | `{timeout_ms}` → `{}` | Closes every context with a flush and exits; the service ends the job after the timeout |
-| `host.child_crashed` | event | `{pid, kind, exit_code, profile?, pages?, dump?}` | A renderer crash is a crashed tab; the host itself crashing is seen by the service as a closed channel |
-| `host.warning` | event | `{category, message, profile?}` | Never secrets or cookie values |
+| `host.child_crashed` | event | `{pid, kind, exit_code, profile?, pages?, dump?}` | A process that ended without being asked. A renderer's `pages` are the crashed tabs: the service tells its clients `page.crashed` for each. The engine starts the GPU and network processes anew by itself; the host itself crashing is seen by the service as a closed channel. Check: `engine/build/processes_check.py` |
+| `host.warning` | event | `{category, message, profile?}` | Goes to the service's log. Never secrets or cookie values |
 | `host.windows_closed` | event | `{profile}` | The user closed the last window of the profile in a visible host: the service stops the profile as `profiles.stop` does (the closed window stays in the session for the next start) |
 
 Capabilities: `pooled_contexts`, `offscreen_window`, `ring_frames`, `gpu_texture`, `video_encode`, `tracer`,
@@ -67,7 +67,7 @@ One browser context per profile, named by the **profile's id** in every later ca
 | `contexts.open` | `{profile, model, network, data_key, paths, settings}` → `{}` | Opens restored tabs and start pages |
 | `contexts.close` | `{profile, flush?}` → `{}` | `flush` (default) writes cookies, storage and the session first |
 | `contexts.flush` | `{profile}` → `{}` | Writes cookies, storage and the session now |
-| `contexts.compact` | `{profile}` → `{before_bytes, after_bytes}` | Compacts databases without dropping records, before a transfer |
+| `contexts.compact` | `{profile}` → `{before_bytes, after_bytes}` | Writes the LevelDB databases of the open profile anew; see below |
 | `contexts.digest` | `{profile}` → `ContinuityDigest` | See below |
 
 - **`model`** — the resolved device model: the profile's `device` section ([`profile.md`](profile.md)) with every
@@ -95,12 +95,24 @@ One browser context per profile, named by the **profile's id** in every later ca
   picks its screen and window classes at start. An offscreen host takes the first context's primary model screen
   (bounds and work area in CSS pixels, device pixel ratio, colour depth, refresh rate) before any window exists.
 
+### Compaction
+
+`contexts.compact` runs what Chrome runs after "Clear browsing data": Local Storage, the service workers' registrations
+and the index of the file systems are written anew without overwritten and deleted records, which LevelDB otherwise keeps
+on the disk for long. Everything current stays, open pages go on, and a run cut off leaves the old database in place, so
+a loading page is no reason to refuse. IndexedDB compacts itself when a database closes; SQLite files are compacted by
+the service, on the copies of an export ([`transfer.md`](transfer.md)); caches belong to an exact copy and stay. The
+service calls it at every orderly stop, before the digest. Check: `engine/build/continuity_check.py`.
+
 ### Continuity digest
 
 What a site can recognise a profile by, without any value: per signal group of the parity set a SHA-256
 (`surfaces`); every cookie's shape (`domain`, `name`, `path`, `partition_key`, `session`, `expires_minute`, `created`,
-`http_only`, `secure`, `same_site`, `priority`); per origin the storage kinds present and a hash of their keys; a hash
-of the site settings (permissions, remembered Client Hints, HSTS, Alt-Svc); the catalogue sets; the engine version.
+`http_only`, `secure`, `same_site`, `priority`); per origin the storage kinds present and a hash over what is there
+(Local Storage, IndexedDB databases by name; the storage of an origin embedded in another site counts as its own); a hash
+of the site settings (permissions, remembered Client Hints); `connections`: what the browser remembers of the way to a
+site (`strict_transport` — HTTPS only, `alternative_service` — HTTP/3), each as a hash with its expiry, read from the
+profile's files; the catalogue sets; the engine version.
 The service writes it into a transfer file and compares it with a digest taken at the recipient's first start
 ([`transfer.md`](transfer.md)).
 

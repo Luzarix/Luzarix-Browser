@@ -23,6 +23,7 @@ pub const EVENTS: &[CatalogEntry] = &[
     CatalogEntry::event::<profile::ProfileImportProgress>(),
     CatalogEntry::event::<page::PageCreated>(),
     CatalogEntry::event::<page::PageClosed>(),
+    CatalogEntry::event::<page::PageCrashed>(),
     CatalogEntry::event::<page::PageNavigated>(),
     CatalogEntry::event::<page::PageLoaded>(),
     CatalogEntry::event::<page::PageTitle>(),
