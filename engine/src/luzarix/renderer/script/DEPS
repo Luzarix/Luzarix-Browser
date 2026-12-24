@@ -1,0 +1,13 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Include rules of //luzarix/renderer/script.
+
+include_rules = [
+  "+content/public/common",
+  "+content/public/renderer",
+  "+luzarix/common/mojom",
+  "+luzarix/renderer/script",
+  "+mojo/public/cpp/bindings",
+  "+third_party/blink/public",
+  "+v8/include",
+]
