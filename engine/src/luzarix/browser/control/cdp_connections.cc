@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "base/strings/string_view_util.h"
+#include "base/task/single_thread_task_runner.h"
 #include "content/public/browser/devtools_agent_host.h"
 
 namespace luzarix::control {
