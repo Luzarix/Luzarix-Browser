@@ -2,12 +2,14 @@
 
 pub(crate) mod cdp;
 pub(crate) mod data;
+pub(crate) mod databases;
 pub(crate) mod element;
 pub(crate) mod extensions;
 pub(crate) mod input;
 pub(crate) mod lifecycle;
 pub(crate) mod other;
 pub(crate) mod page_output;
+mod page_requests;
 pub(crate) mod pages;
 pub(crate) mod tracer;
 

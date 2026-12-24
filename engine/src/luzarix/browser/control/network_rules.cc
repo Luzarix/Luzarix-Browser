@@ -4,15 +4,22 @@
 #include "luzarix/browser/control/network_rules.h"
 
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "chrome/browser/enterprise/network_header_injection/http_header_injection_service_factory.h"
+#include "chrome/browser/enterprise/network_header_injection/http_header_injection_utils.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/enterprise/network_header_injection/core/http_header_injection_service.h"
+#include "content/public/browser/service_worker_context.h"
+#include "content/public/browser/service_worker_running_info.h"
+#include "content/public/browser/storage_partition.h"
 #include "luzarix/browser/hooks/request_rules.h"
 #include "luzarix/core/network/request_rules.h"
+#include "services/network/public/mojom/network_context.mojom.h"
+#include "third_party/blink/public/common/storage_key/storage_key.h"
 
 namespace luzarix::control {
 
@@ -60,6 +67,23 @@ std::optional<std::vector<core::RequestRule>> ReadRules(
   return rules;
 }
 
+// Stops the service workers of web sites; an extension's one is not between a
+// page and the network and may be in the middle of its own work.
+void StopServiceWorkers(Profile& profile) {
+  content::ServiceWorkerContext* workers =
+      profile.GetDefaultStoragePartition()->GetServiceWorkerContext();
+  std::set<blink::StorageKey> sites;
+  for (const auto& [version, worker] :
+       workers->GetRunningServiceWorkerInfos()) {
+    if (worker.script_url.SchemeIsHTTPOrHTTPS()) {
+      sites.insert(worker.key);
+    }
+  }
+  for (const blink::StorageKey& site : sites) {
+    workers->StopAllServiceWorkersForStorageKey(site);
+  }
+}
+
 }  // namespace
 
 bool IsNetworkRulesMethod(std::string_view method) {
@@ -93,8 +117,19 @@ void DispatchNetworkRulesMethod(ContextRegistry& registry,
     return;
   }
   const int count = static_cast<int>(rules->size());
+  const bool first = count > 0 && !service->HasRules();
   service->luzarix_rules().Set(std::move(*rules));
+  if (first) {
+    StopServiceWorkers(*ctx->profile);
+  }
   std::move(reply).Run(base::DictValue().Set("count", count));
+}
+
+mojo::PendingRemote<network::mojom::TrustedHeaderClient> RulesOfWorkerSocket(
+    content::BrowserContext* context) {
+  mojo::PendingRemote<network::mojom::TrustedHeaderClient> client;
+  enterprise_custom_headers::MaybeCreateWebSocketHeaderClient(context, &client);
+  return client;
 }
 
 }  // namespace luzarix::control

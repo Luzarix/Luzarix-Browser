@@ -22,6 +22,7 @@ pub mod file_map;
 pub mod identity;
 pub mod import;
 pub mod limits;
+pub mod machine_state;
 pub mod paths;
 pub mod template;
 

@@ -3,15 +3,10 @@
 
 #include "luzarix/browser/control/context_registry.h"
 
-#include <algorithm>
-#include <climits>
-#include <cstdint>
 #include <utility>
 #include <vector>
 
 #include "base/barrier_closure.h"
-#include "base/files/file_util.h"
-#include "base/task/thread_pool.h"
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/sessions/exit_type_service.h"
@@ -23,6 +18,8 @@
 #include "content/public/browser/storage_partition.h"
 #include "luzarix/browser/control/cdp_connections.h"
 #include "luzarix/browser/control/closed_windows.h"
+#include "luzarix/browser/control/storage_compact.h"
+#include "luzarix/browser/control/worker_requests.h"
 #include "luzarix/browser/model/context_models.h"
 #include "luzarix/browser/profile/profile_context_options.h"
 #include "services/network/public/mojom/cookie_manager.mojom.h"
@@ -31,10 +28,6 @@
 namespace luzarix::control {
 
 namespace {
-
-int ClampJsonBytes(int64_t size) {
-  return static_cast<int>(std::clamp<int64_t>(size, 0, INT_MAX));
-}
 
 void CloseProfileBrowsers(Profile* profile) {
   ProfileBrowserCollection* collection =
@@ -112,6 +105,7 @@ void ContextRegistry::Close(const base::DictValue& params,
   std::unique_ptr<OpenContext> ctx = std::move(it->second);
   contexts_.erase(it);
   ctx->cdp.clear();
+  ctx->worker_requests.reset();
   Profile* loaded = ctx->profile;
   FreezeSessionForStop(loaded);
   const bool flush = params.FindBool("flush").value_or(true);
@@ -140,24 +134,18 @@ void ContextRegistry::Compact(const base::DictValue& params,
     std::move(fail).Run("not_found", "unknown context");
     return;
   }
-  const base::FilePath path = ctx->profile_path;
-  FlushProfileState(
-      ctx->profile,
-      base::BindOnce(
-          [](base::FilePath folder, RpcReplyCallback cb) {
-            base::ThreadPool::PostTaskAndReplyWithResult(
-                FROM_HERE, {base::MayBlock()},
-                base::BindOnce(&base::ComputeDirectorySize, folder),
-                base::BindOnce(
-                    [](RpcReplyCallback out, int64_t size) {
-                      const int clamped = ClampJsonBytes(size);
-                      std::move(out).Run(base::DictValue()
-                                             .Set("before_bytes", clamped)
-                                             .Set("after_bytes", clamped));
-                    },
-                    std::move(cb)));
-          },
-          path, std::move(reply)));
+  FlushProfileState(ctx->profile,
+                    base::BindOnce(
+                        [](base::WeakPtr<Profile> profile,
+                           RpcReplyCallback cb, RpcErrorCallback err) {
+                          if (!profile) {
+                            std::move(err).Run("not_found", "context closed");
+                            return;
+                          }
+                          CompactStorage(profile.get(), std::move(cb));
+                        },
+                        ctx->profile->GetWeakPtr(), std::move(reply),
+                        std::move(fail)));
 }
 
 void ContextRegistry::OnLastWindowClosed(Profile* profile) {
@@ -183,6 +171,7 @@ void ContextRegistry::PrepareShutdown(base::OnceClosure done) {
   auto barrier = base::BarrierClosure(contexts_.size(), std::move(done));
   for (auto& [_, ctx] : contexts_) {
     ctx->cdp.clear();
+    ctx->worker_requests.reset();
     FreezeSessionForStop(ctx->profile);
     FlushProfileState(ctx->profile, barrier);
   }
