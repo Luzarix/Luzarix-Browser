@@ -3,9 +3,8 @@
 
 #include "luzarix/browser/input/window_press.h"
 
-#include <vector>
-
 #include "content/public/browser/render_widget_host_view.h"
+#include "luzarix/browser/input/window_focus.h"
 #include "luzarix/browser/window/page_popups.h"
 #include "ui/aura/window.h"
 #include "ui/gfx/geometry/rect.h"
@@ -41,41 +40,20 @@ void CloseMenuBeside(content::RenderWidgetHostView* page, gfx::Point screen) {
   }
 }
 
+// Activates the window under |screen|, as the platform does before the press
+// arrives: a popup that takes part in it, else the page's own.
 void Activate(content::RenderWidgetHostView* page, gfx::Point screen) {
-  views::Widget* pressed = nullptr;
-  bool own_popup = false;
-  std::vector<views::Widget*> active;
+  views::Widget* pressed =
+      views::Widget::GetTopLevelWidgetForNativeView(page->GetNativeView());
   for (const PagePopup& popup : window::OpenPopups(page)) {
     if (popup.bounds.Contains(screen)) {
       pressed = popup.widget;
-      own_popup = !popup.widget;
-    }
-    if (popup.widget && popup.widget->IsActive()) {
-      active.push_back(popup.widget);
     }
   }
-  // Menus and suggestions leave the active window as it is.
-  if (own_popup || (pressed && !pressed->CanActivate())) {
-    return;
-  }
-  bool left = false;
-  for (views::Widget* widget : active) {
-    if (widget != pressed) {
-      widget->Deactivate();
-      left = true;
-    }
-  }
+  // Menus, suggestions and the page's own popup leave the active window as it
+  // is.
   if (pressed) {
-    // Again, it would take the focus from what has it inside.
-    if (!pressed->IsActive()) {
-      pressed->Activate();
-    }
-  } else if (left) {
-    // The browser's window never stopped being active - the page keeps its
-    // focus -, but what waits for that, as the popup of an extension does,
-    // learns of it.
-    views::Widget::GetTopLevelWidgetForNativeView(page->GetNativeView())
-        ->OnNativeWidgetActivationChanged(/*active=*/true);
+    ActivateWindow(pressed);
   }
 }
 

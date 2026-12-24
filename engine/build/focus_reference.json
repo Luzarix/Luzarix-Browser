@@ -1,0 +1,50 @@
+{
+ "context menu": {
+  "open": {"story": ["mousedown html", "blur text [active=body, ring=None]", "contextmenu html"], "state": {"focus": true, "active": "body", "ring": null, "shown": "visible"}},
+  "close": {"story": [], "state": {"focus": true, "active": "body", "ring": null, "shown": "visible"}}
+ },
+ "context menu, a press beside": {
+  "open": {"story": ["mousedown html", "blur text [active=body, ring=None]", "contextmenu html"], "state": {"focus": true, "active": "body", "ring": null, "shown": "visible"}},
+  "close": {"story": ["mousedown html", "click html"], "state": {"focus": true, "active": "body", "ring": null, "shown": "visible"}}
+ },
+ "list": {
+  "open": {"story": ["mousedown list", "blur text [active=body, ring=None]", "focus list [active=list, ring=list]", "click list"], "state": {"focus": true, "active": "list", "ring": "list", "shown": "visible"}},
+  "close": {"story": [], "state": {"focus": true, "active": "list", "ring": "list", "shown": "visible"}}
+ },
+ "list, a choice": {
+  "open": {"story": ["mousedown list", "blur text [active=body, ring=None]", "focus list [active=list, ring=list]", "click list"], "state": {"focus": true, "active": "list", "ring": "list", "shown": "visible"}},
+  "close": {"story": ["change list", "click list"], "state": {"focus": true, "active": "list", "ring": "list", "shown": "visible"}}
+ },
+ "date picker": {
+  "open": {"story": ["mousedown pick", "blur text [active=body, ring=None]", "focus pick [active=pick]", "click pick"], "state": {"focus": true, "active": "pick", "ring": null, "shown": "visible"}},
+  "close": {"story": [], "state": {"focus": true, "active": "pick", "ring": null, "shown": "visible"}}
+ },
+ "suggestions": {
+  "open": {"story": ["mousedown field", "blur text [active=body, ring=None]", "focus field [active=field, ring=field]", "click field"], "state": {"focus": true, "active": "field", "ring": "field", "shown": "visible"}},
+  "close": {"story": [], "state": {"focus": true, "active": "field", "ring": "field", "shown": "visible"}}
+ },
+ "extension popup": {
+  "open": {"story": ["mousedown added", "blur text [active=body, ring=None]", "focus added [active=added]", "click added", "blur added [focus=False]", "blur window"], "state": {"focus": false, "active": "added", "ring": null, "shown": "visible"}},
+  "close": {"story": ["focus window", "focus added"], "state": {"focus": true, "active": "added", "ring": null, "shown": "visible"}}
+ },
+ "extension popup, a press beside": {
+  "open": {"story": ["mousedown added", "blur text [active=body, ring=None]", "focus added [active=added]", "click added", "blur added [focus=False]", "blur window"], "state": {"focus": false, "active": "added", "ring": null, "shown": "visible"}},
+  "close": {"story": ["focus window", "focus added", "mousedown html", "blur added [active=body]", "click html"], "state": {"focus": true, "active": "body", "ring": null, "shown": "visible"}}
+ },
+ "permission": {
+  "open": {"story": ["mousedown place", "blur text [active=body, ring=None]", "focus place [active=place]", "click place", "blur place [focus=False]", "blur window"], "state": {"focus": false, "active": "place", "ring": null, "shown": "visible"}},
+  "close": {"story": ["focus window", "focus place", "no place"], "state": {"focus": true, "active": "place", "ring": null, "shown": "visible"}}
+ },
+ "alert": {
+  "open": {"story": ["mousedown alert", "blur text [active=body, ring=None]", "focus alert [active=alert]", "click alert", "alert opens"], "state": {"focus": true, "active": "alert", "ring": null, "shown": "visible"}},
+  "close": {"story": ["alert closed", "blur alert [focus=False]", "blur window", "focus window [focus=True]", "focus alert"], "state": {"focus": true, "active": "alert", "ring": null, "shown": "visible"}}
+ },
+ "find bar": {
+  "open": {"story": ["key Control+KeyF text", "blur text [focus=False, ring=None]", "blur window"], "state": {"focus": false, "active": "text", "ring": null, "shown": "visible"}},
+  "close": {"story": ["focus window", "focus text [ring=text]"], "state": {"focus": true, "active": "text", "ring": "text", "shown": "visible"}}
+ },
+ "window of the page": {
+  "open": {"story": ["mousedown small", "blur text [active=body, ring=None]", "focus small [active=small]", "click small", "blur small [focus=False]", "blur window"], "state": {"focus": false, "active": "small", "ring": null, "shown": "visible"}},
+  "close": {"story": ["focus window", "focus small"], "state": {"focus": true, "active": "small", "ring": null, "shown": "visible"}}
+ }
+}

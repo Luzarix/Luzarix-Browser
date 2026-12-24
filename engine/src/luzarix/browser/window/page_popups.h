@@ -28,9 +28,12 @@ namespace luzarix::window {
 // does not reach them. The page has one itself - the list of a <select>, a date
 // or colour picker, a data list -, the others are the browser's: the context
 // menu, suggestions of autofill and passwords, bubbles of the toolbar and of
-// extensions.
+// extensions. Panels are parts of the browser's own window over the page: the
+// find bar, a script's dialog, the question for a name and a password. A
+// pointer sent to the page does reach them.
 struct PagePopup {
-  // Of the window's own host: a pointer enters there.
+  // Of the window's own host: a pointer enters there. Of a panel its window
+  // inside the host of the page.
   raw_ptr<aura::Window> root;
   // Of the page's own popup; null for a window of the browser.
   raw_ptr<content::RenderWidgetHostView> view;
@@ -43,6 +46,10 @@ struct PagePopup {
 // What is open in front of |page| and takes the pointer, the lowest first.
 // Nothing of the browser is in front of a page in the background.
 std::vector<PagePopup> OpenPopups(content::RenderWidgetHostView* page);
+
+// The panels open in front of |page|, the lowest first; all of them are under
+// OpenPopups().
+std::vector<PagePopup> OpenPanels(content::RenderWidgetHostView* page);
 
 // The window of the page whose popup |window| is; else |window| itself.
 const aura::Window* PageWindow(const aura::Window* window);
