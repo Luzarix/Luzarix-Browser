@@ -82,3 +82,16 @@ pub fn zone_for(country: &CountryCode, position: Option<(f64, f64)>) -> Option<T
     }?;
     Some(TimeZoneName(chosen.zone.clone()))
 }
+
+/// The time zone for a position in `country`: the GeoIP database's own zone when it names one, else the nearest zone
+/// of the country, else UTC.
+pub fn timezone(
+    country: &CountryCode,
+    database_zone: Option<&str>,
+    position: Option<(f64, f64)>,
+) -> TimeZoneName {
+    database_zone
+        .map(|zone| TimeZoneName(zone.to_string()))
+        .or_else(|| zone_for(country, position))
+        .unwrap_or_else(|| TimeZoneName("UTC".into()))
+}

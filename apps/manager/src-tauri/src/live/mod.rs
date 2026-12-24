@@ -8,12 +8,14 @@ mod render;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use lb_api::common::selectors::ProfileSelector;
+use lb_api::common::selectors::{PageId, ProfileSelector};
+use lb_api::events::page::PageCursor;
 use lb_api::methods::frames::close::{FramesClose, FramesCloseParams};
 use lb_api::methods::frames::open::{FramesKind, FramesOpen, FramesOpenParams};
 use lb_screen::ScreenWindow;
-use serde::Deserialize;
-use tauri::{AppHandle, Manager, WebviewWindow};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use tokio::task::JoinHandle;
 
 use crate::error::{AppError, AppResult};
@@ -22,6 +24,8 @@ use mapping::Geometry;
 use render::Render;
 
 pub mod commands;
+pub mod dialogs;
+pub mod pages;
 
 /// Where the page goes in the live window: CSS pixels of its web view.
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -47,11 +51,40 @@ struct LiveView {
 #[derive(Debug, Default)]
 pub struct LiveViews(Mutex<HashMap<String, LiveView>>);
 
+/// How every command of the live views begins.
+pub const COMMANDS: &str = "live_";
+
+/// The commands of the live views.
+pub fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        commands::live_open,
+        commands::live_attach,
+        commands::live_bounds,
+        commands::live_navigate,
+        commands::live_history,
+        dialogs::live_dialog_answer,
+        pages::live_pages,
+        pages::live_page_open,
+        pages::live_page_activate,
+        pages::live_page_close,
+        pages::live_picture,
+    ]
+}
+
 fn failure(message: impl Into<String>) -> AppError {
     AppError {
         kind: "internal_error".into(),
         message: message.into(),
         detail: None,
+    }
+}
+
+/// Sends an event with `payload` to the live window of the profile that `params` (of an `lba/1` event) names, when it is
+/// open.
+fn tell(app: &AppHandle, params: &Value, event: &str, payload: impl Serialize + Clone) {
+    let label = format!("live-{}", params["profile"].as_str().unwrap_or_default());
+    if app.get_webview_window(&label).is_some() {
+        let _ = app.emit_to(&label, event, payload);
     }
 }
 
@@ -92,31 +125,31 @@ async fn create_screen(
     Ok((screen, receiver))
 }
 
-/// The frame delivery of a live view: the active page as a ring, at most 60 frames a second, full size.
-fn frames_params(id: &str) -> FramesOpenParams {
+/// The frame delivery of a live view: `page` (else the active one) as a ring, at most 60 frames a second, full size.
+fn frames_params(id: &str, page: Option<PageId>) -> FramesOpenParams {
     FramesOpenParams {
         profile: ProfileSelector(id.to_string()),
-        page: None,
+        page,
         kind: FramesKind::Ring,
         max_fps: Some(60),
         max_size: None,
     }
 }
 
-/// Starts the live view of profile `id` in the window `label`: frames of its active page, input back to it.
+/// Starts the live view of profile `id` in the window `label`: frames of its `page` (else the active one), input back.
 /// Returns the frame size (device pixels), for the window to keep the page's proportions.
 async fn attach(
     app: &AppHandle,
     link: &ServiceLink,
     label: &str,
-    id: &str,
+    (id, page): (&str, Option<PageId>),
     bounds: Bounds,
 ) -> AppResult<(u32, u32)> {
     let window = app
         .get_webview_window(label)
         .ok_or_else(|| failure("no such window"))?;
     detach(app, link, label).await;
-    let handle = link.call::<FramesOpen>(&frames_params(id)).await?;
+    let handle = link.call::<FramesOpen>(&frames_params(id, page)).await?;
     let size = (handle.width, handle.height);
     let (screen, events) = create_screen(app, &window).await?;
     let (x, y, width, height) = physical(&window, bounds);
@@ -152,6 +185,25 @@ async fn attach(
 /// Places the screen window `hwnd` on the UI thread.
 fn place(app: &AppHandle, hwnd: isize, (x, y, width, height): (i32, i32, u32, u32)) {
     let _ = app.run_on_main_thread(move || lb_screen::place_window(hwnd, x, y, width, height));
+}
+
+/// Shows the page's cursor (`page.cursor`) over the live views of its profile.
+pub fn show_cursor(app: &AppHandle, change: PageCursor) {
+    let views = app.state::<LiveViews>();
+    let Ok(views) = views.0.lock() else { return };
+    let profile = change.profile.0.to_string();
+    let windows: Vec<isize> = views
+        .values()
+        .filter(|view| view.profile == profile)
+        .map(|view| view.screen.hwnd())
+        .collect();
+    if !windows.is_empty() {
+        let _ = app.run_on_main_thread(move || {
+            for hwnd in windows {
+                lb_screen::show_cursor(hwnd, &change.cursor);
+            }
+        });
+    }
 }
 
 /// Stops the live view of window `label`, if any: drawing, input, the frame delivery, the screen window.

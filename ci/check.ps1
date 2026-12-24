@@ -46,7 +46,7 @@ if ($hasCrates) {
         cargo clippy --workspace --all-targets --locked --target aarch64-apple-darwin -- -D warnings
     }
     Invoke-Step 'build' $service { cargo build --workspace --locked }
-    Invoke-Step 'unit tests' $service { cargo test --workspace --locked --quiet }
+    Invoke-Step 'unit tests' $service { cargo test --workspace --locked --quiet --no-fail-fast }
 }
 else {
     Write-Host '==> Rust steps skipped: the workspace has no crates yet' -ForegroundColor Yellow
@@ -97,6 +97,7 @@ else {
 Invoke-Step 'code rules' $repo { & $python ci/check_code_rules.py }
 Invoke-Step 'program version' $repo { & $python ci/program_version.py }
 Invoke-Step 'documents' $repo { & $python ci/check_docs.py }
+Invoke-Step 'licences' $repo { & $python ci/check_licences.py }
 Invoke-Step 'public scan' $repo { & $python ci/scan_public.py }
 Invoke-Step 'patch footprint' $repo { & $python ci/patch_footprint.py }
 Invoke-Step 'engine build scripts' $repo { & $python -m pytest engine/tests/build -q -p no:cacheprovider }
@@ -130,7 +131,7 @@ Invoke-Step 'manager (typecheck, lint, tests)' $manager {
 $managerCrate = Join-Path $manager 'src-tauri'
 Invoke-Step 'manager (rustfmt)' $managerCrate { cargo fmt --check }
 Invoke-Step 'manager (clippy)' $managerCrate { cargo clippy --all-targets --locked -- -D warnings }
-Invoke-Step 'manager (tests)' $managerCrate { cargo test --locked --quiet }
+Invoke-Step 'manager (tests)' $managerCrate { cargo test --locked --quiet --no-fail-fast }
 
 if ($script:failed.Count -gt 0) {
     Write-Host "Failed: $($script:failed -join ', ')" -ForegroundColor Red

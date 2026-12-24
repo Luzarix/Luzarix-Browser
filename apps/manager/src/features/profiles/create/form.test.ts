@@ -19,6 +19,7 @@ describe("new-profile form", () => {
     const draft = buildDraft(form, ["Shop"], MODEL);
     expect(draft).toMatchObject({ names: ["Shop 1"], folder: "EU", tags: ["eu", "shop"], device: MODEL });
     expect(draft.proxies).toEqual(["socks5://u:p@10.0.0.1:1080"]);
+    expect(buildDraft(form, [], MODEL, ["device.gpu"]).locks).toEqual(["device.gpu"]);
   });
 
   it("makes many profiles, each with its own generated model and the proxies in turn", () => {

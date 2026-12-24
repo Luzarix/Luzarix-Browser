@@ -1,0 +1,35 @@
+diff --git a/chrome/browser/file_select_helper.cc b/chrome/browser/file_select_helper.cc
+--- a/chrome/browser/file_select_helper.cc
++++ b/chrome/browser/file_select_helper.cc
+@@ -45,6 +45,8 @@
+ #include "content/public/browser/web_contents.h"
+ #include "content/public/common/content_features.h"
+ #include "content/public/common/url_constants.h"
++
++#include "luzarix/browser/hooks/file_dialogs.h"  // Luzarix
+ #include "net/base/filename_util.h"
+ #include "net/base/mime_util.h"
+ #include "third_party/blink/public/mojom/devtools/console_message.mojom.h"
+@@ -662,6 +664,11 @@
+   if (actor::MaybeInterceptFileChooser(*render_frame_host, listener, params)) {
+     return;
+   }
++  // Luzarix: answered over the API; never on the desktop of an offscreen host.
++  if (luzarix::hooks::TakeFileDialog(render_frame_host, listener.get(),
++                                     params)) {
++    return;
++  }
+ 
+   Profile* profile = Profile::FromBrowserContext(
+       render_frame_host->GetProcess()->GetBrowserContext());
+diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -1438,6 +1438,7 @@
+     "//media/capture:capture_switches",
+     "//media/midi",
+     "//media/webrtc",
++    "//luzarix/browser/hooks:file_dialogs",
+     "//pdf:features",
+     "//services/device/public/cpp:device_features",
+     "//services/device/public/cpp/geolocation",

@@ -8,6 +8,7 @@
 
 #include "base/functional/bind.h"
 #include "base/strings/string_util.h"
+#include "base/time/time.h"
 #include "content/public/renderer/render_frame.h"
 #include "luzarix/core/tracer/text.h"
 #include "luzarix/renderer/tracer/selectors.h"
@@ -115,6 +116,18 @@ void TracerAgent::FindElements(bool xpath,
     }
   }
   std::move(callback).Run(found.has_value(), std::move(ids));
+}
+
+void TracerAgent::Watch(uint32_t interval_ms,
+                        mojo::PendingRemote<mojom::ChangeListener> listener) {
+  const int id = next_watch_++;
+  watches_[id] = std::make_unique<ChangeWatch>(
+      *render_frame(), base::Milliseconds(interval_ms), std::move(listener),
+      base::BindOnce(&TracerAgent::Unwatch, base::Unretained(this), id));
+}
+
+void TracerAgent::Unwatch(int id) {
+  watches_.erase(id);
 }
 
 }  // namespace luzarix::renderer

@@ -131,7 +131,7 @@
       "items": {
         "$ref": "#/$defs/FieldPath"
       },
-      "description": "Fields the user fixed by hand (ADR 0009): a tool that generates the model again keeps them. The service and\nthe engine do not read them.",
+      "description": "Fields the user fixed by hand (ADR 0009): a tool that generates the model again keeps them, and\nso does the service when it gives a profile the fonts and voices of its exit's language.",
       "maxItems": 64
     }
   },
@@ -814,6 +814,17 @@
             }
           ],
           "description": "How the system draws text (Windows; ADR 0010); absent: as the host draws it."
+        },
+        "graphics_driver": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GraphicsDriver"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the user set in the graphics driver's control panel (ADR 0012); absent: the driver's defaults."
         }
       },
       "required": [
@@ -1501,6 +1512,45 @@
       ],
       "description": "DirectWrite's rendering parameters the ClearType tuner leaves in the registry."
     },
+    "GraphicsDriver": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "anisotropic_filtering": {
+          "$ref": "#/$defs/AnisotropicFiltering",
+          "description": "Anisotropic filtering the driver forces on every program (NVIDIA's \"Manage 3D settings\"; its \"Balanced\" and\n\"Quality\" image settings choose `x4` and `x8`)."
+        }
+      },
+      "required": [
+        "anisotropic_filtering"
+      ],
+      "description": "The settings of the graphics driver that change what Chrome draws."
+    },
+    "AnisotropicFiltering": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "x2",
+          "description": "2x."
+        },
+        {
+          "type": "string",
+          "const": "x4",
+          "description": "4x."
+        },
+        {
+          "type": "string",
+          "const": "x8",
+          "description": "8x."
+        },
+        {
+          "type": "string",
+          "const": "x16",
+          "description": "16x."
+        }
+      ],
+      "description": "A level of anisotropic filtering, as the control panel offers them."
+    },
     "Locale": {
       "type": "object",
       "additionalProperties": false,
@@ -1783,7 +1833,7 @@
           "items": {
             "$ref": "#/$defs/ExtensionId"
           },
-          "description": "Installed extensions that are enabled.",
+          "description": "Installed extensions that are on; every other installed one is off.",
           "maxItems": 64
         }
       },

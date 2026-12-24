@@ -87,7 +87,7 @@ pub fn generate(
         &mut draws("screen"),
     )?;
     let (screens, window) = steps::screen::parts(os, screen, class);
-    let language = steps::locale::language(request.country.as_ref());
+    let language = lb_locale::computer(request.country.as_ref()).display;
     let mut device = json!({
         "os": steps::os::os(os),
         "browser": {"brand": "chrome", "version": "engine"},
@@ -101,6 +101,11 @@ pub fn generate(
         "keyboard": "auto",
     });
     class_parts(&mut device, os, class, seed);
+    if let Some(driver) =
+        steps::graphics_driver::graphics_driver(gpu, &mut draws("graphics_driver"))
+    {
+        device["graphics_driver"] = driver;
+    }
     let device: Device = serde_json::from_value(device)
         .map_err(|e| GenerateError(format!("the generated model is invalid: {e}")))?;
     let noise = steps::seeds::noise(seed);

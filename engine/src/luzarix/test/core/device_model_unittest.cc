@@ -39,6 +39,15 @@ TEST(DeviceModelTest, HardwareConcurrencyIsAtLeastOne) {
   EXPECT_EQ(NavigatorHardwareConcurrency(model), 12);
 }
 
+TEST(DeviceModelTest, HostAnisotropyIsTheDriversUnlessWebGlIsNative) {
+  DeviceModel model;
+  EXPECT_EQ(HostAnisotropy(model), 0);
+  model.graphics_driver.anisotropic_filtering = 8;
+  EXPECT_EQ(HostAnisotropy(model), 8);
+  model.disabled_surfaces = {"webgl"};
+  EXPECT_EQ(HostAnisotropy(model), 0);
+}
+
 TEST(DeviceModelTest, DisabledSurfacesStayNative) {
   DeviceModel model;
   EXPECT_TRUE(SurfaceOn(model, "canvas"));

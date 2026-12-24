@@ -98,6 +98,7 @@ class Flattener {
       text.clear();  // A frame's text stays in that frame.
     }
     if (keep) {
+      tree_.nodes[index].begin = index;
       tree_.nodes[index].end = tree_.nodes.size();
       tree_.nodes[index].text = core::CollapseWhitespace(text, kMaxTextChars);
       if (attributes.has_label_for_dom_node_id()) {
@@ -121,7 +122,8 @@ class Flattener {
                                         std::numeric_limits<size_t>::max());
     run.text_run = true;
     if (!run.text.empty()) {
-      run.end = tree_.nodes.size() + 1;
+      run.begin = tree_.nodes.size();
+      run.end = run.begin + 1;
       tree_.nodes.push_back(std::move(run));
     }
   }

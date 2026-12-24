@@ -7,16 +7,18 @@
 #include <utility>
 #include <vector>
 
-#include "base/memory/read_only_shared_memory_region.h"
+#include "base/functional/bind.h"
 #include "base/time/time.h"
 #include "content/public/browser/render_widget_host_view.h"
+#include "luzarix/browser/capture/frame_pixels.h"
 #include "luzarix/browser/capture/win/named_frame_ring.h"
 #include "luzarix/browser/capture/win/shared_textures.h"
 #include "luzarix/core/frames/ring_layout.h"
 #include "luzarix/core/frames/ring_writer.h"
-#include "media/base/video_frame.h"
 #include "media/capture/mojom/video_capture_buffer.mojom.h"
+#include "media/capture/mojom/video_capture_types.mojom.h"
 #include "mojo/public/cpp/bindings/remote.h"
+#include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/size_conversions.h"
 
 namespace luzarix::capture {
@@ -38,13 +40,20 @@ PageCapture::PageCapture(content::RenderWidgetHostView* view,
                          gfx::Size max_size)
     : view_(view),
       ring_name_(std::move(ring_name)),
+      period_(base::Seconds(1) / max_fps),
       textures_wanted_(textures),
       max_size_(max_size),
-      capturer_(view->CreateVideoCapturer()) {
+      capturer_(view->CreateVideoCapturer()),
+      popups_(view,
+              period_,
+              base::BindRepeating(&PageCapture::OnPopupsChanged,
+                                  base::Unretained(this)),
+              base::BindRepeating(&PageCapture::OnPopupPainted,
+                                  base::Unretained(this))) {
   capturer_->SetFormat(media::PIXEL_FORMAT_ARGB);
   capturer_->SetAutoThrottlingEnabled(false);
   capturer_->SetMinSizeChangePeriod(base::TimeDelta());
-  capturer_->SetMinCapturePeriod(base::Seconds(1) / max_fps);
+  capturer_->SetMinCapturePeriod(period_);
   MatchSize(TargetSize());
   capturer_->Start(this, viz::mojom::BufferFormatPreference::kDefault);
 }
@@ -77,6 +86,8 @@ bool PageCapture::MatchSize(const gfx::Size& size) {
     return true;
   }
   size_ = size;
+  page_ = {};
+  popups_.Resize(size);
   capturer_->SetResolutionConstraints(size, size, true);
   textures_.reset();
   ring_.reset();
@@ -92,6 +103,36 @@ bool PageCapture::MatchSize(const gfx::Size& size) {
   return false;
 }
 
+void PageCapture::OnPopupsChanged() {
+  if (!popups_.empty() && page_.empty()) {
+    // The page alone, to draw them over.
+    capturer_->RequestRefreshFrame();
+    return;
+  }
+  PublishWithPopups({}, base::TimeTicks::Now());
+  if (popups_.empty()) {
+    page_ = {};
+  }
+}
+
+void PageCapture::OnPopupPainted(base::TimeTicks captured) {
+  PublishWithPopups({}, captured);
+}
+
+void PageCapture::PublishWithPopups(std::vector<core::frames::FrameRect> damage,
+                                    base::TimeTicks captured) {
+  if (!ring_ || page_.empty()) {
+    return;
+  }
+  std::vector<uint8_t> picture = page_;
+  for (const core::frames::FrameRect& part : popups_.Draw(picture)) {
+    damage.push_back(part);
+  }
+  if (!damage.empty()) {
+    Publish(picture, size_.width() * 4u, damage, captured);
+  }
+}
+
 void PageCapture::OnFrameCaptured(
     media::mojom::VideoBufferHandlePtr data,
     media::mojom::VideoFrameInfoPtr info,
@@ -105,48 +146,44 @@ void PageCapture::OnFrameCaptured(
     capturer_->RequestRefreshFrame();
     return;
   }
-  if (!ring_ || !data->is_read_only_shmem_region()) {
+  const std::optional<FramePixels> frame =
+      ReadFrame(*data, *info, content_rect);
+  if (!ring_ || !frame) {
     return;
   }
-  base::ReadOnlySharedMemoryMapping mapping =
-      data->get_read_only_shmem_region().Map();
-  if (!mapping.IsValid()) {
-    return;
-  }
-  const size_t stride =
-      media::VideoFrame::RowBytes(media::VideoFrame::Plane::kARGB,
-                                  info->pixel_format, info->coded_size.width());
-  const size_t first = content_rect.y() * stride + content_rect.x() * 4;
-  const base::span<const uint8_t> pixels =
-      base::span<const uint8_t>(mapping).subspan(first);
-
   std::vector<core::frames::FrameRect> damage;
-  const std::optional<gfx::Rect>& update = info->metadata.capture.update_rect;
-  if (update && !update->Contains(content_rect)) {
-    gfx::Rect changed = *update;
-    changed.Intersect(content_rect);
-    changed.Offset(-content_rect.x(), -content_rect.y());
-    damage.push_back(ToFrameRect(changed));
+  if (!popups_.empty() && frame->size == size_) {
+    CopyRows(*frame, page_);
+    damage.push_back(ToFrameRect(frame->changed.value_or(gfx::Rect(size_))));
+    PublishWithPopups(std::move(damage), frame->captured);
+    return;
   }
+  if (frame->changed) {
+    damage.push_back(ToFrameRect(*frame->changed));
+  }
+  Publish(frame->pixels, frame->stride, damage, frame->captured);
+}
+
+void PageCapture::Publish(base::span<const uint8_t> pixels,
+                          uint32_t stride,
+                          base::span<const core::frames::FrameRect> damage,
+                          base::TimeTicks captured) {
   core::frames::FrameIn frame;
   frame.pixels = pixels;
-  frame.stride = static_cast<uint32_t>(stride);
+  frame.stride = stride;
   frame.dpr_milli =
       static_cast<uint32_t>(view_->GetDeviceScaleFactor() * 1000 + 0.5f);
-  frame.content = {0, 0, static_cast<uint32_t>(content_rect.width()),
-                   static_cast<uint32_t>(content_rect.height())};
+  frame.content = {0, 0, static_cast<uint32_t>(size_.width()),
+                   static_cast<uint32_t>(size_.height())};
   frame.damage = damage;
   if (textures_) {
     const uint32_t texture = next_texture_++ % textures_->count();
-    frame.fence_value = textures_->Upload(texture, pixels, frame.stride);
+    frame.fence_value = textures_->Upload(texture, pixels, stride);
     frame.texture = texture;
     if (!ring_->HasPixelConsumer()) {
       frame.pixels = {};
     }
   }
-  // The frame's time: when viz began capturing the composited picture.
-  const base::TimeTicks captured =
-      info->metadata.capture_begin_time.value_or(base::TimeTicks::Now());
   if (ring_->Publish(frame, NamedFrameRing::ToRingClock(captured))) {
     ++frames_;
     last_latency_ms_ = (base::TimeTicks::Now() - captured).InMillisecondsF();

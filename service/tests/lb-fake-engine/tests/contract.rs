@@ -146,11 +146,17 @@ async fn pages_load_recorded_models_and_input_is_echoed() {
         .and_then(|nodes| nodes.iter().find(|node| node["ref"] == "f0:n10"))
         .expect("the button");
     assert_eq!(sign_in["name"], "Sign in");
-    let click = json!({"jsonrpc": "2.0", "id": 4, "method": "element.click", "params": {"profile": profile, "element": {"ref": "f0:n10"}}});
+    let locate = json!({"jsonrpc": "2.0", "id": 6, "method": "element.locate", "params": {"profile": profile, "element": {"ref": "f0:n10"}}});
+    let press = service.call(&locate).await["result"]["press"].clone();
+    assert_eq!(
+        (press["x"].as_f64(), press["y"].as_f64()),
+        (Some(800.0), Some(462.0))
+    );
+    let click = json!({"jsonrpc": "2.0", "id": 4, "method": "input.mouse", "params": {"profile": profile, "event": {"action": "click", "x": 800.0, "y": 462.0}}});
     service.call(&click).await;
     let inputs = json!({"jsonrpc": "2.0", "id": 5, "method": "script.evaluate", "params": {"profile": profile, "expression": "fake:inputs"}});
     let echoed = service.call(&inputs).await;
-    assert_eq!(echoed["result"]["value"][0]["method"], "element.click");
+    assert_eq!(echoed["result"]["value"][0]["method"], "input.mouse");
 }
 
 #[test]

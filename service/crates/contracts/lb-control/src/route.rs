@@ -11,6 +11,8 @@ use lb_profile_schema::start::{ExtensionId, StartUrl, WindowMode};
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 
+use crate::extensions::ExtensionChanges;
+
 /// The profile's route through the service's gateway. The engine opens sockets to this address only.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -84,9 +86,12 @@ pub struct ContextSettings {
     /// Pages to open after the restored tabs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub urls: Vec<StartUrl>,
-    /// Extensions to enable.
+    /// The extensions that are on; every other installed one is switched off before any of its code runs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub extensions: Vec<ExtensionId>,
+    /// What was changed about the extensions while the profile was closed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extension_changes: Option<ExtensionChanges>,
     /// Content the engine does not load.
     #[serde(default)]
     pub blocking: ContentBlocking,

@@ -32,7 +32,7 @@ An MCP client starts the server as a program; the service `lbd` is started on de
 | `page_snapshot` | `profile`, `page?` | The page as text: one line per actionable element with its `ref`, role and name |
 | `click` | `profile`, `ref`, `page?` | Scrolls the element into view, moves the pointer to it and clicks (native input) |
 | `type_text` | `profile`, `ref`, `text`, `clear?`, `page?` | Types into the element like a person (native input) |
-| `screenshot` | `profile`, `page?`, `full_page?` | A PNG of the page |
+| `screenshot` | `profile`, `page?`, `full_page?`, `marks?` | A picture of the page; `marks`: the window with boxes that carry the `ref`s of what can be clicked |
 
 A profile is named by its name or id. Take a `page_snapshot` before acting on a page and again after the page changed:
 a `ref` such as `f0:n12` names a node of that snapshot's document.

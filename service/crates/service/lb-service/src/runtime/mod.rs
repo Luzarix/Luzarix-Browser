@@ -1,13 +1,19 @@
 //! Running profiles: one engine host per profile (the isolated mode), its background task, stop and kill.
 
+pub(crate) mod cdp;
+mod counters;
 pub mod geo;
 pub(crate) mod geo_database;
+pub(crate) mod holdings;
+mod host_events;
 mod host_task;
 pub(crate) mod in_use;
+mod language_sets;
 mod launch;
 mod model;
 mod model_sets;
 pub(crate) mod network;
+pub(crate) mod page_models;
 pub mod pid_files;
 pub(crate) mod pointers;
 pub(crate) mod stop;
@@ -85,7 +91,8 @@ impl Runtime {
         hosts.keys().copied().collect()
     }
 
-    fn hosts(&self) -> std::sync::MutexGuard<'_, HashMap<ProfileId, RunningHost>> {
+    /// The running hosts, locked.
+    pub(crate) fn hosts(&self) -> std::sync::MutexGuard<'_, HashMap<ProfileId, RunningHost>> {
         self.hosts
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)

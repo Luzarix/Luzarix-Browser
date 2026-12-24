@@ -44,13 +44,14 @@ class Route:
 
 
 def open_params(profile: str, model: dict, user_data: Path, urls: list[str], network: dict | None = None,
-                restore_session: bool = True, data_key: bytes | None = None) -> dict:
-    """`contexts.open` params as the service sends them (docs/control.md)."""
+                restore_session: bool = True, data_key: bytes | None = None, settings: dict | None = None) -> dict:
+    """`contexts.open` params as the service sends them (docs/control.md); `settings` adds to the ones named here."""
     key = data_key if data_key is not None else secrets.token_bytes(32)
     return {"profile": profile, "model": model, "network": network or NO_GATEWAY,
             "data_key": base64.b64encode(key).decode(),
             "paths": {"user_data": str(user_data), "downloads": str(user_data.parent / "downloads")},
-            "settings": {"window_mode": "offscreen", "restore_session": restore_session, "urls": urls}}
+            "settings": {"window_mode": "offscreen", "restore_session": restore_session, "urls": urls,
+                         **(settings or {})}}
 
 
 class EngineError(Exception):
@@ -125,7 +126,7 @@ class Host:
         self.call("contexts.open", open_params(profile, model, user_data, urls, network=network, **options))
 
     def wait_event(self, method: str, timeout: float = 60, where=lambda params: True) -> dict:
-        """The next event `method` whose params pass `where`; other events are kept in `seen`."""
+        """The next event `method` whose params pass `where`; the events before it are gone."""
         end = time.monotonic() + timeout
         while (left := end - time.monotonic()) > 0:
             try:
@@ -135,6 +136,15 @@ class Host:
             if name == method and where(params):
                 return params
         raise TimeoutError(f"no {method} in {timeout} s")
+
+    @property
+    def profile_dir(self) -> Path:
+        """The folder of a check's one profile, its own: what a run leaves (permissions, files) must not meet the next."""
+        return self.host_dir.with_name(f"{self.host_dir.name}-profile")
+
+    def received(self) -> list[tuple[str, dict]]:
+        """The events that came and that nobody waited for."""
+        return [self.events.get_nowait() for _ in range(self.events.qsize())]
 
     def stop(self, timeout_ms: int = 10000) -> None:
         """`host.shutdown`, then ends whatever is left of the host's processes."""

@@ -12,10 +12,10 @@ use crate::methods::engines::choice::EngineChoice;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ServiceSettings {
-    /// How profiles share engine processes.
+    /// How profiles share engine processes. Every profile runs in a process of its own for now, whatever this says.
     #[serde(default)]
     pub host_mode: HostMode,
-    /// Profiles per engine host in the pooled mode.
+    /// Profiles per engine host in the pooled mode (reserved, see `host_mode`).
     #[serde(default = "default_pool_size")]
     #[schemars(range(min = 2, max = 32))]
     pub pool_size: u8,
@@ -117,7 +117,7 @@ pub enum HostMode {
     Auto,
     /// One browser process per profile.
     Isolated,
-    /// Up to `pool_size` profiles in one browser process; renderers are never shared.
+    /// Up to `pool_size` profiles in one browser process; renderers are never shared (reserved).
     Pooled,
 }
 

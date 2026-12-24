@@ -30,11 +30,12 @@ pub(crate) fn definitions() -> Vec<Value> {
         ),
         definition(
             "screenshot",
-            "A picture of the page as the browser shows it (PNG).",
+            "A picture of the page as the browser shows it.",
             schema(
                 json!({"profile": {"type": "string", "description": "profile name or id"},
                        "page": {"type": "string", "description": "page id such as p1; the active page by default"},
-                       "full_page": {"type": "boolean", "description": "the whole page, not only the window"}}),
+                       "full_page": {"type": "boolean", "description": "the whole page, not only the window"},
+                       "marks": {"type": "boolean", "description": "boxes with the `ref`s of what can be clicked, in the window"}}),
                 &["profile"],
             ),
         ),
@@ -99,13 +100,24 @@ async fn screenshot(session: &Session, arguments: &Value) -> ToolOutput {
         Ok(params) => params,
         Err(failure) => return failure,
     };
-    params["format"] = json!("png");
-    params["full_page"] = json!(args::flag(arguments, "full_page"));
-    match session.call("pages.screenshot", params).await {
+    let marks = args::flag(arguments, "marks");
+    let whole = args::flag(arguments, "full_page");
+    let taken = if marks {
+        params["marks"] = json!(true);
+        params["format"] = json!("text");
+        let snapshot = session.call("tracer.snapshot", params).await;
+        snapshot.map(|result| result["marks"].clone())
+    } else {
+        params["full_page"] = json!(whole);
+        // A long page has to stay under the message limit.
+        params["format"] = json!(if whole { "webp" } else { "png" });
+        session.call("pages.screenshot", params).await
+    };
+    match taken {
         Ok(result) => match result["data"].as_str() {
             Some(data) => ToolOutput::image(
                 data.to_string(),
-                "image/png",
+                &format!("image/{}", result["format"].as_str().unwrap_or("png")),
                 format!("{}x{} px", result["width"], result["height"]),
             ),
             None => ToolOutput::failure(

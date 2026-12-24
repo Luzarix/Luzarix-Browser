@@ -22,10 +22,18 @@ for event := range client.Events() { /* event.Name == lb.EventProfileState … e
   `lb.IsKind(err, lb.KindNotFound)` or `errors.Is(err, &lb.APIError{Kind: lb.KindConflict})`. A dead connection is
   `lb.ErrClosed`.
 - **Names**: `methods.go` holds a constant per method and event of the API, generated from `docs/api.schema.json`
-  (`go run ./tools/generate`, `-check` in CI), so a misspelt name does not compile.
+  (`go run ./tools/generate`, which also writes `api`; `-check` in CI), so a misspelt name does not compile.
 - **The service starts on demand** (`StartService: true`; `lbd` from `LB_LBD` or the PATH); `LB_API_ENDPOINT` names
   another endpoint.
-- Typed params and results per method, and the frame ring readers, follow in a later part of WU-B7-03.
+- **Frames** of a page, straight from shared memory (Windows): `ring, err := lb.OpenFrameRing(delivery.Name)`, then
+  `ring.Read(ctx, &frame)` waits for the next picture (B, G, R, X) and reports the rectangles that changed; see
+  [`docs/frames.md`](../../docs/frames.md) and `examples/saveframes`. Texture frames (`kind: "texture"`, D3D11 shared
+  textures) are not read by this library.
+- **Typed params and results**: package `luzarixbrowser/api` (generated from the schema) has a struct for every params,
+  result and event payload and a typed name per method:
+  `info, err := api.Call(ctx, client, api.MethodProfilesGet, api.ProfileTarget{Profile: "Shop"})`. Optional members
+  are left out when zero; they are pointers where zero and absent differ. Unions of several forms are `any`, with a
+  struct or constant per form.
 
 The module path is a placeholder until the repository has its public address; programs in other repositories use a
 `replace` directive for now.

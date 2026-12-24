@@ -1,0 +1,20 @@
+diff --git a/content/browser/renderer_host/render_widget_host_view_aura.cc b/content/browser/renderer_host/render_widget_host_view_aura.cc
+--- a/content/browser/renderer_host/render_widget_host_view_aura.cc
++++ b/content/browser/renderer_host/render_widget_host_view_aura.cc
+@@ -28,6 +28,8 @@
+ #include "cc/layers/layer.h"
+ #include "cc/trees/layer_tree_settings.h"
+ #include "components/input/cursor_manager.h"
++
++#include "luzarix/browser/hooks/page_cursors.h"  // Luzarix
+ #include "components/input/events_helper.h"
+ #include "components/input/render_widget_host_input_event_router.h"
+ #include "components/input/render_widget_host_view_input.h"
+@@ -1105,6 +1107,7 @@
+ }
+ 
+ void RenderWidgetHostViewAura::DisplayCursor(const ui::Cursor& cursor) {
++  luzarix::hooks::PageShowsCursor(window_, cursor.type());  // Luzarix
+   current_cursor_ = WebCursor(cursor);
+   // TODO(crbug.com/578617577): Scale custom cursors for the unbounded surface
+   // window's display when the surface escapes onto a monitor with a different

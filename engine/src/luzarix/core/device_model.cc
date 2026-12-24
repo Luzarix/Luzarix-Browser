@@ -9,6 +9,10 @@
 
 namespace luzarix::core {
 
+const KeyboardLayout& LayoutOf(const DeviceModel& model) {
+  return model.keyboard_keys ? *model.keyboard_keys : AmericanLayout();
+}
+
 double NavigatorDeviceMemory(int memory_gb) {
   if (memory_gb <= 0) {
     return 2.0;
@@ -47,6 +51,11 @@ int EngineMajorVersion(const DeviceModel& model) {
     ++digits;
   }
   return digits == 0 ? 0 : major;
+}
+
+int HostAnisotropy(const DeviceModel& model) {
+  return SurfaceOn(model, "webgl") ? model.graphics_driver.anisotropic_filtering
+                                   : 0;
 }
 
 bool SurfaceOn(const DeviceModel& model, std::string_view surface) {

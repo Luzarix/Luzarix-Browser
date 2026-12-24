@@ -1,5 +1,6 @@
 //! The owner-device records in `data/` are exactly what the converter makes of the collector samples
-//! (`tools/collector/samples/`). `LB_WRITE_CATALOG=1` rewrites them.
+//! (`tools/collector/samples/`). `LB_WRITE_CATALOG=1` rewrites them. Its keyboard is one of Windows' own layouts
+//! (`tools/collector/keyboard_layouts.py`), so it has no file.
 
 use std::path::{Path, PathBuf};
 
@@ -67,17 +68,6 @@ fn expected() -> Vec<(&'static str, String)> {
                 converted
                     .iter()
                     .map(|r| serde_json::to_value(&r.codecs).expect("codecs"))
-                    .collect(),
-            ),
-        ),
-        (
-            "keyboard_layouts",
-            file(
-                "keyboard_layouts",
-                converted
-                    .iter()
-                    .filter_map(|r| r.keyboard.as_ref())
-                    .map(|k| serde_json::to_value(k).expect("keyboard"))
                     .collect(),
             ),
         ),

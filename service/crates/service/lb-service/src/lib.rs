@@ -8,8 +8,10 @@
 pub mod components;
 pub mod convert;
 pub mod errors;
+mod extensions;
 pub mod fingerprint;
 pub mod handlers;
+mod leaks;
 pub mod ownership;
 pub mod proxy_checks;
 pub mod proxy_health;

@@ -80,6 +80,11 @@ impl Limits {
 pub(crate) struct Ending(pub(crate) Option<watch::Receiver<Option<End>>>);
 
 impl Ending {
+    /// Why the connection ends, once that is known.
+    pub(crate) fn known(&self) -> Option<End> {
+        self.0.as_ref().and_then(|receiver| *receiver.borrow())
+    }
+
     /// Returns when the connection has to end (never for a local one).
     pub(crate) async fn ended(&mut self) -> End {
         let Some(receiver) = &mut self.0 else {

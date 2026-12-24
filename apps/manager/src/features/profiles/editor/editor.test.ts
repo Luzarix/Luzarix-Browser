@@ -3,6 +3,7 @@ import type { GeneratedFingerprint, Profile } from "@/shared/api/types";
 import { exportName, formatOf, kindsOf } from "./cookie-text";
 import { GROUPS } from "./fields";
 import { coordinatesOf, coordinatesText, startingPoint } from "./geo";
+import { keyboardNames } from "./keyboards";
 import { covers, findingsAt, getAt, isLocked, setAt, steps, toggleLock } from "./paths";
 import { gpuVendor, locksAfter, regenerateRequest, withLocked } from "./regenerate";
 import { changedSections, metaOf, needsStop, tagsFrom } from "./sections";
@@ -81,6 +82,17 @@ describe("regenerate", () => {
     expect(next.noise.seed).toBe("AAAA");
   });
 
+  it("keeps the driver's setting when it is fixed, its default included", () => {
+    const forced = generated();
+    forced.device.graphics_driver = { anisotropic_filtering: "x16" };
+    const lock = ["device.graphics_driver"];
+    expect(withLocked(profile(), forced, []).device.graphics_driver).toEqual({ anisotropic_filtering: "x16" });
+    const kept = withLocked(profile(), forced, lock);
+    expect(JSON.stringify(kept.device)).not.toContain("graphics_driver");
+    const own = setAt(profile(), "device.graphics_driver", { anisotropic_filtering: "x8" });
+    expect(withLocked(own, generated(), lock).device.graphics_driver).toEqual({ anisotropic_filtering: "x8" });
+  });
+
   it("frees the model's fixed fields when the OS changes", () => {
     const locks = ["device.memory_gb", "locale.timezone"];
     const next = withLocked(profile(), generated("macos"), locks);
@@ -99,6 +111,14 @@ describe("saving", () => {
     const moved = changedSections(before, { ...setAt(before, "device.cpu.cores", 4), locks: ["device.cpu.cores"] });
     expect(Object.keys(moved).sort()).toEqual(["device", "locks"]);
     expect(needsStop(moved)).toBe(true);
+  });
+});
+
+describe("the graphics driver", () => {
+  it("is left out of the profile for the default and never saved empty", () => {
+    const own = setAt(profile(), "device.graphics_driver", { anisotropic_filtering: "x8" });
+    expect(changedSections(profile(), own).device?.graphics_driver).toEqual({ anisotropic_filtering: "x8" });
+    expect(changedSections(profile(), setAt(own, "device.graphics_driver", undefined))).toEqual({});
   });
 });
 
@@ -144,5 +164,13 @@ describe("fixed geolocation", () => {
     const place = { latitude: 52.52, longitude: 13.4, accuracy_m: 300 };
     expect(startingPoint(place)).toBe(place);
     expect(startingPoint(undefined)).toEqual({ latitude: 0, longitude: 0, accuracy_m: 50 });
+  });
+});
+
+describe("keyboards", () => {
+  it("go by name, a variant with its own word", () => {
+    const names = keyboardNames(["en-US-dvorak", "ru-RU", "de-AT", "en-US"], "en");
+    expect(names.map(([tag]) => tag)).toEqual(["en-US", "en-US-dvorak", "de-AT", "ru-RU"]);
+    expect(names[1][1]).toBe("English (United States), dvorak");
   });
 });

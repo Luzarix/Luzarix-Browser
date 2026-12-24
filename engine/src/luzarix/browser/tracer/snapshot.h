@@ -12,7 +12,9 @@
 #include "base/time/time.h"
 #include "base/types/expected.h"
 #include "base/values.h"
+#include "luzarix/browser/tracer/node_choice.h"
 #include "luzarix/browser/tracer/node_query.h"
+#include "ui/gfx/geometry/point_f.h"
 
 namespace content {
 class WebContents;
@@ -34,11 +36,19 @@ struct SnapshotRequest {
   size_t max_nodes = kDefaultMaxNodes;
   // Only the nodes this finds, with the scope kFull.
   std::optional<NodeQuery> query;
+  // Only this node and, |whole_root|, what is in it.
+  std::optional<NodeId> root;
+  bool whole_root = true;
+  // Only the topmost node at this point of the viewport (CSS pixels), with
+  // the scope kFull.
+  std::optional<gfx::PointF> point;
 };
 
 struct Snapshot {
   // The lbt/1 page model.
   base::DictValue model;
+  // Of the model's first node, when a query or a root asked for it.
+  NodeAction action;
   // Chromium's page content extraction (every frame), the frames' helpers
   // (details, selectors), building the model.
   base::TimeDelta extraction;
@@ -52,6 +62,8 @@ enum class SnapshotProblem {
   kNoContent,
   // The query's selector or expression does not parse.
   kInvalidQuery,
+  // The root is not in the page.
+  kNoSuchNode,
 };
 
 using SnapshotCallback =

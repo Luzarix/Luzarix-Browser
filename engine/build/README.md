@@ -30,6 +30,7 @@ on an NTFS disk (one Chromium version at a time) and 32 GB of memory.
 | `engine_checks.py` | Every engine check below in one run, with a summary table (gate G1, later the release pipeline) |
 | `lbc_host.py` | The service's side of `lbc/1` for checks: control channel, `host.hello`, calls, events, `contexts.open` params |
 | `surfaces_check.py`, `continuity_check.py`, `leak_check.py` | Device model surfaces in every context; a profile moved to another data folder; network leaks over a browsing session |
+| `profile_report.py` | The surface report (`report.json`, `report.html`) of one profile ([`docs/surfaces.md`](../../docs/surfaces.md)) |
 
 Pinned versions: `engine/CHROMIUM_VERSION`, `engine/UNGOOGLED_COMMIT`, `engine/UNGOOGLED_WINDOWS_COMMIT`. Tests:
 `python -m pytest engine/tests/build` (part of `ci/check.ps1`).

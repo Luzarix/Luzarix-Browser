@@ -12,6 +12,8 @@ tree; Chromium files only get short hooks that call into it (`engine/patches/luz
   ctest --test-dir <build dir> -C Release
   ```
 
+- `graphics/` — what ANGLE and Dawn call in the GPU process; ANGLE's library links it, so it knows the core and the
+  system alone.
 - `common/`, `browser/`, `renderer/`, `network/`, `automation/` — code inside Chromium processes, each folder with
   its `BUILD.gn` and `DEPS` (include rules; `core/` may include nothing from Chromium).
 - `test/` — tests mirroring the folders above.

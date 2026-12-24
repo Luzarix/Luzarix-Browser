@@ -11,6 +11,10 @@ source_set("tracer") {
     "frame_details.h",
     "frame_finds.cc",
     "frame_finds.h",
+    "hit_test.cc",
+    "hit_test.h",
+    "node_choice.cc",
+    "node_choice.h",
     "node_model.cc",
     "node_model.h",
     "node_query.cc",
@@ -27,6 +31,7 @@ source_set("tracer") {
     "//components/optimization_guide/proto:optimization_guide_proto",
     "//content/public/browser",
     "//luzarix/common/mojom",
+    "//ui/gfx/geometry",
   ]
   deps = [
     "//base:i18n",

@@ -8,15 +8,12 @@ import { Button } from "@/shared/ui/button";
 import { Chip, type ChipTone } from "@/shared/ui/chip";
 import { Dialog } from "@/shared/ui/dialog";
 import { FindingLines } from "../editor/fingerprint-tab";
+import { CARD, Heading } from "./card";
+import { LeaksCard } from "./leaks-card";
 import { useCheck, type CheckState } from "./use-check";
 import { CHECK_SITES, verdictOf, type Verdict } from "./verdict";
 
-const CARD = "flex flex-col gap-2.5 rounded-[14px] border border-white/[0.07] bg-surface-2/50 p-4";
 const TONE: Record<Verdict, ChipTone> = { ready: "success", warnings: "warning", problems: "danger" };
-
-function Heading({ children }: { children: React.ReactNode }) {
-  return <h4 className="text-[11px] font-semibold tracking-[0.08em] text-text-3 uppercase">{children}</h4>;
-}
 
 function ProxyLine({ proxy }: { proxy: ProxyInfo }) {
   const { t, language } = useI18n();
@@ -74,7 +71,7 @@ function Body({ state }: { state: CheckState }) {
     if (state.error) return <p className="text-[13px] text-warning">{errorText(t, state.error)}</p>;
     return <div className="flex justify-center py-10"><LoaderCircle className="size-5 animate-spin-slow text-text-3" /></div>;
   }
-  const verdict = verdictOf(state.report, !!state.proxy, state.proxy?.last_check);
+  const verdict = verdictOf(state.report, !!state.proxy, state.proxy?.last_check, state.leaks);
   const findings = state.report?.findings ?? [];
   return (
     <div className="flex flex-col gap-4">
@@ -87,6 +84,7 @@ function Body({ state }: { state: CheckState }) {
         {findings.length > 0 && <div className="flex flex-col gap-1.5"><FindingLines findings={findings} /></div>}
       </section>
       <NetworkCard state={state} />
+      <LeaksCard state={state} />
       <SitesCard state={state} />
       {state.error && <p className="text-[12px] text-warning">{errorText(t, state.error)}</p>}
     </div>
@@ -94,7 +92,7 @@ function Body({ state }: { state: CheckState }) {
 }
 
 /** The Check screen of one profile (plan §11.2 item 6): the validator's verdict in plain words, the proxy's exit,
- * and outside check pages opened in the running profile on request. */
+ * the leak check and outside check pages in the running profile on request. */
 export function CheckDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { t } = useI18n();
   const state = useCheck(id);

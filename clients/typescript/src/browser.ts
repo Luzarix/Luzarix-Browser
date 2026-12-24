@@ -20,3 +20,5 @@ export { type Group } from './client.ts';
 export { type ServiceEvent } from './connection.ts';
 export { ApiError, ConnectionClosed, ServiceUnavailable, isKind, type ErrorKind } from './errors.ts';
 export { API_VERSION, Methods, Events, type MethodName, type EventName } from './methods.ts';
+// Params, results, event payloads (`EventParams`) and the groups of `Client.api` (`Api`).
+export type * from './types/index.ts';

@@ -1,7 +1,9 @@
 [workspace]
 resolver = "3"
 # Crates live in crates/<group>/<crate>/ and bins/<bin>/; the group decides the rank (code-rules.toml).
-members = ["benches/*", "bins/*", "crates/*/*", "tests/lb-fake-engine", "tests/lb-test-proxies", "tests/parity"]
+members = ["benches/*", "bins/*", "crates/*/*", "tests/lb-fake-engine", "tests/lb-test-proxies", "tests/parity",
+    # The Rust client library and its example live with the other client libraries.
+    "../clients/rust", "../clients/examples/rust-view"]
 
 [workspace.package]
 version = "0.1.0"
@@ -29,6 +31,7 @@ lb-diag = { path = "crates/platform/lb-diag" }
 lb-engine-link = { path = "crates/engine/lb-engine-link" }
 lb-engine-store = { path = "crates/engine/lb-engine-store" }
 lb-encoder = { path = "crates/io/lb-encoder" }
+lb-extensions = { path = "crates/io/lb-extensions" }
 lb-formats = { path = "crates/contracts/lb-formats" }
 lb-frames = { path = "crates/io/lb-frames" }
 lb-gateway = { path = "crates/io/lb-gateway" }
@@ -37,10 +40,12 @@ lb-parity = { path = "tests/parity" }
 lb-geo = { path = "crates/io/lb-geo" }
 lb-generator = { path = "crates/logic/lb-generator" }
 lb-launcher = { path = "crates/engine/lb-launcher" }
+lb-locale = { path = "crates/logic/lb-locale" }
 lb-platform = { path = "crates/platform/lb-platform" }
 lb-profile-schema = { path = "crates/contracts/lb-profile-schema" }
 lb-proxy-check = { path = "crates/io/lb-proxy-check" }
 lb-rpc = { path = "crates/contracts/lb-rpc" }
+lb-screen = { path = "crates/platform/lb-screen" }
 lb-server = { path = "crates/service/lb-server" }
 lb-signing = { path = "crates/logic/lb-signing" }
 lb-socks = { path = "crates/logic/lb-socks" }
@@ -52,6 +57,7 @@ lb-transfer = { path = "crates/io/lb-transfer" }
 lb-udp-relay = { path = "crates/io/lb-udp-relay" }
 lb-upstream = { path = "crates/io/lb-upstream" }
 lb-validator = { path = "crates/logic/lb-validator" }
+luzarix-browser = { path = "../clients/rust" }
 lb-tracer-model = { path = "crates/contracts/lb-tracer-model" }
 libc = "0.2"
 maxminddb = "0.33.0"
@@ -59,6 +65,10 @@ native-tls = "0.2.18"
 proptest = "1.12.0"
 reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "http2", "system-proxy"] }
 rusqlite = "0.43.0"
+# Signatures of CRX files, checked only: RSA from 1024 bits and P-256, in pure Rust (every target builds without a C
+# compiler). `rsa` from 0.10.0, which closes RUSTSEC-2023-0071.
+p256 = { version = "0.14.0", default-features = false, features = ["ecdsa", "pkcs8"] }
+rsa = { version = "0.10.0", default-features = false, features = ["encoding", "pkcs1v15"] }
 # TLS of the API's network listener (lb-server) and of the test servers (lb-test-proxies); quinn: test servers only.
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
 rcgen = { version = "0.14.10", default-features = false, features = ["aws_lc_rs", "pem"] }
@@ -81,8 +91,8 @@ tokio-tungstenite = { version = "0.30.0", default-features = false, features = [
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["std", "fmt", "json", "env-filter", "registry"] }
 uuid = { version = "1.29.3", features = ["serde"] }
-windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D10", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_System_Ole", "Win32_Security", "Win32_System_RemoteDesktop", "Win32_System_Threading", "Win32_System_Variant", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging", "Wdk_Foundation", "Wdk_Graphics_Direct3D"] }
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_System_Diagnostics_Debug", "Win32_System_JobObjects", "Win32_System_Kernel", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Performance", "Win32_System_Pipes", "Win32_System_Registry", "Win32_System_Shutdown", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D10", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_System_Ole", "Win32_Security", "Win32_System_RemoteDesktop", "Win32_System_Threading", "Win32_System_Variant", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging", "Wdk_Foundation", "Wdk_Graphics_Direct3D"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_NetworkManagement_Dns", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_System_Diagnostics_Debug", "Win32_System_JobObjects", "Win32_System_Kernel", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Performance", "Win32_System_Pipes", "Win32_System_Registry", "Win32_System_Shutdown", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging"] }
 zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 zstd = { version = "0.14.5", default-features = false, features = ["zstdmt"] }
 

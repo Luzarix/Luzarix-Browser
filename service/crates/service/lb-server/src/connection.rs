@@ -47,9 +47,9 @@ pub(crate) async fn serve<I: Incoming, O: Outgoing>(
         _ = &mut writer => return End::Left,
     };
     // The writer sends what is queued. A local client gets the answers of its running calls too, one of the network
-    // does not hold its place for them.
-    drop(session);
+    // does not hold its place for them. The reason goes first: without the session the queue may end at once.
     over.send_replace(Some(end));
+    drop(session);
     if limits.is_none() {
         let _ = writer.await;
     } else if timeout(LAST_WORDS, &mut writer).await.is_err() {

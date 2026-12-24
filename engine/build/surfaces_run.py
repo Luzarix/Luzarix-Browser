@@ -34,6 +34,15 @@ def served_pages() -> dict[str, bytes]:
     return pages
 
 
+def driver_env(model: dict) -> dict[str, str]:
+    """What the service sets on the host of a model with a graphics driver setting (ADR 0012; with WebGL left native
+    the host's own driver decides): `EngineModel::host_anisotropy`."""
+    driver = model["device"].get("graphics_driver")
+    if not driver or "webgl" in (model.get("disabled_surfaces") or []):
+        return {}
+    return {"LUZARIX_ANISOTROPIC_FILTERING": driver["anisotropic_filtering"].lstrip("x")}
+
+
 def run(exe: Path, model: dict | None, scaling: bool = False, via: str = "lbc") -> dict:
     """One engine run: without a model (Chrome's own values), or with `model` delivered over `lbc/1`
     `contexts.open` on a gateway route (`lbc`, the service's way) or in the development variable (`env`, which an
@@ -47,10 +56,11 @@ def run(exe: Path, model: dict | None, scaling: bool = False, via: str = "lbc") 
             route = Route()
             # A model with its own window places it; `--window-size` would override it (as for Chrome itself).
             args = ARGS[:1] if model["device"].get("window") else ARGS[:2]
-            host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-surfaces-")), args=args, route=route)
+            host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-surfaces-")), args=args, env=driver_env(model),
+                        route=route)
             try:
                 host.start()
-                host.open(PROFILE, model, host.host_dir.parent / "user-data", [url], restore_session=False)
+                host.open(PROFILE, model, host.profile_dir, [url], restore_session=False)
                 server.wait(expected_reports, REPORT_WAIT_S)
             finally:
                 host.stop()

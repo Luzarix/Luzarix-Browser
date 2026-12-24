@@ -112,7 +112,8 @@ with another exit country gets a warning at import).
 2. **Place**: the exit IP in the GeoIP database — the user's own MaxMind-format file (`geoip_database`) or DB-IP
    Lite City (CC BY 4.0, attribution in `NOTICE` and the About screen), downloaded to `<data>/catalog/geoip/` when
    first needed and replaced by each month's edition; while a download fails the newest copy on disk serves.
-3. **From the place**: `navigator.languages` of the country (e.g. `de-DE, de, en-US, en`), the time zone (the
+3. **From the place**: `navigator.languages` and the keyboard of the country (`lb-locale`: what Chrome starts with on
+   the usual computer there, e.g. `de-DE, de, en-US, en`), the font and voice sets of that language, the time zone (the
    database's own, else the country's zone nearest to the place from the IANA `zone.tab`), and a position near the
    city centre — a random offset within the database's accuracy (at most 25 km), the same for the same profile seed,
    reported with a Wi-Fi-like accuracy of 25–150 m.
@@ -158,6 +159,17 @@ In CI and behind the manager's "Check" button (`tests/leaks/`, WU-B3-09):
 - **WebRTC**: a local STUN server reached through the proxy: candidates carry only the exit IP; with the microphone
   allowed, only the profile's local address.
 - **Online** (on demand and nightly): WebRTC and DNS leak pages of public test sites.
+
+`profiles.check_leaks` does the same for one running profile, on the user's request (about ten seconds):
+
+- a blank background tab gathers WebRTC candidates against a public STUN server and asks for a random name under
+  `example.com`; its script runs in an isolated world, open pages do not notice it and the history stays clean;
+- **connections**: the sockets of the engine's processes, read all that time, lead only to the profile's gateway and
+  its DNS endpoint; UDP sockets stay on loopback;
+- **WebRTC**: no address of this computer in the candidates (`leak`); a public address that is not the exit's is
+  reported as `differs`;
+- **DNS**: the random name is not among the names this computer's resolver keeps, where it would be found even without
+  an answer.
 
 Run: `python engine/build/leak_check.py --out <folder> [--minutes 10]` — the engine as the service runs it
 (gateway in the transparent mode, the route in the host's environment, `contexts.open` over `lbc/1`), a local STUN

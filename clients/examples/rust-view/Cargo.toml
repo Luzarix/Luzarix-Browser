@@ -1,0 +1,20 @@
+[package]
+name = "rust-view"
+description = "A window that shows a profile's page and forwards the mouse and the keyboard to it"
+workspace = "../../../service"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+clap.workspace = true
+
+# The window is Direct3D 11: elsewhere the program only says so.
+[target.'cfg(windows)'.dependencies]
+luzarix-browser.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "sync", "time"] }

@@ -1,7 +1,9 @@
 //! Handlers of `lba/1`, one module per group, one file per method. A method without a handler here is answered
 //! `method_not_found` and is not listed by `session.hello`.
 
+mod automation;
 mod engines;
+mod extensions;
 mod fingerprint;
 mod page;
 mod profiles;
@@ -25,5 +27,7 @@ pub fn register_all(table: &mut MethodTable, service: &Arc<Service>) {
     fingerprint::register(table, service);
     transfer::register(table, service);
     stream::register(table, service);
+    automation::register(table, service);
+    extensions::register(table, service);
     page::register(table, service);
 }

@@ -28,14 +28,14 @@ pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
 fn handle(
     service: &Service,
     context: &CallContext,
-    params: ProfileUpdateParams,
+    mut params: ProfileUpdateParams,
 ) -> ApiResult<ProfileInfo> {
     let id = service
         .profiles
         .resolve(&params.profile.0)
         .map_err(from_store)?;
     check(context, &service.registry.creator(&id), params.force)?;
-    check_locks(&params)?;
+    params.locks = params.locks.map(super::locks::checked).transpose()?;
     if (params.device.is_some() || params.noise.is_some())
         && is_active(service.registry.status(&id))
     {
@@ -56,18 +56,6 @@ fn handle(
     Ok(profile_info(service, profile, state))
 }
 
-/// Every lock must be a field path (ADR 0009).
-fn check_locks(params: &ProfileUpdateParams) -> ApiResult<()> {
-    let mut locks = params.locks.iter().flatten();
-    match locks.find(|path| !path.is_well_formed()) {
-        Some(bad) => Err(error(
-            ErrorKind::InvalidParams,
-            format!("locks: {} is not a field path", bad.0),
-        )),
-        None => Ok(()),
-    }
-}
-
 /// Puts every given section in place of the stored one.
 fn apply(profile: &mut Profile, params: ProfileUpdateParams) {
     if let Some(meta) = params.meta {
@@ -86,11 +74,7 @@ fn apply(profile: &mut Profile, params: ProfileUpdateParams) {
     replace(&mut profile.start, params.start);
     replace(&mut profile.automation, params.automation);
     replace(&mut profile.diagnostics, params.diagnostics);
-    if let Some(mut locks) = params.locks {
-        locks.sort();
-        locks.dedup();
-        profile.locks = locks;
-    }
+    replace(&mut profile.locks, params.locks);
 }
 
 fn replace<T>(target: &mut T, value: Option<T>) {

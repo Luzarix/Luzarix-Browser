@@ -17,7 +17,6 @@ luzarix/20-fingerprint/identity/storage-quota.patch
 luzarix/20-fingerprint/identity/chrome-launches.patch
 luzarix/20-fingerprint/identity/audio-output.patch
 luzarix/20-fingerprint/locale/timezone-controller.patch
-luzarix/20-fingerprint/locale/locale-controller.patch
 luzarix/20-fingerprint/locale/keyboard-layout-map.patch
 luzarix/20-fingerprint/locale/geolocation.patch
 luzarix/20-fingerprint/screen/web-preferences.patch
@@ -26,6 +25,7 @@ luzarix/20-fingerprint/screen/model-window.patch
 luzarix/20-fingerprint/graphics/webgl-renderer-strings.patch
 luzarix/20-fingerprint/graphics/webgl-parameters.patch
 luzarix/20-fingerprint/graphics/webgpu.patch
+luzarix/20-fingerprint/graphics/driver-filtering.patch
 luzarix/20-fingerprint/fonts/font-filter.patch
 luzarix/20-fingerprint/fonts/text-rendering.patch
 luzarix/20-fingerprint/media/speech-voices.patch
@@ -34,7 +34,19 @@ luzarix/20-fingerprint/ai/on-device-model.patch
 luzarix/30-network/closed-network.patch
 luzarix/30-network/network-service.patch
 luzarix/30-network/webrtc-local-names.patch
+luzarix/30-network/request-rules.patch
 luzarix/40-window/offscreen-window-host.patch
 luzarix/40-window/javascript-dialogs.patch
+luzarix/40-window/login-dialogs.patch
+luzarix/40-window/file-dialogs.patch
+luzarix/40-window/window-frame.patch
+luzarix/40-window/permission-prompts.patch
+luzarix/50-capture/page-cursors.patch
+luzarix/60-input/page-drags.patch
 luzarix/70-tracer/node-tree-info.patch
+luzarix/70-tracer/select-options.patch
+luzarix/80-extensions/web-store.patch
+luzarix/80-extensions/built-in-extensions.patch
+luzarix/80-extensions/extension-apis.patch
 luzarix/90-automation/navigator-webdriver.patch
+luzarix/90-automation/inspector-reads.patch
