@@ -22,6 +22,12 @@ def test_whole_css_pixels_fail():
     assert "every kind of pixel is met" in pointer_check.failures(seen(places))
 
 
+def test_a_press_squeezed_by_a_busy_browser_fails():
+    squeezed = seen([[i * EVERY_MS, *pixel] for i, pixel in enumerate(way())])
+    squeezed["presses"][1][1] = squeezed["presses"][0][1] + 0.2
+    assert pointer_check.failures(squeezed) == ["the press lasts as asked"]
+
+
 def test_the_schedule_is_in_order_and_ends_with_the_click():
     events = pointer_check.schedule()
     assert len(events) == STEPS + 2 and [e["event"]["action"] for e in events[-2:]] == ["down", "up"]
