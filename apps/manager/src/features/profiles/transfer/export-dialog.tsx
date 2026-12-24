@@ -95,7 +95,7 @@ function Options({ state }: { state: ExportState }) {
           <div key={part} className="flex items-center justify-between gap-3 text-[13px]">
             <span className="text-soft">
               {t(`transfer.part_${part}`)}
-              {state.totals && <span className="ml-1.5 text-text-3">{sizeText(state.totals.parts[part] ?? 0)}</span>}
+              {state.totals && <span className="ml-1.5 whitespace-nowrap text-text-3">{sizeText(state.totals.parts[part] ?? 0)}</span>}
             </span>
             <Switch checked={form.include[part]} onCheckedChange={(on) => change({ include: { ...form.include, [part]: on } })} />
           </div>
