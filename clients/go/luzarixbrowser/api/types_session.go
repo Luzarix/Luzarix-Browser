@@ -20,7 +20,7 @@ type HelloParams struct {
 	// Events this connection receives: exact names (`profile.state`) or a group with `*` (`page.*`).
 	Events []EventFilter `json:"events,omitzero"`
 	// Token of remote access; required on a WebSocket connection, ignored on the local pipe or socket.
-	Token *string `json:"token,omitzero"`
+	Token *ApiToken `json:"token,omitzero"`
 }
 
 // HelloResult: Result of `session.hello`.
@@ -31,7 +31,8 @@ type HelloResult struct {
 	Service string `json:"service"`
 	// The client's name as recorded.
 	Client ClientName `json:"client"`
-	// Methods this service implements.
+	// Methods this service implements for this client: a network client is not offered those that only a program on
+	// the service's computer can call.
 	Methods []string `json:"methods"`
 	// Events this service can send.
 	Events []string `json:"events"`

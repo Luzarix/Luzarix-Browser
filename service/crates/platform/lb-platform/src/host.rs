@@ -106,10 +106,28 @@ pub fn os_build() -> Option<String> {
     sys::os_build()
 }
 
+/// The names other computers may know this one by: its DNS name, alone, with its domain and as `.local`.
+pub fn names() -> Vec<String> {
+    let mut names = sys::names();
+    let short = names.first().and_then(|name| name.split('.').next());
+    if let Some(short) = short.map(str::to_string) {
+        names.push(format!("{short}.local"));
+        names.push(short);
+    }
+    names.retain(|name| !name.is_empty());
+    names.sort();
+    names.dedup();
+    names
+}
+
 #[cfg(windows)]
 mod sys {
     pub(super) fn facts() -> super::HostFacts {
         crate::win::host::facts()
+    }
+
+    pub(super) fn names() -> Vec<String> {
+        crate::win::names::dns_names()
     }
 
     pub(super) fn os_build() -> Option<String> {
@@ -119,6 +137,17 @@ mod sys {
 
 #[cfg(not(windows))]
 mod sys {
+    pub(super) fn names() -> Vec<String> {
+        let mut buffer = [0u8; 256];
+        // SAFETY: `buffer` is writable for the length given.
+        let status = unsafe { libc::gethostname(buffer.as_mut_ptr().cast(), buffer.len()) };
+        let end = buffer.iter().position(|&byte| byte == 0);
+        match (status, end) {
+            (0, Some(end)) => vec![String::from_utf8_lossy(&buffer[..end]).into_owned()],
+            _ => Vec::new(),
+        }
+    }
+
     pub(super) fn facts() -> super::HostFacts {
         super::HostFacts {
             os: "macos",

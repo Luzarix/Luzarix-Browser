@@ -11,14 +11,27 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+futures-util.workspace = true
 lb-api.workspace = true
 lb-platform.workspace = true
 lb-rpc.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tokio = { workspace = true, features = ["rt", "sync", "io-util", "macros", "time"] }
+sha2.workspace = true
+subtle.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "io-util", "macros", "net", "time"] }
+tokio-tungstenite.workspace = true
+tracing.workspace = true
+
+# TLS of the network listener: ring's C part builds with the Windows toolchain only, so the macOS check goes without
+# it until stage E builds on macOS itself (as with zstd in lb-transfer).
+[target.'cfg(windows)'.dependencies]
+rcgen.workspace = true
+rustls.workspace = true
+tokio-rustls.workspace = true
 
 [dev-dependencies]
+futures-util.workspace = true
 lb-profile-schema.workspace = true
 time.workspace = true
 uuid.workspace = true

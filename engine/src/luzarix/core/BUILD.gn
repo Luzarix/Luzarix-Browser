@@ -3,6 +3,15 @@
 
 # The pure core: standard library only, no Chromium dependencies (see DEPS).
 
+# The driver's sampler rule on its own: //luzarix/graphics carries it into ANGLE's
+# library, which links nothing else of the core.
+source_set("driver_filtering") {
+  sources = [
+    "gpu/driver_filtering.cc",
+    "gpu/driver_filtering.h",
+  ]
+}
+
 source_set("core") {
   sources = [
     "ai/on_device_model.cc",
@@ -20,9 +29,13 @@ source_set("core") {
     "fonts/font_names.h",
     "frames/overlay.cc",
     "frames/overlay.h",
+    "frames/overlay_stack.cc",
+    "frames/overlay_stack.h",
     "frames/ring_layout.h",
     "frames/ring_writer.cc",
     "frames/ring_writer.h",
+    "frames/window_stack.cc",
+    "frames/window_stack.h",
     "gpu/gpu_set.h",
     "gpu/webgl_parameters.cc",
     "gpu/webgl_parameters.h",
@@ -53,4 +66,5 @@ source_set("core") {
     "tracer/text.cc",
     "tracer/text.h",
   ]
+  public_deps = [ ":driver_filtering" ]
 }

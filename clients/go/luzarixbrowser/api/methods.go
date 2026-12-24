@@ -80,11 +80,20 @@ var MethodEnginesRemove = Method[EngineRemoveParams, Empty]{"engines.remove"}
 // MethodExtensionsInstall is `extensions.install`.
 var MethodExtensionsInstall = Method[InstallParams, ExtensionInfo]{"extensions.install"}
 
+// MethodExtensionsLibraryList is `extensions.library.list`.
+var MethodExtensionsLibraryList = Method[Empty, PackageList]{"extensions.library.list"}
+
+// MethodExtensionsLibraryRemove is `extensions.library.remove`.
+var MethodExtensionsLibraryRemove = Method[PackageTarget, Empty]{"extensions.library.remove"}
+
 // MethodExtensionsList is `extensions.list`.
 var MethodExtensionsList = Method[ProfileTarget, ExtensionList]{"extensions.list"}
 
 // MethodExtensionsRemove is `extensions.remove`.
 var MethodExtensionsRemove = Method[RemoveParams, Empty]{"extensions.remove"}
+
+// MethodExtensionsUpdate is `extensions.update`.
+var MethodExtensionsUpdate = Method[ExtensionUpdateParams, ExtensionInfo]{"extensions.update"}
 
 // MethodFingerprintCatalogList is `fingerprint.catalog.list`.
 var MethodFingerprintCatalogList = Method[CatalogListParams, CatalogList]{"fingerprint.catalog.list"}
@@ -232,12 +241,3 @@ var MethodProxiesRotate = Method[ProxyRotateParams, ProxyCheck]{"proxies.rotate"
 
 // MethodProxiesUpdate is `proxies.update`.
 var MethodProxiesUpdate = Method[ProxyUpdateParams, ProxyInfo]{"proxies.update"}
-
-// MethodScriptEvaluate is `script.evaluate`.
-var MethodScriptEvaluate = Method[EvaluateParams, EvaluateResult]{"script.evaluate"}
-
-// MethodServiceInfo is `service.info`.
-var MethodServiceInfo = Method[Empty, ServiceStatus]{"service.info"}
-
-// MethodServiceSettingsGet is `service.settings.get`.
-var MethodServiceSettingsGet = Method[Empty, ServiceSettings]{"service.settings.get"}

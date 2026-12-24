@@ -63,7 +63,7 @@ async function search(cdp, text) {
 }
 
 // Clicks the status filter: 0 all, 1 running (and starting, stopping), 2 stopped.
-const STATUS_FILTER = (index) => `(document.querySelectorAll('[role=radiogroup] [role=radio]')[${index}].click(), true)`;
+const STATUS_FILTER = (index) => `(document.querySelectorAll('[data-testid=status-filter] [role=radio]')[${index}].click(), true)`;
 const ROW_COUNT = `Number(${TABLE}?.getAttribute("aria-rowcount") ?? 0)`;
 
 // The profiles were created by another program (`lbctl`): the manager asks before it stops them.

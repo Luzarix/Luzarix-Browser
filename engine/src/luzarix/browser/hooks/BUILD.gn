@@ -18,11 +18,14 @@ source_set("profile_keys") {
   ]
 }
 
-# Values of the host's model for //services/device (battery): //base only.
+# Values of the model for //services/device (battery) and the extension APIs
+# of //extensions/browser (processors, memory): //base only.
 source_set("device_values") {
   sources = [
     "battery_source.cc",
     "battery_source.h",
+    "extension_hardware.cc",
+    "extension_hardware.h",
     "host_disk.cc",
     "host_disk.h",
   ]

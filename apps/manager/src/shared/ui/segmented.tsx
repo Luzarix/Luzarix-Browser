@@ -12,15 +12,18 @@ export function Segmented<T extends string>({
   onChange,
   compact,
   className,
+  testId,
 }: {
   value: T;
   options: SegmentedOption<T>[];
   onChange: (value: T) => void;
   compact?: boolean;
   className?: string;
+  /** The name checks of the interface find this row by. */
+  testId?: string;
 }) {
   return (
-    <div role="radiogroup" className={cn("grid auto-cols-fr grid-flow-col gap-1 rounded-[12px] border border-line bg-surface-2/60 p-1", className)}>
+    <div role="radiogroup" data-testid={testId} className={cn("grid auto-cols-fr grid-flow-col gap-1 rounded-[12px] border border-line bg-surface-2/60 p-1", className)}>
       {options.map((option) => (
         <button
           key={option.value}

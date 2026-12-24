@@ -4,7 +4,9 @@
 //! page itself, and keeps the DevTools clients' WebSockets ([`crate::cdp`]).
 
 use lb_api::events::tracer as tracer_events;
-use lb_api::events::{dialog, download, frames as frame_events, network as network_events, page};
+use lb_api::events::{
+    dialog, download, extension, frames as frame_events, network as network_events, page,
+};
 use lb_api::methods::{
     clipboard, cookies, dialogs, downloads, frames, input, network, pages, permissions, script,
     storage, tracer,
@@ -39,6 +41,7 @@ pub const EVENTS: &[CatalogEntry] = &[
     CatalogEntry::event::<download::DownloadStarted>(),
     CatalogEntry::event::<download::DownloadProgress>(),
     CatalogEntry::event::<download::DownloadFinished>(),
+    CatalogEntry::event::<extension::ExtensionsChanged>(),
     CatalogEntry::event::<tracer_events::TracerChanged>(),
     CatalogEntry::event::<frame_events::FramesStats>(),
     CatalogEntry::event::<network_events::NetworkRequest>(),

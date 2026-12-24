@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, TypedDict
 
 from .common import FilePath
 from .common_2 import ExtensionId
-from .common_3 import ProfileSelector
+from .common_3 import ProfileId, ProfileSelector
 
 if TYPE_CHECKING:
     from typing_extensions import NotRequired
@@ -20,8 +20,12 @@ class ExtensionInfo(TypedDict):
     name: str
     # Version.
     version: str
-    # Enabled.
+    # On.
     enabled: bool
+    # Its button is on the toolbar, not only in the extensions menu.
+    pinned: NotRequired[bool]
+    # Icon as a `data:` URL.
+    icon: NotRequired[str | None]
 
 
 # Result of `extensions.list`.
@@ -30,19 +34,80 @@ class ExtensionList(TypedDict):
     extensions: list[ExtensionInfo]
 
 
-# Params of `extensions.install`.
+# Params of `extensions.update`: what is not given stays as it is.
+class ExtensionUpdateParams(TypedDict):
+    # The profile.
+    profile: ProfileSelector
+    # Act on a profile created by another client.
+    force: NotRequired[bool]
+    # The extension.
+    extension: ExtensionId
+    # On or off.
+    enabled: NotRequired[bool | None]
+    # On the toolbar, or in the extensions menu.
+    pinned: NotRequired[bool | None]
+
+
+# `extensions.changed`: an extension was installed, removed, switched on or off, or pinned: by a call, or by the user
+# in the profile's own window. `extensions.list` tells the rest.
+class ExtensionsChanged(TypedDict):
+    # The profile.
+    profile: ProfileId
+    # The extensions that are on now.
+    enabled: list[ExtensionId]
+
+
+# Id of a package in the library: the beginning of the hash of its files.
+PackageId = str
+
+
+# Params of `extensions.install`: `path` or `package`.
 class InstallParams(TypedDict):
     # The profile.
     profile: ProfileSelector
-    # Folder or `.crx` file.
-    path: FilePath
+    # Act on a profile created by another client.
+    force: NotRequired[bool]
+    # Folder with a `manifest.json`, a `.crx` or a `.zip` file.
+    path: NotRequired[FilePath | None]
+    # A package of the library.
+    package: NotRequired[PackageId | None]
     # Enable it.
     enable: NotRequired[bool]
+    # Pin its button to the toolbar; without it the button stays as it is (in the extensions menu at first).
+    pin: NotRequired[bool | None]
+
+
+# A package of the library.
+class PackageInfo(TypedDict):
+    # Id.
+    package: PackageId
+    # Name.
+    name: str
+    # Version.
+    version: str
+    # Icon as a `data:` URL.
+    icon: NotRequired[str | None]
+    # Size of its files.
+    size_bytes: int
+
+
+# Result of `extensions.library.list`.
+class PackageList(TypedDict):
+    # The packages, by name.
+    packages: list[PackageInfo]
+
+
+# Params that name a package.
+class PackageTarget(TypedDict):
+    # The package.
+    package: PackageId
 
 
 # Params of `extensions.remove`.
 class RemoveParams(TypedDict):
     # The profile.
     profile: ProfileSelector
+    # Act on a profile created by another client.
+    force: NotRequired[bool]
     # The extension.
     extension: ExtensionId

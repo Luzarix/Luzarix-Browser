@@ -3,19 +3,46 @@
 import type {
   AutomationCalls, ClipboardCalls, CookiesCalls, DialogsCalls, DownloadsCalls, ElementCalls, EnginesCalls,
   ExtensionsCalls, FingerprintCalls, FramesCalls, InputCalls, NetworkCalls, PagesCalls, PermissionsCalls,
-  ProfilesCalls, ProxiesCalls, ScriptCalls, ServiceCalls, SessionCalls, StorageCalls, StreamCalls, TracerCalls,
-  TransferCalls,
+  ProfilesCalls, ProxiesCalls, ScriptCalls, ServiceCalls, SessionCalls, StorageCalls, StreamCalls,
 } from './calls.ts';
+import type { Empty } from './common_2.ts';
 import type { DialogOpened } from './dialogs.ts';
 import type { DownloadFinished, DownloadProgress, DownloadStarted } from './downloads.ts';
 import type { EngineInstallProgress, EngineUpdateAvailable } from './engines.ts';
+import type { ExtensionsChanged } from './extensions.ts';
 import type { FramesStats } from './frames.ts';
 import type { NetworkRequest } from './network.ts';
 import type { PageClosed, PageCreated, PageCursor, PageLoaded, PageNavigated, PageTitle } from './pages.ts';
 import type { ProfileAdded, ProfileExportProgress, ProfileImportProgress } from './profiles_2.ts';
 import type { ProfileRemoved, ProfileStateChanged, ProfileUpdated, ProfileWarning } from './profiles_3.ts';
 import type { ProxyHealth } from './proxies.ts';
-import type { TracerChanged } from './tracer_2.ts';
+import type { AtPointParams, DiffParams, DiffResult, NodeAtPoint, QueryParams, QueryResult } from './tracer.ts';
+import type {
+  SnapshotParams, SnapshotResult, TracerChanged, UnwatchParams, WatchParams, WatchResult,
+} from './tracer_2.ts';
+import type {
+  Contact, ContactAddParams, ContactList, ContactRemoveParams, TransferIdentityInfo,
+} from './transfer.ts';
+
+export interface TracerCalls {
+  at_point(params: AtPointParams): Promise<NodeAtPoint>;
+  diff(params: DiffParams): Promise<DiffResult>;
+  query(params: QueryParams): Promise<QueryResult>;
+  snapshot(params: SnapshotParams): Promise<SnapshotResult>;
+  unwatch(params: UnwatchParams): Promise<Empty>;
+  watch(params: WatchParams): Promise<WatchResult>;
+}
+
+export interface TransferContactsCalls {
+  add(params: ContactAddParams): Promise<Contact>;
+  list(): Promise<ContactList>;
+  remove(params: ContactRemoveParams): Promise<Empty>;
+}
+
+export interface TransferCalls {
+  contacts: TransferContactsCalls;
+  identity(): Promise<TransferIdentityInfo>;
+}
 
 export interface Api {
   automation: AutomationCalls;
@@ -51,6 +78,7 @@ export interface EventParams {
   'download.started': DownloadStarted;
   'engine.install_progress': EngineInstallProgress;
   'engine.update_available': EngineUpdateAvailable;
+  'extensions.changed': ExtensionsChanged;
   'frames.stats': FramesStats;
   'network.request': NetworkRequest;
   'page.closed': PageClosed;

@@ -5,6 +5,7 @@
 
 #include <utility>
 
+#include "luzarix/browser/model/driver_filtering.h"
 #include "luzarix/browser/model/engine_model_sets.h"
 #include "luzarix/browser/model/engine_model_text.h"
 #include "luzarix/browser/model/gpu_set_json.h"
@@ -132,6 +133,10 @@ bool ReadDevice(const base::DictValue& device,
   }
   ReadWindowAndTheme(device, out);
   ReadTextRendering(device, out);
+  if (!ReadGraphicsDriver(device, out)) {
+    error = "device.graphics_driver";
+    return false;
+  }
   return true;
 }
 

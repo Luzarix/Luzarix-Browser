@@ -2,6 +2,24 @@
 
 package api
 
+// MethodScriptEvaluate is `script.evaluate`.
+var MethodScriptEvaluate = Method[EvaluateParams, EvaluateResult]{"script.evaluate"}
+
+// MethodServiceInfo is `service.info`.
+var MethodServiceInfo = Method[Empty, ServiceStatus]{"service.info"}
+
+// MethodServiceRemoteAccessReplaceToken is `service.remote_access.replace_token`.
+var MethodServiceRemoteAccessReplaceToken = Method[Empty, RemoteAccessToken]{"service.remote_access.replace_token"}
+
+// MethodServiceRemoteAccessStatus is `service.remote_access.status`.
+var MethodServiceRemoteAccessStatus = Method[Empty, RemoteAccessStatus]{"service.remote_access.status"}
+
+// MethodServiceRemoteAccessToken is `service.remote_access.token`.
+var MethodServiceRemoteAccessToken = Method[Empty, RemoteAccessToken]{"service.remote_access.token"}
+
+// MethodServiceSettingsGet is `service.settings.get`.
+var MethodServiceSettingsGet = Method[Empty, ServiceSettings]{"service.settings.get"}
+
 // MethodServiceSettingsSet is `service.settings.set`.
 var MethodServiceSettingsSet = Method[SettingsSetParams, ServiceSettings]{"service.settings.set"}
 

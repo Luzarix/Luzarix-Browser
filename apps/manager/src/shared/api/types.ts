@@ -34,6 +34,7 @@ export interface ProfileRow extends ProfileSummary {
 
 export type { ProxyCheck, ProxyExit, ProxyImportResult, ProxyInfo, ProxyProtocol } from "./proxy-types";
 export type { LeakFinding, LeakReport, LeakVerdict } from "./leak-types";
+export type { RemoteAccessStatus } from "./remote-access-types";
 
 export interface ServiceStatus {
   version: string;
@@ -231,7 +232,7 @@ export interface ServiceSettings {
   engine_updates: "auto" | "notify" | "off";
   /** `"latest"`, `"dev"` or an installed version. */
   default_engine: string;
-  remote_access: { enabled: boolean; port?: number; all_interfaces: boolean };
+  remote_access: { enabled: boolean; port?: number; all_interfaces: boolean; address?: string; origins?: string[] };
   ip_check_services?: string[];
   dns_over_https: { url: string; addresses?: string[] };
   geoip_database?: string;

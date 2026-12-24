@@ -4,6 +4,24 @@ package api
 
 // Types of `common`.
 
+// AnisotropicFiltering: A level of anisotropic filtering, as the control panel offers them.
+type AnisotropicFiltering string
+
+// Values of AnisotropicFiltering.
+const (
+	// 2x.
+	AnisotropicFilteringX2 AnisotropicFiltering = "x2"
+	// 4x.
+	AnisotropicFilteringX4 AnisotropicFiltering = "x4"
+	// 8x.
+	AnisotropicFilteringX8 AnisotropicFiltering = "x8"
+	// 16x.
+	AnisotropicFilteringX16 AnisotropicFiltering = "x16"
+)
+
+// ApiToken: The token of remote access. `Debug` does not show it.
+type ApiToken = string
+
 // Audio: The default audio output; latencies follow from the OS and the sample rate.
 type Audio struct {
 	// Sample rate in Hz (`AudioContext.sampleRate`).
@@ -224,18 +242,3 @@ const (
 	// ARM64 (Apple Silicon, Windows on ARM).
 	CpuArchArm64 CpuArch = "arm64"
 )
-
-// Cursor: Opaque position in a list, returned as `next` and passed back as `after`.
-type Cursor = string
-
-// Delivery: Where a binary result goes.
-// It is one of the values or structs that follow.
-type Delivery = any
-
-// In the response, base64 (`resource` when it would exceed the 4 MiB message limit).
-const DeliveryInline = "inline"
-
-// DeliveryFile is a form of Delivery. Written to this file; the response carries the path.
-type DeliveryFile struct {
-	File FilePath `json:"file"`
-}

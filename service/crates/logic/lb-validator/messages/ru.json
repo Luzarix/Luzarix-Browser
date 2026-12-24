@@ -2,6 +2,7 @@
  "validator.catalog.references_exist": "Набора {set} нет в каталоге устройств: профиль не собрать.",
  "validator.gpu.set_matches_os": "Видеокарта снята в {set_os}, а профиль изображает {os}.",
  "validator.gpu.angle_backend_matches_os": "Строка видеокарты «{renderer}» не похожа на графику этой ОС.",
+ "validator.gpu.driver_filtering_matches_gpu": "Принудительную анизотропную фильтрацию к Chrome применяет только драйвер NVIDIA, а видеокарта профиля — {gpu}.",
  "validator.cpu.apple_core_counts": "У чипов Apple не бывает {cores} ядер.",
  "validator.memory.plausible_for_cores": "{memory_gb} ГБ памяти — необычно для {cores} ядер.",
  "validator.screen.dpr_typical_for_os": "Масштаб экрана {dpr} необычен для этой ОС.",

@@ -8,7 +8,8 @@ use serde::{Deserialize, Serialize};
 use crate::common::selectors::ProfileSelector;
 
 lb_rpc::method!(
-    /// Removes an extension and its data from a stopped profile.
+    /// Removes an extension and its data from a profile. A stopped profile loses the extension at its next start,
+    /// before any page opens; it is not listed any more at once.
     ExtensionsRemove, "extensions.remove", RemoveParams => Empty
 );
 
@@ -18,6 +19,9 @@ lb_rpc::method!(
 pub struct RemoveParams {
     /// The profile.
     pub profile: ProfileSelector,
+    /// Act on a profile created by another client.
+    #[serde(default)]
+    pub force: bool,
     /// The extension.
     pub extension: ExtensionId,
 }

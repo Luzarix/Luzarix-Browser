@@ -4,6 +4,21 @@ package api
 
 // Types of `common`.
 
+// Cursor: Opaque position in a list, returned as `next` and passed back as `after`.
+type Cursor = string
+
+// Delivery: Where a binary result goes.
+// It is one of the values or structs that follow.
+type Delivery = any
+
+// In the response, base64 (`resource` when it would exceed the 4 MiB message limit).
+const DeliveryInline = "inline"
+
+// DeliveryFile is a form of Delivery. Written to this file; the response carries the path.
+type DeliveryFile struct {
+	File FilePath `json:"file"`
+}
+
 // OsName: OS family.
 type OsName string
 
@@ -180,6 +195,13 @@ type TextRendering struct {
 	Tuned *TunedText `json:"tuned,omitzero"`
 }
 
+// GraphicsDriver: The settings of the graphics driver that change what Chrome draws.
+type GraphicsDriver struct {
+	// Anisotropic filtering the driver forces on every program (NVIDIA's "Manage 3D settings"; its "Balanced" and
+	// "Quality" image settings choose `x4` and `x8`).
+	AnisotropicFiltering AnisotropicFiltering `json:"anisotropic_filtering"`
+}
+
 // Device: The device a profile presents to sites.
 type Device struct {
 	// Operating system.
@@ -218,25 +240,6 @@ type Device struct {
 	Theme Theme `json:"theme,omitzero"`
 	// How the system draws text (Windows; ADR 0010); absent: as the host draws it.
 	TextRendering *TextRendering `json:"text_rendering,omitzero"`
-}
-
-// DeviceClass: Kind of computer.
-type DeviceClass string
-
-// Values of DeviceClass.
-const (
-	// A desktop computer (no battery).
-	DeviceClassDesktop DeviceClass = "desktop"
-	// A laptop (battery, built-in display).
-	DeviceClassLaptop DeviceClass = "laptop"
-)
-
-// Surface: A fingerprint surface of the surface register (`docs/surfaces.md`, same order).
-type Surface = string
-
-// Diagnostics: Diagnostic switches. A disabled surface gets the engine's native value, which breaks the
-// fingerprint: this is for bisecting an engine problem only, and the validator reports it as an error.
-type Diagnostics struct {
-	// Surfaces the engine leaves native.
-	DisabledSurfaces []Surface `json:"disabled_surfaces,omitzero"`
+	// What the user set in the graphics driver's control panel (ADR 0012); absent: the driver's defaults.
+	GraphicsDriver *GraphicsDriver `json:"graphics_driver,omitzero"`
 }

@@ -413,6 +413,17 @@
             }
           ],
           "description": "How the system draws text (Windows; ADR 0010); absent: as the host draws it."
+        },
+        "graphics_driver": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GraphicsDriver"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the user set in the graphics driver's control panel (ADR 0012); absent: the driver's defaults."
         }
       },
       "required": [
@@ -1105,6 +1116,45 @@
       ],
       "description": "DirectWrite's rendering parameters the ClearType tuner leaves in the registry."
     },
+    "GraphicsDriver": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "anisotropic_filtering": {
+          "$ref": "#/$defs/AnisotropicFiltering",
+          "description": "Anisotropic filtering the driver forces on every program (NVIDIA's \"Manage 3D settings\"; its \"Balanced\" and\n\"Quality\" image settings choose `x4` and `x8`)."
+        }
+      },
+      "required": [
+        "anisotropic_filtering"
+      ],
+      "description": "The settings of the graphics driver that change what Chrome draws."
+    },
+    "AnisotropicFiltering": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "x2",
+          "description": "2x."
+        },
+        {
+          "type": "string",
+          "const": "x4",
+          "description": "4x."
+        },
+        {
+          "type": "string",
+          "const": "x8",
+          "description": "8x."
+        },
+        {
+          "type": "string",
+          "const": "x16",
+          "description": "16x."
+        }
+      ],
+      "description": "A level of anisotropic filtering, as the control panel offers them."
+    },
     "CatalogDocument": {
       "description": "A document of the device catalogue (a GPU or voice set, a keyboard layout). Its format belongs to the catalogue; `lbc/1` carries\nit unchanged."
     },
@@ -1359,7 +1409,18 @@
           "items": {
             "$ref": "#/$defs/ExtensionId"
           },
-          "description": "Extensions to enable."
+          "description": "The extensions that are on; every other installed one is switched off before any of its code runs."
+        },
+        "extension_changes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExtensionChanges"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What was changed about the extensions while the profile was closed."
         },
         "blocking": {
           "$ref": "#/$defs/ContentBlocking",
@@ -1407,6 +1468,76 @@
       "type": "string",
       "pattern": "^[a-p]{32}$",
       "description": "A Chrome extension id: 32 letters `a`–`p`."
+    },
+    "ExtensionChanges": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "remove": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExtensionId"
+          },
+          "description": "Removed ones."
+        },
+        "install": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExtensionPackage"
+          },
+          "description": "Packages to install."
+        },
+        "pin": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExtensionId"
+          },
+          "description": "Put on the toolbar."
+        },
+        "unpin": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExtensionId"
+          },
+          "description": "Taken off the toolbar."
+        }
+      },
+      "description": "What was changed about a closed profile's extensions; the engine does it before the first page opens."
+    },
+    "ExtensionPackage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ExtensionId",
+          "description": "Its id: what `key` gives."
+        },
+        "key": {
+          "type": "string",
+          "description": "Public key (base64, DER) that the id is made from; it goes into the installed manifest as Chrome puts it there."
+        },
+        "folder": {
+          "$ref": "#/$defs/FilePath",
+          "description": "The unpacked files."
+        },
+        "from_store": {
+          "type": "boolean",
+          "description": "The package was signed by the Chrome Web Store.",
+          "default": false
+        }
+      },
+      "required": [
+        "id",
+        "key",
+        "folder"
+      ],
+      "description": "Files of an extension that the engine may move into the profile."
+    },
+    "FilePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "description": "An absolute path on the computer of the service."
     },
     "ContentBlocking": {
       "type": "object",
@@ -2338,12 +2469,6 @@
       ],
       "description": "Params of `element.files`."
     },
-    "FilePath": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 4096,
-      "description": "An absolute path on the computer of the service."
-    },
     "FilesGiven": {
       "type": "object",
       "additionalProperties": false,
@@ -2554,6 +2679,145 @@
         "height"
       ],
       "description": "An image result."
+    },
+    "InstalledExtensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "extensions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InstalledExtension"
+          },
+          "description": "The extensions."
+        }
+      },
+      "required": [
+        "extensions"
+      ],
+      "description": "Result of `extensions.list`."
+    },
+    "InstalledExtension": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ExtensionId",
+          "description": "Id."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name."
+        },
+        "version": {
+          "type": "string",
+          "description": "Version."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "On."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Its button is on the toolbar."
+        },
+        "folder": {
+          "$ref": "#/$defs/FilePath",
+          "description": "Its files."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "version",
+        "enabled",
+        "pinned",
+        "folder"
+      ],
+      "description": "An extension as the engine has it."
+    },
+    "PackageInstallParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "package": {
+          "$ref": "#/$defs/ExtensionPackage",
+          "description": "The package."
+        },
+        "enable": {
+          "type": "boolean",
+          "description": "Switch it on."
+        },
+        "pin": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Its place on the toolbar; as it is when left out."
+        }
+      },
+      "required": [
+        "profile",
+        "package",
+        "enable"
+      ],
+      "description": "Params of `extensions.install`."
+    },
+    "ExtensionSwitchParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "extension": {
+          "$ref": "#/$defs/ExtensionId",
+          "description": "The extension."
+        },
+        "enabled": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "On or off."
+        },
+        "pinned": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "On the toolbar or not."
+        }
+      },
+      "required": [
+        "profile",
+        "extension"
+      ],
+      "description": "Params of `extensions.update`: what is not given stays as it is."
+    },
+    "ExtensionTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "extension": {
+          "$ref": "#/$defs/ExtensionId",
+          "description": "The extension."
+        }
+      },
+      "required": [
+        "profile",
+        "extension"
+      ],
+      "description": "Params that name an extension."
     },
     "CdpConnectionParams": {
       "type": "object",
@@ -5710,6 +5974,11 @@
           "type": "string",
           "const": "cdp",
           "description": "The hardened CDP endpoint."
+        },
+        {
+          "type": "string",
+          "const": "extensions",
+          "description": "Extensions installed, switched and removed through the engine (`extensions.*`)."
         }
       ],
       "description": "Something an engine build can do; the service enables features by capability, never by version."
@@ -6137,6 +6406,28 @@
         "download"
       ],
       "description": "`download.finished`: completed, cancelled or failed."
+    },
+    "ExtensionsChanged": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "The profile."
+        },
+        "enabled": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExtensionId"
+          },
+          "description": "The extensions that are on now."
+        }
+      },
+      "required": [
+        "profile",
+        "enabled"
+      ],
+      "description": "`extensions.changed`: an extension was installed, removed, switched on or off, or pinned: by a call, or by the user\nin the profile's own window. `extensions.list` tells the rest."
     },
     "TracerChanged": {
       "type": "object",
@@ -6699,6 +6990,38 @@
         "$ref": "#/$defs/ImageResult"
       }
     },
+    "extensions.list": {
+      "params": {
+        "$ref": "#/$defs/ContextTarget"
+      },
+      "result": {
+        "$ref": "#/$defs/InstalledExtensions"
+      }
+    },
+    "extensions.install": {
+      "params": {
+        "$ref": "#/$defs/PackageInstallParams"
+      },
+      "result": {
+        "$ref": "#/$defs/InstalledExtension"
+      }
+    },
+    "extensions.update": {
+      "params": {
+        "$ref": "#/$defs/ExtensionSwitchParams"
+      },
+      "result": {
+        "$ref": "#/$defs/InstalledExtension"
+      }
+    },
+    "extensions.remove": {
+      "params": {
+        "$ref": "#/$defs/ExtensionTarget"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
     "cdp.open": {
       "params": {
         "$ref": "#/$defs/CdpConnectionParams"
@@ -7157,6 +7480,11 @@
     "download.finished": {
       "params": {
         "$ref": "#/$defs/DownloadFinished"
+      }
+    },
+    "extensions.changed": {
+      "params": {
+        "$ref": "#/$defs/ExtensionsChanged"
       }
     },
     "tracer.changed": {

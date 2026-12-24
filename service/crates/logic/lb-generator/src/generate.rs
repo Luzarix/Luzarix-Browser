@@ -101,6 +101,11 @@ pub fn generate(
         "keyboard": "auto",
     });
     class_parts(&mut device, os, class, seed);
+    if let Some(driver) =
+        steps::graphics_driver::graphics_driver(gpu, &mut draws("graphics_driver"))
+    {
+        device["graphics_driver"] = driver;
+    }
     let device: Device = serde_json::from_value(device)
         .map_err(|e| GenerateError(format!("the generated model is invalid: {e}")))?;
     let noise = steps::seeds::noise(seed);
