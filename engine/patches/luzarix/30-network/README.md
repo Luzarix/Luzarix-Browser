@@ -5,6 +5,7 @@ behind the gateway as a SOCKS5 proxy (`--proxy-server`), or transparent (ADR 000
 through the gateway, Chrome's own DNS client with the gateway's DNS endpoint — HTTP/3 as in a real Chrome).
 
 Patches: `closed-network.patch` (`//net`), `network-service.patch` (`//services/network`; spec `network_service.py`),
+`system-proxy.patch` (`//chrome/browser/net`; spec `system_proxy.py`, check `engine/build/background_check.py`),
 `webrtc-local-names.patch` (content and Blink; spec `webrtc_local_names.py`), `request-rules.patch` (Chrome's header
 service; spec `request_rules.py`, check `engine/build/rules_check.py`), `worker-requests.patch` (Blink; spec
 `worker_requests.py`, check `engine/build/worker_requests_check.py`).
@@ -17,7 +18,8 @@ service; spec `request_rules.py`, check `engine/build/rules_check.py`), `worker-
 | `SystemHostResolverCall()` | `ResolveThroughGateway()` (SOCKS5 RESOLVE): names are never resolved on this computer |
 | `HostResolverManager` task choice | behind the proxy: no built-in DNS client and no DoH, every name to the system task (the gateway) |
 | `DnsClientImpl::BuildEffectiveConfig()` | transparent: the gateway's DNS endpoint is the only name server |
-| `NetworkContext` socket factory | transparent: `WrapSocketFactory()` — transport sockets SOCKS5 CONNECT through the gateway, datagram sockets (QUIC) through its UDP relay |
+| `NetworkContext` socket factory | transparent: `WrapSocketFactory()` — transport sockets SOCKS5 CONNECT through the gateway, datagram sockets (QUIC) through its UDP relay; the DNS client's sockets go straight to the gateway's DNS endpoint |
+| `ProxyServiceFactory::CreateProxyConfigService()` | `luzarix::hooks::ProxySettingsBehindGateway()`: with a gateway no proxy of this computer is read or searched for |
 | `p2p/socket_udp.cc` `DefaultSocketFactory()` | WebRTC's sockets are `RelayUdpSocket`: SOCKS5 UDP ASSOCIATE with the gateway |
 | `P2PSocketManager::GetDefaultLocalAddress()` | `ModelLanAddress()`: WebRTC's default local address from the device model, no UDP probe |
 | `P2PSocketManager::DoGetNetworkList()` | `ModelNetworkList()`: one interface with the model's address; this computer's interfaces are never listed |

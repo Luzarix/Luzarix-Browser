@@ -77,6 +77,16 @@ source_set("request_rules") {
   deps = [ "//url" ]
 }
 
+# The proxy settings behind a gateway, for //chrome/browser/net: no content.
+source_set("system_proxy") {
+  sources = [
+    "system_proxy.cc",
+    "system_proxy.h",
+  ]
+  public_deps = [ "//net" ]
+  deps = [ "//luzarix/network" ]
+}
+
 # The browser window of a context's model, for Chrome's window sizer:
 # //base only.
 source_set("window") {
