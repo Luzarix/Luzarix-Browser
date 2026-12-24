@@ -126,6 +126,9 @@ async fn bring_up(
         .call::<ContextsOpen>(&params)
         .await
         .map_err(|e| format!("the engine refused the profile: {}", e.message))?;
+    if params.settings.extension_changes.is_some() {
+        lb_extensions::pending::clear(&service.layout.user_data(id));
+    }
     if let Some(pid) = host.process.id() {
         let _ = pid_files::write(&service.layout, &host.id, pid, &install.executable);
     }

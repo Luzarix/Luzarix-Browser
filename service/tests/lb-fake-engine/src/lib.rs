@@ -10,6 +10,7 @@
 
 pub mod channel;
 pub mod dispatch;
+pub mod extensions;
 pub mod faults;
 pub mod fixtures;
 pub mod frames;

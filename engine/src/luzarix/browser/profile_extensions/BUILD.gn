@@ -1,0 +1,30 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Extensions of an open profile through Chrome's own extension system.
+
+source_set("profile_extensions") {
+  sources = [
+    "extension_changes.cc",
+    "extension_changes.h",
+    "extension_watcher.cc",
+    "extension_watcher.h",
+    "installed_extensions.cc",
+    "installed_extensions.h",
+    "package_install.cc",
+    "package_install.h",
+  ]
+  public_deps = [
+    "//base",
+    "//extensions/browser",
+    "//extensions/common",
+  ]
+  deps = [
+    "//chrome/browser/extensions",
+    "//chrome/browser/profiles:profile",
+    "//components/crx_file",
+    "//components/prefs",
+    "//content/public/browser",
+    "//extensions/browser:crx_installer",
+    "//extensions/browser/install",
+  ]
+}

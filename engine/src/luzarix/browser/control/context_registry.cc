@@ -39,6 +39,7 @@
 #include "luzarix/browser/profile/data_key_provider.h"
 #include "luzarix/browser/profile/host_data_key.h"
 #include "luzarix/browser/profile/profile_context_options.h"
+#include "luzarix/browser/profile_extensions/extension_watcher.h"
 #include "ui/base/base_window.h"
 #include "url/gurl.h"
 
@@ -181,8 +182,7 @@ void ContextRegistry::OnProfileLoaded(OpenRequest request,
   contexts_[request.profile_id] = std::move(ctx);
   ref.events = std::make_unique<PageEvents>(*this, ref);
   ref.downloads = std::make_unique<ContextDownloads>(*this, ref);
-  LaunchContextTabs(ref, request.start_urls);
-  std::move(reply).Run(base::DictValue());
+  PrepareContext(ref, std::move(request), std::move(reply), std::move(fail));
 }
 
 void ContextRegistry::LaunchContextTabs(

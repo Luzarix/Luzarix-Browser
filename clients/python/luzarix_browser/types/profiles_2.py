@@ -105,7 +105,7 @@ class Start(TypedDict):
     restore_session: NotRequired[bool]
     # Pages opened at start (after the restored tabs).
     urls: NotRequired[list[StartUrl]]
-    # Installed extensions that are enabled.
+    # Installed extensions that are on; every other installed one is off.
     extensions: NotRequired[list[ExtensionId]]
 
 

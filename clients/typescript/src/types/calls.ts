@@ -15,7 +15,9 @@ import type {
   UploadParams,
 } from './element.ts';
 import type { EngineInfo, EngineInstallParams, EngineList, EngineRemoveParams, EngineUpdates } from './engines.ts';
-import type { ExtensionInfo, ExtensionList, InstallParams, RemoveParams } from './extensions.ts';
+import type {
+  ExtensionInfo, ExtensionList, ExtensionUpdateParams, InstallParams, PackageList, PackageTarget, RemoveParams,
+} from './extensions.ts';
 import type {
   CatalogList, CatalogListParams, GeneratedFingerprint, ValidateParams, ValidationReport,
 } from './fingerprint.ts';
@@ -50,8 +52,6 @@ import type {
 import type { HelloParams, HelloResult } from './session.ts';
 import type { StorageClearParams } from './storage.ts';
 import type { StreamHandle, StreamStartParams, StreamStopParams, StreamTotals } from './stream.ts';
-import type { AtPointParams, DiffParams, DiffResult, NodeAtPoint, QueryParams, QueryResult } from './tracer.ts';
-import type { SnapshotParams, SnapshotResult, UnwatchParams, WatchParams, WatchResult } from './tracer_2.ts';
 
 export interface AutomationCdpCalls {
   disable(params: ProfileTarget): Promise<Empty>;
@@ -103,10 +103,17 @@ export interface EnginesCalls {
   remove(params: EngineRemoveParams): Promise<Empty>;
 }
 
+export interface ExtensionsLibraryCalls {
+  list(): Promise<PackageList>;
+  remove(params: PackageTarget): Promise<Empty>;
+}
+
 export interface ExtensionsCalls {
   install(params: InstallParams): Promise<ExtensionInfo>;
+  library: ExtensionsLibraryCalls;
   list(params: ProfileTarget): Promise<ExtensionList>;
   remove(params: RemoveParams): Promise<Empty>;
+  update(params: ExtensionUpdateParams): Promise<ExtensionInfo>;
 }
 
 export interface FingerprintCatalogCalls {
@@ -227,13 +234,4 @@ export interface StorageCalls {
 export interface StreamCalls {
   start(params: StreamStartParams): Promise<StreamHandle>;
   stop(params: StreamStopParams): Promise<StreamTotals>;
-}
-
-export interface TracerCalls {
-  at_point(params: AtPointParams): Promise<NodeAtPoint>;
-  diff(params: DiffParams): Promise<DiffResult>;
-  query(params: QueryParams): Promise<QueryResult>;
-  snapshot(params: SnapshotParams): Promise<SnapshotResult>;
-  unwatch(params: UnwatchParams): Promise<Empty>;
-  watch(params: WatchParams): Promise<WatchResult>;
 }

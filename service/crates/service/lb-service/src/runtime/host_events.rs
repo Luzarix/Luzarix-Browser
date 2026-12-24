@@ -12,6 +12,7 @@ use crate::service::Service;
 
 /// Hands one event to whom it concerns.
 pub(super) fn publish(service: &Service, event: EngineEvent) {
+    crate::extensions::observe(service, &event);
     if event.method.starts_with("cdp.") {
         service.cdp.deliver(&event.method, event.params);
     } else if !event.method.starts_with("host.") {

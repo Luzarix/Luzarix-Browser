@@ -13,7 +13,7 @@ use lb_profile_schema::{EngineVersion, ProfileState};
 use lb_server::{CallContext, MethodTable};
 use lb_transfer::import::{Opened, StagedProfile, unpack};
 
-use crate::errors::{ApiResult, error};
+use crate::errors::{ApiResult, error, from_store};
 use crate::service::Service;
 use crate::transfer::adopt::adopt;
 use crate::transfer::continuity::{Expected, expect};
@@ -76,6 +76,16 @@ fn expected(opened: &Opened, staged: &StagedProfile) -> Expected {
     }
 }
 
+/// Extensions from somebody else's hands stay off until the recipient confirms them.
+fn extensions_off(staged: &mut StagedProfile) -> ApiResult<()> {
+    if staged.profile.start.extensions.is_empty() {
+        return Ok(());
+    }
+    staged.profile.start.extensions.clear();
+    let bytes = serde_json::to_vec_pretty(&staged.profile).unwrap_or_default();
+    std::fs::write(staged.folder.join("profile.json"), bytes).map_err(|e| from_store(e.into()))
+}
+
 async fn handle(
     service: &Arc<Service>,
     context: &CallContext,
@@ -94,7 +104,10 @@ async fn handle(
         Ok(Ok((opened, staged))) => {
             let engine_installed = engine_for(service, &opened.manifest.min_engine).await;
             let mut profiles = Vec::new();
-            for profile in staged {
+            for mut profile in staged {
+                if !params.enable_extensions {
+                    extensions_off(&mut profile)?;
+                }
                 expect(&profile.folder, &expected(&opened, &profile));
                 if let Some(summary) = adopt(service, profile, params.on_conflict, &context.client)?
                 {

@@ -17,7 +17,9 @@ from .element import (
     UploadParams,
 )
 from .engines import EngineInfo, EngineInstallParams, EngineList, EngineRemoveParams, EngineUpdates
-from .extensions import ExtensionInfo, ExtensionList, InstallParams, RemoveParams
+from .extensions import (
+    ExtensionInfo, ExtensionList, ExtensionUpdateParams, InstallParams, PackageList, PackageTarget, RemoveParams,
+)
 from .fingerprint import CatalogList, CatalogListParams, GeneratedFingerprint, ValidateParams, ValidationReport
 from .frames import FramesCloseParams, FramesHandle, FramesOpenParams
 from .input import DragParams, KeyParams, MouseParams, MoveToParams, ScheduleParams, ScheduleResult
@@ -47,7 +49,6 @@ from .storage import StorageClearParams
 from .stream import StreamHandle, StreamStartParams, StreamStopParams, StreamTotals
 from .tracer import AtPointParams, DiffParams, DiffResult, NodeAtPoint, QueryParams
 from .tracer_2 import QueryResult, SnapshotParams, SnapshotResult, UnwatchParams, WatchParams, WatchResult
-from .transfer import Contact, ContactAddParams, ContactList, ContactRemoveParams
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
@@ -102,10 +103,17 @@ class SyncEnginesCalls(Protocol):
     def remove(self, **params: Unpack[EngineRemoveParams]) -> Empty: ...
 
 
+class SyncExtensionsLibraryCalls(Protocol):
+    def list(self) -> PackageList: ...
+    def remove(self, **params: Unpack[PackageTarget]) -> Empty: ...
+
+
 class SyncExtensionsCalls(Protocol):
+    library: "SyncExtensionsLibraryCalls"
     def install(self, **params: Unpack[InstallParams]) -> ExtensionInfo: ...
     def list(self, **params: Unpack[ProfileTarget]) -> ExtensionList: ...
     def remove(self, **params: Unpack[RemoveParams]) -> Empty: ...
+    def update(self, **params: Unpack[ExtensionUpdateParams]) -> ExtensionInfo: ...
 
 
 class SyncFingerprintCatalogCalls(Protocol):
@@ -233,9 +241,3 @@ class SyncTracerCalls(Protocol):
     def snapshot(self, **params: Unpack[SnapshotParams]) -> SnapshotResult: ...
     def unwatch(self, **params: Unpack[UnwatchParams]) -> Empty: ...
     def watch(self, **params: Unpack[WatchParams]) -> WatchResult: ...
-
-
-class SyncTransferContactsCalls(Protocol):
-    def add(self, **params: Unpack[ContactAddParams]) -> Contact: ...
-    def list(self) -> ContactList: ...
-    def remove(self, **params: Unpack[ContactRemoveParams]) -> Empty: ...

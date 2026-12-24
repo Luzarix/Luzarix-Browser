@@ -2,7 +2,7 @@
 
 import type { FilePath } from './common.ts';
 import type { ExtensionId } from './common_2.ts';
-import type { ProfileSelector } from './common_3.ts';
+import type { ProfileId, ProfileSelector } from './common_3.ts';
 
 /** An installed extension. */
 export interface ExtensionInfo {
@@ -12,8 +12,12 @@ export interface ExtensionInfo {
   name: string;
   /** Version. */
   version: string;
-  /** Enabled. */
+  /** On. */
   enabled: boolean;
+  /** Its button is on the toolbar, not only in the extensions menu. */
+  pinned?: boolean;
+  /** Icon as a `data:` URL. */
+  icon?: string | null;
 }
 
 /** Result of `extensions.list`. */
@@ -22,20 +26,82 @@ export interface ExtensionList {
   extensions: ExtensionInfo[];
 }
 
-/** Params of `extensions.install`. */
+/** Params of `extensions.update`: what is not given stays as it is. */
+export interface ExtensionUpdateParams {
+  /** The profile. */
+  profile: ProfileSelector;
+  /** Act on a profile created by another client. */
+  force?: boolean;
+  /** The extension. */
+  extension: ExtensionId;
+  /** On or off. */
+  enabled?: boolean | null;
+  /** On the toolbar, or in the extensions menu. */
+  pinned?: boolean | null;
+}
+
+/**
+ * `extensions.changed`: an extension was installed, removed, switched on or off, or pinned: by a call, or by the
+ * user in the profile's own window. `extensions.list` tells the rest.
+ */
+export interface ExtensionsChanged {
+  /** The profile. */
+  profile: ProfileId;
+  /** The extensions that are on now. */
+  enabled: ExtensionId[];
+}
+
+/** Id of a package in the library: the beginning of the hash of its files. */
+export type PackageId = string;
+
+/** Params of `extensions.install`: `path` or `package`. */
 export interface InstallParams {
   /** The profile. */
   profile: ProfileSelector;
-  /** Folder or `.crx` file. */
-  path: FilePath;
+  /** Act on a profile created by another client. */
+  force?: boolean;
+  /** Folder with a `manifest.json`, a `.crx` or a `.zip` file. */
+  path?: FilePath | null;
+  /** A package of the library. */
+  package?: PackageId | null;
   /** Enable it. */
   enable?: boolean;
+  /** Pin its button to the toolbar; without it the button stays as it is (in the extensions menu at first). */
+  pin?: boolean | null;
+}
+
+/** A package of the library. */
+export interface PackageInfo {
+  /** Id. */
+  package: PackageId;
+  /** Name. */
+  name: string;
+  /** Version. */
+  version: string;
+  /** Icon as a `data:` URL. */
+  icon?: string | null;
+  /** Size of its files. */
+  size_bytes: number;
+}
+
+/** Result of `extensions.library.list`. */
+export interface PackageList {
+  /** The packages, by name. */
+  packages: PackageInfo[];
+}
+
+/** Params that name a package. */
+export interface PackageTarget {
+  /** The package. */
+  package: PackageId;
 }
 
 /** Params of `extensions.remove`. */
 export interface RemoveParams {
   /** The profile. */
   profile: ProfileSelector;
+  /** Act on a profile created by another client. */
+  force?: boolean;
   /** The extension. */
   extension: ExtensionId;
 }

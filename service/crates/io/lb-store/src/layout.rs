@@ -72,6 +72,11 @@ impl StoreLayout {
         self.root.join("engines")
     }
 
+    /// The library of extension packages.
+    pub fn extensions(&self) -> PathBuf {
+        self.root.join("extensions")
+    }
+
     /// The device catalogue and the GeoIP database.
     pub fn catalog(&self) -> PathBuf {
         self.root.join("catalog")
