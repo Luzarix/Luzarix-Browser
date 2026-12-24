@@ -45,6 +45,8 @@ async fn package_of(service: &Service, params: &InstallParams) -> ApiResult<Pack
             if !path.is_absolute() {
                 return Err(invalid("path", "the path must be absolute"));
             }
+            // One at a time: the same file for many profiles is unpacked once and found after that.
+            let _one = service.extension_work.lock().await;
             blocking(move || library.add(&path)).await
         }
         (None, Some(package)) => blocking(move || library.get(&package)).await,
