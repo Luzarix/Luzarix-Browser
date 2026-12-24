@@ -44,7 +44,9 @@ uncommitted `.cargo/config.toml`) points: the sources may live on a disk that is
 ## Interface checks
 
 Debug builds open the window's web view to DevTools on port 9344 (`LUZARIX_BROWSER_MANAGER_DEBUG_PORT`, `0` turns it
-off). Tests drive the interface through it (`tests/ui/`); never through the real mouse.
+off). Tests drive the interface through it (`tests/ui/`); never through the real mouse. To look at the interface element
+by element, start a debug build with `LUZARIX_BROWSER_MANAGER_INSPECT=1`: DevTools open beside the window, and the right
+button offers "Inspect". Every `manager-ui` run keeps its debug build as the artifact `manager-debug`.
 
 - Web views are created from `async` commands only (a synchronous command runs on the UI thread, where a new web view
   never loads on Windows).
