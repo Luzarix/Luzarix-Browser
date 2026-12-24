@@ -10,7 +10,7 @@ export function NetworkSection({ draft, change }: { draft: ServiceSettings; chan
   const { t } = useI18n();
   const services = (draft.ip_check_services ?? []).join("\n");
   return (
-    <Card hue="cyan" icon={Network} title={t("settings.network")}>
+    <Card lit icon={Network} title={t("settings.network")}>
       <Field label={t("settings.doh")} hint={t("settings.doh_hint")}>
         <Input defaultValue={draft.dns_over_https.url} spellCheck={false}
           onBlur={(event) => {

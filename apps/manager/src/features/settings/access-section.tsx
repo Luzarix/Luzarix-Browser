@@ -24,7 +24,7 @@ export function AccessSection({ draft, change, round }: { draft: ServiceSettings
   const access = draft.remote_access;
   const set = (next: (access: Access) => Access) => change((d) => ({ ...d, remote_access: next(d.remote_access) }));
   return (
-    <Card hue="violet" icon={KeyRound} title={t("settings.access")}>
+    <Card lit icon={KeyRound} title={t("settings.access")}>
       <SwitchRow testId="remote-switch" label={t("settings.remote")} hint={t("settings.remote_hint")} checked={access.enabled}
         onChange={(enabled) => set((a) => ({ ...a, enabled }))} />
       {access.enabled && <Where access={access} set={set} />}
