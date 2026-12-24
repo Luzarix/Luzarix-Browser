@@ -25,4 +25,4 @@ tokio = { workspace = true, features = ["sync"] }
 lb-encoder.workspace = true
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["rt-multi-thread", "time"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }

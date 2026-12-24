@@ -6,47 +6,127 @@ API, [`lba/1`](../api.md); the other [guides](README.md) go further. This page m
 
 ## With the command line
 
+<!-- example: examples/quickstart.lbctl -->
 ```
 lbctl profiles create Shop --os windows --country DE
 lbctl profiles start Shop
-lbctl pages open Shop https://example.com/
+# Repeat until the answer says "running":
+lbctl profiles get Shop
+lbctl pages open Shop https://example.com/login
 lbctl tracer snapshot Shop --text
 lbctl profiles stop Shop
 ```
 
+`profiles start` returns at once; wait for `running` before the page calls.
+
 The service starts by itself when none runs and ends after a quiet period with no running profile and no client
-(`service.settings`, `idle_exit_minutes`). Add `--json` to any command to see the API answer as it is.
+(`service.settings.set`, `idle_exit_minutes`). Add `--json` to any command to see the API answer as it is.
 
 ## With a library
 
+The Python program makes the profile `Shop` itself (delete the one made above first); the Go and Rust programs start
+the one that exists.
+
 Python ([`clients/python`](../../clients/python/README.md)):
 
+<!-- example: examples/quickstart.py -->
 ```python
+"""The first steps: a profile, a page, what the page shows."""
+
 from luzarix_browser import Client
 
 with Client.connect(events=["profile.*", "page.*"]) as browser:
     browser.profiles.create(meta={"name": "Shop"}, device={"generate": {"os": "windows", "country": "DE"}})
     browser.profiles.start(profile="Shop")
-    browser.wait_event("profile.state", lambda p: p.get("status") == "running")
-    browser.pages.open(profile="Shop", url="https://example.com/")
+    browser.wait_event("profile.state", lambda p: p.get("status") == "running", timeout=120)
+    browser.pages.open(profile="Shop", url="https://example.com/login")
     print(browser.tracer.snapshot(profile="Shop", format="text")["text"])
     browser.profiles.stop(profile="Shop")
 ```
 
 Go ([`clients/go`](../../clients/go/README.md)):
 
+<!-- example: ../../clients/go/examples/quickstart/main.go -->
 ```go
-client, _ := lb.Connect(ctx, lb.Options{Events: []string{"profile.*"}, StartService: true})
-defer client.Close()
-_ = client.Call(ctx, lb.MethodProfilesStart, map[string]any{"profile": "Shop"}, nil)
+// Command quickstart starts the profile "Shop", opens a page and stops the profile. Run with `lbd` on the PATH or
+// LB_LBD naming it:
+//
+//	go run ./examples/quickstart
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"time"
+
+	lb "luzarix.invalid/browser-go/luzarixbrowser"
+)
+
+func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	client, err := lb.Connect(ctx, lb.Options{Client: "quickstart/1.0", Events: []string{"profile.*"}, StartService: true})
+	if err != nil {
+		return err
+	}
+	defer client.Close()
+	target := map[string]any{"profile": "Shop"}
+	if err := client.Call(ctx, lb.MethodProfilesStart, target, nil); err != nil {
+		return err
+	}
+	for event := range client.Events() {
+		var state struct{ Status string }
+		if event.Name == lb.EventProfileState && event.Decode(&state) == nil && state.Status == "running" {
+			break
+		}
+	}
+	if err := client.Call(ctx, lb.MethodPagesOpen,
+		map[string]any{"profile": "Shop", "url": "https://example.com/login"}, nil); err != nil {
+		return err
+	}
+	fmt.Println("the page is open")
+	// Another program made the profile (`lbctl`, say), so stopping it takes `force`.
+	return client.Call(ctx, lb.MethodProfilesStop, map[string]any{"profile": "Shop", "force": true}, nil)
+}
 ```
 
 Rust ([`clients/rust`](../../clients/rust/README.md)); to show the page inside your own program see
 [embedding in Rust](embedding-rust.md):
 
+<!-- example: ../../clients/rust/examples/quickstart.rs -->
 ```rust
-let (browser, _events) = luzarix_browser::connect("my-program/1.0", &[]).await?;
-browser.raw("profiles.start", serde_json::json!({"profile": "Shop"})).await?;
+//! Starts the profile "Shop", opens a page and stops the profile: `cargo run -p luzarix-browser --example quickstart`.
+
+use luzarix_browser::api::events::profile::ProfileStateChanged;
+use luzarix_browser::api::methods::profiles::info::RunStatus;
+use serde_json::json;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let (browser, mut events) =
+        luzarix_browser::connect("quickstart/1.0", &["profile.state"]).await?;
+    browser
+        .raw("profiles.start", json!({"profile": "Shop"}))
+        .await?;
+    events
+        .wait(|state: &ProfileStateChanged| state.status == RunStatus::Running)
+        .await
+        .ok_or("the service closed the connection")?;
+    let page = json!({"profile": "Shop", "url": "https://example.com/login"});
+    browser.raw("pages.open", page).await?;
+    println!("the page is open");
+    // Another program made the profile (`lbctl`, say), so stopping it takes `force`.
+    let stop = json!({"profile": "Shop", "force": true});
+    browser.raw("profiles.stop", stop).await?;
+    Ok(())
+}
 ```
 
 A web page or a program on another computer uses the same API over the network, once you allow it:

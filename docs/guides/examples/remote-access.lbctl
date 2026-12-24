@@ -1,0 +1,5 @@
+lbctl service settings > settings.json
+# In settings.json set "remote_access": {"enabled": true}
+lbctl service settings --set settings.json
+lbctl service remote-access
+lbctl service token

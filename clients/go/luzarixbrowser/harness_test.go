@@ -44,6 +44,10 @@ func binaries(t *testing.T) (lbd, engine string) {
 	engine = filepath.Join(target, "debug", "lb-fake-engine"+suffix)
 	for _, path := range []string{lbd, engine} {
 		if _, err := os.Stat(path); err != nil {
+			// A skipped test looks like a passed one: in CI the programs must be there.
+			if os.Getenv("CI") != "" {
+				t.Fatalf("%s is not built (cargo build --workspace in service/)", path)
+			}
 			t.Skipf("%s is not built (cargo build --workspace in service/)", path)
 		}
 	}

@@ -57,8 +57,9 @@ with Client.connect(client="guide/1.0", events=["profile.state", "page.cursor"])
   Rust library ([embedding in Rust](embedding-rust.md)). A viewer page for the video stream is in
   [`clients/typescript/examples`](../../clients/typescript/examples/viewer.html).
 - **Cursor.** It is not part of the picture. Listen to `page.cursor` and show the cursor it names.
-- **Popups** of the page (a `<select>` list, a date or colour picker) are drawn into the picture, and input at a point
-  of them reaches them.
+- **What lies over the page** is in the picture too: its popups (a `<select>` list, a date or colour picker) and the
+  browser's own windows (context menu, suggestions, an extension's popup). Input at a point of them reaches them.
+  `pages.screenshot` shows the page alone.
 
 ## Limits
 
