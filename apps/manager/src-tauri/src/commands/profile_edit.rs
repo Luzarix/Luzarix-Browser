@@ -97,11 +97,11 @@ pub fn create_params(index: usize, name: String, draft: &Draft) -> ProfileCreate
         },
         device,
         locale: draft.settings.locale.clone(),
-        network: draft.settings.network.clone(),
+        network: draft.settings.network,
         proxy_url,
-        behavior: draft.settings.behavior.clone(),
+        behavior: draft.settings.behavior,
         start: draft.settings.start.clone(),
-        automation: draft.settings.automation.clone(),
+        automation: draft.settings.automation,
         locks: draft.locks.clone(),
     }
 }
