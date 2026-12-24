@@ -132,6 +132,9 @@ fn webrtc(mode: WebRtcMode, resolved: &Resolved) -> WebRtcEffective {
 }
 
 #[cfg(test)]
+mod golden;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
