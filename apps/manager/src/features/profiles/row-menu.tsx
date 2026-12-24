@@ -30,10 +30,10 @@ export function RowMenu({ open, onClose, onEdit, onLive, onCheck, onTransfer, on
         { label: t("action.live"), icon: Eye, disabled: row.status !== "running", onSelect: () => onLive(row) },
         { label: t("action.edit"), icon: SlidersHorizontal, onSelect: () => onEdit(row.id) },
         { label: t("action.check"), icon: ShieldCheck, onSelect: () => onCheck(row.id) },
-        { label: t("action.clone"), icon: Copy, disabled: isActive(row.status), onSelect: () => onCopy(row) },
+        { label: t("action.clone"), apart: true, icon: Copy, disabled: isActive(row.status), onSelect: () => onCopy(row) },
         { label: t("action.move"), icon: FolderInput, onSelect: () => onMove(row.id) },
         { label: t("action.transfer"), icon: FileOutput, disabled: isActive(row.status), onSelect: () => onTransfer(row.id) },
-        { label: t("action.delete"), icon: Trash2, danger: true, onSelect: () => onDelete(row.id) },
+        { label: t("action.delete"), apart: true, icon: Trash2, danger: true, onSelect: () => onDelete(row.id) },
       ]
     : [];
   return <AnchoredMenu anchor={open?.anchor ?? null} items={items} onClose={onClose} />;

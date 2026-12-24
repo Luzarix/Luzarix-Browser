@@ -69,6 +69,13 @@
     border: 1px solid var(--lx-line);
   }
 
+  /* The tile with the first letter of a profile, in the profile's own colour (`--mark`). */
+  .lx-mark {
+    color: color-mix(in oklab, var(--mark) 55%, #fff);
+    background: linear-gradient(145deg, color-mix(in oklab, var(--mark) 46%, transparent), color-mix(in oklab, var(--mark) 18%, transparent));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
   /* A menu or a list over the page. */
   .lx-popover {
     background: linear-gradient(180deg, #1d2b56, var(--popover) 120px);

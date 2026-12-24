@@ -3,6 +3,8 @@ import { Folder, FolderOpen, Inbox, Layers } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ProfileRow } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
+import { Caption } from "@/shared/ui/card";
+import { IconPlate } from "@/shared/ui/icon-plate";
 import { folderCounts, type FolderChoice } from "./filters";
 
 function same(a: FolderChoice, b: FolderChoice): boolean {
@@ -10,7 +12,7 @@ function same(a: FolderChoice, b: FolderChoice): boolean {
 }
 
 interface ItemProps {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType;
   label: string;
   count: number;
   active: boolean;
@@ -24,22 +26,13 @@ function Item({ icon: Icon, label, count, active, onClick }: ItemProps) {
       onClick={onClick}
       aria-current={active}
       className={cn(
-        "group flex h-10 w-full shrink-0 cursor-pointer items-center gap-2.5 rounded-[12px] border px-1.5 text-left text-[13px] outline-none transition-[background,color] duration-100 focus-visible:shadow-glow",
-        active
-          ? "border-brand-400/28 bg-brand-500/18 font-medium text-white"
-          : "border-transparent text-text-2 hover:bg-white/[0.05] hover:text-foreground",
+        "flex h-10 w-full shrink-0 cursor-pointer items-center gap-2.5 rounded-[12px] px-1.5 text-left text-[13px] outline-none transition-colors duration-100 focus-visible:shadow-glow",
+        active ? "lx-lit font-medium text-white shadow-e1" : "text-soft hover:bg-white/[0.055] hover:text-foreground",
       )}
     >
-      <span
-        className={cn(
-          "grid size-7 shrink-0 place-items-center rounded-[9px] transition-[background,color,scale] duration-100 ease-lx group-hover:scale-105",
-          active ? "bg-brand-500/45 text-white" : "bg-white/[0.055] text-brand-300",
-        )}
-      >
-        <Icon className="size-4" />
-      </span>
+      <IconPlate className={cn(!active && "bg-white/[0.055] text-brand-300 shadow-none")}><Icon /></IconPlate>
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      <span className={cn("min-w-6 rounded-full px-1.5 py-1 text-center text-[11px] leading-none tabular-nums", active ? "bg-white/14 text-white" : "bg-white/[0.05] text-text-3")}>{count}</span>
+      <span className={cn("min-w-6 rounded-full px-1.5 py-1 text-center text-[11px] leading-none tabular-nums", active ? "bg-white/15 text-white" : "bg-white/[0.055] text-text-2")}>{count}</span>
     </button>
   );
 }
@@ -49,8 +42,8 @@ export function FoldersPanel({ rows, folder, onFolder }: { rows: ProfileRow[]; f
   const { t } = useI18n();
   const { folders, root } = React.useMemo(() => folderCounts(rows), [rows]);
   return (
-    <aside className="flex w-[200px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-white/[0.055] bg-white/[0.012] px-2.5 py-4 min-[1200px]:w-[228px]">
-      <p className="px-1.5 pb-2 text-[11px] font-semibold tracking-wider text-text-3 uppercase">{t("folders.title")}</p>
+    <aside className="flex w-[200px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-white/[0.07] bg-ink/20 px-2.5 py-4 min-[1200px]:w-[228px]">
+      <Caption className="px-1.5 pb-2">{t("folders.title")}</Caption>
       <Item icon={Layers} label={t("folders.all")} count={rows.length} active={folder.kind === "all"} onClick={() => onFolder({ kind: "all" })} />
       <Item icon={Inbox} label={t("folders.root")} count={root} active={folder.kind === "root"} onClick={() => onFolder({ kind: "root" })} />
       {folders.length > 0 && <span className="mx-1.5 my-1.5 h-px shrink-0 bg-white/[0.07]" />}
