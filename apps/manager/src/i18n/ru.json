@@ -59,7 +59,7 @@
   "column.proxy": "Прокси",
   "column.tags": "Теги",
   "column.folder": "Папка",
-  "column.last_start": "Последний запуск",
+  "column.last_start": "Запускался",
   "status.stopped": "Остановлен",
   "status.starting": "Запускается",
   "status.running": "Работает",
