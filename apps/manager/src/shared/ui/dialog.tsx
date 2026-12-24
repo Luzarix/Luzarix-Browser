@@ -22,7 +22,7 @@ export function Dialog({ open, onOpenChange, title, description, aside, classNam
   return (
     <Primitive.Root open={open} onOpenChange={onOpenChange}>
       <Primitive.Portal>
-        <Primitive.Overlay className="fixed inset-0 z-50 animate-fade-in bg-abyss/75" />
+        <Primitive.Overlay className="fixed inset-0 z-50 animate-fade-in bg-abyss/60" />
         <Primitive.Content
           className={cn(
             "fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[min(560px,92vw)] -translate-x-1/2 -translate-y-1/2 flex-col",
