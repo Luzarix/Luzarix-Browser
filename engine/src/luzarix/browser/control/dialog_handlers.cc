@@ -55,7 +55,7 @@ void OnDialog(ContextRegistry* registry,
 void ReplyWhenClosed(base::WeakPtr<content::WebContents> page,
                      RpcReplyCallback reply) {
   if (page) {
-    input::ReturnPageFocus(page->GetRenderWidgetHostView());
+    input::ReturnPageFocus(page.get());
   }
   std::move(reply).Run(base::DictValue());
 }
