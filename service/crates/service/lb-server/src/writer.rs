@@ -22,7 +22,7 @@ pub(crate) async fn write<O: Outgoing>(
             end = over.ended() => break end,
         };
         let Some(message) = next else {
-            break End::Left;
+            break over.known().unwrap_or(End::Left);
         };
         if !send(&mut outgoing, message, limits).await {
             return;
