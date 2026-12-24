@@ -32,6 +32,7 @@ pub async fn live_open(
         .title(format!("{name} — Luzarix Browser"))
         .inner_size(1280.0, 860.0)
         .min_inner_size(640.0, 420.0)
+        .prevent_overflow()
         .build()
         .map_err(|error| failure(error.to_string()))?;
     let (handle, link) = (app.clone(), link.inner().clone());

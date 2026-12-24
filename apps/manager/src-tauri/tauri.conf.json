@@ -17,6 +17,7 @@
         "height": 800,
         "minWidth": 960,
         "minHeight": 600,
+        "preventOverflow": true,
         "decorations": false,
         "backgroundColor": "#070B15",
         "center": true,

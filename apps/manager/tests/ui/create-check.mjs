@@ -79,8 +79,8 @@ async function creating(cdp, shot) {
   await evaluate(cdp, `(${DIALOG}.querySelectorAll('[role=tabpanel] [role=radio]')[1].click(), true)`);
   await evaluate(cdp, TAB(4));
   await until(cdp, `!!${DIALOG}.querySelector('[data-testid=extensions-add]')`);
-  await evaluate(cdp, DROP);
-  await until(cdp, `!!${DIALOG}.querySelector('[data-testid=chosen-extensions] li')`);
+  // Dropped again until it is listed: the tab begins to listen a moment after it shows, and the same folder counts once.
+  await until(cdp, `${DROP}.then(() => !!${DIALOG}.querySelector('[data-testid=chosen-extensions] li'))`);
   await shot("extensions");
   await evaluate(cdp, `(${SUBMIT}.click(), true)`);
   await until(cdp, `!${DIALOG}`, 30000);
