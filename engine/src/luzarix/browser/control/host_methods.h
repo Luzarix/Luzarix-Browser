@@ -14,7 +14,8 @@ class ContextRegistry;
 // lbc/1 today (the service enables features by them, never by version).
 base::ListValue AdvertisedCapabilities();
 
-// `host.log_level` {category, level}; only `*` changes anything so far.
+// `host.log_level` {category, level}: the engine has no categories, so only `*`
+// changes anything.
 void ApplyLogLevel(const base::DictValue& params);
 
 }  // namespace luzarix::control
