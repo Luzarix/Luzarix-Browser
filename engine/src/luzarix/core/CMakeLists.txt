@@ -55,6 +55,7 @@ add_library(luzarix_core STATIC
   strings/user_agent.cc
   tracer/roles.cc
   tracer/text.cc
+  window/activation.cc
 )
 target_include_directories(luzarix_core PUBLIC "${LUZARIX_SRC_ROOT}")
 target_compile_options(luzarix_core PRIVATE ${LUZARIX_WARNINGS})
@@ -81,6 +82,7 @@ add_executable(luzarix_core_unittests
   ${LUZARIX_TEST_DIR}/strings/client_hints_unittest.cc
   ${LUZARIX_TEST_DIR}/strings/user_agent_unittest.cc
   ${LUZARIX_TEST_DIR}/tracer/tracer_text_unittest.cc
+  ${LUZARIX_TEST_DIR}/window/activation_unittest.cc
 )
 target_include_directories(luzarix_core_unittests PRIVATE "${LUZARIX_TEST_DIR}/shim")
 target_link_libraries(luzarix_core_unittests PRIVATE luzarix_core GTest::gtest_main)

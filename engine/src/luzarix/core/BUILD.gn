@@ -56,5 +56,7 @@ source_set("core") {
     "tracer/roles.h",
     "tracer/text.cc",
     "tracer/text.h",
+    "window/activation.cc",
+    "window/activation.h",
   ]
 }
