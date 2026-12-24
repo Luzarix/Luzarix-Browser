@@ -124,7 +124,9 @@ At `contexts.open`, right after the profile's data are loaded and before any ext
 off every installed extension that `settings.extensions` does not list and switches on the listed ones that only the
 user had switched off. Then it does what `settings.extension_changes` says (`remove`, `install`, `pin`, `unpin`) and
 opens the tabs. A package that cannot be installed is a `host.warning`, not a failed start. `extensions.changed` follows
-every change with the ids that are on, whoever made it. Check: `engine/build/extensions_check.py`.
+every change with the ids that are on, whoever made it, Chrome's own updater included (extensions from the store only,
+`engine/patches/luzarix/80-extensions/README.md`). Checks: `engine/build/extensions_check.py`,
+`extension_updates_check.py`.
 
 ### Continuity digest
 

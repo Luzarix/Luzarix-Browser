@@ -56,10 +56,11 @@ async function look(id) {
 
 
 class Profile:
-    """The check's one profile: its folder and key stay, engines come and go."""
+    """The check's one profile: its folder and key stay, engines come and go. `arguments`: more of the engine's."""
 
-    def __init__(self, exe: Path, route: Route, site: str):
+    def __init__(self, exe: Path, route: Route, site: str, arguments: list[str] | None = None):
         self.exe, self.route, self.site = exe, route, site
+        self.arguments = ["--luzarix-window=offscreen", *(arguments or [])]
         self.folder = Path(tempfile.mkdtemp(prefix="lb-extensions-")) / "user-data"
         self.key, self.model = secrets.token_bytes(32), json.loads(MODEL.read_text(encoding="utf-8"))
         self.host: Host | None = None
@@ -73,7 +74,7 @@ class Profile:
 
     def start(self, **settings) -> Context:
         self.stop()
-        self.host = Host(self.exe, Path(tempfile.mkdtemp(prefix="lb-extensions-host-")), route=self.route)
+        self.host = Host(self.exe, Path(tempfile.mkdtemp(prefix="lb-extensions-host-")), self.arguments, route=self.route)
         self.host.start()
         self.host.open(PROFILE, self.model, self.folder, [f"{self.site}/"], restore_session=False, data_key=self.key,
                        settings={"extensions": [], **settings})

@@ -1,7 +1,13 @@
 """The anchored edits of `80-extensions/web-store.patch`: the Chrome Web Store installs into a profile again. The base
 layer removes it to stay off Google; here every request of a profile leaves through its own gateway, so the store's
 addresses, the store page's own API and Chrome's download and installation code are put back as they are in Chrome.
-Looking for updates of extensions stays off (`../luzarix/80-extensions/README.md`)."""
+Looking for newer versions of what is installed is `extension_updates.py`."""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "build"))
+from anchored import include_after  # noqa: E402
 
 PATCH = "luzarix/80-extensions/web-store.patch"
 
@@ -46,6 +52,7 @@ EDITS = {
     ],
     # Chrome's own bodies of the two functions that the base layer empties.
     "extensions/browser/webstore_installer.cc": [
+        include_after("extensions/browser/webstore_installer.h", "luzarix/browser/hooks/update_request.h"),
         ("base::FilePath* g_download_directory_for_tests = nullptr;\n",
          "// Folder for downloading crx files from the webstore. This is used so that the\n"
          "// crx files don't go via the usual downloads folder.\n"
@@ -53,7 +60,9 @@ EDITS = {
          '    FILE_PATH_LITERAL("Webstore Downloads");\n'
          "\n"
          "base::FilePath* g_download_directory_for_tests = nullptr;\n"),
-        (DOWNLOAD_CRX, DOWNLOAD_CRX + """  download_url_ = GetWebstoreInstallURL(extension_id, source);
+        (DOWNLOAD_CRX, DOWNLOAD_CRX + """  // Luzarix: the system the address names is the device model's.
+  download_url_ = luzarix::hooks::WithModelSystem(
+      browser_context_, GetWebstoreInstallURL(extension_id, source));
   MaybeAppendAuthUserParameter(approval_->authuser, download_url_);
 
   base::FilePath user_data_dir =
@@ -88,6 +97,12 @@ EDITS = {
 
   crx_installer_->InstallCrx(download.GetFullPath());
 """),
+    ],
+    "extensions/browser/BUILD.gn": [
+        ('    "//google_apis/common:request_util",\n    "//net/traffic_annotation",\n'
+         '    "//services/data_decoder/public/cpp",\n    "//ui/base",\n    "//url",\n  ]\n',
+         '    "//google_apis/common:request_util",\n    "//luzarix/browser/hooks:update_request",\n'
+         '    "//net/traffic_annotation",\n    "//services/data_decoder/public/cpp",\n    "//ui/base",\n    "//url",\n  ]\n'),
     ],
     # The store page has a process of its own, as in Chrome.
     "chrome/browser/extensions/chrome_content_browser_client_extensions_part.cc": [
