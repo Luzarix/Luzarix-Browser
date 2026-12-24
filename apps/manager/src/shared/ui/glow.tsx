@@ -17,7 +17,7 @@ export function Glow({ tint = "blue", className, still }: { tint?: keyof typeof 
       aria-hidden
       // closest-side: the light fades out inside the box, so no edge of it ever shows.
       style={{ background: `radial-gradient(closest-side, ${TINTS[tint]}, transparent)` }}
-      className={cn("pointer-events-none absolute rounded-full blur-2xl", !still && "animate-glow-breathe", className)}
+      className={cn("pointer-events-none absolute rounded-full", !still && "animate-glow-breathe", className)}
     />
   );
 }

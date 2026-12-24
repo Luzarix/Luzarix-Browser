@@ -39,7 +39,7 @@ export function LanguageMenu() {
         </button>
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Content side="right" align="end" sideOffset={12} className="z-50 w-56 animate-pop rounded-[16px] border border-brand-200/20 bg-popover/95 p-1.5 shadow-e4 backdrop-blur-xl">
+        <Menu.Content side="right" align="end" sideOffset={12} className="z-50 w-56 animate-pop rounded-[16px] border border-brand-200/20 bg-popover p-1.5 shadow-e4">
           <Menu.Label className="px-2.5 pt-1.5 pb-2 text-[11px] font-semibold tracking-wider text-text-3 uppercase">{t("nav.language")}</Menu.Label>
           <Menu.RadioGroup value={language} onValueChange={(next) => setLanguage(next as Language)}>
             {LANGUAGES.map((code) => (

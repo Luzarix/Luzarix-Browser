@@ -52,7 +52,7 @@ export function BulkBar({ count, shown, onAll, onStart, onStop, onMove, onProxy,
   if (count === 0) return null;
   return (
     <div className="@container pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center px-3">
-      <div role="toolbar" className="pointer-events-auto flex animate-rise items-center gap-1.5 rounded-full border border-brand-300/45 bg-surface-3/90 py-1.5 pr-1.5 pl-4 shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_18px_50px_-12px_rgba(46,91,240,.8)] backdrop-blur-xl">
+      <div role="toolbar" className="pointer-events-auto flex animate-rise items-center gap-1.5 rounded-full border border-brand-300/45 bg-surface-3/95 py-1.5 pr-1.5 pl-4 shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_18px_50px_-12px_rgba(46,91,240,.8)]">
         <Chosen count={count} shown={shown} onAll={onAll} />
         <Button size="sm" onClick={onStart} title="Space"><Play className="fill-current" />{t("action.start")}</Button>
         <Button size="sm" variant="secondary" aria-label={t("action.stop")} title={t("action.stop")} onClick={onStop}>

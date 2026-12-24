@@ -38,7 +38,7 @@ function ToastCard({ toast }: { toast: Toast }) {
     <div
       data-tone={toast.tone}
       className={cn(
-        "lx-surface pointer-events-auto flex animate-rise items-start gap-2.5 rounded-[12px] px-3.5 py-3 text-[13px]",
+        "lx-surface lx-float pointer-events-auto flex animate-rise items-start gap-2.5 rounded-[12px] px-3.5 py-3 text-[13px]",
         toast.tone === "error" && "border-danger/30",
       )}
     >
