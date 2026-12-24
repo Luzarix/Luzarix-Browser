@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 
 import common
+from profile_keyboard import keyboard_of_language
 
 CATALOG = common.ENGINE.parent / "service" / "crates" / "logic" / "lb-catalog" / "data"
 # The network voices of desktop Google Chrome, in its order (model_sets.rs; a unit test compares the two lists).
@@ -79,16 +80,18 @@ def settings_of(profile: dict, resolved: dict) -> dict:
     """The values of the model that come from the profile's locale and network settings."""
     locale, network = profile.get("locale") or {}, profile.get("network") or {}
     languages = chosen(locale.get("languages"), resolved.get("languages"), ["en-US", "en"])
-    first = languages[0]
     keyboard = chosen(profile["device"].get("keyboard"), resolved.get("keyboard"),
-                      first if "-" in first else "en-US")
+                      keyboard_of_language(languages[0]))
     exit_ = resolved.get("exit") or {}
     webrtc = chosen(network.get("webrtc"), resolved.get("webrtc"), "proxy_udp" if exit_.get("udp") else "tcp_only")
     out = {"languages": languages, "keyboard": keyboard, "webrtc": webrtc, "quic": bool(resolved.get("quic")),
            "timezone": chosen(locale.get("timezone"), resolved.get("timezone"), "UTC"),
-           "public_ips": exit_.get("ips", []), "behavior": profile.get("behavior") or {"input": "natural"},
-           "noise": profile["noise"],
-           "disabled_surfaces": (profile.get("diagnostics") or {}).get("disabled_surfaces", [])}
+           "behavior": profile.get("behavior") or {"input": "natural"}, "noise": profile["noise"]}
+    # Like the service's model, which leaves empty lists out.
+    disabled = (profile.get("diagnostics") or {}).get("disabled_surfaces")
+    for name, values in (("public_ips", exit_.get("ips")), ("disabled_surfaces", disabled)):
+        if values:
+            out[name] = values
     where = position(locale.get("geolocation"), resolved.get("geolocation"))
     if where:
         out["geolocation"] = where
