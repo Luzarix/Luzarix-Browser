@@ -1,4 +1,4 @@
-import { LoaderCircle, RefreshCw, Shuffle, Trash2 } from "lucide-react";
+import { LoaderCircle, Pencil, RefreshCw, Shuffle, Trash2 } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ProxyInfo } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
@@ -6,10 +6,12 @@ import { flag, relativeTime } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Chip } from "@/shared/ui/chip";
 
-export const PROXY_COLUMNS = "grid-cols-[minmax(180px,1.4fr)_76px_minmax(180px,1.6fr)_80px_64px_72px_110px_104px]";
+/** Fits the smallest window (960 px): the columns with their gaps take 886 px at least. */
+export const PROXY_COLUMNS = "grid-cols-[minmax(150px,1.4fr)_70px_minmax(150px,1.6fr)_72px_48px_72px_96px_112px]";
 
 export interface RowActions {
   check: (proxy: ProxyInfo) => void;
+  label: (proxy: ProxyInfo) => void;
   rotate: (proxy: ProxyInfo) => void;
   remove: (proxy: ProxyInfo) => void;
 }
@@ -42,6 +44,11 @@ export function ProxyRow({ proxy, checking, actions }: { proxy: ProxyInfo; check
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-medium">{proxy.name ?? `${proxy.host}:${proxy.port}`}</span>
         {proxy.name && <span className="truncate text-[12px] text-text-3">{proxy.host}:{proxy.port}</span>}
+        {!!proxy.tags?.length && (
+          <span className="mt-0.5 flex min-w-0 gap-1">
+            {proxy.tags.map((tag) => <Chip key={tag} className="min-w-0"><span className="truncate">{tag}</span></Chip>)}
+          </span>
+        )}
       </span>
       <Chip className="w-fit uppercase">{proxy.protocol}</Chip>
       <Exit proxy={proxy} checking={checking} />
@@ -54,6 +61,7 @@ export function ProxyRow({ proxy, checking, actions }: { proxy: ProxyInfo; check
         {proxy.rotate_url && (
           <Button variant="ghost" size="icon-sm" title={t("proxies.rotate")} aria-label={t("proxies.rotate")} disabled={checking} onClick={() => actions.rotate(proxy)}><Shuffle /></Button>
         )}
+        <Button variant="ghost" size="icon-sm" title={t("proxies.label_title")} aria-label={t("proxies.label_title")} onClick={() => actions.label(proxy)}><Pencil /></Button>
         <Button variant="ghost" size="icon-sm" className="hover:text-danger" title={t("proxies.delete")} aria-label={t("proxies.delete")} onClick={() => actions.remove(proxy)}><Trash2 /></Button>
       </span>
     </div>

@@ -41,6 +41,17 @@ defer client.Close()
 _ = client.Call(ctx, lb.MethodProfilesStart, map[string]any{"profile": "Shop"}, nil)
 ```
 
+Rust ([`clients/rust`](../../clients/rust/README.md)); to show the page inside your own program see
+[embedding in Rust](embedding-rust.md):
+
+```rust
+let (browser, _events) = luzarix_browser::connect("my-program/1.0", &[]).await?;
+browser.raw("profiles.start", serde_json::json!({"profile": "Shop"})).await?;
+```
+
+A web page or a program on another computer uses the same API over the network, once you allow it:
+[remote access](remote-access.md).
+
 ## For an AI agent
 
 [`lb-mcp`](../mcp.md) offers the same as tools: list, start and stop profiles, open a page, read it as text, click and

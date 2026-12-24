@@ -6,9 +6,25 @@ where the base of the patch comes from and how it is tested. Values always come 
 of `diagnostics.disabled_surfaces`.
 
 Tests run every surface in every context: the main frame, same-origin and cross-origin iframes, dedicated, shared
-and service workers, worklets (`engine/tests/surfaces/<surface>/`, runner `WU-B2-15`). Until the runner exists,
-`engine/build/surfaces_check.py` runs the pages of rows 1–6, 8–14, 19–28, 32 and 34 against device models
-([`reports/A-06-surfaces.md`](reports/A-06-surfaces.md)). The model reaches the engine as ADR 0007 describes.
+and service workers (probes in `engine/tests/surfaces/<surface>/`, run by `engine/build/surfaces_check.py`, part of
+the engine checks of every build; [`reports/A-06-surfaces.md`](reports/A-06-surfaces.md) records the first run). The
+model reaches the engine as ADR 0007 describes. Each row below is covered by a probe or by a named check, or says why
+a page's script cannot read it (`engine/build/report_rows.py`; a unit test keeps the two in step).
+
+## Surface report of a profile
+
+```
+python engine/build/profile_report.py --model <file> --out <folder> --exe <chrome.exe>
+```
+
+writes `report.json` and `report.html` (self-contained): a summary and, for every row of the table, what the profile
+claims, what every context sees, the verdict and the reason of a difference. The exit code is 1 when a row failed.
+Instead of `--model <file>` (the engine's device model, the answer of `lbctl profiles get` or `lbctl fingerprint
+generate`, a `profile.json`), a running `lbd` can be asked: `--profile <id>`, or `--generate` for a fingerprint of
+this computer that nobody keeps (`--endpoint` names another service than the user's). The engine runs offscreen on
+fresh profiles; the profile's own data is not touched. The contexts go through the gateway example
+(`LB_GATEWAY_DIRECT` names a built one, else cargo runs it). The engine checks write the same report of their test
+model into the `surfaces` folder of their results.
 
 Native signals count as much as API values (owner, 2026-12-04): a page can measure the real CPU and GPU through
 WebAssembly, math precision, rendering and compute output and timing. Hence the claimed hardware never exceeds the
@@ -28,8 +44,8 @@ Chromium's internals move, each work unit checks them against the pinned version
 | 5 | `timezone` | `Date`, `Intl`, `getTimezoneOffset` | renderer `TimeZoneController` at start | proxy geo, language | native mechanism; ref. F 0080, C 090, FC 018 | WU-B2-09 | `engine/tests/surfaces/timezone/` |
 | 6 | `locale` | `navigator.language(s)`, `Accept-Language`, default `Intl` locale, number and date formats | `LocaleController`; `accept_language` of the `NetworkContext` | geo | native mechanism; ref. F 0081, C 092 | WU-B2-09 | `engine/tests/surfaces/locale/` |
 | 7 | `geolocation` | coordinates and accuracy | geolocation provider in the browser process | time zone | F 0082; ref. C 180 | WU-B2-09 | `engine/tests/surfaces/geolocation/` |
-| 8 | `webgl` | vendor / renderer (`UNMASKED_*`), every `getParameter`, extensions, `getShaderPrecisionFormat`, context attributes; `readPixels` gives what the GPU drew | `WebGLRenderingContextBase` | OS ↔ ANGLE string format (`D3D11` on Windows, `ANGLE Metal Renderer: Apple M…` on macOS); WebGPU | F 0031 + own catalogue; ref. C 070 / 955 / 968 / 969, FC 011 | WU-B2-10 | `engine/tests/surfaces/webgl/` |
-| 9 | `webgpu` | `GPUAdapterInfo` (vendor, architecture, device, description), features, limits | `GPUAdapter` | the same GPU set as WebGL | F 0032; ref. C 075 / 967 / 982 / 983 | WU-B2-10 | `engine/tests/surfaces/webgpu/` |
+| 8 | `webgl` | vendor / renderer (`UNMASKED_*`), every `getParameter`, extensions, `getShaderPrecisionFormat`, context attributes; `readPixels` gives what the GPU drew, with the anisotropic filtering of the model's graphics driver (`device.graphics_driver`, ADR 0012) | `WebGLRenderingContextBase` | OS ↔ ANGLE string format (`D3D11` on Windows, `ANGLE Metal Renderer: Apple M…` on macOS); WebGPU | F 0031 + own catalogue; ref. C 070 / 955 / 968 / 969, FC 011 | WU-B2-10 | `engine/tests/surfaces/webgl/` |
+| 9 | `webgpu` | `GPUAdapterInfo` (vendor, architecture, device, description), features, limits; samplers filter as the model's graphics driver forces them (ADR 0012) | `GPUAdapter`, Dawn's samplers | the same GPU set as WebGL | F 0032; ref. C 075 / 967 / 982 / 983 | WU-B2-10 | `engine/tests/surfaces/webgpu/` |
 | 10 | `canvas` | text drawn with the model's system settings (`device.text_rendering`, ADR 0010); every read-back path gives exactly what was drawn: `getImageData`, `toDataURL`, `toBlob`, `convertToBlob` | `RendererPreferences` (`fonts/text-rendering.patch`) | the DOM's text; the same in workers | own; ref. C 060 / 065, FC 012 / 013 | WU-B2-11 | `engine/tests/surfaces/canvas/` |
 | 11 | `audio` | the output device: `sampleRate`, `baseLatency`, `outputLatency`, `maxChannelCount`; rendered samples are Chrome's own (ADR 0010) | `AudioContext`, `RealtimeAudioDestinationHandler` | OS, output device | F 0040; ref. C 020, FC 003 | WU-B2-11 | `engine/tests/surfaces/audio/` |
 | 12 | `fonts` | availability (CSS matching, `document.fonts.check`, `local()`), `queryLocalFonts()` list | Windows, in the browser per renderer process: the `FontDataService` Chromium 159 renderers get every font from (family lookup, the font for a character, the family list), the `DWriteFontProxyImpl` that answers `local()`, `FontAccessManager` for `queryLocalFonts()`; a font file is on the model's device when the model lists one of its faces' names (WU-A-06 point, moved to `FontDataService` in 159) | OS, language | F 0050–0052; ref. C 040 / 971, FC 006 | WU-B2-12 | `engine/tests/surfaces/fonts/` |

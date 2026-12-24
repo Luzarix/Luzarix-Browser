@@ -43,3 +43,8 @@ def test_python_docstrings_are_ignored():
 def test_rust_item_pattern_finds_functions_and_types():
     found = rules.ITEM_PATTERNS[".rs"].findall("pub struct ProfileStore; fn open_store() {} const fn size() {}")
     assert found == ["ProfileStore", "open_store", "size"]
+
+
+def test_the_rust_client_and_its_examples_have_their_groups():
+    assert rules.group_of(rules.CLIENTS / "rust" / "Cargo.toml") == "clients"
+    assert rules.group_of(rules.CLIENTS / "examples" / "rust-view" / "Cargo.toml") == "bins"

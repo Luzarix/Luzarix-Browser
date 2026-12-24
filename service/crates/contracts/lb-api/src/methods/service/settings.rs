@@ -12,10 +12,10 @@ use crate::methods::engines::choice::EngineChoice;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ServiceSettings {
-    /// How profiles share engine processes.
+    /// How profiles share engine processes. Every profile runs in a process of its own for now, whatever this says.
     #[serde(default)]
     pub host_mode: HostMode,
-    /// Profiles per engine host in the pooled mode.
+    /// Profiles per engine host in the pooled mode (reserved, see `host_mode`).
     #[serde(default = "default_pool_size")]
     #[schemars(range(min = 2, max = 32))]
     pub pool_size: u8,
@@ -117,7 +117,7 @@ pub enum HostMode {
     Auto,
     /// One browser process per profile.
     Isolated,
-    /// Up to `pool_size` profiles in one browser process; renderers are never shared.
+    /// Up to `pool_size` profiles in one browser process; renderers are never shared (reserved).
     Pooled,
 }
 
@@ -142,10 +142,19 @@ pub struct RemoteAccess {
     /// On.
     #[serde(default)]
     pub enabled: bool,
-    /// Port; absent means a random free port.
+    /// Port; absent means a free port chosen at every start of the service (`service.remote_access.status` names it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(range(min = 1))]
     pub port: Option<u16>,
-    /// Listen on every interface (TLS) instead of loopback only.
+    /// Listen on every IPv4 address of the computer (TLS) instead of loopback only.
     #[serde(default)]
     pub all_interfaces: bool,
+    /// Listen on this address of the computer only (TLS unless it is a loopback address); not with `all_interfaces`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub address: Option<IpAddr>,
+    /// Web pages that may connect, by origin (`https://panel.example`, `http://localhost:5173`); any other page is
+    /// refused. Programs, which send no `Origin`, are not concerned.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(length(max = 32))]
+    pub origins: Vec<String>,
 }

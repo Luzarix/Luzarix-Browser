@@ -1,15 +1,16 @@
 /** The Check screen's verdict in plain words, and the outside check sites it can open in the profile. */
 
-import type { ProxyCheck, ValidationReport } from "@/shared/api/types";
+import type { LeakReport, ProxyCheck, ValidationReport } from "@/shared/api/types";
 
 export type Verdict = "ready" | "warnings" | "problems";
 
-/** Problems: an error of the validator, or a proxy that failed its last check. Warnings: a warning of the
- * validator, or a proxy never checked. */
-export function verdictOf(report: ValidationReport | null, hasProxy: boolean, check: ProxyCheck | undefined): Verdict {
+/** Problems: an error of the validator, a proxy that failed its last check, or a leak. Warnings: a warning of the
+ * validator, a proxy never checked, or WebRTC with another address than the exit's. */
+export function verdictOf(report: ValidationReport | null, hasProxy: boolean, check: ProxyCheck | undefined, leaks?: LeakReport | null): Verdict {
+  const leaked = (verdict: string) => leaks?.findings.some((finding) => finding.verdict === verdict) ?? false;
   const count = (level: string) => report?.findings.filter((finding) => finding.level === level).length ?? 0;
-  if (count("error") > 0 || (hasProxy && check && !check.ok)) return "problems";
-  if (count("warning") > 0 || (hasProxy && !check)) return "warnings";
+  if (count("error") > 0 || (hasProxy && check && !check.ok) || leaked("leak")) return "problems";
+  if (count("warning") > 0 || (hasProxy && !check) || leaked("differs")) return "warnings";
   return "ready";
 }
 

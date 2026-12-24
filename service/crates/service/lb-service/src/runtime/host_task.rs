@@ -12,7 +12,7 @@ use lb_launcher::Host;
 use lb_profile_schema::ProfileId;
 use tokio::sync::watch;
 
-use super::{StartRequest, counters, geo, host_events, launch, model, network, pid_files};
+use super::{StartRequest, counters, geo, host_events, in_use, launch, model, network, pid_files};
 use crate::service::Service;
 
 /// What a run needs besides the profile: how it was asked for, its engine and its way out.
@@ -58,6 +58,7 @@ pub(crate) async fn run(
         Err(problem) => Err(problem),
     };
     service.cdp.close(&id);
+    end_group(&service, &id).await;
     let stopping = service
         .runtime
         .hosts()
@@ -68,6 +69,17 @@ pub(crate) async fn run(
         Ok(()) | Err(_) if stopping => set_status(&service, &id, RunStatus::Stopped, None),
         Ok(()) => set_status(&service, &id, RunStatus::Stopped, None),
         Err(problem) => crashed(&service, id, request, problem),
+    }
+}
+
+/// Ends the engine's other processes. The profile has stopped when they are gone: only then may its files be used
+/// (started again, exported, copied, deleted).
+async fn end_group(service: &Service, id: &ProfileId) {
+    if let Some(host) = service.runtime.hosts().get_mut(id) {
+        drop(host.group.take());
+    }
+    if let Err(problem) = in_use::until_free(&service.layout.user_data(id)).await {
+        tracing::warn!(profile = %id.0, %problem, "after the engine ended");
     }
 }
 
@@ -103,14 +115,10 @@ async fn bring_up(
         .map_or("en-US", |tag| tag.0.as_str());
     launch::prepare_host_folder(&host_data, language)
         .map_err(|e| format!("the host's folder could not be prepared: {e}"))?;
-    crate::widevine::prepare_host(service, &host_data);
+    crate::widevine::prepare_host(service, &host_data).await;
+    in_use::until_free(&service.layout.user_data(id)).await?;
     crate::translation_models::prepare_host(service, &host_data, &params.model.languages.0);
-    let launch = launch::spec(
-        install,
-        &host_data,
-        params.settings.window_mode,
-        network.environment(),
-    );
+    let launch = launch::spec(install, &host_data, &params, network.environment());
     let host = lb_launcher::launch(&launch)
         .await
         .map_err(|e| format!("the engine did not start: {e}"))?;

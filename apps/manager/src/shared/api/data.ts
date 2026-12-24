@@ -1,6 +1,7 @@
 /** A running profile's cookies, stored data and pages (the editor's Data tab, the Check screen). */
 
 import { call } from "./invoke";
+import type { LeakReport } from "./leak-types";
 
 export type CookieFormat = "json" | "netscape";
 
@@ -25,4 +26,5 @@ export const dataApi = {
   clear: (id: string, types: StorageKind[]) => call<number>("storage_clear", { id, types }),
   /** Opens `url` in a new tab of the running profile. */
   openPage: (id: string, url: string) => call<void>("pages_open", { id, url }),
+  checkLeaks: (id: string) => call<LeakReport>("profile_check_leaks", { id }),
 };

@@ -1,12 +1,13 @@
 //! `fingerprint.catalog.list`.
 
 use lb_profile_schema::CatalogRef;
+use lb_profile_schema::device::keyboard::KeyboardLayout;
 use lb_profile_schema::device::os::OsName;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 lb_rpc::method!(
-    /// Sets of the device catalogue (GPU, fonts, voices), newest version of each.
+    /// Sets of the device catalogue (GPU, fonts, voices), newest version of each, and its keyboards.
     FingerprintCatalogList, "fingerprint.catalog.list", CatalogListParams => CatalogList
 );
 
@@ -39,6 +40,9 @@ pub enum CatalogKind {
 pub struct CatalogList {
     /// The sets.
     pub sets: Vec<CatalogSet>,
+    /// The keyboards `device.keyboard` may name, in alphabetical order; empty when `kind` asks for sets only.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keyboards: Vec<KeyboardLayout>,
 }
 
 /// A catalogue set.

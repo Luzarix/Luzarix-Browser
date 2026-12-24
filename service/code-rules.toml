@@ -3,6 +3,7 @@
 # Function length is checked by the language tools: clippy `too_many_lines` (service/clippy.toml) for Rust,
 # eslint `max-lines-per-function` for TypeScript, clang-tidy `readability-function-size` for the engine component.
 
+# The Rust client library in clients/rust/ is of the group `clients`, a program in clients/examples/ of `bins`.
 # A crate may depend on crates of a lower rank, and on crates of its own group when `internal = true`.
 # Groups with `unsafe = false` must start every crate root with `#![forbid(unsafe_code)]`.
 [groups]
@@ -28,7 +29,7 @@ exceptions = []
 
 # Source trees checked for file size and names; the Rust workspace is always checked.
 [trees]
-paths = ["service", "engine/src/luzarix", "engine/build", "engine/tests", "apps/manager/src", "apps/manager/src-tauri/src", "clients"]
+paths = ["service", "engine/src/luzarix", "engine/build", "engine/tests", "apps/manager/src", "apps/manager/src-tauri/src", "clients", "tools/detection"]
 extensions = [".rs", ".h", ".cc", ".mm", ".ts", ".tsx", ".py", ".go"]
 
 # Words that must not appear in names of files, crates and items.

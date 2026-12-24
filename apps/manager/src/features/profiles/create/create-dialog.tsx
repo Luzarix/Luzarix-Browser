@@ -51,7 +51,7 @@ export function CreateDialog({ open, onOpenChange, names, folders, folder, onCre
   const blocked = problem(form, preview.result?.device ?? null);
   const submit = async () => {
     if (blocked || busy) return;
-    const draft = buildDraft(form, names, preview.result?.device ?? null);
+    const draft = buildDraft(form, names, preview.result?.device ?? null, preview.locks);
     if (form.mode === "bulk") {
       onOpenChange(false);
       await onCreate(draft);

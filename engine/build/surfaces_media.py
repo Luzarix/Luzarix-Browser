@@ -23,13 +23,15 @@ def expected_counts(stock: dict, model: dict) -> dict:
     return {kind: min(stock.get(kind, 0), devices.get(name, 1)) for kind, name in KINDS.items()}
 
 
-def check_media_devices(checks, stock: dict, runs: list[tuple[str, dict, dict]], disabled: dict) -> None:
+def check_media_devices(checks, stock: dict, runs: list[tuple[str, dict, dict]], disabled: dict | None) -> None:
     """`runs`: (label, run, model). Counts compare with the run without a model in the same window."""
+    checks.surface = "media_devices"
     for context in WINDOWS:
         base = (results(stock, context).get("media_devices") or {}).get("counts") or {}
         for label, run_, model in runs:
             seen = (results(run_, context).get("media_devices") or {}).get("counts")
             want = expected_counts(base, model)
             checks.expect(f"{label}: {context} media devices as the model has", seen == want, [want, seen])
-        off = (results(disabled, context).get("media_devices") or {}).get("counts")
-        checks.expect(f"disabled {context}: media devices native", off == base, [base, off])
+        off = (results(disabled or {"reports": {}}, context).get("media_devices") or {}).get("counts")
+        if disabled:
+            checks.expect(f"disabled {context}: media devices native", off == base, [base, off])

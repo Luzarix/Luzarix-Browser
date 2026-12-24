@@ -8,10 +8,14 @@ import { useProfileActions } from "./use-actions";
 import { useProfiles } from "./use-profiles";
 import { useShortcuts } from "./use-shortcuts";
 
+/** How the profiles are shown: the table of all, or the pictures of the running ones. */
+export type PageView = "table" | "screens";
+
 /** State of the profile page: data, filter, selection, open dialogs, actions and keys. */
 export function usePage() {
   const data = useProfiles();
   const [filter, setFilter] = React.useState<Filter>(NO_FILTER);
+  const [view, setView] = React.useState<PageView>("table");
   const [picked, setPicked] = React.useState<Selection>(EMPTY_SELECTION);
   const [creating, setCreating] = React.useState(false);
   const [moving, setMoving] = React.useState<string[] | null>(null);
@@ -59,7 +63,7 @@ export function usePage() {
   });
 
   return {
-    data, filter, setFilter, visible, selection, setPicked, selected, folders, names,
+    data, filter, setFilter, view, setView, visible, selection, setPicked, selected, folders, names,
     creating, setCreating, moving, setMoving, menu, setMenu, editing, setEditing, checking, setChecking, exporting, setExporting, importing, setImporting, assigning, setAssigning, searchRef, actions, handlers,
     extending, setExtending,
     toggleAll: () => setPicked(toggleAll(selection, order)),
