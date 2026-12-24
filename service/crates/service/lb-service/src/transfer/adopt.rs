@@ -2,6 +2,7 @@
 //! key and the proxy into this manager's stores, the importing client as creator.
 
 use lb_api::ErrorKind;
+use lb_api::events::profile::{ProfileAdded, ProfileUpdated};
 use lb_api::methods::profiles::import::OnConflict;
 use lb_api::methods::profiles::info::ProfileSummary;
 use lb_diag::Secret;
@@ -58,7 +59,8 @@ fn as_copy(staged: &mut StagedProfile) -> ApiResult<()> {
     Ok(())
 }
 
-/// Moves one staged profile in; None when the profile here is as new or newer (`update`).
+/// Moves one staged profile in and tells the clients of it; None when the profile here is as new or newer
+/// (`update`).
 pub fn adopt(
     service: &Service,
     mut staged: StagedProfile,
@@ -105,7 +107,19 @@ pub fn adopt(
         .registry
         .set_creator(&adopted.id, Some(client))
         .map_err(from_store)?;
-    Ok(Some(summary_of(service, &adopted)))
+    let summary = summary_of(service, &adopted);
+    publish(service, summary.clone(), replace, client);
+    Ok(Some(summary))
+}
+
+/// The lists of the clients follow the events: an imported profile is new to them, or changed.
+fn publish(service: &Service, profile: ProfileSummary, replaced: bool, client: &str) {
+    let by = Some(client.to_string());
+    if replaced {
+        service.events.publish(&ProfileUpdated { profile, by });
+    } else {
+        service.events.publish(&ProfileAdded { profile, by });
+    }
 }
 
 fn add_proxy(service: &Service, document: &Secret<Vec<u8>>) -> ApiResult<()> {
