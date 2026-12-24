@@ -24,6 +24,8 @@ source_set("input") {
     "touch_input.h",
     "view_host.cc",
     "view_host.h",
+    "window_press.cc",
+    "window_press.h",
   ]
   deps = [
     "//base",

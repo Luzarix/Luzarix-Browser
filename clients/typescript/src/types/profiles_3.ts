@@ -2,9 +2,70 @@
 
 import type { Cursor } from './common.ts';
 import type { Device, Diagnostics, EngineChoice, EngineVersion, FieldPath, Locale, MessageKey } from './common_2.ts';
-import type { Network, Noise, ProfileId, ProfileSelector } from './common_3.ts';
-import type { Automation, Behavior, ProfileSummary, RunStatus, Start, WindowMode } from './profiles.ts';
-import type { ProfileMeta } from './profiles_2.ts';
+import type { Network, Noise, ProfileId, ProfileSelector, Timestamp } from './common_3.ts';
+import type { Automation, Behavior, ContinuityReport, Counters, ProfileSummary, RunStatus } from './profiles.ts';
+import type { Profile, ProfileMeta, Resolved, Start, StateFormat, WindowMode } from './profiles_2.ts';
+
+/** A hand-over of the profile to another user ("move" mode of a transfer). */
+export interface Transferred {
+  /** When the transfer file was written. */
+  at: Timestamp;
+  /** Who received it: the contact name or the recipient code, when known. */
+  to?: string | null;
+}
+
+/** State of a profile (`state.json`). Written by the service only; travels with the profile. */
+export interface ProfileState {
+  /** Format tag, always `"lbp-state/1"`. */
+  schema: StateFormat;
+  /** The profile this state belongs to. */
+  profile_id: ProfileId;
+  /** Grows by one on every write of this file. */
+  revision?: number;
+  /** Pinned values of the `"auto"` settings. */
+  resolved?: Resolved;
+  /**
+   * The highest engine version that ever ran the profile; an older engine never runs it (sites would see the
+   * browser get younger).
+   */
+  highest_engine?: EngineVersion | null;
+  /** Usage counters. */
+  counters?: Counters;
+  /** Set when the profile was handed over to another user: it does not start until it is reclaimed. */
+  transferred?: Transferred | null;
+}
+
+/** A profile with its state and run status. */
+export interface ProfileInfo {
+  /** `profile.json`. */
+  profile: Profile;
+  /** `state.json`. */
+  state: ProfileState;
+  /** Run status. */
+  status: RunStatus;
+  /** Client that created the profile. */
+  creator: string;
+  /** Engine version running it. */
+  engine?: EngineVersion | null;
+  /** Client that started the running instance. */
+  started_by?: string | null;
+  /** Why the last start failed or the profile stopped on its own. */
+  error?: string | null;
+  /** WebSocket URL of the CDP endpoint while it is enabled. */
+  cdp_url?: string | null;
+  /** How an imported profile compared with the sender's at its first start here. */
+  continuity?: ContinuityReport | null;
+}
+
+/** Result of `profiles.list`. */
+export interface ProfileList {
+  /** The page. */
+  profiles: ProfileSummary[];
+  /** Matching profiles in all pages. */
+  total: number;
+  /** Position of the next page; absent on the last page. */
+  next?: Cursor | null;
+}
 
 /** Params of `profiles.list`. */
 export interface ProfileListParams {

@@ -4,6 +4,113 @@ package api
 
 // Types of `profiles`.
 
+// RunStatus: Run status of a profile.
+type RunStatus string
+
+// Values of RunStatus.
+const (
+	// Not running.
+	RunStatusStopped RunStatus = "stopped"
+	// Engine starting.
+	RunStatusStarting RunStatus = "starting"
+	// Running.
+	RunStatusRunning RunStatus = "running"
+	// Stopping cleanly.
+	RunStatusStopping RunStatus = "stopping"
+	// The engine stopped unexpectedly.
+	RunStatusCrashed RunStatus = "crashed"
+)
+
+// ProfileSummary: One row of a profile list.
+type ProfileSummary struct {
+	// Id.
+	ID ProfileId `json:"id"`
+	// Name.
+	Name ProfileName `json:"name"`
+	// Folder.
+	Folder *FolderName `json:"folder,omitzero"`
+	// Tags.
+	Tags []Tag `json:"tags,omitzero"`
+	// Labels.
+	Labels map[string]string `json:"labels,omitzero"`
+	// Colour mark.
+	Color *ProfileColor `json:"color,omitzero"`
+	// OS of the device model.
+	OS OsName `json:"os"`
+	// Proxy.
+	Proxy *ProxyId `json:"proxy,omitzero"`
+	// Run status.
+	Status RunStatus `json:"status"`
+	// Revision of `profile.json`.
+	Revision uint64 `json:"revision"`
+	// Handed over to another user; does not start until reclaimed.
+	Transferred bool `json:"transferred,omitzero"`
+	// Last start.
+	LastStartedAt *Timestamp `json:"last_started_at,omitzero"`
+}
+
+// ImportResult: Result of `profiles.import`.
+type ImportResult struct {
+	// Imported or updated profiles.
+	Profiles []ProfileSummary `json:"profiles"`
+	// Engine installed because the file needed it.
+	EngineInstalled *EngineVersion `json:"engine_installed,omitzero"`
+}
+
+// LabelValue: Value of a label: up to 256 characters.
+type LabelValue = string
+
+// LeakCheck: A check for leaks.
+type LeakCheck string
+
+// Values of LeakCheck.
+const (
+	// Every connection of the engine's processes goes to the profile's gateway, every UDP socket stays on loopback.
+	LeakCheckConnections LeakCheck = "connections"
+	// The addresses in WebRTC's candidates.
+	LeakCheckWebrtc LeakCheck = "webrtc"
+	// This computer's resolver is not asked for the names of the profile's sites.
+	LeakCheckDns LeakCheck = "dns"
+)
+
+// LeakVerdict: Verdict of a check.
+type LeakVerdict string
+
+// Values of LeakVerdict.
+const (
+	// Nothing gets past the route.
+	LeakVerdictOk LeakVerdict = "ok"
+	// WebRTC shows another address than sites see, but not one of this computer.
+	LeakVerdictDiffers LeakVerdict = "differs"
+	// Something of this computer shows, or goes past the route.
+	LeakVerdictLeak LeakVerdict = "leak"
+	// The check could not be made.
+	LeakVerdictUnknown LeakVerdict = "unknown"
+)
+
+// LeakFinding: What one check found.
+type LeakFinding struct {
+	// The check.
+	Check LeakCheck `json:"check"`
+	// Its verdict.
+	Verdict LeakVerdict `json:"verdict"`
+	// The addresses or names the verdict rests on: the leaked ones for `leak`, the differing ones for `differs`,
+	// for `ok` what WebRTC shows.
+	Values []string `json:"values,omitzero"`
+	// Why there is no verdict (`unknown`).
+	Reason *string `json:"reason,omitzero"`
+}
+
+// LeakReport: Result of `profiles.check_leaks`.
+type LeakReport struct {
+	// When it was checked.
+	CheckedAt Timestamp `json:"checked_at"`
+	// The addresses sites see now (empty when no IP service answered).
+	ExitIps []string `json:"exit_ips"`
+	// One finding per check, always all of them.
+	Findings []LeakFinding `json:"findings"`
+}
+
 // ProfileFormat: Format tag of `profile.json`.
 type ProfileFormat string
 
@@ -76,8 +183,8 @@ type Profile struct {
 	Automation Automation `json:"automation,omitzero"`
 	// Switches for finding engine problems; empty in normal use.
 	Diagnostics Diagnostics `json:"diagnostics,omitzero"`
-	// Fields the user fixed by hand (ADR 0009): a tool that generates the model again keeps them. The service and
-	// the engine do not read them.
+	// Fields the user fixed by hand (ADR 0009): a tool that generates the model again keeps them, and so does the
+	// service when it gives a profile the fonts and voices of its exit's language.
 	Locks []FieldPath `json:"locks,omitzero"`
 }
 
@@ -123,122 +230,4 @@ type ProfileMeta struct {
 	Color *ProfileColor `json:"color,omitzero"`
 	// Notes.
 	Notes string `json:"notes,omitzero"`
-}
-
-// ProfileCreateParams: Params of `profiles.create`.
-type ProfileCreateParams struct {
-	// Name, folder, tags, labels, colour, notes.
-	Meta ProfileMeta `json:"meta"`
-	// Where the device model comes from; a model like this computer's by default.
-	Device DeviceSource `json:"device,omitzero"`
-	// Locale; all `auto` by default.
-	Locale Locale `json:"locale,omitzero"`
-	// Network settings.
-	Network Network `json:"network,omitzero"`
-	// A proxy to add to the proxy list and use (overrides `network.proxy`).
-	ProxyURL *ProxyUrl `json:"proxy_url,omitzero"`
-	// Input behaviour.
-	Behavior Behavior `json:"behavior,omitzero"`
-	// Start settings.
-	Start Start `json:"start,omitzero"`
-	// Automation settings.
-	Automation Automation `json:"automation,omitzero"`
-}
-
-// Protection: How a transfer file is encrypted.
-// Set exactly one member.
-type Protection struct {
-	// For these recipients only: their recipient codes.
-	Recipients []RecipientCode `json:"recipients,omitzero"`
-	// With a password passed on by another channel.
-	Password string `json:"password,omitzero"`
-}
-
-// ProfileExportParams: Params of `profiles.export`.
-type ProfileExportParams struct {
-	// The profiles (all stopped).
-	Profiles []ProfileSelector `json:"profiles"`
-	// File to write.
-	To FilePath `json:"to"`
-	// Optional parts.
-	Include ExportInclude `json:"include,omitzero"`
-	// How the file is encrypted.
-	Protect Protection `json:"protect"`
-	// Hand the profiles over (the sender's copy stops working until reclaimed) or send a copy.
-	Mode TransferMode `json:"mode,omitzero"`
-	// Sites whose data is left out (their sign-ins will most likely be lost).
-	ExcludeSites []string `json:"exclude_sites,omitzero"`
-}
-
-// ProfileExportProgress: `profile.export_progress`: progress of `profiles.export`.
-type ProfileExportProgress struct {
-	// The file being written.
-	Path FilePath `json:"path"`
-	// Bytes done.
-	DoneBytes uint64 `json:"done_bytes"`
-	// Bytes in all, when known.
-	TotalBytes *uint64 `json:"total_bytes,omitzero"`
-}
-
-// ProfileImportProgress: `profile.import_progress`: progress of `profiles.import`.
-type ProfileImportProgress struct {
-	// The file being read.
-	Path FilePath `json:"path"`
-	// Bytes done.
-	DoneBytes uint64 `json:"done_bytes"`
-	// Bytes in all, when known.
-	TotalBytes *uint64 `json:"total_bytes,omitzero"`
-}
-
-// StateFormat: Format tag of `state.json`.
-type StateFormat string
-
-// Values of StateFormat.
-const (
-	// `lbp-state/1`.
-	StateFormatLbpState1 StateFormat = "lbp-state/1"
-)
-
-// WebRtcEffective: WebRTC mode in effect after `"auto"` is resolved.
-type WebRtcEffective string
-
-// Values of WebRtcEffective.
-const (
-	// Real UDP through the proxy.
-	WebRtcEffectiveProxyUDP WebRtcEffective = "proxy_udp"
-	// TCP only.
-	WebRtcEffectiveTcpOnly WebRtcEffective = "tcp_only"
-	// No candidates.
-	WebRtcEffectiveDisabled WebRtcEffective = "disabled"
-	// Plain WebRTC without a proxy.
-	WebRtcEffectiveDirect WebRtcEffective = "direct"
-)
-
-// Resolved: Pinned values of the `"auto"` settings. They travel with the profile and are not recomputed by
-// themselves: a changed exit country is reported and the user decides.
-type Resolved struct {
-	// When the values were resolved.
-	At *Timestamp `json:"at,omitzero"`
-	// The proxy exit the values were resolved from.
-	Exit *Exit `json:"exit,omitzero"`
-	// Languages.
-	Languages LanguageList `json:"languages,omitzero"`
-	// Time zone.
-	Timezone *TimeZoneName `json:"timezone,omitzero"`
-	// Geolocation.
-	Geolocation *Coordinates `json:"geolocation,omitzero"`
-	// Keyboard layout.
-	Keyboard *KeyboardLayout `json:"keyboard,omitzero"`
-	// WebRTC mode in effect.
-	Webrtc *WebRtcEffective `json:"webrtc,omitzero"`
-	// QUIC in effect.
-	Quic *bool `json:"quic,omitzero"`
-}
-
-// Transferred: A hand-over of the profile to another user ("move" mode of a transfer).
-type Transferred struct {
-	// When the transfer file was written.
-	At Timestamp `json:"at"`
-	// Who received it: the contact name or the recipient code, when known.
-	To *string `json:"to,omitzero"`
 }

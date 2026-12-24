@@ -1,0 +1,59 @@
+"""The rows of docs/surfaces.md and how each one is covered: by probes of engine/tests/surfaces, by a named check of
+engine_checks.py, or by nothing a page's script could read. A new row must be added here (a unit test says so)."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+import common
+
+REGISTER = common.ENGINE.parent / "docs" / "surfaces.md"
+
+
+@dataclass(frozen=True)
+class Row:
+    number: int
+    name: str
+    reports: str
+
+
+@dataclass(frozen=True)
+class Coverage:
+    # Keys of a context's results (the probe folders); `geolocation` and `timing` come from pages of their own.
+    probes: tuple[str, ...] = ()
+    # Checks of engine_checks.py that cover the row outside the profile report.
+    checks: tuple[str, ...] = ()
+    # Why no script of a page can read the surface.
+    unseen: str = ""
+
+
+def _probes(*names: str) -> Coverage:
+    return Coverage(probes=names)
+
+
+COVERAGE: dict[str, Coverage] = {
+    **{name: _probes(name) for name in [
+        "user_agent", "client_hints", "hardware", "screen", "timezone", "locale", "geolocation", "webgpu", "canvas",
+        "audio", "fonts", "client_rects", "voices", "media_devices", "media_capabilities", "network_information",
+        "storage_quota", "battery", "keyboard", "touch", "media_queries", "native_theme", "permissions", "plugins",
+        "automation_signals", "timers", "wasm", "math", "gpu_behaviour", "chrome_defaults"]},
+    "webgl": _probes("webgl", "webgl_readback"),
+    "timing": _probes("scaling"),
+    "eme": Coverage(checks=("widevine",)),
+    "webrtc": Coverage(checks=("webrtc", "leaks")),
+    "clipboard": Coverage(checks=("clipboard",)),
+    "chrome_surface": Coverage(checks=("chrome_surface",)),
+    "built_in_ai": Coverage(checks=("built_in_ai",)),
+    "tls": Coverage(unseen="The TLS and HTTP/2 handshake is seen by the server only, not by a page's scripts; it is "
+                           "compared with Chrome of the same version outside this report (WU-B9-05)."),
+}
+
+_LINE = re.compile(r"^\|\s*(\d+)\s*\|\s*`(\w+)`\s*\|\s*(.*?)\s*\|")
+
+
+def rows(register: Path = REGISTER) -> list[Row]:
+    """Every row of the register, in its order."""
+    found = [_LINE.match(line) for line in register.read_text(encoding="utf-8").splitlines()]
+    return [Row(int(m.group(1)), m.group(2), m.group(3)) for m in found if m]

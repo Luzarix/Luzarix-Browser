@@ -127,7 +127,7 @@ pub(super) fn own_addresses() -> io::Result<Vec<IpAddr>> {
         let count = (*table).NumEntries as usize;
         std::slice::from_raw_parts((&raw const (*table).Table).cast(), count)
             .iter()
-            .filter_map(|row| address_of(row))
+            .filter_map(address_of)
             .collect()
     };
     // SAFETY: the table given by the call above, freed once.

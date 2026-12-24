@@ -41,13 +41,32 @@ async function load(id: string): Promise<Loaded> {
   return { id, info, proxy, report };
 }
 
+/** The leak check of the visit to profile `id`; what goes wrong is told to `onError` (null: a new try). */
+function useLeakCheck(id: string | null, onError: (error: CommandError | null) => void) {
+  const [found, setFound] = React.useState<{ id: string; report: LeakReport } | null>(null);
+  const [leaking, setLeaking] = React.useState(false);
+  const checkLeaks = async () => {
+    if (!id) return;
+    setLeaking(true);
+    setFound(null);
+    onError(null);
+    try {
+      setFound({ id, report: await dataApi.checkLeaks(id) });
+    } catch (thrown) {
+      onError(asCommandError(thrown));
+    } finally {
+      setLeaking(false);
+    }
+  };
+  return { leaks: found?.id === id ? found.report : null, leaking, checkLeaks };
+}
+
 /** What the Check screen shows of profile `id` (null: closed), and its actions. */
 export function useCheck(id: string | null): CheckState {
   const [loaded, setLoaded] = React.useState<Loaded | null>(null);
   const [checking, setChecking] = React.useState(false);
-  const [leaks, setLeaks] = React.useState<{ id: string; report: LeakReport } | null>(null);
-  const [leaking, setLeaking] = React.useState(false);
   const [error, setError] = React.useState<CommandError | null>(null);
+  const leakCheck = useLeakCheck(id, setError);
   const reload = React.useCallback((target: string) => load(target).then(setLoaded, (thrown) => setError(asCommandError(thrown))), []);
   React.useEffect(() => {
     if (id) void reload(id);
@@ -63,19 +82,6 @@ export function useCheck(id: string | null): CheckState {
       setChecking(false);
     }
   };
-  const checkLeaks = async () => {
-    if (!id) return;
-    setLeaking(true);
-    setLeaks(null);
-    setError(null);
-    try {
-      setLeaks({ id, report: await dataApi.checkLeaks(id) });
-    } catch (thrown) {
-      setError(asCommandError(thrown));
-    } finally {
-      setLeaking(false);
-    }
-  };
   const open = async (url: string) => {
     if (id) await dataApi.openPage(id, url).catch((thrown) => setError(asCommandError(thrown)));
   };
@@ -87,11 +93,9 @@ export function useCheck(id: string | null): CheckState {
     report: current?.report ?? null,
     running,
     checking,
-    leaks: leaks?.id === id ? leaks.report : null,
-    leaking,
+    ...leakCheck,
     error,
     recheck,
-    checkLeaks,
     open,
   };
 }

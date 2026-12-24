@@ -60,11 +60,13 @@ def judged(found: dict | None, expected: dict) -> dict:
     return {name: (found or {}).get(name) for name in expected}
 
 
-def check_fonts(checks, contexts: list[str], stock: dict, model_run: dict, disabled: dict, model: dict) -> None:
+def check_fonts(checks, contexts: list[str], stock: dict, model_run: dict, disabled: dict | None, model: dict) -> None:
+    """`disabled`: a run with the surface left native, when there is one."""
+    checks.surface = "fonts"
     faces = host_faces()
     for context in contexts:
         base, mine = results(stock, context).get("fonts") or {}, results(model_run, context).get("fonts") or {}
-        off = results(disabled, context).get("fonts") or {}
+        off = results(disabled or {"reports": {}}, context).get("fonts") or {}
         found = expected_found(base.get("found") or {}, FAMILY_FILES, model["fonts"], faces)
         checks.expect(f"model A: {context} fonts found are the model's", judged(mine.get("found"), found) == found,
                       [found, mine.get("found")])
@@ -75,4 +77,5 @@ def check_fonts(checks, contexts: list[str], stock: dict, model_run: dict, disab
                       mine.get("fallback") == base.get("fallback"), [base.get("fallback"), mine.get("fallback")])
         checks.expect(f"model A: {context} document.fonts.check as without a model",
                       mine.get("check") == base.get("check"), [base.get("check"), mine.get("check")])
-        checks.expect(f"disabled {context}: fonts native", off == base, [base, off])
+        if disabled:
+            checks.expect(f"disabled {context}: fonts native", off == base, [base, off])

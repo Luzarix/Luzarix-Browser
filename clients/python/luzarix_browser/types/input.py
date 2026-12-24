@@ -42,6 +42,16 @@ DragParams = TypedDict("DragParams", {
 })
 
 
+# What an input method makes of a key press. The page sees the key as `Process`, as Windows gives it to Chrome.
+class ImeStep(TypedDict):
+    # Text the press commits, in place of the composition.
+    commit: NotRequired[str | None]
+    # The composition after the press.
+    composition: NotRequired[str | None]
+    # The page gets the key itself too, as the space after a Korean word.
+    passes: NotRequired[bool]
+
+
 # What a mouse event does.
 MouseAction = Literal["move", "down", "up", "click"]
 
@@ -92,12 +102,15 @@ class InputEventKey(TypedDict):
     kind: Literal["key"]
     # What it does.
     action: KeyAction
-    # Physical key (`KeyA`, `Enter`, `ArrowLeft`).
+    # Physical key (`KeyA`, `Enter`, `ArrowLeft`), on the profile's layout.
     code: NotRequired[str | None]
-    # Key value (`a`, `Enter`).
+    # Key value (`a`, `Enter`): the key that gives it is found by the layout, or by the US one; with `code`, it says
+    # what that key gives.
     key: NotRequired[str | None]
     # Held modifiers.
     modifiers: NotRequired[list[Modifier]]
+    # What an input method (Japanese, Chinese, Korean) makes of the key.
+    ime: NotRequired[ImeStep | None]
 
 
 # A wheel event.
@@ -141,12 +154,15 @@ InputEvent = Union[InputEventMouse, InputEventKey, InputEventWheel, InputEventTo
 class KeyEvent(TypedDict):
     # What it does.
     action: KeyAction
-    # Physical key (`KeyA`, `Enter`, `ArrowLeft`).
+    # Physical key (`KeyA`, `Enter`, `ArrowLeft`), on the profile's layout.
     code: NotRequired[str | None]
-    # Key value (`a`, `Enter`).
+    # Key value (`a`, `Enter`): the key that gives it is found by the layout, or by the US one; with `code`, it says
+    # what that key gives.
     key: NotRequired[str | None]
     # Held modifiers.
     modifiers: NotRequired[list[Modifier]]
+    # What an input method (Japanese, Chinese, Korean) makes of the key.
+    ime: NotRequired[ImeStep | None]
 
 
 # Params of `input.key`.
@@ -225,15 +241,3 @@ class ScheduleResult(TypedDict):
     played: int
     # Real duration.
     duration_ms: int
-
-
-# Params of `input.text`.
-class TextParams(TypedDict):
-    # The profile.
-    profile: ProfileSelector
-    # The page; absent means the active page.
-    page: NotRequired[PageId | None]
-    # The text.
-    text: str
-    # Key by key with natural timing; the profile's behaviour by default.
-    humanize: NotRequired[bool | None]

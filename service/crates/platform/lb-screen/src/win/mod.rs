@@ -1,6 +1,8 @@
 //! Windows: the screen window ([`window`]) and its Direct3D 11 presenter ([`presenter`]).
 
 mod cursor;
+mod host;
+mod host_orders;
 mod messages;
 mod presenter;
 mod window;
@@ -9,6 +11,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     DestroyWindow, HWND_TOP, SW_HIDE, SW_SHOWNA, SWP_NOACTIVATE, SetWindowPos, ShowWindow,
 };
 
+pub use host::{HostWindow, Layout};
+pub use host_orders::HostHandle;
 pub use presenter::Presenter;
 pub use window::Sink;
 

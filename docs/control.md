@@ -174,6 +174,13 @@ drag-and-drop code: the page gets the events of a person's drag, with the pointe
 takes no part. One drag at a time in an engine host; Escape ends it. Fingers and pens (`input.touch`) enter the window
 as the system's do, so taps, scrolling and pinching are Chrome's own. Check: `engine/build/drag_check.py`.
 
+**Windows over a page.** The browser's own windows take input as on a desktop, offscreen too. An open menu takes every
+event of the mouse; a press beside it closes it and reaches what is there. A press makes its window the active one: a
+bubble that stays only while it is active, and the popup of an extension, close when the page is pressed. A permission
+question stays until it is answered (`dialogs.answer`), and an element under it cannot be pressed before that. Pictures
+of the page alone (`pages.screenshot`) do not show these windows, its frames do ([`frames.md`](frames.md)). Check:
+`engine/build/menus_check.py`.
+
 **Keys by value.** `input.key` and the keys of a schedule name a key by `code` or by `key`, the value it gives in the
 profile's keyboard layout (or else in the US one). The layouts are Windows' own (`tools/collector/keyboard_layouts.py`):
 each key has its virtual key, what it types alone, with Shift, with AltGr and with both, and the characters its dead

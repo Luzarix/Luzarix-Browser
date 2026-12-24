@@ -6,6 +6,7 @@ use lb_profile_schema::behavior::Behavior;
 use lb_profile_schema::locale::Locale;
 use lb_profile_schema::network::Network;
 use lb_profile_schema::start::Start;
+use lb_profile_schema::validation::FieldPath;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -47,6 +48,10 @@ pub struct ProfileCreateParams {
     /// Automation settings.
     #[serde(default)]
     pub automation: Automation,
+    /// Fields fixed by hand from the beginning (ADR 0009).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(length(max = 64))]
+    pub locks: Vec<FieldPath>,
 }
 
 /// Where the device model of a profile comes from.

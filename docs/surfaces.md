@@ -6,9 +6,25 @@ where the base of the patch comes from and how it is tested. Values always come 
 of `diagnostics.disabled_surfaces`.
 
 Tests run every surface in every context: the main frame, same-origin and cross-origin iframes, dedicated, shared
-and service workers, worklets (`engine/tests/surfaces/<surface>/`, runner `WU-B2-15`). Until the runner exists,
-`engine/build/surfaces_check.py` runs the pages of rows 1–6, 8–14, 19–28, 32 and 34 against device models
-([`reports/A-06-surfaces.md`](reports/A-06-surfaces.md)). The model reaches the engine as ADR 0007 describes.
+and service workers (probes in `engine/tests/surfaces/<surface>/`, run by `engine/build/surfaces_check.py`, part of
+the engine checks of every build; [`reports/A-06-surfaces.md`](reports/A-06-surfaces.md) records the first run). The
+model reaches the engine as ADR 0007 describes. Each row below is covered by a probe or by a named check, or says why
+a page's script cannot read it (`engine/build/report_rows.py`; a unit test keeps the two in step).
+
+## Surface report of a profile
+
+```
+python engine/build/profile_report.py --model <file> --out <folder> --exe <chrome.exe>
+```
+
+writes `report.json` and `report.html` (self-contained): a summary and, for every row of the table, what the profile
+claims, what every context sees, the verdict and the reason of a difference. The exit code is 1 when a row failed.
+Instead of `--model <file>` (the engine's device model, the answer of `lbctl profiles get` or `lbctl fingerprint
+generate`, a `profile.json`), a running `lbd` can be asked: `--profile <id>`, or `--generate` for a fingerprint of
+this computer that nobody keeps (`--endpoint` names another service than the user's). The engine runs offscreen on
+fresh profiles; the profile's own data is not touched. The contexts go through the gateway example
+(`LB_GATEWAY_DIRECT` names a built one, else cargo runs it). The engine checks write the same report of their test
+model into the `surfaces` folder of their results.
 
 Native signals count as much as API values (owner, 2026-12-04): a page can measure the real CPU and GPU through
 WebAssembly, math precision, rendering and compute output and timing. Hence the claimed hardware never exceeds the

@@ -40,7 +40,7 @@ type SnapshotParams struct {
 	Root *NodeRef `json:"root,omitzero"`
 	// JSON model or compact text.
 	Format SnapshotFormat `json:"format,omitzero"`
-	// Also a screenshot with numbered boxes around the actionable elements.
+	// Also a picture of the viewport with boxes around the actionable elements, labelled with their refs.
 	Marks bool `json:"marks,omitzero"`
 	// Largest number of nodes.
 	MaxNodes *uint32 `json:"max_nodes,omitzero"`
@@ -54,7 +54,7 @@ type SnapshotResult struct {
 	Model *PageModel `json:"model,omitzero"`
 	// The text form (format `text`).
 	Text *string `json:"text,omitzero"`
-	// Screenshot with numbered boxes (`marks`).
+	// The picture with labelled boxes (`marks`), one pixel to a CSS pixel.
 	Marks *ImageResult `json:"marks,omitzero"`
 }
 
