@@ -1,14 +1,14 @@
 import * as React from "react";
-import { AppWindow, Cable, Cpu, Monitor, Play, Plug, RefreshCw, Server, Unplug } from "lucide-react";
+import { AppWindow, Cable, Cpu, Monitor, Play, Plug, RefreshCw, Server } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ServiceView } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
-import { errorText } from "@/shared/lib/error-text";
 import { dateTime } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { CopyText } from "@/shared/ui/copy-text";
-import { EmptyState } from "@/shared/ui/empty-state";
+import { LoadingState } from "@/shared/ui/empty-state";
+import { FailedState } from "@/shared/ui/failed-state";
 import { IconPlate, type Hue } from "@/shared/ui/icon-plate";
 import { PageHeader } from "@/shared/ui/page-header";
 import { useService } from "./use-service";
@@ -86,11 +86,7 @@ function Details({ view }: { view: ServiceView }) {
 export function ServicePage() {
   const { t } = useI18n();
   const { view, error, reload } = useService();
-  if (!view) {
-    const retry = <Button variant="secondary" onClick={() => void reload()}><RefreshCw />{t("service.retry")}</Button>;
-    const text = error ? `${t("service.offline_text")} ${errorText(t, error)}` : t("link.connecting");
-    return <EmptyState icon={Unplug} hue="warning" title={t("service.offline_title")} text={text} action={retry} />;
-  }
+  if (!view) return error ? <FailedState error={error} onRetry={() => void reload()} /> : <LoadingState text={t("link.connecting")} />;
   const refresh = <Button variant="secondary" onClick={() => void reload()}><RefreshCw />{t("service.refresh")}</Button>;
   return (
     <div className="flex h-full flex-col">
