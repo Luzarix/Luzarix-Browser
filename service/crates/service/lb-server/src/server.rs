@@ -1,13 +1,17 @@
-//! The server: shared state and the accept loop on the service's endpoint.
+//! The server: shared state and the accept loop on the service's endpoint; the network has its own ([`crate::network`]).
 
 use std::io;
 use std::sync::Arc;
 
 use lb_platform::pipe::PipeServer;
 
+use crate::connection::serve;
 use crate::dispatch::MethodTable;
 use crate::events::EventHub;
+use crate::network::{NetworkAccess, NetworkSettings};
 use crate::request_ids::RequestCache;
+use crate::terms::Terms;
+use crate::transport::lines;
 
 /// State shared by every connection.
 #[derive(Debug)]
@@ -60,12 +64,19 @@ impl Server {
         }
     }
 
-    /// Serves one already connected stream (any transport) until it closes.
+    /// Serves one already connected stream of a program on this computer until it closes.
     pub async fn serve_stream<S>(&self, stream: S)
     where
         S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Send + 'static,
     {
-        crate::connection::serve(stream, self.shared.clone()).await;
+        let (incoming, outgoing) = lines(stream);
+        serve(incoming, outgoing, Terms::local(), self.shared.clone()).await;
+    }
+
+    /// Listens to the network (WebSocket) until the returned access is closed. An address beyond loopback without
+    /// TLS is refused.
+    pub async fn listen(&self, settings: NetworkSettings) -> io::Result<NetworkAccess> {
+        crate::network::listen(settings, self.shared.clone()).await
     }
 
     /// Number of open connections.

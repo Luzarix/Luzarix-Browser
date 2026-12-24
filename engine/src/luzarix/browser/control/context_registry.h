@@ -28,6 +28,10 @@ namespace content {
 class WebContents;
 }
 
+namespace luzarix::profile_extensions {
+class ExtensionWatcher;
+}
+
 namespace luzarix::control {
 
 class ClosedWindowsWatcher;
@@ -71,6 +75,8 @@ struct OpenContext {
   std::map<std::string, raw_ptr<content::WebContents>> pages;
   std::unique_ptr<PageEvents> events;
   std::unique_ptr<ContextDownloads> downloads;
+  // Sends `extensions.changed`.
+  std::unique_ptr<profile_extensions::ExtensionWatcher> extension_watcher;
   // Open DevTools connections (`cdp.open`) by the id the service gave them.
   std::map<std::string, std::unique_ptr<CdpConnection>> cdp;
   // `network.request` is on, for URLs containing this text.
@@ -124,6 +130,20 @@ class ContextRegistry {
                        RpcReplyCallback reply,
                        RpcErrorCallback fail,
                        Profile* profile);
+  // The last steps of an open context: its extensions, then its tabs, then the
+  // answer.
+  void PrepareContext(OpenContext& ctx,
+                      OpenRequest request,
+                      RpcReplyCallback reply,
+                      RpcErrorCallback fail);
+  void OnExtensionsPrepared(const std::string& profile_id,
+                            std::vector<std::string> enabled,
+                            const std::vector<std::string>& start_urls,
+                            RpcReplyCallback reply,
+                            RpcErrorCallback fail,
+                            std::vector<std::string> problems);
+  void EmitExtensions(const std::string& profile_id,
+                      std::vector<std::string> enabled);
   void LaunchContextTabs(OpenContext& ctx,
                          const std::vector<std::string>& start_urls);
   void FlushProfileState(Profile* profile, base::OnceClosure done);

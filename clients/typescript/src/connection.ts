@@ -1,11 +1,8 @@
-// One connection to the service: JSON-RPC 2.0 lines, requests matched by `id` (they may be pipelined and answered in
-// any order), events delivered to listeners and to an async iterator (docs/api.md "Envelope").
-
-import { connect, type Socket } from 'node:net';
+// One connection to the service: JSON-RPC 2.0 messages, requests matched by `id` (they may be pipelined and answered in
+// any order), events delivered to listeners (docs/api.md "Envelope").
 
 import { ConnectionClosed, fromErrorObject } from './errors.ts';
-
-const MAX_MESSAGE_BYTES = 4 << 20;
+import { MAX_MESSAGE_BYTES, type Transport } from './transport.ts';
 
 /** A notification of the service: `name` is the method (`profile.state`), `params` its payload. */
 export interface ServiceEvent {
@@ -18,33 +15,25 @@ interface Waiting {
   reject: (reason: Error) => void;
 }
 
-/** Opens the endpoint once; rejects when nothing listens. */
-export function openSocket(address: string): Promise<Socket> {
-  return new Promise((resolve, reject) => {
-    const socket = connect({ path: address });
-    socket.once('connect', () => {
-      socket.removeAllListeners('error');
-      resolve(socket);
-    });
-    socket.once('error', reject);
-  });
+/** Whether a message is over the limit; most are far too short to count their bytes. */
+function isTooLong(message: string): boolean {
+  return message.length * 3 > MAX_MESSAGE_BYTES && new TextEncoder().encode(message).length > MAX_MESSAGE_BYTES;
 }
 
 export class Connection {
   private nextId = 1;
   private readonly waiting = new Map<number, Waiting>();
   private readonly listeners = new Set<(event: ServiceEvent) => void>();
-  private buffered = '';
   private reason: Error | undefined;
 
-  private readonly socket: Socket;
+  private readonly transport: Transport;
 
-  constructor(socket: Socket) {
-    this.socket = socket;
-    socket.setEncoding('utf8');
-    socket.on('data', (chunk: string) => this.receive(chunk));
-    socket.on('error', (problem) => this.finish(new ConnectionClosed(`the connection failed: ${problem.message}`)));
-    socket.on('close', () => this.finish(new ConnectionClosed('the service closed the connection')));
+  constructor(transport: Transport) {
+    this.transport = transport;
+    transport.listen({
+      message: (text) => this.dispatch(text),
+      closed: (reason) => this.finish(new ConnectionClosed(reason)),
+    });
   }
 
   get closed(): boolean {
@@ -61,17 +50,15 @@ export class Connection {
     if (requestId) {
       message.request_id = requestId;
     }
-    const line = JSON.stringify(message);
-    if (Buffer.byteLength(line) > MAX_MESSAGE_BYTES) {
+    const text = JSON.stringify(message);
+    if (isTooLong(text)) {
       return Promise.reject(new RangeError(`the request is larger than ${MAX_MESSAGE_BYTES} bytes`));
     }
     return new Promise((resolve, reject) => {
       this.waiting.set(id, { resolve, reject });
-      this.socket.write(`${line}\n`, (problem) => {
-        if (problem) {
-          this.waiting.delete(id);
-          reject(new ConnectionClosed(`could not write: ${problem.message}`));
-        }
+      this.transport.send(text).catch((problem: Error) => {
+        this.waiting.delete(id);
+        reject(new ConnectionClosed(`could not write: ${problem.message}`));
       });
     });
   }
@@ -84,26 +71,13 @@ export class Connection {
 
   close(): Promise<void> {
     this.finish(new ConnectionClosed('the connection was closed'));
-    return new Promise((resolve) => this.socket.end(resolve));
+    return this.transport.close();
   }
 
-  private receive(chunk: string): void {
-    this.buffered += chunk;
-    let end = this.buffered.indexOf('\n');
-    while (end >= 0) {
-      const line = this.buffered.slice(0, end);
-      this.buffered = this.buffered.slice(end + 1);
-      if (line.trim()) {
-        this.dispatch(line);
-      }
-      end = this.buffered.indexOf('\n');
-    }
-  }
-
-  private dispatch(line: string): void {
+  private dispatch(text: string): void {
     let message: { id?: number; method?: string; params?: Record<string, unknown>; result?: unknown; error?: object };
     try {
-      message = JSON.parse(line);
+      message = JSON.parse(text);
     } catch {
       return;
     }

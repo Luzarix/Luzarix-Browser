@@ -8,6 +8,14 @@ if TYPE_CHECKING:
     from typing_extensions import NotRequired
 
 
+# A level of anisotropic filtering, as the control panel offers them.
+AnisotropicFiltering = Literal["x2", "x4", "x8", "x16"]
+
+
+# The token of remote access, as `service.remote_access.token` gives it. Keep it like a password.
+ApiToken = str
+
+
 # The default audio output; latencies follow from the OS and the sample rate.
 class Audio(TypedDict):
     # Sample rate in Hz (`AudioContext.sampleRate`).

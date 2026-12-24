@@ -4,6 +4,7 @@ pub(crate) mod cdp;
 pub(crate) mod data;
 pub(crate) mod databases;
 pub(crate) mod element;
+pub(crate) mod extensions;
 pub(crate) mod input;
 pub(crate) mod lifecycle;
 pub(crate) mod other;

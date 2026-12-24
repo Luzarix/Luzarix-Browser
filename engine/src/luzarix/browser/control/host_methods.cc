@@ -13,7 +13,7 @@ base::ListValue AdvertisedCapabilities() {
   base::ListValue list;
   for (const char* cap :
        {"offscreen_window", "input_schedule", "profile_data_key",
-        "software_session_keys", "portable_preferences", "cdp"}) {
+        "software_session_keys", "portable_preferences", "cdp", "extensions"}) {
     list.Append(cap);
   }
   return list;

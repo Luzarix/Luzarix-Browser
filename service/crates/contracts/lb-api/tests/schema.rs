@@ -34,6 +34,9 @@ const REQUIRED: &[&str] = &[
     "service.info",
     "service.settings.get",
     "service.settings.set",
+    "service.remote_access.status",
+    "service.remote_access.token",
+    "service.remote_access.replace_token",
     "service.shutdown",
     "engines.list",
     "engines.install",
@@ -125,7 +128,10 @@ const REQUIRED: &[&str] = &[
     "automation.cdp.disable",
     "extensions.list",
     "extensions.install",
+    "extensions.update",
     "extensions.remove",
+    "extensions.library.list",
+    "extensions.library.remove",
 ];
 
 #[test]

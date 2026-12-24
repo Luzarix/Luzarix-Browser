@@ -126,6 +126,14 @@ struct TextRenderingModel {
   std::optional<float> gamma;
 };
 
+// What the user set in the graphics driver's control panel for every program
+// (lbp/1 device.graphics_driver, ADR 0012).
+struct GraphicsDriverModel {
+  // The anisotropic filtering the driver forces (2, 4, 8, 16); 0:
+  // application-controlled, the driver's default.
+  int anisotropic_filtering = 0;
+};
+
 struct DeviceModel {
   OsModel os;
   // Chromium version of the engine ("158.0.8127.107"): the claimed version.
@@ -155,6 +163,7 @@ struct DeviceModel {
   // Absent when geolocation is blocked.
   std::optional<GeoModel> geolocation;
   GpuModel gpu;
+  GraphicsDriverModel graphics_driver;
   // Installed font families (row 12): the model's font set and the user's own
   // fonts; empty when the model names none (the host's fonts stay).
   std::vector<std::string> fonts;
@@ -186,6 +195,10 @@ int NavigatorHardwareConcurrency(const DeviceModel& model);
 
 // Major version of the engine ("158" of "158.0.8127.107"); 0 when malformed.
 int EngineMajorVersion(const DeviceModel& model);
+
+// The anisotropic filtering a host of |model| runs with: the driver's, or 0
+// when diagnostics left WebGL native.
+int HostAnisotropy(const DeviceModel& model);
 
 // Whether |surface| (a name of docs/surfaces.md) follows the model: false
 // when diagnostics left it native.

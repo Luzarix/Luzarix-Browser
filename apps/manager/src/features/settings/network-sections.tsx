@@ -1,9 +1,9 @@
 import { useI18n } from "@/i18n/i18n";
 import type { ServiceSettings } from "@/shared/api/types";
 import { Field, Input } from "@/shared/ui/input";
-import { NumberField, Section, SwitchRow, type Change } from "./sections";
+import { Section, type Change } from "./sections";
 
-const LIST_CLASS =
+export const LIST_CLASS =
   "min-h-20 w-full rounded-[10px] border border-line bg-surface-2/70 px-3 py-2 font-mono text-[13px] focus:border-brand-400/70 focus:outline-none";
 
 /** DNS-over-HTTPS, the services that tell a proxy's exit IP, and the user's own GeoIP database. */
@@ -44,26 +44,6 @@ export function NetworkSection({ draft, change }: { draft: ServiceSettings; chan
             change((d) => ({ ...d, geoip_database: path === "" ? undefined : path }));
           }} />
       </Field>
-    </Section>
-  );
-}
-
-/** The API over the network (WebSocket): off until turned on; beyond this computer only with TLS. */
-export function AccessSection({ draft, change }: { draft: ServiceSettings; change: Change }) {
-  const { t } = useI18n();
-  const access = draft.remote_access;
-  const set = (next: Partial<ServiceSettings["remote_access"]>) => change((d) => ({ ...d, remote_access: { ...d.remote_access, ...next } }));
-  return (
-    <Section title={t("settings.access")}>
-      <SwitchRow label={t("settings.remote")} hint={t("settings.remote_hint")} checked={access.enabled} onChange={(enabled) => set({ enabled })} />
-      {access.enabled && (
-        <>
-          <SwitchRow label={t("settings.all_interfaces")} hint={t("settings.all_interfaces_hint")} checked={access.all_interfaces}
-            onChange={(all_interfaces) => set({ all_interfaces })} />
-          <NumberField label={t("settings.port")} hint={t("settings.port_hint")} value={access.port ?? 0} min={0} max={65535}
-            onChange={(port) => set({ port: port === 0 ? undefined : port })} />
-        </>
-      )}
     </Section>
   );
 }

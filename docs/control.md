@@ -56,7 +56,7 @@ and kinds; the service passes the engine's errors of passed-through calls to the
 | `host.windows_closed` | event | `{profile}` | The user closed the last window of the profile in a visible host: the service stops the profile as `profiles.stop` does (the closed window stays in the session for the next start) |
 
 Capabilities: `pooled_contexts`, `offscreen_window`, `ring_frames`, `gpu_texture`, `video_encode`, `tracer`,
-`input_schedule`, `profile_data_key`, `software_session_keys`, `portable_preferences`, `cdp`.
+`input_schedule`, `profile_data_key`, `software_session_keys`, `portable_preferences`, `cdp`, `extensions`.
 
 ## Contexts
 
@@ -81,6 +81,10 @@ One browser context per profile, named by the **profile's id** in every later ca
   route. The engine opens TCP and UDP sockets to this address only and never resolves names itself.
   Until contexts get their own network (WU-B3-08) a host's network is set at its start: the engine refuses a
   context whose gateway differs (`not_supported`), and an official engine without a gateway refuses every context.
+- **Graphics driver** — a driver's control panel acts on a whole program, so the level of `device.graphics_driver` comes
+  with the host's start too: `LUZARIX_ANISOTROPIC_FILTERING` = `2`, `4`, `8` or `16` in its environment, absent for the
+  driver's default (ADR 0012). The engine refuses a context whose model names another level (`not_supported`); with the
+  surface `webgl` disabled the model counts as naming none.
 - **`data_key`** — the profile's 32-byte data key (base64): the engine encrypts cookies, passwords and the other
   encrypted fields with it, so a profile moves to another computer without re-encryption. It is a secret: the types
   never print it, the engine never logs it.
@@ -90,7 +94,8 @@ One browser context per profile, named by the **profile's id** in every later ca
   The host itself runs on a user data folder of its own (`--user-data-dir`, `host-data/<profile id>` in the
   service's data folder): Chrome loads a start profile there before any context is open, so the profile's
   network context and services are made only after its model and key have arrived.
-- **`settings`** — `window_mode`, `restore_session`, `urls`, `extensions`, `blocking`, `system_clipboard`. The window
+- **`settings`** — `window_mode`, `restore_session`, `urls`, `extensions`, `extension_changes`, `blocking`,
+  `system_clipboard`. `extensions` and `extension_changes`: see [Extensions](#extensions). The window
   mode is the host's: the service starts the host with it (`--luzarix-window=offscreen|visible`), because Chromium
   picks its screen and window classes at start. An offscreen host takes the first context's primary model screen
   (bounds and work area in CSS pixels, device pixel ratio, colour depth, refresh rate) before any window exists.
@@ -103,6 +108,23 @@ on the disk for long. Everything current stays, open pages go on, and a run cut 
 a loading page is no reason to refuse. IndexedDB compacts itself when a database closes; SQLite files are compacted by
 the service, on the copies of an export ([`transfer.md`](transfer.md)); caches belong to an exact copy and stay. The
 service calls it at every orderly stop, before the digest. Check: `engine/build/continuity_check.py`.
+
+### Extensions
+
+| Method | Params → result | Notes |
+|---|---|---|
+| `extensions.list` | `{profile}` → `{extensions}` | Id, name, version, on or off, pinned, folder; without the browser's own |
+| `extensions.install` | `{profile, package: {id, key, folder, from_store?}, enable, pin?}` → extension | The engine moves `folder` into the profile and answers when the extension is installed |
+| `extensions.update` | `{profile, extension, enabled?, pinned?}` → extension | |
+| `extensions.remove` | `{profile, extension}` → `{}` | With its data |
+
+The service checks a package, works out its id and public key and lays its files into the profile's `user_data` folder
+(`Extension Packages/<id>`); the engine installs it with Chrome's own installer ([ADR 0013](adr/0013-extensions-of-a-profile.md)).
+At `contexts.open`, right after the profile's data are loaded and before any extension code runs, the engine switches
+off every installed extension that `settings.extensions` does not list and switches on the listed ones that only the
+user had switched off. Then it does what `settings.extension_changes` says (`remove`, `install`, `pin`, `unpin`) and
+opens the tabs. A package that cannot be installed is a `host.warning`, not a failed start. `extensions.changed` follows
+every change with the ids that are on, whoever made it. Check: `engine/build/extensions_check.py`.
 
 ### Continuity digest
 
@@ -123,7 +145,7 @@ The engine serves these groups of `lba/1` with **the same method names, params a
 `network`, `script`. Two groups are the service's own: `stream` opens a ring with `frames.open` and encodes it
 ([`frames.md`](frames.md), "Video stream"), `automation` keeps the sockets of DevTools clients (below). In `lbc/1` their `profile` member always holds the profile's id (the service has
 resolved the client's selector) and `page` holds the host's page id. The engine sends the matching events unchanged:
-`page.*`, `dialog.opened`, `download.*`, `tracer.changed`, `frames.stats`, `network.request`.
+`page.*`, `dialog.opened`, `download.*`, `extensions.changed`, `tracer.changed`, `frames.stats`, `network.request`.
 
 `tracer.snapshot` is always asked for as JSON: the service makes the text forms and the diffs from the model
 ([`tracer.md`](tracer.md)). An offscreen host has a clipboard of its own, taken before anything asks for one; visible

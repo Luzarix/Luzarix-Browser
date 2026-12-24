@@ -3,6 +3,7 @@
 
 mod automation;
 mod engines;
+mod extensions;
 mod fingerprint;
 mod page;
 mod profiles;
@@ -27,5 +28,6 @@ pub fn register_all(table: &mut MethodTable, service: &Arc<Service>) {
     transfer::register(table, service);
     stream::register(table, service);
     automation::register(table, service);
+    extensions::register(table, service);
     page::register(table, service);
 }

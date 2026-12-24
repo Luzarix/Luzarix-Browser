@@ -143,7 +143,7 @@ type Start struct {
 	RestoreSession *bool `json:"restore_session,omitzero"`
 	// Pages opened at start (after the restored tabs).
 	Urls []StartUrl `json:"urls,omitzero"`
-	// Installed extensions that are enabled.
+	// Installed extensions that are on; every other installed one is off.
 	Extensions []ExtensionId `json:"extensions,omitzero"`
 }
 
