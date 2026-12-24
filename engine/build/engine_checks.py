@@ -43,6 +43,7 @@ CHECKS: dict[str, list[str]] = {
     "workers": ["worker_requests_check.py", "--exe", "{exe}", "--out", "{out}"],
     "cdp": ["cdp_check.py", "--exe", "{exe}", "--out", "{out}"],
     "extensions": ["extensions_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "extension_updates": ["extension_updates_check.py", "--exe", "{exe}", "--out", "{out}"],
     "prompts": ["prompts_check.py", "--exe", "{exe}", "--out", "{out}"],
     "menus": ["menus_check.py", "--exe", "{exe}", "--out", "{out}"],
     "focus": ["focus_check.py", "--exe", "{exe}", "--out", "{out}"],
