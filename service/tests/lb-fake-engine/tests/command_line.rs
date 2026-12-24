@@ -133,8 +133,6 @@ fn a_generated_profile_fits_its_country_and_validates() {
         device["fonts"],
         serde_json::json!({"set": "windows-11/de-DE", "version": 1})
     );
-    assert_eq!(device["gpu"]["set"], "nvidia-geforce-gtx-1660-d3d11-win11");
-    assert_eq!(device["gpu"]["version"], 1);
     let file = env.data.join("berlin-device.json");
     std::fs::write(&file, serde_json::to_vec(device).expect("json")).expect("write");
     let report = env.lbctl(&[
@@ -157,6 +155,13 @@ fn a_generated_profile_fits_its_country_and_validates() {
             .iter()
             .any(|g| g["title"] == "NVIDIA GeForce GTX 1660, Direct3D 11")),
         "{gpus}"
+    );
+    assert!(
+        gpus["sets"]
+            .as_array()
+            .is_some_and(|s| s.iter().any(|g| g["set"] == device["gpu"])),
+        "the profile's card is one of the catalogue's: {}",
+        device["gpu"]
     );
     env.lbctl(&["service", "shutdown"]);
 }
