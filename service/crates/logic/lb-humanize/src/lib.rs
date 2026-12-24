@@ -8,8 +8,9 @@
 //! - [`scroll`]: wheel notches of a mouse, or the pixel deltas and inertia of a trackpad;
 //! - [`schedule`]: the actions in order, as `ScheduledEvent`s; a drag rests over its target before the release.
 //!
-//! Every draw comes from the profile's seed ([`noise`]): the same seed and the same actions give the same schedule.
-//! The parameters live in [`preset`], chosen by the profile's `behavior.input`.
+//! Every draw comes from a seed ([`noise`]): the same seed and the same actions give the same schedule. The service
+//! draws a new one for every run of a profile. The parameters live in [`preset`]: the profile's `behavior.input` and
+//! the habits of its person.
 
 #![forbid(unsafe_code)]
 

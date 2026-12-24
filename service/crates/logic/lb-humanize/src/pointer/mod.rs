@@ -1,17 +1,19 @@
 //! Pointer moves: the samples a mouse reports on the way to a target — the duration from [`fitts`], the path from
-//! [`bezier`], the speed along it from [`minimum_jerk`], an overshoot and its correction from [`overshoot`], and a
-//! slight tremor of the hand on the way (never at the end).
+//! [`bezier`], the speed along it from [`minimum_jerk`], an overshoot and its correction from [`overshoot`], and the
+//! [`tremor`] of the hand on the way (never at the end).
 
 pub mod bezier;
 pub mod fitts;
 pub mod minimum_jerk;
 pub mod overshoot;
+pub mod tremor;
 
 use crate::geometry::Point;
 use crate::noise::Noise;
 use crate::preset::Preset;
 use bezier::Curve;
 use minimum_jerk::{progress, warp};
+use tremor::Tremor;
 
 /// A pointer position at a time of the move.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -49,7 +51,12 @@ pub fn plan_move(
         } else {
             preset.bend * 0.3
         };
-        let duration = fitts::duration_ms(start.distance(*aim), aim_width, preset, noise);
+        let distance = start.distance(*aim);
+        let duration = if index == 0 {
+            fitts::duration_ms(distance, aim_width, preset, noise)
+        } else {
+            fitts::correction_ms(distance, aim_width, preset, noise)
+        };
         submovement(
             start,
             *aim,
@@ -83,14 +90,19 @@ fn submovement(
 ) {
     let curve = Curve::bowed(from, to, bend, noise);
     let peak = noise.between(0.38, 0.48);
+    let tremor = Tremor::draw(noise);
     let steps = (duration / preset.pointer_interval_ms).ceil().max(1.0) as u32;
     for step in 1..=steps {
         let tau = f64::from(step) / f64::from(steps);
         let point = curve.at(progress(warp(tau, peak)));
-        let tremor = if step == steps { 0.0 } else { 0.25 };
+        let (dx, dy) = if step == steps {
+            (0.0, 0.0)
+        } else {
+            tremor.at(tau * duration)
+        };
         out.push(Sample {
             at_ms: begin + tau * duration,
-            point: point.offset(tremor * noise.gaussian(), tremor * noise.gaussian()),
+            point: point.offset(dx, dy),
         });
     }
 }

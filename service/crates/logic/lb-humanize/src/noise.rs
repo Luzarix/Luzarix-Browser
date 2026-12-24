@@ -1,4 +1,4 @@
-//! The draws of natural input: one stream per profile seed (SplitMix64 of `lb-generator`), with the distributions
+//! The draws of natural input: one stream per seed (SplitMix64 of `lb-generator`), with the distributions
 //! human timings follow — log-normal for durations, normal for small deviations.
 
 use lb_generator::random::Draws;
@@ -18,7 +18,14 @@ impl Noise {
         }
     }
 
-    /// The stream of the `index`-th schedule of a profile: reproducible, yet two identical actions never move alike.
+    /// The stream the habits of the profile's person come from.
+    pub(crate) fn for_habits(seed: &Seed) -> Noise {
+        Noise {
+            draws: Draws::new(seed, "behavior.habits"),
+        }
+    }
+
+    /// The stream of the `index`-th schedule of `seed`: reproducible, yet two identical actions never move alike.
     pub fn for_schedule(seed: &Seed, index: u64) -> Noise {
         Noise {
             draws: Draws::new(seed, &format!("behavior.input/{index}")),
