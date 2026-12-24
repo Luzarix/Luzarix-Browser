@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useI18n } from "@/i18n/i18n";
 import type { Catalog } from "@/shared/api/types";
+import type { Choice } from "@/shared/ui/choice-list";
 import { Input } from "@/shared/ui/input";
 import { Select } from "@/shared/ui/select";
 import type { FieldDef } from "./fields";
@@ -20,11 +21,10 @@ interface FieldInputProps {
 const TIMEZONES: string[] = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
 
 /** A text box that takes its value on Enter or when it loses focus, and only a value matching `accept`. */
-function CommittedText({ value, disabled, accept, list, onCommit }: {
+function CommittedText({ value, disabled, accept, onCommit }: {
   value: string;
   disabled: boolean;
   accept: (text: string) => unknown;
-  list?: string;
   onCommit: (value: unknown) => void;
 }) {
   const [text, setText] = React.useState(value);
@@ -43,7 +43,6 @@ function CommittedText({ value, disabled, accept, list, onCommit }: {
     <Input
       value={text}
       disabled={disabled}
-      list={list}
       className="h-8 text-[13px]"
       onChange={(event) => setText(event.target.value)}
       onBlur={commit}
@@ -68,29 +67,34 @@ function languages(text: string): unknown {
 function CatalogSelect({ field, value, disabled, catalog, onChange }: FieldInputProps) {
   const current = value as { set: string; version: number };
   const sets = catalog.sets.filter((each) => field.kind === "catalog" && each.kind === field.catalog);
-  const known = sets.some((each) => each.set.set === current.set);
+  const choices = sets.map((each) => ({ value: each.set.set, label: each.title }));
+  if (!choices.some((choice) => choice.value === current.set)) choices.unshift({ value: current.set, label: current.set });
   return (
-    <Select value={current.set} disabled={disabled} className="h-8 text-[13px]"
-      onChange={(event) => onChange(sets.find((each) => each.set.set === event.target.value)?.set ?? current)}>
-      {!known && <option value={current.set}>{current.set}</option>}
-      {sets.map((each) => <option key={each.set.set} value={each.set.set}>{each.title}</option>)}
-    </Select>
+    <Select value={current.set} choices={choices} disabled={disabled} className="h-8 text-[13px]"
+      onChange={(set) => onChange(sets.find((each) => each.set.set === set)?.set ?? current)} />
   );
+}
+
+/** Auto, or one of `choices`; a value that is not among them stays offered. */
+function AutoSelect({ value, disabled, choices, onChange }: { value: string; disabled: boolean; choices: Choice[]; onChange: (value: string) => void }) {
+  const { t } = useI18n();
+  const missing = value !== "auto" && !choices.some((choice) => choice.value === value);
+  const all = [{ value: "auto", label: t("value.auto") }, ...(missing ? [{ value, label: value }] : []), ...choices];
+  return <Select value={value} choices={all} disabled={disabled} className="h-8 text-[13px]" onChange={onChange} />;
 }
 
 /** Auto, or one of the keyboards the catalogue has, by the names people know them. */
 function KeyboardSelect({ value, disabled, catalog, onChange }: FieldInputProps) {
-  const { t, language } = useI18n();
-  const known = keyboardNames(catalog.keyboards, language);
-  const current = String(value);
-  const missing = current !== "auto" && !known.some(([tag]) => tag === current);
-  return (
-    <Select value={current} disabled={disabled} className="h-8 text-[13px]" onChange={(event) => onChange(event.target.value)}>
-      <option value="auto">{t("value.auto")}</option>
-      {missing && <option value={current}>{current}</option>}
-      {known.map(([tag, name]) => <option key={tag} value={tag}>{name}</option>)}
-    </Select>
-  );
+  const { language } = useI18n();
+  const known = keyboardNames(catalog.keyboards, language).map(([tag, name]) => ({ value: tag, label: name }));
+  return <AutoSelect value={String(value)} disabled={disabled} choices={known} onChange={onChange} />;
+}
+
+const ZONES = TIMEZONES.map((zone) => ({ value: zone, label: zone.replaceAll("_", " ") }));
+
+/** Auto, or one of the time zones, found by typing a part of its name. */
+function TimezoneSelect({ value, disabled, onChange }: FieldInputProps) {
+  return <AutoSelect value={String(value)} disabled={disabled} choices={ZONES} onChange={onChange} />;
 }
 
 /** A choice whose first entry leaves the field out of the profile. */
@@ -100,10 +104,8 @@ function OptionalChoice({ field, value, disabled, onChange }: FieldInputProps) {
   const { member, absent, options } = field;
   const current = (value as Record<string, string> | undefined)?.[member] ?? absent;
   return (
-    <Select value={current} disabled={disabled} className="h-8 text-[13px]"
-      onChange={(event) => onChange(event.target.value === absent ? undefined : { [member]: event.target.value })}>
-      {[absent, ...options].map((option) => <option key={option} value={option}>{t(`value.${option}`)}</option>)}
-    </Select>
+    <Select value={current} disabled={disabled} className="h-8 text-[13px]" choices={[absent, ...options].map((option) => ({ value: option, label: t(`value.${option}`) }))}
+      onChange={(next) => onChange(next === absent ? undefined : { [member]: next })} />
   );
 }
 
@@ -114,9 +116,8 @@ function GeoInput({ value, disabled, resolved, onChange }: FieldInputProps) {
   const pick = (next: string) => onChange(next === "fixed" ? startingPoint(resolved) : next);
   return (
     <div className="flex gap-2">
-      <Select value={mode} disabled={disabled} className="h-8 w-[150px] shrink-0 text-[13px]" onChange={(event) => pick(event.target.value)}>
-        {["auto", "block", "fixed"].map((option) => <option key={option} value={option}>{t(`value.${option}`)}</option>)}
-      </Select>
+      <Select value={mode} disabled={disabled} className="h-8 w-[150px] shrink-0 text-[13px]" onChange={pick}
+        choices={["auto", "block", "fixed"].map((option) => ({ value: option, label: t(`value.${option}`) }))} />
       {isCoordinates(value) && <CommittedText value={coordinatesText(value)} disabled={disabled} accept={coordinatesOf} onCommit={onChange} />}
     </div>
   );
@@ -131,6 +132,8 @@ export function FieldInput(props: FieldInputProps) {
       return <CatalogSelect {...props} />;
     case "keyboard":
       return <KeyboardSelect {...props} />;
+    case "timezone":
+      return <TimezoneSelect {...props} />;
     case "geolocation":
       return <GeoInput {...props} />;
     case "optional_choice":
@@ -139,9 +142,8 @@ export function FieldInput(props: FieldInputProps) {
       const options = field.options.includes(value as never) ? field.options : [value as string, ...field.options];
       const read = (text: string) => (typeof field.options[0] === "number" ? Number(text) : text);
       return (
-        <Select value={String(value)} disabled={disabled} className="h-8 text-[13px]" onChange={(event) => onChange(read(event.target.value))}>
-          {options.map((option) => <option key={String(option)} value={String(option)}>{typeof option === "number" ? String(option) : t(`value.${option}`)}</option>)}
-        </Select>
+        <Select value={String(value)} disabled={disabled} className="h-8 text-[13px]" onChange={(next) => onChange(read(next))}
+          choices={options.map((option) => ({ value: String(option), label: typeof option === "number" ? String(option) : t(`value.${option}`) }))} />
       );
     }
     case "number":
@@ -151,13 +153,7 @@ export function FieldInput(props: FieldInputProps) {
     default: {
       const pattern = field.pattern;
       const accept = (text: string) => ((field.kind === "auto_text" && text === "auto") || pattern.test(text) ? text : undefined);
-      const list = field.kind === "auto_text" && field.list ? "lx-timezones" : undefined;
-      return <CommittedText value={String(value ?? "")} disabled={disabled} accept={accept} list={list} onCommit={onChange} />;
+      return <CommittedText value={String(value ?? "")} disabled={disabled} accept={accept} onCommit={onChange} />;
     }
   }
-}
-
-/** The time zones the text boxes offer. */
-export function TimezoneList() {
-  return <datalist id="lx-timezones">{TIMEZONES.map((zone) => <option key={zone} value={zone} />)}</datalist>;
 }

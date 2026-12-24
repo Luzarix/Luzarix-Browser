@@ -7,8 +7,8 @@ import { proxyFailure } from "@/shared/lib/proxy-failure";
 import { Button } from "@/shared/ui/button";
 import { Chip } from "@/shared/ui/chip";
 
-/** Fits the smallest window (960 px): the columns with their gaps take 886 px at least. */
-export const PROXY_COLUMNS = "grid-cols-[minmax(150px,1.4fr)_70px_minmax(150px,1.6fr)_72px_48px_72px_96px_112px]";
+/** Fits the smallest window (960 px): the columns with their gaps take 844 px at least. */
+export const PROXY_COLUMNS = "grid-cols-[minmax(140px,1.4fr)_70px_minmax(150px,1.6fr)_64px_48px_72px_96px_120px]";
 
 export interface RowActions {
   check: (proxy: ProxyInfo) => void;
@@ -25,7 +25,7 @@ function Exit({ proxy, checking }: { proxy: ProxyInfo; checking: boolean }) {
   }
   if (!check) return <span className="text-text-3">{t("proxies.never_checked")}</span>;
   if (!check.ok) {
-    return <span className="truncate text-danger" title={check.error}>{proxyFailure(t, check)}</span>;
+    return <span className="truncate text-danger" title={[proxyFailure(t, check), check.error].filter(Boolean).join(": ")}>{proxyFailure(t, check)}</span>;
   }
   if (!check.exit) return <span className="truncate text-text-2">{t("proxies.place_unknown")}</span>;
   const place = [check.exit.city, check.exit.country].filter(Boolean).join(", ");
@@ -42,7 +42,7 @@ export function ProxyRow({ proxy, checking, actions }: { proxy: ProxyInfo; check
   const check = proxy.last_check;
   const when = check ? relativeTime(check.checked_at, language) : null;
   return (
-    <div role="row" data-id={proxy.id} className={cn("grid items-center gap-3 border-b border-white/[0.04] px-4 py-2 text-[13px] [content-visibility:auto]", PROXY_COLUMNS)}>
+    <div role="row" data-id={proxy.id} className={cn("grid items-center gap-3 border-b border-white/[0.04] px-5 py-2 text-[13px] [content-visibility:auto]", PROXY_COLUMNS)}>
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-medium">{proxy.name ?? `${proxy.host}:${proxy.port}`}</span>
         {proxy.name && <span className="truncate text-[12px] text-text-3">{proxy.host}:{proxy.port}</span>}
@@ -54,11 +54,11 @@ export function ProxyRow({ proxy, checking, actions }: { proxy: ProxyInfo; check
       </span>
       <Chip className="w-fit uppercase">{proxy.protocol}</Chip>
       <Exit proxy={proxy} checking={checking} />
-      <span className="text-text-2">{check?.ok && check.latency_ms !== undefined ? `${check.latency_ms} ms` : "—"}</span>
+      <span className="text-text-2">{check?.ok && check.latency_ms !== undefined ? t("proxies.milliseconds", { count: check.latency_ms }) : "—"}</span>
       <span>{check?.ok && check.exit ? (check.exit.udp ? <Chip tone="success">UDP</Chip> : <Chip>TCP</Chip>) : "—"}</span>
       <span className="text-text-2">{proxy.used_by}</span>
       <span className="truncate text-text-3">{when ?? "—"}</span>
-      <span className="flex justify-end gap-1">
+      <span className="flex justify-end gap-0.5 [&_button]:size-7">
         <Button variant="ghost" size="icon-sm" title={t("proxies.check")} aria-label={t("proxies.check")} disabled={checking} onClick={() => actions.check(proxy)}><RefreshCw /></Button>
         {proxy.rotate_url && (
           <Button variant="ghost" size="icon-sm" title={t("proxies.rotate")} aria-label={t("proxies.rotate")} disabled={checking} onClick={() => actions.rotate(proxy)}><Shuffle /></Button>

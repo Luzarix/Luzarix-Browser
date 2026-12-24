@@ -24,19 +24,12 @@ pub async fn proxies_all(link: State<'_, ServiceLink>) -> AppResult<Vec<ProxyInf
     listing::proxies(&link).await
 }
 
-/// Adds one proxy (`protocol://[user:pass@]host:port`).
+/// Adds one proxy (`protocol://[user:pass@]host:port`) with its name, tags and rotation link.
 #[tauri::command(rename_all = "snake_case")]
 pub async fn proxies_add(
     link: State<'_, ServiceLink>,
-    url: String,
-    name: Option<String>,
+    params: ProxyAddParams,
 ) -> AppResult<ProxyInfo> {
-    let params = ProxyAddParams {
-        url: ProxyUrl(url),
-        name: name.filter(|n| !n.trim().is_empty()),
-        tags: Vec::new(),
-        rotate_url: None,
-    };
     link.call::<ProxiesAdd>(&params).await
 }
 
@@ -67,23 +60,44 @@ pub async fn proxies_label(
     link.call::<ProxiesUpdate>(&params).await
 }
 
-/// Checks the proxies (a failed check is a result, not an error: `ok` false with the reason).
+/// Checks the proxies (a failed check is a result, not an error: `ok` false with the reason); `service` tells the
+/// exit IP instead of the ones of the settings.
 #[tauri::command(rename_all = "snake_case")]
 pub async fn proxies_check(
     app: AppHandle,
     link: State<'_, ServiceLink>,
     ids: Vec<String>,
+    service: Option<String>,
     operation: Option<String>,
 ) -> AppResult<Vec<Outcome>> {
     let watch = operations::watch(&app, operation, ids.len());
-    Ok(bulk::each(&link, ids, watch, |link, id| async move {
-        let params = ProxyCheckParams {
-            proxy: Some(proxy_id(&id)?),
-            url: None,
-        };
-        link.call::<ProxiesCheck>(&params).await.map(drop)
+    Ok(bulk::each(&link, ids, watch, move |link, id| {
+        let service = service.clone();
+        async move {
+            let params = ProxyCheckParams {
+                proxy: Some(proxy_id(&id)?),
+                url: None,
+                service,
+            };
+            link.call::<ProxiesCheck>(&params).await.map(drop)
+        }
     })
     .await)
+}
+
+/// Checks a proxy that is not in the list (yet).
+#[tauri::command(rename_all = "snake_case")]
+pub async fn proxies_check_url(
+    link: State<'_, ServiceLink>,
+    url: String,
+    service: Option<String>,
+) -> AppResult<ProxyCheck> {
+    let params = ProxyCheckParams {
+        proxy: None,
+        url: Some(ProxyUrl(url)),
+        service,
+    };
+    link.call::<ProxiesCheck>(&params).await
 }
 
 /// A new exit IP for a proxy with a rotation link, checked again.

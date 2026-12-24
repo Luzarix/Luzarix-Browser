@@ -121,6 +121,13 @@ fn proxy_addresses_parse() {
         (line.protocol, line.username.as_deref()),
         (ProxyProtocol::Socks5, Some("u"))
     );
+    let escaped = parse_url("http://ann%40home:p%3Aw%2F100%25@203.0.113.5:80").expect("escaped");
+    assert_eq!(
+        (escaped.username.as_deref(), escaped.password.as_deref()),
+        (Some("ann@home"), Some("p:w/100%"))
+    );
+    let plain = parse_url("http://ann:50%off%zz%ff@203.0.113.5:80").expect("not escapes");
+    assert_eq!(plain.password.as_deref(), Some("50%off%zz%ff"));
     assert!(parse_url("ftp://203.0.113.5:21").is_none());
     assert!(parse_line("203.0.113.5:0", ProxyProtocol::Http).is_none());
 }

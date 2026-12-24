@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useI18n } from "@/i18n/i18n";
+import { flag } from "@/shared/lib/format";
 import { Field } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
 import { Select } from "@/shared/ui/select";
@@ -21,7 +22,15 @@ export function SystemFields({ form, onChange }: Props) {
     { value: "windows", label: t("os.windows") },
     { value: "macos", label: t("os.macos") },
   ];
-  const countries = React.useMemo(() => countryOptions(language), [language]);
+  const kinds: { value: KindChoice; label: string }[] = [
+    { value: "auto", label: t("create.kind_auto") },
+    { value: "desktop", label: t("create.kind_desktop") },
+    { value: "laptop", label: t("create.kind_laptop") },
+  ];
+  const countries = React.useMemo(
+    () => [{ value: "", label: t("create.country_auto") }, ...countryOptions(language).map(({ code, name }) => ({ value: code, label: name, note: code, icon: flag(code) }))],
+    [language, t],
+  );
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
@@ -31,21 +40,10 @@ export function SystemFields({ form, onChange }: Props) {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label={t("create.kind")}>
-          <Select value={form.kind} onChange={(event) => onChange({ kind: event.target.value as KindChoice })}>
-            <option value="auto">{t("create.kind_auto")}</option>
-            <option value="desktop">{t("create.kind_desktop")}</option>
-            <option value="laptop">{t("create.kind_laptop")}</option>
-          </Select>
+          <Select value={form.kind} choices={kinds} onChange={(kind) => onChange({ kind })} />
         </Field>
         <Field label={t("create.country")}>
-          <Select value={form.country} onChange={(event) => onChange({ country: event.target.value })}>
-            <option value="">{t("create.country_auto")}</option>
-            {countries.map((country) => (
-              <option key={country.code} value={country.code}>
-                {country.name}
-              </option>
-            ))}
-          </Select>
+          <Select value={form.country} choices={countries} onChange={(country) => onChange({ country })} />
         </Field>
       </div>
       <p className="-mt-2 text-[12px] text-text-3">{t("create.country_hint")}</p>

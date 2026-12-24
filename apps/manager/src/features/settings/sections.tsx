@@ -62,9 +62,7 @@ export function EngineSection({ draft, change, engines, components }: {
           options={(["auto", "notify", "off"] as const).map((mode) => ({ value: mode, label: t(`settings.updates_label_${mode}`) }))} />
       </Field>
       <Field label={t("settings.default_engine")} hint={t("settings.default_engine_hint")}>
-        <Select value={draft.default_engine} onChange={(event) => change((d) => ({ ...d, default_engine: event.target.value }))}>
-          {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </Select>
+        <Select value={draft.default_engine} choices={options} onChange={(engine) => change((d) => ({ ...d, default_engine: engine }))} />
       </Field>
       <SwitchRow testId="widevine-switch" label={t("settings.widevine")} checked={draft.widevine} onChange={(on) => change((d) => ({ ...d, widevine: on }))}
         hint={`${t("settings.widevine_hint")} ${widevine ? t("settings.widevine_version", { version: widevine }) : t("settings.widevine_none")}`} />

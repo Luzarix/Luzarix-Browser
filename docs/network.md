@@ -133,9 +133,11 @@ generated database of documentation address ranges (`tools/geo/make_test_mmdb.py
 the exit IP by the same majority vote as above, the exit's place in the GeoIP database, whether one UDP datagram
 (STUN) is answered through it, whether it resolves names itself (all types but SOCKS4) and whether its exit has
 IPv6. A failed check has its `reason` (`unreachable`, `auth`, `refused`, `protocol`, `resolve`, `no_exit`) and the
-error's own text. The proxy is asked first: a dead one is reported within 8 seconds, and the database is downloaded (once for
-everybody who waits) only when a proxy has answered. A listed proxy keeps the result as `last_check`. `proxies.rotate` calls a mobile proxy's rotation link (directly,
-never through the proxy) and checks again. Every 5 minutes the proxies of running profiles are checked, four at a
+error's own text. `service` names one "what is my IP" service to ask instead of the ones of the settings; the manager
+offers the common ones and an address of the user's own. The proxy is asked first: a dead one is reported within 8
+seconds, and the database is downloaded (once for everybody who waits) only when a proxy has answered. A listed
+proxy keeps the result as `last_check`. `proxies.rotate` calls a mobile proxy's rotation link (directly, never
+through the proxy) and checks again. Every 5 minutes the proxies of running profiles are checked, four at a
 time; a change between working and failing raises `proxy.health`. `proxies.import` reads any number of lines with
 one write and reports each rejected line (not a proxy, already listed). Code: `lb-proxy-check`.
 

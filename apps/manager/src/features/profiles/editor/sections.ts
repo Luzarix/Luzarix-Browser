@@ -28,11 +28,6 @@ export function metaOf(profile: Profile): ProfileMeta {
   };
 }
 
-/** Tags from comma-separated text: trimmed, without empty and repeated ones. */
-export function tagsFrom(text: string): string[] {
-  return [...new Set(text.split(",").map((tag) => tag.trim()).filter((tag) => tag !== ""))];
-}
-
 export function changedSections(original: Profile, draft: Profile): ProfileSections {
   const out: ProfileSections = {};
   const meta = metaOf(draft);

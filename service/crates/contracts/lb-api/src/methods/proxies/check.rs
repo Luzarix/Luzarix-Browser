@@ -21,4 +21,8 @@ pub struct ProxyCheckParams {
     /// A proxy that is not listed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<ProxyUrl>,
+    /// The service asked for the exit IP (an `http` or `https` URL that answers with the caller's address), instead of
+    /// the ones of the settings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub service: Option<String>,
 }

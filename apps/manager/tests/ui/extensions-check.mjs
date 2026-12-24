@@ -26,9 +26,8 @@ const DROP = invoke("plugin:event|emit", { event: "tauri://drag-drop", payload: 
 
 const SET = (selector, text) => `(() => {
   const box = ${DIALOG}.querySelector('${selector}');
-  const proto = box instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
-  Object.getOwnPropertyDescriptor(proto, 'value').set.call(box, ${text});
-  box.dispatchEvent(new Event(box instanceof HTMLSelectElement ? 'change' : 'input', {bubbles: true}));
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, ${text});
+  box.dispatchEvent(new Event('input', {bubbles: true}));
   return true;
 })()`;
 
@@ -87,8 +86,10 @@ async function addToSelected(cdp, id, shot) {
   const LIBRARY = `${DIALOG}?.querySelector('[data-testid=extensions-library]')`;
   await until(cdp, `!!${LIBRARY}`);
   await shot("extensions-dialog");
-  const pick = `[...${LIBRARY}.options].find((option) => option.textContent.startsWith(${JSON.stringify(SAMPLE_NAME)})).value`;
-  await evaluate(cdp, SET("[data-testid=extensions-library]", pick));
+  await evaluate(cdp, `(${LIBRARY}.click(), true)`);
+  const PICK = `[...document.querySelectorAll('[role=option]')].find((option) => option.textContent.startsWith(${JSON.stringify(SAMPLE_NAME)}))`;
+  await until(cdp, `!!${PICK}`);
+  await evaluate(cdp, `(${PICK}.click(), true)`);
   await until(cdp, `!${DIALOG}`, 15000);
   return { "the library gives it to a selected profile": (await installed(cdp, id))[0]?.enabled === true };
 }

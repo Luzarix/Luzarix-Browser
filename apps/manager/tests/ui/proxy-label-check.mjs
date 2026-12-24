@@ -26,7 +26,7 @@ async function main() {
   if (shots) mkdirSync(shots, { recursive: true });
   const cdp = await connect();
   const shot = async (name) => shots && writeFileSync(join(shots, `${name}.png`), await screenshot(cdp));
-  if (!(await evaluate(cdp, PROXY))) await evaluate(cdp, invoke("proxies_add", { url: `http://${HOST}:8080` }));
+  if (!(await evaluate(cdp, PROXY))) await evaluate(cdp, invoke("proxies_add", { params: { url: `http://${HOST}:8080` } }));
   await evaluate(cdp, `([...document.querySelectorAll('nav button')][1].click(), true)`);
   await until(cdp, `!!${ROW}`);
   await evaluate(cdp, `(${ROW}.querySelector('button[aria-label="Name and tags"], button[aria-label="Имя и метки"]').click(), true)`);

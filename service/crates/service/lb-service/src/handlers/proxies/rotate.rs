@@ -34,5 +34,5 @@ async fn handle(service: &Arc<Service>, params: ProxyRotateParams) -> ApiResult<
     lb_proxy_check::rotate(&link, Duration::from_secs(30))
         .await
         .map_err(|problem| error(ErrorKind::ProxyFailed, problem))?;
-    check_listed(service, &params.proxy).await
+    check_listed(service, &params.proxy, None).await
 }

@@ -31,8 +31,8 @@ function useCheckProgress(setChecking: React.Dispatch<React.SetStateAction<Check
   }, [setChecking]);
 }
 
-/** The proxy list and its checks (several at once, progress from `bulk-progress`). */
-export function useProxies(): ProxiesState {
+/** The proxy list and its checks through `service` (several at once, progress from `bulk-progress`). */
+export function useProxies(service: string): ProxiesState {
   const [proxies, setProxies] = React.useState<ProxyInfo[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<CommandError | null>(null);
@@ -74,7 +74,7 @@ export function useProxies(): ProxiesState {
     const operation = `proxies-${Date.now()}`;
     setChecking({ operation, ids: new Set(ids), progress: null });
     try {
-      return await proxiesApi.check(ids, operation);
+      return await proxiesApi.check(ids, service, operation);
     } finally {
       setChecking(null);
       await reload();

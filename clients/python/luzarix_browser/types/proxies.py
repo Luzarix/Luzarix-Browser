@@ -54,6 +54,9 @@ class ProxyCheckParams(TypedDict):
     proxy: NotRequired[ProxyId | None]
     # A proxy that is not listed.
     url: NotRequired[ProxyUrl | None]
+    # The service asked for the exit IP (an `http` or `https` URL that answers with the caller's address), instead of
+    # the ones of the settings.
+    service: NotRequired[str | None]
 
 
 # Params of `proxies.delete`.

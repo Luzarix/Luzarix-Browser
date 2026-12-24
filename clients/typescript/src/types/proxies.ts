@@ -45,6 +45,11 @@ export interface ProxyCheckParams {
   proxy?: ProxyId | null;
   /** A proxy that is not listed. */
   url?: ProxyUrl | null;
+  /**
+   * The service asked for the exit IP (an `http` or `https` URL that answers with the caller's address), instead
+   * of the ones of the settings.
+   */
+  service?: string | null;
 }
 
 /** Params of `proxies.delete`. */

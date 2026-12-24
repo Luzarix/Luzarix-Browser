@@ -1,9 +1,9 @@
 import { useI18n } from "@/i18n/i18n";
 import type { ProfileColor } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
+import { tagsFrom } from "@/shared/lib/tags";
 import { Field, Input, controlClass } from "@/shared/ui/input";
 import { COLOR_MARKS } from "../marks";
-import { tagsFrom } from "./sections";
 import type { Editor } from "./use-editor";
 
 const COLORS = Object.keys(COLOR_MARKS) as ProfileColor[];

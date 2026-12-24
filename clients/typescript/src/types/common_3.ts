@@ -64,7 +64,10 @@ export interface ProfileTarget {
   profile: ProfileSelector;
 }
 
-/** A proxy as a URL: `protocol://[user:password@]host:port`. */
+/**
+ * A proxy as a URL: `protocol://[user:password@]host:port`, `@`, `:`, `/` and `%` in the name and password as
+ * `%XX`.
+ */
 export type ProxyUrl = string;
 
 /** A text query. */

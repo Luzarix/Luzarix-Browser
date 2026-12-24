@@ -39,11 +39,8 @@ export function AddExtension({ library, busy, onAdd }: AddExtensionProps) {
         <Button size="sm" variant="secondary" disabled={busy} onClick={() => void choose(false)}><FileArchive />{t("extensions.choose_file")}</Button>
         <Button size="sm" variant="secondary" disabled={busy} onClick={() => void choose(true)}><FolderOpen />{t("extensions.choose_folder")}</Button>
         {library.length > 0 && (
-          <Select data-testid="extensions-library" aria-label={t("extensions.library")} value="" disabled={busy} className="h-8 w-52 text-[13px]"
-            onChange={(event) => void onAdd([{ package: event.target.value }])}>
-            <option value="" disabled>{t("extensions.library")}</option>
-            {library.map((entry) => <option key={entry.package} value={entry.package}>{`${entry.name} ${entry.version}`}</option>)}
-          </Select>
+          <Select testId="extensions-library" aria-label={t("extensions.library")} value="" placeholder={t("extensions.library")} disabled={busy} className="h-8 w-52 text-[13px]"
+            choices={library.map((entry) => ({ value: entry.package, label: entry.name, note: entry.version }))} onChange={(chosen) => void onAdd([{ package: chosen }])} />
         )}
       </div>
     </section>

@@ -69,12 +69,9 @@ async function main() {
   await until(cdp, `!!${FIELD("device.cpu.cores")}`);
   await evaluate(cdp, ENTER("device.cpu.cores", String(cores)));
   await until(cdp, `${FIELD("device.cpu.cores")}.querySelector('button[aria-pressed]').getAttribute('aria-pressed') === 'true'`);
-  await evaluate(cdp, `(() => {
-    const select = ${FIELD("locale.geolocation")}.querySelector('select');
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, 'fixed');
-    select.dispatchEvent(new Event('change', {bubbles: true}));
-    return true;
-  })()`);
+  await evaluate(cdp, `(${FIELD("locale.geolocation")}.querySelector('[role=combobox]').click(), true)`);
+  await until(cdp, `!!document.querySelector('[role=option][data-value=fixed]')`);
+  await evaluate(cdp, `(document.querySelector('[role=option][data-value=fixed]').click(), true)`);
   await until(cdp, `!!${FIELD("locale.geolocation")}.querySelector('input')`);
   await evaluate(cdp, ENTER("locale.geolocation", "55.75, 37.61, 30"));
   await shot("fingerprint");

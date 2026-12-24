@@ -4,10 +4,10 @@ import { asCommandError } from "@/shared/api/invoke";
 import { proxiesApi } from "@/shared/api/proxies";
 import type { CommandError, ProxyInfo } from "@/shared/api/types";
 import { errorText } from "@/shared/lib/error-text";
+import { tagsFrom } from "@/shared/lib/tags";
 import { Button } from "@/shared/ui/button";
 import { Dialog } from "@/shared/ui/dialog";
 import { Field, Input } from "@/shared/ui/input";
-import { tagsFrom } from "../profiles/editor/sections";
 
 function LabelForm({ proxy, onClose, onSaved }: { proxy: ProxyInfo; onClose: () => void; onSaved: () => void }) {
   const { t } = useI18n();

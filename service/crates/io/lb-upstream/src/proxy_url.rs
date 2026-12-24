@@ -1,4 +1,5 @@
-//! Proxy addresses: `protocol://[user[:password]@]host:port` and the list form `host:port[:user:password]`.
+//! Proxy addresses: `protocol://[user[:password]@]host:port` (user and password percent-encoded where they need it)
+//! and the list form `host:port[:user:password]`, taken as written.
 
 use lb_api::methods::proxies::info::ProxyProtocol;
 
@@ -63,6 +64,23 @@ fn host_port(text: &str) -> Option<(String, u16)> {
     (!host.is_empty()).then(|| (host.to_string(), port))
 }
 
+/// The text with its `%XX` escapes read; as written when they are not escapes of UTF-8 text.
+fn unescaped(text: &str) -> String {
+    let hex = |byte: Option<&u8>| byte.and_then(|b| char::from(*b).to_digit(16));
+    let bytes = text.as_bytes();
+    let mut plain = Vec::with_capacity(bytes.len());
+    let mut at = 0;
+    while let Some(byte) = bytes.get(at) {
+        let escape = (*byte == b'%')
+            .then(|| Some(hex(bytes.get(at + 1))? * 16 + hex(bytes.get(at + 2))?))
+            .flatten()
+            .and_then(|value| u8::try_from(value).ok());
+        plain.push(escape.unwrap_or(*byte));
+        at += if escape.is_some() { 3 } else { 1 };
+    }
+    String::from_utf8(plain).unwrap_or_else(|_| text.to_string())
+}
+
 /// Parses `protocol://[user[:password]@]host:port`.
 pub fn parse_url(url: &str) -> Option<ProxyAddress> {
     let (scheme_name, rest) = url.trim().split_once("://")?;
@@ -73,8 +91,8 @@ pub fn parse_url(url: &str) -> Option<ProxyAddress> {
     let (host, port) = host_port(location.trim_end_matches('/'))?;
     let (username, password) = match credentials {
         Some(text) => match text.split_once(':') {
-            Some((user, pass)) => (Some(user.to_string()), Some(pass.to_string())),
-            None => (Some(text.to_string()), None),
+            Some((user, pass)) => (Some(unescaped(user)), Some(unescaped(pass))),
+            None => (Some(unescaped(text)), None),
         },
         None => (None, None),
     };

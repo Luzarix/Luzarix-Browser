@@ -45,6 +45,24 @@ async fn rotation_link() -> (String, Arc<AtomicUsize>) {
     (url, calls)
 }
 
+/// The caller's own service tells the exit instead of the settings' one; an address that is not a URL is refused.
+async fn asked_through_a_chosen_service(calls: &mut support::Client, url: &str) {
+    let other = ip_echo("192.0.2.11").await;
+    let service = format!("http://127.0.0.1:{}/", other.address.port());
+    let checked = calls
+        .call(7, "proxies.check", json!({"url": url, "service": service}))
+        .await;
+    assert_eq!(
+        checked["result"]["exit"]["ips"],
+        json!(["192.0.2.11"]),
+        "{checked}"
+    );
+    let wrong = calls
+        .call(8, "proxies.check", json!({"url": url, "service": "ipify"}))
+        .await;
+    assert_eq!(wrong["error"]["data"]["kind"], "invalid_params");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_checked_proxy_keeps_its_result_and_rotates() {
     let (service, server) = service("proxy-checks");
@@ -88,6 +106,7 @@ async fn a_checked_proxy_keeps_its_result_and_rotates() {
     assert_eq!(rotations.load(Ordering::SeqCst), 1);
     let by_url = calls.call(5, "proxies.check", json!({"url": url})).await;
     assert_eq!(by_url["result"]["ok"], true);
+    asked_through_a_chosen_service(&mut calls, &url).await;
     let both = calls
         .call(6, "proxies.check", json!({"proxy": id, "url": url}))
         .await;

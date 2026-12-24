@@ -226,7 +226,8 @@ type ProfileTarget struct {
 	Profile ProfileSelector `json:"profile"`
 }
 
-// ProxyUrl: A proxy as a URL: `protocol://[user:password@]host:port`.
+// ProxyUrl: A proxy as a URL: `protocol://[user:password@]host:port`, `@`, `:`, `/` and `%` in the name and
+// password as `%XX`.
 type ProxyUrl = string
 
 // TextQuery: A text query.
