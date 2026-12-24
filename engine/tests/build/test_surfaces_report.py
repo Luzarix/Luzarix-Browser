@@ -103,3 +103,4 @@ def test_a_failed_check_fails_its_row_and_shows_in_the_page():
     assert surfaces_report.failed_rows(report) == ["math"]
     page = surfaces_report.render(report)
     assert "Differs: native main: Math bits unchanged" in page and "<b>" not in page
+    assert 'Failed: <a href="#row-math">math</a>' in page

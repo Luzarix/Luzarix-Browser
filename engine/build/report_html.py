@@ -16,6 +16,7 @@ section { border-top: 1px solid var(--line); margin-top: 24px; }
 pre { white-space: pre-wrap; word-break: break-word; background: #8881; padding: 8px; margin: 4px 0; }
 .fail { color: var(--bad); font-weight: 600; }
 .pass { color: var(--good); }
+@media (prefers-color-scheme: dark) { :root { --bad: #ff6b6b; --good: #66bb6a; } }
 """
 
 
@@ -39,16 +40,27 @@ def verdict(row: dict) -> str:
     return f'<span class="{kind}">{text(row["verdict"])}</span>'
 
 
+def counted(row: dict) -> str:
+    total = row["passed"] + len(row["failed"])
+    return f'{row["passed"]} / {total}' if total else ""
+
+
 def summary_table(rows: list[dict]) -> str:
     lines = [f'<tr><td>{text(r["number"] or "")}</td><td><a href="#{anchor(r)}">{text(r["name"])}</a></td>'
-             f'<td>{verdict(r)}</td><td>{r["passed"]} / {r["passed"] + len(r["failed"])}</td></tr>' for r in rows]
+             f'<td>{verdict(r)}</td><td>{counted(r)}</td></tr>' for r in rows]
     return "<table><tr><th>#</th><th>Surface</th><th>Verdict</th><th>Checks passed</th></tr>" + "".join(lines) + \
         "</table>"
 
 
+def failures(rows: list[dict]) -> str:
+    """The failed rows, named before the table."""
+    links = [f'<a href="#{anchor(r)}">{text(r["name"])}</a>' for r in rows if r["verdict"] == "fail"]
+    return f'<p class="fail">Failed: {", ".join(links)}</p>' if links else ""
+
+
 def section(row: dict) -> str:
     parts = [f'<section id="{anchor(row)}"><h2>{text(row["number"] or "")} {text(row["name"])}: {verdict(row)}</h2>',
-             f'<p>{text(row["reports"])}</p>']
+             f'<p>{text(row["reports"].replace(chr(96), ""))}</p>']
     if row["reason"]:
         parts.append(f'<p>{text(row["reason"])}</p>')
     for failure in row["failed"]:
@@ -70,5 +82,5 @@ def render(report: dict) -> str:
     return ("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Surface report</title>"
             f"<style>{STYLE}</style></head><body><h1>Surface report</h1><table>{head}</table>"
             f"<p>Rows: {text(counts)}. Checks: {summary['checks_passed']} passed, "
-            f"{summary['checks_failed']} failed.</p>{summary_table(report['rows'])}"
+            f"{summary['checks_failed']} failed.</p>{failures(report['rows'])}{summary_table(report['rows'])}"
             f"{''.join(section(row) for row in report['rows'])}</body></html>\n")
