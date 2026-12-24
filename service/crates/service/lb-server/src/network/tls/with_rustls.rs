@@ -1,4 +1,5 @@
-//! rustls with the `ring` provider; certificates by rcgen.
+//! rustls with the aws-lc provider, which has a key exchange that also holds against quantum computers (hybrid
+//! X25519 + ML-KEM-768, for the clients that know it); certificates by rcgen.
 
 use std::io;
 use std::sync::Arc;
@@ -38,10 +39,8 @@ pub(super) fn generate() -> io::Result<TlsIdentity> {
 pub(crate) struct Acceptor(TlsAcceptor);
 
 impl Acceptor {
-    // Deprecated for lacking post-quantum key exchange, not for a weakness of what it has.
-    #[allow(deprecated)]
     pub(crate) fn new(identity: &TlsIdentity) -> io::Result<Acceptor> {
-        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
         let chain = vec![CertificateDer::from(identity.certificate.clone())];
         let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(identity.key.clone()));
         let config = ServerConfig::builder_with_provider(provider)

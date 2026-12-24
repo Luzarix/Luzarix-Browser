@@ -2,8 +2,6 @@
 //! goes over the port in the clear. On loopback, which works the same as any other address.
 
 #![cfg(windows)]
-// The provider of the server under test.
-#![allow(deprecated)]
 
 mod support;
 
@@ -14,7 +12,7 @@ use lb_server::network::tls::TlsIdentity;
 use lb_server::{MethodTable, NetworkSettings};
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
-use rustls::{ClientConfig, DigitallySignedStruct, Error, SignatureScheme};
+use rustls::{ClientConfig, DigitallySignedStruct, Error, NamedGroup, SignatureScheme};
 use serde_json::Value;
 use support::network::{TOKEN, connect, hello, settings};
 use support::server;
@@ -54,19 +52,19 @@ impl ServerCertVerifier for Shown {
         certificate: &CertificateDer<'_>,
         signature: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, Error> {
-        let known = rustls::crypto::ring::default_provider().signature_verification_algorithms;
+        let known = rustls::crypto::aws_lc_rs::default_provider().signature_verification_algorithms;
         rustls::crypto::verify_tls13_signature(message, certificate, signature, &known)
     }
 
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
-        rustls::crypto::ring::default_provider()
+        rustls::crypto::aws_lc_rs::default_provider()
             .signature_verification_algorithms
             .supported_schemes()
     }
 }
 
 fn client_config(verifier: Arc<Shown>) -> ClientConfig {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
     ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
         .expect("versions")
@@ -91,6 +89,9 @@ async fn a_client_sees_the_certificate_the_user_sees() {
         .connect(name, stream)
         .await
         .expect("TLS");
+    let exchange = stream.get_ref().1.negotiated_key_exchange_group();
+    let exchange = exchange.map(|group| group.name());
+    assert_eq!(exchange, Some(NamedGroup::X25519MLKEM768));
     let url = format!("wss://{}/", access.address());
     let (mut socket, _) = tokio_tungstenite::client_async(url, stream)
         .await
