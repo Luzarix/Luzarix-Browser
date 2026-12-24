@@ -16,7 +16,7 @@ export function LiveWindow({ id }: { id: string }) {
   const active = pages.find((page) => page.active) ?? pages[0];
   const error = useScreen(id, active?.id, slot);
   return (
-    <div className="flex h-full flex-col bg-canvas text-foreground">
+    <div className="flex h-full flex-col lx-ground text-foreground">
       <PageTabs id={id} pages={pages} />
       <Toolbar key={active?.id} id={id} page={active} />
       <PageDialogBar id={id} pages={pages} active={active} />

@@ -1,7 +1,8 @@
 import * as React from "react";
+import { IconPlate } from "./icon-plate";
 
 interface PageHeaderProps {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType;
   title: string;
   /** How many things the page shows, small beside the title. */
   count?: string;
@@ -11,16 +12,14 @@ interface PageHeaderProps {
   children?: React.ReactNode;
 }
 
-/** The top of a list page: what it is and what can be done on the first row, what is shown on the second. */
+/** The top of a page: what it is and what can be done on the first row, what is shown on the second. */
 export function PageHeader({ icon: Icon, title, count, actions, children }: PageHeaderProps) {
   return (
-    <header className="flex shrink-0 flex-col gap-3 px-5 pt-4 pb-3">
-      <div className="flex h-9 items-center gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-[11px] border border-brand-400/30 bg-brand-500/22 text-brand-200">
-          <Icon className="size-[18px]" />
-        </span>
-        <h1 className="truncate text-[20px] font-semibold tracking-tight">{title}</h1>
-        {count && <span className="shrink-0 pt-0.5 text-[13px] text-text-2 tabular-nums">{count}</span>}
+    <header className="flex shrink-0 flex-col gap-3.5 px-5 pt-4 pb-3.5">
+      <div className="flex h-10 items-center gap-3">
+        <IconPlate size="md" className="size-10 rounded-[12px]"><Icon /></IconPlate>
+        <h1 className="truncate text-[21px] font-semibold tracking-[-0.025em]">{title}</h1>
+        {count && <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.055] px-2.5 py-0.5 text-[12px] font-medium text-text-2 tabular-nums">{count}</span>}
         <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>
       </div>
       {children && <div className="flex items-center gap-2">{children}</div>}

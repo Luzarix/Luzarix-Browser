@@ -1,10 +1,10 @@
 import * as React from "react";
 import { useI18n } from "@/i18n/i18n";
 import { flag } from "@/shared/lib/format";
-import { Field } from "@/shared/ui/input";
+import { Field, Line } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
 import { Select } from "@/shared/ui/select";
-import { Switch } from "@/shared/ui/switch";
+import { SwitchRow } from "@/shared/ui/switch-row";
 import { ForeignOsNotice } from "../foreign-os";
 import { countryOptions } from "./describe";
 import type { Form, KindChoice, OsChoice } from "./form";
@@ -33,11 +33,10 @@ export function SystemFields({ form, onChange }: Props) {
   );
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[12px] font-medium tracking-wide text-text-2">{t("create.os")}</span>
+      <Line label={t("create.os")}>
         <Segmented value={form.os} options={systems} onChange={(os) => onChange({ os })} />
         <ForeignOsNotice os={form.os === "host" ? null : form.os} />
-      </div>
+      </Line>
       <div className="grid grid-cols-2 gap-3">
         <Field label={t("create.kind")}>
           <Select value={form.kind} choices={kinds} onChange={(kind) => onChange({ kind })} />
@@ -47,13 +46,7 @@ export function SystemFields({ form, onChange }: Props) {
         </Field>
       </div>
       <p className="-mt-2 text-[12px] text-text-3">{t("create.country_hint")}</p>
-      <label className="flex cursor-pointer items-start gap-3 rounded-[12px] border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
-        <Switch checked={form.likeHost} onCheckedChange={(likeHost) => onChange({ likeHost })} className="mt-0.5" />
-        <span className="flex flex-col gap-0.5">
-          <span className="text-[13px] font-medium">{t("create.like_host")}</span>
-          <span className="text-[12px] text-text-3">{t("create.like_host_hint")}</span>
-        </span>
-      </label>
+      <SwitchRow className="lx-group px-4 py-3" label={t("create.like_host")} hint={t("create.like_host_hint")} checked={form.likeHost} onChange={(likeHost) => onChange({ likeHost })} />
     </div>
   );
 }

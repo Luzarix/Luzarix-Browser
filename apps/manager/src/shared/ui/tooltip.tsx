@@ -10,7 +10,7 @@ export function Tooltip({ label, side = "top", children }: { label: string; side
         <Primitive.Content
           side={side}
           sideOffset={8}
-          className="z-50 animate-fade-in rounded-[8px] border border-white/10 bg-popover px-2.5 py-1.5 text-xs text-foreground shadow-e3"
+          className="z-50 animate-fade-in lx-popover rounded-[9px] px-2.5 py-1.5 text-xs text-soft"
         >
           {label}
         </Primitive.Content>

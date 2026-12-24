@@ -47,9 +47,9 @@ function DialogForm({ dialog, answer }: { dialog: PageDialog; answer: (answer: D
   };
   return (
     <form data-testid="live-dialog" onSubmit={accept}
-      className="flex shrink-0 flex-wrap items-center gap-2 border-b border-white/[0.06] bg-white/[0.04] px-3 py-2 text-[13px]">
+      className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface-2 px-3 py-2 text-[13px]">
       <div className="max-h-24 min-w-40 flex-1 overflow-auto break-words whitespace-pre-line">
-        {dialog.origin && <span className="mr-1.5 text-muted-foreground">{dialog.origin}</span>}
+        {dialog.origin && <span className="mr-1.5 text-text-2">{dialog.origin}</span>}
         {dialog.message || t("live.leave_page")}
       </div>
       {dialog.kind === "prompt" && <Input autoFocus value={text} className="h-8 w-56" onChange={(event) => setText(event.target.value)} />}

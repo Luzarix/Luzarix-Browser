@@ -15,8 +15,8 @@ export function LockButton({ locked, disabled, onToggle }: { locked: boolean; di
         aria-label={locked ? t("editor.unlock") : t("editor.lock")}
         disabled={disabled}
         onClick={onToggle}
-        className={cn("rounded-md p-1.5 transition-colors disabled:opacity-40",
-          locked ? "text-brand-300 hover:bg-brand-500/15" : "text-text-3 hover:bg-white/[0.06] hover:text-text-2")}
+        className={cn("grid size-7 shrink-0 cursor-pointer place-items-center rounded-full outline-none transition-colors duration-100 focus-visible:shadow-glow disabled:cursor-default disabled:opacity-40",
+          locked ? "bg-brand-500/25 text-brand-200 hover:bg-brand-500/40" : "text-text-3 hover:bg-white/[0.08] hover:text-foreground")}
       >
         <Icon className="size-3.5" />
       </button>
