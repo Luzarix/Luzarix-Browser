@@ -2,16 +2,18 @@
 
 use std::io;
 use std::sync::Arc;
+use std::time::Duration;
 
 use lb_platform::pipe::PipeServer;
+use tokio::sync::watch;
 
 use crate::connection::serve;
 use crate::dispatch::MethodTable;
 use crate::events::EventHub;
 use crate::network::{NetworkAccess, NetworkSettings};
 use crate::request_ids::RequestCache;
-use crate::terms::Terms;
-use crate::transport::lines;
+use crate::terms::{Ending, Terms};
+use crate::transport::{End, lines};
 
 /// State shared by every connection.
 #[derive(Debug)]
@@ -47,6 +49,8 @@ impl Shared {
 #[derive(Debug, Clone)]
 pub struct Server {
     shared: Arc<Shared>,
+    /// Ends the connections of this computer; each holds a receiver until its last answer is written.
+    ending: Arc<watch::Sender<Option<End>>>,
 }
 
 impl Server {
@@ -61,6 +65,7 @@ impl Server {
         };
         Server {
             shared: Arc::new(shared),
+            ending: Arc::new(watch::channel(None).0),
         }
     }
 
@@ -70,7 +75,15 @@ impl Server {
         S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Send + 'static,
     {
         let (incoming, outgoing) = lines(stream);
-        serve(incoming, outgoing, Terms::local(), self.shared.clone()).await;
+        let terms = Terms::local(Ending(Some(self.ending.subscribe())));
+        serve(incoming, outgoing, terms, self.shared.clone()).await;
+    }
+
+    /// Ends the connections of this computer: no more requests are read, and the calls that run have `patience` to
+    /// answer. The one that asked the service to end gets its answer this way.
+    pub async fn finish(&self, patience: Duration) {
+        self.ending.send_replace(Some(End::Stopped));
+        let _ = tokio::time::timeout(patience, self.ending.closed()).await;
     }
 
     /// Listens to the network (WebSocket) until the returned access is closed. An address beyond loopback without
