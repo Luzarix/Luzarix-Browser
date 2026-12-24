@@ -131,12 +131,12 @@ describe('a service on the network', { skip }, () => {
     const client = await Client.connect(endpointOptions(endpoint));
     try {
       const calls = [
-        client.api.profiles.export({ profiles: ['Shop'], to: 'C:\\out.lbprofile', protect: { password: 'x' } }),
-        client.api.pages.open({ profile: 'Shop', url: 'file:///C:/' }),
-        client.api.service.remote_access.token(),
+        () => client.api.profiles.export({ profiles: ['Shop'], to: 'C:\\out.lbprofile', protect: { password: 'x' } }),
+        () => client.api.pages.open({ profile: 'Shop', url: 'file:///C:/' }),
+        () => client.api.service.remote_access.token(),
       ];
       for (const call of calls) {
-        await assert.rejects(call, (error: unknown) => {
+        await assert.rejects(call(), (error: unknown) => {
           assert.ok(error instanceof ApiError);
           assert.deepEqual([error.kind, error.detail], ['not_supported', 'local_only']);
           return true;
