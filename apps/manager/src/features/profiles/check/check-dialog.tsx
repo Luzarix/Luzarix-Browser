@@ -1,4 +1,4 @@
-import { ExternalLink, LoaderCircle, RefreshCw } from "lucide-react";
+import { CircleX, ExternalLink, LoaderCircle, Network, RefreshCw, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ProxyInfo } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
@@ -6,15 +6,19 @@ import { errorText } from "@/shared/lib/error-text";
 import { relativeTime } from "@/shared/lib/format";
 import { proxyFailure } from "@/shared/lib/proxy-failure";
 import { Button } from "@/shared/ui/button";
-import { Chip, type ChipTone } from "@/shared/ui/chip";
+import { Card } from "@/shared/ui/card";
 import { Dialog } from "@/shared/ui/dialog";
+import { IconPlate, type Hue } from "@/shared/ui/icon-plate";
 import { FindingLines } from "../editor/fingerprint-tab";
-import { CARD, Heading } from "./card";
 import { LeaksCard } from "./leaks-card";
 import { useCheck, type CheckState } from "./use-check";
 import { CHECK_SITES, verdictOf, type Verdict } from "./verdict";
 
-const TONE: Record<Verdict, ChipTone> = { ready: "success", warnings: "warning", problems: "danger" };
+const LOOK: Record<Verdict, { hue: Hue; icon: React.ComponentType }> = {
+  ready: { hue: "success", icon: ShieldCheck },
+  warnings: { hue: "warning", icon: TriangleAlert },
+  problems: { hue: "danger", icon: CircleX },
+};
 
 function ProxyLine({ proxy }: { proxy: ProxyInfo }) {
   const { t, language } = useI18n();
@@ -34,34 +38,49 @@ function ProxyLine({ proxy }: { proxy: ProxyInfo }) {
 function NetworkCard({ state }: { state: CheckState }) {
   const { t } = useI18n();
   const proxy = state.proxy;
+  const recheck = proxy && (
+    <Button size="sm" variant="secondary" disabled={state.checking} onClick={() => void state.recheck()}>
+      <RefreshCw className={cn(state.checking && "animate-spin-slow")} />{t("check.recheck")}
+    </Button>
+  );
   return (
-    <section className={CARD}>
-      <header className="flex items-center gap-2">
-        <Heading>{t("check.network")}</Heading>
-        {proxy && (
-          <Button size="sm" variant="secondary" className="ml-auto h-7" disabled={state.checking} onClick={() => void state.recheck()}>
-            <RefreshCw className={cn(state.checking && "animate-spin-slow")} />{t("check.recheck")}
-          </Button>
-        )}
-      </header>
+    <Card flat icon={Network} title={t("check.network")} action={recheck}>
       {proxy ? <ProxyLine proxy={proxy} /> : <p className="text-[13px] text-text-2">{t("check.direct")}</p>}
-    </section>
+    </Card>
   );
 }
 
 function SitesCard({ state }: { state: CheckState }) {
   const { t } = useI18n();
   return (
-    <section className={CARD}>
-      <Heading>{t("check.sites")}</Heading>
-      <p className="text-[12px] text-text-3">{state.running ? t("check.sites_hint") : t("check.sites_stopped")}</p>
+    <Card flat icon={ExternalLink} title={t("check.sites")}>
       <div className="flex flex-wrap gap-2">
         {CHECK_SITES.map((site) => (
-          <Button key={site.url} size="sm" variant="secondary" className="h-8" disabled={!state.running} onClick={() => void state.open(site.url)}>
-            <ExternalLink />{site.name}
-          </Button>
+          <Button key={site.url} size="sm" variant="secondary" disabled={!state.running} onClick={() => void state.open(site.url)}>{site.name}</Button>
         ))}
       </div>
+      <p className="text-[12px] text-text-3">{state.running ? t("check.sites_hint") : t("check.sites_stopped")}</p>
+    </Card>
+  );
+}
+
+/** The verdict in one glance: its colour, its word, what it means and what the validator found. */
+function VerdictCard({ state }: { state: CheckState }) {
+  const { t } = useI18n();
+  const verdict = verdictOf(state.report, !!state.proxy, state.proxy?.last_check, state.leaks);
+  const { hue, icon: Icon } = LOOK[verdict];
+  const findings = state.report?.findings ?? [];
+  return (
+    <section data-hue={hue} className="lx-lit flex flex-col gap-3 rounded-[16px] p-4">
+      <div className="flex items-start gap-3.5">
+        <IconPlate size="md" className="size-11 rounded-[13px]"><Icon /></IconPlate>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h3 data-testid="check-verdict" className="text-[15px] font-semibold text-(--hue-ink)">{t(`check.verdict_${verdict}`)}</h3>
+          <p className="text-[13px] text-text-2">{t(verdict === "ready" && !state.proxy ? "check.summary_ready_direct" : `check.summary_${verdict}`)}</p>
+        </div>
+        {state.report && <span className="shrink-0 text-[12px] text-text-2">{t("preview.score", { score: state.report.score })}</span>}
+      </div>
+      {findings.length > 0 && <div className="flex flex-col gap-1.5 border-t border-white/[0.09] pt-3"><FindingLines findings={findings} /></div>}
     </section>
   );
 }
@@ -72,18 +91,9 @@ function Body({ state }: { state: CheckState }) {
     if (state.error) return <p className="text-[13px] text-warning">{errorText(t, state.error)}</p>;
     return <div className="flex justify-center py-10"><LoaderCircle className="size-5 animate-spin-slow text-text-3" /></div>;
   }
-  const verdict = verdictOf(state.report, !!state.proxy, state.proxy?.last_check, state.leaks);
-  const findings = state.report?.findings ?? [];
   return (
-    <div className="flex flex-col gap-4">
-      <section className={CARD}>
-        <header className="flex items-center gap-2">
-          <Chip data-testid="check-verdict" tone={TONE[verdict]}>{t(`check.verdict_${verdict}`)}</Chip>
-          {state.report && <span className="text-[12px] text-text-3">{t("preview.score", { score: state.report.score })}</span>}
-        </header>
-        <p className="text-[13px] text-text-2">{t(verdict === "ready" && !state.proxy ? "check.summary_ready_direct" : `check.summary_${verdict}`)}</p>
-        {findings.length > 0 && <div className="flex flex-col gap-1.5"><FindingLines findings={findings} /></div>}
-      </section>
+    <div className="flex flex-col gap-3">
+      <VerdictCard state={state} />
       <NetworkCard state={state} />
       <LeaksCard state={state} />
       <SitesCard state={state} />
@@ -98,7 +108,7 @@ export function CheckDialog({ id, onClose }: { id: string | null; onClose: () =>
   const { t } = useI18n();
   const state = useCheck(id);
   return (
-    <Dialog open={id !== null} onOpenChange={(open) => !open && onClose()} title={state.info?.profile.name ?? t("check.title")}
+    <Dialog open={id !== null} onOpenChange={(open) => !open && onClose()} icon={ShieldCheck} title={state.info?.profile.name ?? t("check.title")}
       description={t("check.description")} className="w-[min(640px,94vw)]">
       <Body state={state} />
     </Dialog>

@@ -25,11 +25,18 @@ The manager finds `lbd` next to its executable, or at `LB_LBD`, and starts the s
 src/app/            the window: providers, title bar, the sidebar with the language menu
 src/features/       one folder per screen (profiles, service); a feature imports shared/ and i18n/ only
 src/shared/api/     typed calls of the Rust commands, one file per lba/1 group, and the service's events
-src/shared/ui/      the manager's own kit on the Luzarix tokens (button, chip, input, select, switch, checkbox,
-                    table pieces, dialog, confirm, toast, tabs, tooltip, menu, empty state)
+src/shared/styles/  the look, the one of the Luzarix website: tokens.css (colours, hues, radii, shadows), surfaces.css (what
+                    things stand on), motion.css
+src/shared/ui/      the manager's own kit on those tokens (button, icon plate, card, chip, fields, select, switch, segmented,
+                    tabs, dialog, confirm, messages, menu, empty and loading states)
 src/i18n/           en.json, ru.json (flat keys, plural forms as <key>_<category>) and the provider
 src-tauri/src/      service/ (the link to lbd, whole lists, bulk actions, events), commands/ (one file per group)
 ```
+
+Rules of the look: depth is lightness (the ground is darkest, a dialog lightest, a field sunken); a hue has a meaning
+(the page, a state) and comes from `data-hue`, never as a colour in a screen; a screen adds no style of its own where the
+kit has one. Answers take 120 ms at most, only `transform` and `opacity` move, nothing moves by itself, and
+`prefers-reduced-motion` stops the rest.
 
 ## Checks
 

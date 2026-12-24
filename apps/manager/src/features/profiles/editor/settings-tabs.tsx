@@ -2,10 +2,11 @@ import * as React from "react";
 import { useI18n } from "@/i18n/i18n";
 import { proxiesApi } from "@/shared/api/proxies";
 import type { ProxyInfo } from "@/shared/api/types";
-import { Field } from "@/shared/ui/input";
+import { Caption } from "@/shared/ui/card";
+import { Field, TextArea } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
 import { Select } from "@/shared/ui/select";
-import { Switch } from "@/shared/ui/switch";
+import { SwitchRow } from "@/shared/ui/switch-row";
 import { proxyChoices } from "../proxy-choices";
 import type { Editor, FieldsEditor } from "./use-editor";
 
@@ -61,18 +62,6 @@ export function NetworkFields({ editor }: { editor: FieldsEditor }) {
   );
 }
 
-function SwitchRow({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (on: boolean) => void }) {
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="flex flex-col gap-0.5">
-        <span className="text-[13px]">{label}</span>
-        <span className="text-[12px] text-text-3">{hint}</span>
-      </div>
-      <Switch checked={checked} onCheckedChange={onChange} />
-    </div>
-  );
-}
-
 /** What happens at start (`start`), how input reaches pages (`behavior`) and the developer block (`automation.cdp`). */
 export function StartTab({ editor }: { editor: FieldsEditor }) {
   const { t } = useI18n();
@@ -93,11 +82,10 @@ export function StartTab({ editor }: { editor: FieldsEditor }) {
       <SwitchRow label={t("editor.restore")} hint={t("editor.restore_hint")} checked={draft.start.restore_session}
         onChange={(on) => editor.edit("start.restore_session", on)} />
       <Field label={t("editor.urls")} hint={t("editor.urls_hint")}>
-        <textarea defaultValue={urls} rows={3} onBlur={(event) => setUrls(event.target.value)}
-          className="min-h-20 w-full rounded-[10px] border border-line bg-surface-2/70 px-3 py-2 text-sm focus:border-brand-400/70 focus:outline-none" />
+        <TextArea mono defaultValue={urls} rows={3} onBlur={(event) => setUrls(event.target.value)} />
       </Field>
-      <section className="flex flex-col gap-3 rounded-[14px] border border-white/[0.07] bg-surface-2/50 p-4">
-        <h4 className="text-[11px] font-semibold tracking-[0.08em] text-text-3 uppercase">{t("editor.developer")}</h4>
+      <section className="lx-group flex flex-col gap-3 p-4">
+        <Caption>{t("editor.developer")}</Caption>
         <SwitchRow label={t("editor.cdp")} hint={t("editor.cdp_hint")} checked={draft.automation.cdp}
           onChange={(on) => editor.edit("automation.cdp", on)} />
       </section>

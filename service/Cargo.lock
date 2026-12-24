@@ -2182,6 +2182,7 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "lb-api",
+ "lb-platform",
  "lb-socks",
  "native-tls",
  "proptest",

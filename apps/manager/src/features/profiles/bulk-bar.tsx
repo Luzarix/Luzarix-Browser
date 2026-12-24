@@ -35,10 +35,10 @@ function Chosen({ count, shown, onAll }: Pick<BulkBarProps, "count" | "shown" | 
   const { t, tp } = useI18n();
   return (
     <>
-      <span className="text-[13px] font-medium whitespace-nowrap tabular-nums">{tp("bulk.selected", count)}</span>
+      <span className="text-[13px] font-semibold whitespace-nowrap tabular-nums">{tp("bulk.selected", count)}</span>
       {count < shown ? (
         <button type="button" data-testid="bulk-all" onClick={onAll} title="Ctrl+A"
-          className="mr-1 cursor-pointer rounded-full px-2 py-1 text-[12px] whitespace-nowrap text-brand-200 transition-colors hover:bg-white/[0.08] hover:text-white">
+          className="mr-1 cursor-pointer rounded-full px-2 py-1 text-[12px] whitespace-nowrap font-medium text-brand-200 outline-none transition-colors duration-100 hover:bg-white/[0.09] hover:text-white focus-visible:shadow-glow">
           {t("bulk.all", { count: shown })}
         </button>
       ) : <span className="w-1.5" />}
@@ -52,7 +52,7 @@ export function BulkBar({ count, shown, onAll, onStart, onStop, onMove, onProxy,
   if (count === 0) return null;
   return (
     <div className="@container pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center px-3">
-      <div role="toolbar" className="pointer-events-auto flex animate-rise items-center gap-1.5 rounded-full border border-brand-300/28 bg-surface-3 py-1.5 pr-1.5 pl-4 shadow-e3">
+      <div role="toolbar" className="pointer-events-auto flex animate-rise items-center gap-1.5 rounded-full border border-brand-300/35 bg-[linear-gradient(180deg,#2a3c72,#1f2d56)] py-1.5 pr-1.5 pl-4 shadow-e4">
         <Chosen count={count} shown={shown} onAll={onAll} />
         <Button size="sm" onClick={onStart} title="Space"><Play className="fill-current" />{t("action.start")}</Button>
         <Button size="sm" variant="secondary" aria-label={t("action.stop")} title={t("action.stop")} onClick={onStop}>

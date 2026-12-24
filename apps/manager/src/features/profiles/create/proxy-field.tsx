@@ -3,7 +3,7 @@ import { useI18n } from "@/i18n/i18n";
 import type { ProxyInfo } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
 import { PROTOCOLS, proxyUrl, readProxyLines, type ProxyProtocol } from "@/shared/lib/proxy-lines";
-import { controlClass, Input } from "@/shared/ui/input";
+import { Input, Line, TextArea } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
 import { Select } from "@/shared/ui/select";
 import { proxyChoices } from "../proxy-choices";
@@ -47,8 +47,8 @@ function ManyProxies({ form, onChange }: Omit<Props, "proxies">) {
         <span className="text-[12px] text-text-3">{lines.urls.length > 0 ? tp("create.proxies_count", lines.urls.length) : t("create.proxies")}</span>
         <ProtocolSelect value={form.protocol} onChange={(protocol) => onChange({ protocol })} />
       </div>
-      <textarea autoFocus value={form.proxies} rows={4} spellCheck={false} aria-label={t("create.proxies")} placeholder={"http://user:pass@host:port\nhost:port:user:pass"}
-        onChange={(event) => onChange({ proxies: event.target.value })} className={cn(controlClass, "h-auto resize-none py-2 font-mono text-[12px] leading-5")} />
+      <TextArea mono autoFocus value={form.proxies} rows={4} spellCheck={false} aria-label={t("create.proxies")} placeholder={"http://user:pass@host:port\nhost:port:user:pass"}
+        onChange={(event) => onChange({ proxies: event.target.value })} className="resize-none" />
       {lines.rejected.length > 0 && (
         <span className="text-[12px] text-warning">{t("create.proxies_rejected", { lines: lines.rejected.slice(0, 12).join(", ") })}</span>
       )}
@@ -66,14 +66,13 @@ export function ProxyField({ form, onChange, proxies }: Props) {
   ];
   const choices = proxyChoices(proxies, "").slice(1);
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-[12px] font-medium tracking-wide text-text-2">{t("create.proxy")}</span>
+    <Line label={t("create.proxy")} className="gap-2">
       <Segmented testId="create-proxy-source" value={form.proxySource} options={sources} onChange={(proxySource) => onChange({ proxySource })} />
       {form.proxySource === "saved" && (
         <Select testId="create-saved-proxy" aria-label={t("create.proxy")} value={form.savedProxy} choices={choices} disabled={choices.length === 0}
           placeholder={t(choices.length > 0 ? "create.proxy_choose" : "create.proxy_list_empty")} onChange={(id) => onChange(withSavedProxy(form, proxies, id))} />
       )}
       {form.proxySource === "new" && (form.mode === "bulk" ? <ManyProxies form={form} onChange={onChange} /> : <OneProxy form={form} onChange={onChange} />)}
-    </div>
+    </Line>
   );
 }

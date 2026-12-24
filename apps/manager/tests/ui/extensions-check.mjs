@@ -62,7 +62,7 @@ async function changeOne(cdp, id, shot) {
   await evaluate(cdp, DROP);
   await until(cdp, `!!${ROW}`, 15000);
   const [added] = await installed(cdp, id);
-  await until(cdp, `[...document.querySelectorAll('.lx-surface span')].some((span) => span.textContent.includes(${JSON.stringify(SAMPLE_NAME)}))`);
+  await until(cdp, `[...document.querySelectorAll('[data-testid=messages] span')].some((span) => span.textContent.includes(${JSON.stringify(SAMPLE_NAME)}))`);
   checks["the message names the extension"] = true;
   checks["a dropped folder is added and on"] = added?.name === SAMPLE_NAME && added.enabled;
   await evaluate(cdp, `(${PIN}.click(), true)`);

@@ -38,8 +38,10 @@ fn engine(listener: &Listener, token: &Token) -> Arc<dyn Upstream> {
 #[cfg(windows)]
 #[tokio::test]
 async fn quic_goes_through_the_gateway_and_a_udp_proxy() {
+    use lb_test_proxies::FAR;
     use lb_test_proxies::quic::{quic_echo_server, quic_round_trip};
     use lb_upstream::direct;
+    use std::net::SocketAddr;
     let (server, _endpoint) = quic_echo_server();
     let proxy = socks5_proxy(options(Some(("user", "secret")), true)).await;
     let upstream = for_proxy(
@@ -47,9 +49,10 @@ async fn quic_goes_through_the_gateway_and_a_udp_proxy() {
         &settings(table()),
     )
     .expect("proxy");
-    for way in [
-        Way::Upstream(upstream),
-        Way::Upstream(direct(&settings(table()))),
+    let far = SocketAddr::new(FAR.into(), server.port());
+    for (way, server) in [
+        (Way::Upstream(upstream), far),
+        (Way::Upstream(direct(&settings(table()))), server),
     ] {
         let (gateway, listener, token) = gateway(way).await;
         let association = engine(&listener, &token)
@@ -72,7 +75,7 @@ async fn quic_goes_through_the_gateway_and_a_udp_proxy() {
             .snapshot();
         assert!(counted.sent > message.len() as u64 && counted.received > message.len() as u64);
     }
-    let udp = format!("udp 127.0.0.1:{}", server.port());
+    let udp = format!("udp {far}");
     assert!(proxy.seen.all().contains(&udp), "{:?}", proxy.seen.all());
 }
 

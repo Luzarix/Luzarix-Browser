@@ -3,14 +3,15 @@ import { useI18n } from "@/i18n/i18n";
 import type { RemoteAccessStatus, ServiceSettings } from "@/shared/api/types";
 import { errorText } from "@/shared/lib/error-text";
 import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { CopyText } from "@/shared/ui/copy-text";
-import { Field, Input } from "@/shared/ui/input";
+import { Field, Input, Line, TextArea } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
+import { SwitchRow } from "@/shared/ui/switch-row";
 import { useToast } from "@/shared/ui/toaster";
 import { parseOrigins, reachOf, withReach, type Reach } from "./access";
-import { LIST_CLASS } from "./network-sections";
-import { NumberField, Section, SwitchRow, type Change } from "./sections";
+import { NumberField, type Change } from "./sections";
 import { useRemoteAccess, type RemoteAccessState } from "./use-remote-access";
 
 type Access = ServiceSettings["remote_access"];
@@ -23,13 +24,13 @@ export function AccessSection({ draft, change, round }: { draft: ServiceSettings
   const access = draft.remote_access;
   const set = (next: (access: Access) => Access) => change((d) => ({ ...d, remote_access: next(d.remote_access) }));
   return (
-    <Section icon={KeyRound} title={t("settings.access")}>
+    <Card lit icon={KeyRound} title={t("settings.access")}>
       <SwitchRow testId="remote-switch" label={t("settings.remote")} hint={t("settings.remote_hint")} checked={access.enabled}
         onChange={(enabled) => set((a) => ({ ...a, enabled }))} />
       {access.enabled && <Where access={access} set={set} />}
       {access.enabled && <State status={remote.status} />}
       {access.enabled && <Token remote={remote} />}
-    </Section>
+    </Card>
   );
 }
 
@@ -55,7 +56,7 @@ function Where({ access, set }: { access: Access; set: (next: (access: Access) =
       <NumberField label={t("settings.port")} hint={t("settings.port_hint")} value={access.port ?? 0} min={0} max={65535}
         onChange={(port) => set((a) => ({ ...a, port: port === 0 ? undefined : port }))} />
       <Field label={t("settings.origins")} hint={t("settings.origins_hint")}>
-        <textarea defaultValue={(access.origins ?? []).join("\n")} rows={2} spellCheck={false} className={LIST_CLASS} placeholder="https://panel.example"
+        <TextArea mono defaultValue={(access.origins ?? []).join("\n")} rows={2} spellCheck={false} placeholder="https://panel.example"
           onBlur={(event) => {
             const origins = parseOrigins(event.target.value);
             event.target.value = origins.join("\n");
@@ -107,22 +108,11 @@ function Token({ remote }: { remote: RemoteAccessState }) {
   };
   return (
     <Line label={t("settings.token")} hint={t("settings.token_hint")}>
-      <div className="flex items-center gap-2">
-        <Button data-testid="token-copy" size="sm" variant="ghost" onClick={() => void copy()}><Copy />{t("settings.token_copy")}</Button>
-        <Button data-testid="token-replace" size="sm" variant="ghost" onClick={() => void replace()}><RefreshCw />{t("settings.token_replace")}</Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button data-testid="token-copy" size="sm" variant="secondary" onClick={() => void copy()}><Copy />{t("settings.token_copy")}</Button>
+        <Button data-testid="token-replace" size="sm" variant="secondary" onClick={() => void replace()}><RefreshCw />{t("settings.token_replace")}</Button>
         {remote.error && <span className="text-[12px] text-warning">{errorText(t, remote.error)}</span>}
       </div>
     </Line>
-  );
-}
-
-/** Like `Field`, for something that is not a control: a label element would pass clicks on to its first button. */
-function Line({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[12px] font-medium tracking-wide text-text-2">{label}</span>
-      {children}
-      {hint && <span className="text-[12px] text-text-3">{hint}</span>}
-    </div>
   );
 }

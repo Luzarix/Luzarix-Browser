@@ -1,9 +1,10 @@
 //! TCP connections: every address of a host in turn, each within the connect limit.
 
+use std::io;
 use std::net::{IpAddr, SocketAddr};
 
 use lb_socks::{Address, Destination};
-use tokio::net::TcpStream;
+use tokio::net::{TcpSocket, TcpStream};
 
 use crate::error::{UpstreamError, UpstreamResult};
 use crate::names::{Resolve, addresses};
@@ -38,7 +39,7 @@ pub async fn dial_ips(ips: &[IpAddr], port: u16, timeouts: &Timeouts) -> Upstrea
     let mut last = None;
     for ip in ips {
         let address = SocketAddr::new(*ip, port);
-        match tokio::time::timeout(timeouts.connect, TcpStream::connect(address)).await {
+        match tokio::time::timeout(timeouts.connect, connect(address)).await {
             Ok(Ok(stream)) => {
                 stream.set_nodelay(true)?;
                 return Ok(stream);
@@ -48,4 +49,56 @@ pub async fn dial_ips(ips: &[IpAddr], port: u16, timeouts: &Timeouts) -> Upstrea
         }
     }
     Err(last.unwrap_or_else(|| UpstreamError::Resolve("no addresses".into())))
+}
+
+/// One connection. A closed port of this computer answers at once, as to Chrome's own sockets: a page can time it.
+async fn connect(address: SocketAddr) -> io::Result<TcpStream> {
+    if !address.ip().to_canonical().is_loopback() {
+        return TcpStream::connect(address).await;
+    }
+    let socket = match address {
+        SocketAddr::V4(_) => TcpSocket::new_v4()?,
+        SocketAddr::V6(_) => TcpSocket::new_v6()?,
+    };
+    // Without it the same answer comes, only later.
+    let _ = lb_platform::sockets::take_first_refusal(&socket);
+    socket.connect(address).await
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, Instant};
+
+    use super::*;
+
+    /// A port of `host` nobody listens on any more.
+    fn closed(host: &str) -> SocketAddr {
+        let listener = std::net::TcpListener::bind((host, 0)).expect("a free port");
+        listener.local_addr().expect("address")
+    }
+
+    #[tokio::test]
+    async fn a_closed_port_of_this_computer_answers_at_once() {
+        for host in ["127.0.0.1", "::1"] {
+            let address = closed(host);
+            let begun = Instant::now();
+            let error = connect(address).await.expect_err("nobody listens");
+            assert_eq!(error.kind(), io::ErrorKind::ConnectionRefused, "{host}");
+            let took = begun.elapsed();
+            assert!(took < Duration::from_millis(500), "{host}: {took:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn an_open_port_of_this_computer_is_reached() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("a free port");
+        let address = listener.local_addr().expect("address");
+        let (stream, _) = tokio::join!(connect(address), listener.accept());
+        assert_eq!(
+            stream.expect("connection").peer_addr().expect("peer"),
+            address
+        );
+    }
 }

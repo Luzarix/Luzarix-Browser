@@ -5,6 +5,7 @@ import { profilesApi } from "@/shared/api/profiles";
 import { proxiesApi } from "@/shared/api/proxies";
 import type { CommandError, Notice, ProfileRow, ProxyInfo } from "@/shared/api/types";
 import { useLatest } from "@/shared/lib/hooks";
+import { useReconnect } from "@/shared/lib/use-reconnect";
 import { applyNotices, fromList, namesUnknownProxy, sortedRows, type ProfileMap } from "./store";
 
 export interface ProfilesData {
@@ -13,6 +14,8 @@ export interface ProfilesData {
   byId: ProfileMap;
   proxies: ReadonlyMap<string, ProxyInfo>;
   loading: boolean;
+  /** The list was read at least once: until then nobody knows how many profiles there are. */
+  read: boolean;
   error: CommandError | null;
   reload: () => Promise<void>;
 }
@@ -34,6 +37,7 @@ function useProxies() {
 export function useProfiles(): ProfilesData {
   const [profiles, setProfiles] = React.useState<ProfileMap>(new Map());
   const [loading, setLoading] = React.useState(true);
+  const [read, setRead] = React.useState(false);
   const [error, setError] = React.useState<CommandError | null>(null);
   const { proxies, loadProxies } = useProxies();
   const known = useLatest(proxies);
@@ -45,6 +49,7 @@ export function useProfiles(): ProfilesData {
     try {
       const list = await profilesApi.all();
       setProfiles(applyNotices(fromList(list), buffered.current ?? []).profiles);
+      setRead(true);
       setError(null);
     } catch (thrown) {
       setError(asCommandError(thrown));
@@ -74,16 +79,8 @@ export function useProfiles(): ProfilesData {
     [loadProxies, known],
   );
 
-  React.useEffect(
-    () =>
-      subscribe(() =>
-        serviceEvents.link((link) => {
-          if (link.connected) void load();
-        }),
-      ),
-    [load],
-  );
+  useReconnect(load);
 
   const rows = React.useMemo(() => sortedRows(profiles), [profiles]);
-  return { rows, byId: profiles, proxies, loading, error, reload: load };
+  return { rows, byId: profiles, proxies, loading, read, error, reload: load };
 }

@@ -15,6 +15,31 @@ pub enum Address {
     Domain(String),
 }
 
+impl Address {
+    /// Whether this is the computer itself: loopback, the unspecified addresses (systems connect them to loopback),
+    /// both also as IPv4-mapped addresses, and the names of [`is_localhost`]. An address written as a name counts as
+    /// well.
+    pub fn is_this_computer(&self) -> bool {
+        match self {
+            Address::V4(ip) => is_own(IpAddr::V4(*ip)),
+            Address::V6(ip) => is_own(IpAddr::V6(*ip)),
+            Address::Domain(name) => name.parse().map_or_else(|_| is_localhost(name), is_own),
+        }
+    }
+}
+
+/// Whether `name` always means the computer itself: `localhost` and every name under it (RFC 6761), as Chrome judges.
+pub fn is_localhost(name: &str) -> bool {
+    let name = name.strip_suffix('.').unwrap_or(name);
+    let top = name.rsplit('.').next().unwrap_or(name);
+    top.eq_ignore_ascii_case("localhost")
+}
+
+fn is_own(ip: IpAddr) -> bool {
+    let ip = ip.to_canonical();
+    ip.is_loopback() || ip.is_unspecified()
+}
+
 /// A host and a port.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Destination {

@@ -40,6 +40,10 @@ impl Upstream for Direct {
         true
     }
 
+    fn reaches_this_computer(&self) -> bool {
+        true
+    }
+
     fn resolve<'a>(&'a self, host: &'a str) -> Resolving<'a> {
         self.names.resolve(host)
     }

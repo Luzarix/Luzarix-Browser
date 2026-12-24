@@ -26,8 +26,8 @@ function OwnService({ onClose, onChoose }: { onClose: () => void; onChoose: (ser
         <Input data-testid="own-service" autoFocus value={text} placeholder="https://ip.example.com/" onChange={(event) => setText(event.target.value)} />
       </Field>
       <div className="flex justify-end gap-2">
-        <Button size="sm" variant="ghost" onClick={onClose}>{t("confirm.cancel")}</Button>
-        <Button size="sm" type="submit" disabled={!url}>{t("proxies.service_use")}</Button>
+        <Button variant="ghost" onClick={onClose}>{t("confirm.cancel")}</Button>
+        <Button type="submit" disabled={!url}>{t("proxies.service_use")}</Button>
       </div>
     </form>
   );
@@ -48,7 +48,7 @@ export function ServiceSelect({ value, onChange, disabled, className }: { value:
     <>
       <Select testId="check-service" aria-label={t("proxies.service")} value={value} choices={choices} disabled={disabled} className={className}
         onChange={(next) => (next === OWN ? setWriting(true) : onChange(next))} />
-      <Dialog open={writing} onOpenChange={setWriting} title={t("proxies.service_own_title")} className="w-[min(440px,92vw)]">
+      <Dialog open={writing} onOpenChange={setWriting} icon={Globe} hue="cyan" title={t("proxies.service_own_title")} className="w-[min(440px,92vw)]">
         <OwnService onClose={() => setWriting(false)}
           onChoose={(service) => {
             setWriting(false);
