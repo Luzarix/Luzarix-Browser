@@ -12,8 +12,16 @@ use support::{LARGE, Scratch, manifest, sample};
 
 /// Made by another implementation (Python's `cryptography`): proofs of an RSA key of 1024 bits, of the developer's
 /// with 2048 and of a P-256 one.
+/// Two CRX3 files with proofs of three keys (RSA 2048, RSA 1024, P-256): the id of `signed.crx` is that of the first
+/// key, the id in `other-id.crx` belongs to none of them.
+fn fixture(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../tests/fixtures/extensions")
+        .join(name)
+}
+
 fn signed() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures/extensions/signed.crx")
+    fixture("signed.crx")
 }
 
 #[test]
@@ -66,9 +74,11 @@ fn a_changed_signed_file_is_refused() {
     let scratch = Scratch::named("changed");
     let good = std::fs::read(signed()).expect("the fixture");
     let header = u32::from_le_bytes([good[8], good[9], good[10], good[11]]) as usize;
-    let cases: [(usize, &str); 3] = [
+    let cases: [(usize, &str); 5] = [
         (12 + header + 40, "a byte of the archive"),
-        (12 + 200, "a byte of a proof"),
+        (12 + 200, "a byte of the RSA 1024 signature"),
+        (12 + 700, "a byte of the RSA 2048 signature"),
+        (12 + 990, "a byte of the P-256 signature"),
         (4, "the format version"),
     ];
     for (at, what) in cases {
@@ -83,6 +93,10 @@ fn a_changed_signed_file_is_refused() {
             "{what}: {refused}"
         );
     }
+    let foreign = scratch.library().add(&fixture("other-id.crx"));
+    let refused = foreign.expect_err("the id of another key");
+    assert_eq!(refused.problem, ExtensionProblem::Signature);
+    assert!(refused.to_string().contains("by the key its id comes from"));
     let path = scratch.path("cut.crx");
     std::fs::write(&path, &good[..100]).expect("written");
     let refused = scratch.library().add(&path).expect_err("cut");

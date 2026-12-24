@@ -77,8 +77,10 @@ pub fn key_from_text(text: &str) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
+    use rsa::pkcs1v15::VerifyingKey;
+    use rsa::pkcs8::DecodePublicKey;
+
     use super::*;
-    use crate::der::{PublicKey, public_key};
 
     fn profile(last: u8) -> ProfileId {
         let mut bytes = [7u8; 16];
@@ -100,7 +102,7 @@ mod tests {
     fn an_own_key_is_a_key_and_belongs_to_the_profile_and_name() {
         let key = own_key(&profile(1), "Notes");
         assert_eq!(key.len(), 294);
-        assert!(matches!(public_key(&key), Some(PublicKey::Rsa(_))));
+        assert!(VerifyingKey::<Sha256>::from_public_key_der(&key).is_ok());
         assert_eq!(key, own_key(&profile(1), "Notes"));
         assert_ne!(id_of(&key), id_of(&own_key(&profile(2), "Notes")));
         assert_ne!(id_of(&key), id_of(&own_key(&profile(1), "Other")));

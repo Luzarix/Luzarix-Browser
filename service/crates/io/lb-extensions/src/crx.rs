@@ -6,13 +6,10 @@ use std::fs::File;
 use std::io::Read;
 
 use lb_profile_schema::start::ExtensionId;
-use ring::signature::{
-    ECDSA_P256_SHA256_ASN1, RSA_PKCS1_1024_8192_SHA256_FOR_LEGACY_USE_ONLY, UnparsedPublicKey,
-    VerificationAlgorithm,
-};
+use rsa::pkcs8::DecodePublicKey;
+use rsa::signature::Verifier;
 use sha2::{Digest, Sha256};
 
-use crate::der::{PublicKey, public_key};
 use crate::error::{ExtensionError, ExtensionProblem, ExtensionResult};
 use crate::identity::{id_from_hash, id_of};
 use crate::protobuf::fields;
@@ -186,16 +183,18 @@ fn signed_bytes(data: &[u8], zip: File) -> ExtensionResult<(Vec<u8>, usize)> {
     Ok((signed, zip_at))
 }
 
+/// RSA (1024 to 8192 bits, PKCS #1 v1.5) or P-256, both over SHA-256.
 fn holds(proof: &Proof<'_>, signed: &[u8]) -> bool {
-    let (algorithm, key): (&'static dyn VerificationAlgorithm, &[u8]) =
-        match (public_key(proof.key), proof.elliptic) {
-            (Some(PublicKey::Rsa(key)), false) => {
-                (&RSA_PKCS1_1024_8192_SHA256_FOR_LEGACY_USE_ONLY, key)
-            }
-            (Some(PublicKey::P256(key)), true) => (&ECDSA_P256_SHA256_ASN1, key),
-            _ => return false,
-        };
-    UnparsedPublicKey::new(algorithm, key)
-        .verify(signed, proof.signature)
-        .is_ok()
+    let matches = if proof.elliptic {
+        let key = p256::ecdsa::VerifyingKey::from_public_key_der(proof.key).ok();
+        let signature = p256::ecdsa::Signature::from_der(proof.signature).ok();
+        key.zip(signature)
+            .map(|(key, signature)| key.verify(signed, &signature).is_ok())
+    } else {
+        let key = rsa::pkcs1v15::VerifyingKey::<Sha256>::from_public_key_der(proof.key).ok();
+        let signature = rsa::pkcs1v15::Signature::try_from(proof.signature).ok();
+        key.zip(signature)
+            .map(|(key, signature)| key.verify(signed, &signature).is_ok())
+    };
+    matches == Some(true)
 }
