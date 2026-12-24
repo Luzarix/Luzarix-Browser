@@ -7,11 +7,13 @@ use lb_engine_link::EngineEvent;
 use lb_profile_schema::ProfileId;
 use tokio::sync::mpsc;
 
+use super::host_reports;
 use super::stop::{PATIENCE_MS, stop};
 use crate::service::Service;
 
-/// Hands one event to whom it concerns.
-pub(super) fn publish(service: &Service, event: EngineEvent) {
+/// Hands one event of the engine of profile `id` to whom it concerns.
+pub(super) fn publish(service: &Service, id: &ProfileId, event: EngineEvent) {
+    host_reports::take(service, id, &event.method, &event.params);
     crate::extensions::observe(service, &event);
     if event.method.starts_with("cdp.") {
         service.cdp.deliver(&event.method, event.params);
@@ -37,7 +39,7 @@ pub(super) fn forward(
                 let page = event.params["page"].as_str().unwrap_or_default();
                 service.page_models.forget_page(&id, page);
             }
-            publish(&service, event);
+            publish(&service, &id, event);
         }
     });
 }

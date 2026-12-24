@@ -10,13 +10,17 @@ source_set("renderer") {
     "model_receiver.h",
     "startup.cc",
     "startup.h",
+    "worker_requests_receiver.cc",
+    "worker_requests_receiver.h",
   ]
   public_deps = [ "//luzarix/renderer/fingerprint" ]
   deps = [
     "//base",
     "//content/public/renderer",
     "//luzarix/common",
+    "//luzarix/common/mojom:worker_requests",
     "//luzarix/renderer/tracer",
+    "//luzarix/renderer/worker_requests",
     "//mojo/public/cpp/bindings",
     "//third_party/blink/public:blink_headers",
     "//third_party/blink/public/common",

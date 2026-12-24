@@ -23,7 +23,9 @@ lb_rpc::method!(
     ContextsFlush, "contexts.flush", ContextTarget => Empty
 );
 lb_rpc::method!(
-    /// Compacts the context's databases (LevelDB and the like) without dropping records, before a transfer.
+    /// Writes the context's LevelDB databases (Local Storage, service worker registrations, the index of file systems)
+    /// anew without overwritten and deleted records; everything current stays. The service asks for it at every
+    /// orderly stop. SQLite files are compacted by the service, on the copies of an export.
     ContextsCompact, "contexts.compact", ContextTarget => CompactResult
 );
 lb_rpc::method!(
@@ -76,7 +78,7 @@ pub struct ContextTarget {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CompactResult {
-    /// Size of the profile's data before.
+    /// Size of these databases before, in bytes.
     pub before_bytes: u64,
     /// Size after.
     pub after_bytes: u64,

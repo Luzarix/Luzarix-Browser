@@ -127,6 +127,16 @@ void PageLoad::ResourceLoadComplete(
   }
 }
 
+void PageLoad::PrimaryMainFrameRenderProcessGone(
+    base::TerminationStatus status) {
+  // The document that was loading went with it, or the address itself ends the
+  // process (chrome://crash). A navigation still under way gets another one.
+  if (committed_ || !first_) {
+    outcome_.crashed = true;
+    Finish();
+  }
+}
+
 void PageLoad::WebContentsDestroyed() {
   Finish();
 }

@@ -8,7 +8,7 @@ use crate::common::selectors::ProfileSelector;
 
 lb_rpc::method!(
     /// Turns the `network.request` events of a profile on or off for this connection (URL, method, status,
-    /// timings; never bodies).
+    /// timings; never bodies): the requests of its pages and of its dedicated, shared and service workers.
     NetworkLogSubscribe, "network.log.subscribe", LogSubscribeParams => Empty
 );
 

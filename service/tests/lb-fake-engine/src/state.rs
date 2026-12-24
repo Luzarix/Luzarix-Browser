@@ -17,6 +17,8 @@ pub struct Context {
     pub next_page: u32,
     /// Cookies.
     pub cookies: Vec<Cookie>,
+    /// The profile's `user-data` folder.
+    pub user_data: std::path::PathBuf,
     /// Kinds of storage present, by origin.
     pub storage: BTreeMap<String, Vec<StorageType>>,
     /// Clipboard text.

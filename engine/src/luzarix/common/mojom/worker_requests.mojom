@@ -1,0 +1,29 @@
+// Copyright 2026 The Luzarix Browser Authors
+// SPDX-License-Identifier: Apache-2.0
+
+module luzarix.mojom;
+
+import "third_party/blink/public/mojom/loader/resource_load_info.mojom";
+import "url/mojom/url.mojom";
+
+enum WorkerKind {
+  kDedicated,
+  kShared,
+  kService,
+};
+
+// Implemented by the browser: takes the finished requests of workers which no
+// page is told of (`network.log.subscribe`).
+interface WorkerRequestLog {
+  // |worker| is the address of the worker's script.
+  OnRequestDone(WorkerKind kind,
+                url.mojom.Url worker,
+                blink.mojom.ResourceLoadInfo load);
+};
+
+// Implemented by every renderer process, over its IPC channel.
+interface WorkerRequests {
+  // Until the next call the workers of the process report to |log|; to nobody
+  // when there is none, which is how a process starts.
+  SetLog(pending_remote<WorkerRequestLog>? log);
+};
