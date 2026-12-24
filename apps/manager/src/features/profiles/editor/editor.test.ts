@@ -5,7 +5,7 @@ import { GROUPS } from "./fields";
 import { coordinatesOf, coordinatesText, startingPoint } from "./geo";
 import { covers, findingsAt, getAt, isLocked, setAt, steps, toggleLock } from "./paths";
 import { gpuVendor, locksAfter, regenerateRequest, withLocked } from "./regenerate";
-import { changedSections, metaOf, needsStop, tagsFrom } from "./sections";
+import { changedSections, metaOf, needsStop, rebased, tagsFrom } from "./sections";
 
 function profile(): Profile {
   return {
@@ -99,6 +99,15 @@ describe("saving", () => {
     const moved = changedSections(before, { ...setAt(before, "device.cpu.cores", 4), locks: ["device.cpu.cores"] });
     expect(Object.keys(moved).sort()).toEqual(["device", "locks"]);
     expect(needsStop(moved)).toBe(true);
+  });
+
+  it("goes on from a newer stored profile with what was edited, but its extensions", () => {
+    const before = profile();
+    const draft = { ...setAt(before, "start.window_mode", "visible"), name: "Shop 2" };
+    const stored = { ...profile(), revision: 4, notes: "new", start: { ...before.start, extensions: ["a"] } };
+    const next = rebased(before, draft, stored);
+    expect(next).toEqual({ ...stored, name: "Shop 2", start: { ...stored.start, window_mode: "visible" } });
+    expect(changedSections(stored, rebased(before, before, stored))).toEqual({});
   });
 });
 

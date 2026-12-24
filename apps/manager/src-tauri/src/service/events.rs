@@ -23,7 +23,14 @@ pub const EVENT_LINK: &str = "lbd-link";
 /// Name of the event batch.
 pub const EVENT_BATCH: &str = "lbd-events";
 
-const EVENTS: [&str; 5] = ["profile.*", "proxy.*", "engine.*", "page.*", DIALOG];
+const EVENTS: [&str; 6] = [
+    "profile.*",
+    "proxy.*",
+    "engine.*",
+    "extensions.*",
+    "page.*",
+    DIALOG,
+];
 /// The events of pages, for the live views alone.
 const PAGES: &str = "page.";
 const DIALOG: &str = "dialog.opened";

@@ -7,6 +7,7 @@ import { Dialog } from "@/shared/ui/dialog";
 import { TabList, TabPanel, Tabs } from "@/shared/ui/tabs";
 import { useToast } from "@/shared/ui/toaster";
 import { DataTab } from "./data-tab";
+import { ExtensionsTab } from "./extensions-tab";
 import { FingerprintTab } from "./fingerprint-tab";
 import { OverviewTab } from "./overview-tab";
 import { NetworkTab, StartTab } from "./settings-tabs";
@@ -18,7 +19,7 @@ interface EditorDialogProps {
   onClose: () => void;
 }
 
-const TABS = ["overview", "fingerprint", "network", "data", "start"] as const;
+const TABS = ["overview", "fingerprint", "network", "data", "start", "extensions"] as const;
 
 function Body({ editor }: { editor: Editor }) {
   const { t } = useI18n();
@@ -34,6 +35,7 @@ function Body({ editor }: { editor: Editor }) {
       <TabPanel value="network"><NetworkTab editor={editor} /></TabPanel>
       <TabPanel value="data"><DataTab editor={editor} /></TabPanel>
       <TabPanel value="start"><StartTab editor={editor} /></TabPanel>
+      <TabPanel value="extensions"><ExtensionsTab editor={editor} /></TabPanel>
     </Tabs>
   );
 }
@@ -59,8 +61,8 @@ function Footer({ editor, onClose }: { editor: Editor; onClose: () => void }) {
 }
 
 /** The profile editor (plan §11.2 item 3): Overview, Fingerprint (each field generated or fixed by hand), Network,
- * Data (cookies and stored data of a running profile), Start. Only the changed sections are saved, at the revision
- * the editor read. */
+ * Data (cookies and stored data of a running profile), Start, Extensions (changed at once). Only the changed sections
+ * are saved, at the revision the editor read. */
 export function EditorDialog({ id, onClose }: EditorDialogProps) {
   const { t } = useI18n();
   const confirm = useConfirm();
