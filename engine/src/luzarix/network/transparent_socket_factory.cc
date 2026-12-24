@@ -11,12 +11,30 @@
 #include "luzarix/network/transparent_tcp_socket.h"
 #include "net/base/address_list.h"
 #include "net/base/ip_address.h"
+#include "net/log/net_log_source.h"
+#include "net/log/net_log_source_type.h"
 #include "net/socket/datagram_client_socket.h"
 #include "net/socket/ssl_client_socket.h"
 #include "net/socket/stream_socket.h"
 #include "net/socket/transport_client_socket.h"
 
 namespace luzarix::network {
+
+namespace {
+
+// Whether the socket is one of Chrome's DNS client, whose only name server is
+// the gateway's DNS endpoint. The endpoint is on this computer: through the
+// gateway the route's proxy would look for it on its own loopback address, and
+// a proxy without UDP would refuse the query, so that every new name waited
+// for the client's timeouts.
+bool AsksGatewayDns(const net::NetLogSource& source) {
+  std::string ip;
+  uint16_t port = 0;
+  return source.type == net::NetLogSourceType::DNS_TRANSACTION &&
+         GatewayDnsEndpoint(&ip, &port);
+}
+
+}  // namespace
 
 TransparentSocketFactory::TransparentSocketFactory(
     net::ClientSocketFactory* inner,
@@ -33,6 +51,10 @@ TransparentSocketFactory::CreateDatagramClientSocket(
     net::handles::NetworkHandle target_network,
     net::NetLog* net_log,
     const net::NetLogSource& source) {
+  if (AsksGatewayDns(source)) {
+    return inner_->CreateDatagramClientSocket(bind_type, target_network,
+                                              net_log, source);
+  }
   return std::make_unique<RelayDatagramClientSocket>(net_log);
 }
 
@@ -47,9 +69,10 @@ TransparentSocketFactory::CreateTransportClientSocket(
   std::string ip;
   uint16_t port = 0;
   net::IPAddress gateway;
-  if (addresses.empty() || !GatewayEndpoint(&ip, &port) ||
-      !gateway.AssignFromIPLiteral(ip)) {
-    // No gateway to go through: a socket that the policy refuses to connect.
+  if (AsksGatewayDns(source) || addresses.empty() ||
+      !GatewayEndpoint(&ip, &port) || !gateway.AssignFromIPLiteral(ip)) {
+    // The DNS endpoint itself, or no gateway to go through: a socket that the
+    // policy refuses to connect.
     return inner_->CreateTransportClientSocket(
         addresses, target_network, std::move(socket_performance_watcher),
         network_quality_estimator, net_log, source);

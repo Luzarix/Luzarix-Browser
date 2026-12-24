@@ -85,7 +85,7 @@ put each file of a Chromium profile into a **class** and a transfer **part**. Gl
 
 | Class | Meaning | Transferred |
 |---|---|---|
-| `data` | Cookies (all attributes, session cookies included), Local and Session Storage, IndexedDB, Cache Storage and service workers, OPFS and file systems, storage buckets, private state tokens, site settings and remembered Client Hints, HSTS, Alt-Svc, device-bound session keys, open tabs, preferences | always, byte for byte (SQLite compacted with `VACUUM INTO`, LevelDB compacted by the engine) |
+| `data` | Cookies (all attributes, session cookies included), Local and Session Storage, IndexedDB, Cache Storage and service workers, OPFS and file systems, storage buckets, private state tokens, site settings and remembered Client Hints, HSTS, Alt-Svc, device-bound session keys, open tabs, preferences | always, byte for byte (SQLite compacted with `VACUUM INTO`, LevelDB compacted by the engine; without what belongs to the sender's computer, below) |
 | `cache` | HTTP, code and GPU caches, component data, browser-internal heuristics | only in an exact copy |
 | `local` | Logs, locks, journals, crash dumps, metrics | never |
 
@@ -127,6 +127,10 @@ the exact list of differences (for example a proxy with another country).
 - Every data file is copied into a scratch folder first, so the archive matches the hashes of the manifest. A SQLite
   database with free pages or a non-empty write-ahead log is copied with `VACUUM INTO` (every record kept, the log
   folded in); any other file — and a database without free pages — is copied byte for byte.
+- What the files know of the sender's computer stays there: the folders for downloads and saved files and the last one
+  used in a file dialog (they carry the name of the computer's user), the settings of the print preview (its printers),
+  the quality of the networks it was connected to (their names). None of it is the profile's, and the engine fills in the
+  recipient's own. Everything else of those files travels unchanged. Code: `lb-transfer` `machine_state.rs`.
 - Files of `user-data` the file map does not know are left out and logged (`files outside the profile file map`);
   the engine version test keeps that list empty.
 - `move` marks each exported profile as handed over (`state.json`, `transferred: {at, to}`, `to` = the contact name
@@ -168,7 +172,7 @@ difference, with these message keys:
 | `transfer.difference.surface` | `group` | A signal group of the parity set differs (`navigator`, `screen`, `webgl`, …) |
 | `transfer.difference.cookies` | `before`, `after`, `changed` | Cookies missing, added or with other attributes |
 | `transfer.difference.storage` | `origin` | Stored data of an origin differs (kinds or keys) |
-| `transfer.difference.site_settings` | — | Permissions, remembered Client Hints, HSTS or Alt-Svc differ |
+| `transfer.difference.site_settings` | — | Permissions or remembered Client Hints differ, or a site the sender's browser would reach over HTTPS or HTTP/3 at once (HSTS, Alt-Svc) is forgotten; what has expired since, or was learned anew, is no difference |
 | `transfer.difference.catalog` | — | The catalogue sets of the model differ |
 | `transfer.difference.proxy` | `before`, `after` | Another proxy (or none) |
 | `transfer.difference.exit_country` | `before`, `after` | The same proxy now exits in another country |

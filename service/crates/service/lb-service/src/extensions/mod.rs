@@ -150,7 +150,6 @@ pub(crate) fn observe(service: &Service, event: &EngineEvent) {
             let Some(warning) = warning.filter(|w| w.category == "extensions") else {
                 return;
             };
-            tracing::warn!(problem = %warning.message, "an extension was not installed");
             if let Some(id) = warning.profile {
                 service.events.publish(&ProfileWarning {
                     id,

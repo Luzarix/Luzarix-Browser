@@ -29,6 +29,18 @@ pub struct PageClosed {
 }
 lb_rpc::event!(PageClosed, "page.closed");
 
+/// `page.crashed`: a page lost its document because its process ended unexpectedly (a crash, no memory left, a kill from
+/// outside). The tab stays open and shows Chrome's crash page until it is reloaded or navigated.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PageCrashed {
+    /// The profile.
+    pub profile: ProfileId,
+    /// The page.
+    pub page: PageId,
+}
+lb_rpc::event!(PageCrashed, "page.crashed");
+
 /// `page.navigated`: the main document of a page changed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

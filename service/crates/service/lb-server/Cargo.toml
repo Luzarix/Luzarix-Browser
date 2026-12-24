@@ -23,8 +23,8 @@ tokio = { workspace = true, features = ["rt", "sync", "io-util", "macros", "net"
 tokio-tungstenite.workspace = true
 tracing.workspace = true
 
-# TLS of the network listener: ring's C part builds with the Windows toolchain only, so the macOS check goes without
-# it until stage E builds on macOS itself (as with zstd in lb-transfer).
+# TLS of the network listener: the C part of aws-lc builds with the Windows toolchain only, so the macOS check goes
+# without it until stage E builds on macOS itself (as with zstd in lb-transfer).
 [target.'cfg(windows)'.dependencies]
 rcgen.workspace = true
 rustls.workspace = true

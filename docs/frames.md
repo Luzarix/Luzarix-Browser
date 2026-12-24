@@ -6,8 +6,9 @@ delivery has its own ring, frame rate and size limit, and ends with `frames.clos
 it: with no delivery, capture costs nothing.
 
 What a user sees over a page is in its frames too, as far as it lies over the page: the page's own popup (the list of a
-`<select>`, a date or colour picker) and the browser's windows - the context menu with its submenus, suggestions of
-autofill and passwords, bubbles of the toolbar (a permission, a password to save) and the popup of an extension. Input
+`<select>`, a date or colour picker), the browser's windows - the context menu with its submenus, suggestions of
+autofill and passwords, bubbles of the toolbar (a permission, a password to save) and the popup of an extension -, and
+the panels of the browser's own window: the find bar, a script's dialog, the question for a name and a password. Input
 at a point of one of them reaches it, not the page under it (see "Windows over a page" in [`control.md`](control.md)).
 Windows the pointer goes through - a link's address in the corner, the notice of fullscreen - are not drawn.
 

@@ -3,12 +3,18 @@
 
 #include "luzarix/browser/control/network_log.h"
 
+#include <memory>
 #include <optional>
+#include <string>
 #include <utility>
 
+#include "base/functional/bind.h"
 #include "base/i18n/time_formatting.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/time/time.h"
+#include "chrome/browser/profiles/profile.h"
+#include "luzarix/browser/control/worker_requests.h"
+#include "luzarix/common/mojom/worker_requests.mojom.h"
 #include "net/base/load_timing_info.h"
 #include "net/base/net_errors.h"
 #include "services/network/public/mojom/fetch_api.mojom.h"
@@ -63,6 +69,36 @@ std::string ResourceTypeName(network::mojom::RequestDestination destination) {
   }
 }
 
+const char* KindName(mojom::WorkerKind kind) {
+  switch (kind) {
+    case mojom::WorkerKind::kDedicated:
+      return "dedicated";
+    case mojom::WorkerKind::kShared:
+      return "shared";
+    case mojom::WorkerKind::kService:
+      return "service";
+  }
+}
+
+base::DictValue WorkerValue(mojom::WorkerKind kind, const GURL& script) {
+  return base::DictValue()
+      .Set("kind", KindName(kind))
+      .Set("url", script.spec());
+}
+
+// |ctx| owns the WorkerRequests which calls this.
+void OnWorkerRequest(const RpcEventCallback& emit,
+                     const OpenContext* ctx,
+                     mojom::WorkerKind kind,
+                     const GURL& worker,
+                     const blink::mojom::ResourceLoadInfo& load) {
+  if (IsLogged(*ctx, load.final_url)) {
+    emit.Run("network.request",
+             NetworkRequestValue(ctx->profile_id, std::string(), load)
+                 .Set("worker", WorkerValue(kind, worker)));
+  }
+}
+
 }  // namespace
 
 bool IsNetworkLogMethod(std::string_view method) {
@@ -85,7 +121,19 @@ void DispatchNetworkLogMethod(ContextRegistry& registry,
   const std::string* part = params.FindString("url_contains");
   ctx->network_log =
       *enabled ? std::optional(part ? *part : std::string()) : std::nullopt;
+  if (!*enabled) {
+    ctx->worker_requests.reset();
+  } else if (!ctx->worker_requests) {
+    ctx->worker_requests = std::make_unique<WorkerRequests>(
+        ctx->profile.get(),
+        base::BindRepeating(&OnWorkerRequest, registry.emitter(),
+                            base::Unretained(ctx)));
+  }
   std::move(reply).Run(base::DictValue());
+}
+
+bool IsLogged(const OpenContext& ctx, const GURL& url) {
+  return ctx.network_log && url.spec().contains(*ctx.network_log);
 }
 
 base::DictValue NetworkRequestValue(
@@ -102,7 +150,13 @@ base::DictValue NetworkRequestValue(
                                  : timing.request_start_time;
   base::DictValue request;
   request.Set("profile", profile_id);
-  request.Set("page", page_id);
+  if (!page_id.empty()) {
+    request.Set("page", page_id);
+  }
+  if (load.luzarix_worker) {
+    request.Set("worker", WorkerValue(mojom::WorkerKind::kDedicated,
+                                      *load.luzarix_worker));
+  }
   request.Set("url", load.final_url.spec());
   request.Set("method", load.method);
   request.Set("resource_type", ResourceTypeName(load.request_destination));

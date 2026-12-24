@@ -6,6 +6,7 @@ pub mod geo;
 pub(crate) mod geo_database;
 pub(crate) mod holdings;
 mod host_events;
+mod host_reports;
 mod host_task;
 pub(crate) mod in_use;
 mod language_sets;

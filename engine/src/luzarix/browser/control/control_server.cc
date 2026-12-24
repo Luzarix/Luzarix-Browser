@@ -17,10 +17,13 @@
 #include "chrome/browser/lifetime/application_lifetime.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
+#include "luzarix/browser/control/dialog_handlers.h"
 #include "luzarix/browser/control/file_chooser.h"
 #include "luzarix/browser/control/host_methods.h"
+#include "luzarix/browser/control/host_stats.h"
 #include "luzarix/browser/control/method_groups.h"
 #include "luzarix/browser/control/pipe_client_win.h"
+#include "luzarix/browser/control/profile_desktops.h"
 #include "luzarix/browser/control/rpc_errors.h"
 
 namespace luzarix::control {
@@ -62,12 +65,14 @@ ControlServer::ControlServer()
       contexts_(base::BindRepeating(&ControlServer::SendEvent,
                                     base::Unretained(this))) {
   FileChooser::TakeOver();
+  StartProfileDesktops();
   ReportDialogs(contexts_, base::BindRepeating(&ControlServer::SendEvent,
                                                base::Unretained(this)));
 }
 
 ControlServer::~ControlServer() {
   StopReportingDialogs();
+  StopProfileDesktops();
 }
 
 void ControlServer::SendHello(const std::string& token) {
@@ -122,7 +127,7 @@ void ControlServer::DispatchRequest(base::Value id,
   auto fail = base::BindOnce(&ControlServer::SendError,
                              weak_factory_.GetWeakPtr(), std::move(id));
   if (method == "host.stats") {
-    std::move(reply).Run(CollectHostStats(contexts_));
+    CollectHostStats(contexts_, std::move(reply));
   } else if (method == "host.log_level") {
     ApplyLogLevel(params);
     std::move(reply).Run(base::DictValue());

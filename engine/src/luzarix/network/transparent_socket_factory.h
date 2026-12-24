@@ -14,7 +14,8 @@ namespace luzarix::network {
 // The socket factory of the network process in the transparent mode (ADR
 // 0006): transport sockets become SOCKS5 CONNECTs through the gateway and
 // datagram sockets go through its UDP relay, while Chrome believes it is on a
-// direct network. TLS sockets are the inner factory's.
+// direct network. Only the DNS client's sockets go straight to their server,
+// the gateway's DNS endpoint. TLS sockets are the inner factory's.
 class TransparentSocketFactory : public net::ClientSocketFactory {
  public:
   // |inner| makes the real sockets (to the gateway) and TLS; |owned| keeps it

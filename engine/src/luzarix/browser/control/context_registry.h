@@ -40,6 +40,7 @@ class ContextDownloads;
 class FramesDelivery;
 class PageEvents;
 class TracerWatch;
+class WorkerRequests;
 
 using RpcReplyCallback = base::OnceCallback<void(base::DictValue)>;
 using RpcErrorCallback =
@@ -80,6 +81,8 @@ struct OpenContext {
   std::map<std::string, std::unique_ptr<CdpConnection>> cdp;
   // `network.request` is on, for URLs containing this text.
   std::optional<std::string> network_log;
+  // Hears of the requests of shared and service workers while it is on.
+  std::unique_ptr<WorkerRequests> worker_requests;
 };
 
 // Manages open `lbc/1` browser contexts (`contexts.open / close / flush /
@@ -113,7 +116,7 @@ class ContextRegistry {
               RpcErrorCallback fail);
   void PrepareShutdown(base::OnceClosure done);
 
-  OpenContext* Find(const std::string& profile_id);
+  OpenContext* Find(const std::string& profile_id) const;
   // The channel's event sender (lbc/1 events of contexts and their pages).
   const RpcEventCallback& emitter() const { return emit_event_; }
   std::string ProfileIdForPath(const base::FilePath& profile_path) const;

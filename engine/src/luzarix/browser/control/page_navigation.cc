@@ -38,6 +38,10 @@ void Report(ContextRegistry* registry,
     std::move(fail).Run("navigation_failed", "the page was closed");
     return;
   }
+  if (outcome.crashed) {
+    std::move(fail).Run("navigation_failed", "the page crashed");
+    return;
+  }
   if (outcome.timed_out) {
     std::move(fail).Run("timeout", "the page did not load in time");
     return;

@@ -3,7 +3,6 @@
 
 #include "luzarix/browser/control/page_events.h"
 
-#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -80,8 +79,7 @@ class PageEvents::Watcher : public content::WebContentsObserver {
       const content::GlobalRequestID& request_id,
       const GURL& original_url,
       const blink::mojom::ResourceLoadInfo& load) override {
-    const std::optional<std::string>& part = owner_->ctx_->network_log;
-    if (part && load.final_url.spec().contains(*part)) {
+    if (IsLogged(*owner_->ctx_, load.final_url)) {
       owner_->registry_->emitter().Run(
           "network.request",
           NetworkRequestValue(owner_->ctx_->profile_id, id_, load));

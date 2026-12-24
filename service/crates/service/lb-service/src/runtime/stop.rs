@@ -4,7 +4,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use lb_control::contexts::{ContextCloseParams, ContextsClose};
+use lb_control::contexts::{ContextCloseParams, ContextTarget, ContextsClose, ContextsCompact};
 use lb_control::host::{HostShutdown, ShutdownParams};
 use lb_engine_link::EngineLink;
 use lb_profile_schema::ProfileId;
@@ -47,9 +47,11 @@ pub(crate) async fn stop(service: &Arc<Service>, id: &ProfileId, timeout_ms: u32
     }
 }
 
-/// The continuity digest (a third of the time at most: the flush matters more), the context, the host.
+/// The databases compacted and the continuity digest (a third of the time at most for each: the flush matters more),
+/// the context, the host.
 async fn close(service: &Service, id: &ProfileId, link: &EngineLink, timeout_ms: u32) {
     let share = Duration::from_millis(u64::from(timeout_ms / 3));
+    let _ = timeout(share, compact(id, link)).await;
     let _ = timeout(share, save_digest(service, id, link)).await;
     let context = ContextCloseParams {
         profile: *id,
@@ -58,4 +60,23 @@ async fn close(service: &Service, id: &ProfileId, link: &EngineLink, timeout_ms:
     let _ = link.call::<ContextsClose>(&context).await;
     let shutdown = ShutdownParams { timeout_ms };
     let _ = link.call::<HostShutdown>(&shutdown).await;
+}
+
+/// LevelDB of a stopped profile holds current records only (`docs/transfer.md`): only the engine can compact it, and
+/// only while it has the databases open.
+async fn compact(id: &ProfileId, link: &EngineLink) {
+    match link
+        .call::<ContextsCompact>(&ContextTarget { profile: *id })
+        .await
+    {
+        Ok(size) => tracing::debug!(
+            profile = %id.0,
+            before = size.before_bytes,
+            after = size.after_bytes,
+            "databases compacted"
+        ),
+        Err(error) => {
+            tracing::debug!(profile = %id.0, error = error.message, "databases not compacted");
+        }
+    }
 }

@@ -5,7 +5,7 @@
 
 #include <tuple>
 
-#include "luzarix/browser/input/view_host.h"
+#include "luzarix/browser/input/window_focus.h"
 #include "ui/aura/window_tree_host.h"
 #include "ui/base/ime/composition_text.h"
 #include "ui/base/ime/input_method.h"
@@ -68,7 +68,7 @@ void Apply(ui::TextInputClient* client, const ImeStep& step) {
 }
 
 ui::TextInputClient* TextClientOf(content::RenderWidgetHostView* view) {
-  aura::WindowTreeHost* host = HostOf(view);
+  aura::WindowTreeHost* host = KeyboardHost(view);
   return host ? host->GetInputMethod()->GetTextInputClient() : nullptr;
 }
 

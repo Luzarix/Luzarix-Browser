@@ -15,6 +15,7 @@
 #include "components/viz/host/client_frame_sink_video_capturer.h"
 #include "luzarix/core/frames/overlay.h"
 #include "services/viz/privileged/mojom/compositing/frame_sink_video_capture.mojom.h"
+#include "ui/aura/scoped_window_capture_request.h"
 #include "ui/gfx/geometry/rect.h"
 
 namespace aura {
@@ -65,6 +66,8 @@ class PopupCapture : public viz::mojom::FrameSinkVideoConsumer {
 
   const raw_ptr<const aura::Window, DanglingUntriaged> root_;
   const Painted painted_;
+  // Lets a part of a window be captured by itself; empty for a whole one.
+  aura::ScopedWindowCaptureRequest panel_;
   std::unique_ptr<viz::ClientFrameSinkVideoCapturer> capturer_;
   bool started_ = false;
   gfx::Rect place_;

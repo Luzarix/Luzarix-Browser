@@ -6,6 +6,7 @@
 #include <optional>
 #include <utility>
 
+#include "components/viz/common/surfaces/subtree_capture_id.h"
 #include "components/viz/common/surfaces/video_capture_target.h"
 #include "components/viz/host/host_frame_sink_manager.h"
 #include "content/public/browser/render_widget_host_view.h"
@@ -23,9 +24,10 @@ namespace luzarix::capture {
 namespace {
 
 // Of what the page draws into its own popup, or of all a window of the browser
-// shows.
+// shows; of a panel what |panel| marks of that window.
 std::unique_ptr<viz::ClientFrameSinkVideoCapturer> CapturerOf(
-    const window::PagePopup& popup) {
+    const window::PagePopup& popup,
+    viz::SubtreeCaptureId panel) {
   if (popup.view) {
     return popup.view->CreateVideoCapturer();
   }
@@ -34,7 +36,8 @@ std::unique_ptr<viz::ClientFrameSinkVideoCapturer> CapturerOf(
           ->context_factory()
           ->GetHostFrameSinkManager()
           ->CreateVideoCapturer();
-  capturer->ChangeTarget(viz::VideoCaptureTarget(popup.root->GetFrameSinkId()));
+  capturer->ChangeTarget(viz::VideoCaptureTarget(
+      popup.root->GetRootWindow()->GetFrameSinkId(), panel));
   return capturer;
 }
 
@@ -45,7 +48,9 @@ PopupCapture::PopupCapture(const window::PagePopup& popup,
                            Painted painted)
     : root_(popup.root),
       painted_(std::move(painted)),
-      capturer_(CapturerOf(popup)) {
+      panel_(popup.root->IsRootWindow() ? aura::ScopedWindowCaptureRequest()
+                                        : popup.root->MakeWindowCapturable()),
+      capturer_(CapturerOf(popup, panel_.GetCaptureId())) {
   capturer_->SetFormat(media::PIXEL_FORMAT_ARGB);
   capturer_->SetAutoThrottlingEnabled(false);
   capturer_->SetMinSizeChangePeriod(base::TimeDelta());

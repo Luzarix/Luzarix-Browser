@@ -70,9 +70,9 @@ rusqlite = "0.43.0"
 p256 = { version = "0.14.0", default-features = false, features = ["ecdsa", "pkcs8"] }
 rsa = { version = "0.10.0", default-features = false, features = ["encoding", "pkcs1v15"] }
 # TLS of the API's network listener (lb-server) and of the test servers (lb-test-proxies); quinn: test servers only.
-quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-ring"] }
-rcgen = { version = "0.14.10", default-features = false, features = ["ring", "pem"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
+rcgen = { version = "0.14.10", default-features = false, features = ["aws_lc_rs", "pem"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
 ruzstd = "0.9.1"
 schemars = { version = "1.2.3", features = ["preserve_order", "uuid1"] }
 serde = { version = "1.0.229", features = ["derive"] }
@@ -86,7 +86,7 @@ tar = { version = "0.4.46", default-features = false }
 time = { version = "0.3.55", features = ["serde", "formatting", "parsing"] }
 tokio = "1.54.1"
 tokio-native-tls = "0.3.1"
-tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
 tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["std", "fmt", "json", "env-filter", "registry"] }

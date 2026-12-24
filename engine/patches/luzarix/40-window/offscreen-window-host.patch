@@ -46,10 +46,11 @@ diff --git a/ui/aura/window_tree_host.cc b/ui/aura/window_tree_host.cc
 diff --git a/ui/views/BUILD.gn b/ui/views/BUILD.gn
 --- a/ui/views/BUILD.gn
 +++ b/ui/views/BUILD.gn
-@@ -966,6 +966,8 @@
+@@ -966,6 +966,9 @@
          ]
          deps += [
            "//components/headless/screen_info",
++          "//luzarix/browser/window:activation",
 +          "//luzarix/browser/window:frames",
 +          "//luzarix/browser/window:mode",
            "//ui/events:dom_keyboard_layout",
@@ -58,11 +59,12 @@ diff --git a/ui/views/BUILD.gn b/ui/views/BUILD.gn
 diff --git a/ui/views/DEPS b/ui/views/DEPS
 --- a/ui/views/DEPS
 +++ b/ui/views/DEPS
-@@ -13,6 +13,8 @@
+@@ -13,6 +13,9 @@
    "+ui/accessibility",
    "+ui/accessibility/platform",
    "+ui/actions",
 +  "+luzarix/browser/window/offscreen_begin_frames.h",
++  "+luzarix/browser/window/window_activation.h",
 +  "+luzarix/browser/window/window_mode.h",
    "+ui/aura",
    "+ui/menus",

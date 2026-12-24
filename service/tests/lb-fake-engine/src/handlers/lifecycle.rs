@@ -1,13 +1,15 @@
 //! `host.*` and `contexts.*`.
 
 use lb_api::{ErrorKind, ErrorObject};
-use lb_control::contexts::{CompactResult, ContextCloseParams, ContextOpenParams, ContextTarget};
-use lb_control::digest::{ContinuityDigest, CookieShape, Sha256Hex, StorageShape};
+use lb_control::contexts::{ContextCloseParams, ContextOpenParams, ContextTarget};
+use lb_control::digest::{
+    ConnectionMemory, ConnectionMemoryKind, ContinuityDigest, CookieShape, Sha256Hex, StorageShape,
+};
 use lb_control::host::{HostStatsResult, ProcessKind, ProcessStats};
 use lb_profile_schema::EngineVersion;
 use serde_json::{Value, json};
 
-use super::{parse, value};
+use super::{databases, parse, value};
 use crate::dispatch::{Outcome, not_found, unsupported};
 use crate::extensions::Extensions;
 use crate::state::{Context, Engine};
@@ -29,12 +31,9 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
                 .ok_or_else(|| not_found("context"))
         }),
         "contexts.flush" => target(engine, params).map(|_| json!({})),
-        "contexts.compact" => target(engine, params).map(|_| {
-            value(CompactResult {
-                before_bytes: 1 << 20,
-                after_bytes: 1 << 18,
-            })
-        }),
+        "contexts.compact" => {
+            target(engine, params).map(|context| value(databases::compact(&context.user_data)))
+        }
         "contexts.digest" => target(engine, params).map(|context| value(digest(context))),
         _ => return unsupported(method),
     };
@@ -79,7 +78,11 @@ fn open(engine: &mut Engine, params: Value) -> Outcome {
             "the host was started with another anisotropic filtering",
         )));
     }
-    let mut context = Context::default();
+    let mut context = Context {
+        user_data: p.paths.user_data.into(),
+        ..Context::default()
+    };
+    databases::grow(&context.user_data);
     let page = super::pages::add_page(&mut context, "about:blank", false);
     let mut events = extension_events(&mut context, &p);
     engine.contexts.insert(p.profile, context);
@@ -191,6 +194,11 @@ fn digest(context: &Context) -> ContinuityDigest {
         cookies,
         storage,
         site_settings: hash("site settings"),
+        connections: vec![ConnectionMemory {
+            kind: ConnectionMemoryKind::StrictTransport,
+            id: hash("remembered site"),
+            expires_minute: 4_102_444_800,
+        }],
         catalog: Vec::new(),
     }
 }
