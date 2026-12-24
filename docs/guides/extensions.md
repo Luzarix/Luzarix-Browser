@@ -30,9 +30,6 @@ or deleted (limits: 256 MB packed, 512 MB unpacked, 10,000 files). A running pro
 
 The same extension for several profiles is installed once from the file and then from the library (`--package`).
 
-In the manager: open the profile's editor, tab "Extensions", and drop the folder or the file onto the window, choose it,
-or take one added before. For several profiles select them in the table and press the button with the puzzle piece.
-
 The identifier is the one Chrome gives: that of the `.crx`, or that of the `key` in the manifest. An extension with
 neither gets one that belongs to the profile and the extension's name: it stays the same with a newer version and tells
 nothing about this computer or your other profiles.
@@ -43,6 +40,18 @@ nothing about this computer or your other profiles.
 
 What the user does in the profile's window counts just the same: the service hears of it (`extensions.changed`) and
 keeps it for the next start.
+
+## In the manager
+
+Open the profile's editor and its "Extensions" tab. There is no Save button here: every change is made at once, and it
+reaches a running profile immediately and a stopped one at its next start.
+
+- **Add:** drop a folder, a `.crx` or a `.zip` file onto the window, choose a file or a folder, or take one from
+  "Added before".
+- **Each extension:** the pin shows or hides its button on the toolbar, the switch turns it on or off, and the bin
+  removes it after a confirmation, together with what it stored in the profile.
+- **Several profiles:** select them in the table and press "Add an extension" (the puzzle piece). The dialog closes when
+  every selected profile has the extension, and stays open otherwise.
 
 ## Chrome Web Store
 
