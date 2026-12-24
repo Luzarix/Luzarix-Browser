@@ -69,6 +69,12 @@ pub fn expect(folder: &Path, expected: &Expected) {
     write_json(&folder.join(EXPECTED), expected);
 }
 
+fn now_seconds() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs() as i64)
+}
+
 /// The network a site sees for a profile.
 pub fn network_facts(service: &Service, profile: &Profile, state: &ProfileState) -> NetworkFacts {
     let proxy = profile.network.proxy.as_ref().and_then(|id| {
@@ -111,7 +117,7 @@ pub async fn check_first_start(service: &Service, id: &ProfileId, link: &EngineL
             .call::<ContextsDigest>(&ContextTarget { profile: *id })
             .await
     {
-        differences.extend(compare(before, &after));
+        differences.extend(compare(before, &after, now_seconds()));
     }
     if let Ok((profile, state)) = service.profiles.get(id) {
         let before = NetworkFacts {
