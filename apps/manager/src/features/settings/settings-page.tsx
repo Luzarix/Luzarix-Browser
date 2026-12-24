@@ -1,8 +1,9 @@
-import { Settings, TriangleAlert } from "lucide-react";
+import { Settings } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { errorText } from "@/shared/lib/error-text";
 import { Button } from "@/shared/ui/button";
-import { EmptyState, LoadingState } from "@/shared/ui/empty-state";
+import { LoadingState } from "@/shared/ui/empty-state";
+import { FailedState } from "@/shared/ui/failed-state";
 import { PageHeader } from "@/shared/ui/page-header";
 import { useToast } from "@/shared/ui/toaster";
 import { AboutSection } from "./about-section";
@@ -22,7 +23,7 @@ export function SettingsPage() {
   const state = useSettings();
   const engines = state.engines;
   if (!state.draft) {
-    if (state.error) return <EmptyState icon={TriangleAlert} hue="warning" title={t("settings.title")} text={errorText(t, state.error)} />;
+    if (state.error) return <FailedState error={state.error} onRetry={state.reload} />;
     return <LoadingState text={t("settings.loading")} />;
   }
   const save = async () => {

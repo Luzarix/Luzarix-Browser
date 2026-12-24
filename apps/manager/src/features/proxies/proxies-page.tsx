@@ -10,6 +10,7 @@ import { errorText } from "@/shared/lib/error-text";
 import { Button } from "@/shared/ui/button";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { EmptyState, LoadingState } from "@/shared/ui/empty-state";
+import { FailedState } from "@/shared/ui/failed-state";
 import { Progress } from "@/shared/ui/progress";
 import { useToast } from "@/shared/ui/toaster";
 import { AddDialog } from "./add/add-dialog";
@@ -82,7 +83,8 @@ export function ProxiesPage() {
       <CheckProgress checking={state.checking} />
       <Columns />
       <div role="table" data-testid="proxy-table" className="min-h-0 flex-1 overflow-y-auto">
-        {state.error && <p className="px-5 py-3 text-[13px] text-warning">{errorText(t, state.error)}</p>}
+        {state.error && state.proxies.length === 0 && <FailedState error={state.error} onRetry={() => void state.reload()} />}
+        {state.error && state.proxies.length > 0 && <p className="px-5 py-3 text-[13px] text-warning">{errorText(t, state.error)}</p>}
         {state.loading && state.proxies.length === 0 && <LoadingState text={t("link.connecting")} />}
         {!state.loading && !state.error && shown.length === 0 && (
           <Nothing added={state.proxies.length > 0} onAdd={() => setAdding(true)} onReset={() => setFilter(NO_PROXY_FILTER)} />

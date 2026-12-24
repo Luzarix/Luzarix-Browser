@@ -1,9 +1,9 @@
-import { AppWindow, FileInput, Plus, RefreshCw, SearchX, Unplug } from "lucide-react";
+import { AppWindow, FileInput, Plus, SearchX } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { liveApi } from "@/shared/api/live";
-import { errorText } from "@/shared/lib/error-text";
 import { Button } from "@/shared/ui/button";
 import { EmptyState, LoadingState } from "@/shared/ui/empty-state";
+import { FailedState } from "@/shared/ui/failed-state";
 import { BulkBar } from "./bulk-bar";
 import { CreateDialog } from "./create/create-dialog";
 import { CheckDialog } from "./check/check-dialog";
@@ -31,10 +31,7 @@ function Content({ page }: { page: PageState }) {
   const { t } = useI18n();
   const { data, visible } = page;
   if (data.loading) return <LoadingState text={t("profiles.loading")} />;
-  if (data.error && data.rows.length === 0) {
-    const retry = <Button variant="secondary" onClick={() => void data.reload()}><RefreshCw />{t("service.retry")}</Button>;
-    return <EmptyState icon={Unplug} hue="warning" title={t("service.offline_title")} text={errorText(t, data.error)} action={retry} />;
-  }
+  if (data.error && data.rows.length === 0) return <FailedState error={data.error} onRetry={() => void data.reload()} />;
   if (data.rows.length === 0) {
     const create = (
       <>
