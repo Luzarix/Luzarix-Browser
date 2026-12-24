@@ -43,3 +43,19 @@ def test_risks_need_a_test_that_exists(tmp_path, monkeypatch):
     register.write_text("\n".join(f"| {n} | risk | {test} |" for n, test in enumerate(rows, 1)), encoding="utf-8")
     assert docs.risks_without_test(register) == ["conflicts.md: row 2 names a missing test: tests/gone.py",
                                                  "conflicts.md: row 4 names no test"]
+
+
+def test_an_example_block_must_be_its_file(tmp_path):
+    (tmp_path / "a.py").write_text("print(1)\n", encoding="utf-8")
+    guide = tmp_path / "guide.md"
+    guide.write_text("<!-- example: a.py -->\n```python\nprint(2)\n```\n", encoding="utf-8")
+    assert len(docs.embed_examples(guide)) == 1
+    assert docs.embed_examples(guide, write=True) == []
+    assert docs.embed_examples(guide) == []
+    assert "print(1)\n```" in guide.read_text(encoding="utf-8")
+
+
+def test_an_example_without_its_file_is_reported(tmp_path):
+    guide = tmp_path / "guide.md"
+    guide.write_text("<!-- example: gone.py -->\n```python\n```\n", encoding="utf-8")
+    assert docs.embed_examples(guide, write=True)

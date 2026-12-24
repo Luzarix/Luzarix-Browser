@@ -2,7 +2,7 @@
 
 Luzarix Browser is a service, `lbd`, that owns your browser profiles and runs each one in its own Chromium-based
 engine. Everything — the manager, the command line, the libraries, the MCP server — talks to the service over one local
-API, [`lba/1`](../api.md). This page makes a profile, starts it, opens a page and reads it.
+API, [`lba/1`](../api.md); the other [guides](README.md) go further. This page makes a profile, starts it, opens a page and reads it.
 
 ## With the command line
 
