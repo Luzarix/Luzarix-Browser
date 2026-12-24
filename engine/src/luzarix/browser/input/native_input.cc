@@ -16,10 +16,17 @@
 #include "ui/events/event.h"
 #include "ui/events/event_sink.h"
 #include "ui/events/event_utils.h"
+#include "ui/gfx/geometry/point_conversions.h"
 
 namespace luzarix::input {
 
 namespace {
+
+// |at| of the view as whole DIPs of its window, which a drag counts in.
+gfx::Point DragPoint(content::RenderWidgetHostView* view,
+                     const gfx::PointF& at) {
+  return gfx::ToRoundedPoint(RootPoint(view, at));
+}
 
 int ButtonFlag(MouseButton button) {
   switch (button) {
@@ -62,11 +69,11 @@ void SendMouse(const PointerTarget& target,
 }  // namespace
 
 void MouseMove(content::RenderWidgetHostView* view,
-               const gfx::Point& at,
+               const gfx::PointF& at,
                int buttons_down,
                int modifiers) {
   aura::WindowTreeHost* host = HostOf(view);
-  if (host && PageDrag::Get().Move(host->window(), RootPoint(view, at),
+  if (host && PageDrag::Get().Move(host->window(), DragPoint(view, at),
                                    buttons_down | modifiers)) {
     return;
   }
@@ -81,25 +88,25 @@ void MouseMove(content::RenderWidgetHostView* view,
 }
 
 void MousePress(content::RenderWidgetHostView* view,
-                const gfx::Point& at,
+                const gfx::PointF& at,
                 MouseButton button,
                 int click_count,
                 int modifiers) {
   if (HostOf(view)) {
-    PressWindows(view, at);
+    PressWindows(view, gfx::ToRoundedPoint(at));
   }
   const int flag = ButtonFlag(button);
   const PointerTarget target = Route().Press(view, at);
   if (aura::WindowTreeHost* host = HostOf(view);
       host && button == MouseButton::kLeft && target.root == host->window()) {
-    PageDrag::Get().Press(host->window(), RootPoint(view, at));
+    PageDrag::Get().Press(host->window(), DragPoint(view, at));
   }
   SendMouse(target, ui::EventType::kMousePressed, flag | modifiers, flag,
             click_count);
 }
 
 void MouseRelease(content::RenderWidgetHostView* view,
-                  const gfx::Point& at,
+                  const gfx::PointF& at,
                   MouseButton button,
                   int click_count,
                   int modifiers) {
@@ -107,7 +114,7 @@ void MouseRelease(content::RenderWidgetHostView* view,
   const PointerTarget target = Route().Release(view, at);
   aura::WindowTreeHost* host = HostOf(view);
   if (host && button == MouseButton::kLeft &&
-      PageDrag::Get().Release(host->window(), RootPoint(view, at), modifiers)) {
+      PageDrag::Get().Release(host->window(), DragPoint(view, at), modifiers)) {
     return;
   }
   SendMouse(target, ui::EventType::kMouseReleased, flag | modifiers, flag,
@@ -115,15 +122,15 @@ void MouseRelease(content::RenderWidgetHostView* view,
 }
 
 bool CarryFiles(content::RenderWidgetHostView* view,
-                const gfx::Point& at,
+                const gfx::PointF& at,
                 const std::vector<base::FilePath>& files) {
   aura::WindowTreeHost* host = HostOf(view);
   return host &&
-         PageDrag::Get().Carry(host->window(), RootPoint(view, at), files);
+         PageDrag::Get().Carry(host->window(), DragPoint(view, at), files);
 }
 
 void Wheel(content::RenderWidgetHostView* view,
-           const gfx::Point& at,
+           const gfx::PointF& at,
            const gfx::Vector2d& delta,
            int modifiers) {
   if (!HostOf(view)) {

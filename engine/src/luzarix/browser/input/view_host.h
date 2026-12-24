@@ -5,6 +5,7 @@
 #define LUZARIX_BROWSER_INPUT_VIEW_HOST_H_
 
 #include "ui/gfx/geometry/point.h"
+#include "ui/gfx/geometry/point_f.h"
 
 namespace aura {
 class Window;
@@ -22,11 +23,11 @@ aura::WindowTreeHost* HostOf(content::RenderWidgetHostView* view);
 
 // |at|, in CSS pixels of |view|, which is shown in a window, as DIPs of the
 // window.
-gfx::Point RootPoint(content::RenderWidgetHostView* view, gfx::Point at);
+gfx::PointF RootPoint(content::RenderWidgetHostView* view, gfx::PointF at);
 
-// |at|, in DIPs of the window whose root is |root|, as the pixels its platform
-// events use.
-gfx::Point HostPoint(aura::Window* root, gfx::Point at);
+// |at|, in DIPs of the window whose root is |root|, as the pixel its platform
+// events name: on a scaled screen a mouse stands between CSS pixels too.
+gfx::Point HostPoint(aura::Window* root, gfx::PointF at);
 
 }  // namespace luzarix::input
 

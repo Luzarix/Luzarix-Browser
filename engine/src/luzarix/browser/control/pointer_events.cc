@@ -36,7 +36,7 @@ constexpr auto kButtons = base::MakeFixedFlatMap<std::string_view, Button>({
 });
 
 void MoveTo(content::WebContents& page,
-            const gfx::Point& at,
+            const gfx::PointF& at,
             int keys,
             Pointer& pointer) {
   input::MouseMove(page.GetRenderWidgetHostView(), at, pointer.held, keys);
@@ -47,7 +47,7 @@ void MoveTo(content::WebContents& page,
 // A pointer is where it presses and scrolls: the platform tells its way there
 // before the button or the wheel.
 void ComeTo(content::WebContents& page,
-            const gfx::Point& at,
+            const gfx::PointF& at,
             int keys,
             Pointer& pointer) {
   if (pointer.page.get() != &page || pointer.at != at) {
@@ -76,10 +76,9 @@ int ModifierFlags(const base::DictValue& event) {
   return flags;
 }
 
-gfx::Point PointOf(const base::DictValue& event) {
-  return gfx::Point(
-      static_cast<int>(std::lround(event.FindDouble("x").value_or(0))),
-      static_cast<int>(std::lround(event.FindDouble("y").value_or(0))));
+gfx::PointF PointOf(const base::DictValue& event) {
+  return gfx::PointF(static_cast<float>(event.FindDouble("x").value_or(0)),
+                     static_cast<float>(event.FindDouble("y").value_or(0)));
 }
 
 std::optional<std::string> PlayMouse(content::WebContents& page,
@@ -94,7 +93,7 @@ std::optional<std::string> PlayMouse(content::WebContents& page,
   const auto [button, flag] = known->second;
   const int keys = ModifierFlags(event);
   const int count = event.FindInt("click_count").value_or(1);
-  const gfx::Point at = PointOf(event);
+  const gfx::PointF at = PointOf(event);
   const std::string verb = action ? *action : "";
   if (verb == "move") {
     MoveTo(page, at, keys, pointer);
