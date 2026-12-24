@@ -180,10 +180,14 @@ is about them. Without rules nothing stands between a page and the network. Chec
 A handler of `lba/1` in the service is therefore: check the call → resolve the profile to its host → pass the call on
 `lbc/1` → return the answer. Two exceptions: `input.move_to`, `input.mouse`, `input.text` and `input.wheel` of a
 profile with natural behaviour (`behavior.input`), and every `input.drag`, reach the engine as an `input.schedule`
-the service builds from the profile's seed (`lb-humanize`, plan §8); and `element.*` is the service's own (below).
+the service builds with the habits of the profile's person (`lb-humanize`, plan §8); and `element.*` is the service's own (below).
 The service keeps each profile's pointer position; the engine too: a press or a wheel at another place brings the
 pointer there first, so a page never sees a button without the way to it. Methods about profiles, proxies, engines, fingerprints, transfer
 and the service itself never reach an engine.
+
+A schedule of the mouse is what a page can tell from a real one by its times and places (`getCoalescedEvents()`), so
+the engine plays it by a precise timer, drops the places a busy window came too late for, as Windows does, and takes
+points between CSS pixels to the pixel of a scaled screen. Check: `engine/build/pointer_check.py`.
 
 ### Acting on elements
 

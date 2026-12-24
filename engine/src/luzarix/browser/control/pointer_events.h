@@ -10,7 +10,7 @@
 #include "base/memory/ref_counted.h"
 #include "base/memory/weak_ptr.h"
 #include "base/values.h"
-#include "ui/gfx/geometry/point.h"
+#include "ui/gfx/geometry/point_f.h"
 
 namespace content {
 class WebContents;
@@ -28,7 +28,7 @@ struct Pointer : base::RefCounted<Pointer> {
   int held = 0;
   // Where it is: the page and the point in it.
   base::WeakPtr<content::WebContents> page;
-  gfx::Point at;
+  gfx::PointF at;
 
  private:
   friend class base::RefCounted<Pointer>;
@@ -38,7 +38,7 @@ struct Pointer : base::RefCounted<Pointer> {
 // The modifier keys an event of lba/1 names (ui::EF_SHIFT_DOWN ...).
 int ModifierFlags(const base::DictValue& event);
 // Its `x` and `y`.
-gfx::Point PointOf(const base::DictValue& event);
+gfx::PointF PointOf(const base::DictValue& event);
 
 // Play a `mouse` and a `wheel` event into |page|, which has a view; what is
 // wrong with it, or nothing when it was played.

@@ -11,6 +11,7 @@
 #include "luzarix/core/frames/window_stack.h"
 #include "ui/aura/client/capture_client.h"
 #include "ui/aura/window.h"
+#include "ui/gfx/geometry/point_conversions.h"
 #include "ui/gfx/geometry/rect.h"
 
 namespace luzarix::input {
@@ -23,7 +24,7 @@ aura::Window* RootOf(content::RenderWidgetHostView* page) {
   return page->GetNativeView()->GetRootWindow();
 }
 
-PointerTarget InPage(content::RenderWidgetHostView* page, gfx::Point at) {
+PointerTarget InPage(content::RenderWidgetHostView* page, gfx::PointF at) {
   aura::Window* const root = RootOf(page);
   return {root, root ? RootPoint(page, at) : at};
 }
@@ -31,7 +32,7 @@ PointerTarget InPage(content::RenderWidgetHostView* page, gfx::Point at) {
 // |at| of the page's view as a point of |popup|.
 PointerTarget InPopup(content::RenderWidgetHostView* page,
                       const PagePopup& popup,
-                      gfx::Point at) {
+                      gfx::PointF at) {
   at += page->GetViewBounds().origin() - popup.bounds.origin();
   return {popup.root, popup.view ? RootPoint(popup.view, at) : at};
 }
@@ -65,20 +66,22 @@ const PagePopup* Holder(const std::vector<PagePopup>& popups,
   return nullptr;
 }
 
-const PagePopup* Topmost(const std::vector<PagePopup>& popups, gfx::Point at) {
+const PagePopup* Topmost(const std::vector<PagePopup>& popups, gfx::PointF at) {
   std::vector<core::frames::WindowPlace> places;
   for (const PagePopup& popup : popups) {
     places.push_back({popup.bounds.x(), popup.bounds.y(), popup.bounds.width(),
                       popup.bounds.height()});
   }
-  const auto found = core::frames::TopmostAt(places, at.x(), at.y());
+  const gfx::Point point = gfx::ToFlooredPoint(at);
+  const auto found =
+      core::frames::TopmostAt(places, point.x(), point.y());
   return found ? &popups[*found] : nullptr;
 }
 
 }  // namespace
 
 PointerTarget TargetAt(content::RenderWidgetHostView* page,
-                       gfx::Point at,
+                       gfx::PointF at,
                        PointerKind kind) {
   const std::vector<PagePopup> popups = window::OpenPopups(page);
   const PagePopup* popup =
@@ -95,7 +98,7 @@ PointerRoute::PointerRoute(PointerKind kind) : kind_(kind) {}
 PointerRoute::~PointerRoute() = default;
 
 PointerTarget PointerRoute::Press(content::RenderWidgetHostView* page,
-                                  gfx::Point at) {
+                                  gfx::PointF at) {
   const PointerTarget target = TargetAt(page, at, kind_);
   pressed_.RemoveAll();
   if (target.root) {
@@ -105,7 +108,7 @@ PointerTarget PointerRoute::Press(content::RenderWidgetHostView* page,
 }
 
 PointerTarget PointerRoute::Move(content::RenderWidgetHostView* page,
-                                 gfx::Point at,
+                                 gfx::PointF at,
                                  bool held) {
   if (!held) {
     pressed_.RemoveAll();
@@ -121,7 +124,7 @@ PointerTarget PointerRoute::Move(content::RenderWidgetHostView* page,
 }
 
 PointerTarget PointerRoute::Release(content::RenderWidgetHostView* page,
-                                    gfx::Point at) {
+                                    gfx::PointF at) {
   const PointerTarget target = Move(page, at, /*held=*/true);
   pressed_.RemoveAll();
   return target;
@@ -129,7 +132,7 @@ PointerTarget PointerRoute::Release(content::RenderWidgetHostView* page,
 
 std::optional<PointerTarget> PointerRoute::Leave(
     content::RenderWidgetHostView* page,
-    gfx::Point at,
+    gfx::PointF at,
     const PointerTarget& target) {
   if (!target.root || over_.Contains(target.root)) {
     return std::nullopt;

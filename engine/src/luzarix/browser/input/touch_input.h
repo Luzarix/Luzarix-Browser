@@ -6,7 +6,7 @@
 
 #include <optional>
 
-#include "ui/gfx/geometry/point.h"
+#include "ui/gfx/geometry/point_f.h"
 
 namespace content {
 class RenderWidgetHostView;
@@ -25,7 +25,7 @@ struct PenTilt {
 // One finger, or a pen when it has a tilt. |at| and |radius| are CSS pixels.
 struct TouchContact {
   int id = 0;
-  gfx::Point at;
+  gfx::PointF at;
   float radius = 0;
   float force = 0;
   std::optional<PenTilt> tilt;
