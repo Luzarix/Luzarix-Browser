@@ -3,7 +3,8 @@ scaled to 125 %: a schedule moves over every pixel of a way at 125 Hz.
 
 Pass: the places are 8 ms apart as those of a mouse (a timer of 15.6 ms would give two at one moment), and they are
 pixels of the screen, not only the ones a whole CSS pixel falls on; the press is where the way ended, as late after it
-as asked.
+and as long as asked, although the page floods the browser with history entries just then (behind those the press would
+come late and end at once: no finger is that quick).
 
 Usage: python engine/build/pointer_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -29,10 +30,19 @@ START, STEPS, EVERY_MS, PAUSE_MS, HOLD_MS = (101, 151), 250, 8, 120, 90
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>pointer</title><body style="margin:0;height:600px"><script>
 window.places = []; window.presses = [];
 const place = (e) => [e.timeStamp, e.clientX * devicePixelRatio, e.clientY * devicePixelRatio];
-addEventListener("pointermove", (e) => places.push(...e.getCoalescedEvents().map(place)));
+let flooded = false;
+const flood = () => {
+  flooded = true;
+  const { history } = document.body.appendChild(document.createElement("iframe")).contentWindow;
+  for (let i = 0; i < 200; i++) history.replaceState({ i }, "");
+};
+addEventListener("pointermove", (e) => {
+  places.push(...e.getCoalescedEvents().map(place));
+  if (!flooded && places.at(-1)[1] > NEAR_THE_END) flood();
+});
 for (const type of ["pointerdown", "pointerup"]) addEventListener(type, (e) => presses.push([type, ...place(e)]));
 addEventListener("load", () => fetch("/report", {method: "POST", body: JSON.stringify(devicePixelRatio)}));
-</script>"""
+</script>""".replace(b"NEAR_THE_END", str(START[0] + STEPS - 6).encode())
 
 
 def scaled_model() -> dict:
@@ -93,8 +103,8 @@ def failures(seen: dict) -> list[str]:
         "places are pixels of the way": met <= set(way()),
         "every kind of pixel is met": {x % 5 for x, _ in met} == set(range(5)),
         "the press is where the way ended": down[1:] == end and up[1:] == end,
-        "the press comes and lasts as asked": abs(down[0] - places[-1][0] - PAUSE_MS) < 30
-        and abs(up[0] - down[0] - HOLD_MS) < 30,
+        "the press waits as asked": -30 < down[0] - places[-1][0] - PAUSE_MS < 60,
+        "the press lasts as asked": -5 < up[0] - down[0] - HOLD_MS < 60,
     }
     return [name for name, passed in checks.items() if not passed]
 

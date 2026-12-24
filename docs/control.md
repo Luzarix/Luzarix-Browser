@@ -187,7 +187,8 @@ and the service itself never reach an engine.
 
 A schedule of the mouse is what a page can tell from a real one by its times and places (`getCoalescedEvents()`), so
 the engine plays it by a precise timer, drops the places a busy window came too late for, as Windows does, and takes
-points between CSS pixels to the pixel of a scaled screen. Check: `engine/build/pointer_check.py`.
+points between CSS pixels to the pixel of a scaled screen. The events run before other work of the browser, as those of Windows do, and the time around a press and
+between keys never shrinks: held up once, all that follows comes as much later. Check: `engine/build/pointer_check.py`.
 
 ### Acting on elements
 
