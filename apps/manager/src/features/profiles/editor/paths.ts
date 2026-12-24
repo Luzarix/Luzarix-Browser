@@ -53,6 +53,13 @@ export function toggleLock(locks: readonly string[], path: string): string[] {
   return [...new Set(next)].sort();
 }
 
+/** The draft with `value` at `path`; a field of the model set by hand becomes fixed. */
+export function withValue<T extends { locks?: string[] }>(draft: T, path: string, value: unknown): T {
+  const next = setAt(draft, path, value);
+  const locks = draft.locks ?? [];
+  return path.startsWith("device") && !isLocked(locks, path) ? { ...next, locks: toggleLock(locks, path) } : next;
+}
+
 /** The findings about the field at `path` or a field under it. */
 export function findingsAt(findings: readonly Finding[], path: string): Finding[] {
   return findings.filter((finding) => covers(path, finding.field));

@@ -51,11 +51,7 @@ export function usePage() {
   // Clicks build on the newest selection (several may come before the next render).
   const handlers = React.useMemo<RowHandlers>(
     () => ({
-      click: (id, event) => {
-        const modifiers = { range: event.shiftKey, toggle: event.ctrlKey || event.metaKey };
-        setPicked((current) => clickRow(current, latest.current.order, id, modifiers));
-      },
-      toggle: (id) => setPicked((current) => clickRow(current, latest.current.order, id, { range: false, toggle: true })),
+      pick: (id, range) => setPicked((current) => clickRow(current, latest.current.order, id, range)),
       open: (id) => setEditing(id),
       startStop: (row) => void latest.current.actions.toggle([row.id]),
       menu: (row, anchor) => setMenu({ row, anchor }),
@@ -76,6 +72,7 @@ export function usePage() {
     data, filter, setFilter, view, setView, visible, selection, setPicked, selected, folders, names,
     searchRef, actions, handlers, ...dialogs,
     toggleAll: () => setPicked(toggleAll(selection, order)),
+    selectAll: () => setPicked(toggleAll(EMPTY_SELECTION, order)),
   };
 }
 

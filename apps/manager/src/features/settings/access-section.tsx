@@ -1,4 +1,4 @@
-import { Copy, RefreshCw } from "lucide-react";
+import { Copy, KeyRound, RefreshCw } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { RemoteAccessStatus, ServiceSettings } from "@/shared/api/types";
 import { errorText } from "@/shared/lib/error-text";
@@ -23,7 +23,7 @@ export function AccessSection({ draft, change, round }: { draft: ServiceSettings
   const access = draft.remote_access;
   const set = (next: (access: Access) => Access) => change((d) => ({ ...d, remote_access: next(d.remote_access) }));
   return (
-    <Section title={t("settings.access")}>
+    <Section icon={KeyRound} title={t("settings.access")}>
       <SwitchRow testId="remote-switch" label={t("settings.remote")} hint={t("settings.remote_hint")} checked={access.enabled}
         onChange={(enabled) => set((a) => ({ ...a, enabled }))} />
       {access.enabled && <Where access={access} set={set} />}

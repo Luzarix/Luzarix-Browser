@@ -2,7 +2,7 @@ import * as React from "react";
 import { asCommandError } from "@/shared/api/invoke";
 import { proxiesApi } from "@/shared/api/proxies";
 import type { CommandError, ProxyCheck, ProxyInfo } from "@/shared/api/types";
-import { partsUrl, readProxy, type ProxyParts } from "@/shared/lib/proxy-lines";
+import { PROTOCOLS, partsUrl, readProxy, type ProxyParts } from "@/shared/lib/proxy-lines";
 import { tagsFrom } from "@/shared/lib/tags";
 import { isListed } from "../filter";
 
@@ -13,7 +13,7 @@ export interface SingleFields extends ProxyParts {
   rotate: string;
 }
 
-const EMPTY: SingleFields = { protocol: "socks5", host: "", port: "", user: "", password: "", name: "", tags: "", rotate: "" };
+const EMPTY: SingleFields = { protocol: PROTOCOLS[0], host: "", port: "", user: "", password: "", name: "", tags: "", rotate: "" };
 
 /** What the check of the address in the fields said. */
 export type Checked = { state: "none" } | { state: "running" } | { state: "done"; check: ProxyCheck } | { state: "error"; error: CommandError };

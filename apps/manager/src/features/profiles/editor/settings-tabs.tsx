@@ -7,7 +7,7 @@ import { Segmented } from "@/shared/ui/segmented";
 import { Select } from "@/shared/ui/select";
 import { Switch } from "@/shared/ui/switch";
 import { proxyChoices } from "../proxy-choices";
-import type { Editor } from "./use-editor";
+import type { Editor, FieldsEditor } from "./use-editor";
 
 const WEBRTC = ["auto", "proxy_udp", "tcp_only", "disabled", "direct"] as const;
 
@@ -39,6 +39,18 @@ export function NetworkTab({ editor }: { editor: Editor }) {
       <Field label={t("editor.proxy")} hint={t("editor.proxy_hint")}>
         <Select value={network.proxy ?? ""} choices={proxyChoices(proxies, t("editor.no_proxy"))} onChange={(id) => editor.edit("network.proxy", id || undefined)} />
       </Field>
+      <NetworkFields editor={editor} />
+    </div>
+  );
+}
+
+/** How WebRTC and QUIC go through the proxy. */
+export function NetworkFields({ editor }: { editor: FieldsEditor }) {
+  const { t } = useI18n();
+  const network = editor.draft?.network;
+  if (!network) return null;
+  return (
+    <div className="flex flex-col gap-4">
       <Field label={t("editor.webrtc")} hint={t(`editor.webrtc_${network.webrtc}`)}>
         <Select value={network.webrtc} choices={WEBRTC.map((mode) => ({ value: mode, label: t(`value.${mode}`) }))} onChange={(mode) => editor.edit("network.webrtc", mode)} />
       </Field>
@@ -62,7 +74,7 @@ function SwitchRow({ label, hint, checked, onChange }: { label: string; hint: st
 }
 
 /** What happens at start (`start`), how input reaches pages (`behavior`) and the developer block (`automation.cdp`). */
-export function StartTab({ editor }: { editor: Editor }) {
+export function StartTab({ editor }: { editor: FieldsEditor }) {
   const { t } = useI18n();
   const draft = editor.draft;
   if (!draft) return null;

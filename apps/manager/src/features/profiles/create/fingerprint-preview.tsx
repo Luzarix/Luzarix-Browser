@@ -1,18 +1,19 @@
 import type * as React from "react";
-import { CircleAlert, Info, RefreshCw, ShieldCheck, TriangleAlert } from "lucide-react";
+import { RefreshCw, ShieldCheck } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
-import type { Finding, GeneratedFingerprint } from "@/shared/api/types";
+import type { DeviceModel, ValidationReport } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
 import { errorText } from "@/shared/lib/error-text";
 import { Button } from "@/shared/ui/button";
 import { Chip, type ChipTone } from "@/shared/ui/chip";
 import { LockButton } from "../lock-button";
+import { FindingLines } from "../editor/fingerprint-tab";
+import { isLocked } from "../editor/paths";
 import { gpuName } from "./describe";
-import { FIXABLE } from "./fixed";
-import type { Preview } from "./use-preview";
+import { FIXABLE } from "./making";
+import type { MakingEditor } from "./use-making";
 
-function scoreTone(fingerprint: GeneratedFingerprint): ChipTone {
-  const { score, findings } = fingerprint.report;
+function scoreTone({ score, findings }: ValidationReport): ChipTone {
   if (findings.some((finding) => finding.level === "error")) return "danger";
   return score >= 90 ? "success" : "warning";
 }
@@ -27,11 +28,10 @@ function Row({ label, value, lock }: { label: string; value: string; lock?: Reac
   );
 }
 
-function Rows({ fingerprint, preview }: { fingerprint: GeneratedFingerprint; preview: Preview }) {
+function Rows({ device, profile }: { device: DeviceModel; profile: MakingEditor }) {
   const { t, tp } = useI18n();
-  const { device } = fingerprint;
   const lock = (path: string) => (
-    <LockButton locked={preview.locks.includes(path)} disabled={preview.loading} onToggle={() => preview.toggleLock(path)} />
+    <LockButton locked={isLocked(profile.draft.locks, path)} disabled={profile.busy !== null} onToggle={() => profile.toggleLock(path)} />
   );
   const screen = device.screens[0];
   const laptop = device.battery !== "none" || screen?.internal;
@@ -50,57 +50,48 @@ function Rows({ fingerprint, preview }: { fingerprint: GeneratedFingerprint; pre
   );
 }
 
-const LEVEL_ICON = { error: CircleAlert, warning: TriangleAlert, info: Info } as const;
-
-function Findings({ findings }: { findings: Finding[] }) {
+function Body({ profile }: { profile: MakingEditor }) {
   const { t } = useI18n();
-  if (findings.length === 0) return null;
-  return (
-    <ul className="flex flex-col gap-1.5 border-t border-white/[0.06] pt-3">
-      {findings.map((finding, index) => {
-        const Icon = LEVEL_ICON[finding.level];
-        return (
-          <li key={index} className={cn("flex gap-2 text-[12px]", finding.level === "error" ? "text-danger" : finding.level === "warning" ? "text-warning" : "text-text-2")}>
-            <Icon className="mt-px size-3.5 shrink-0" />
-            <span>{t(finding.message_key, finding.args)}</span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-function Body({ preview }: { preview: Preview }) {
-  const { t } = useI18n();
-  if (preview.result) return <><Rows fingerprint={preview.result} preview={preview} /><Findings findings={preview.result.report.findings} /></>;
-  if (preview.error) {
+  const { draft, report, error } = profile;
+  if (error) {
     return (
       <div className="flex flex-col gap-1 text-[13px]">
-        <p className="text-warning">{t("preview.failed")} {errorText(t, preview.error)}</p>
-        <p className="text-[12px] text-text-3">{preview.error.message}</p>
+        <p className="text-warning">{t("preview.failed")} {errorText(t, error)}</p>
+        <p className="text-[12px] text-text-3">{error.message}</p>
       </div>
     );
   }
-  return <div className="flex flex-col gap-2">{Array.from({ length: 7 }, (_, index) => <span key={index} className="lx-skeleton h-4 rounded" />)}</div>;
+  if (!draft.device) return <div className="flex flex-col gap-2">{Array.from({ length: 7 }, (_, index) => <span key={index} className="lx-skeleton h-4 rounded" />)}</div>;
+  return (
+    <>
+      <Rows device={draft.device} profile={profile} />
+      {report && report.findings.length > 0 && <div className="flex flex-col gap-1.5 border-t border-white/[0.1] pt-3"><FindingLines findings={report.findings} /></div>}
+    </>
+  );
 }
 
-/** The model a new profile gets: what sites will see, the validator's verdict, and a way to get another one. */
-export function FingerprintPreview({ preview }: { preview: Preview }) {
-  const { t } = useI18n();
-  const result = preview.result;
+/** The fingerprint a new profile gets, beside every tab: what sites will see, the validator's verdict, and a way to
+ * get another one. */
+export function FingerprintPreview({ profile }: { profile: MakingEditor }) {
+  const { t, tp } = useI18n();
+  const { report, busy, draft } = profile;
+  const loading = busy !== null;
   return (
-    <section data-testid="fingerprint-preview" className="flex flex-col gap-3 rounded-[14px] border border-white/[0.07] bg-surface-2/50 p-4">
-      <header className="flex flex-wrap items-center gap-2">
-        <ShieldCheck className="size-4 text-brand-300" />
+    <section data-testid="fingerprint-preview" className="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-[16px] border border-brand-300/25 bg-[linear-gradient(180deg,rgba(91,140,255,.16),rgba(123,92,255,.08))] p-4">
+      <header className="flex items-center gap-2">
+        <ShieldCheck className="size-4 shrink-0 text-brand-300" />
         <h3 className="text-[14px] font-semibold">{t("preview.title")}</h3>
-        <Button size="sm" variant="ghost" className="ml-auto h-7" disabled={preview.loading} onClick={preview.regenerate}>
-          <RefreshCw className={cn(preview.loading && "animate-spin-slow")} />
+        <Button data-testid="preview-regenerate" size="sm" variant="secondary" className="ml-auto h-7 px-3 text-[12px]" disabled={loading} onClick={() => void profile.regenerate()}>
+          <RefreshCw className={cn(loading && "animate-spin-slow")} />
           {t("preview.regenerate")}
         </Button>
-        {result && <Chip tone={scoreTone(result)} className="w-fit basis-full">{t("preview.score", { score: result.report.score })}</Chip>}
       </header>
-      <Body preview={preview} />
-      <p className="border-t border-white/[0.06] pt-3 text-[12px] text-text-3">{t("preview.unique")} {t("preview.lock_note")}</p>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {report && draft.device && <Chip tone={scoreTone(report)}>{t("preview.score", { score: report.score })}</Chip>}
+        {draft.locks.length > 0 && <Chip tone="brand">{tp("editor.fixed", draft.locks.length)}</Chip>}
+      </div>
+      <Body profile={profile} />
+      <p className="mt-auto border-t border-white/[0.1] pt-3 text-[12px] text-text-3">{t("preview.unique")} {t("preview.lock_note")}</p>
     </section>
   );
 }

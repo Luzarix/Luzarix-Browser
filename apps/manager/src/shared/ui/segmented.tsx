@@ -38,8 +38,8 @@ export function Segmented<T extends string>({ value, options, onChange, compact,
             compact ? "h-7" : "h-8",
             iconsOnly ? "w-8" : "px-3",
             option.value === value
-              ? "bg-brand-500/20 text-foreground shadow-[inset_0_0_0_1px_rgba(91,140,255,.45)]"
-              : "text-text-2 hover:bg-white/[0.05] hover:text-foreground",
+              ? "bg-[linear-gradient(180deg,rgba(91,140,255,.55),rgba(46,91,240,.5))] text-white shadow-[inset_0_0_0_1px_rgba(143,176,255,.55),inset_0_1px_0_rgba(255,255,255,.22),0_6px_16px_-8px_rgba(46,91,240,1)]"
+              : "text-text-2 hover:bg-white/[0.09] hover:text-foreground",
           )}
         >
           {option.icon}

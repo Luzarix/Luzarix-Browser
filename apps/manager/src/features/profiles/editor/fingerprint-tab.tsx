@@ -9,7 +9,7 @@ import { FieldInput } from "./field-input";
 import { ForeignOsNotice } from "../foreign-os";
 import { GROUPS, needsStopped, type FieldDef } from "./fields";
 import { findingsAt, getAt, isLocked } from "./paths";
-import type { Editor } from "./use-editor";
+import type { FieldsEditor } from "./use-editor";
 
 const LEVEL_ICON = { error: CircleAlert, warning: TriangleAlert, info: Info } as const;
 const LEVEL_TONE = { error: "text-danger", warning: "text-warning", info: "text-text-2" } as const;
@@ -48,7 +48,7 @@ export function FindingLines({ findings }: { findings: Finding[] }) {
   });
 }
 
-function FieldRow({ field, editor, catalog }: { field: FieldDef; editor: Editor; catalog: Catalog }) {
+function FieldRow({ field, editor, catalog }: { field: FieldDef; editor: FieldsEditor; catalog: Catalog }) {
   const { t } = useI18n();
   const draft = editor.draft;
   if (!draft) return null;
@@ -71,16 +71,17 @@ function FieldRow({ field, editor, catalog }: { field: FieldDef; editor: Editor;
 
 /** Every field of the model and the place, in groups; each field generated ("auto") or fixed by hand,
  * with the validator's findings under it. */
-export function FingerprintTab({ editor }: { editor: Editor }) {
+export function FingerprintTab({ editor }: { editor: FieldsEditor }) {
   const { t } = useI18n();
-  const catalog = useCatalog(editor.draft?.device.os.name);
+  const os = editor.draft?.device?.os.name;
+  const catalog = useCatalog(os);
   return (
     <div className="flex flex-col gap-5">
       <p className="text-[12px] text-text-3">{editor.running ? t("editor.running_note") : t("editor.lock_note")}</p>
       {GROUPS.map((group) => (
         <section key={group.id} className="flex flex-col">
           <h4 className="mb-1 text-[11px] font-semibold tracking-[0.08em] text-text-3 uppercase">{t(`group.${group.id}`)}</h4>
-          {group.id === "system" && <ForeignOsNotice os={editor.draft?.device.os.name} />}
+          {group.id === "system" && <ForeignOsNotice os={os} />}
           {group.fields.map((field) => <FieldRow key={field.path} field={field} editor={editor} catalog={catalog} />)}
         </section>
       ))}

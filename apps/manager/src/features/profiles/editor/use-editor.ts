@@ -4,20 +4,23 @@ import { fingerprintApi } from "@/shared/api/fingerprint";
 import { asCommandError } from "@/shared/api/invoke";
 import type { CommandError, OsName, Profile, ProfileInfo, ValidationReport } from "@/shared/api/types";
 import { useExtensionChanges } from "../extensions/use-changes";
-import { isLocked, setAt, toggleLock } from "./paths";
+import { toggleLock, withValue } from "./paths";
 import { locksAfter, regenerateRequest, withLocked } from "./regenerate";
 import { changedSections, rebased } from "./sections";
 import { useReport } from "./use-report";
 
 export type Busy = "loading" | "regenerating" | "saving" | null;
 
-export interface Editor {
+/** The sections the tabs of fields edit; a profile still being made has no model until one is generated. */
+export type EditedSections = Pick<Profile, "locale" | "network" | "start" | "behavior" | "automation" | "locks"> & { device?: Profile["device"] };
+
+/** What the tabs of fields work with: the editor of a profile, or a profile still being made. */
+export interface FieldsEditor {
+  /** The profile as stored; null while it does not exist. */
   info: ProfileInfo | null;
-  draft: Profile | null;
+  draft: EditedSections | null;
   report: ValidationReport | null;
-  error: CommandError | null;
   busy: Busy;
-  dirty: boolean;
   /** The model and the seed change only while the profile is stopped. */
   running: boolean;
   /** Sets a field; a field of the model set by hand becomes fixed (ADR 0009). */
@@ -25,6 +28,12 @@ export interface Editor {
   toggleLock: (path: string) => void;
   /** A new model and seed for the profile (on `os` when given), its fixed fields kept. */
   regenerate: (os?: OsName) => Promise<void>;
+}
+
+export interface Editor extends FieldsEditor {
+  draft: Profile | null;
+  error: CommandError | null;
+  dirty: boolean;
   /** Saves the changed sections; true when saved. */
   save: () => Promise<boolean>;
   /** Goes on from the profile as stored now, after a change made beside the draft; what was edited stays. */
@@ -67,7 +76,7 @@ export function useEditor(id: string | null): Editor {
   }, [id, update]);
   // The service writes the extensions that are on into the profile, which gives it a new revision.
   useExtensionChanges(id, () => void reread());
-  const report = useReport(current?.draft ?? null, current?.info ?? null);
+  const report = useReport(current?.draft ?? null, current?.info?.state.resolved?.exit?.country);
   const actions = editorActions(current, update, setWorking);
   const { info = null, draft = null, error = null } = current ?? {};
   const dirty = !!info && !!draft && Object.keys(changedSections(info.profile, draft)).length > 0;
@@ -87,12 +96,7 @@ function editDraft(update: Update, change: (draft: Profile) => Profile) {
 
 function editorActions(current: Loaded | null, update: Update, setWorking: (busy: Busy) => void) {
   const fail = (thrown: unknown) => update((value) => ({ ...value, error: asCommandError(thrown) }));
-  const edit = (path: string, value: unknown) =>
-    editDraft(update, (draft) => {
-      const next = setAt(draft, path, value);
-      const locks = draft.locks ?? [];
-      return path.startsWith("device") && !isLocked(locks, path) ? { ...next, locks: toggleLock(locks, path) } : next;
-    });
+  const edit = (path: string, value: unknown) => editDraft(update, (draft) => withValue(draft, path, value));
   const lock = (path: string) => editDraft(update, (draft) => ({ ...draft, locks: toggleLock(draft.locks ?? [], path) }));
   const regenerate = async (os?: OsName) => {
     const { draft, info } = current ?? {};

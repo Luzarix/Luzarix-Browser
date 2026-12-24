@@ -7,6 +7,9 @@ export type Language = "en" | "ru";
 
 export const LANGUAGES: Language[] = ["en", "ru"];
 
+/** Each language by its own name: who looks for it reads it. */
+export const LANGUAGE_NAMES: Record<Language, string> = { en: "English", ru: "Русский" };
+
 export type Catalog = Record<string, string>;
 
 export const CATALOGS: Record<Language, Catalog> = { en, ru };

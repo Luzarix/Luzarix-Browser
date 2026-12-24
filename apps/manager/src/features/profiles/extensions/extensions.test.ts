@@ -1,13 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { errorText } from "@/shared/lib/error-text";
 import { translate } from "@/i18n/catalog";
-import { extensionPaths } from "./sources";
+import { extensionPaths, withSources } from "./sources";
 import { changesExtensions } from "./use-changes";
 
 describe("dropped extensions", () => {
   it("are folders and packages, not the files of other screens", () => {
     const paths = ["C:\\Extensions\\notes", "C:\\notes.CRX", "C:\\notes.zip", "C:\\shop.lbprofile", "C:\\cookies.txt"];
     expect(extensionPaths(paths)).toEqual(paths.slice(0, 3));
+  });
+});
+
+describe("extensions chosen for a new profile", () => {
+  it("are named by their package or their file, each once", () => {
+    const library = [{ package: "k1", name: "Notes", version: "1.2", size_bytes: 1 }];
+    const chosen = withSources([], [{ package: "k1" }, { path: "C:\\Extensions\\shop.crx" }], library);
+    expect(chosen.map(({ name, note }) => [name, note])).toEqual([["Notes", "1.2"], ["shop.crx", "C:\\Extensions\\shop.crx"]]);
+    expect(withSources(chosen, [{ package: "k1" }], library)).toEqual(chosen);
   });
 });
 

@@ -1,6 +1,7 @@
-/* Luzarix Browser Manager — the Luzarix design tokens (Aurora Nebula v1.0): the names and values of the
-   brand's design system, dark only, so the manager reads as part of the product. Brand-only tokens carry the
-   --lx-* prefix. Glow is a state (a running profile, the selected row, focus), never decoration. */
+/* Luzarix Browser Manager — the Luzarix design tokens (Aurora Nebula v1.0): the names and the hues of the
+   brand's design system, so the manager reads as part of the product. The surfaces are lifted a few steps above
+   the brand's darkest ones: a window people work in all day must not look switched off. Brand-only tokens carry
+   the --lx-* prefix. The strongest glow is a state (a running profile, the selected row, focus). */
 
 @import "tailwindcss";
 @import "@fontsource-variable/geist";
@@ -17,28 +18,28 @@
   color-scheme: dark;
   --radius: 14px;
 
-  --background: #0a0f1c;
-  --foreground: #e7ecfa;
-  --card: #131a2c;
-  --popover: #161e33;
+  --background: #111a35;
+  --foreground: #f0f4ff;
+  --card: #1b2648;
+  --popover: #1d294f;
   --primary: #2e5bf0;
-  --secondary: #1b2440;
-  --muted: #18203a;
-  --muted-foreground: #98a6c6;
-  --accent: #1f2b4d;
+  --secondary: #25325d;
+  --muted: #202c53;
+  --muted-foreground: #b3c0e2;
+  --accent: #2b3a6c;
   --destructive: #ff5c6b;
-  --border: #222c4a;
-  --input: #1b2440;
+  --border: #33426f;
+  --input: #25325d;
   --ring: #5b8cff;
 
-  --lx-abyss: #04060e;
-  --lx-ink: #070b15;
-  --lx-canvas: #0a0f1c;
-  --lx-surface-1: #0d1322;
-  --lx-surface-2: #131a2c;
-  --lx-surface-3: #1a2338;
-  --lx-line: #222c4a;
-  --lx-line-soft: #18203a;
+  --lx-abyss: #070c1d;
+  --lx-ink: #0d1430;
+  --lx-canvas: #121b38;
+  --lx-surface-1: #172143;
+  --lx-surface-2: #1d2850;
+  --lx-surface-3: #293764;
+  --lx-line: #35447a;
+  --lx-line-soft: #26325d;
 
   --lx-blue-200: #b9ccff;
   --lx-blue-300: #8fb0ff;
@@ -48,22 +49,22 @@
   --lx-cyan: #35d0e6;
   --lx-violet: #7b5cff;
 
-  --lx-text-1: #e7ecfa;
-  --lx-text-2: #98a6c6;
-  --lx-text-3: #5d6b8d;
+  --lx-text-1: #f0f4ff;
+  --lx-text-2: #b7c3e4;
+  --lx-text-3: #8b99c2;
 
   --lx-success: #2ed8a7;
   --lx-warning: #f5b33c;
   --lx-danger: #ff5c6b;
 
-  --lx-e-2: 0 4px 16px -4px rgba(2, 5, 14, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --lx-e-3: 0 16px 40px -12px rgba(2, 5, 14, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  --lx-e-4: 0 32px 80px -20px rgba(2, 5, 14, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --lx-e-2: 0 6px 20px -8px rgba(3, 7, 22, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --lx-e-3: 0 18px 44px -14px rgba(3, 7, 22, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  --lx-e-4: 0 32px 80px -20px rgba(3, 7, 22, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   --lx-glow-focus: 0 0 0 1px rgba(91, 140, 255, 0.55), 0 0 20px -4px rgba(46, 91, 240, 0.6);
   --lx-glow-active: 0 0 0 1px rgba(91, 140, 255, 0.75), 0 0 34px -6px rgba(46, 91, 240, 0.75);
 
-  --lx-glass-bg: rgba(19, 26, 44, 0.62);
-  --lx-glass-border: rgba(255, 255, 255, 0.07);
+  --lx-glass-bg: rgba(41, 55, 104, 0.46);
+  --lx-glass-border: rgba(170, 192, 255, 0.16);
 
   --lx-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --lx-ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
@@ -190,7 +191,7 @@
     height: 10px;
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--lx-surface-3);
+    background: rgba(143, 176, 255, 0.34);
     border: 3px solid transparent;
     border-radius: 999px;
     background-clip: content-box;
@@ -213,12 +214,54 @@
     color: transparent;
   }
 
-  /* The manager's backdrop: the nebula of the site, calm and dark. */
+  /* The manager's backdrop: the nebula of the site, its light coming from the corners. */
   .lx-nebula {
     background:
-      radial-gradient(900px 520px at 12% -10%, rgba(46, 91, 240, 0.16), transparent 60%),
-      radial-gradient(700px 480px at 100% 110%, rgba(123, 92, 255, 0.1), transparent 60%),
-      var(--lx-ink);
+      radial-gradient(980px 620px at 4% -14%, rgba(91, 140, 255, 0.42), transparent 64%),
+      radial-gradient(760px 480px at 76% -22%, rgba(53, 208, 230, 0.24), transparent 62%),
+      radial-gradient(940px 680px at 106% 108%, rgba(123, 92, 255, 0.36), transparent 64%),
+      radial-gradient(620px 520px at -8% 104%, rgba(46, 91, 240, 0.34), transparent 64%),
+      linear-gradient(180deg, #162149, var(--lx-ink));
+  }
+
+  /* The sheet a page lies on: the nebula shines through it, a line of light runs along its top. */
+  .lx-sheet {
+    position: relative;
+    background: linear-gradient(180deg, rgba(37, 52, 104, 0.8), rgba(27, 39, 82, 0.76) 45%, rgba(30, 41, 88, 0.72));
+    border: 1px solid var(--lx-glass-border);
+    box-shadow: var(--lx-e-3);
+  }
+  .lx-sheet::before {
+    content: "";
+    position: absolute;
+    inset: -1px 28px auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(143, 176, 255, 0.85) 22%, rgba(53, 208, 230, 0.7) 52%, rgba(154, 133, 255, 0.75) 78%, transparent);
+  }
+
+  /* A dialog: the lightest surface, lit from above. */
+  .lx-dialog {
+    background: radial-gradient(620px 260px at 18% 0%, rgba(91, 140, 255, 0.24), transparent 70%), linear-gradient(180deg, #223061, var(--lx-surface-1));
+    border: 1px solid rgba(170, 192, 255, 0.24);
+    box-shadow: var(--lx-e-4), 0 0 90px -30px rgba(91, 140, 255, 0.6);
+  }
+
+  /* A card that answers the pointer: its edge lights up and it rises a little. */
+  .lx-lift {
+    transition:
+      translate 260ms var(--lx-ease),
+      border-color 260ms var(--lx-ease),
+      box-shadow 260ms var(--lx-ease);
+  }
+  .lx-lift:hover {
+    translate: 0 -2px;
+    border-color: rgba(143, 176, 255, 0.42);
+    box-shadow: 0 18px 40px -18px rgba(46, 91, 240, 0.75), var(--lx-e-2);
+  }
+
+  /* The brand's gradient as a fill: the active screen, the marks of the pages. */
+  .lx-aurora-fill {
+    background: linear-gradient(145deg, #6f9bff, #2e5bf0 48%, #7b5cff);
   }
 
   .lx-skeleton {

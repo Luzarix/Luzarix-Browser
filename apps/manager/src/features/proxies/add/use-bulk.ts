@@ -2,7 +2,7 @@ import * as React from "react";
 import { asCommandError } from "@/shared/api/invoke";
 import { proxiesApi } from "@/shared/api/proxies";
 import type { CommandError, ProxyImportResult } from "@/shared/api/types";
-import { plainLines, readProxyLines, type ProxyLines, type ProxyProtocol } from "@/shared/lib/proxy-lines";
+import { PROTOCOLS, plainLines, readProxyLines, type ProxyLines, type ProxyProtocol } from "@/shared/lib/proxy-lines";
 import { tagsFrom } from "@/shared/lib/tags";
 
 export interface Bulk {
@@ -29,7 +29,7 @@ export interface Bulk {
 /** The form of many proxies, one per line. */
 export function useBulk(): Bulk {
   const [text, setText] = React.useState("");
-  const [protocol, setProtocol] = React.useState<ProxyProtocol>("socks5");
+  const [protocol, setProtocol] = React.useState<ProxyProtocol>(PROTOCOLS[0]);
   const [tags, setTags] = React.useState("");
   const [checks, setChecks] = React.useState(true);
   const [result, setResult] = React.useState<ProxyImportResult | null>(null);

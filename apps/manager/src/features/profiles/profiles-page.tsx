@@ -59,6 +59,7 @@ function Dialogs({ page }: { page: PageState }) {
         names={page.names}
         folders={page.folders}
         folder={folder}
+        proxies={[...page.data.proxies.values()]}
         onCreate={page.actions.create}
       />
       <EditorDialog id={page.editing} onClose={() => page.setEditing(null)} />
@@ -114,11 +115,13 @@ function ProfilesScreen() {
           onImport={() => page.setImporting("")}
         />
         <OperationsStrip />
-        <div className="relative min-h-0 flex-1 border-t border-white/[0.05]">
+        <div className="relative min-h-0 flex-1 border-t border-white/[0.08]">
           <Content page={page} />
         </div>
         <BulkBar
           count={selected.length}
+          shown={page.visible.length}
+          onAll={page.selectAll}
           onStart={() => void actions.start(selected)}
           onStop={() => void actions.stop(selected)}
           onMove={() => page.setMoving(selected)}

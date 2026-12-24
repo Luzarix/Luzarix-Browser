@@ -2,11 +2,11 @@ import * as React from "react";
 import { cn } from "@/shared/lib/cn";
 
 const TONES = {
-  neutral: "border-white/[0.08] bg-white/[0.04] text-text-2",
-  brand: "border-brand-400/30 bg-brand-500/12 text-brand-200",
-  success: "border-success/25 bg-success/10 text-success",
-  warning: "border-warning/25 bg-warning/10 text-warning",
-  danger: "border-danger/25 bg-danger/10 text-danger",
+  neutral: "border-brand-200/18 bg-white/[0.08] text-text-2",
+  brand: "border-brand-400/45 bg-brand-500/25 text-brand-200",
+  success: "border-success/35 bg-success/14 text-success",
+  warning: "border-warning/35 bg-warning/14 text-warning",
+  danger: "border-danger/35 bg-danger/14 text-danger",
 } as const;
 
 export type ChipTone = keyof typeof TONES;

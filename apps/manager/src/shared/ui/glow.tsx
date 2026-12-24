@@ -1,10 +1,10 @@
 import { cn } from "@/shared/lib/cn";
 
 const TINTS = {
-  blue: "rgba(46,91,240,.30)",
-  sky: "rgba(91,140,255,.24)",
-  violet: "rgba(123,92,255,.22)",
-  cyan: "rgba(53,208,230,.16)",
+  blue: "rgba(91,140,255,.38)",
+  sky: "rgba(91,140,255,.30)",
+  violet: "rgba(123,92,255,.32)",
+  cyan: "rgba(53,208,230,.20)",
 } as const;
 
 /**
