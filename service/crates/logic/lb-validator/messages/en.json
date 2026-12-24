@@ -2,6 +2,7 @@
  "validator.catalog.references_exist": "The {set} set is not in the device catalogue: the profile cannot be built.",
  "validator.gpu.set_matches_os": "The graphics card was collected on {set_os}, the profile presents {os}.",
  "validator.gpu.angle_backend_matches_os": "The graphics renderer “{renderer}” does not look like this OS's graphics stack.",
+ "validator.gpu.driver_filtering_matches_gpu": "Only NVIDIA's driver forces anisotropic filtering on Chrome, and the profile's graphics card is {gpu}.",
  "validator.cpu.apple_core_counts": "No Apple chip has {cores} cores.",
  "validator.memory.plausible_for_cores": "{memory_gb} GB of memory is unusual for {cores} cores.",
  "validator.screen.dpr_typical_for_os": "Display scaling {dpr} is unusual for this OS.",
