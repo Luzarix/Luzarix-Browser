@@ -16,7 +16,7 @@ interface ScreensGridProps {
 function Cards({ rows, handlers, onLive }: ScreensGridProps) {
   const { feed, info } = useThumbs();
   return (
-    <div data-testid="screens-grid" className="lx-list h-full overflow-auto p-4">
+    <div data-testid="screens-grid" className="h-full overflow-auto p-4">
       <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
         {rows.map((row) => (
           <ScreenCard key={row.id} row={row} info={info.get(row.id)} feed={feed} handlers={handlers} onLive={onLive} />
