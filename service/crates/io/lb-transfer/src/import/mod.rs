@@ -48,7 +48,7 @@ pub struct StagedProfile {
     pub proxy_json: Option<Secret<Vec<u8>>>,
 }
 
-fn part_name(part: lb_formats::file_map::TransferPart) -> String {
+pub(crate) fn part_name(part: lb_formats::file_map::TransferPart) -> String {
     serde_json::to_value(part)
         .ok()
         .and_then(|v| v.as_str().map(str::to_owned))

@@ -5,6 +5,7 @@
 use std::path::Path;
 
 use lb_api::events::profile::{ProfileWarning, WarningSource};
+use lb_api::methods::profiles::info::{ContinuityDifference, ContinuityReport};
 use lb_control::contexts::{ContextTarget, ContextsDigest};
 use lb_control::digest::ContinuityDigest;
 use lb_engine_link::EngineLink;
@@ -132,6 +133,20 @@ pub async fn check_first_start(service: &Service, id: &ProfileId, link: &EngineL
     };
     write_json(&folder.join(OUTCOME), &outcome);
     let _ = std::fs::remove_file(folder.join(EXPECTED));
+}
+
+/// The result of the first-start comparison, once there was one.
+pub fn report(service: &Service, id: &ProfileId) -> Option<ContinuityReport> {
+    let outcome: Outcome = read_json(&service.layout.profile(id).join(OUTCOME))?;
+    let differences = outcome.differences.into_iter();
+    Some(ContinuityReport {
+        differences: differences
+            .map(|(key, args)| ContinuityDifference {
+                message_key: MessageKey(key),
+                args,
+            })
+            .collect(),
+    })
 }
 
 /// Whether the profile still waits for its first-start comparison.

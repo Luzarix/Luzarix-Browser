@@ -292,7 +292,7 @@
       "properties": {
         "host_mode": {
           "$ref": "#/$defs/HostMode",
-          "description": "How profiles share engine processes.",
+          "description": "How profiles share engine processes. Every profile runs in a process of its own for now, whatever this says.",
           "default": "auto"
         },
         "pool_size": {
@@ -300,7 +300,7 @@
           "format": "uint8",
           "minimum": 2,
           "maximum": 32,
-          "description": "Profiles per engine host in the pooled mode.",
+          "description": "Profiles per engine host in the pooled mode (reserved, see `host_mode`).",
           "default": 8
         },
         "engine_updates": {
@@ -387,7 +387,7 @@
         {
           "type": "string",
           "const": "pooled",
-          "description": "Up to `pool_size` profiles in one browser process; renderers are never shared."
+          "description": "Up to `pool_size` profiles in one browser process; renderers are never shared (reserved)."
         }
       ],
       "description": "How profiles share engine processes."
@@ -1029,6 +1029,17 @@
             "null"
           ],
           "description": "WebSocket URL of the CDP endpoint while it is enabled."
+        },
+        "continuity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContinuityReport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How an imported profile compared with the sender's at its first start here."
         }
       },
       "required": [
@@ -1321,6 +1332,17 @@
             }
           ],
           "description": "How the system draws text (Windows; ADR 0010); absent: as the host draws it."
+        },
+        "graphics_driver": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GraphicsDriver"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the user set in the graphics driver's control panel (ADR 0012); absent: the driver's defaults."
         }
       },
       "required": [
@@ -1982,6 +2004,45 @@
         "gamma"
       ],
       "description": "DirectWrite's rendering parameters the ClearType tuner leaves in the registry."
+    },
+    "GraphicsDriver": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "anisotropic_filtering": {
+          "$ref": "#/$defs/AnisotropicFiltering",
+          "description": "Anisotropic filtering the driver forces on every program (NVIDIA's \"Manage 3D settings\"; its \"Balanced\" and\n\"Quality\" image settings choose `x4` and `x8`)."
+        }
+      },
+      "required": [
+        "anisotropic_filtering"
+      ],
+      "description": "The settings of the graphics driver that change what Chrome draws."
+    },
+    "AnisotropicFiltering": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "x2",
+          "description": "2x."
+        },
+        {
+          "type": "string",
+          "const": "x4",
+          "description": "4x."
+        },
+        {
+          "type": "string",
+          "const": "x8",
+          "description": "8x."
+        },
+        {
+          "type": "string",
+          "const": "x16",
+          "description": "16x."
+        }
+      ],
+      "description": "A level of anisotropic filtering, as the control panel offers them."
     },
     "Locale": {
       "type": "object",
@@ -2707,6 +2768,49 @@
       ],
       "description": "A hand-over of the profile to another user (\"move\" mode of a transfer)."
     },
+    "ContinuityReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "differences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContinuityDifference"
+          },
+          "description": "What differs; empty: moved completely."
+        }
+      },
+      "required": [
+        "differences"
+      ],
+      "description": "The first-start comparison of an imported profile (`docs/transfer.md`, \"Continuity differences\")."
+    },
+    "ContinuityDifference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "message_key": {
+          "$ref": "#/$defs/MessageKey",
+          "description": "Key of the message in the message catalogues (`transfer.difference.proxy`)."
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Values for the message's placeholders."
+        }
+      },
+      "required": [
+        "message_key"
+      ],
+      "description": "One difference."
+    },
+    "MessageKey": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+      "description": "Key of a message in the message catalogues (`validator.gpu.angle_backend_matches_os`)."
+    },
     "ProfileCreateParams": {
       "type": "object",
       "additionalProperties": false,
@@ -2779,6 +2883,14 @@
           "default": {
             "cdp": false
           }
+        },
+        "locks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FieldPath"
+          },
+          "description": "Fields fixed by hand from the beginning (ADR 0009).",
+          "maxItems": 64
         }
       },
       "required": [
@@ -3225,6 +3337,80 @@
       ],
       "description": "Params of `profiles.clone`."
     },
+    "ExportPreviewParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profiles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProfileSelector"
+          },
+          "description": "The profiles.",
+          "minItems": 1,
+          "maxItems": 1000
+        }
+      },
+      "required": [
+        "profiles"
+      ],
+      "description": "Params of `profiles.export_preview`."
+    },
+    "ExportPreview": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profiles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExportPreviewProfile"
+          },
+          "description": "One entry per asked profile, in their order."
+        }
+      },
+      "required": [
+        "profiles"
+      ],
+      "description": "Result of `profiles.export_preview`."
+    },
+    "ExportPreviewProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ProfileId",
+          "description": "Id."
+        },
+        "name": {
+          "$ref": "#/$defs/ProfileName",
+          "description": "Name."
+        },
+        "parts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "description": "Bytes on disk of every part an export can include, before compaction and compression."
+        },
+        "sites": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "description": "Bytes by site, of the data that `exclude_sites` can leave out."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "parts"
+      ],
+      "description": "What one profile holds that an export can take."
+    },
     "ProfileExportParams": {
       "type": "object",
       "additionalProperties": false,
@@ -3487,6 +3673,10 @@
         "trusted": {
           "type": "boolean",
           "description": "A contact marked as trusted."
+        },
+        "own": {
+          "type": "boolean",
+          "description": "The key of this computer: the file was written here."
         }
       },
       "required": [
@@ -3593,11 +3783,6 @@
         "message_key"
       ],
       "description": "A warning of an import."
-    },
-    "MessageKey": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
-      "description": "Key of a message in the message catalogues (`validator.gpu.angle_backend_matches_os`)."
     },
     "ImportParams": {
       "type": "object",
@@ -3742,6 +3927,114 @@
         "profile"
       ],
       "description": "Params of `profiles.stop`."
+    },
+    "LeakReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "checked_at": {
+          "$ref": "#/$defs/Timestamp",
+          "description": "When it was checked."
+        },
+        "exit_ips": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The addresses sites see now (empty when no IP service answered)."
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LeakFinding"
+          },
+          "description": "One finding per check, always all of them."
+        }
+      },
+      "required": [
+        "checked_at",
+        "exit_ips",
+        "findings"
+      ],
+      "description": "Result of `profiles.check_leaks`."
+    },
+    "LeakFinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "$ref": "#/$defs/LeakCheck",
+          "description": "The check."
+        },
+        "verdict": {
+          "$ref": "#/$defs/LeakVerdict",
+          "description": "Its verdict."
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The addresses or names the verdict rests on: the leaked ones for `leak`, the differing ones for `differs`, for\n`ok` what WebRTC shows."
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why there is no verdict (`unknown`)."
+        }
+      },
+      "required": [
+        "check",
+        "verdict"
+      ],
+      "description": "What one check found."
+    },
+    "LeakCheck": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "connections",
+          "description": "Every connection of the engine's processes goes to the profile's gateway, every UDP socket stays on loopback."
+        },
+        {
+          "type": "string",
+          "const": "webrtc",
+          "description": "The addresses in WebRTC's candidates."
+        },
+        {
+          "type": "string",
+          "const": "dns",
+          "description": "This computer's resolver is not asked for the names of the profile's sites."
+        }
+      ],
+      "description": "A check for leaks."
+    },
+    "LeakVerdict": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "ok",
+          "description": "Nothing gets past the route."
+        },
+        {
+          "type": "string",
+          "const": "differs",
+          "description": "WebRTC shows another address than sites see, but not one of this computer."
+        },
+        {
+          "type": "string",
+          "const": "leak",
+          "description": "Something of this computer shows, or goes past the route."
+        },
+        {
+          "type": "string",
+          "const": "unknown",
+          "description": "The check could not be made."
+        }
+      ],
+      "description": "Verdict of a check."
     },
     "GeneratedFingerprint": {
       "type": "object",
@@ -3959,6 +4252,13 @@
             "$ref": "#/$defs/CatalogSet"
           },
           "description": "The sets."
+        },
+        "keyboards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KeyboardLayout"
+          },
+          "description": "The keyboards `device.keyboard` may name, in alphabetical order; empty when `kind` asks for sets only."
         }
       },
       "required": [
@@ -9832,6 +10132,14 @@
         "$ref": "#/$defs/ProfileInfo"
       }
     },
+    "profiles.export_preview": {
+      "params": {
+        "$ref": "#/$defs/ExportPreviewParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ExportPreview"
+      }
+    },
     "profiles.export": {
       "params": {
         "$ref": "#/$defs/ProfileExportParams"
@@ -9886,6 +10194,14 @@
       },
       "result": {
         "$ref": "#/$defs/ProfileInfo"
+      }
+    },
+    "profiles.check_leaks": {
+      "params": {
+        "$ref": "#/$defs/ProfileTarget"
+      },
+      "result": {
+        "$ref": "#/$defs/LeakReport"
       }
     },
     "fingerprint.generate": {

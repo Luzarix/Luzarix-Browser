@@ -82,6 +82,17 @@ describe("regenerate", () => {
     expect(next.noise.seed).toBe("AAAA");
   });
 
+  it("keeps the driver's setting when it is fixed, its default included", () => {
+    const forced = generated();
+    forced.device.graphics_driver = { anisotropic_filtering: "x16" };
+    const lock = ["device.graphics_driver"];
+    expect(withLocked(profile(), forced, []).device.graphics_driver).toEqual({ anisotropic_filtering: "x16" });
+    const kept = withLocked(profile(), forced, lock);
+    expect(JSON.stringify(kept.device)).not.toContain("graphics_driver");
+    const own = setAt(profile(), "device.graphics_driver", { anisotropic_filtering: "x8" });
+    expect(withLocked(own, generated(), lock).device.graphics_driver).toEqual({ anisotropic_filtering: "x8" });
+  });
+
   it("frees the model's fixed fields when the OS changes", () => {
     const locks = ["device.memory_gb", "locale.timezone"];
     const next = withLocked(profile(), generated("macos"), locks);
@@ -100,6 +111,14 @@ describe("saving", () => {
     const moved = changedSections(before, { ...setAt(before, "device.cpu.cores", 4), locks: ["device.cpu.cores"] });
     expect(Object.keys(moved).sort()).toEqual(["device", "locks"]);
     expect(needsStop(moved)).toBe(true);
+  });
+});
+
+describe("the graphics driver", () => {
+  it("is left out of the profile for the default and never saved empty", () => {
+    const own = setAt(profile(), "device.graphics_driver", { anisotropic_filtering: "x8" });
+    expect(changedSections(profile(), own).device?.graphics_driver).toEqual({ anisotropic_filtering: "x8" });
+    expect(changedSections(profile(), setAt(own, "device.graphics_driver", undefined))).toEqual({});
   });
 });
 

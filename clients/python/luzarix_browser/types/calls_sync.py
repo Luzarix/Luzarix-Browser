@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Protocol
 from .automation import CdpEndpoint
 from .clipboard import ClipboardContent, ClipboardSetParams
 from .common import BlobResult, Count
-from .common_2 import Empty, FingerprintRequest
-from .common_3 import ImageResult, ProfileTarget
+from .common_2 import Empty
+from .common_3 import FingerprintRequest, ImageResult, ProfileTarget
 from .cookies import CookieList, CookiesDeleteParams, CookiesExportParams, CookiesGetParams, CookiesSetParams
 from .dialogs import AnswerParams
 from .downloads import CancelParams, DownloadList, SetDirParams
@@ -20,18 +20,19 @@ from .engines import EngineInfo, EngineInstallParams, EngineList, EngineRemovePa
 from .extensions import ExtensionInfo, ExtensionList, InstallParams, RemoveParams
 from .fingerprint import CatalogList, CatalogListParams, GeneratedFingerprint, ValidateParams, ValidationReport
 from .frames import FramesCloseParams, FramesHandle, FramesOpenParams
-from .input import DragParams, KeyParams, MouseParams, MoveToParams, ScheduleParams, ScheduleResult, TextParams
-from .input_2 import TouchParams, WheelParams
+from .input import DragParams, KeyParams, MouseParams, MoveToParams, ScheduleParams, ScheduleResult
+from .input_2 import TextParams, TouchParams, WheelParams
 from .network import LogSubscribeParams, RulesSetParams
 from .pages import (
     HistoryParams, NavigateParams, NavigationResult, PageInfo, PageList, PageOpenParams, PageRef, PdfParams,
     ReloadParams, ResizeParams, ScreenshotParams, WindowBounds,
 )
 from .permissions import PermissionSetParams
-from .profiles import ExportResult, ImportPreview, ImportPreviewParams
-from .profiles_2 import ProfileAction, ProfileCloneParams, ProfileCreateParams, ProfileExportParams
+from .profiles import ExportPreview, ExportPreviewParams, ExportResult, ImportPreview, ImportPreviewParams
+from .profiles_2 import LeakReport, ProfileAction, ProfileCloneParams, ProfileCreateParams
 from .profiles_3 import (
-    ProfileInfo, ProfileList, ProfileListParams, ProfileStartParams, ProfileStopParams, ProfileUpdateParams,
+    ProfileExportParams, ProfileInfo, ProfileList, ProfileListParams, ProfileStartParams, ProfileStopParams,
+    ProfileUpdateParams,
 )
 from .proxies import (
     ProxyAddParams, ProxyCheck, ProxyCheckParams, ProxyDeleteParams, ProxyInfo, ProxyList, ProxyListParams,
@@ -163,10 +164,12 @@ class SyncPermissionsCalls(Protocol):
 
 
 class SyncProfilesCalls(Protocol):
+    def check_leaks(self, **params: Unpack[ProfileTarget]) -> LeakReport: ...
     def clone(self, **params: Unpack[ProfileCloneParams]) -> ProfileInfo: ...
     def create(self, **params: Unpack[ProfileCreateParams]) -> ProfileInfo: ...
     def delete(self, **params: Unpack[ProfileAction]) -> Empty: ...
     def export(self, **params: Unpack[ProfileExportParams]) -> ExportResult: ...
+    def export_preview(self, **params: Unpack[ExportPreviewParams]) -> ExportPreview: ...
     def get(self, **params: Unpack[ProfileTarget]) -> ProfileInfo: ...
     def import_preview(self, **params: Unpack[ImportPreviewParams]) -> ImportPreview: ...
     def kill(self, **params: Unpack[ProfileAction]) -> ProfileInfo: ...

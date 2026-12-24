@@ -24,7 +24,10 @@ pub async fn pages_open(link: State<'_, ServiceLink>, id: String, url: String) -
 
 /// Looks for ways past the route of the running profile `id` (about ten seconds).
 #[tauri::command(rename_all = "snake_case")]
-pub async fn profile_check_leaks(link: State<'_, ServiceLink>, id: String) -> AppResult<LeakReport> {
+pub async fn profile_check_leaks(
+    link: State<'_, ServiceLink>,
+    id: String,
+) -> AppResult<LeakReport> {
     let params = ProfileTarget {
         profile: ProfileSelector(id),
     };

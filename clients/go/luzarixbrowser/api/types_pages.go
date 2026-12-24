@@ -94,7 +94,7 @@ type PageCursor struct {
 	Profile ProfileId `json:"profile"`
 	// The page.
 	Page PageId `json:"page"`
-	// CSS cursor name (`pointer`, `text`, `default`).
+	// CSS name of the cursor (`pointer`, `text`, `default`); `url` for a picture of the page's own.
 	Cursor string `json:"cursor"`
 }
 
@@ -208,7 +208,7 @@ type ScreenshotParams struct {
 	Profile ProfileSelector `json:"profile"`
 	// The page; absent means the active page.
 	Page *PageId `json:"page,omitzero"`
-	// The whole page instead of the viewport.
+	// The whole document instead of the viewport, without a resize or a scroll.
 	FullPage bool `json:"full_page,omitzero"`
 	// Only this part of the viewport.
 	Clip *Rect `json:"clip,omitzero"`

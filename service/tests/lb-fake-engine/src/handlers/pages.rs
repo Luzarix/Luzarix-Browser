@@ -14,22 +14,38 @@ use crate::fixtures::title;
 use crate::page_view::PageView;
 use crate::state::{Context, Engine};
 
-/// Adds a page to a context and makes it active.
-pub(crate) fn add_page(context: &mut Context, url: &str) -> PageInfo {
+/// Adds a page to a context and makes it active, unless it opens in the background of another.
+pub(crate) fn add_page(context: &mut Context, url: &str, background: bool) -> PageInfo {
     context.next_page += 1;
-    for page in &mut context.pages {
-        page.active = false;
+    let active = !background || context.pages.is_empty();
+    if active {
+        context
+            .pages
+            .iter_mut()
+            .for_each(|page| page.active = false);
     }
     let page = PageInfo {
         id: PageId(format!("p{}", context.next_page)),
         url: url.to_string(),
         title: title(url),
-        active: true,
+        active,
         loading: false,
         opener: None,
     };
     context.pages.push(page.clone());
     page
+}
+
+/// Closes a page; the one after it (or the last one) becomes active when it was the active one, as in a browser.
+fn close(context: &mut Context, id: &PageId) {
+    let Some(at) = context.pages.iter().position(|page| page.id == *id) else {
+        return;
+    };
+    let closed = context.pages.remove(at);
+    let next = at.min(context.pages.len().saturating_sub(1));
+    if let Some(page) = context.pages.get_mut(next).filter(|_| closed.active) {
+        page.active = true;
+    }
 }
 
 pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome {
@@ -42,7 +58,7 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
         "pages.open" => open(engine, params),
         "pages.navigate" => navigate(engine, params),
         "pages.close" => with_ref(engine, params, |c, id| {
-            c.pages.retain(|p| p.id != id);
+            close(c, &id);
             Ok(json!({}))
         }),
         "pages.activate" => with_ref(engine, params, |c, id| {
@@ -143,7 +159,8 @@ fn open(engine: &mut Engine, params: Value) -> Outcome {
     let Some(context) = engine.context(&p.profile.0) else {
         return Outcome::plain(Err(not_found("context")));
     };
-    let page = add_page(context, p.url.as_deref().unwrap_or("about:blank"));
+    let url = p.url.as_deref().unwrap_or("about:blank");
+    let page = add_page(context, url, p.background);
     let created = json!({"profile": p.profile.0, "page": page});
     let loaded = json!({"profile": p.profile.0, "page": page.id, "url": page.url});
     let mut events = vec![

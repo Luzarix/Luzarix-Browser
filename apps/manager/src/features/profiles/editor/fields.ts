@@ -4,6 +4,8 @@
 export type FieldKind =
   | { kind: "number"; min: number; max: number }
   | { kind: "choice"; options: readonly (string | number)[] }
+  /** A choice kept as `{ [member]: option }`; the whole field is absent for the first entry, `absent`. */
+  | { kind: "optional_choice"; member: string; absent: string; options: readonly string[] }
   | { kind: "catalog"; catalog: "gpu" | "fonts" | "voices" }
   | { kind: "text"; pattern: RegExp }
   | { kind: "auto_text"; pattern: RegExp; list?: "timezones" }
@@ -55,7 +57,14 @@ export const GROUPS: FieldGroup[] = [
       choice("gamut", `${SCREEN}.gamut`, ["srgb", "p3", "rec2020"]),
     ],
   },
-  { id: "graphics", fields: [{ id: "gpu", path: "device.gpu", kind: "catalog", catalog: "gpu" }] },
+  {
+    id: "graphics",
+    fields: [
+      { id: "gpu", path: "device.gpu", kind: "catalog", catalog: "gpu" },
+      { id: "driver_filtering", path: "device.graphics_driver", kind: "optional_choice", member: "anisotropic_filtering",
+        absent: "application_controlled", options: ["x2", "x4", "x8", "x16"] },
+    ],
+  },
   {
     id: "media",
     fields: [
@@ -83,6 +92,11 @@ export const GROUPS: FieldGroup[] = [
     ],
   },
 ];
+
+/** Fields whose absence is a value of its own ("application-controlled"), so fixing them fixes that too. */
+export function mayBeAbsent(path: string): boolean {
+  return GROUPS.some((group) => group.fields.some((field) => field.path === path && field.kind === "optional_choice"));
+}
 
 /** Fields of the model and the seed: they change only while the profile is stopped. */
 export function needsStopped(path: string): boolean {
