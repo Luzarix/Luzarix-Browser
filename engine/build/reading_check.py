@@ -16,6 +16,7 @@ import json
 import sys
 import time
 from pathlib import Path
+from typing import Callable
 
 import jsonschema
 
@@ -25,12 +26,13 @@ from lbc_host import EngineError, Route
 from tracer_check import PROFILE, SCHEMA, TESTS, Context, schema_errors
 
 LONG_WORDS = 400  # "word0 word1 …": about 3000 characters
+FRAME = {"css": "#terms"}  # in the cross-site frame
 # Query → what each found node must hold, in document order.
 QUERIES: list[tuple[str, dict, list[dict]]] = [
     ("css", {"css": "#email"}, [{"role": "textbox", "name": "Email"}]),
     ("css of an open shadow tree", {"css": "#menu"}, [{"role": "button", "name": "Menu", "shadow": "open"}]),
     ("css of a closed shadow tree", {"css": "#code"}, [{"role": "textbox", "name": "Code", "shadow": "closed"}]),
-    ("css of a cross-site frame", {"css": "#terms"}, [{"role": "link", "name": "Terms"}]),
+    ("css of a cross-site frame", FRAME, [{"role": "link", "name": "Terms"}]),
     ("css without a node", {"css": "#nothing"}, []),
     ("xpath", {"xpath": "//button[@data-testid='sign-in']"}, [{"role": "button", "name": "Sign in"}]),
     ("text", {"text": {"text": "same-ORIGIN  frame"}}, [{}]),
@@ -90,6 +92,17 @@ def refused(context: Context, query: dict) -> bool:
     return False
 
 
+def wait_for_frames(find: Callable[[dict], list], limit: float = 20, pause: float = 0.25) -> bool:
+    """Waits for the page's slowest part, the cross-site frame: a process of its own that a busy machine starts late.
+    A frame that never comes is left to the queries, which report it."""
+    end = time.monotonic() + limit
+    while not find(FRAME):
+        if time.monotonic() > end:
+            return False
+        time.sleep(pause)
+    return True
+
+
 def run(exe: Path, route: Route) -> dict:
     """What the engine answers on the page."""
     files = {f"/{p.name}": p.read_bytes() for p in TESTS.glob("*.html")}
@@ -98,7 +111,7 @@ def run(exe: Path, route: Route) -> dict:
     context = Context(exe, route, pages.url(f"/page.html?other={other}&report_ms=1500"))
     try:
         pages.wait(1, 30)
-        time.sleep(1)
+        wait_for_frames(lambda query: ask(context, "tracer.query", {"query": query})["nodes"])
         return {"queries": {name: ask(context, "tracer.query", {"query": query})["nodes"]
                             for name, query, _ in QUERIES},
                 "refused": [refused(context, query) for query in BROKEN],
