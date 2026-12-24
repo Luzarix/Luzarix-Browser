@@ -41,7 +41,16 @@ diff --git a/extensions/common/api/_api_features.json b/extensions/common/api/_a
 diff --git a/extensions/browser/webstore_installer.cc b/extensions/browser/webstore_installer.cc
 --- a/extensions/browser/webstore_installer.cc
 +++ b/extensions/browser/webstore_installer.cc
-@@ -98,6 +98,11 @@
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "extensions/browser/webstore_installer.h"
++
++#include "luzarix/browser/hooks/update_request.h"  // Luzarix
+ 
+ #include <stddef.h>
+ #include <stdint.h>
+@@ -98,6 +100,11 @@
  
  constexpr base::TimeDelta kTimeRemainingThreshold = base::Seconds(1);
  
@@ -53,11 +62,13 @@ diff --git a/extensions/browser/webstore_installer.cc b/extensions/browser/webst
  base::FilePath* g_download_directory_for_tests = nullptr;
  
  [[maybe_unused]]
-@@ -477,6 +482,21 @@
+@@ -477,6 +484,23 @@
  
  void WebstoreInstaller::DownloadCrx(const ExtensionId& extension_id,
                                      InstallSource source) {
-+  download_url_ = GetWebstoreInstallURL(extension_id, source);
++  // Luzarix: the system the address names is the device model's.
++  download_url_ = luzarix::hooks::WithModelSystem(
++      browser_context_, GetWebstoreInstallURL(extension_id, source));
 +  MaybeAppendAuthUserParameter(approval_->authuser, download_url_);
 +
 +  base::FilePath user_data_dir =
@@ -75,7 +86,7 @@ diff --git a/extensions/browser/webstore_installer.cc b/extensions/browser/webst
  }
  
  // http://crbug.com/40957413
-@@ -631,6 +651,24 @@
+@@ -631,6 +655,24 @@
  void WebstoreInstaller::StartCrxInstaller(const DownloadItem& download) {
    DCHECK_CURRENTLY_ON(BrowserThread::UI);
    DCHECK(!crx_installer_.get());
@@ -100,6 +111,17 @@ diff --git a/extensions/browser/webstore_installer.cc b/extensions/browser/webst
  }
  
  void WebstoreInstaller::ReportFailure(const std::string& error,
+diff --git a/extensions/browser/BUILD.gn b/extensions/browser/BUILD.gn
+--- a/extensions/browser/BUILD.gn
++++ b/extensions/browser/BUILD.gn
+@@ -945,6 +945,7 @@
+     "//extensions/common",
+     "//extensions/strings",
+     "//google_apis/common:request_util",
++    "//luzarix/browser/hooks:update_request",
+     "//net/traffic_annotation",
+     "//services/data_decoder/public/cpp",
+     "//ui/base",
 diff --git a/chrome/browser/extensions/chrome_content_browser_client_extensions_part.cc b/chrome/browser/extensions/chrome_content_browser_client_extensions_part.cc
 --- a/chrome/browser/extensions/chrome_content_browser_client_extensions_part.cc
 +++ b/chrome/browser/extensions/chrome_content_browser_client_extensions_part.cc

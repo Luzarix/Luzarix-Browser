@@ -80,6 +80,24 @@ source_set("request_rules") {
   deps = [ "//url" ]
 }
 
+# The computer named to the store and to its update server, for
+# //chrome/browser/extensions and //extensions/browser: no content.
+source_set("update_request") {
+  sources = [
+    "update_request.cc",
+    "update_request.h",
+  ]
+  public_deps = [
+    "//base",
+    "//components/update_client",
+    "//luzarix/core",
+  ]
+  deps = [
+    "//net",
+    "//url",
+  ]
+}
+
 # The proxy settings behind a gateway, for //chrome/browser/net: no content.
 source_set("system_proxy") {
   sources = [
