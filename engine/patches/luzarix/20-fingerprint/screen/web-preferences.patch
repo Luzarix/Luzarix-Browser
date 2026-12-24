@@ -10,7 +10,7 @@ diff --git a/content/browser/web_contents/web_contents_impl.cc b/content/browser
  
  #include <stddef.h>
  
-@@ -9042,6 +9044,10 @@
+@@ -9108,6 +9110,10 @@
      const blink::web_pref::WebPreferences& prefs) {
    OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::SetWebPreferences");
    web_preferences_ = std::make_unique<blink::web_pref::WebPreferences>(prefs);

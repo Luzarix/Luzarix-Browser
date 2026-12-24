@@ -1,7 +1,7 @@
 diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
 --- a/chrome/browser/chrome_content_browser_client.cc
 +++ b/chrome/browser/chrome_content_browser_client.cc
-@@ -8061,6 +8061,11 @@
+@@ -8076,6 +8076,11 @@
  
  base::FilePath
  ChromeContentBrowserClient::GetSandboxedStorageServiceDataDirectory() {

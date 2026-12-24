@@ -59,7 +59,7 @@ diff --git a/content/browser/renderer_host/navigation_request.cc b/content/brows
  
    auto sanitized_referrer = referrer_sanitizer::sanitize_referrer(
        referrer->url, url, referrer->policy, render_prefs.enable_referrers);
-@@ -6917,7 +6921,7 @@
+@@ -6977,7 +6981,7 @@
      if (!devtools_user_agent_override_) {
        headers_update_params.modified_headers.SetHeader(
            net::HttpRequestHeaders::kUserAgent,
@@ -68,7 +68,7 @@ diff --git a/content/browser/renderer_host/navigation_request.cc b/content/brows
      }
    }
  
-@@ -11460,8 +11464,9 @@
+@@ -11569,8 +11573,9 @@
          is_overriding_user_agent(), frame_tree_node_, &headers,
          common_params_->url);
    }
@@ -91,7 +91,7 @@ diff --git a/content/browser/renderer_host/render_process_host_impl.cc b/content
  #include "content/public/common/content_features.h"
  #include "content/public/common/content_switches.h"
  #include "content/public/common/process_type.h"
-@@ -2081,9 +2082,12 @@
+@@ -2087,9 +2088,12 @@
    uint64_t trace_id = base::Token::CreateRandom().high();
    TRACE_EVENT("navigation", "RenderProcessHostImpl::Init",
                perfetto::Flow::Global(trace_id));
@@ -117,7 +117,7 @@ diff --git a/content/browser/service_worker/service_worker_version.cc b/content/
  #include "content/public/common/content_features.h"
  #include "content/public/common/result_codes.h"
  #include "crypto/hash.h"
-@@ -2862,8 +2863,14 @@
+@@ -2893,8 +2894,14 @@
        outside_fetch_client_settings_object_.Clone();
  
    ContentBrowserClient* browser_client = GetContentClient()->browser();

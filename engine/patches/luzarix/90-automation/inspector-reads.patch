@@ -15,7 +15,7 @@ diff --git a/v8/src/execution/messages.h b/v8/src/execution/messages.h
 diff --git a/v8/src/execution/messages.cc b/v8/src/execution/messages.cc
 --- a/v8/src/execution/messages.cc
 +++ b/v8/src/execution/messages.cc
-@@ -1158,6 +1158,45 @@
+@@ -1161,6 +1161,45 @@
  }
  
  // static

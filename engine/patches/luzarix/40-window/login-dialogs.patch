@@ -10,7 +10,7 @@ diff --git a/chrome/browser/ui/login/login_handler.cc b/chrome/browser/ui/login/
  #include "net/base/auth.h"
  #include "net/base/host_port_pair.h"
  #include "net/base/load_flags.h"
-@@ -422,6 +424,9 @@
+@@ -473,6 +475,9 @@
    }
    if (success) {
      NotifyAuthNeeded();

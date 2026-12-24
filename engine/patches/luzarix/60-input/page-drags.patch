@@ -21,7 +21,7 @@ diff --git a/content/browser/web_contents/web_contents_view_aura.cc b/content/br
    gfx::PointF client_loc = screen_loc;
    aura::client::ScreenPositionClient* screen_position_client =
        aura::client::GetScreenPositionClient(window->GetRootWindow());
-@@ -1343,6 +1345,8 @@
+@@ -1348,6 +1350,8 @@
        // the platform drag loop or the window manager, must not satisfy this
        // check.
        if (event_info.source == ui::mojom::DragEventSource::kMouse &&
@@ -30,7 +30,7 @@ diff --git a/content/browser/web_contents/web_contents_view_aura.cc b/content/br
            !env->ConsumeLeftMousePressForDrag(content_native_view)) {
          EndDrag(std::move(source_rwh_weak_ptr), result_op);
          return;
-@@ -1587,7 +1591,8 @@
+@@ -1592,7 +1596,8 @@
    }
  
    CHECK(transformed_pt.has_value(), base::NotFatalUntil::M158);
@@ -40,7 +40,7 @@ diff --git a/content/browser/web_contents/web_contents_view_aura.cc b/content/br
    current_rwh_for_drag_->DragTargetDragEnter(
        *current_drag_data_, transformed_pt.value(), screen_pt, op_mask,
        ui::EventFlagsToWebEventModifiers(drop_metadata.flags),
-@@ -1843,7 +1848,8 @@
+@@ -1848,7 +1853,8 @@
  
    CHECK(transformed_pt.has_value(), base::NotFatalUntil::M158);
  
