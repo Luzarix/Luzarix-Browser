@@ -19,6 +19,7 @@ source_set("renderer") {
     "//content/public/renderer",
     "//luzarix/common",
     "//luzarix/common/mojom:worker_requests",
+    "//luzarix/renderer/script",
     "//luzarix/renderer/tracer",
     "//luzarix/renderer/worker_requests",
     "//mojo/public/cpp/bindings",

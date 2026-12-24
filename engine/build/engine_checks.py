@@ -36,6 +36,7 @@ CHECKS: dict[str, list[str]] = {
     "clipboard": ["clipboard_check.py", "--exe", "{exe}", "--out", "{out}"],
     "pages": ["pages_check.py", "--exe", "{exe}", "--out", "{out}"],
     "elements": ["elements_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "script": ["script_check.py", "--exe", "{exe}", "--out", "{out}"],
     "watch": ["watch_check.py", "--exe", "{exe}", "--out", "{out}"],
     "context": ["context_check.py", "--exe", "{exe}", "--out", "{out}"],
     "rules": ["rules_check.py", "--exe", "{exe}", "--out", "{out}"],
