@@ -1,7 +1,9 @@
 """Whether a restored build state is still a build in progress. A job that unpacks the earlier job's tree and finds that
 ninja wants to redo most of it (file times lost, a path changed, a toolchain file replaced) would silently spend its
 five hours compiling what was already compiled. The steps ninja still has to run (`ninja -n`) are recorded when a state
-is packed and compared when it is unpacked; a restore that made the build longer is refused at once.
+is packed and compared when it is unpacked; a restore that made the build longer is refused at once. A chain that goes
+on with other sources (a repair started over a state that is hours of work) is longer for a good reason: the state names
+the inputs it was made from, and only a state of the same inputs is compared.
 
 Usage: python engine/build/ci_progress.py --root <work root> --config official     (prints the steps still to run)
 """
@@ -15,7 +17,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from common import layout_for, read_json, write_json
+import ci_channel as channel
+from common import ENGINE, layout_for, read_json, write_json
 from vs_env import build_env
 
 PROGRESS_FILE = "chain-progress.json"
@@ -58,14 +61,16 @@ def progress_file(root: str | None) -> Path:
 def record(root: str | None, config: str, hop: int) -> int:
     """Notes the steps still to run, to be packed with the state."""
     remaining = remaining_steps(root, config)
-    write_json(progress_file(root), {"remaining": remaining, "hop": hop})
+    write_json(progress_file(root), {"remaining": remaining, "hop": hop, "inputs": channel.inputs_hash(ENGINE)})
     return remaining
 
 
 def check(root: str | None, config: str) -> tuple[int, int | None]:
     """Compares the steps to run now with the ones recorded when the state was packed: `(now, recorded)`; `recorded`
-    is None for a state without a record (the first job). Raises `StateInvalid` when the restore made the build longer."""
-    recorded = (read_json(progress_file(root), {}) or {}).get("remaining")
+    is None for a state without a record (the first job) or of other inputs. Raises `StateInvalid` when the restore made
+    the build longer."""
+    saved = read_json(progress_file(root), {}) or {}
+    recorded = saved.get("remaining") if saved.get("inputs") == channel.inputs_hash(ENGINE) else None
     now = remaining_steps(root, config)
     if recorded is not None and now > recorded * TOLERANCE + SLACK:
         raise StateInvalid(f"ninja wants {now} steps after the restore, the state was packed with {recorded} to go: "
