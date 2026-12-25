@@ -1681,7 +1681,7 @@
         },
         "keys": {
           "$ref": "#/$defs/Sha256Hex",
-          "description": "Hash over what is there: every Local Storage and every IndexedDB database by name, each partition (storage of\nthe origin embedded in another site) of its own; nothing of the contents."
+          "description": "Hash over what is there: every Local Storage and every storage bucket with IndexedDB, each partition (storage\nof the origin embedded in another site) of its own; nothing of the contents."
         }
       },
       "required": [

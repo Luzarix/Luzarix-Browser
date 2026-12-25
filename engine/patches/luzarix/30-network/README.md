@@ -14,7 +14,7 @@ service; spec `request_rules.py`, check `engine/build/rules_check.py`), `worker-
 |---|---|
 | `SOCKS5ClientSocket` greeting (write, read size, check) | `luzarix::network::Socks5Greeting()` & co.: login with the route token (RFC 1929), pipelined after the greeting |
 | `TCPSocketWin::Connect()` | `AllowsRemote()`: only the gateway's endpoints (SOCKS5, DNS), else `ERR_ACCESS_DENIED` |
-| `UDPSocketWin::Connect()`, `SendTo()` | `AllowsUdpDestination()`: only the gateway's address (its relays and DNS endpoint) |
+| `UDPSocketWin::Connect()`, `SendTo()` | `AllowsUdpDestination()`: only the gateway's address (its relays and DNS endpoint), and only from a socket bound to it: the system itself keeps such a socket on this computer |
 | `SystemHostResolverCall()` | `ResolveThroughGateway()` (SOCKS5 RESOLVE): names are never resolved on this computer |
 | `HostResolverManager` task choice | behind the proxy: no built-in DNS client and no DoH, every name to the system task (the gateway) |
 | `DnsClientImpl::BuildEffectiveConfig()` | transparent: the gateway's DNS endpoint is the only name server |
