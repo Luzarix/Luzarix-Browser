@@ -19,6 +19,7 @@ pub mod error;
 pub mod http_connect;
 pub mod names;
 pub mod proxy_url;
+mod ready;
 pub mod select;
 pub mod socks4;
 pub mod socks5;
