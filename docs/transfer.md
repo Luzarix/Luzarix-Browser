@@ -170,8 +170,8 @@ difference, with these message keys:
 |---|---|---|
 | `transfer.difference.engine_older` | `before`, `after` | The engine is older than the sender's (never expected: starts are refused) |
 | `transfer.difference.surface` | `group` | A signal group of the parity set differs (`navigator`, `screen`, `webgl`, …) |
-| `transfer.difference.cookies` | `before`, `after`, `changed` | Cookies missing, added or with other attributes |
-| `transfer.difference.storage` | `origin` | Stored data of an origin differs (kinds or keys) |
+| `transfer.difference.cookies` | `before`, `missing` | Cookies of the sender are gone; what has expired since, was renewed or added by the first pages is no difference |
+| `transfer.difference.storage` | `origin` | An origin lost a kind of storage (Local Storage, IndexedDB) |
 | `transfer.difference.site_settings` | — | Permissions or remembered Client Hints differ, or a site the sender's browser would reach over HTTPS or HTTP/3 at once (HSTS, Alt-Svc) is forgotten; what has expired since, or was learned anew, is no difference |
 | `transfer.difference.catalog` | — | The catalogue sets of the model differ |
 | `transfer.difference.proxy` | `before`, `after` | Another proxy (or none) |
