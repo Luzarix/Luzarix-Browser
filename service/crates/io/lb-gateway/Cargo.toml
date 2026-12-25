@@ -12,9 +12,11 @@ workspace = true
 
 [dependencies]
 getrandom.workspace = true
+http-body-util.workspace = true
+hyper = { workspace = true, features = ["client", "http2"] }
+hyper-util.workspace = true
 lb-socks.workspace = true
 lb-udp-relay.workspace = true
 lb-upstream.workspace = true
-tokio-native-tls.workspace = true
 tokio = { workspace = true, features = ["net", "io-util", "time", "rt", "sync", "macros"] }
 tracing.workspace = true

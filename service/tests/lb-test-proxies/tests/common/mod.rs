@@ -55,6 +55,7 @@ pub fn options(login: Option<(&str, &str)>, udp: bool) -> ProxyOptions {
         login: login.map(|(u, p)| (u.to_string(), p.to_string())),
         names: table(),
         udp,
+        ..ProxyOptions::default()
     }
 }
 

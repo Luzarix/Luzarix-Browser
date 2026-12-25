@@ -140,7 +140,7 @@ async fn a_silent_proxy_times_out_and_an_absent_one_is_unreachable() {
 }
 
 #[tokio::test]
-async fn a_target_the_proxy_cannot_reach_is_a_refusal() {
+async fn a_target_that_refuses_is_reported_by_the_proxy() {
     let closed = {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
         listener.local_addr().expect("address")
@@ -152,9 +152,13 @@ async fn a_target_the_proxy_cannot_reach_is_a_refusal() {
         let error = echo_through(upstream.as_ref(), &by_ip(closed))
             .await
             .expect_err("refused");
-        assert!(
-            matches!(error, UpstreamError::Refused(_)),
-            "{protocol:?}: {error}"
-        );
+        // An HTTP proxy has one answer for a target that refuses and one it cannot reach.
+        let expected = match protocol {
+            ProxyProtocol::Http | ProxyProtocol::Https => {
+                matches!(error, UpstreamError::Unreached(_))
+            }
+            _ => matches!(error, UpstreamError::Refused(_)),
+        };
+        assert!(expected, "{protocol:?}: {error}");
     }
 }

@@ -25,6 +25,7 @@ pub mod socks4;
 pub mod socks5;
 
 use std::net::{Ipv4Addr, SocketAddr};
+use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, Mutex};
 
 use lb_upstream::FixedNames;
@@ -77,4 +78,6 @@ pub struct ProxyOptions {
     pub names: Arc<FixedNames>,
     /// SOCKS5: whether UDP ASSOCIATE is served.
     pub udp: bool,
+    /// SOCKS5: how many connections it still answers with "host unreachable", as a proxy that lost its exit.
+    pub refusals: Arc<AtomicUsize>,
 }

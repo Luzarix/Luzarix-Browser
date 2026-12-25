@@ -59,9 +59,13 @@ lb-upstream = { path = "crates/io/lb-upstream" }
 lb-validator = { path = "crates/logic/lb-validator" }
 luzarix-browser = { path = "../clients/rust" }
 lb-tracer-model = { path = "crates/contracts/lb-tracer-model" }
+# DNS over HTTP/2 through a route (lb-gateway); the server features are for the test resolver.
+http-body-util = "0.1.5"
+hyper = { version = "1.13.0", default-features = false }
+hyper-util = { version = "0.1.21", default-features = false, features = ["tokio"] }
 libc = "0.2"
 maxminddb = "0.33.0"
-native-tls = "0.2.18"
+native-tls = { version = "0.2.18", features = ["alpn"] }
 proptest = "1.12.0"
 reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "http2", "system-proxy"] }
 rusqlite = "0.43.0"
