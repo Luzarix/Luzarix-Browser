@@ -6,7 +6,7 @@ fingerprint databases are never used (plan §1.4, §5.3). A new file must be add
 
 | Folder | Kind | Contents | Source so far |
 |---|---|---|---|
-| `font_sets/` | `font_sets` | Family names per OS version: base set, Feature-on-Demand packs, sets per display language | Microsoft's "Windows 10 font list" and "Windows 11 font list" (learn.microsoft.com), 2026-12-04 |
+| `font_sets/` | `font_sets` | Family names per OS version: base set, Feature-on-Demand packs, sets per display language | Microsoft's "Windows 10 font list" and "Windows 11 font list" (learn.microsoft.com), 2026-12-04. The list names some families only beside a font file (`SimSun-ExtB`) or leaves them out (`Sans Serif Collection`): added where the component of a clean Windows installs them, 2026-12-25 |
 | `gpu_sets/` | `gpu_sets` | WebGL 1/2 parameters, extensions, precisions, WebGPU info, features, limits per GPU and backend, and the GPU's dedicated video memory `vram_mb` (MiB, as DXGI reports it; absent when not collected) | `owner-devices.json`: collector on the owner's devices (`tools/collector/samples/`) |
 | `gpu_cards/` | `gpu_cards` | The cards of one GPU architecture: name, PCI device number, desktop or laptop, memory, speed against each other, share; `sold_in`: the processors of the weakest computer with such a card, screens none of them had, and the source. Every recorded GPU set also stands for its sister cards (`src/family.rs`, ADR 0015) | `nvidia.json`: names, numbers and shares of the Apify fingerprint-suite network, numbers checked with the PCI ID list; `sold_in`: makers' data sheets and Notebookcheck, 2026-12-24 |
 | `voice_sets/` | `voice_sets` | `speechSynthesis.getVoices()` per OS and language | `owner-devices.json` (collector) |
@@ -14,6 +14,9 @@ fingerprint databases are never used (plan §1.4, §5.3). A new file must be add
 | `hardware/` | `hardware` | shares of core counts, `deviceMemory` and WebGL renderers per OS | the same network |
 | `codecs/` | `codecs` | `canPlayType` / `MediaSource.isTypeSupported` per OS and GPU class | `owner-devices.json` (collector) |
 | `keyboard_layouts/` | `keyboard_layouts` | what the keys of a layout type, and `getLayoutMap()` | `windows.json` (`tools/collector/keyboard_layouts.py`) |
+
+A profile keeps the id and version of a set, not its values. Until the first release a record is corrected in place;
+after it a correction is a record with the next version beside the old one, so profiles already made do not change.
 
 macOS font sets come from a collector run on a real Mac: Apple's public lists ("Fonts included with macOS …") mix
 installed and downloadable faces and do not say which families a default installation shows.

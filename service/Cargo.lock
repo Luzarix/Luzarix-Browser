@@ -1811,6 +1811,7 @@ dependencies = [
  "lb-encoder",
  "lb-engine-link",
  "lb-engine-store",
+ "lb-extensions",
  "lb-formats",
  "lb-frames",
  "lb-launcher",
@@ -2085,6 +2086,7 @@ dependencies = [
  "tokio-tungstenite",
  "tracing",
  "uuid",
+ "zip",
 ]
 
 [[package]]

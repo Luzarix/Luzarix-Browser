@@ -114,6 +114,15 @@ signed by keys of the computer, which would link the profiles of one computer. A
 as on a computer whose protected decoder fails; Chrome's own rule then leaves PlayReady out on that site for 30 days,
 and the site uses Widevine. `engine/build/protected_video_check.py` checks it (blocking).
 
+## Google Docs Offline
+
+Google Chrome has this extension in every profile, and any page can ask for a file of it
+([ADR 0016](adr/0016-the-extension-every-chrome-has.md)). The service asks the same update server for
+`ghbmnnjooekpmoecnnnilnnbdlolhkhi`, a minute after it starts and then once a day, checks the signatures of the package
+(the Chrome Web Store's among them) and keeps it in `components/DefaultExtension/`. A profile gets it before its first
+start; the first profile of a new installation waits for the download up to 10 seconds. After that the profile's own
+updater keeps it up to date and the user may remove it ([`guides/extensions.md`](guides/extensions.md)).
+
 ## Translation models
 
 Chrome translates on the device (`Translator`): when a page first asks, its component updater downloads Google's

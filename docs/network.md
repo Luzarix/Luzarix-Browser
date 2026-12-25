@@ -265,6 +265,14 @@ that makes Chrome turn to each service. Nothing but the pages' own names may be 
 | Search for a proxy (PAC, WPAD) | `system-proxy.patch` | idle: the name `wpad` |
 | Multicast DNS, search for Cast devices | built without (`enable_mdns=false`) | sockets: `closed_network`, `leaks` |
 
+One service stays on, as in Chrome: extensions from the Chrome Web Store are updated by Chrome's own updater, one
+request to Google at a profile's start and about every five hours, through the profile's route. Every profile has such
+an extension ([ADR 0016](adr/0016-the-extension-every-chrome-has.md)).
+
+What only Google's own servers can see is left as it is: Google Chrome adds headers to requests for Google's sites
+(`X-Browser-Validation` and its companions) that prove Google built it. They are not sent and not imitated, like the
+signature of Widevine's host. reCAPTCHA v3 gave this browser the score of genuine Chrome without them (2026-12-25).
+
 One of them a site can notice: with the permission for notifications `pushManager.subscribe()` fails with `AbortError`,
 as in a Chrome whose network does not reach Google's push servers. The `Reporting-Endpoints` and `NEL` reports of
 *sites* stay on, as in Chrome (check `reporting`).
