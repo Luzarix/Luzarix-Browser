@@ -2134,6 +2134,7 @@ dependencies = [
  "lb-gateway",
  "lb-geo",
  "lb-platform",
+ "lb-proxy-check",
  "lb-socks",
  "lb-udp-relay",
  "lb-upstream",

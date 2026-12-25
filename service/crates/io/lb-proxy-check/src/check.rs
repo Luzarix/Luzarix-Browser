@@ -9,13 +9,15 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use lb_api::methods::proxies::info::{ProxyCheck, ProxyFailure, ProxyProtocol};
-use lb_geo::{GeoIpDb, SYSTEM_SERVICE, exit_ips, exit_system};
+use lb_geo::{GeoIpDb, SYSTEM_SERVICE, exit_system};
 use lb_profile_schema::Timestamp;
 use lb_profile_schema::exit_system::ExitSystem;
 use lb_profile_schema::resolved::Exit;
 use lb_socks::{Address, Destination};
-use lb_udp_relay::{UdpSupport, has_udp, stun_servers};
+use lb_udp_relay::{UdpSupport, stun_servers};
 use lb_upstream::{Upstream, UpstreamError};
+
+use crate::route::{Asked, route_exit};
 
 /// What every check uses.
 #[derive(Debug, Clone)]
@@ -125,6 +127,7 @@ fn failed(checked_at: Timestamp, latency_ms: Option<u32>, (reason, error): Failu
         latency_ms,
         exit: None,
         system: None,
+        exit_after: None,
         exit_lasts_s: None,
         remote_dns: false,
         ipv6: false,
@@ -167,17 +170,19 @@ pub async fn check(
     database: impl Future<Output = Option<Arc<GeoIpDb>>>,
 ) -> ProxyCheck {
     let checked_at = now();
+    let asked = Asked {
+        services: &setup.services,
+        extra_roots: &setup.extra_roots,
+        limit: setup.limit,
+        stun: &setup.stun,
+        udp_limit: setup.limit,
+    };
     let (opened, found) = tokio::join!(
         latency(upstream.as_ref(), setup),
-        exit_ips(
-            upstream.clone(),
-            &setup.services,
-            &setup.extra_roots,
-            setup.limit
-        )
+        route_exit(&upstream, asked)
     );
-    let exit = match found {
-        Ok(exit) => exit,
+    let (exit, udp) = match found {
+        Ok(found) => found,
         // The connection's own error says more than "no service answered".
         Err(e) => {
             let latency_ms = opened.as_ref().ok().copied();
@@ -187,10 +192,7 @@ pub async fn check(
             return failed(checked_at, latency_ms, failure);
         }
     };
-    let (udp, system) = tokio::join!(
-        has_udp(upstream.as_ref(), &setup.stun, &exit.ips, setup.limit),
-        system_of(&upstream, setup, &exit.ips)
-    );
+    let system = system_of(&upstream, setup, &exit.ips).await;
     let udp = udp == UdpSupport::Works;
     let database = database.await;
     ProxyCheck {
@@ -199,6 +201,7 @@ pub async fn check(
         latency_ms: opened.ok(),
         exit: database.and_then(|database| placed(&exit.ips, udp, &database)),
         system,
+        exit_after: None,
         exit_lasts_s: None,
         remote_dns: protocol != ProxyProtocol::Socks4,
         ipv6: exit.ips.iter().any(IpAddr::is_ipv6),

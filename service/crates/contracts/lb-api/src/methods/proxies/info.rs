@@ -80,9 +80,12 @@ pub struct ProxyCheck {
     /// behind it is recognised as one behind a proxy. Absent when the service that tells it did not answer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub system: Option<ExitSystem>,
-    /// The shortest time, in seconds, between two checks that found different exit addresses although nobody asked for
-    /// another one: the proxy changes its address by itself, at least that often. Sites see one visit from two
-    /// addresses then.
+    /// The last check that still found another exit address: the proxy has the present one since a later moment. Absent
+    /// while no change was seen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exit_after: Option<Timestamp>,
+    /// The shortest life of an exit address, in seconds, of those the checks saw come and go although nobody asked for
+    /// another one: no address lasted longer than this in that case. Sites see one visit from two addresses then.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exit_lasts_s: Option<u32>,
     /// The proxy resolves host names itself (no local DNS).
