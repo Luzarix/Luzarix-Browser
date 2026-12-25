@@ -44,7 +44,8 @@ pub(crate) async fn associate(
         }
     };
     let side = match EngineSide::bind(declared).await {
-        Ok(side) => side,
+        Ok(side) if upstream.reaches_this_computer() => side,
+        Ok(side) => side.without_this_computer(),
         Err(e) => {
             refuse(
                 &mut engine,

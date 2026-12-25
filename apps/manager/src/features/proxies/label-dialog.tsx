@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Tag } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { asCommandError } from "@/shared/api/invoke";
 import { proxiesApi } from "@/shared/api/proxies";
@@ -25,7 +26,7 @@ function LabelForm({ proxy, onClose, onSaved }: { proxy: ProxyInfo; onClose: () 
     }
   };
   return (
-    <form onSubmit={(event) => void save(event)} className="flex flex-col gap-3">
+    <form onSubmit={(event) => void save(event)} className="flex flex-col gap-4">
       <Field label={t("proxies.name")} hint={t("proxies.name_hint")}>
         <Input data-testid="proxy-name" autoFocus value={name} maxLength={128} placeholder={`${proxy.host}:${proxy.port}`} onChange={(event) => setName(event.target.value)} />
       </Field>
@@ -33,7 +34,7 @@ function LabelForm({ proxy, onClose, onSaved }: { proxy: ProxyInfo; onClose: () 
         <Input data-testid="proxy-tags" value={tags} placeholder="eu, mobile" onChange={(event) => setTags(event.target.value)} />
       </Field>
       {error && <p className="text-[12px] text-warning">{errorText(t, error)}</p>}
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 pt-1">
         <Button type="button" variant="ghost" onClick={onClose}>{t("editor.cancel")}</Button>
         <Button data-testid="proxy-label-save" type="submit">{t("proxies.save")}</Button>
       </div>
@@ -45,7 +46,7 @@ function LabelForm({ proxy, onClose, onSaved }: { proxy: ProxyInfo; onClose: () 
 export function LabelDialog({ proxy, onClose, onSaved }: { proxy: ProxyInfo | null; onClose: () => void; onSaved: () => void }) {
   const { t } = useI18n();
   return (
-    <Dialog open={proxy !== null} onOpenChange={(open) => !open && onClose()} title={t("proxies.label_title")}
+    <Dialog open={proxy !== null} onOpenChange={(open) => !open && onClose()} icon={Tag} hue="cyan" title={t("proxies.label_title")}
       description={proxy ? `${proxy.host}:${proxy.port}` : ""} className="w-[min(460px,94vw)]">
       {proxy && <LabelForm key={proxy.id} proxy={proxy} onClose={onClose} onSaved={onSaved} />}
     </Dialog>

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Globe } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ProxyInfo } from "@/shared/api/types";
 import { Button } from "@/shared/ui/button";
@@ -26,12 +27,12 @@ export function ProxyDialog({ ids, proxies, onClose, onAssign }: ProxyDialogProp
   };
   const footer = (
     <>
-      <Button variant="ghost" size="sm" onClick={onClose}>{t("confirm.cancel")}</Button>
-      <Button size="sm" onClick={() => void submit()}>{t("assign.submit")}</Button>
+      <Button variant="ghost" onClick={onClose}>{t("confirm.cancel")}</Button>
+      <Button onClick={() => void submit()}>{t("assign.submit")}</Button>
     </>
   );
   return (
-    <Dialog open={ids !== null} onOpenChange={(open) => !open && onClose()} title={t("assign.title")}
+    <Dialog open={ids !== null} onOpenChange={(open) => !open && onClose()} icon={Globe} hue="cyan" title={t("assign.title")}
       description={ids ? tp("assign.lead", ids.length) : undefined} footer={footer}>
       <Field label={t("assign.proxy")} hint={proxies.length === 0 ? t("assign.none_listed") : undefined}>
         <Select value={proxy} choices={proxyChoices(proxies, t("assign.no_proxy"))} onChange={setProxy} />

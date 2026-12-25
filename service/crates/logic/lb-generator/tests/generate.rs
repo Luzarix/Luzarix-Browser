@@ -98,6 +98,33 @@ fn every_model_is_valid_and_resolves() {
 }
 
 #[test]
+fn a_windows_11_device_has_a_screen_of_windows_11() {
+    let catalog = catalogue();
+    let request = FingerprintRequest::default();
+    let mut taskbars: BTreeMap<u32, u32> = BTreeMap::new();
+    for n in 0..2000 {
+        let device = generate(&request, &seed(n), &catalog, true, None)
+            .expect("model")
+            .device;
+        assert_eq!(device.os.version.0, "11");
+        let screen = &device.screens[0];
+        let window = device.window.as_ref().expect("window");
+        assert!(
+            f64::from(screen.height) * screen.dpr >= 720.0,
+            "seed {n}: Windows 11 does not run on {} lines",
+            screen.height
+        );
+        assert_eq!(window.height, screen.avail_height, "seed {n}");
+        *taskbars
+            .entry(screen.height - screen.avail_height)
+            .or_default() += 1;
+    }
+    // 48 CSS pixels at every scale (Windows 10: 40 or 30), or a taskbar that hides itself.
+    assert_eq!(taskbars.keys().copied().collect::<Vec<_>>(), [0, 48]);
+    assert!(taskbars[&48] > 9 * taskbars[&0], "{taskbars:?}");
+}
+
+#[test]
 fn core_counts_follow_the_statistics() {
     let catalog = catalogue();
     let stats = catalog

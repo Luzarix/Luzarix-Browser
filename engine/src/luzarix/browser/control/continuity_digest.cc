@@ -31,7 +31,7 @@
 #include "luzarix/browser/control/continuity_probe.h"
 #include "luzarix/browser/control/cookie_shapes.h"
 #include "luzarix/browser/control/digest_hash.h"
-#include "luzarix/browser/control/isolated_eval.h"
+#include "luzarix/browser/control/page_script.h"
 #include "luzarix/browser/control/site_settings_shape.h"
 #include "luzarix/browser/control/storage_shapes.h"
 #include "net/cookies/canonical_cookie.h"

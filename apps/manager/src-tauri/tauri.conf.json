@@ -19,7 +19,7 @@
         "minHeight": 600,
         "preventOverflow": true,
         "decorations": false,
-        "backgroundColor": "#070B15",
+        "backgroundColor": "#0B1228",
         "center": true,
         "create": false
       }

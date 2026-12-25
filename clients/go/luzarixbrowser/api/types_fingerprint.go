@@ -27,6 +27,9 @@ type CatalogList struct {
 	Sets []CatalogSet `json:"sets"`
 	// The keyboards `device.keyboard` may name, in alphabetical order; empty when `kind` asks for sets only.
 	Keyboards []KeyboardLayout `json:"keyboards,omitzero"`
+	// What `class` of `fingerprint.generate` can be on this computer, for the asked OS or else the computer's own:
+	// no laptop was sold with some graphics cards and few processors. Empty when `kind` asks for sets only.
+	Classes []DeviceClass `json:"classes,omitzero"`
 }
 
 // CatalogListParams: Params of `fingerprint.catalog.list`.

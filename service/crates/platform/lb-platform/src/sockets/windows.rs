@@ -1,17 +1,22 @@
-//! The socket tables of the IP helper library.
+//! The socket tables of the IP helper library, and the options of Winsock no portable library has.
 
 use std::ffi::c_void;
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::os::windows::io::AsRawSocket;
 use std::ptr;
 
+use tokio::net::TcpSocket;
 use windows_sys::Win32::Foundation::ERROR_INSUFFICIENT_BUFFER;
 use windows_sys::Win32::NetworkManagement::IpHelper::{
     FreeMibTable, GetExtendedTcpTable, GetExtendedUdpTable, GetUnicastIpAddressTable,
     MIB_TCP_STATE_LISTEN, MIB_TCP6ROW_OWNER_PID, MIB_TCPROW_OWNER_PID, MIB_UDP6ROW_OWNER_PID,
     MIB_UDPROW_OWNER_PID, MIB_UNICASTIPADDRESS_TABLE, TCP_TABLE_OWNER_PID_ALL, UDP_TABLE_OWNER_PID,
 };
-use windows_sys::Win32::Networking::WinSock::{AF_INET, AF_INET6, AF_UNSPEC};
+use windows_sys::Win32::Networking::WinSock::{
+    AF_INET, AF_INET6, AF_UNSPEC, SIO_TCP_INITIAL_RTO, SOCKET, TCP_INITIAL_RTO_DEFAULT_RTT,
+    TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS, TCP_INITIAL_RTO_PARAMETERS, WSAIoctl,
+};
 
 use super::Socket;
 
@@ -133,6 +138,34 @@ pub(super) fn own_addresses() -> io::Result<Vec<IpAddr>> {
     // SAFETY: the table given by the call above, freed once.
     unsafe { FreeMibTable(table.cast()) };
     Ok(found)
+}
+
+pub(super) fn take_first_refusal(socket: &TcpSocket) -> io::Result<()> {
+    let wanted = TCP_INITIAL_RTO_PARAMETERS {
+        Rtt: TCP_INITIAL_RTO_DEFAULT_RTT as u16,
+        // The header defines it as a byte, (UCHAR)-2.
+        MaxSynRetransmissions: TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS as u8,
+    };
+    let mut written = 0u32;
+    // SAFETY: the socket is open for the whole call; the input is the structure this control code takes, with its size;
+    // nothing is written but `written`, and the call is not overlapped.
+    let code = unsafe {
+        WSAIoctl(
+            socket.as_raw_socket() as SOCKET,
+            SIO_TCP_INITIAL_RTO,
+            (&raw const wanted).cast(),
+            std::mem::size_of::<TCP_INITIAL_RTO_PARAMETERS>() as u32,
+            ptr::null_mut(),
+            0,
+            &mut written,
+            ptr::null_mut(),
+            None,
+        )
+    };
+    match code {
+        0 => Ok(()),
+        _ => Err(io::Error::last_os_error()),
+    }
 }
 
 fn address_of(

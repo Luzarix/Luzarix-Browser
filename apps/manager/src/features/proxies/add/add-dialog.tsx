@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ListPlus, LoaderCircle, SquarePen } from "lucide-react";
+import { Globe, ListPlus, LoaderCircle, SquarePen } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ProxyInfo } from "@/shared/api/types";
 import { Button } from "@/shared/ui/button";
@@ -78,9 +78,9 @@ export function AddDialog({ open, proxies, service, onService, onClose, onAdded 
   ];
   const props = { service, onService };
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && close()} title={t("proxies.add_title")}
+    <Dialog open={open} onOpenChange={(next) => !next && close()} icon={Globe} hue="cyan" title={t("proxies.add_title")}
       footer={<Footer mode={mode} single={single} bulk={bulk} onClose={close} onSubmit={submit} />}>
-      <div className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-4">
         <Segmented testId="proxy-mode" value={mode} options={modes} onChange={setMode} />
         {mode === "single" ? <SingleForm single={single} {...props} /> : <BulkForm bulk={bulk} {...props} />}
       </div>

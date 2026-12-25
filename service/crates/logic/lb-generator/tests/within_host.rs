@@ -65,7 +65,7 @@ fn cards_on(name: &str, memory_mb: u32) -> BTreeMap<String, u32> {
     let host = HostFacts {
         os: "windows",
         arch: "x86_64",
-        cores: 6,
+        cores: 8,
         gpus: vec![HostGpu::new(name, Some(memory_mb))],
         ..Default::default()
     };

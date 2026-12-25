@@ -1,6 +1,6 @@
 import * as React from "react";
-import { CircleAlert, CircleCheck } from "lucide-react";
-import { cn } from "@/shared/lib/cn";
+import { Check, CircleAlert } from "lucide-react";
+import { IconPlate } from "./icon-plate";
 
 type Tone = "info" | "error";
 
@@ -33,21 +33,13 @@ export function Toaster({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** A message lit from above in the colour of what it says. */
 function ToastCard({ toast }: { toast: Toast }) {
+  const failed = toast.tone === "error";
   return (
-    <div
-      data-tone={toast.tone}
-      className={cn(
-        "lx-surface lx-float pointer-events-auto flex animate-rise items-start gap-2.5 rounded-[12px] px-3.5 py-3 text-[13px]",
-        toast.tone === "error" && "border-danger/30",
-      )}
-    >
-      {toast.tone === "error" ? (
-        <CircleAlert className="mt-px size-4 shrink-0 text-danger" />
-      ) : (
-        <CircleCheck className="mt-px size-4 shrink-0 text-success" />
-      )}
-      <span className="break-words whitespace-pre-line">{toast.message}</span>
+    <div data-tone={toast.tone} data-hue={failed ? "danger" : "success"} className="lx-lit pointer-events-auto flex animate-rise items-center gap-3 rounded-[16px] p-3 pr-4 text-[13px] shadow-e4">
+      <IconPlate>{failed ? <CircleAlert /> : <Check />}</IconPlate>
+      <span className="min-w-0 break-words whitespace-pre-line">{toast.message}</span>
     </div>
   );
 }

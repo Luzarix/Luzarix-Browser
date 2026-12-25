@@ -4,10 +4,10 @@ import { useI18n } from "@/i18n/i18n";
 import { subscribe } from "@/shared/api/events";
 import { programApi, type ProgramView, type UpdateMode, type UpdateStage } from "@/shared/api/program";
 import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
 import { Field } from "@/shared/ui/input";
 import { Progress } from "@/shared/ui/progress";
 import { Segmented } from "@/shared/ui/segmented";
-import { Section } from "./sections";
 import { percent, stageText } from "./program-update";
 
 const MODES: UpdateMode[] = ["auto", "ask", "off"];
@@ -58,25 +58,25 @@ export function ProgramSection() {
   const { update, preferences, version } = view;
   if (update.stage === "off") {
     return (
-      <Section icon={Download} title={t("settings.program")}>
+      <Card lit icon={Download} title={t("settings.program")}>
         <p className="text-[13px] text-text-2">{t("settings.program_none")}</p>
-      </Section>
+      </Card>
     );
   }
   return (
-    <Section icon={Download} title={t("settings.program")}>
+    <Card lit icon={Download} title={t("settings.program")}>
       <Field label={t("settings.program_mode")} hint={t(`settings.program_mode_${preferences.updates}`)}>
         <Segmented value={preferences.updates} onChange={setMode}
           options={MODES.map((mode) => ({ value: mode, label: t(`settings.program_label_${mode}`) }))} />
       </Field>
       <div className="flex items-center justify-between gap-4">
-        <span data-testid="program-stage" className="text-[13px]">{stageText(t, update, version)}</span>
+        <span data-testid="program-stage" className="text-[13px] text-soft">{stageText(t, update, version)}</span>
         <Actions update={update} />
       </div>
       {update.stage === "downloading" && <Progress percent={percent(update)} />}
       {update.stage === "available" && update.notes && (
         <p className="max-h-40 overflow-y-auto text-[12.5px] whitespace-pre-wrap text-text-2 select-text">{update.notes}</p>
       )}
-    </Section>
+    </Card>
   );
 }

@@ -16,6 +16,6 @@ pub mod random;
 pub mod steps;
 
 pub use error::GenerateError;
-pub use generate::{Generated, generate};
+pub use generate::{Generated, classes, generate};
 pub use lan_address::lan_address;
 pub use like_host::like_host;

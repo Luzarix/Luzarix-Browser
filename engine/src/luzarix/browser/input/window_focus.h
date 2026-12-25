@@ -35,9 +35,9 @@ void ActivateWindow(views::Widget* widget);
 // the page's window hands them the keys. Null for a view without a window.
 aura::WindowTreeHost* KeyboardHost(content::RenderWidgetHostView* page);
 
-// Tells |page| that it is active and has the focus its window already has. A
-// script's dialog answered through the API closes while the page is still held,
-// so the page does not learn that the focus is back.
+// Tells |page| and its browser window that the page is active and has the focus
+// its window already has. A script's dialog answered through the API closes while
+// the page is still held, so neither learns that the focus is back.
 void ReturnPageFocus(content::WebContents* page);
 
 }  // namespace luzarix::input

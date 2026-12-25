@@ -9,7 +9,7 @@ function Row({ extension, onRemove }: { extension: Chosen; onRemove: () => void 
   const { t } = useI18n();
   return (
     <li className="flex items-center gap-3 px-3.5 py-2.5 text-[13px]">
-      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-brand-200/20 bg-white/[0.08]">
+      <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-white/[0.08]">
         {extension.icon ? <img src={extension.icon} alt="" className="size-6 object-contain" /> : <Puzzle className="size-4 text-brand-300" />}
       </span>
       <span className="min-w-0 flex-1">
@@ -29,7 +29,7 @@ export function ChosenExtensionsTab({ chosen, onChange }: { chosen: Chosen[]; on
     <div className="flex flex-col gap-4">
       <AddExtension library={library} busy={false} onAdd={(sources) => Promise.resolve(onChange(withSources(chosen, sources, library)))} />
       {chosen.length > 0 && (
-        <ul data-testid="chosen-extensions" className="flex flex-col divide-y divide-white/[0.08] rounded-[14px] border border-brand-200/18 bg-white/[0.05]">
+        <ul data-testid="chosen-extensions" className="lx-group flex flex-col divide-y divide-white/[0.08]">
           {chosen.map((each) => <Row key={each.key} extension={each} onRemove={() => onChange(chosen.filter(({ key }) => key !== each.key))} />)}
         </ul>
       )}

@@ -9,12 +9,12 @@
 #include "base/containers/fixed_flat_map.h"
 #include "base/time/time.h"
 #include "content/public/browser/web_contents.h"
-#include "luzarix/browser/control/isolated_eval.h"
 #include "luzarix/browser/control/page_call.h"
 #include "luzarix/browser/control/page_image.h"
 #include "luzarix/browser/control/page_lookup.h"
 #include "luzarix/browser/control/page_navigation.h"
 #include "luzarix/browser/control/page_pdf.h"
+#include "luzarix/browser/control/page_script.h"
 #include "luzarix/browser/control/page_window.h"
 
 namespace luzarix::control {

@@ -16,6 +16,7 @@ import json
 import sys
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -26,6 +27,7 @@ from tracer_check import MODEL
 
 PART = 512 * 1024
 LONG = 3_000_000
+TAB_SECONDS = 20
 # What tells a page that somebody describes what it logs. Each trap is sprung in some Chrome with DevTools connected;
 # the console itself reads three of them, so they are sprung in genuine Chrome 159 without a listener too.
 UNHEARD = {"silent": False, "read": "own", "formatted": 2,
@@ -108,9 +110,12 @@ class Client:
         if "result" not in target:
             return target
         session = self.attach(target["result"]["targetId"])
-        ready = "new Promise((done) => document.readyState === 'complete' ? done() : addEventListener('load', done))"
-        self.command("Runtime.evaluate", session, expression=ready, awaitPromise=True)
-        return self.value(session, "signs()")
+        # A tab starts with an empty document of its own, in every Chrome.
+        ready = "location.pathname === '/tab' && document.readyState === 'complete' ? signs() : null"
+        end = time.monotonic() + TAB_SECONDS
+        while (signs := self.value(session, ready)) is None and time.monotonic() < end:
+            time.sleep(0.1)
+        return signs
 
 
 def play(ctx: Context, site: str) -> dict:

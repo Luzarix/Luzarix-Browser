@@ -1,7 +1,6 @@
 import { useI18n } from "@/i18n/i18n";
-import { cn } from "@/shared/lib/cn";
 import { Disclosure } from "@/shared/ui/disclosure";
-import { controlClass, Field, Input } from "@/shared/ui/input";
+import { Field, Input, TextArea } from "@/shared/ui/input";
 import { SuggestInput } from "@/shared/ui/suggest-input";
 import { ColorRow } from "../color-row";
 import type { Form } from "./form";
@@ -33,7 +32,7 @@ export function NoteFields({ form, onChange }: Props) {
     <Disclosure label={t("create.marks")}>
       <ColorRow value={form.color} onChange={(color) => onChange({ color })} />
       <Field label={t("editor.notes")}>
-        <textarea value={form.notes} rows={2} onChange={(event) => onChange({ notes: event.target.value })} className={cn(controlClass, "h-auto min-h-16 py-2")} />
+        <TextArea value={form.notes} rows={2} onChange={(event) => onChange({ notes: event.target.value })} className="min-h-16" />
       </Field>
     </Disclosure>
   );

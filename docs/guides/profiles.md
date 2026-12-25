@@ -64,7 +64,9 @@ with Client.connect(client="guide/1.0") as browser:
 - **Create.** `device` is `{"generate": {...}}` (without it: a model like this computer) or `{"model": {...}}`. The
   request takes `os`, `country`, `class` (`desktop`, `laptop`), `seed` and `constraints` (`cores`, `memory_gb`,
   `screen`, `gpu_vendor`). The same request with the same seed gives the same model. `like_host: true` takes this
-  computer's real values: all such profiles look like one computer to a site.
+  computer's real values: all such profiles look like one computer to a site. Card, processors and screen are those of a
+  computer that was sold, so a small computer cannot make every `class`:
+  the call then fails and says why (`classes` of `fingerprint.catalog.list` names the possible ones).
 - **Update** replaces each section you give (`meta`, `device`, `locale`, `network`, …) as a whole, so read the profile,
   change it and send the section back. `if_revision` makes the call fail with `conflict` when somebody changed the
   profile in between. `device` and `noise` need the profile stopped.

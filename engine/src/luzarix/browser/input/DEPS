@@ -14,5 +14,8 @@ include_rules = [
   "+ui/events",
   "+ui/gfx",
   "+ui/views/controls/menu",
+  "+ui/views/controls/webview",
+  "+ui/views/view.h",
+  "+ui/views/view_utils.h",
   "+ui/views/widget",
 ]

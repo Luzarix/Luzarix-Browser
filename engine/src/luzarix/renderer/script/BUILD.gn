@@ -1,0 +1,22 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Scripts of the program in a render frame (`script.evaluate`).
+
+source_set("script") {
+  sources = [
+    "page_script_agent.cc",
+    "page_script_agent.h",
+    "script_run.cc",
+    "script_run.h",
+  ]
+  deps = [
+    "//base",
+    "//content/public/common",
+    "//content/public/renderer",
+    "//luzarix/common/mojom",
+    "//mojo/public/cpp/bindings",
+    "//third_party/blink/public:blink_headers",
+    "//third_party/blink/public/common",
+    "//v8",
+  ]
+}
