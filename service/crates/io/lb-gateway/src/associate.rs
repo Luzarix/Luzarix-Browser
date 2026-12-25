@@ -1,6 +1,7 @@
 //! UDP ASSOCIATE of the engine: a relay socket for the engine and an association of the route's upstream, pumped
 //! until the engine ends it or the route changes. When a proxy ends one that worked, the next takes its place: the
-//! engine's peers see another port of the exit, as behind a router that forgot the old one, and QUIC and WebRTC go on.
+//! engine's peers see another port of the exit, as behind a router that forgot the old one, and QUIC and WebRTC go on. So
+//! does WebRTC when the proxy goes on from another exit address; QUIC ends in its next pause ([`crate::exit_move`]).
 //! Without a next one the engine's ends too, so it does not send into nothing. An upstream that carries no UDP is
 //! refused and counted: to the engine a network that blocks UDP, where QUIC fails and WebRTC finds no address outside.
 
@@ -15,8 +16,8 @@ use lb_upstream::{UdpAssociation, Upstream, UpstreamError};
 use tokio::net::TcpStream;
 
 use crate::Limits;
-use crate::accounting::Traffic;
 use crate::codes::reply_code;
+use crate::exit_move::{Beating, Pulse, paused};
 use crate::kill_switch::Cut;
 use crate::route::{Route, Way};
 use crate::session::{nowhere, reply};
@@ -28,7 +29,7 @@ pub(crate) async fn associate(
     declared: &Destination,
     limits: &Limits,
 ) -> Option<Lifetime> {
-    let mut cut = route.switch.watch();
+    let (mut cut, mut moves) = (route.switch.watch(), route.moves.watch());
     let (upstream, association, mut side) = match open(route, declared, &mut cut).await {
         Ok(opened) => opened,
         Err((code, why)) => {
@@ -44,9 +45,20 @@ pub(crate) async fn associate(
         .unwrap_or_else(|_| nowhere());
     reply(&mut engine, ReplyCode::Succeeded, bound).await.ok()?;
     let _open = route.traffic.open();
-    let (traffic, idle) = (&route.traffic, limits.udp_idle);
+    let pulse = Pulse::default();
+    let mut relay = Relay {
+        engine: &mut engine,
+        side: &mut side,
+        association,
+        upstream: &*upstream,
+        meter: Beating {
+            traffic: &route.traffic,
+            pulse: &pulse,
+        },
+        idle: limits.udp_idle,
+    };
     tokio::select! {
-        ended = relay(&mut engine, &mut side, association, &*upstream, traffic, idle) => Some(ended),
+        ended = relay.run(&mut moves) => ended,
         () = cut.cut() => None,
     }
 }
@@ -83,23 +95,48 @@ async fn engine_side(declared: &Destination, upstream: &dyn Upstream) -> io::Res
     })
 }
 
-/// Relays through `association` and through the next ones when the proxy ends one that worked.
-async fn relay(
-    engine: &mut TcpStream,
-    side: &mut EngineSide,
-    mut association: UdpAssociation,
-    upstream: &dyn Upstream,
-    traffic: &Traffic,
+/// What an engine's association needs to go on through one of the proxy's after another.
+struct Relay<'a> {
+    engine: &'a mut TcpStream,
+    side: &'a mut EngineSide,
+    association: UdpAssociation,
+    upstream: &'a dyn Upstream,
+    meter: Beating<'a>,
     idle: Duration,
-) -> Lifetime {
-    loop {
-        let ended = pump(engine, side, &association, traffic, idle).await;
-        if ended != (Lifetime::UpstreamClosed { answered: true }) {
-            return ended;
+}
+
+impl Relay<'_> {
+    /// Relays through the association, and through the next one when the proxy ends one that worked or its exit has
+    /// moved. A proxy that gives no next one after a move keeps the one that still works. `None` when a QUIC connection
+    /// was left behind by the exit.
+    async fn run(&mut self, moves: &mut Cut) -> Option<Lifetime> {
+        loop {
+            let ended = tokio::select! {
+                ended = self.pump() => Some(ended),
+                () = moves.cut() => None,
+            };
+            if ended.is_none() && self.side.carries_quic() {
+                let pulse = self.meter.pulse;
+                return tokio::select! {
+                    ended = self.pump() => Some(ended),
+                    () = paused(pulse) => None,
+                };
+            }
+            if let Some(ended) = ended
+                && ended != (Lifetime::UpstreamClosed { answered: true })
+            {
+                return Some(ended);
+            }
+            match (self.upstream.associate().await, ended) {
+                (Ok(next), _) => self.association = next,
+                (Err(_), Some(ended)) => return Some(ended),
+                (Err(_), None) => {}
+            }
         }
-        match upstream.associate().await {
-            Ok(next) => association = next,
-            Err(_) => return ended,
-        }
+    }
+
+    async fn pump(&mut self) -> Lifetime {
+        let (meter, idle) = (&self.meter, self.idle);
+        pump(self.engine, self.side, &self.association, meter, idle).await
     }
 }

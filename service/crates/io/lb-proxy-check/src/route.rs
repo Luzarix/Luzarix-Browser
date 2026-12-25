@@ -4,7 +4,8 @@
 //! A provider may move an idle session to another exit with its first UDP association, because the device it gave the
 //! session carries no UDP (2026-12-25: 5 of 8 idle sessions of one provider, at the very association; connections
 //! alone moved none). Asked before it, the exit would be an address the profile never uses again. So the answers are
-//! compared, and connections are asked once more when datagrams leave from elsewhere.
+//! compared, and connections are asked once more when datagrams leave from elsewhere; both, when they still differ: the
+//! session moved again in between.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -42,13 +43,19 @@ pub async fn route_exit(
             asked.limit,
         )
     };
-    let datagrams = async { Ok(udp_exit(upstream.as_ref(), asked.stun, asked.udp_limit).await) };
-    let (exit, udp): (ExitIps, UdpExit) = tokio::try_join!(connections(), datagrams)?;
-    let support = udp.clone().beside(&exit.ips);
-    if !matches!(support, UdpSupport::Elsewhere(_)) {
-        return Ok((exit, support));
+    let datagrams = || async { Ok(udp_exit(upstream.as_ref(), asked.stun, asked.udp_limit).await) };
+    let differ = |exit: &ExitIps, udp: &UdpExit| {
+        matches!(udp.clone().beside(&exit.ips), UdpSupport::Elsewhere(_))
+    };
+    let (mut exit, mut udp): (ExitIps, UdpExit) = tokio::try_join!(connections(), datagrams())?;
+    if differ(&exit, &udp) {
+        exit = connections().await.unwrap_or(exit);
     }
-    let exit = connections().await.unwrap_or(exit);
+    if differ(&exit, &udp)
+        && let Ok(again) = tokio::try_join!(connections(), datagrams())
+    {
+        (exit, udp) = again;
+    }
     let support = udp.beside(&exit.ips);
     Ok((exit, support))
 }

@@ -356,7 +356,7 @@
   "proxies.failed_resolve": "Host name not found",
   "proxies.failed_no_exit": "No access to the internet",
   "proxies.moves": "changes address",
-  "proxies.moves_hint": "The proxy changes its exit address by itself: seen after {minutes} min already. A site sees one visit from two addresses. For accounts take proxies with a lasting address (sticky or static).",
+  "proxies.moves_hint": "The proxy changes its exit address by itself: seen after {minutes} min already. A site sees the visitor's address change in the middle of a visit. For accounts take proxies with a lasting address (sticky or static).",
   "proxies.system_hint": "Sites see that the connection comes from a device on {system}. A profile of another system behind this proxy is recognised as one behind a proxy.",
   "proxies.place_unknown": "Works, place unknown",
   "proxies.col_proxy": "Proxy",

@@ -78,7 +78,9 @@ pub async fn has_udp(
     udp_exit(upstream, servers, limit).await.beside(exits)
 }
 
-/// Asks `servers` in turn through `upstream`, for `limit` at most, which address they see.
+/// Asks `servers` in turn through `upstream`, for `limit` at most, which address they see. An association that opens but
+/// stays silent, or is refused, may have met a session on its way to another device: a second one is asked in the other
+/// half of the time.
 pub async fn udp_exit(
     upstream: &dyn Upstream,
     servers: &[Destination],
@@ -87,7 +89,17 @@ pub async fn udp_exit(
     if !upstream.carries_udp() {
         return UdpExit::Unsupported(UpstreamError::UdpUnsupported.to_string());
     }
-    let until = Instant::now() + limit;
+    let now = Instant::now();
+    match through_one(upstream, servers, now + limit / 2).await {
+        UdpExit::At(address) => UdpExit::At(address),
+        UdpExit::Unsupported(_) | UdpExit::Silent => {
+            through_one(upstream, servers, now + limit).await
+        }
+    }
+}
+
+/// The same through one association, until `until` at most.
+async fn through_one(upstream: &dyn Upstream, servers: &[Destination], until: Instant) -> UdpExit {
     let association = match timeout_at(until, upstream.associate()).await {
         Ok(Ok(association)) => association,
         Ok(Err(e)) => return UdpExit::Unsupported(e.to_string()),

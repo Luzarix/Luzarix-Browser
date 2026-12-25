@@ -65,7 +65,7 @@ type ProxyCheck struct {
 	// Absent while no change was seen.
 	ExitAfter *Timestamp `json:"exit_after,omitzero"`
 	// The shortest life of an exit address, in seconds, of those the checks saw come and go although nobody asked
-	// for another one: no address lasted longer than this in that case. Sites see one visit from two addresses
+	// for another one: no address lasted longer than this in that case. Sites see the address change during a visit
 	// then.
 	ExitLastsS *uint32 `json:"exit_lasts_s,omitzero"`
 	// The proxy resolves host names itself (no local DNS).

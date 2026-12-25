@@ -85,7 +85,7 @@ pub struct ProxyCheck {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exit_after: Option<Timestamp>,
     /// The shortest life of an exit address, in seconds, of those the checks saw come and go although nobody asked for
-    /// another one: no address lasted longer than this in that case. Sites see one visit from two addresses then.
+    /// another one: no address lasted longer than this in that case. Sites see the address change during a visit then.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exit_lasts_s: Option<u32>,
     /// The proxy resolves host names itself (no local DNS).

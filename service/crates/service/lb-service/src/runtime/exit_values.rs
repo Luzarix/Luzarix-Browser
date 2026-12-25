@@ -17,7 +17,7 @@ use lb_api::events::profile::{ProfileWarning, WarningSource};
 use lb_gateway::Way;
 use lb_geo::{Located, Look, locate, look};
 use lb_profile_schema::locale::CountryCode;
-use lb_profile_schema::resolved::{Resolved, WebRtcEffective};
+use lb_profile_schema::resolved::{Exit, Resolved, WebRtcEffective};
 use lb_profile_schema::validation::MessageKey;
 use lb_profile_schema::{Profile, ProfileId, ProfileState, Timestamp};
 use lb_proxy_check::{Asked, route_exit};
@@ -35,9 +35,10 @@ const LOOK: Duration = Duration::from_secs(4);
 const MEASURE: Duration = Duration::from_secs(8);
 
 /// How long a start waits for a datagram through a route: some proxies accept UDP and relay nothing. One that was
-/// silent the last time gets less.
-const UDP: Duration = Duration::from_secs(3);
-const UDP_AGAIN: Duration = Duration::from_millis(1500);
+/// silent the last time gets less. The first association of an idle session was answered within 0.6 s mostly, once in
+/// 2.6 s (40 sessions, 2026-12-25); a run that begins without UDP stays without it.
+const UDP: Duration = Duration::from_secs(6);
+const UDP_AGAIN: Duration = Duration::from_millis(2500);
 
 /// Brings the profile's values in line with the exit of `way`; reports a failure.
 pub(crate) async fn pin(service: &Service, id: &ProfileId, way: &Way) {
@@ -186,6 +187,23 @@ fn resolve(
     set_udp(&mut state.resolved, udp);
     let written = service.profiles.write_state(state);
     written.map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// Keeps the address a running profile leaves from now. An exit in another country is left to the next start: the values
+/// of the run belong to the one before.
+pub(super) fn keep_exit(service: &Service, id: &ProfileId, found: &Exit) {
+    let Ok((_, mut state)) = service.profiles.get(id) else {
+        return;
+    };
+    let before = state.resolved.clone();
+    if let Some(exit) = &mut state.resolved.exit
+        && exit.country == found.country
+    {
+        exit.ips.clone_from(&found.ips);
+    }
+    if let Err(problem) = write_changed(service, &mut state, &before) {
+        tracing::warn!(profile = %id.0, "the exit's address was not kept: {problem}");
+    }
 }
 
 /// Tells the clients that the proxy of a profile leaves in another country (or time zone) than before.
