@@ -95,12 +95,15 @@ const (
 	WebRtcEffectiveDirect WebRtcEffective = "direct"
 )
 
-// Resolved: Pinned values of the `"auto"` settings. They travel with the profile and are not recomputed by
-// themselves: a changed exit country is reported and the user decides.
+// Resolved: Pinned values of the `"auto"` settings. They travel with the profile and stay while its route does:
+// they are resolved anew when the profile gets another proxy, or when the proxy's exit moves to another country
+// or time zone.
 type Resolved struct {
 	// When the values were resolved.
 	At *Timestamp `json:"at,omitzero"`
-	// The proxy exit the values were resolved from.
+	// The proxy they were resolved through; none: without a proxy.
+	Proxy *ProxyId `json:"proxy,omitzero"`
+	// The exit the values were resolved from.
 	Exit *Exit `json:"exit,omitzero"`
 	// Languages.
 	Languages LanguageList `json:"languages,omitzero"`
