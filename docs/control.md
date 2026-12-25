@@ -133,7 +133,7 @@ every change with the ids that are on, whoever made it, Chrome's own updater inc
 What a site can recognise a profile by, without any value: per signal group of the parity set a SHA-256
 (`surfaces`); every cookie's shape (`domain`, `name`, `path`, `partition_key`, `session`, `expires_minute`, `created`,
 `http_only`, `secure`, `same_site`, `priority`); per origin the storage kinds present and a hash over what is there
-(Local Storage, IndexedDB databases by name; the storage of an origin embedded in another site counts as its own); a hash
+(Local Storage, IndexedDB; the storage of an origin embedded in another site counts as its own); a hash
 of the site settings (permissions, remembered Client Hints); `connections`: what the browser remembers of the way to a
 site (`strict_transport` — HTTPS only, `alternative_service` — HTTP/3), each as a hash with its expiry, read from the
 profile's files; the catalogue sets; the engine version.
