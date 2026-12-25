@@ -3,6 +3,8 @@
 
 #include "luzarix/core/chrome/feature_switches.h"
 
+#include <string_view>
+
 #include "luzarix/core/chrome/launches.h"
 #include "testing/gtest/include/gtest/gtest.h"
 
@@ -32,9 +34,18 @@ TEST(FeatureSwitchesTest, CommandLineKeepsWhatItNames) {
                              "msWebOOUI,*GlobalPrivacyControlApi,Gone"}));
 }
 
-TEST(FeatureSwitchesTest, GeneratedLaunchesAreFeatureNames) {
-  for (const char* name : kLaunchedOn) {
-    EXPECT_EQ(FeatureOfEntry(name), name);
+TEST(FeatureSwitchesTest, ALaunchKeepsItsParameters) {
+  EXPECT_EQ(WithLaunches({"Other", ""}, {"Hints:hosts/a%2Cb", "Delay:first/10s"},
+                         {}),
+            (FeatureSwitches{"Other,Hints:hosts/a%2Cb,Delay:first/10s", ""}));
+  EXPECT_EQ(WithLaunches({"", "Hints"}, {"Hints:hosts/a%2Cb"}, {}),
+            (FeatureSwitches{"", "Hints"}));
+}
+
+TEST(FeatureSwitchesTest, GeneratedLaunchesAreEntriesOfOneFeature) {
+  for (const std::string_view entry : kLaunchedOn) {
+    EXPECT_FALSE(FeatureOfEntry(entry).empty());
+    EXPECT_EQ(entry.find_first_of(", "), std::string_view::npos) << entry;
   }
   for (const char* name : kLaunchedOff) {
     EXPECT_EQ(FeatureOfEntry(name), name);

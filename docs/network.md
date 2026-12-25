@@ -94,7 +94,9 @@ through the gateway and a UDP-capable test proxy in `service/tests/lb-test-proxi
   says and the same question at the same time is asked once, as by a home router. When the connection fails, the
   question is asked again on another one, up to four times, at the resolver's two addresses in turn; another way out
   starts with nothing kept. Chrome makes every protocol choice itself (Alt-Svc, HTTPS records, racing); a route
-  without UDP makes QUIC fail and Chrome uses TCP, as where a network blocks UDP. Checked by
+  without UDP makes QUIC fail and Chrome uses TCP, as where a network blocks UDP. The network features Google has
+  launched to every Chrome of the version hold here too (`core/chrome/launches.h`): after a failure HTTP/3 is tried
+  again after 10 s instead of 5 min, and a connection begins with the first address DNS gives. Checked by
   `engine/build/http3_check.py`; names behind an HTTP proxy and behind a SOCKS5 proxy with UDP by
   `engine/build/names_check.py`: the page loads, the resolver behind the proxy was asked, and the proxy saw tunnels
   only.
@@ -254,7 +256,7 @@ that makes Chrome turn to each service. Nothing but the pages' own names may be 
 | Service | How it is off | What the check does |
 |---|---|---|
 | Component updates | ungoogled-chromium: no update request is built | the updater is told to begin at once |
-| Variations (field trials) | ungoogled-chromium: no seed is fetched; the launches pages can see come from the engine (`chrome-launches.patch`) | idle; the pages' side: `chrome_surface` |
+| Variations (field trials) | ungoogled-chromium: no seed is fetched; the launches pages and servers can see come from the engine (`chrome-launches.patch`) | idle; the pages' side: `chrome_surface` |
 | Safe Browsing | built without (`safe_browsing_mode=0`) | a downloaded program, a sent password |
 | GCM, push messages | ungoogled-chromium: the client does not start | a push subscription |
 | Sync, sign-in | ungoogled-chromium: no Google account in the browser, no API keys | idle |
