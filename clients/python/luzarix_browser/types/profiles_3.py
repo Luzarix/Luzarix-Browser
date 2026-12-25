@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Literal, TypedDict
 
 from .common import Coordinates, Cursor, FilePath, KeyboardLayout, LanguageList, TimeZoneName
 from .common_2 import Device, Diagnostics, EngineChoice, EngineVersion, Exit, FieldPath
-from .common_3 import Locale, Network, Noise, ProfileId, ProfileSelector, Timestamp
+from .common_3 import Locale, Network, Noise, ProfileId, ProfileSelector, ProxyId, Timestamp
 from .profiles import Automation, Behavior, ContinuityReport, Counters, ExportInclude, RunStatus, TransferMode
 from .profiles_2 import Profile, ProfileMeta, ProfileSummary, Protection, Start, WindowMode
 
@@ -58,12 +58,14 @@ StateFormat = Literal["lbp-state/1"]
 WebRtcEffective = Literal["proxy_udp", "tcp_only", "disabled", "direct"]
 
 
-# Pinned values of the `"auto"` settings. They travel with the profile and are not recomputed by themselves: a changed
-# exit country is reported and the user decides.
+# Pinned values of the `"auto"` settings. They travel with the profile and stay while its route does: they are
+# resolved anew when the profile gets another proxy, or when the proxy's exit moves to another country or time zone.
 class Resolved(TypedDict):
     # When the values were resolved.
     at: NotRequired[Timestamp | None]
-    # The proxy exit the values were resolved from.
+    # The proxy they were resolved through; none: without a proxy.
+    proxy: NotRequired[ProxyId | None]
+    # The exit the values were resolved from.
     exit: NotRequired[Exit | None]
     # Languages.
     languages: NotRequired[LanguageList | None]

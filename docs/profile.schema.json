@@ -237,6 +237,17 @@
           ],
           "description": "When the values were resolved."
         },
+        "proxy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProxyId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The proxy they were resolved through; none: without a proxy."
+        },
         "exit": {
           "anyOf": [
             {
@@ -246,7 +257,7 @@
               "type": "null"
             }
           ],
-          "description": "The proxy exit the values were resolved from."
+          "description": "The exit the values were resolved from."
         },
         "languages": {
           "anyOf": [
@@ -311,12 +322,17 @@
           "description": "QUIC in effect."
         }
       },
-      "description": "Pinned values of the `\"auto\"` settings. They travel with the profile and are not recomputed by themselves: a\nchanged exit country is reported and the user decides."
+      "description": "Pinned values of the `\"auto\"` settings. They travel with the profile and stay while its route does: they are resolved\nanew when the profile gets another proxy, or when the proxy's exit moves to another country or time zone."
     },
     "Timestamp": {
       "description": "A point in time, RFC 3339.",
       "type": "string",
       "format": "date-time"
+    },
+    "ProxyId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Identifier of a proxy in the service's proxy list (UUID)."
     },
     "Exit": {
       "type": "object",
@@ -346,7 +362,7 @@
         },
         "udp": {
           "type": "boolean",
-          "description": "The proxy carries UDP."
+          "description": "The route carries UDP, and it leaves from the same address as connections do."
         }
       },
       "required": [
@@ -1664,17 +1680,12 @@
       },
       "description": "Network settings of a profile."
     },
-    "ProxyId": {
-      "type": "string",
-      "format": "uuid",
-      "description": "Identifier of a proxy in the service's proxy list (UUID)."
-    },
     "WebRtcMode": {
       "oneOf": [
         {
           "type": "string",
           "const": "auto",
-          "description": "`proxy_udp` when the proxy carries UDP, `tcp_only` otherwise."
+          "description": "As Chrome on the route: real UDP through the proxy, and a network that blocks UDP when the proxy carries none."
         },
         {
           "type": "string",

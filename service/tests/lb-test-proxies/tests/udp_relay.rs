@@ -1,11 +1,11 @@
 //! The gateway's UDP relay: QUIC from the engine's side through the gateway and a UDP-capable proxy (or directly);
 //! an association the proxy ends is followed by the next one, and without a next one the engine's ends too; an
 //! upstream without UDP refuses the association and the refusal is counted; the probe tells working, refused and
-//! silent relays apart.
+//! silent relays apart, asks again when a datagram is lost, and tells datagrams that leave from another address.
 
 mod common;
 
-use std::net::SocketAddr;
+use std::net::{Ipv4Addr, SocketAddr};
 use std::time::Duration;
 
 use common::{address, by_ip, options, settings, table};
@@ -13,7 +13,7 @@ use lb_api::methods::proxies::info::ProxyProtocol;
 use lb_gateway::{Gateway, Limits, Listener, Token, Way};
 use lb_socks::Destination;
 use lb_test_proxies::FAR;
-use lb_test_proxies::echo::udp_echo;
+use lb_test_proxies::echo::{stun, udp_echo};
 use lb_test_proxies::http::http_proxy;
 use lb_test_proxies::socks5::socks5_proxy;
 use lb_udp_relay::{UdpSupport, has_udp};
@@ -120,42 +120,49 @@ async fn an_upstream_without_udp_refuses_and_is_counted() {
     }
 }
 
+/// The probe through a proxy with these options, asking `server`, of a route whose connections leave from 192.0.2.10.
+async fn probed(protocol: ProxyProtocol, udp: bool, server: SocketAddr) -> UdpSupport {
+    let proxy = match protocol {
+        ProxyProtocol::Http => http_proxy(options(None, udp)).await,
+        _ => socks5_proxy(options(None, udp)).await,
+    };
+    let upstream = for_proxy(&address(protocol, &proxy, None), &settings(table())).expect("way");
+    let exits = ["192.0.2.10".parse().expect("address")];
+    let limit = Duration::from_millis(1200);
+    has_udp(upstream.as_ref(), &[by_ip(server)], &exits, limit).await
+}
+
 #[tokio::test]
 async fn the_probe_tells_working_refused_and_silent_relays_apart() {
-    let echo = udp_echo().await;
-    let silent_port = std::net::UdpSocket::bind("127.0.0.1:0")
-        .expect("bind")
-        .local_addr()
-        .expect("address");
-    let relaying = socks5_proxy(options(None, true)).await;
-    let tcp_only = socks5_proxy(options(None, false)).await;
-    let http = http_proxy(options(None, false)).await;
-    let limit = Duration::from_millis(500);
-    let probe = b"probe";
-    let working = for_proxy(
-        &address(ProxyProtocol::Socks5, &relaying, None),
-        &settings(table()),
-    )
-    .expect("w");
-    assert_eq!(
-        has_udp(working.as_ref(), &by_ip(echo.address), probe, limit).await,
-        UdpSupport::Works
-    );
-    assert_eq!(
-        has_udp(working.as_ref(), &by_ip(silent_port), probe, limit).await,
-        UdpSupport::Silent
-    );
-    for (protocol, server) in [
-        (ProxyProtocol::Socks5, &tcp_only),
-        (ProxyProtocol::Http, &http),
-    ] {
-        let upstream = for_proxy(&address(protocol, server, None), &settings(table())).expect("u");
-        let found = has_udp(upstream.as_ref(), &by_ip(echo.address), probe, limit).await;
+    let home = stun(Ipv4Addr::new(192, 0, 2, 10), 0).await;
+    let nobody = std::net::UdpSocket::bind("127.0.0.1:0").expect("bind");
+    let silent = nobody.local_addr().expect("address");
+    let socks5 = ProxyProtocol::Socks5;
+    assert_eq!(probed(socks5, true, home.address).await, UdpSupport::Works);
+    assert_eq!(probed(socks5, true, silent).await, UdpSupport::Silent);
+    for protocol in [socks5, ProxyProtocol::Http] {
+        let found = probed(protocol, false, home.address).await;
         assert!(
             matches!(found, UdpSupport::Unsupported(_)),
             "{protocol:?}: {found:?}"
         );
     }
+}
+
+#[tokio::test]
+async fn one_lost_datagram_does_not_make_a_proxy_one_without_udp() {
+    let home = stun(Ipv4Addr::new(192, 0, 2, 10), 1).await;
+    let found = probed(ProxyProtocol::Socks5, true, home.address).await;
+    assert_eq!(found, UdpSupport::Works);
+    assert_eq!(home.seen.all().len(), 2);
+}
+
+#[tokio::test]
+async fn datagrams_that_leave_from_another_address_are_told() {
+    let other = Ipv4Addr::new(192, 0, 2, 99);
+    let elsewhere = stun(other, 0).await;
+    let found = probed(ProxyProtocol::Socks5, true, elsewhere.address).await;
+    assert_eq!(found, UdpSupport::Elsewhere(other.into()));
 }
 
 /// Sends `message` until its echo comes back: a datagram may be lost, as anywhere.

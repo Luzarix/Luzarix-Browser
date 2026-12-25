@@ -8,17 +8,21 @@ use serde::{Deserialize, Serialize};
 use crate::device::keyboard::KeyboardLayout;
 use crate::geolocation::Coordinates;
 use crate::locale::{CountryCode, LanguageList, TimeZoneName};
+use crate::network::ProxyId;
 use crate::timestamp::Timestamp;
 
-/// Pinned values of the `"auto"` settings. They travel with the profile and are not recomputed by themselves: a
-/// changed exit country is reported and the user decides.
+/// Pinned values of the `"auto"` settings. They travel with the profile and stay while its route does: they are resolved
+/// anew when the profile gets another proxy, or when the proxy's exit moves to another country or time zone.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Resolved {
     /// When the values were resolved.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at: Option<Timestamp>,
-    /// The proxy exit the values were resolved from.
+    /// The proxy they were resolved through; none: without a proxy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proxy: Option<ProxyId>,
+    /// The exit the values were resolved from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exit: Option<Exit>,
     /// Languages.
@@ -54,7 +58,7 @@ pub struct Exit {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(max = 128))]
     pub city: Option<String>,
-    /// The proxy carries UDP.
+    /// The route carries UDP, and it leaves from the same address as connections do.
     pub udp: bool,
 }
 

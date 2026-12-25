@@ -2,8 +2,7 @@
 //! until the engine ends it or the route changes. When a proxy ends one that worked, the next takes its place: the
 //! engine's peers see another port of the exit, as behind a router that forgot the old one, and QUIC and WebRTC go on.
 //! Without a next one the engine's ends too, so it does not send into nothing. An upstream that carries no UDP is
-//! refused and counted, so the service can report it and the engine falls back as Chrome does without UDP (QUIC off,
-//! WebRTC over TCP).
+//! refused and counted: to the engine a network that blocks UDP, where QUIC fails and WebRTC finds no address outside.
 
 use std::io;
 use std::sync::Arc;
