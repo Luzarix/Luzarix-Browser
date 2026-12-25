@@ -55,15 +55,16 @@ def compact(report: dict) -> dict:
     return out
 
 
-def launch_switches() -> list[str]:
-    text = LAUNCHES.read_text(encoding="utf-8")
-    on, off = (re.findall(r'"([A-Za-z0-9_]+)",', part) for part in text.split("kLaunchedOff"))
+def switches_of(launches: str) -> list[str]:
+    """The feature switches a header written by `chrome_launches.py` stands for."""
+    lists = re.findall(r"kLaunched(?:On|Off) = \{(.*?)\};", launches, re.S)
+    on, off = (["".join(re.findall(r'"([^"]*)"', part)) for part in entries.split(",\n")[:-1]] for entries in lists)
     return [f"--enable-features={','.join(on)}", f"--disable-features={','.join(off)}"]
 
 
 def record(cft: Path) -> int:
     served = pages()
-    args = ["--no-sandbox", "--window-size=1280,800", "--disable-field-trial-config", *launch_switches()]
+    args = ["--no-sandbox", "--window-size=1280,800", "--disable-field-trial-config", *switches_of(LAUNCHES.read_text(encoding="utf-8"))]
     session = Session(cft, args, desktop="lb-chrome-surface")
     try:
         session.start(served.url("/"))
