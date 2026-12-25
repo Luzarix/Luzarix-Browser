@@ -1,6 +1,7 @@
 //! One proxy: the latency of a connection through it, its exit addresses (several services, majority vote), the
-//! place of the exit in the GeoIP database, UDP (answered, and leaving from the same address), remote DNS and IPv6. The
-//! database, which may have to be downloaded first, is asked for only when the proxy has answered.
+//! place of the exit in the GeoIP database, UDP (answered, and leaving from the same address), the system of the device
+//! it leaves by, remote DNS and IPv6. The database, which may have to be downloaded first, is asked for only when the
+//! proxy has answered.
 
 use std::future::Future;
 use std::net::IpAddr;
@@ -8,8 +9,9 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use lb_api::methods::proxies::info::{ProxyCheck, ProxyFailure, ProxyProtocol};
-use lb_geo::{GeoIpDb, exit_ips};
+use lb_geo::{GeoIpDb, SYSTEM_SERVICE, exit_ips, exit_system};
 use lb_profile_schema::Timestamp;
+use lb_profile_schema::exit_system::ExitSystem;
 use lb_profile_schema::resolved::Exit;
 use lb_socks::{Address, Destination};
 use lb_udp_relay::{UdpSupport, has_udp, stun_servers};
@@ -20,6 +22,10 @@ use lb_upstream::{Upstream, UpstreamError};
 pub struct Setup {
     /// "What is my IP" services.
     pub services: Vec<String>,
+    /// The service that shows a caller its TCP handshake (`None`: not asked).
+    pub system: Option<String>,
+    /// What an earlier check saw: the system is not asked for again while the exit address is the same.
+    pub known: Option<(Vec<IpAddr>, ExitSystem)>,
     /// STUN servers that tell the address datagrams leave from.
     pub stun: Vec<Destination>,
     /// Limit of each step.
@@ -33,17 +39,22 @@ impl Setup {
     pub fn new(services: Vec<String>) -> Setup {
         Setup {
             services,
+            system: Some(SYSTEM_SERVICE.into()),
+            known: None,
             stun: stun_servers(),
             limit: Duration::from_secs(8),
             extra_roots: Vec::new(),
         }
     }
 
-    /// Checks with one service chosen by the caller; `None` when it is not an `http` or `https` URL.
+    /// Checks with one service chosen by the caller and no other; `None` when it is not an `http` or `https` URL.
     pub fn asking(service: &str) -> Option<Setup> {
         let url = reqwest::Url::parse(service.trim()).ok()?;
         let usable = matches!(url.scheme(), "http" | "https") && url.has_host();
-        usable.then(|| Setup::new(vec![url.into()]))
+        usable.then(|| Setup {
+            system: None,
+            ..Setup::new(vec![url.into()])
+        })
     }
 }
 
@@ -113,6 +124,8 @@ fn failed(checked_at: Timestamp, latency_ms: Option<u32>, (reason, error): Failu
         checked_at,
         latency_ms,
         exit: None,
+        system: None,
+        exit_lasts_s: None,
         remote_dns: false,
         ipv6: false,
         reason: Some(reason),
@@ -131,6 +144,19 @@ fn placed(ips: &[IpAddr], udp: bool, database: &GeoIpDb) -> Option<Exit> {
         city: place.city,
         udp,
     })
+}
+
+/// The system of the device behind `upstream`, when a service for it is set.
+async fn system_of(
+    upstream: &Arc<dyn Upstream>,
+    setup: &Setup,
+    exits: &[IpAddr],
+) -> Option<ExitSystem> {
+    if let Some((_, system)) = setup.known.as_ref().filter(|(ips, _)| ips == exits) {
+        return Some(*system);
+    }
+    let service = setup.system.as_ref()?;
+    exit_system(upstream.clone(), service, &setup.extra_roots, setup.limit).await
 }
 
 /// Checks the proxy behind `upstream` (of `protocol`); `database` is the GeoIP database (no place without one).
@@ -161,7 +187,10 @@ pub async fn check(
             return failed(checked_at, latency_ms, failure);
         }
     };
-    let udp = has_udp(upstream.as_ref(), &setup.stun, &exit.ips, setup.limit).await;
+    let (udp, system) = tokio::join!(
+        has_udp(upstream.as_ref(), &setup.stun, &exit.ips, setup.limit),
+        system_of(&upstream, setup, &exit.ips)
+    );
     let udp = udp == UdpSupport::Works;
     let database = database.await;
     ProxyCheck {
@@ -169,6 +198,8 @@ pub async fn check(
         checked_at,
         latency_ms: opened.ok(),
         exit: database.and_then(|database| placed(&exit.ips, udp, &database)),
+        system,
+        exit_lasts_s: None,
         remote_dns: protocol != ProxyProtocol::Socks4,
         ipv6: exit.ips.iter().any(IpAddr::is_ipv6),
         reason: None,

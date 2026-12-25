@@ -180,7 +180,12 @@ pub(crate) fn exit_moved(service: &Service, id: &ProfileId, from: &CountryCode, 
     warn(service, id, "network.exit_moved", args);
 }
 
-fn warn<const N: usize>(service: &Service, id: &ProfileId, key: &str, args: [(&str, String); N]) {
+pub(super) fn warn<const N: usize>(
+    service: &Service,
+    id: &ProfileId,
+    key: &str,
+    args: [(&str, String); N],
+) {
     service.events.publish(&ProfileWarning {
         id: *id,
         source: WarningSource::Network,

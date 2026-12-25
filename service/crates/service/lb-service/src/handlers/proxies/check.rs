@@ -25,7 +25,7 @@ async fn handle(service: &Arc<Service>, params: ProxyCheckParams) -> ApiResult<P
         (Some(proxy), None) => check_listed(service, &proxy, asked).await,
         (None, Some(url)) => {
             let address = parse_url(&url.0).ok_or_else(|| invalid("url", "not a proxy URL"))?;
-            check_address(service, &address, asked).await
+            check_address(service, &address, asked, None).await
         }
         _ => Err(invalid("proxy", "give exactly one of `proxy` and `url`")),
     }

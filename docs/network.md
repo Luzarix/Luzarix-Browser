@@ -135,6 +135,10 @@ answer of an IP service through the route:
 | The proxy leaves in another country or time zone | the same, and `profile.warning` `network.exit_moved` (`from`, `to`) |
 | No answer | the values stay |
 
+Beside every start behind a proxy, without waiting for it, the service asks for the system of the device the proxy
+leaves by (below, "The system of the exit"). Another one than the profile's raises `profile.warning`
+`network.exit_system` (`exit`, `profile`). Code: `runtime/exit_system.rs`.
+
 A clock or a language of another place than the address is what sites compare first, so `auto` follows the route. A
 transferred profile keeps its values with its proxy; a recipient who gives it a proxy in another country is warned at the
 import. While a profile runs, the check of its proxy every 5 minutes raises the same warning. Values the user set
@@ -168,11 +172,30 @@ through it and leaves from the same address, whether it resolves names itself (a
 IPv6. A failed check has its `reason` (`unreachable`, `auth`, `refused`, `protocol`, `resolve`, `no_exit`) and the
 error's own text. `service` names one "what is my IP" service to ask instead of the ones of the settings; the manager
 offers the common ones and an address of the user's own. The proxy is asked first: a dead one is reported within 8
-seconds, and the database is downloaded (once for everybody who waits) only when a proxy has answered. A listed
-proxy keeps the result as `last_check`. `proxies.rotate` calls a mobile proxy's rotation link (directly, never
+seconds, and the database is downloaded (once for everybody who waits) only when a proxy has answered. The
+system of the exit is asked for with it. A listed proxy keeps the result as `last_check`. `proxies.rotate` calls a mobile proxy's rotation link (directly, never
 through the proxy) and checks again. Every 5 minutes the proxies of running profiles are checked, four at a
 time; a change between working and failing raises `proxy.health`. `proxies.import` reads any number of lines with
 one write and reports each rejected line (not a proxy, already listed). Code: `lb-proxy-check`.
+
+### The system of the exit
+
+A proxy ends the browser's TCP connection and opens its own, so a site sees the handshake of the proxy's device: the
+order of the TCP options and the TTL tell Windows, Linux / Android and Apple apart. A Windows page over a Linux handshake
+is taken for a proxy, whatever else fits; through a Windows device the same profile shows no sign of one (18 runs on
+anti.bot, 2026-12-25: every one of 11 Linux exits marked, none of 6 Windows ones). The browser cannot change it, only another proxy can.
+HTTP/3 has no such handshake, but sites open with TCP.
+
+`tls.peet.ws/api/all` shows a caller its own handshake; the check asks it through the proxy (`last_check.system`:
+`windows`, `linux`, `apple`), again only when the exit address changed. It learns the proxy's address and nothing of the
+profile. With `service` given, only that service is asked. Code: `lb-geo` `exit_system.rs`.
+
+### Proxies that change their address
+
+Two checks that find different exit addresses, without `proxies.rotate` between them, mean that the proxy moves by
+itself; `last_check.exit_lasts_s` keeps the shortest time seen. Open connections and UDP associations stay on the old
+address, new ones take the new one: a site sees one visit from two addresses, and WebRTC another than the page. Such
+proxies are for reading, not for accounts; the manager marks them.
 
 ## Leak model
 

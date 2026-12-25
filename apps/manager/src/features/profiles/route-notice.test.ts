@@ -10,6 +10,7 @@ describe("notices about a route", () => {
       { id: "p1", key: "network.exit_moved", args: { from: "DE", to: "FR" } },
     ]);
     expect(routeWarnings([warning("network.geo_unresolved")])[0].args).toEqual({});
+    expect(routeWarnings([warning("network.exit_system", { exit: "Linux / Android", profile: "Windows" })])).toHaveLength(1);
   });
 
   it("names countries in the language of the window", () => {
