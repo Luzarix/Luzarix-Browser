@@ -23,9 +23,9 @@ struct StorageUsageInfo;
 namespace luzarix::control {
 
 // `storage` of the continuity digest: per origin the kinds of storage present
-// and one hash over what is there: each Local Storage and each IndexedDB
-// database by name. Storage of an origin embedded in other sites is
-// partitioned by the embedding site; each partition counts of its own.
+// and one hash over what is there: each Local Storage and each storage bucket
+// with IndexedDB. Storage of an origin embedded in other sites is partitioned
+// by the embedding site; each partition counts of its own.
 class StorageShapes {
  public:
   StorageShapes();
