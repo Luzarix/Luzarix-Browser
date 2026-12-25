@@ -9223,6 +9223,11 @@
           "description": "Its button is on the toolbar, not only in the extensions menu.",
           "default": false
         },
+        "in_every_chrome": {
+          "type": "boolean",
+          "description": "Every Google Chrome has it, and pages can ask for it: a profile without it stands out.",
+          "default": false
+        },
         "icon": {
           "type": [
             "string",

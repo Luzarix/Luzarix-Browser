@@ -29,7 +29,8 @@ The service gives the extension to a profile **before its first start**.
 - A profile from a transfer file keeps it switched on without the recipient's word, but as the service's own copy: the
   sender's files and the data of the extension go. Every other extension waits for the confirmation as before.
 
-There is no setting: a profile without the extension is made by removing it.
+There is no setting: a profile without the extension is made by removing it. `extensions.list` marks it
+(`in_every_chrome`), and the manager says what a profile loses with it before it is removed or while it is off.
 
 ## Consequences
 
