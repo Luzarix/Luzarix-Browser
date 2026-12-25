@@ -19,6 +19,7 @@ use lb_transfer::export::{ExportOutcome, ExportRequest, export};
 use crate::errors::{ApiResult, error, from_store, invalid};
 use crate::holds::{Hold, Use};
 use crate::service::Service;
+use crate::transfer::progress::hundredths;
 use crate::transfer::{contacts, from_transfer, identity, scratch, sources::source};
 
 pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
@@ -117,15 +118,14 @@ async fn run(
 ) -> ApiResult<ExportOutcome> {
     let (key, events) = (identity(service)?, service.events.clone());
     let outcome = tokio::task::spawn_blocking(move || {
-        export(&request, &sources, &key, |done, total| {
-            if done == total || done % (8 << 20) < (1 << 16) {
-                events.publish(&ProfileExportProgress {
-                    path: path.clone(),
-                    done_bytes: done,
-                    total_bytes: Some(total),
-                });
-            }
-        })
+        let progress = hundredths(|done, total| {
+            events.publish(&ProfileExportProgress {
+                path: path.clone(),
+                done_bytes: done,
+                total_bytes: Some(total),
+            });
+        });
+        export(&request, &sources, &key, progress)
     })
     .await
     .map_err(|e| error(ErrorKind::InternalError, e.to_string()))?

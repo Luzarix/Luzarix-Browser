@@ -1,9 +1,11 @@
 //! Profile transfer for the handlers: the manager's transfer key ([`identity`]), [`contacts`], the sources of an
-//! export ([`sources`]), moving staged imports in ([`adopt`]) and the [`continuity`] check of the first start.
+//! export ([`sources`]), moving staged imports in ([`adopt`]), [`progress`] events and the [`continuity`] check of the
+//! first start.
 
 pub mod adopt;
 pub mod contacts;
 pub mod continuity;
+pub mod progress;
 pub mod sources;
 
 use std::path::PathBuf;

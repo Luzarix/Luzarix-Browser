@@ -13,6 +13,7 @@ import { Switch } from "@/shared/ui/switch";
 import { useToast } from "@/shared/ui/toaster";
 import { chosenSize, sizeText, strongPassword, transferFileName } from "./transfer";
 import { useExport, type ExportState } from "./use-export";
+import { useProgress } from "./use-progress";
 
 const PARTS: (keyof ExportInclude)[] = ["history", "passwords", "proxy", "extensions", "caches"];
 
@@ -114,6 +115,8 @@ export function ExportDialog({ rows, onClose }: { rows: ProfileRow[] | null; onC
   const running = list.some((row) => row.status !== "stopped" && row.status !== "crashed");
   const name = transferFileName(list.map((row) => row.name), tp("transfer.file_count", list.length), new Date());
   const blocked = running || state.problem !== null || state.busy;
+  const percent = useProgress("profile.export_progress", state.busy ? `${name}.lbprofile` : null);
+  const writing = percent === null ? t("transfer.writing") : t("transfer.writing_percent", { percent });
   const footer = state.result ? <Button onClick={onClose}>{t("transfer.done")}</Button> : (
     <>
       {(state.error || state.problem || running) && (
@@ -122,8 +125,8 @@ export function ExportDialog({ rows, onClose }: { rows: ProfileRow[] | null; onC
         </p>
       )}
       <Button variant="ghost" onClick={onClose}>{t("editor.cancel")}</Button>
-      <Button data-testid="transfer-run" disabled={blocked} onClick={() => void state.run(list.map((row) => row.id), name)}>
-        {state.busy ? t("transfer.writing") : t("transfer.run")}
+      <Button data-testid="transfer-run" className="tabular-nums" disabled={blocked} onClick={() => void state.run(list.map((row) => row.id), name)}>
+        {state.busy ? writing : t("transfer.run")}
       </Button>
     </>
   );
