@@ -1,12 +1,14 @@
 //! The core of the service: shared state ([`Service`]), registries ([`registry`]), ownership rules ([`ownership`]) and
 //! one handler file per `lba/1` method ([`handlers`]), registered in a [`lb_server::MethodTable`]; engine versions and
 //! updates ([`updates`]); access over the network ([`remote_access`]); Google's Widevine module ([`widevine`]) and
-//! Chrome's on-device translation ([`translation_models`]) for the engines.
+//! Chrome's on-device translation ([`translation_models`]) for the engines, and the extension every Chrome has
+//! ([`default_extension`]) for the profiles.
 
 #![forbid(unsafe_code)]
 
 pub mod components;
 pub mod convert;
+pub mod default_extension;
 pub mod errors;
 mod extensions;
 pub mod fingerprint;

@@ -8,9 +8,10 @@ mod crx;
 mod fetch;
 mod omaha;
 mod place;
+pub mod stamp;
 
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 pub use place::place;
 
@@ -46,6 +47,40 @@ pub struct Component {
     pub name: String,
     /// Most bytes of its package.
     pub max_package: usize,
+}
+
+/// A package the update server named, as it came: its SHA-256 is the one the server said.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fetched {
+    /// Its version.
+    pub version: String,
+    /// The CRX3 file.
+    pub package: Vec<u8>,
+}
+
+/// Asks `url` (Google's server: [`UPDATE_URL`]) for a version of `component` after `have` and fetches it.
+pub async fn newer(
+    component: &Component,
+    url: &str,
+    requester: &Requester,
+    have: Option<&str>,
+) -> Result<Option<Fetched>, UpdateError> {
+    let named = |e: UpdateError| e.about(&component.name);
+    let client = fetch::client(requester).map_err(named)?;
+    let body = omaha::request(component.app_id, requester, have);
+    let text = fetch::check(&client, url, &body).await.map_err(named)?;
+    match omaha::answer(&text).map_err(named)? {
+        omaha::Answer::Current => Ok(None),
+        omaha::Answer::Update(offer) => {
+            let package = fetch::package(&client, &offer, component.max_package)
+                .await
+                .map_err(named)?;
+            Ok(Some(Fetched {
+                version: offer.version,
+                package,
+            }))
+        }
+    }
 }
 
 /// The service's folder of one component: one folder per version and the stamp of the last successful check.
@@ -88,11 +123,7 @@ impl ComponentStore {
 
     /// Whether the last successful check is older than `interval` (or nothing is installed yet).
     pub fn due(&self, interval: Duration) -> bool {
-        let checked = std::fs::metadata(self.root.join("checked")).and_then(|m| m.modified());
-        self.installed().is_none()
-            || checked.map_or(true, |at| {
-                SystemTime::now().duration_since(at).unwrap_or_default() >= interval
-            })
+        self.installed().is_none() || stamp::older_than(&self.root, interval)
     }
 
     /// Asks `url` (Google's server: [`UPDATE_URL`]) for a newer version and installs it; returns its version.
@@ -101,23 +132,11 @@ impl ComponentStore {
         url: &str,
         requester: &Requester,
     ) -> Result<Option<String>, UpdateError> {
-        let named = |e: UpdateError| e.about(&self.component.name);
-        let client = fetch::client(requester).map_err(named)?;
         let installed = self.installed();
-        let body = omaha::request(
-            self.component.app_id,
-            requester,
-            installed.as_ref().map(|i| i.version.as_str()),
-        );
-        let text = fetch::check(&client, url, &body).await.map_err(named)?;
-        let fresh = match omaha::answer(&text).map_err(named)? {
-            omaha::Answer::Current => None,
-            omaha::Answer::Update(package) => {
-                let bytes = fetch::package(&client, &package, self.component.max_package)
-                    .await
-                    .map_err(named)?;
-                Some(self.install(&package.version, &bytes)?.version)
-            }
+        let have = installed.as_ref().map(|i| i.version.as_str());
+        let fresh = match newer(&self.component, url, requester, have).await? {
+            None => None,
+            Some(fetched) => Some(self.install(&fetched.version, &fetched.package)?.version),
         };
         self.mark_checked();
         Ok(fresh)
@@ -180,7 +199,7 @@ impl ComponentStore {
     }
 
     pub(crate) fn mark_checked(&self) {
-        let _ = std::fs::write(self.root.join("checked"), b"");
+        stamp::mark(&self.root);
     }
 }
 
