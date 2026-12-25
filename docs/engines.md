@@ -102,6 +102,15 @@ the profiles of one computer; a page sees a computer without hardware protection
 Google changes its terms or the way the component is fetched, a release turns the setting off by default.
 `engine/build/widevine_check.py` checks the engine side (blocking).
 
+## Google Docs Offline
+
+Google Chrome has this extension in every profile, and any page can ask for a file of it
+([ADR 0016](adr/0016-the-extension-every-chrome-has.md)). The service asks the same update server for
+`ghbmnnjooekpmoecnnnilnnbdlolhkhi`, a minute after it starts and then once a day, checks the signatures of the package
+(the Chrome Web Store's among them) and keeps it in `components/DefaultExtension/`. A profile gets it before its first
+start; the first profile of a new installation waits for the download up to 10 seconds. After that the profile's own
+updater keeps it up to date and the user may remove it ([`guides/extensions.md`](guides/extensions.md)).
+
 ## Translation models
 
 Chrome translates on the device (`Translator`): when a page first asks, its component updater downloads Google's

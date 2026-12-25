@@ -17,6 +17,7 @@ use lb_transfer::TransferIdentity;
 use lb_transfer::identity::{code_for_signer, fingerprint};
 use lb_transfer::import::{Opened, preview};
 
+use crate::default_extension;
 use crate::errors::{ApiResult, error};
 use crate::service::Service;
 use crate::transfer::{contacts, from_transfer, identity};
@@ -124,11 +125,18 @@ fn listed(
         ));
     }
     network_warnings(service, entry.id, &profile, warnings);
-    if !profile.extensions.is_empty() {
+    // The one every Chrome has needs nobody's confirmation: the service puts its own copy there.
+    let extensions: Vec<_> = profile
+        .extensions
+        .into_iter()
+        .map(ExtensionId)
+        .filter(|id| !default_extension::is_default(id))
+        .collect();
+    if !extensions.is_empty() {
         warnings.push(warning(
             Some(entry.id),
             "import.extensions_need_confirmation",
-            &[("count", profile.extensions.len().to_string())],
+            &[("count", extensions.len().to_string())],
         ));
     }
     PreviewProfile {
@@ -139,7 +147,7 @@ fn listed(
         os: profile.profile.device.os.name,
         parts: profile.parts,
         sites: profile.sites,
-        extensions: profile.extensions.into_iter().map(ExtensionId).collect(),
+        extensions,
     }
 }
 
