@@ -3,20 +3,21 @@
 //! opens now leaves from the new one, and a site sees one visit from two. At home that cannot be. So a move is noticed
 //! within seconds and the open sessions are taken along ([`lb_gateway::Routes::exit_moved`]).
 //!
-//! The question is one datagram to a STUN server through a new association (one service that tells the address, and less
-//! often, when the proxy carries no UDP), and only while the profile uses its network. A move is believed when the full
-//! check of the proxy finds it too; that check also keeps the proxy's list entry right and warns when the profile's
-//! clock and languages belong to another country now.
+//! Nothing shows a second address before something opens after the move, so the question follows what the profile opens:
+//! one datagram to a STUN server through a new association (one service that tells the address, and less often, when the
+//! proxy carries no UDP). A move is believed when the next answer names the same new address. The full check of the proxy
+//! comes after it: it keeps the proxy's list entry right and warns when the profile's clock and languages belong to
+//! another country now.
 
 use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
 use lb_gateway::{Token, Way};
-use lb_geo::{Look, look};
+use lb_geo::exit_ips;
 use lb_profile_schema::ProfileId;
 use lb_profile_schema::network::ProxyId;
-use lb_udp_relay::{UdpSupport, has_udp, stun_servers};
+use lb_udp_relay::{UdpExit, stun_servers, udp_exit};
 use lb_upstream::Upstream;
 use tokio::time::Instant;
 
@@ -25,12 +26,13 @@ use super::geo::{OFFLINE, ip_services};
 use crate::proxy_checks::check_listed;
 use crate::service::Service;
 
-/// How often the profile's traffic is looked at.
-const TICK: Duration = Duration::from_secs(1);
+/// How often the profile's sessions are counted.
+const TICK: Duration = Duration::from_millis(500);
 
-/// Time between two questions for the exit: by a datagram, and by a service over HTTPS, which costs ten times as much.
-const BY_DATAGRAM: Duration = Duration::from_secs(5);
-const BY_SERVICE: Duration = Duration::from_secs(20);
+/// Time between two questions for the exit at least: by a datagram, and by a service over HTTPS, which costs ten times as
+/// much. A proxy that leaves a question without an answer has the longer time too.
+const BY_DATAGRAM: Duration = Duration::from_secs(2);
+const BY_SERVICE: Duration = Duration::from_secs(15);
 
 /// How long an answer may take.
 const LIMIT: Duration = Duration::from_secs(4);
@@ -121,7 +123,7 @@ struct Watch {
 
 impl Watch {
     async fn run(mut self, mut exit: Exit) {
-        let (mut carried, mut last) = (0, Instant::now());
+        let (mut asked_for, mut last, mut silent) = (0, Instant::now(), false);
         loop {
             tokio::time::sleep(TICK).await;
             let Some(route) = self.service.gateway.routes().get(self.token.as_str()) else {
@@ -130,62 +132,59 @@ impl Watch {
             let Way::Upstream(upstream) = route.way() else {
                 return;
             };
-            let traffic = route.traffic.snapshot();
+            let opened = route.traffic.snapshot().opened;
             drop(route);
-            let now = traffic.sent + traffic.received;
-            let every = if upstream.carries_udp() {
+            let every = if upstream.carries_udp() && !silent {
                 BY_DATAGRAM
             } else {
                 BY_SERVICE
             };
-            if now == carried || last.elapsed() < every {
+            if opened == asked_for || last.elapsed() < every {
                 continue;
             }
-            (carried, last) = (now, Instant::now());
-            match self.left(&upstream, &exit.ips).await {
-                Some(false) => exit.found_again(),
-                Some(true) if !self.follow(&mut exit).await => return,
-                _ => {}
+            last = Instant::now();
+            let found = self.address(&upstream).await;
+            silent = found.is_none();
+            let Some(address) = found else { continue };
+            asked_for = opened;
+            if exit.ips.contains(&address) {
+                exit.found_again();
+            } else if self.address(&upstream).await == Some(address)
+                && !self.follow(&mut exit, address).await
+            {
+                return;
             }
         }
     }
 
-    /// Whether the proxy leaves from another address than `ips` now; `None` without an answer.
-    async fn left(&mut self, upstream: &Arc<dyn Upstream>, ips: &[IpAddr]) -> Option<bool> {
+    /// The address the proxy leaves from now.
+    async fn address(&mut self, upstream: &Arc<dyn Upstream>) -> Option<IpAddr> {
         if upstream.carries_udp() {
-            return match has_udp(upstream.as_ref(), &stun_servers(), ips, LIMIT).await {
-                UdpSupport::Works => Some(false),
-                UdpSupport::Elsewhere(_) => Some(true),
-                UdpSupport::Unsupported(_) | UdpSupport::Silent => None,
+            return match udp_exit(upstream.as_ref(), &stun_servers(), LIMIT).await {
+                UdpExit::At(address) => Some(address),
+                UdpExit::Unsupported(_) | UdpExit::Silent => None,
             };
         }
         let services = ip_services(&self.service.settings());
         let service = services.get(self.asked % services.len().max(1))?.clone();
         self.asked += 1;
-        match look(upstream.clone(), &[service], ips, LIMIT).await {
-            Ok(Look::Same) => Some(false),
-            Ok(Look::Other) => Some(true),
-            Ok(Look::Silent) | Err(_) => None,
-        }
+        let found = exit_ips(upstream.clone(), &[service], &[], LIMIT).await;
+        found.ok()?.ips.first().copied()
     }
 
-    /// Goes along with the exit when the proxy's check finds the move too; `false` when there is no exit to follow.
-    async fn follow(&self, exit: &mut Exit) -> bool {
-        let Ok(check) = check_listed(&self.service, &self.proxy, None).await else {
-            return true;
-        };
-        let Some(found) = check.exit.filter(|_| check.ok) else {
-            return true;
-        };
-        if found.ips.iter().any(|ip| exit.ips.contains(ip)) {
-            return true;
-        }
-        let step = exit.moved_to(found.ips.clone());
+    /// Goes along with the exit to `address`; `false` when there is no exit to follow.
+    async fn follow(&self, exit: &mut Exit, address: IpAddr) -> bool {
+        let step = exit.moved_to(vec![address]);
         tracing::info!(profile = %self.id.0, "the proxy's exit has another address: {step:?}");
         if step == Move::Follow {
             self.service.gateway.routes().exit_moved(&self.token);
         }
-        exit_values::keep_exit(&self.service, &self.id, &found);
+        if let Ok(check) = check_listed(&self.service, &self.proxy, None).await
+            && let Some(found) = check.exit.filter(|exit| exit.ips.contains(&address))
+        {
+            exit_values::keep_exit(&self.service, &self.id, &found);
+            exit.ips = found.ips;
+        }
         step != Move::GiveUp
     }
 }

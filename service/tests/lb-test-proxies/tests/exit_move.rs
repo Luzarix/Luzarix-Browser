@@ -57,17 +57,19 @@ async fn a_connection_ends_when_it_pauses_after_the_move() {
     let (gateway, _listener, token, engine) = route().await;
     let mut busy = engine.connect(&by_name(echo.address)).await.expect("busy");
     let mut quiet = engine.connect(&by_name(echo.address)).await.expect("quiet");
-    assert!(carries(&mut busy).await && carries(&mut quiet).await);
+    assert!(carries(&mut quiet).await);
+    tokio::time::sleep(Duration::from_millis(2200)).await;
+    assert!(carries(&mut busy).await);
     assert!(gateway.routes().exit_moved(&token));
+    let mut rest = [0u8; 1];
+    let ended = timeout(Duration::from_secs(1), quiet.read(&mut rest)).await;
+    assert!(matches!(ended, Ok(Ok(0) | Err(_))), "quiet: {ended:?}");
     let mut later = engine.connect(&by_name(echo.address)).await.expect("later");
     for _ in 0..7 {
         assert!(carries(&mut busy).await, "it ended while it was loading");
         tokio::time::sleep(Duration::from_millis(500)).await;
     }
-    let mut rest = [0u8; 1];
-    let ended = timeout(Duration::from_millis(100), quiet.read(&mut rest)).await;
-    assert!(matches!(ended, Ok(Ok(0) | Err(_))), "quiet: {ended:?}");
-    let ended = timeout(Duration::from_secs(6), busy.read(&mut rest)).await;
+    let ended = timeout(Duration::from_secs(3), busy.read(&mut rest)).await;
     assert!(matches!(ended, Ok(Ok(0) | Err(_))), "paused: {ended:?}");
     assert!(carries(&mut later).await, "it left from the new address");
 }

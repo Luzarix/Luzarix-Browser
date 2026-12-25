@@ -5,7 +5,7 @@
 //! association goes on through the proxy's next one (`crate::associate`), as behind a router with another address.
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use lb_udp_relay::Meter;
 
@@ -15,18 +15,34 @@ use crate::kill_switch::Cut;
 /// A connection that carried nothing for this long has paused.
 const PAUSE: Duration = Duration::from_secs(2);
 
-/// Counts what one connection carries.
-#[derive(Debug, Default)]
-pub struct Pulse(AtomicU64);
+/// When one connection last carried something.
+#[derive(Debug)]
+pub struct Pulse {
+    began: Instant,
+    /// Milliseconds after `began`.
+    last: AtomicU64,
+}
+
+impl Default for Pulse {
+    fn default() -> Self {
+        Pulse {
+            began: Instant::now(),
+            last: AtomicU64::new(0),
+        }
+    }
+}
 
 impl Pulse {
     /// Something went through.
     pub(crate) fn beat(&self) {
-        self.0.fetch_add(1, Ordering::Relaxed);
+        let now = u64::try_from(self.began.elapsed().as_millis()).unwrap_or(u64::MAX);
+        self.last.store(now, Ordering::Relaxed);
     }
 
-    fn count(&self) -> u64 {
-        self.0.load(Ordering::Relaxed)
+    /// How long nothing went through.
+    fn quiet(&self) -> Duration {
+        let last = Duration::from_millis(self.last.load(Ordering::Relaxed));
+        self.began.elapsed().saturating_sub(last)
     }
 }
 
@@ -54,13 +70,11 @@ pub(crate) async fn left_behind(moves: &mut Cut, pulse: &Pulse) {
     paused(pulse).await;
 }
 
-/// Resolves when the connection has paused.
+/// Resolves when the connection has paused; at once when it is quiet already.
 pub(crate) async fn paused(pulse: &Pulse) {
-    loop {
-        let before = pulse.count();
-        tokio::time::sleep(PAUSE).await;
-        if pulse.count() == before {
-            return;
-        }
+    while let Some(left) = PAUSE.checked_sub(pulse.quiet())
+        && !left.is_zero()
+    {
+        tokio::time::sleep(left).await;
     }
 }

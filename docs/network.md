@@ -209,10 +209,10 @@ What is open when the address changes stays on the old one at the proxy, what op
 would see one visit from two addresses, and WebRTC another than the page. At home that cannot be: a router that gets
 another address takes every connection with it. So does the gateway:
 
-- While a running profile uses its network, the service asks every 5 seconds where the route leaves: one datagram to a
-  STUN server through a new association (one IP service every 20 seconds when the proxy carries no UDP). A quiet profile
-  asks nothing.
-- When the full check of the proxy finds the move too, the open sessions go along. A connection ends as soon as it
+- When a running profile has opened a connection or an association, the service asks where the route leaves, every 2
+  seconds at most: one datagram to a STUN server through a new association (one IP service every 15 seconds when the
+  proxy carries no UDP). While nothing opens, everything is on one address and nothing is asked.
+- When the next answer names the same new address, the open sessions go along; the full check of the proxy comes after. A connection ends as soon as it
   carries nothing for two seconds, so what is being loaded comes to its end; Chrome opens the next one. One of QUIC
   too: a server goes on counting a QUIC connection to the address it began from (Cloudflare, 2026-12-25). WebRTC's
   association stays with the engine and goes on through a new one of the proxy, so a call goes on as behind a router
