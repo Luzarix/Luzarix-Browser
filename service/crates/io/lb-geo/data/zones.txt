@@ -1,0 +1,338 @@
+# Made by tools/geo/make_zone_tables.py; sources and licences in NOTICE.
+AD	Europe/Andorra	Europe/Andorra
+AE	Asia/Dubai	Asia/Dubai
+AF	Asia/Kabul	Asia/Kabul
+AG	America/Antigua	America/Antigua
+AI	America/Anguilla	America/Anguilla
+AL	Europe/Tirane	Europe/Tirane
+AM	Asia/Yerevan	Asia/Yerevan
+AO	Africa/Luanda	Africa/Luanda
+AQ	Antarctica/Casey	Antarctica/Casey
+AQ	Antarctica/Davis	Antarctica/Davis
+AQ	Antarctica/DumontDUrville	Antarctica/DumontDUrville
+AQ	Antarctica/Mawson	Antarctica/Mawson
+AQ	Antarctica/McMurdo	Antarctica/McMurdo Antarctica/South_Pole
+AQ	Antarctica/Rothera	Antarctica/Palmer Antarctica/Rothera
+AQ	Antarctica/Syowa	Antarctica/Syowa
+AQ	Antarctica/Troll	Antarctica/Troll
+AQ	Antarctica/Vostok	Antarctica/Vostok
+AR	America/Buenos_Aires	America/Argentina/Buenos_Aires America/Argentina/Catamarca America/Argentina/ComodRivadavia America/Argentina/Cordoba America/Argentina/Jujuy America/Argentina/La_Rioja America/Argentina/Mendoza America/Argentina/Rio_Gallegos America/Argentina/Salta America/Argentina/San_Juan America/Argentina/San_Luis America/Argentina/Tucuman America/Argentina/Ushuaia America/Buenos_Aires America/Catamarca America/Cordoba America/Jujuy America/Mendoza America/Rosario
+AS	Pacific/Pago_Pago	Pacific/Pago_Pago Pacific/Samoa US/Samoa
+AT	Europe/Vienna	Europe/Vienna
+AU	Australia/Sydney	Australia/ACT Australia/Canberra Australia/Melbourne Australia/NSW Australia/Sydney Australia/Victoria
+AU	Australia/Brisbane	Australia/Brisbane Australia/Lindeman Australia/Queensland
+AU	Australia/Perth	Australia/Perth Australia/West
+AU	Australia/Adelaide	Australia/Adelaide Australia/Broken_Hill Australia/South Australia/Yancowinna
+AU	Australia/Hobart	Antarctica/Macquarie Australia/Currie Australia/Hobart Australia/Tasmania
+AU	Australia/Darwin	Australia/Darwin Australia/North
+AU	Australia/Eucla	Australia/Eucla
+AU	Australia/Lord_Howe	Australia/LHI Australia/Lord_Howe
+AW	America/Aruba	America/Aruba
+AX	Europe/Mariehamn	Europe/Mariehamn
+AZ	Asia/Baku	Asia/Baku
+BA	Europe/Sarajevo	Europe/Sarajevo
+BB	America/Barbados	America/Barbados
+BD	Asia/Dhaka	Asia/Dacca Asia/Dhaka
+BE	Europe/Brussels	Europe/Brussels
+BF	Africa/Ouagadougou	Africa/Ouagadougou
+BG	Europe/Sofia	Europe/Sofia
+BH	Asia/Bahrain	Asia/Bahrain
+BI	Africa/Bujumbura	Africa/Bujumbura
+BJ	Africa/Porto-Novo	Africa/Porto-Novo
+BL	America/St_Barthelemy	America/St_Barthelemy
+BM	Atlantic/Bermuda	Atlantic/Bermuda
+BN	Asia/Brunei	Asia/Brunei
+BO	America/La_Paz	America/La_Paz
+BQ	America/Kralendijk	America/Kralendijk
+BR	America/Sao_Paulo	America/Sao_Paulo Brazil/East
+BR	America/Fortaleza	America/Belem America/Fortaleza America/Maceio America/Recife America/Santarem
+BR	America/Bahia	America/Bahia
+BR	America/Manaus	America/Boa_Vista America/Manaus America/Porto_Velho Brazil/West
+BR	America/Cuiaba	America/Campo_Grande America/Cuiaba
+BR	America/Araguaina	America/Araguaina
+BR	America/Rio_Branco	America/Eirunepe America/Porto_Acre America/Rio_Branco Brazil/Acre
+BR	America/Noronha	America/Noronha Brazil/DeNoronha
+BS	America/Nassau	America/Nassau
+BT	Asia/Thimphu	Asia/Thimbu Asia/Thimphu
+BW	Africa/Gaborone	Africa/Gaborone
+BY	Europe/Minsk	Europe/Minsk
+BZ	America/Belize	America/Belize
+CA	America/Toronto	America/Iqaluit America/Montreal America/Nipigon America/Pangnirtung America/Thunder_Bay America/Toronto Canada/Eastern
+CA	America/Vancouver	America/Vancouver Canada/Pacific
+CA	America/Edmonton	America/Edmonton America/Inuvik America/Yellowknife Canada/Mountain
+CA	America/Halifax	America/Glace_Bay America/Goose_Bay America/Halifax America/Moncton Canada/Atlantic
+CA	America/Winnipeg	America/Rainy_River America/Winnipeg Canada/Central
+CA	America/Regina	America/Regina America/Swift_Current Canada/East-Saskatchewan Canada/Saskatchewan
+CA	America/St_Johns	America/St_Johns Canada/Newfoundland
+CA	America/Creston	America/Creston America/Dawson_Creek America/Fort_Nelson
+CA	America/Whitehorse	America/Dawson America/Whitehorse Canada/Yukon
+CA	America/Blanc-Sablon	America/Blanc-Sablon
+CA	America/Cambridge_Bay	America/Cambridge_Bay
+CA	America/Coral_Harbour	America/Atikokan America/Coral_Harbour
+CA	America/Rankin_Inlet	America/Rankin_Inlet America/Resolute
+CC	Indian/Cocos	Indian/Cocos
+CD	Africa/Kinshasa	Africa/Kinshasa
+CD	Africa/Lubumbashi	Africa/Lubumbashi
+CF	Africa/Bangui	Africa/Bangui
+CG	Africa/Brazzaville	Africa/Brazzaville
+CH	Europe/Zurich	Europe/Zurich
+CI	Africa/Abidjan	Africa/Abidjan
+CK	Pacific/Rarotonga	Pacific/Rarotonga
+CL	America/Santiago	America/Santiago Chile/Continental
+CL	America/Punta_Arenas	America/Coyhaique America/Punta_Arenas
+CL	Pacific/Easter	Chile/EasterIsland Pacific/Easter
+CM	Africa/Douala	Africa/Douala
+CN	Asia/Shanghai	Asia/Chongqing Asia/Chungking Asia/Harbin Asia/Macao Asia/Macau Asia/Shanghai
+CN	Asia/Urumqi	Asia/Kashgar Asia/Urumqi
+CO	America/Bogota	America/Bogota
+CR	America/Costa_Rica	America/Costa_Rica
+CU	America/Havana	America/Havana
+CV	Atlantic/Cape_Verde	Atlantic/Cape_Verde
+CW	America/Curacao	America/Curacao
+CX	Indian/Christmas	Indian/Christmas
+CY	Asia/Nicosia	Asia/Famagusta Asia/Nicosia Europe/Nicosia
+CZ	Europe/Prague	Europe/Prague
+DE	Europe/Berlin	Europe/Berlin Europe/Busingen
+DJ	Africa/Djibouti	Africa/Djibouti
+DK	Europe/Copenhagen	Europe/Copenhagen
+DM	America/Dominica	America/Dominica
+DO	America/Santo_Domingo	America/Santo_Domingo
+DZ	Africa/Algiers	Africa/Algiers
+EC	America/Guayaquil	America/Guayaquil
+EC	Pacific/Galapagos	Pacific/Galapagos
+EE	Europe/Tallinn	Europe/Tallinn
+EG	Africa/Cairo	Africa/Cairo
+EH	Africa/El_Aaiun	Africa/El_Aaiun
+ER	Africa/Asmera	Africa/Asmara Africa/Asmera
+ES	Europe/Madrid	Africa/Ceuta Europe/Madrid
+ES	Atlantic/Canary	Atlantic/Canary
+ET	Africa/Addis_Ababa	Africa/Addis_Ababa
+FI	Europe/Helsinki	Europe/Helsinki
+FJ	Pacific/Fiji	Pacific/Fiji
+FK	Atlantic/Stanley	Atlantic/Stanley
+FM	Pacific/Ponape	Pacific/Kosrae Pacific/Pohnpei Pacific/Ponape
+FM	Pacific/Truk	Pacific/Chuuk Pacific/Truk Pacific/Yap
+FO	Atlantic/Faeroe	Atlantic/Faeroe Atlantic/Faroe
+FR	Europe/Paris	Europe/Paris
+GA	Africa/Libreville	Africa/Libreville
+GB	Europe/London	Europe/Belfast Europe/London
+GD	America/Grenada	America/Grenada
+GE	Asia/Tbilisi	Asia/Tbilisi
+GF	America/Cayenne	America/Cayenne
+GG	Europe/Guernsey	Europe/Guernsey
+GH	Africa/Accra	Africa/Accra
+GI	Europe/Gibraltar	Europe/Gibraltar
+GL	America/Godthab	America/Godthab America/Nuuk
+GL	America/Danmarkshavn	America/Danmarkshavn
+GL	America/Scoresbysund	America/Scoresbysund
+GL	America/Thule	America/Thule
+GM	Africa/Banjul	Africa/Banjul
+GN	Africa/Conakry	Africa/Conakry
+GP	America/Guadeloupe	America/Guadeloupe
+GQ	Africa/Malabo	Africa/Malabo
+GR	Europe/Athens	Europe/Athens
+GS	Atlantic/South_Georgia	Atlantic/South_Georgia
+GT	America/Guatemala	America/Guatemala
+GU	Pacific/Guam	Pacific/Guam
+GW	Africa/Bissau	Africa/Bissau
+GY	America/Guyana	America/Guyana
+HK	Asia/Hong_Kong	Asia/Hong_Kong
+HN	America/Tegucigalpa	America/Tegucigalpa
+HR	Europe/Zagreb	Europe/Zagreb
+HT	America/Port-au-Prince	America/Port-au-Prince
+HU	Europe/Budapest	Europe/Budapest
+ID	Asia/Jakarta	Asia/Ho_Chi_Minh Asia/Jakarta Asia/Pontianak
+ID	Asia/Makassar	Asia/Makassar Asia/Ujung_Pandang
+ID	Asia/Jayapura	Asia/Jayapura
+IE	Europe/Dublin	Europe/Dublin
+IL	Asia/Jerusalem	Asia/Jerusalem Asia/Tel_Aviv
+IM	Europe/Isle_of_Man	Europe/Isle_of_Man
+IN	Asia/Calcutta	Asia/Calcutta Asia/Kolkata
+IO	Indian/Chagos	Indian/Chagos
+IQ	Asia/Baghdad	Asia/Baghdad
+IR	Asia/Tehran	Asia/Tehran
+IS	Atlantic/Reykjavik	Atlantic/Reykjavik
+IT	Europe/Rome	Europe/Rome
+JE	Europe/Jersey	Europe/Jersey
+JM	America/Jamaica	America/Jamaica
+JO	Asia/Amman	Asia/Amman
+JP	Asia/Tokyo	Asia/Tokyo
+KE	Africa/Nairobi	Africa/Nairobi
+KG	Asia/Bishkek	Asia/Bishkek
+KH	Asia/Phnom_Penh	Asia/Phnom_Penh
+KI	Pacific/Tarawa	Pacific/Tarawa
+KI	Pacific/Enderbury	Pacific/Enderbury Pacific/Kanton
+KI	Pacific/Kiritimati	Pacific/Kiritimati
+KM	Indian/Comoro	Indian/Comoro
+KN	America/St_Kitts	America/St_Kitts
+KP	Asia/Pyongyang	Asia/Pyongyang
+KR	Asia/Seoul	Asia/Seoul
+KW	Asia/Kuwait	Asia/Kuwait
+KY	America/Cayman	America/Cayman
+KZ	Asia/Oral	Asia/Almaty Asia/Aqtau Asia/Aqtobe Asia/Atyrau Asia/Oral Asia/Qostanay
+KZ	Asia/Qyzylorda	Asia/Qyzylorda
+LA	Asia/Vientiane	Asia/Vientiane
+LB	Asia/Beirut	Asia/Beirut
+LC	America/St_Lucia	America/St_Lucia
+LI	Europe/Vaduz	Europe/Vaduz
+LK	Asia/Colombo	Asia/Colombo
+LR	Africa/Monrovia	Africa/Monrovia
+LS	Africa/Maseru	Africa/Maseru
+LT	Europe/Vilnius	Europe/Vilnius
+LU	Europe/Luxembourg	Europe/Luxembourg
+LV	Europe/Riga	Europe/Riga
+LY	Africa/Tripoli	Africa/Tripoli
+MA	Africa/Casablanca	Africa/Casablanca
+MC	Europe/Monaco	Europe/Monaco
+MD	Europe/Chisinau	Europe/Chisinau Europe/Tiraspol
+ME	Europe/Podgorica	Europe/Podgorica
+MF	America/Marigot	America/Marigot
+MG	Indian/Antananarivo	Indian/Antananarivo
+MH	Pacific/Majuro	Pacific/Kwajalein Pacific/Majuro
+MK	Europe/Skopje	Europe/Skopje
+ML	Africa/Bamako	Africa/Bamako Africa/Nouakchott Africa/Timbuktu
+MM	Asia/Rangoon	Asia/Rangoon Asia/Yangon
+MN	Asia/Ulaanbaatar	Asia/Choibalsan Asia/Ulaanbaatar Asia/Ulan_Bator
+MN	Asia/Hovd	Asia/Hovd
+MO	Asia/Macau	Asia/Macao Asia/Macau
+MP	Pacific/Saipan	Pacific/Saipan
+MQ	America/Martinique	America/Martinique
+MR	Africa/Nouakchott	Africa/Nouakchott
+MS	America/Montserrat	America/Montserrat
+MT	Europe/Malta	Europe/Malta
+MU	Indian/Mauritius	Indian/Mauritius
+MV	Indian/Maldives	Indian/Maldives
+MW	Africa/Blantyre	Africa/Blantyre
+MX	America/Mexico_City	America/Bahia_Banderas America/Chihuahua America/Merida America/Mexico_City America/Monterrey Mexico/General
+MX	America/Tijuana	America/Ensenada America/Santa_Isabel America/Tijuana Mexico/BajaNorte
+MX	America/Mazatlan	America/Mazatlan Mexico/BajaSur
+MX	America/Hermosillo	America/Hermosillo
+MX	America/Matamoros	America/Matamoros America/Ojinaga
+MX	America/Ciudad_Juarez	America/Ciudad_Juarez
+MX	America/Cancun	America/Cancun
+MY	Asia/Kuala_Lumpur	Asia/Kuala_Lumpur Asia/Kuching
+MZ	Africa/Maputo	Africa/Maputo
+NA	Africa/Windhoek	Africa/Windhoek
+NC	Pacific/Noumea	Pacific/Noumea
+NE	Africa/Niamey	Africa/Niamey
+NF	Pacific/Norfolk	Pacific/Norfolk
+NG	Africa/Lagos	Africa/Lagos
+NI	America/Managua	America/Managua
+NL	Europe/Amsterdam	Europe/Amsterdam
+NO	Europe/Oslo	Europe/Oslo
+NP	Asia/Katmandu	Asia/Kathmandu Asia/Katmandu
+NR	Pacific/Nauru	Pacific/Nauru
+NU	Pacific/Niue	Pacific/Niue
+NZ	Pacific/Auckland	Pacific/Auckland
+NZ	Pacific/Chatham	Pacific/Chatham
+OM	Asia/Muscat	Asia/Muscat
+PA	America/Panama	America/Panama
+PE	America/Lima	America/Lima
+PF	Pacific/Tahiti	Pacific/Tahiti
+PF	Pacific/Marquesas	Pacific/Marquesas
+PF	Pacific/Gambier	Pacific/Gambier
+PG	Pacific/Port_Moresby	Pacific/Port_Moresby
+PG	Pacific/Bougainville	Pacific/Bougainville
+PH	Asia/Manila	Asia/Manila
+PK	Asia/Karachi	Asia/Karachi
+PL	Europe/Warsaw	Europe/Warsaw
+PM	America/Miquelon	America/Miquelon
+PN	Pacific/Pitcairn	Pacific/Pitcairn
+PR	America/Puerto_Rico	America/Puerto_Rico
+PS	Asia/Hebron	Asia/Gaza Asia/Hebron
+PT	Europe/Lisbon	Atlantic/Madeira Europe/Lisbon
+PT	Atlantic/Azores	Atlantic/Azores
+PW	Pacific/Palau	Pacific/Palau
+PY	America/Asuncion	America/Asuncion
+QA	Asia/Qatar	Asia/Qatar
+RE	Indian/Reunion	Indian/Reunion
+RO	Europe/Bucharest	Europe/Bucharest
+RS	Europe/Belgrade	Europe/Belgrade
+RU	Europe/Moscow	Europe/Kirov Europe/Moscow
+RU	Asia/Yekaterinburg	Asia/Yekaterinburg
+RU	Asia/Krasnoyarsk	Asia/Krasnoyarsk Asia/Novokuznetsk
+RU	Europe/Samara	Europe/Samara
+RU	Asia/Vladivostok	Asia/Ust-Nera Asia/Vladivostok
+RU	Asia/Irkutsk	Asia/Irkutsk
+RU	Asia/Novosibirsk	Asia/Novosibirsk
+RU	Europe/Volgograd	Europe/Volgograd
+RU	Europe/Saratov	Europe/Saratov
+RU	Asia/Barnaul	Asia/Barnaul
+RU	Europe/Astrakhan	Europe/Astrakhan Europe/Ulyanovsk
+RU	Asia/Omsk	Asia/Omsk
+RU	Asia/Yakutsk	Asia/Khandyga Asia/Yakutsk
+RU	Asia/Tomsk	Asia/Tomsk
+RU	Europe/Kaliningrad	Europe/Kaliningrad
+RU	Asia/Chita	Asia/Chita
+RU	Asia/Sakhalin	Asia/Sakhalin
+RU	Asia/Kamchatka	Asia/Anadyr Asia/Kamchatka
+RU	Asia/Magadan	Asia/Magadan
+RU	Asia/Srednekolymsk	Asia/Srednekolymsk
+RW	Africa/Kigali	Africa/Kigali
+SA	Asia/Riyadh	Asia/Riyadh
+SB	Pacific/Guadalcanal	Pacific/Guadalcanal
+SC	Indian/Mahe	Indian/Mahe
+SD	Africa/Khartoum	Africa/Khartoum
+SE	Europe/Stockholm	Europe/Stockholm
+SG	Asia/Singapore	Asia/Singapore
+SH	Atlantic/St_Helena	Atlantic/St_Helena
+SI	Europe/Ljubljana	Europe/Ljubljana
+SJ	Arctic/Longyearbyen	Arctic/Longyearbyen Atlantic/Jan_Mayen
+SK	Europe/Bratislava	Europe/Bratislava
+SL	Africa/Freetown	Africa/Freetown
+SM	Europe/San_Marino	Europe/San_Marino
+SN	Africa/Dakar	Africa/Dakar
+SO	Africa/Mogadishu	Africa/Addis_Ababa Africa/Mogadishu
+SR	America/Paramaribo	America/Paramaribo
+SS	Africa/Juba	Africa/Juba
+ST	Africa/Sao_Tome	Africa/Sao_Tome
+SV	America/El_Salvador	America/El_Salvador
+SX	America/Lower_Princes	America/Lower_Princes
+SY	Asia/Damascus	Asia/Damascus
+SZ	Africa/Mbabane	Africa/Mbabane
+TC	America/Grand_Turk	America/Grand_Turk
+TD	Africa/Ndjamena	Africa/Ndjamena
+TF	Indian/Kerguelen	Indian/Kerguelen
+TG	Africa/Lome	Africa/Lome
+TH	Asia/Bangkok	Asia/Bangkok
+TJ	Asia/Dushanbe	Asia/Dushanbe
+TK	Pacific/Fakaofo	Pacific/Fakaofo
+TL	Asia/Dili	Asia/Dili
+TM	Asia/Ashgabat	Asia/Ashgabat Asia/Ashkhabad
+TN	Africa/Tunis	Africa/Tunis
+TO	Pacific/Tongatapu	Pacific/Tongatapu
+TR	Europe/Istanbul	Asia/Istanbul Europe/Istanbul
+TT	America/Port_of_Spain	America/Port_of_Spain
+TV	Pacific/Funafuti	Pacific/Funafuti
+TW	Asia/Taipei	Asia/Taipei
+TZ	Africa/Dar_es_Salaam	Africa/Dar_es_Salaam
+UA	Europe/Kiev	Europe/Kiev Europe/Kyiv Europe/Uzhgorod Europe/Zaporozhye
+UA	Europe/Simferopol	Europe/Simferopol
+UG	Africa/Kampala	Africa/Kampala
+UM	Pacific/Midway	Pacific/Midway
+UM	Pacific/Wake	Pacific/Wake
+US	America/New_York	America/Detroit America/Indiana/Petersburg America/Indiana/Vincennes America/Indiana/Winamac America/Kentucky/Louisville America/Kentucky/Monticello America/Louisville America/New_York US/Eastern US/Michigan
+US	America/Chicago	America/Chicago America/Indiana/Knox America/Indiana/Tell_City America/Knox_IN America/Menominee America/North_Dakota/Beulah America/North_Dakota/Center America/North_Dakota/New_Salem US/Central US/Indiana-Starke
+US	America/Los_Angeles	America/Los_Angeles US/Pacific US/Pacific-New
+US	America/Denver	America/Boise America/Denver America/Shiprock US/Mountain
+US	America/Phoenix	America/Phoenix US/Arizona
+US	America/Indianapolis	America/Fort_Wayne America/Indiana/Indianapolis America/Indiana/Marengo America/Indiana/Vevay America/Indianapolis US/East-Indiana
+US	Pacific/Honolulu	Pacific/Honolulu Pacific/Johnston US/Hawaii
+US	America/Anchorage	America/Anchorage America/Juneau America/Metlakatla America/Nome America/Sitka America/Yakutat US/Alaska
+US	America/Adak	America/Adak America/Atka US/Aleutian
+UY	America/Montevideo	America/Montevideo
+UZ	Asia/Tashkent	Asia/Samarkand Asia/Tashkent
+VA	Europe/Vatican	Europe/Vatican
+VC	America/St_Vincent	America/St_Vincent
+VE	America/Caracas	America/Caracas
+VG	America/Tortola	America/Tortola
+VI	America/St_Thomas	America/St_Thomas America/Virgin
+VN	Asia/Saigon	Asia/Bangkok Asia/Ho_Chi_Minh Asia/Saigon
+VU	Pacific/Efate	Pacific/Efate
+WF	Pacific/Wallis	Pacific/Wallis
+WS	Pacific/Apia	Pacific/Apia
+YE	Asia/Aden	Asia/Aden
+YT	Indian/Mayotte	Indian/Mayotte
+ZA	Africa/Johannesburg	Africa/Johannesburg
+ZM	Africa/Lusaka	Africa/Lusaka
+ZW	Africa/Harare	Africa/Harare

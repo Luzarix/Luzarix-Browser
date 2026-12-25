@@ -1,97 +1,70 @@
-//! Time zones of a country (IANA `zone.tab`, public domain): the zone whose main city is nearest to a position, or
-//! the country's first zone without one.
-
-use std::sync::OnceLock;
+//! The time zone of a place, under the name Chrome on Windows gives it.
+//!
+//! Windows has time zones of its own, and Chrome turns the one of the computer into one IANA name per country: a
+//! computer in Büsingen says `Europe/Berlin`, one in Kolkata `Asia/Calcutta`. A site that compares the zone with the
+//! address must find the clock of that place, and a name real computers there have. The tables are made by
+//! `tools/geo/make_zone_tables.py`: the names from ICU, the places from the cities of GeoNames.
 
 use lb_profile_schema::locale::{CountryCode, TimeZoneName};
 
-const TABLE: &str = include_str!("../data/zone.tab");
+/// `country, name, every zone it stands for`; the zone of most people of a country comes first.
+const ZONES: &str = include_str!("../data/zones.txt");
+/// `country, name, cities` of the countries with several zones; hundredths of a degree.
+const CITIES: &str = include_str!("../data/cities.txt");
 
-/// One row: country, latitude, longitude, zone.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ZoneRow {
-    /// ISO 3166 country code.
-    pub country: String,
-    /// Latitude of the zone's main city.
-    pub latitude: f64,
-    /// Longitude of the zone's main city.
-    pub longitude: f64,
-    /// IANA zone name.
-    pub zone: String,
-}
-
-/// `±DDMM[SS]` or `±DDDMM[SS]` → degrees.
-fn degrees(text: &str, degree_digits: usize) -> Option<f64> {
-    let sign = match text.as_bytes().first()? {
-        b'+' => 1.0,
-        b'-' => -1.0,
-        _ => return None,
-    };
-    let digits = &text[1..];
-    let whole: f64 = digits.get(..degree_digits)?.parse().ok()?;
-    let minutes: f64 = digits.get(degree_digits..degree_digits + 2)?.parse().ok()?;
-    let seconds: f64 = digits
-        .get(degree_digits + 2..)
-        .filter(|s| !s.is_empty())
-        .map_or(Some(0.0), |s| s.parse().ok())?;
-    Some(sign * (whole + minutes / 60.0 + seconds / 3600.0))
-}
-
-fn row(line: &str) -> Option<ZoneRow> {
-    let mut columns = line.split('\t');
-    let country = columns.next()?.to_string();
-    let position = columns.next()?;
-    let zone = columns.next()?.to_string();
-    let split = position[1..].find(['+', '-'])? + 1;
-    let (latitude, longitude) = position.split_at(split);
-    Some(ZoneRow {
-        country,
-        latitude: degrees(latitude, 2)?,
-        longitude: degrees(longitude, 3)?,
-        zone,
+/// The rows of a country in one of the tables: the name and the third column.
+fn rows<'a>(table: &'a str, country: &'a CountryCode) -> impl Iterator<Item = (&'a str, &'a str)> {
+    table.lines().filter_map(move |line| {
+        line.strip_prefix(country.0.as_str())?
+            .strip_prefix('\t')?
+            .split_once('\t')
     })
 }
 
-/// Every row of the table.
-pub fn rows() -> &'static [ZoneRow] {
-    static ROWS: OnceLock<Vec<ZoneRow>> = OnceLock::new();
-    ROWS.get_or_init(|| {
-        TABLE
-            .lines()
-            .filter(|line| !line.starts_with('#') && !line.trim().is_empty())
-            .filter_map(row)
-            .collect()
-    })
+/// The name of `zone`, any IANA name, on a computer in `country`.
+fn shown<'a>(country: &'a CountryCode, zone: &str) -> Option<&'a str> {
+    rows(ZONES, country)
+        .find(|(_, zones)| zones.split(' ').any(|known| known == zone))
+        .map(|(name, _)| name)
 }
 
-/// A rough distance for comparing positions (equirectangular, in degrees).
-fn distance(latitude: f64, longitude: f64, row: &ZoneRow) -> f64 {
-    let x = (row.longitude - longitude) * ((latitude + row.latitude) / 2.0).to_radians().cos();
-    let y = row.latitude - latitude;
-    x.hypot(y)
+/// `lat,lon` in hundredths of a degree → degrees.
+fn place(text: &str) -> Option<(f64, f64)> {
+    let (latitude, longitude) = text.split_once(',')?;
+    let degrees = |part: &str| part.parse::<i32>().ok().map(|n| f64::from(n) / 100.0);
+    Some((degrees(latitude)?, degrees(longitude)?))
 }
 
-/// The zone of `country` nearest to `position` (latitude, longitude), or its first zone.
-pub fn zone_for(country: &CountryCode, position: Option<(f64, f64)>) -> Option<TimeZoneName> {
-    let candidates = rows().iter().filter(|r| r.country == country.0);
-    let chosen = match position {
-        Some((latitude, longitude)) => candidates.min_by(|a, b| {
-            distance(latitude, longitude, a).total_cmp(&distance(latitude, longitude, b))
-        }),
-        None => candidates.into_iter().next(),
-    }?;
-    Some(TimeZoneName(chosen.zone.clone()))
+/// A rough distance for comparing places near each other, in degrees.
+fn distance(from: (f64, f64), to: (f64, f64)) -> f64 {
+    let around = (to.1 - from.1 + 540.0).rem_euclid(360.0) - 180.0;
+    let east = around * ((from.0 + to.0) / 2.0).to_radians().cos();
+    east.hypot(to.0 - from.0)
 }
 
-/// The time zone for a position in `country`: the GeoIP database's own zone when it names one, else the nearest zone
-/// of the country, else UTC.
+/// The zone of the city of `country` nearest to `position`; None for a country with one zone.
+fn nearest(country: &CountryCode, position: (f64, f64)) -> Option<&str> {
+    rows(CITIES, country)
+        .flat_map(|(name, cities)| {
+            cities
+                .split(' ')
+                .filter_map(place)
+                .map(move |city| (name, distance(position, city)))
+        })
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(name, _)| name)
+}
+
+/// The time zone for a position (latitude, longitude) in `country`: the one the GeoIP database names, else that of the
+/// nearest city, else the zone of most people of the country, else UTC.
 pub fn timezone(
     country: &CountryCode,
     database_zone: Option<&str>,
     position: Option<(f64, f64)>,
 ) -> TimeZoneName {
-    database_zone
-        .map(|zone| TimeZoneName(zone.to_string()))
-        .or_else(|| zone_for(country, position))
-        .unwrap_or_else(|| TimeZoneName("UTC".into()))
+    let found = database_zone
+        .map(|zone| shown(country, zone).unwrap_or(zone))
+        .or_else(|| nearest(country, position?))
+        .or_else(|| rows(ZONES, country).next().map(|(name, _)| name));
+    TimeZoneName(found.unwrap_or("UTC").into())
 }
