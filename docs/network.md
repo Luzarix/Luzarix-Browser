@@ -25,6 +25,10 @@ engine network service (closed)                lbd gateway                      
   or as literal IPs.
 - **Route** of a profile: its upstream (the proxy of `network.proxy`, or `direct`) and its policy (UDP allowed or
   not). Upstreams: HTTP and HTTPS `CONNECT`, SOCKS4, SOCKS4a, SOCKS5 with authentication and UDP; later more.
+- **Connections kept ready**: a SOCKS5 proxy takes four round trips per connection (reach it, greeting, login,
+  target), and one page connects to dozens of hosts. While a profile's route is used, four connections wait logged in,
+  so a host costs the last round trip only. One waits 20 s at most; if the proxy has ended it meanwhile, the session
+  opens its own. Nothing is asked of the proxy on a waiting connection, so no site sees it.
 - **Kill switch**: a session whose upstream fails gets a SOCKS5 failure reply — `0x03` the proxy is unreachable,
   `0x04` a name could not be resolved or the proxy did not reach the target, `0x05` the proxy refused the target,
   `0x06` a time limit passed, `0x01` any other failure (wrong proxy login, TLS, protocol). A target the proxy did not

@@ -102,6 +102,10 @@ pub(crate) async fn open(
     })
 }
 
+/// Connections that wait logged in at a profile's proxy while it is used: a page that connects to a few hosts at once
+/// finds them, a quiet profile keeps none.
+const READY: usize = 4;
+
 /// The resolver of target names and the DNS-over-HTTPS server it asks.
 pub(crate) type TargetNames = (DohServer, Arc<dyn Resolve>);
 
@@ -134,7 +138,10 @@ pub(crate) fn settings(service: &Service) -> ApiResult<Settings> {
 /// The profile's way out: its proxy, or the direct connector without one. A proxy that is not in the list (or
 /// cannot be used) is an error: the profile does not start rather than go out another way.
 pub(crate) fn way(service: &Service, profile: &Profile) -> ApiResult<Way> {
-    let settings = settings(service)?;
+    let settings = Settings {
+        ready: READY,
+        ..settings(service)?
+    };
     let Some(proxy) = &profile.network.proxy else {
         return Ok(Way::Upstream(lb_upstream::direct(&settings)));
     };

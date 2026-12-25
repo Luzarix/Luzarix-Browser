@@ -2,6 +2,7 @@
 //! name unresolved, UDP ASSOCIATE.
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::sync::Arc;
 
 use lb_socks::socks5::{
     AuthStatus, Command, Greeting, Method, MethodSelection, Reply, ReplyCode, Request, UserPass,
@@ -13,6 +14,7 @@ use tokio::net::TcpStream;
 use crate::endpoint::{Credentials, Endpoint};
 use crate::error::{UpstreamError, UpstreamResult};
 use crate::names::addresses;
+use crate::ready::Ready;
 use crate::timeouts::within;
 use crate::udp::UdpAssociation;
 use crate::wire::read_message;
@@ -22,12 +24,14 @@ use crate::{Associating, Connecting, Tunnel, Upstream};
 #[derive(Debug)]
 pub struct Socks5 {
     endpoint: Endpoint,
+    ready: Arc<Ready>,
 }
 
 impl Socks5 {
-    /// A proxy at `endpoint`.
-    pub fn new(endpoint: Endpoint) -> Socks5 {
-        Socks5 { endpoint }
+    /// A proxy at `endpoint`; `ready` connections wait there logged in while it is used.
+    pub fn new(endpoint: Endpoint, ready: usize) -> Socks5 {
+        let ready = Ready::at(endpoint.clone(), ready);
+        Socks5 { endpoint, ready }
     }
 
     /// A connection to the proxy, logged in, after `command` for `target` was granted; returns the bound address.
@@ -36,13 +40,18 @@ impl Socks5 {
         command: Command,
         target: &Destination,
     ) -> UpstreamResult<(TcpStream, Destination)> {
-        let mut stream = self.endpoint.dial().await?;
-        let credentials = self.endpoint.credentials.as_ref();
-        let bound = within(self.endpoint.timeouts.handshake, "proxy handshake", async {
-            negotiate(&mut stream, credentials).await?;
-            request(&mut stream, command, target).await
-        })
-        .await?;
+        let limit = self.endpoint.timeouts.handshake;
+        if let Some(mut stream) = self.ready.take() {
+            let asked = request(&mut stream, command, target);
+            match within(limit, "proxy handshake", asked).await {
+                // The proxy closed it just then and asked nobody for the target.
+                Err(UpstreamError::Protocol(_) | UpstreamError::Io(_)) => {}
+                answered => return answered.map(|bound| (stream, bound)),
+            }
+        }
+        let mut stream = self.ready.open().await?;
+        let asked = request(&mut stream, command, target);
+        let bound = within(limit, "proxy handshake", asked).await?;
         Ok((stream, bound))
     }
 

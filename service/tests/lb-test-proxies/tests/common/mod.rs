@@ -38,6 +38,7 @@ pub fn settings(names: Arc<FixedNames>) -> Settings {
             handshake: Duration::from_secs(3),
         },
         extra_roots: roots(),
+        ready: 0,
     }
 }
 
