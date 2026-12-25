@@ -25,6 +25,7 @@ getrandom = "0.4.3"
 jsonschema = { version = "0.64.1", default-features = false }
 lb-api = { path = "crates/contracts/lb-api" }
 lb-api-client = { path = "crates/clients/lb-api-client" }
+lb-calls = { path = "crates/logic/lb-calls" }
 lb-catalog = { path = "crates/logic/lb-catalog" }
 lb-control = { path = "crates/contracts/lb-control" }
 lb-diag = { path = "crates/platform/lb-diag" }
