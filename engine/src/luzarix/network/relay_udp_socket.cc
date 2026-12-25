@@ -92,7 +92,7 @@ int RelayUdpSocket::SendTo(net::IOBuffer* buf,
                            int buf_len,
                            const net::IPEndPoint& address,
                            net::CompletionOnceCallback callback) {
-  if (!udp_) {
+  if (!udp_ || ended_) {
     return net::ERR_SOCKET_NOT_CONNECTED;
   }
   const base::span<const uint8_t> payload =
@@ -118,7 +118,7 @@ int RelayUdpSocket::RecvFrom(net::IOBuffer* buf,
                              int buf_len,
                              net::IPEndPoint* address,
                              net::CompletionOnceCallback callback) {
-  if (!udp_) {
+  if (!udp_ || ended_) {
     return net::ERR_SOCKET_NOT_CONNECTED;
   }
   read_buffer_ = buf;
@@ -150,6 +150,9 @@ int RelayUdpSocket::ReadWrapped() {
 }
 
 void RelayUdpSocket::OnReceived(int result) {
+  if (ended_) {
+    return;
+  }
   int payload = Unwrap(result);
   if (payload == net::ERR_INVALID_RESPONSE) {
     payload = ReadWrapped();

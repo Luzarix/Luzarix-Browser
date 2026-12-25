@@ -4,7 +4,6 @@
 use std::io;
 use std::net::Ipv4Addr;
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
 
 use lb_socks::socks5::{
     AuthStatus, Command, Greeting, Method, MethodSelection, Reply, ReplyCode, Request, UserPass,
@@ -15,7 +14,7 @@ use tokio::io::AsyncWriteExt;
 use tokio::net::TcpStream;
 
 use crate::serve::{connect_target, listen, pipe};
-use crate::{ProxyOptions, Seen, TestServer, relay};
+use crate::{ProxyOptions, Seen, TestServer, one_less, relay};
 
 /// A SOCKS5 proxy.
 pub async fn socks5_proxy(options: ProxyOptions) -> TestServer {
@@ -108,11 +107,7 @@ async fn connect(
 ) -> io::Result<()> {
     let host = host_of(&target.address);
     seen.push(format!("{host}:{}", target.port));
-    let refusals = &options.refusals;
-    if refusals
-        .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1))
-        .is_ok()
-    {
+    if one_less(&options.refusals) {
         return reply(&mut client, ReplyCode::HostUnreachable, nowhere()).await;
     }
     match connect_target(&options.names, &host, target.port).await {
