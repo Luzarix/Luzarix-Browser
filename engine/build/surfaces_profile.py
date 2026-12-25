@@ -38,10 +38,13 @@ def expected_of(model: dict, engine_version: str) -> dict:
     return exp
 
 
-def rects_reference(model: dict, stock: dict, again: dict) -> dict:
-    """Rectangles follow the scale: at another scale than this computer's they are compared after a restart."""
-    screen = results(stock, "main").get("screen") or {}
-    return stock if screen.get("dpr") == model["device"]["screens"][0]["dpr"] else again
+def same_computer(model: dict) -> tuple[str, ...]:
+    """The switches that give Chrome itself the model's screen scale and ClearType setting: rectangles, form controls
+    and text pixels are then compared with what Chrome draws on such a computer. The other text settings (standard
+    smoothing, another subpixel order) have no switch."""
+    tuned = (model["device"].get("text_rendering") or {}).get("tuned") or {}
+    return (f'--force-device-scale-factor={model["device"]["screens"][0]["dpr"]}',
+            *(f"--text-{name}={value}" for name, value in tuned.items()))
 
 
 def judge_values(checks: Checks, model: dict, exp: dict, stock: dict, mine: dict, again: dict) -> None:
@@ -63,7 +66,7 @@ def judge_device(checks: Checks, model: dict, stock: dict, mine: dict, again: di
     check_canvas(checks, stock, mine, again)
     check_webgl_readback(checks, stock, {LABEL: mine, f"{LABEL} after a restart": again})
     check_audio(checks, stock, {LABEL: (mine, model)})
-    check_client_rects(checks, rects_reference(model, stock, again), {LABEL: mine})
+    check_client_rects(checks, stock, {LABEL: mine})
     check_fonts(checks, CONTEXTS, stock, mine, None, model)
     if "voices" in model["voices"]:
         check_voices(checks, stock, mine, None, model)
@@ -92,7 +95,7 @@ def left_native(items: list[dict], checks: Checks, model: dict, stock: dict, min
 def judge(exe: Path, model: dict) -> dict:
     """The runs and checks of one model: {"exp", "stock", "mine", "checks", "extra"}."""
     exp = expected_of(model, common.Pins.read().chromium)
-    stock = run(exe, None, scaling=True)
+    stock = run(exe, None, scaling=True, switches=same_computer(model))
     mine = run(exe, model, scaling=True)
     again = run(exe, model)
     position = run_geolocation(exe, model)

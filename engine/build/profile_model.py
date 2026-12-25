@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 
 import common
+from gpu_family import with_sisters
 from profile_keyboard import keyboard_of_language
 
 CATALOG = common.ENGINE.parent / "service" / "crates" / "logic" / "lb-catalog" / "data"
@@ -110,8 +111,9 @@ def expand(profile: dict, resolved: dict) -> dict:
     """The engine model of a profile (or of a generated device with its seed)."""
     records, device = catalogue(), profile["device"]
     settings = settings_of(profile, resolved)
+    gpus = with_sisters(records.get("gpu_sets", []), records.get("gpu_cards", []))
     model = {"device": device,
-             "gpu": find(records.get("gpu_sets", []), device.get("gpu") or {}) or {"set": device.get("gpu")},
+             "gpu": find(gpus, device.get("gpu") or {}) or {"set": device.get("gpu")},
              "fonts": font_families(records.get("font_sets", []), device),
              "voices": voice_document(records.get("voice_sets", []), device), **settings}
     keys = keyboard_keys(records.get("keyboard_layouts", []), device["os"]["name"], settings["keyboard"])

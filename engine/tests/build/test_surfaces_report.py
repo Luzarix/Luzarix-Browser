@@ -8,11 +8,13 @@ import re
 from pathlib import Path
 
 import engine_checks
+import gpu_family
 import profile_keyboard
 import profile_model
 import report_rows
 import surfaces_report
 from surfaces_geolocation import check_geolocation, expected_position, with_position
+from surfaces_profile import same_computer
 from surfaces_values import Checks
 
 ENGINE = Path(__file__).resolve().parents[2]
@@ -58,6 +60,24 @@ def test_a_profile_becomes_the_engines_model():
     assert model["noise"] == profile["noise"]
     ready = json.loads(MODEL.read_text(encoding="utf-8"))
     assert profile_model.model_of(ready) is ready
+
+
+def test_a_card_nobody_recorded_has_the_set_of_its_architecture():
+    records = profile_model.catalogue()
+    sets = gpu_family.with_sisters(records["gpu_sets"], records["gpu_cards"])
+    assert len({s["id"] for s in sets}) == len(sets) > len(records["gpu_sets"])
+    super_ = next(s for s in sets if s["id"] == "nvidia-geforce-gtx-1660-super-21c4-d3d11-win11")
+    assert super_["unmasked_renderer"] == ("ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 SUPER (0x000021C4) Direct3D11 "
+                                           "vs_5_0 ps_5_0, D3D11)")
+    assert super_["webgl"] == records["gpu_sets"][0]["webgl"] and super_["source"]["origin"] == "derived"
+
+
+def test_chrome_is_compared_on_the_models_screen_and_text_setting():
+    model = json.loads(MODEL.read_text(encoding="utf-8"))
+    assert same_computer(model) == ("--force-device-scale-factor=1",)
+    model["device"]["screens"][0]["dpr"] = 1.25
+    model["device"]["text_rendering"] = {"smoothing": "cleartype", "tuned": {"contrast": 1.0, "gamma": 1.4}}
+    assert same_computer(model) == ("--force-device-scale-factor=1.25", "--text-contrast=1.0", "--text-gamma=1.4")
 
 
 def test_the_golden_models_of_the_service_are_built_the_same():
