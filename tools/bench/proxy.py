@@ -39,6 +39,7 @@ class Proxy:
         self.port = 0
         self.ports: set[int] = set()   # those its connections to the sites came from
         self.open: list[socket.socket] = []
+        self.gate = threading.Lock()   # a connection is either among the open ones when `down` comes, or refused
         self.up()
 
     def up(self) -> None:
@@ -48,13 +49,23 @@ class Proxy:
         threading.Thread(target=self.accept, args=(self.listener,), daemon=True).start()
 
     def down(self) -> None:
-        self.serving = False
         self.listener.close()
-        for connection in list(self.open):
+        with self.gate:
+            self.serving = False
+            ending, self.open = self.open, []
+        for connection in ending:
             with suppress(OSError):   # the other side ended it already
                 connection.shutdown(socket.SHUT_RDWR)
             connection.close()
-        self.open.clear()
+
+    def keep(self, connection: socket.socket) -> bool:
+        """From now on `down` ends the connection, whatever it is doing; False (and closed) when it came too late."""
+        with self.gate:
+            if self.serving:
+                self.open.append(connection)
+                return True
+        connection.close()
+        return False
 
     def accept(self, listener: socket.socket) -> None:
         while True:
@@ -62,8 +73,8 @@ class Proxy:
                 client, _ = listener.accept()
             except OSError:
                 return
-            self.open.append(client)   # from now on `down` ends it, whatever it is doing
-            threading.Thread(target=self.serve, args=(client,), daemon=True).start()
+            if self.keep(client):
+                threading.Thread(target=self.serve, args=(client,), daemon=True).start()
 
     def serve(self, client: socket.socket) -> None:
         try:
@@ -80,11 +91,9 @@ class Proxy:
                 return
             target = socket.create_connection(("127.0.0.1" if host == FAR else host, port), 10)
             target.settimeout(None)
-            self.open.append(target)
-            self.ports.add(target.getsockname()[1])
-            if not self.serving:
-                target.close()
+            if not self.keep(target):
                 raise ConnectionError("down")
+            self.ports.add(target.getsockname()[1])
             client.sendall(b"\x05\x00\x00\x01" + bytes(6))
         except OSError:
             client.close()
