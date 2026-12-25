@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from bound_session import RENEW, START, BoundSession
 from engine_session import Pages
 from local_gateway import LocalRoute
 from reporting_check import certificate
@@ -57,18 +58,21 @@ STAY = b"""<!doctype html><script>(async () => {
 
 class Site:
     """The pages over HTTPS (`pages`), what comes without it (`plain`), and the route that leads to them. `trusted` is
-    the switch that makes an engine accept the certificate made for this run."""
+    the switch that makes an engine accept the certificate made for this run. `/set` also binds the session to a key of
+    the browser (`bound`)."""
 
     def __init__(self, folder: Path):
         tls, key = certificate(folder)
         self.trusted = f"--ignore-certificate-errors-spki-list={key}"
+        self.bound = BoundSession()
         # `/stay` is never cached: the restored tab must ask for it again, so its request shows the session came back
         # and carries the cookies of the moved profile (from the HTTP cache it would make no request at all).
         self.pages = Pages({"/fill": FILL, "/set": SET, "/frame": IN_FRAME, "/stay": STAY, "/again": b"<!doctype html>"},
                            headers={"/set": {"Set-Cookie": "sid=s1; Path=/; HttpOnly; SameSite=Lax",
                                              "Strict-Transport-Security": "max-age=31536000",
-                                             "Alt-Svc": 'h3=":443"; ma=86400'},
+                                             "Alt-Svc": 'h3=":443"; ma=86400', **self.bound.registration()},
                                     "/stay": {"Cache-Control": "no-store"}}, tls=tls)
+        self.pages.answers = {START: self.bound.answer, RENEW: self.bound.answer}
         self.plain = Pages({"/again": b"<!doctype html>"})
         ports = {443: self.pages.server.server_port, 80: self.plain.server.server_port}
         self.route = LocalRoute({"shop.test": ports, "frame.test": ports})

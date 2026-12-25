@@ -4,15 +4,17 @@ Both hosts run as the service starts them (ADR 0008) on a route that leads only 
 sites `https://shop.test` and, embedded in it, `https://frame.test` (`continuity_pages.py`). Run 1 — host A opens the
 profile over `lbc/1` (model, data key, `restore_session`); the start page fills Local Storage with records that `/stay`
 deletes later, `/set` gives a session cookie (HttpOnly, from the server) and a persistent one, a Local Storage token,
-an IndexedDB record, storage inside the frame, and tells the browser to use HTTPS only and that HTTP/3 is there. The
-databases are compacted, the continuity digest is taken, the host shut down.
+an IndexedDB record, storage inside the frame, tells the browser to use HTTPS only and that HTTP/3 is there, and binds
+the session to a key of the browser (`bound_session.py`). The databases are compacted, the continuity digest is taken,
+the host shut down.
 The profile's `user-data` folder is copied to another place; host B (another host folder, so another `Local State`
 and another installation key) opens the copy with the same data key and no start pages.
 Pass: the compaction takes the deleted records off the disk and nothing else; the session brings `/stay` back, its
 request carries both cookies, the page reads its token and record and sees the model (user agent, cores, time zone,
-screen) in both runs; the two digests are equal; a first plain address of the site goes to HTTPS at once; the digest
-knows both remembered facts and the frame's own partition; the cookies are stored under the data key (`l10`); tracked
-preferences were not reset.
+screen) in both runs; the bound cookie, long run out, is given again for a proof of the same key; the two digests are
+equal, though the second one is taken with no page of the site open; a first plain address of the site goes to HTTPS at
+once; the digest knows both remembered facts and the frame's own partition; the cookies are stored under the data key
+(`l10`); tracked preferences were not reset; the profile has no file the file map does not know.
 
 Usage: python engine/build/continuity_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -27,9 +29,12 @@ import shutil
 import sqlite3
 import sys
 import tempfile
+import time
 from pathlib import Path
 
+import bound_session
 import common
+import file_map
 from continuity_pages import FILLER_BYTES, FRAME, SHOP, Site
 from lbc_host import Host
 from surfaces_expect import expected
@@ -40,22 +45,26 @@ LOCKS = {"lockfile", "SingletonLock", "SingletonCookie", "SingletonSocket", "LOC
 
 
 def first_run(host: Host, site: Site) -> dict:
-    """Fills, sets, compacts and takes the digest."""
+    """Fills, sets, compacts; the bound cookie runs out before the profile moves."""
     site.wait(1)
     host.call("contexts.flush", {"profile": PROFILE})
     page = host.wait_event("page.created", 30)["page"]["id"]
     host.call("pages.navigate", {"profile": PROFILE, "page": page, "url": f"{SHOP}/set", "wait": "load"})
     site.wait(2)
+    time.sleep(bound_session.SECONDS)
     host.call("contexts.flush", {"profile": PROFILE})
-    return {"compacted": host.call("contexts.compact", {"profile": PROFILE})}
+    return {"compacted": host.call("contexts.compact", {"profile": PROFILE}), "bound": len(site.bound.cookies)}
 
 
 def moved_run(host: Host, site: Site) -> dict:
-    """The restored tab reports; then the site is asked for without HTTPS."""
+    """The restored tab reports; then the site is asked for without HTTPS, and its page closed."""
     site.wait(3)
     page = host.wait_event("page.created", 30)["page"]["id"]
     host.call("pages.navigate", {"profile": PROFILE, "page": page, "url": f"{SHOP}/again".replace("https", "http"),
                                  "wait": "load"})
+    host.call("pages.open", {"profile": PROFILE, "url": "about:blank"})
+    host.call("pages.close", {"profile": PROFILE, "page": page})
+    time.sleep(1)
     return {}
 
 
@@ -97,8 +106,10 @@ def preferences_reset(user_data: Path) -> bool:
     return "preference_reset_time" in preferences.get("prefs", {})
 
 
-def without_connections(digest: dict) -> dict:
-    return {name: value for name, value in digest.items() if name != "connections"}
+def lasting(digest: dict) -> dict:
+    """The digest without what a visit changes by itself: the connections, the bound cookie of a few seconds."""
+    kept = [cookie for cookie in digest.get("cookies", []) if cookie["name"] != "bound"]
+    return {**{name: value for name, value in digest.items() if name != "connections"}, "cookies": kept}
 
 
 def judged(first: dict, moved: dict, site: Site, user_data: Path) -> dict[str, bool]:
@@ -108,14 +119,17 @@ def judged(first: dict, moved: dict, site: Site, user_data: Path) -> dict[str, b
     facts, moved_facts = before.get("connections", []), after.get("connections", [])
     opened, restored = site.pages.reports[1], site.pages.reports[2]
     stays = [r["headers"].get("cookie", "") for r in site.pages.requests if r["path"] == "/stay"]
+    renewed = site.bound.cookies[max(first["bound"], 1):]
     unpartitioned = hashlib.sha256(f"ls:{FRAME}\n".encode()).hexdigest()
     size = first["compacted"]
     return {"the deleted records left the disk":
             size["before_bytes"] > FILLER_BYTES > size["after_bytes"] * 4 and size["after_bytes"] > 0,
             "session restored /stay": len(stays) >= 2,
             "both cookies sent": all(c in stays[-1] for c in ("sid=s1", "keep=k1")),
+            "the bound session renewed with its key": not site.bound.refused
+            and any(f"bound={cookie}" in stays[-1] for cookie in renewed),
             "local storage": restored.get("token") == "t1", "indexeddb": restored.get("idb") == "r1",
-            "digests equal": without_connections(before) == without_connections(after),
+            "digests equal": lasting(before) == lasting(after),
             "remembered connections moved": all(fact in moved_facts for fact in facts)
             and {fact["kind"] for fact in moved_facts} == {"strict_transport", "alternative_service"},
             "HTTPS at once": not site.plain.requests and any(r["path"] == "/again" for r in site.pages.requests),
@@ -123,6 +137,7 @@ def judged(first: dict, moved: dict, site: Site, user_data: Path) -> dict[str, b
             after["storage"].get(FRAME, {}).get("keys") not in (None, unpartitioned),
             "cookies under the data key": stored_tags(user_data) == {"l10"},
             "preferences kept": not preferences_reset(user_data),
+            "no file outside the map": not file_map.unmapped(user_data),
             "model in the page": model_seen(opened) and model_seen(restored)}
 
 
@@ -143,7 +158,9 @@ def main(argv: list[str] | None = None) -> int:
         checks = judged(*seen, site, moved)
     finally:
         site.close()
-    result = {"checks": checks, "runs": seen, "reports": site.pages.reports, "names": sorted(set(site.route.names))}
+    result = {"checks": checks, "runs": seen, "reports": site.pages.reports, "names": sorted(set(site.route.names)),
+              "bound": {"given": len(site.bound.cookies), "refused": site.bound.refused},
+              "outside the map": file_map.unmapped(moved)}
     (args.out / "continuity.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     for name, passed in checks.items():
         print(f"{'ok  ' if passed else 'FAIL'} {name}")
