@@ -31,9 +31,11 @@ The manifest carries `"format": "lbx/1"`. A reader refuses another major version
 - **age** (v1): encryption of the whole stream with authentication (ChaCha20-Poly1305, 64 KiB chunks). Recipients:
   X25519 keys of the recipients' managers, or a passphrase (scrypt). Nothing is visible outside the encryption header:
   no profile name, proxy or site.
-- **zstd**: level 19, long-distance matching (window 64 MiB), multithreaded; a batch of profiles is one stream, so
-  similar data of different profiles compresses together. Until stage E builds on macOS itself, the macOS service
-  writes the fast level (the same format); every reader uses a pure-Rust decoder (windows up to 128 MiB).
+- **zstd**: long-distance matching (window 64 MiB); a batch of profiles is one stream, so similar data of different
+  profiles compresses together. Level 19 for an archive up to 2 MiB, level 3 for a bigger one: site data is mostly
+  compressed already, so a stronger level saves a few per cent and takes tens of times as long. Until stage E builds
+  on macOS itself, the macOS service writes the fast level (the same format); every reader uses a pure-Rust decoder
+  (windows up to 128 MiB).
 - **tar** (POSIX ustar / pax): regular files only, entries in this order:
 
 ```
@@ -149,6 +151,9 @@ the exact list of differences (for example a proxy with another country).
 
 A file this computer wrote is recognised by its own key: the sender is `own`, `known` and `trusted`, and there is no
 warning.
+
+While a file is written, the profiles in it do not start and cannot be deleted or updated from another file (`busy`);
+a move holds them until they are marked as handed over. Copies of one profile may be written at the same time.
 
 `profiles.export_preview` gives the sizes before an export. A site is what a folder of the profile names (its
 IndexedDB databases): `exclude_sites` leaves those out, the site's cookies still travel.

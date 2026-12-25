@@ -1,34 +1,48 @@
-//! zstd of transfer files. Writing: the reference zstd at level 19 with long-distance matching (window 64 MiB) and
-//! worker threads on Windows; the pure-Rust encoder (fast level) on other systems until stage E builds there. Reading:
-//! the pure-Rust decoder everywhere (files come from someone else's hands), windows up to 128 MiB.
+//! zstd of transfer files. Writing: the reference zstd with long-distance matching (window 64 MiB) on Windows, a strong
+//! level for small archives and a fast one for the rest; the pure-Rust encoder (fast level) on other systems until
+//! stage E builds there. Reading: the pure-Rust decoder everywhere (files come from someone else's hands), windows up
+//! to 128 MiB.
 
 use std::io::{self, Read, Write};
 
 use crate::error::{TransferError, TransferResult};
 
-/// zstd level of transfer files.
-pub const LEVEL: i32 = 19;
+/// The largest archive that is compressed at the strong level, in bytes.
+pub const SMALL: u64 = 2 << 20;
+
+/// zstd level of an archive of `size` bytes. Site data is mostly compressed already (pictures, scripts in the caches):
+/// a stronger level saves a few per cent of a big archive and takes tens of times as long.
+pub fn level(size: u64) -> i32 {
+    if size <= SMALL { 19 } else { 3 }
+}
 
 /// log2 of the long-distance window.
 pub const WINDOW_LOG: u32 = 26;
 
-/// Compresses `input` into `output`.
+/// Worker threads: the fast level keeps up with a disk on two, and each one holds buffers of its own.
 #[cfg(windows)]
-pub fn compress(mut input: impl Read, output: impl Write) -> io::Result<()> {
-    let mut encoder = zstd::stream::Encoder::new(output, LEVEL)?;
+const WORKERS: u32 = 2;
+
+/// Compresses the `size` bytes of `input` into `output`.
+#[cfg(windows)]
+pub fn compress(mut input: impl Read, size: u64, output: impl Write) -> io::Result<()> {
+    let mut encoder = zstd::stream::Encoder::new(output, level(size))?;
+    // The size makes the window and the tables of a small archive small, here and at the reader.
+    encoder.set_pledged_src_size(Some(size))?;
     encoder.long_distance_matching(true)?;
     encoder.window_log(WINDOW_LOG)?;
     encoder.include_checksum(true)?;
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
-    encoder.multithread(u32::try_from(threads).unwrap_or(1))?;
+    if size > SMALL {
+        encoder.multithread(WORKERS)?;
+    }
     io::copy(&mut input, &mut encoder)?;
     encoder.finish()?;
     Ok(())
 }
 
-/// Compresses `input` into `output`.
+/// Compresses the `size` bytes of `input` into `output`.
 #[cfg(not(windows))]
-pub fn compress(input: impl Read, output: impl Write) -> io::Result<()> {
+pub fn compress(input: impl Read, _size: u64, output: impl Write) -> io::Result<()> {
     ruzstd::encoding::compress(input, output, ruzstd::encoding::CompressionLevel::Fastest);
     Ok(())
 }
@@ -42,7 +56,7 @@ pub fn decompress<R: Read>(input: R) -> TransferResult<impl Read> {
 /// Compresses a small buffer.
 pub fn compress_bytes(bytes: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
-    let _ = compress(bytes, &mut out);
+    let _ = compress(bytes, bytes.len() as u64, &mut out);
     out
 }
 
