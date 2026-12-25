@@ -39,7 +39,7 @@ fn a_profile_travels_byte_for_byte() {
     );
     let staging = root.join("recipient/profiles/.import-1");
     let (_, staged) =
-        lb_transfer::import::unpack(&file, &recipient, None, &staging).expect("unpack");
+        lb_transfer::import::unpack(&file, &recipient, None, &staging, |_, _| ()).expect("unpack");
     let profile = &staged[0];
     assert_eq!(profile.profile.id.0.to_string(), PROFILE_ID);
     assert_eq!(profile.key.expose(), &[42; 32]);
@@ -171,7 +171,7 @@ fn an_exact_copy_carries_the_caches() {
     lb_transfer::export::export(&exact, &[source], &sender, |_, _| {}).expect("export");
     let staging = root.join("recipient/profiles/.import-1");
     let (_, staged) =
-        lb_transfer::import::unpack(&file, &recipient, None, &staging).expect("unpack");
+        lb_transfer::import::unpack(&file, &recipient, None, &staging, |_, _| ()).expect("unpack");
     let cache = staged[0]
         .folder
         .join("user-data/Default/Cache/Cache_Data/f_000001");

@@ -6,6 +6,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use lb_api::ErrorKind;
+use lb_api::events::profile::ProfileImportProgress;
 use lb_api::methods::profiles::import::{ImportParams, ImportResult, OnConflict, ProfilesImport};
 use lb_api::methods::profiles::info::ProfileSummary;
 use lb_diag::Secret;
@@ -18,6 +19,7 @@ use crate::errors::{ApiResult, error, from_store};
 use crate::service::Service;
 use crate::transfer::adopt::adopt;
 use crate::transfer::continuity::{Expected, expect};
+use crate::transfer::progress::hundredths;
 use crate::transfer::sources::ProxyDocument;
 use crate::transfer::{from_transfer, identity, scratch};
 
@@ -114,9 +116,22 @@ async fn handle(
     let key = identity(service)?;
     let password = params.password.map(Secret::new);
     let staging = scratch(service, "import");
-    let (path, folder) = (params.path.0.clone(), staging.clone());
+    let (path, folder, events) = (params.path.clone(), staging.clone(), service.events.clone());
     let unpacked = tokio::task::spawn_blocking(move || {
-        unpack(Path::new(&path), &key, password.as_ref(), &folder)
+        let progress = hundredths(|done, total| {
+            events.publish(&ProfileImportProgress {
+                path: path.clone(),
+                done_bytes: done,
+                total_bytes: Some(total),
+            });
+        });
+        unpack(
+            Path::new(&path.0),
+            &key,
+            password.as_ref(),
+            &folder,
+            progress,
+        )
     })
     .await
     .map_err(|e| error(ErrorKind::InternalError, e.to_string()));

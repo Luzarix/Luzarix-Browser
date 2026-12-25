@@ -13,6 +13,7 @@ import { useToast } from "@/shared/ui/toaster";
 import { awaitContinuity } from "./continuity";
 import { profileSize, sizeText } from "./transfer";
 import { useImport, type ImportState } from "./use-import";
+import { useProgress } from "./use-progress";
 
 function Sender({ preview }: { preview: ImportPreview }) {
   const { t, language } = useI18n();
@@ -72,6 +73,8 @@ export function ImportDialog({ path, onClose }: { path: string | null; onClose: 
   const { t, tp } = useI18n();
   const toast = useToast();
   const state = useImport(path);
+  const percent = useProgress("profile.import_progress", state.busy === "adding" ? state.path.trim() : null);
+  const adding = percent === null ? t("import.adding") : t("import.adding_percent", { percent });
   const add = async () => {
     const result = await state.add();
     if (!result) return;
@@ -84,7 +87,7 @@ export function ImportDialog({ path, onClose }: { path: string | null; onClose: 
       {state.error && <p className="mr-auto self-center text-[12px] text-warning">{errorText(t, state.error)}</p>}
       <Button variant="ghost" onClick={onClose}>{t("editor.cancel")}</Button>
       {state.preview ? (
-        <Button data-testid="import-add" disabled={state.busy !== null} onClick={() => void add()}>{state.busy === "adding" ? t("import.adding") : t("import.add")}</Button>
+        <Button data-testid="import-add" className="tabular-nums" disabled={state.busy !== null} onClick={() => void add()}>{state.busy === "adding" ? adding : t("import.add")}</Button>
       ) : (
         <Button data-testid="import-open" disabled={!state.path.trim() || state.busy !== null} onClick={() => void state.open()}>{t("import.open")}</Button>
       )}

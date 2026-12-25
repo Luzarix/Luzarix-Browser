@@ -10,6 +10,7 @@ use sha2::{Digest, Sha256};
 use super::ExportRequest;
 use super::collect::{Planned, Source};
 use crate::error::{TransferError, TransferResult};
+use crate::progress::Counting;
 
 /// Name of the manifest entry.
 pub const MANIFEST_ENTRY: &str = "manifest.json";
@@ -31,23 +32,6 @@ impl<W: Write> Write for Hashing<W> {
 
     fn flush(&mut self) -> std::io::Result<()> {
         self.inner.flush()
-    }
-}
-
-/// A reader that reports progress.
-struct Counting<R: Read, F: FnMut(u64, u64)> {
-    inner: R,
-    done: u64,
-    total: u64,
-    progress: F,
-}
-
-impl<R: Read, F: FnMut(u64, u64)> Read for Counting<R, F> {
-    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
-        let read = self.inner.read(buffer)?;
-        self.done += read as u64;
-        (self.progress)(self.done, self.total);
-        Ok(read)
     }
 }
 
@@ -155,12 +139,7 @@ fn seal(
 ) -> TransferResult<()> {
     let mut encrypted = crate::crypto::encryption::encrypt(protect, output)?;
     let input = File::open(archive).map_err(|e| TransferError::io("the scratch archive", &e))?;
-    let counting = Counting {
-        inner: input,
-        done: 0,
-        total,
-        progress,
-    };
+    let counting = Counting::new(input, total, progress);
     crate::compress::compress(counting, total, &mut encrypted)
         .map_err(|e| TransferError::io("compression", &e))?;
     encrypted

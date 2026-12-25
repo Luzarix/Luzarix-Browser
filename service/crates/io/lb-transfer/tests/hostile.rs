@@ -98,8 +98,8 @@ fn line(path: &str, bytes: &[u8], class: &str, part: &str) -> Value {
 
 fn refused(case: &Case, file: &Path, needle: &str) {
     let staging = case.root.join("recipient/profiles/.import-x");
-    let error =
-        lb_transfer::import::unpack(file, &case.recipient, None, &staging).expect_err(needle);
+    let error = lb_transfer::import::unpack(file, &case.recipient, None, &staging, |_, _| ())
+        .expect_err(needle);
     assert_eq!(error.problem, TransferProblem::Rejected, "{error}");
     assert!(error.message.contains(needle), "{needle:?} not in {error}");
     assert!(!staging.exists(), "nothing stays behind ({needle})");

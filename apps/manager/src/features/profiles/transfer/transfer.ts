@@ -1,6 +1,7 @@
 /** The Transfer and Import dialogs' rules: recipient codes, a strong password, file names, sizes. */
 
 import type { ExportInclude, ExportPreview, ImportPreview } from "@/shared/api/transfer";
+import type { Notice } from "@/shared/api/types";
 
 const RECIPIENT = /^lbr1[02-9ac-hj-np-z]{20,200}$/;
 
@@ -41,6 +42,13 @@ export function sizeText(bytes: number): string {
     unit += 1;
   }
   return `${value >= 10 || unit === 0 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
+}
+
+/** The newest progress of the file whose path ends with `file`, in whole per cent; null when the events do not speak of it. */
+export function percentOf(notices: Notice[], method: string, file: string): number | null {
+  const of = notices.findLast((notice) => notice.method === method && String(notice.params.path).endsWith(file));
+  const [done, total] = [Number(of?.params.done_bytes), Number(of?.params.total_bytes)];
+  return total > 0 ? Math.min(100, Math.floor((done / total) * 100)) : null;
 }
 
 /** Every part of a previewed profile together. */
