@@ -18,6 +18,7 @@ use tokio::sync::OwnedSemaphorePermit;
 use crate::accounting::Counted;
 use crate::associate::associate;
 use crate::codes::reply_code;
+use crate::exit_move::{Pulse, left_behind};
 use crate::route::{Route, Routes, Way};
 use crate::{Limits, Shared};
 
@@ -154,7 +155,7 @@ async fn open(way: &dyn Upstream, target: &Destination) -> UpstreamResult<Tunnel
 }
 
 async fn connect(mut engine: TcpStream, route: &Route, target: &Destination, limits: &Limits) {
-    let mut cut = route.switch.watch();
+    let (mut cut, mut moves) = (route.switch.watch(), route.moves.watch());
     let upstream = match route.way() {
         Way::Upstream(upstream) => upstream,
         Way::Blocked(why) => {
@@ -184,10 +185,12 @@ async fn connect(mut engine: TcpStream, route: &Route, target: &Destination, lim
         return;
     }
     let _open = route.traffic.open();
-    let mut engine = Counted::new(engine, &route.traffic);
+    let pulse = Pulse::default();
+    let mut engine = Counted::new(engine, &route.traffic, &pulse);
     let size = limits.buffer;
     tokio::select! {
         _ = tokio::io::copy_bidirectional_with_sizes(&mut engine, &mut tunnel, size, size) => {}
         () = cut.cut() => {}
+        () = left_behind(&mut moves, &pulse) => {}
     }
 }

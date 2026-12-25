@@ -54,6 +54,6 @@ async fn an_exit_that_moves_with_the_association_is_the_one_it_moved_to() {
 #[tokio::test]
 async fn datagrams_from_elsewhere_are_told_when_connections_stay() {
     let service = ip_echo(&OLD.to_string()).await;
-    let told = (vec![OLD.into()], UdpSupport::Elsewhere(KEPT.into()), 2);
+    let told = (vec![OLD.into()], UdpSupport::Elsewhere(KEPT.into()), 3);
     assert_eq!(found(&service).await, told);
 }
