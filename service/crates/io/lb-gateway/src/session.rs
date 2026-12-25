@@ -110,7 +110,10 @@ async fn resolve(mut engine: TcpStream, route: &Route, target: &Destination) {
     };
     let resolved = match route.way() {
         Way::Upstream(_) if is_localhost(host) => Ok(vec![IpAddr::V4(Ipv4Addr::LOCALHOST)]),
-        Way::Upstream(upstream) => upstream.resolve(host).await,
+        Way::Upstream(upstream) => match upstream.resolve(host).await {
+            Err(UpstreamError::ResolveUnsupported) => route.names.addresses(route, host).await,
+            resolved => resolved,
+        },
         Way::Blocked(why) => Err(UpstreamError::Refused(why)),
     };
     let answer = resolved.map(|addresses| addresses.into_iter().next());
@@ -143,7 +146,11 @@ async fn open(way: &dyn Upstream, target: &Destination) -> UpstreamResult<Tunnel
             "this computer is not behind the proxy".into(),
         ));
     }
-    way.connect(target).await
+    match way.connect(target).await {
+        // Proxies whose exits are home connections lose one now and then: the next try takes another.
+        Err(UpstreamError::Unreached(_)) => way.connect(target).await,
+        opened => opened,
+    }
 }
 
 async fn connect(mut engine: TcpStream, route: &Route, target: &Destination, limits: &Limits) {

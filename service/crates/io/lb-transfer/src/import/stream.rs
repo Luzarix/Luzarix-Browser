@@ -12,9 +12,10 @@ use sha2::{Digest, Sha256};
 
 use super::checks::{Contents, check};
 use crate::error::{TransferError, TransferResult};
-use crate::export::writer::MANIFEST_ENTRY;
+use crate::export::archive::MANIFEST_ENTRY;
 use crate::identity::TransferIdentity;
 use crate::limits::MAX_MANIFEST;
+use crate::progress::Counting;
 
 /// An opened file: the checked manifest and who signed it.
 #[derive(Debug, Clone)]
@@ -39,16 +40,19 @@ fn refused(message: impl Into<String>) -> TransferError {
     TransferError::rejected(message)
 }
 
-/// Reads the whole file, handing every entry to `sink`; returns the opened manifest.
+/// Reads the whole file, handing every entry to `sink` and the bytes read (done, in all) to `progress`; returns the
+/// opened manifest.
 pub fn read(
     path: &Path,
     identity: &TransferIdentity,
     password: Option<&Secret<String>>,
     sink: &mut dyn EntrySink,
+    progress: impl FnMut(u64, u64),
 ) -> TransferResult<Opened> {
     let file = File::open(path).map_err(|e| TransferError::io("the transfer file", &e))?;
     let file_size = file.metadata().map(|m| m.len()).unwrap_or(0);
-    let decrypted = crate::crypto::encryption::decrypt(BufReader::new(file), identity, password)?;
+    let input = BufReader::new(Counting::new(file, file_size, progress));
+    let decrypted = crate::crypto::encryption::decrypt(input, identity, password)?;
     let content = crate::compress::decompress(decrypted)?;
     let mut archive = tar::Archive::new(content);
     let mut entries = archive

@@ -6,7 +6,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use lb_api::ErrorKind;
-use lb_api::methods::profiles::import::{ImportParams, ImportResult, ProfilesImport};
+use lb_api::events::profile::ProfileImportProgress;
+use lb_api::methods::profiles::import::{ImportParams, ImportResult, OnConflict, ProfilesImport};
+use lb_api::methods::profiles::info::ProfileSummary;
 use lb_diag::Secret;
 use lb_engine_store::versions::older;
 use lb_profile_schema::{EngineVersion, ProfileState};
@@ -17,6 +19,7 @@ use crate::errors::{ApiResult, error, from_store};
 use crate::service::Service;
 use crate::transfer::adopt::adopt;
 use crate::transfer::continuity::{Expected, expect};
+use crate::transfer::progress::hundredths;
 use crate::transfer::sources::ProxyDocument;
 use crate::transfer::{from_transfer, identity, scratch};
 
@@ -86,6 +89,25 @@ fn extensions_off(staged: &mut StagedProfile) -> ApiResult<()> {
     std::fs::write(staged.folder.join("profile.json"), bytes).map_err(|e| from_store(e.into()))
 }
 
+/// Moves the unpacked profiles in, one after another; an error ends it at that profile.
+fn take_in(
+    service: &Service,
+    opened: &Opened,
+    staged: Vec<StagedProfile>,
+    (enable_extensions, on_conflict): (bool, OnConflict),
+    client: &str,
+) -> ApiResult<Vec<ProfileSummary>> {
+    let mut profiles = Vec::new();
+    for mut profile in staged {
+        if !enable_extensions {
+            extensions_off(&mut profile)?;
+        }
+        expect(&profile.folder, &expected(opened, &profile));
+        profiles.extend(adopt(service, profile, on_conflict, client)?);
+    }
+    Ok(profiles)
+}
+
 async fn handle(
     service: &Arc<Service>,
     context: &CallContext,
@@ -94,27 +116,30 @@ async fn handle(
     let key = identity(service)?;
     let password = params.password.map(Secret::new);
     let staging = scratch(service, "import");
-    let (path, folder) = (params.path.0.clone(), staging.clone());
+    let (path, folder, events) = (params.path.clone(), staging.clone(), service.events.clone());
     let unpacked = tokio::task::spawn_blocking(move || {
-        unpack(Path::new(&path), &key, password.as_ref(), &folder)
+        let progress = hundredths(|done, total| {
+            events.publish(&ProfileImportProgress {
+                path: path.clone(),
+                done_bytes: done,
+                total_bytes: Some(total),
+            });
+        });
+        unpack(
+            Path::new(&path.0),
+            &key,
+            password.as_ref(),
+            &folder,
+            progress,
+        )
     })
     .await
     .map_err(|e| error(ErrorKind::InternalError, e.to_string()));
     let result = match unpacked {
         Ok(Ok((opened, staged))) => {
             let engine_installed = engine_for(service, &opened.manifest.min_engine).await;
-            let mut profiles = Vec::new();
-            for mut profile in staged {
-                if !params.enable_extensions {
-                    extensions_off(&mut profile)?;
-                }
-                expect(&profile.folder, &expected(&opened, &profile));
-                if let Some(summary) = adopt(service, profile, params.on_conflict, &context.client)?
-                {
-                    profiles.push(summary);
-                }
-            }
-            Ok(ImportResult {
+            let rules = (params.enable_extensions, params.on_conflict);
+            take_in(service, &opened, staged, rules, &context.client).map(|profiles| ImportResult {
                 profiles,
                 engine_installed,
             })

@@ -37,7 +37,7 @@ pub async fn ip_echo(text: &str) -> TestServer {
 #[cfg(windows)]
 pub async fn https_ip_echo(text: &str) -> TestServer {
     let text: Arc<str> = text.into();
-    let acceptor = crate::https::acceptor();
+    let acceptor = crate::https::acceptor(&[]);
     listen(move |stream, seen| {
         let (text, acceptor) = (text.clone(), acceptor.clone());
         async move {

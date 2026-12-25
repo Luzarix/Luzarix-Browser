@@ -803,7 +803,7 @@
     ],
     "keyboard": "en-US",
     "webrtc": "tcp_only",
-    "quic": false,
+    "quic": true,
     "timezone": "UTC",
     "behavior": {
       "input": "natural"

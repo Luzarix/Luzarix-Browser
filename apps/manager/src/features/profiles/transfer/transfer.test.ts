@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { profileSize, recipientCodes, sizeText, strongPassword, transferFileName, chosenSize, totalsOf } from "./transfer";
+import { percentOf, profileSize, recipientCodes, sizeText, strongPassword, transferFileName, chosenSize, totalsOf } from "./transfer";
 
 const CODE = "lbr1qpzry9x8gf2tvdw0s3jn54khce6mua7l";
 
@@ -21,6 +21,21 @@ describe("transfer rules", () => {
     expect(transferFileName(["A", "B"], "2 profiles", now)).toBe("2 profiles 2026-12-18");
     expect([sizeText(512), sizeText(1536), sizeText(25 * 1024 * 1024)]).toEqual(["512 B", "1.5 KB", "25 MB"]);
     expect(profileSize({ id: "p", name: "n", revision: 1, os: "windows", parts: { data: 10, state: 5 } })).toBe(15);
+  });
+});
+
+describe("progress", () => {
+  const told = (method: string, path: string, done: number, total?: number) => ({ method, params: { path, done_bytes: done, total_bytes: total } });
+  it("takes the newest report of its own file", () => {
+    const notices = [
+      told("profile.export_progress", "C:/Downloads/Shop.lbprofile", 10, 200),
+      told("profile.export_progress", "C:/Downloads/Shop.lbprofile", 91, 200),
+      told("profile.export_progress", "C:/Downloads/Other.lbprofile", 200, 200),
+      told("profile.import_progress", "C:/Downloads/Shop.lbprofile", 200, 200),
+    ];
+    expect(percentOf(notices, "profile.export_progress", "Shop")).toBe(45);
+    expect(percentOf(notices, "profile.export_progress", "None")).toBeNull();
+    expect(percentOf([told("profile.export_progress", "a", 5)], "profile.export_progress", "a")).toBeNull();
   });
 });
 

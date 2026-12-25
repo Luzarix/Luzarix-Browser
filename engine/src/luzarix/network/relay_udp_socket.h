@@ -82,6 +82,9 @@ class RelayUdpSocket : public net::DatagramServerSocket {
   void OnControlWritten(int result);
   void ReadControl(size_t count);
   void OnControlRead(int result);
+  // The association ended after it worked: the socket fails from now on, so
+  // QUIC goes over to TCP at once instead of sending into nothing.
+  void End();
   void SendWaiting();
   // Appends the SOCKS5 address of |at| (type, address, port) to |out|.
   static void AppendEndpoint(std::vector<uint8_t>& out,
@@ -117,6 +120,7 @@ class RelayUdpSocket : public net::DatagramServerSocket {
   net::IPAddress model_address_;
   uint16_t local_port_ = 0;
   std::optional<net::IPEndPoint> relay_;
+  bool ended_ = false;
   scoped_refptr<net::IOBuffer> control_buffer_;
   std::vector<uint8_t> control_reply_;
   size_t control_wanted_ = 0;

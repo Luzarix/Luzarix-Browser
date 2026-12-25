@@ -1,6 +1,8 @@
-//! Export: stopped profiles → one `.lbprofile`. Pass one snapshots and hashes every entry ([`collect`]); the signed
-//! manifest goes first; pass two writes the tar and streams it through zstd and age into the file ([`writer`]).
+//! Export: stopped profiles → one `.lbprofile`. Pass one hashes every entry ([`collect`]); the signed manifest goes
+//! first; pass two reads them again as one tar ([`archive`]) through zstd and age into the file ([`writer`]). The caller
+//! keeps the profiles from changing meanwhile; a file that changed all the same ends the export.
 
+pub mod archive;
 pub mod collect;
 mod sizes;
 pub mod writer;

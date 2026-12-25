@@ -1,5 +1,5 @@
-//! Pass one of an export: every entry of every profile, snapshotted (data files are copied — SQLite compacted — into
-//! the scratch folder and cleared of what belongs to this computer, so the archive matches the hashes) and hashed.
+//! Pass one of an export: every entry of every profile, hashed. A file travels from where it lies, unless it is a SQLite
+//! database to compact (its copy is in the scratch folder) or holds something of this computer (cleared in memory).
 
 use std::fs::File;
 use std::io::Read;
@@ -15,17 +15,17 @@ use lb_formats::transfer_manifest::ContentEntry;
 use sha2::{Digest, Sha256};
 
 use super::{ExportRequest, ProfileSource};
-use crate::compact::{Copied, copy};
+use crate::compact::compacted;
 use crate::error::{TransferError, TransferResult};
-use crate::machine_state::leave_behind;
+use crate::machine_state::cleared;
 use crate::paths::{EntryKind, archive_path};
 
 /// Where the bytes of an entry come from.
 #[derive(Debug)]
 pub enum Source {
-    /// Held in memory (documents, the key).
+    /// Held in memory (documents, the key, cleared files).
     Bytes(Vec<u8>),
-    /// A snapshot in the scratch folder.
+    /// A file of the profile, or a compact copy in the scratch folder.
     File(PathBuf),
 }
 
@@ -58,7 +58,7 @@ pub fn placeholder_signature() -> Signature {
     }
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(super) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
@@ -150,6 +150,8 @@ pub fn plan(
             ));
         }
         let scratch = request.scratch.join(number.to_string());
+        std::fs::create_dir_all(&scratch)
+            .map_err(|e| TransferError::io("the scratch folder", &e))?;
         data_entries(request, source, map, &scratch, &mut plan)?;
     }
     Ok(plan)
@@ -185,25 +187,36 @@ fn data_entries(
         if excluded || !wanted(&request.include, rule.class, rule.part) {
             continue;
         }
-        let snapshot = scratch.join(format!("{}", plan.entries.len()));
-        std::fs::create_dir_all(scratch)
-            .map_err(|e| TransferError::io("the scratch folder", &e))?;
+        let copy = scratch.join(format!("{}", plan.entries.len()));
         let original = source.user_data.join(&relative);
-        if copy(&original, &snapshot).map_err(|e| TransferError::io(&relative, &e))?
-            == Copied::Compacted
-        {
-            plan.compacted += 1;
-        }
-        leave_behind(&relative, &snapshot).map_err(|e| TransferError::io(&relative, &e))?;
-        let (size, sha256) = hash_file(&snapshot).map_err(|e| TransferError::io(&relative, &e))?;
+        let (from, size, sha256) = prepared(&relative, original, copy, plan)
+            .map_err(|e| TransferError::io(&relative, &e))?;
         let path = archive_path(&source.id, &EntryKind::Data(relative));
-        let content = entry(path, size, sha256, rule.class, rule.part, site);
         plan.entries.push(Planned {
-            content,
-            source: Source::File(snapshot),
+            content: entry(path, size, sha256, rule.class, rule.part, site),
+            source: from,
         });
     }
     Ok(())
+}
+
+/// What travels as the file `relative`, which lies at `original`: its source, size and hash. `copy` is where a compact
+/// copy may go.
+fn prepared(
+    relative: &str,
+    original: PathBuf,
+    copy: PathBuf,
+    plan: &mut Plan,
+) -> std::io::Result<(Source, u64, String)> {
+    if let Some(bytes) = cleared(relative, &original)? {
+        let (size, sha256) = (bytes.len() as u64, hex(&Sha256::digest(&bytes)));
+        return Ok((Source::Bytes(bytes), size, sha256));
+    }
+    let compact = compacted(&original, &copy)?;
+    plan.compacted += usize::from(compact);
+    let file = if compact { copy } else { original };
+    let (size, sha256) = hash_file(&file)?;
+    Ok((Source::File(file), size, sha256))
 }
 
 /// Regular files under `root` as sorted `/`-separated relative paths (links are not followed).

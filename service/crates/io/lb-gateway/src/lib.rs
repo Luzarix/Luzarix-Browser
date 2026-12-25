@@ -15,6 +15,7 @@ mod dns_ports;
 pub mod kill_switch;
 pub mod limits;
 pub mod listener;
+mod names;
 pub mod resolver;
 pub mod route;
 pub mod session;
@@ -36,7 +37,6 @@ pub use route::{Route, Routes, Token, Way};
 pub(crate) struct Shared {
     pub(crate) routes: Routes,
     pub(crate) limits: Limits,
-    pub(crate) resolver: Arc<Resolver>,
     pub(crate) sessions: Arc<Semaphore>,
 }
 
@@ -56,10 +56,9 @@ impl Gateway {
     pub fn with_resolver(limits: Limits, resolver: Resolver) -> Gateway {
         Gateway {
             shared: Arc::new(Shared {
-                routes: Routes::default(),
+                routes: Routes::answered_by(resolver),
                 sessions: Arc::new(Semaphore::new(limits.sessions)),
                 limits,
-                resolver: Arc::new(resolver),
             }),
         }
     }
@@ -83,9 +82,7 @@ impl Gateway {
     /// route's way out. `None` for an unknown token.
     pub async fn dns_endpoint(&self, token: &Token) -> io::Result<Option<DnsEndpoint>> {
         match self.shared.routes.get(token.as_str()) {
-            Some(route) => dns::open(route, self.shared.resolver.clone())
-                .await
-                .map(Some),
+            Some(route) => dns::open(route).await.map(Some),
             None => Ok(None),
         }
     }

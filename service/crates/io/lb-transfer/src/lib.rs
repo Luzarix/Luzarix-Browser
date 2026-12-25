@@ -24,6 +24,7 @@ pub mod import;
 pub mod limits;
 pub mod machine_state;
 pub mod paths;
+mod progress;
 pub mod template;
 
 pub use error::{TransferError, TransferProblem};

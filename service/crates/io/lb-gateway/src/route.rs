@@ -10,6 +10,8 @@ use lb_upstream::Upstream;
 
 use crate::accounting::Traffic;
 use crate::kill_switch::KillSwitch;
+use crate::names::Names;
+use crate::resolver::Resolver;
 
 /// Where a route's traffic goes.
 #[derive(Debug, Clone)]
@@ -60,6 +62,8 @@ pub struct Route {
     pub switch: KillSwitch,
     /// The route's counters.
     pub traffic: Traffic,
+    /// The names asked for through it.
+    pub(crate) names: Names,
 }
 
 impl Route {
@@ -76,9 +80,18 @@ impl Route {
 #[derive(Debug, Default)]
 pub struct Routes {
     table: RwLock<HashMap<Token, Arc<Route>>>,
+    resolver: Arc<Resolver>,
 }
 
 impl Routes {
+    /// No routes yet; `resolver` answers the names of each.
+    pub(crate) fn answered_by(resolver: Resolver) -> Routes {
+        Routes {
+            table: RwLock::default(),
+            resolver: Arc::new(resolver),
+        }
+    }
+
     /// Adds a route; returns its token.
     pub fn add(&self, label: impl Into<String>, way: Way) -> Token {
         let token = Token::generate();
@@ -87,6 +100,7 @@ impl Routes {
             way: RwLock::new(way),
             switch: KillSwitch::default(),
             traffic: Traffic::default(),
+            names: Names::of(self.resolver.clone()),
         };
         self.table
             .write()

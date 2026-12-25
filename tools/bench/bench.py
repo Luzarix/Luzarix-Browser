@@ -22,16 +22,23 @@ KEYS = 60
 FIELD_AT = {"x": 60, "y": 18}
 SNAPSHOTS = 40
 SETTLE = 8
+FIRST_LOADS = 300
 LOOKUP_KEPT = 65   # the service holds the GeoIP database for a minute after the last lookup
 
 
-def idle(browser: Browser, seconds: float = 10) -> dict:
-    time.sleep(SETTLE)
-    first = browser.usage().service
+def busy_percent(browser: Browser, seconds: float) -> float:
+    first = browser.usage().service.cpu_seconds
     time.sleep(seconds)
-    last = browser.usage().service
-    return {"service_idle_cpu_percent": (last.cpu_seconds - first.cpu_seconds) / seconds * 100,
-            "service_idle_mb": last.private_bytes / summary.MB}
+    return (browser.usage().service.cpu_seconds - first) / seconds * 100
+
+
+def idle(browser: Browser) -> dict:
+    """Once the service has nothing left to do: its very first start loads Widevine and the translation models."""
+    until = time.monotonic() + FIRST_LOADS
+    while busy_percent(browser, SETTLE) > 5 and time.monotonic() < until:
+        pass
+    return {"service_idle_cpu_percent": busy_percent(browser, 10),
+            "service_idle_mb": browser.usage().service.private_bytes / summary.MB}
 
 
 def first_starts_and_memory(browser: Browser, site: Site) -> tuple[list[str], dict]:

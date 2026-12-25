@@ -10,7 +10,7 @@ use lb_extensions::pending::Pending;
 use lb_profile_schema::device::keyboard::KeyboardLayout;
 use lb_profile_schema::geolocation::Geolocation;
 use lb_profile_schema::locale::{LanguageList, LanguageTag, TimeZoneName};
-use lb_profile_schema::network::WebRtcMode;
+use lb_profile_schema::network::{QuicMode, WebRtcMode};
 use lb_profile_schema::resolved::{Resolved, WebRtcEffective};
 use lb_profile_schema::start::WindowMode;
 use lb_profile_schema::{Profile, ProfileId, ProfileState};
@@ -91,7 +91,7 @@ fn engine_model(profile: &Profile, state: &ProfileState) -> EngineModel {
             .as_ref()
             .map(|e| e.ips.clone())
             .unwrap_or_default(),
-        quic: resolved.quic.unwrap_or(false),
+        quic: quic(profile.network.quic, resolved),
         disabled_surfaces: profile.diagnostics.disabled_surfaces.clone(),
     }
 }
@@ -133,12 +133,32 @@ fn webrtc(mode: WebRtcMode, resolved: &Resolved) -> WebRtcEffective {
     }
 }
 
+/// Whether the engine speaks QUIC: as Chrome, unless the route is known to carry no UDP.
+fn quic(mode: QuicMode, resolved: &Resolved) -> bool {
+    let udp = resolved.exit.as_ref().map(|exit| exit.udp);
+    mode == QuicMode::Auto && resolved.quic.or(udp).unwrap_or(true)
+}
+
 #[cfg(test)]
 mod golden;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn quic_is_on_unless_the_route_carries_no_udp() {
+        let mut resolved = Resolved::default();
+        assert!(quic(QuicMode::Auto, &resolved));
+        assert!(!quic(QuicMode::Disabled, &resolved));
+        for udp in [false, true] {
+            let exit = serde_json::json!({"ips": [], "country": "SE", "udp": udp});
+            resolved.exit = serde_json::from_value(exit).ok();
+            assert_eq!(quic(QuicMode::Auto, &resolved), udp);
+        }
+        resolved.quic = Some(false);
+        assert!(!quic(QuicMode::Auto, &resolved));
+    }
 
     #[test]
     fn auto_webrtc_follows_the_route() {
