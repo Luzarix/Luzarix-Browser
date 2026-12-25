@@ -3,7 +3,9 @@
 is fetched from Google as the service fetches it (`widevine_fetch.py`) unless `--cdm` names a folder of versions.
 
 With the CDM, a page's first request already gets `com.widevine.alpha` with the requested video, the software
-robustness levels are granted and the CDM makes a license request from a Widevine PSSH; without it Widevine is
+robustness levels are granted and the CDM answers a Widevine PSSH as in Chrome: its first message only asks for the
+server's certificate (without a look at the program that runs it, the CDM would write a whole licence request with its
+client identification readable; genuine Chrome 159 with `CdmHostVerification` off does the same); without it Widevine is
 refused as Chrome refuses it before its component arrives (`NotSupportedError`); Clear Key works in both.
 
 Usage: python engine/build/widevine_check.py --out <folder> [--exe <chrome.exe>] [--cdm <folder>]
@@ -26,6 +28,7 @@ from lbc_host import Host, Route
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROBE = common.ENGINE / "tests" / "surfaces" / "eme" / "probe.html"
 PROFILE = "00000000-0000-4000-8000-00000000e17e"
+CERTIFICATE_REQUEST = 2  # bytes of a SignedMessage of the type SERVICE_CERTIFICATE_REQUEST and nothing else
 
 
 def run(exe: Path, cdm: Path | None) -> dict | None:
@@ -60,7 +63,8 @@ def verdict(with_cdm: dict | None, without: dict | None) -> dict[str, bool]:
         "Widevine is granted with the requested video": widevine.get("ok") is True
         and widevine.get("system") == "com.widevine.alpha" and widevine.get("video") == 1,
         "software robustness is granted": with_cdm.get("robust", {}).get("ok") is True,
-        "the CDM makes a license request": request.get("type") == "license-request" and request.get("bytes", 0) > 0,
+        "the first message is Chrome's: a certificate request": request.get("type") == "license-request"
+        and request.get("bytes") == CERTIFICATE_REQUEST,
         "a page without the CDM reported": bool(without),
         "without the CDM Widevine is refused as in Chrome":
             without.get("widevine", {}).get("error") == "NotSupportedError",

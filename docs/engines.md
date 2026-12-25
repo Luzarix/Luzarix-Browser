@@ -95,6 +95,12 @@ component updater does and other Chromium-based browsers do:
    (`NotSupportedError`, as Chrome before its component arrives). A failed download leaves profiles without protected
    media; it never stops a start. `service.info` names the version the engines get (`widevine`).
 
+Google's builds show the module the program that runs it (`VerifyCdmHost_0`), and so does the engine, with its own
+files. Without that call the module's first message in any session is a whole licence request of 1.5 KB with its client
+identification readable, where Chrome's is a request for the server's certificate of 2 bytes; a page needs no licence
+server to see it, and iphey.com did (2026-12-25; a genuine Chrome with the call switched off behaves the same, one
+without its signature files does not).
+
 Without the VMP signature some services may refuse protected HD video, and a site that runs a whole licence exchange
 can see that the program is not signed by Google; the presence checks pass as in Chrome. The signature is not
 imitated. If Google changes its terms or the way the component is fetched, a release turns the setting off by default.
