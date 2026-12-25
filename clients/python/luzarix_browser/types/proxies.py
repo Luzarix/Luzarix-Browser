@@ -49,7 +49,7 @@ class ProxyCheck(TypedDict):
     # while no change was seen.
     exit_after: NotRequired[Timestamp | None]
     # The shortest life of an exit address, in seconds, of those the checks saw come and go although nobody asked for
-    # another one: no address lasted longer than this in that case. Sites see one visit from two addresses then.
+    # another one: no address lasted longer than this in that case. Sites see the address change during a visit then.
     exit_lasts_s: NotRequired[int | None]
     # The proxy resolves host names itself (no local DNS).
     remote_dns: NotRequired[bool]

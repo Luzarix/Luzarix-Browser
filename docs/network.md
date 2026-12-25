@@ -162,7 +162,9 @@ themselves never change. Code: `lb-service` `runtime/exit_values.rs`; test: `lb-
    asked for together: a provider may move an idle session to another exit with its first UDP association (2026-12-25:
    5 of 8 idle sessions, at the very association; connections alone moved none), because the first device carries no
    UDP. When datagrams leave from elsewhere, connections are asked once more, so that the values belong to the exit the
-   profile stays with. Code: `lb-proxy-check` `route.rs`.
+   profile stays with. An association that stays silent or is refused is followed by a second one before the route counts
+   as one without UDP: a run that begins without it has no HTTP/3 and no WebRTC address outside until its end. Code:
+   `lb-proxy-check` `route.rs`, `lb-udp-relay` `probe.rs`.
 
 A failure leaves the values unresolved (the run uses `en-US` / `UTC`, the next start tries again) and raises
 `profile.warning` with the message key `network.geo_unresolved` (argument `reason`). Code: `lb-geo`; tests with a
@@ -200,9 +202,27 @@ profile. With `service` given, only that service is asked. Code: `lb-geo` `exit_
 
 An address the checks saw come and go, without `proxies.rotate` between them, lasted at most the time between its
 neighbours; `last_check.exit_lasts_s` keeps the shortest such time (`exit_after`: since when the present address can be
-there). One change alone says nothing: a home connection gets another address once a day. Open connections and UDP associations stay on the old
-address, new ones take the new one: a site sees one visit from two addresses, and WebRTC another than the page. Such
-proxies are for reading, not for accounts; the manager marks them.
+there). One change alone says nothing: a home connection gets another address once a day. Such proxies are for reading, not for
+accounts: a site that knows the visitor by the address sees another one every few minutes. The manager marks them.
+
+What is open when the address changes stays on the old one at the proxy, what opens then leaves from the new one: a site
+would see one visit from two addresses, and WebRTC another than the page. At home that cannot be: a router that gets
+another address takes every connection with it. So does the gateway:
+
+- While a running profile uses its network, the service asks every 5 seconds where the route leaves: one datagram to a
+  STUN server through a new association (one IP service every 20 seconds when the proxy carries no UDP). A quiet profile
+  asks nothing.
+- When the full check of the proxy finds the move too, the open sessions go along. A connection ends as soon as it
+  carries nothing for two seconds, so what is being loaded comes to its end; Chrome opens the next one. One of QUIC
+  too: a server goes on counting a QUIC connection to the address it began from (Cloudflare, 2026-12-25). WebRTC's
+  association stays with the engine and goes on through a new one of the proxy, so a call goes on as behind a router
+  with another address.
+- An exit that no second look finds again is not followed, and after three of them in turn the watch ends: such a proxy
+  gives every connection an address of its own.
+- The profile's record keeps the new address. Another country raises `network.exit_moved`; clock and languages follow at
+  the next start.
+
+Code: `lb-service` `runtime/exit_watch.rs`, `lb-gateway` `exit_move.rs`; test: `lb-test-proxies` `tests/exit_move.rs`.
 
 ## Leak model
 

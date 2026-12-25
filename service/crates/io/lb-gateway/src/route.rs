@@ -60,6 +60,8 @@ pub struct Route {
     way: RwLock<Way>,
     /// The switch that ends the route's sessions.
     pub switch: KillSwitch,
+    /// Told when the way stays and leaves from another address (`crate::exit_move`).
+    pub(crate) moves: KillSwitch,
     /// The route's counters.
     pub traffic: Traffic,
     /// The names asked for through it.
@@ -99,6 +101,7 @@ impl Routes {
             label: label.into(),
             way: RwLock::new(way),
             switch: KillSwitch::default(),
+            moves: KillSwitch::default(),
             traffic: Traffic::default(),
             names: Names::of(self.resolver.clone()),
         };
@@ -126,6 +129,16 @@ impl Routes {
         *route.way.write().unwrap_or_else(PoisonError::into_inner) = way;
         route.switch.cut();
         true
+    }
+
+    /// The proxy of a route goes on from another exit address: its open sessions leave the old one; `false` when there
+    /// is no such route.
+    pub fn exit_moved(&self, token: &Token) -> bool {
+        let route = self.get(token.as_str());
+        route.is_some_and(|route| {
+            route.moves.cut();
+            true
+        })
     }
 
     /// Removes a route and ends its open sessions.

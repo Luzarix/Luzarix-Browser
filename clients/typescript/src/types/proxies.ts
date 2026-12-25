@@ -44,8 +44,8 @@ export interface ProxyCheck {
   exit_after?: Timestamp | null;
   /**
    * The shortest life of an exit address, in seconds, of those the checks saw come and go although nobody asked
-   * for another one: no address lasted longer than this in that case. Sites see one visit from two addresses
-   * then.
+   * for another one: no address lasted longer than this in that case. Sites see the address change during a
+   * visit then.
    */
   exit_lasts_s?: number | null;
   /** The proxy resolves host names itself (no local DNS). */

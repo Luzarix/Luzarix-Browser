@@ -4819,7 +4819,7 @@
           ],
           "format": "uint32",
           "minimum": 0,
-          "description": "The shortest life of an exit address, in seconds, of those the checks saw come and go although nobody asked for\nanother one: no address lasted longer than this in that case. Sites see one visit from two addresses then."
+          "description": "The shortest life of an exit address, in seconds, of those the checks saw come and go although nobody asked for\nanother one: no address lasted longer than this in that case. Sites see the address change during a visit then."
         },
         "remote_dns": {
           "type": "boolean",
