@@ -30,6 +30,7 @@ SITE = {f"/{name}": f"""<!doctype html><meta charset="utf-8"><title>{name}</titl
 <style>html {{ background: rgb({", ".join(map(str, COLOUR))}) }}</style><p>{name}</p>""".encode()
         for name in ("first", "second", "third")}
 SITE["/slow"] = b"<!doctype html><title>slow</title>"
+SITE["/file"] = b"a file to download"
 SITE["/keys"] = b"<!doctype html><title>keys</title><script>let keys = 0; onkeydown = () => { keys += 1; };</script>"
 WAITS = ("commit", "dom_content_loaded", "load", "network_idle")
 SIZE = (900, 700)
@@ -88,6 +89,7 @@ def navigation(browser: Browser, site: Pages, page: str) -> dict:
     seen["reloads"] = len([r for r in site.requests if r["path"] == "/second"]) - asked
     seen["slow load"] = browser.refusal("pages.navigate", page=page, url=site.url("/slow"), timeout_ms=300)
     seen["failed load"] = browser.refusal("pages.navigate", page=page, url="http://127.0.0.1:1/")
+    seen["a download"] = browser.refusal("pages.navigate", page=page, url=site.url("/file"), timeout_ms=10000)
     browser.ask("pages.navigate", page=page, url=site.url("/first"))
     return seen
 
@@ -155,7 +157,7 @@ def printed(browser: Browser, page: str, out: Path) -> dict:
 
 
 def run(exe: Path, route: Route, out: Path) -> dict:
-    site = Pages(SITE)
+    site = Pages(SITE, {"/file": {"Content-Disposition": "attachment; filename=file.bin"}})
     site.delays["/slow"] = 3
     host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-pages-")), route=route)
     try:
@@ -183,7 +185,7 @@ def failures(seen: dict) -> list[str]:
     wanted = {
         "navigation": {"waits": {wait: ["/first", 200] for wait in WAITS}, "back": "/first", "forward": "/second",
                        "no later entry": "invalid_state", "reloads": 1, "slow load": "timeout",
-                       "failed load": "navigation_failed"},
+                       "failed load": "navigation_failed", "a download": "navigation_failed"},
         "keyboard": {"focus": True, "keys": 1},
         "tabs": {"opened": ["third", False], "background picture": COLOUR, "events": True, "listed": True,
                  "activated": True, "active one": True, "left": True, "closed page": "not_found"},
