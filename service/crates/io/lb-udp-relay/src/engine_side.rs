@@ -14,6 +14,7 @@ use tokio::net::UdpSocket;
 pub struct EngineSide {
     socket: UdpSocket,
     engine: Option<SocketAddr>,
+    this_computer: bool,
 }
 
 impl EngineSide {
@@ -29,7 +30,19 @@ impl EngineSide {
             }
             _ => None,
         };
-        Ok(EngineSide { socket, engine })
+        Ok(EngineSide {
+            socket,
+            engine,
+            this_computer: true,
+        })
+    }
+
+    /// Drops datagrams to this computer: a proxy would look for their target on its own computer.
+    pub fn without_this_computer(self) -> EngineSide {
+        EngineSide {
+            this_computer: false,
+            ..self
+        }
     }
 
     /// The relay socket's address (the reply's `BND.ADDR`).
@@ -38,7 +51,7 @@ impl EngineSide {
     }
 
     /// The next datagram of the engine: its target and where its payload lies in `buffer`. Datagrams from other
-    /// senders, fragments and malformed headers are dropped.
+    /// senders, fragments and malformed headers are dropped, and those to this computer where it is closed.
     pub async fn recv(&mut self, buffer: &mut [u8]) -> io::Result<(Destination, Range<usize>)> {
         loop {
             let (size, from) = self.socket.recv_from(buffer).await?;
@@ -49,6 +62,9 @@ impl EngineSide {
                 && header.fragment == 0
             {
                 self.engine = Some(from);
+                if !self.this_computer && header.destination.address.is_this_computer() {
+                    continue;
+                }
                 return Ok((header.destination, used..size));
             }
         }

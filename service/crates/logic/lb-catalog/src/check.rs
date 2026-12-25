@@ -10,6 +10,9 @@ use crate::records::fonts::FontSetRecord;
 use crate::records::hardware::HardwareStatsRecord;
 use crate::records::screens::ScreenSetRecord;
 
+/// The kinds of computers a card is built into.
+const CLASSES: [&str; 2] = ["desktop", "laptop"];
+
 fn error(place: String, problem: impl Into<String>) -> CatalogError {
     CatalogError {
         place,
@@ -114,17 +117,38 @@ pub fn font_sets(sets: &[FontSetRecord]) -> Result<(), CatalogError> {
     Ok(())
 }
 
+/// The computers of a family of cards: each kind once, with its facts and their source, and laptops wherever there are
+/// cards of laptops: nobody puts those cards into another computer, so what was sold is all there is.
+fn sold_in(place: &str, family: &GpuCardsRecord) -> Result<(), CatalogError> {
+    let mut seen = BTreeSet::new();
+    for sold in &family.sold_in {
+        let facts = sold.least_cores > 0 && !sold.reference.trim().is_empty();
+        if !facts || !CLASSES.contains(&sold.class.as_str()) || !seen.insert(sold.class.as_str()) {
+            return Err(error(
+                place.to_string(),
+                format!("bad computers {:?}", sold.class),
+            ));
+        }
+    }
+    let laptops = family.cards.iter().any(|card| card.class == "laptop");
+    if laptops && !seen.contains("laptop") {
+        return Err(error(place.to_string(), "nothing is known of its laptops"));
+    }
+    Ok(())
+}
+
 /// Cards: a name with a device number of four digits and a class, once each; memory, speed and share known.
 pub fn cards(families: &[GpuCardsRecord]) -> Result<(), CatalogError> {
     for family in families {
         let place = format!("gpu_cards/{}", family.id.0);
+        sold_in(&place, family)?;
         let mut seen = BTreeSet::new();
         for card in &family.cards {
             let digits = card.device_id.strip_prefix("0x").unwrap_or_default();
             if digits.len() != 4 || u16::from_str_radix(digits, 16).is_err() {
                 return Err(error(place, format!("bad number {:?}", card.device_id)));
             }
-            if !["desktop", "laptop"].contains(&card.class.as_str()) {
+            if !CLASSES.contains(&card.class.as_str()) {
                 return Err(error(place, format!("unknown class {:?}", card.class)));
             }
             if card.vram_mb == 0 || card.speed == 0 || !(0.0..=1.0).contains(&card.share) {

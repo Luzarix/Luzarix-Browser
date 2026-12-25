@@ -135,3 +135,28 @@ fn the_keyboards_know_what_their_keys_type() {
     assert_eq!(german.id.0, "windows/de-DE");
     assert_eq!(german.keys["KeyY"], "z");
 }
+
+fn card_file(sold_in: &str) -> String {
+    let card = r#"{"name": "Card", "device_id": "0x1F11", "class": "laptop", "vram_mb": 1, "speed": 1, "share": 0.1}"#;
+    format!(
+        r#"{{"format": "lb-catalog/1", "kind": "gpu_cards", "records": [{{"id": "a/b", "version": 1, {SOURCE},
+        "vendor": "a", "architecture": "b", "sold_in": [{sold_in}], "cards": [{card}]}}]}}"#
+    )
+}
+
+#[test]
+fn cards_of_laptops_come_with_what_is_known_of_the_laptops() {
+    let laptop =
+        r#"{"class": "laptop", "least_cores": 8, "no_screens": [[1280, 1024]], "reference": "x"}"#;
+    let unsourced = laptop.replace(r#""x""#, r#"" ""#);
+    let load = |sold_in: &str| {
+        let file = card_file(sold_in);
+        Catalog::from_files([("cards.json", file.as_str())]).map(|_| ())
+    };
+    load(laptop).expect("the facts and their source are there");
+    let missing = load("").expect_err("nothing is said of its laptops");
+    assert!(missing.to_string().contains("laptops"), "{missing}");
+    for bad in [unsourced, format!("{laptop}, {laptop}")] {
+        load(&bad).expect_err(&bad);
+    }
+}

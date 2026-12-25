@@ -94,8 +94,8 @@ class Site:
         """The port each request came from."""
         return self.server.clients
 
-    def url(self, path: str) -> str:
-        return f"http://127.0.0.1:{self.server.server_port}{path}"
+    def url(self, path: str, host: str = "127.0.0.1") -> str:
+        return f"http://{host}:{self.server.server_port}{path}"
 
     def __exit__(self, *_: object) -> None:
         self.server.shutdown()

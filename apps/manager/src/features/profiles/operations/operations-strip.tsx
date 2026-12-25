@@ -9,7 +9,7 @@ function OperationLine({ operation, onCancel }: { operation: Operation; onCancel
   const { t } = useI18n();
   const percent = operation.total > 0 ? (100 * operation.done) / operation.total : 0;
   return (
-    <div data-operation={operation.kind} className="flex animate-fade-in flex-col gap-1.5 px-5 py-2">
+    <div data-operation={operation.kind} className="flex animate-fade-in flex-col gap-2 px-5 py-2.5">
       <div className="flex items-center gap-2.5 text-[13px]">
         {operation.finished ? (
           <CircleCheck className="size-4 text-success" />
@@ -25,7 +25,7 @@ function OperationLine({ operation, onCancel }: { operation: Operation; onCancel
           </Button>
         )}
       </div>
-      <Progress percent={percent} className={cn(operation.finished && "opacity-60")} />
+      <Progress percent={percent} className={cn("transition-opacity", operation.finished && "opacity-60")} />
     </div>
   );
 }
@@ -35,7 +35,7 @@ export function OperationsStrip() {
   const { list, cancel } = useOperations();
   if (list.length === 0) return null;
   return (
-    <div role="status" className="flex flex-col border-t border-white/[0.05] bg-brand-500/[0.04]">
+    <div role="status" className="flex flex-col divide-y divide-white/[0.06] border-t border-line bg-brand-500/[0.09]">
       {list.map((operation) => (
         <OperationLine key={operation.id} operation={operation} onCancel={() => cancel(operation.id)} />
       ))}

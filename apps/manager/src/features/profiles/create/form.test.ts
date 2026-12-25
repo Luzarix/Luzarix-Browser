@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DeviceModel, ProxyInfo } from "@/shared/api/types";
-import { buildDraft, emptyForm, fingerprintRequest, problem, withSavedProxy } from "./form";
+import { buildDraft, emptyForm, fingerprintRequest, kindChoices, problem, withSavedProxy } from "./form";
 import { NOTHING_MADE } from "./making";
 
 const MODEL = { cpu: { cores: 4 } } as unknown as DeviceModel;
@@ -14,6 +14,11 @@ describe("new-profile form", () => {
     expect(fingerprintRequest({ os: "windows", kind: "laptop", country: "DE", likeHost: true })).toEqual({
       os: "windows", class: "laptop", country: "DE", like_host: true,
     });
+  });
+
+  it("offers the kinds of computers this one can be, every one while that is not known", () => {
+    expect(kindChoices([])).toEqual(["auto", "desktop", "laptop"]);
+    expect(kindChoices(["desktop"])).toEqual(["auto", "desktop"]);
   });
 
   it("makes one profile with the model the user looked at and what was set by hand", () => {

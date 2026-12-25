@@ -29,13 +29,20 @@ and the speed.
   real one and have no more memory, as often as real people have them. A fifth is how far apart cards of one name are
   (factory clocks, coolers, power limits of laptops). A computer whose card is not listed is treated as before: any set of
   its vendor.
+- A claimed device is one that was sold. The cards of an architecture come with what is known of the computers sold with
+  them (`sold_in`): the logical processors of the weakest laptop, and screens no such laptop had. The generator puts
+  only such parts together. Where the profile may not claim that many processors, because the computer has fewer or fewer
+  are wished for, it draws a desktop; it never raises the number. Only pairs that were not sold are closed, as far as data
+  sheets show it (one custom-built laptop with a desktop processor is left out on purpose); what is not certain stays
+  possible, and a desktop card goes with everything.
 - Another card can still be chosen by hand. The validator then warns (`gpu.draws_like_host`), and refuses another vendor as
   before (`hardware.within_host`).
 - A profile "like this computer" keeps the computer's own card.
 
 ## Consequences
 
-- On a computer with a GTX 1660 profiles name seven desktop cards and ten of laptops; laptops become possible at all.
+- On a computer with a GTX 1660 profiles name seven desktop cards and, with 8 logical processors or more, ten of laptops.
+  A computer with fewer makes desktops only, and refuses a laptop that is asked for.
 - Existing profiles keep their pinned set.
 - Pictures without text stay equal among profiles of one computer, as they are among real computers with cards of one
   generation (ADR 0012).

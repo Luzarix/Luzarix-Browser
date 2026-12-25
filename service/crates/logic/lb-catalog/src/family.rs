@@ -3,7 +3,7 @@
 //! and speed.
 
 use crate::names::{gpu_name, slug};
-use crate::records::cards::{GpuCard, GpuCardsRecord};
+use crate::records::cards::{GpuCard, GpuCardsRecord, SoldIn};
 use crate::records::gpu::GpuSetRecord;
 use crate::records::{Origin, Source};
 
@@ -31,6 +31,12 @@ pub fn card_of<'a>(
             .find(|card| card.name == name && number(card) == wanted)?;
         Some((family, card))
     })
+}
+
+/// What is known of the computers that were sold with the set's card.
+pub fn sold_in<'a>(families: &'a [GpuCardsRecord], set: &GpuSetRecord) -> Option<&'a SoldIn> {
+    let (family, card) = card_of(families, set)?;
+    family.sold_in.iter().find(|sold| sold.class == card.class)
 }
 
 /// The architecture and the speed of a card the OS names; the slowest one where several cards share the name.

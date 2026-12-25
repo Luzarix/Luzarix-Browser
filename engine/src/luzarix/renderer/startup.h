@@ -16,7 +16,8 @@ namespace luzarix::renderer {
 void OnRenderThreadStarted();
 
 // A render frame was created (ChromeContentRendererClient::RenderFrameCreated):
-// the tracer's helper joins it, for the life of the frame.
+// the tracer's helper, the runner of the program's scripts and the watch of its
+// heap join it, for the life of the frame.
 void OnRenderFrameCreated(content::RenderFrame* render_frame);
 
 }  // namespace luzarix::renderer

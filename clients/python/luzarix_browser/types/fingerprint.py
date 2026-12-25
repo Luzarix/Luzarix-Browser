@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal, TypedDict
 
 from .common import CatalogRef, CountryCode, KeyboardLayout, OsName
-from .common_2 import Device, Diagnostics, FieldPath
+from .common_2 import Device, DeviceClass, Diagnostics, FieldPath
 from .common_3 import Locale, MessageKey, Network, Noise
 
 if TYPE_CHECKING:
@@ -36,6 +36,9 @@ class CatalogList(TypedDict):
     sets: list[CatalogSet]
     # The keyboards `device.keyboard` may name, in alphabetical order; empty when `kind` asks for sets only.
     keyboards: NotRequired[list[KeyboardLayout]]
+    # What `class` of `fingerprint.generate` can be on this computer, for the asked OS or else the computer's own: no
+    # laptop was sold with some graphics cards and few processors. Empty when `kind` asks for sets only.
+    classes: NotRequired[list[DeviceClass]]
 
 
 # Params of `fingerprint.catalog.list`.

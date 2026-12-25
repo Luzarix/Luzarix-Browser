@@ -1,9 +1,10 @@
-import { AppWindow, LoaderCircle, SearchX, Unplug } from "lucide-react";
+import { AppWindow, FileInput, Plus, SearchX } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { liveApi } from "@/shared/api/live";
-import { errorText } from "@/shared/lib/error-text";
+import type { PageLink } from "@/shared/lib/use-reconnect";
 import { Button } from "@/shared/ui/button";
-import { EmptyState } from "@/shared/ui/empty-state";
+import { EmptyState, LoadingState } from "@/shared/ui/empty-state";
+import { FailedState } from "@/shared/ui/failed-state";
 import { BulkBar } from "./bulk-bar";
 import { CreateDialog } from "./create/create-dialog";
 import { CheckDialog } from "./check/check-dialog";
@@ -30,17 +31,19 @@ import { usePage, type PageState } from "./use-page";
 function Content({ page }: { page: PageState }) {
   const { t } = useI18n();
   const { data, visible } = page;
-  if (data.loading) return <EmptyState icon={LoaderCircle} title={t("profiles.loading")} className="[&_svg]:animate-spin-slow" />;
-  if (data.error && data.rows.length === 0) {
-    const retry = <Button size="sm" variant="secondary" onClick={() => void data.reload()}>{t("service.retry")}</Button>;
-    return <EmptyState icon={Unplug} title={t("service.offline_title")} text={errorText(t, data.error)} action={retry} />;
-  }
+  if (data.loading) return <LoadingState text={t("profiles.loading")} />;
+  if (data.error && data.rows.length === 0) return <FailedState error={data.error} onRetry={page.retry} />;
   if (data.rows.length === 0) {
-    const create = <Button size="sm" onClick={() => page.setCreating(true)}>{t("empty.none_action")}</Button>;
+    const create = (
+      <>
+        <Button variant="secondary" disabled={page.offline} onClick={() => page.setImporting("")}><FileInput />{t("profiles.import")}</Button>
+        <Button disabled={page.offline} onClick={() => page.setCreating(true)}><Plus />{t("empty.none_action")}</Button>
+      </>
+    );
     return <EmptyState icon={AppWindow} title={t("empty.none_title")} text={t("empty.none_text")} action={create} />;
   }
   if (visible.length === 0) {
-    const reset = <Button size="sm" variant="secondary" onClick={() => page.setFilter({ ...NO_FILTER, folder: page.filter.folder })}>{t("empty.filtered_action")}</Button>;
+    const reset = <Button variant="secondary" onClick={() => page.setFilter({ ...NO_FILTER, folder: page.filter.folder })}>{t("empty.filtered_action")}</Button>;
     return <EmptyState icon={SearchX} title={t("empty.filtered_title")} text={t("empty.filtered_text")} action={reset} />;
   }
   if (page.view === "screens") {
@@ -85,23 +88,23 @@ function Dialogs({ page }: { page: PageState }) {
 }
 
 /** The main screen: folders, the profile table, and the actions of the selected profiles. */
-export function ProfilesPage() {
+export function ProfilesPage(link: PageLink) {
   return (
     <OperationsProvider>
-      <ProfilesScreen />
+      <ProfilesScreen {...link} />
     </OperationsProvider>
   );
 }
 
-function ProfilesScreen() {
-  const page = usePage();
+function ProfilesScreen(link: PageLink) {
+  const page = usePage(link);
   const { selected, actions } = page;
   useDroppedTransferFile(page.setImporting);
   useOpenedTransferFile(page.setImporting);
   useContinuityNotice(page.data.rows);
   return (
     <div className="flex h-full">
-      <FoldersPanel rows={page.data.rows} folder={page.filter.folder} onFolder={(folder) => page.setFilter({ ...page.filter, folder })} />
+      <FoldersPanel rows={page.data.rows} read={page.data.read} folder={page.filter.folder} onFolder={(folder) => page.setFilter({ ...page.filter, folder })} />
       <section className="relative flex min-w-0 flex-1 flex-col">
         <Toolbar
           view={page.view}
@@ -110,12 +113,14 @@ function ProfilesScreen() {
           onFilter={page.setFilter}
           shown={page.visible.length}
           total={page.data.rows.length}
+          read={page.data.read}
+          offline={page.offline}
           searchRef={page.searchRef}
           onCreate={() => page.setCreating(true)}
           onImport={() => page.setImporting("")}
         />
         <OperationsStrip />
-        <div className="relative min-h-0 flex-1 border-t border-white/[0.08]">
+        <div className="relative min-h-0 flex-1 border-t border-line">
           <Content page={page} />
         </div>
         <BulkBar

@@ -4,10 +4,18 @@
  "records": [
   {
    "id": "nvidia/turing",
-   "version": 1,
+   "version": 2,
    "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz (2026-12-24); architecture: Dawn's gpu_info.json; memory: what Direct3D reports for the size; speed: rounded averages of public game benchmarks", "collected_at": "2026-12-24"},
    "vendor": "nvidia",
    "architecture": "turing",
+   "sold_in": [
+    {
+     "class": "laptop",
+     "least_cores": 8,
+     "no_screens": [[1366, 768], [1440, 900], [1280, 1024], [1920, 1280], [2880, 1920], [2560, 1080], [3440, 1440]],
+     "reference": "processors: the weakest that Notebookcheck shows with a GTX 1650 have 4 cores and 8 threads (Core i5-9300H, i5-10210U, i5-1135G7, Ryzen 5 3550H); a custom-built laptop with a desktop Core i5 of 6 threads (Clevo P775TM1) is left out on purpose. Screens: the cheapest lines start at 1920x1080 (HP service guides of the Pavilion Gaming 15-dk and 15-ec, Lenovo PSREF of the L340-15IRH Gaming), the L340-17IRH Gaming had 1600x900; 5:4 and 21:9 were not built into laptops with these cards, the 3:2 sizes are those of the Surface Go and Surface Pro. Sizes that are not certain are not listed (2026-12-24)"
+    }
+   ],
    "cards": [
     {"name": "NVIDIA GeForce GTX 1660 SUPER", "device_id": "0x21C4", "class": "desktop", "vram_mb": 5966, "speed": 114, "share": 0.005201},
     {"name": "NVIDIA GeForce RTX 2060", "device_id": "0x1F08", "class": "desktop", "vram_mb": 5966, "speed": 138, "share": 0.003546},

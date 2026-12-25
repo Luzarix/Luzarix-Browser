@@ -2,10 +2,11 @@
 and through a SOCKS5 proxy that carries them, and the name is resolved at the proxy's far side, never by this computer.
 
 The engine runs as the service starts it, on the route of a gateway that leads through a test proxy (`lb-test-proxies`
-example `gateway_proxied`). Only the resolver behind that proxy knows the site, whose name is made for the run. The far
-side is this computer too, so a query that leaves as a datagram through a SOCKS5 proxy would find the route's DNS
-endpoint there and seem to work; with a real proxy it finds nothing. Therefore the proxy may see tunnels only. How
-often the route refused a datagram socket is written down and not judged: Chrome opens one to look for IPv6.
+example `gateway_proxied`). Only the resolver behind that proxy knows the site, whose name is made for the run, and only
+the proxy reaches its address: the gateway asks no proxy for this computer. The far side is this computer too, so a
+query that leaves as a datagram through a SOCKS5 proxy would find the route's DNS endpoint there and seem to work; with
+a real proxy it finds nothing. Therefore the proxy may see tunnels only. How often the route refused a datagram socket
+is written down and not judged: Chrome opens one to look for IPv6.
 
 Usage: python engine/build/names_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -48,7 +49,8 @@ class ProxiedRoute:
         self.process = subprocess.Popen([*command, proxy, site], cwd=common.ENGINE.parent / "service", text=True,
                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         first = json.loads(self.process.stdout.readline())
-        self.address, self.token, self.dns, self.resolver = (first[k] for k in ("address", "token", "dns", "resolver"))
+        self.address, self.token, self.dns, self.resolver, self.site = (
+            first[k] for k in ("address", "token", "dns", "resolver", "site"))
 
     def host_env(self) -> dict[str, str]:
         return {"LUZARIX_GATEWAY": self.address, "LUZARIX_GATEWAY_TOKEN": self.token,
@@ -96,7 +98,7 @@ def visit(exe: Path, proxy: str, work: Path, log: Path) -> dict:
         asked = route.close()
     text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
     return {"site": site, "seconds": seconds, "problem": problem, "page": pages.reports, "asked": asked,
-            "resolver": route.resolver, "pages_at": f"127.0.0.1:{pages.server.server_port}",
+            "resolver": route.resolver, "pages_at": f"{route.site}:{pages.server.server_port}",
             "log": sorted(set(re.findall(r"luzarix: (.+)", text)))}
 
 

@@ -4,6 +4,8 @@
 use std::io;
 use std::net::{IpAddr, SocketAddr};
 
+use tokio::net::TcpSocket;
+
 #[cfg(not(windows))]
 mod unsupported;
 #[cfg(windows)]
@@ -39,6 +41,12 @@ pub fn own_addresses() -> io::Result<Vec<IpAddr>> {
     let mut found = sys::own_addresses()?;
     found.retain(|address| !address.is_loopback() && !address.is_unspecified());
     Ok(found)
+}
+
+/// Lets `socket`, not connected yet, take the first refusal for the answer. Windows asks a port that refuses three more
+/// times, which takes two seconds; other systems never do.
+pub fn take_first_refusal(socket: &TcpSocket) -> io::Result<()> {
+    sys::take_first_refusal(socket)
 }
 
 #[cfg(all(test, windows))]

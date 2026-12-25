@@ -20,6 +20,7 @@ impl Schedule {
     /// Drags with `button` from `from` to `to`, a target `width` CSS px wide.
     pub fn drag(&mut self, from: Point, to: Point, width: f64, button: MouseButton) {
         self.move_to(from, width);
+        self.stir(0.0);
         self.pause(self.preset.aim_pause_ms);
         let down = mouse(MouseAction::Down, from, button, 1, &[]);
         self.events.push((self.now_ms, down));

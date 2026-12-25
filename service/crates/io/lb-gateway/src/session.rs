@@ -1,15 +1,16 @@
 //! One engine connection: SOCKS5 with the route token as user name, then CONNECT, UDP ASSOCIATE or RESOLVE through the
 //! route's way. Unknown tokens, blocked routes and failing upstreams get a refusal; there is no other way out.
 
-use std::net::Ipv4Addr;
+use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
 
+use lb_socks::address::is_localhost;
 use lb_socks::socks5::{
     AuthStatus, Command, Greeting, Method, MethodSelection, Reply, ReplyCode, Request, UserPass,
 };
 use lb_socks::{Address, Destination};
 use lb_upstream::wire::read_message;
-use lb_upstream::{UpstreamError, UpstreamResult};
+use lb_upstream::{Tunnel, Upstream, UpstreamError, UpstreamResult};
 use tokio::io::AsyncWriteExt;
 use tokio::net::TcpStream;
 use tokio::sync::OwnedSemaphorePermit;
@@ -100,13 +101,15 @@ pub(crate) async fn reply(
     Ok(())
 }
 
-/// Tor's RESOLVE: the name resolved by the route's way out, the first address answered as the bound address.
+/// Tor's RESOLVE: the name resolved by the route's way out, the first address answered as the bound address. The names
+/// of this computer are answered here, as Chrome does.
 async fn resolve(mut engine: TcpStream, route: &Route, target: &Destination) {
     let Address::Domain(host) = &target.address else {
         let _ = reply(&mut engine, ReplyCode::Succeeded, target.clone()).await;
         return;
     };
     let resolved = match route.way() {
+        Way::Upstream(_) if is_localhost(host) => Ok(vec![IpAddr::V4(Ipv4Addr::LOCALHOST)]),
         Way::Upstream(upstream) => upstream.resolve(host).await,
         Way::Blocked(why) => Err(UpstreamError::Refused(why)),
     };
@@ -115,8 +118,8 @@ async fn resolve(mut engine: TcpStream, route: &Route, target: &Destination) {
         Ok(Some(address)) => {
             let bound = Destination {
                 address: match address {
-                    std::net::IpAddr::V4(v4) => Address::V4(v4),
-                    std::net::IpAddr::V6(v6) => Address::V6(v6),
+                    IpAddr::V4(v4) => Address::V4(v4),
+                    IpAddr::V6(v6) => Address::V6(v6),
                 },
                 port: 0,
             };
@@ -132,6 +135,17 @@ async fn resolve(mut engine: TcpStream, route: &Route, target: &Destination) {
     }
 }
 
+/// A stream to `target`. A proxy is never asked for this computer: Chrome asks none either, and what is open on the
+/// proxy's computer would show in its place.
+async fn open(way: &dyn Upstream, target: &Destination) -> UpstreamResult<Tunnel> {
+    if target.address.is_this_computer() && !way.reaches_this_computer() {
+        return Err(UpstreamError::Refused(
+            "this computer is not behind the proxy".into(),
+        ));
+    }
+    way.connect(target).await
+}
+
 async fn connect(mut engine: TcpStream, route: &Route, target: &Destination, limits: &Limits) {
     let mut cut = route.switch.watch();
     let upstream = match route.way() {
@@ -144,7 +158,7 @@ async fn connect(mut engine: TcpStream, route: &Route, target: &Destination, lim
         }
     };
     let opened = tokio::select! {
-        opened = upstream.connect(target) => opened,
+        opened = open(upstream.as_ref(), target) => opened,
         () = cut.cut() => Err(UpstreamError::Refused("the route changed".into())),
     };
     let mut tunnel = match opened {

@@ -1,6 +1,6 @@
 //! The gateway's RESOLVE (Tor's SOCKS5 extension 0xF0): the engine asks the route's way out for a name's address
 //! instead of resolving it on its own computer; a way out that resolves no names refuses with "command not
-//! supported", and nothing is answered without the route token.
+//! supported", the names of this computer are answered for every way, and nothing is answered without the route token.
 
 mod common;
 
@@ -55,7 +55,7 @@ async fn a_direct_route_resolves_names_for_the_engine() {
 }
 
 #[tokio::test]
-async fn a_proxy_route_does_not_resolve_names_yet() {
+async fn a_proxy_route_resolves_only_the_names_of_this_computer() {
     let proxy = ProxyAddress {
         protocol: ProxyProtocol::Http,
         host: "127.0.0.1".into(),
@@ -67,9 +67,14 @@ async fn a_proxy_route_does_not_resolve_names_yet() {
     let upstream = for_proxy(&proxy, &settings(table())).expect("upstream");
     let token = gateway.routes().add("profile", Way::Upstream(upstream));
     let listener = gateway.listen().await.expect("listener");
+    let port = listener.address().port();
     // Command not supported.
-    assert_eq!(
-        resolve(listener.address().port(), token.as_str(), ECHO).await[1],
-        0x07
-    );
+    assert_eq!(resolve(port, token.as_str(), ECHO).await[1], 0x07);
+    for name in ["localhost", "app.localhost"] {
+        assert_eq!(
+            resolve(port, token.as_str(), name).await,
+            [5, 0, 0, 1, 127, 0, 0, 1, 0, 0],
+            "{name}"
+        );
+    }
 }
