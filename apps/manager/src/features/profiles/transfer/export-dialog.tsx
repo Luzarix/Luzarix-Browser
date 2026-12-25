@@ -115,7 +115,7 @@ export function ExportDialog({ rows, onClose }: { rows: ProfileRow[] | null; onC
   const running = list.some((row) => row.status !== "stopped" && row.status !== "crashed");
   const name = transferFileName(list.map((row) => row.name), tp("transfer.file_count", list.length), new Date());
   const blocked = running || state.problem !== null || state.busy;
-  const percent = useProgress("profile.export_progress", state.busy ? `${name}.lbprofile` : null);
+  const percent = useProgress("profile.export_progress", state.busy ? name : null);
   const writing = percent === null ? t("transfer.writing") : t("transfer.writing_percent", { percent });
   const footer = state.result ? <Button onClick={onClose}>{t("transfer.done")}</Button> : (
     <>

@@ -33,8 +33,8 @@ describe("progress", () => {
       told("profile.export_progress", "C:/Downloads/Other.lbprofile", 200, 200),
       told("profile.import_progress", "C:/Downloads/Shop.lbprofile", 200, 200),
     ];
-    expect(percentOf(notices, "profile.export_progress", "Shop.lbprofile")).toBe(45);
-    expect(percentOf(notices, "profile.export_progress", "None.lbprofile")).toBeNull();
+    expect(percentOf(notices, "profile.export_progress", "Shop")).toBe(45);
+    expect(percentOf(notices, "profile.export_progress", "None")).toBeNull();
     expect(percentOf([told("profile.export_progress", "a", 5)], "profile.export_progress", "a")).toBeNull();
   });
 });
