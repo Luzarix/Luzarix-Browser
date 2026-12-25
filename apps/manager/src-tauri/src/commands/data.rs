@@ -8,9 +8,10 @@ use lb_api::methods::cookies::export::{CookiesExport, CookiesExportParams};
 use lb_api::methods::cookies::get::{CookiesGet, CookiesGetParams};
 use lb_api::methods::cookies::import::{CookiesImport, CookiesImportParams};
 use lb_api::methods::storage::clear::{StorageClear, StorageClearParams, StorageType};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, State};
 
-use crate::error::{AppError, AppResult};
+use super::downloads::{safe_name, target};
+use crate::error::AppResult;
 use crate::service::ServiceLink;
 
 /// How many cookies the running profile has.
@@ -40,7 +41,7 @@ pub async fn cookies_import(
     Ok(link.call::<CookiesImport>(&params).await?.count)
 }
 
-/// Writes every cookie of the profile to `<Downloads>/<file_name>`; returns the file's path.
+/// Writes every cookie of the profile to a file in Downloads; returns its path.
 #[tauri::command(rename_all = "snake_case")]
 pub async fn cookies_export(
     app: AppHandle,
@@ -49,13 +50,7 @@ pub async fn cookies_export(
     format: CookieFormat,
     file_name: String,
 ) -> AppResult<String> {
-    let folder = app.path().download_dir().map_err(|e| AppError {
-        kind: "not_supported".into(),
-        message: format!("no Downloads folder: {e}"),
-        detail: None,
-    })?;
-    let path = folder
-        .join(safe_name(&file_name))
+    let path = target(&app, &safe_name(&file_name, "cookies.txt"))?
         .to_string_lossy()
         .into_owned();
     let params = CookiesExportParams {
@@ -80,38 +75,4 @@ pub async fn storage_clear(
         origins: Vec::new(),
     };
     Ok(link.call::<StorageClear>(&params).await?.count)
-}
-
-/// A file name without characters Windows refuses (`<>:"/\|?*` and control characters).
-pub fn safe_name(name: &str) -> String {
-    let cleaned: String = name
-        .chars()
-        .map(|c| {
-            if c.is_control() || "<>:\"/\\|?*".contains(c) {
-                '_'
-            } else {
-                c
-            }
-        })
-        .collect();
-    let trimmed = cleaned.trim().trim_end_matches('.');
-    if trimmed.is_empty() {
-        "cookies.txt".into()
-    } else {
-        trimmed.into()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn file_names_lose_the_characters_windows_refuses() {
-        assert_eq!(
-            safe_name("Shop: 1/2 cookies.json"),
-            "Shop_ 1_2 cookies.json"
-        );
-        assert_eq!(safe_name("  ..  "), "cookies.txt");
-    }
 }

@@ -76,6 +76,14 @@ def position(setting, resolved: dict | None) -> dict | None:
     return None if setting == "block" else resolved
 
 
+def quic_of(network: dict, resolved: dict) -> bool:
+    """HTTP/3 is on unless it is switched off or the route carries no UDP."""
+    on = resolved.get("quic")
+    if on is None:
+        on = (resolved.get("exit") or {}).get("udp", True)
+    return network.get("quic", "auto") == "auto" and on
+
+
 def settings_of(profile: dict, resolved: dict) -> dict:
     """The values of the model that come from the profile's locale and network settings."""
     locale, network = profile.get("locale") or {}, profile.get("network") or {}
@@ -84,7 +92,7 @@ def settings_of(profile: dict, resolved: dict) -> dict:
                       keyboard_of_language(languages[0]))
     exit_ = resolved.get("exit") or {}
     webrtc = chosen(network.get("webrtc"), resolved.get("webrtc"), "proxy_udp" if exit_.get("udp") else "tcp_only")
-    out = {"languages": languages, "keyboard": keyboard, "webrtc": webrtc, "quic": bool(resolved.get("quic")),
+    out = {"languages": languages, "keyboard": keyboard, "webrtc": webrtc, "quic": quic_of(network, resolved),
            "timezone": chosen(locale.get("timezone"), resolved.get("timezone"), "UTC"),
            "behavior": profile.get("behavior") or {"input": "natural"}, "noise": profile["noise"]}
     # Like the service's model, which leaves empty lists out.

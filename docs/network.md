@@ -20,14 +20,19 @@ engine network service (closed)                lbd gateway                      
   connection without a valid token is refused, so other programs on the computer cannot use a profile's proxy. In
   the pooled mode many profiles share a host and its listener; the token selects the route.
 - Commands: `CONNECT` (TCP), `UDP ASSOCIATE` and Tor's `RESOLVE` (`0xF0`: the route's way out resolves a name
-  for the engine's UDP paths — the engine never resolves names itself; direct routes answer, proxy routes refuse with
-  "command not supported" until names are resolved through the proxy); `BIND` is refused. Addresses arrive as host names (`ATYP` 3) — the
-  engine never resolves names — or as literal IPs.
+  for the engine, which never resolves names itself: a direct route with the resolver of `dns_over_https`, a route
+  behind a proxy with the resolver its DNS endpoint asks); `BIND` is refused. Addresses arrive as host names (`ATYP` 3)
+  or as literal IPs.
 - **Route** of a profile: its upstream (the proxy of `network.proxy`, or `direct`) and its policy (UDP allowed or
   not). Upstreams: HTTP and HTTPS `CONNECT`, SOCKS4, SOCKS4a, SOCKS5 with authentication and UDP; later more.
+- **Connections kept ready**: a SOCKS5 proxy takes four round trips per connection (reach it, greeting, login,
+  target), and one page connects to dozens of hosts. While a profile's route is used, four connections wait logged in,
+  so a host costs the last round trip only. One waits 20 s at most; if the proxy has ended it meanwhile, the session
+  opens its own. Nothing is asked of the proxy on a waiting connection, so no site sees it.
 - **Kill switch**: a session whose upstream fails gets a SOCKS5 failure reply — `0x03` the proxy is unreachable,
-  `0x04` a name could not be resolved, `0x05` the proxy refused the target, `0x06` a time limit passed, `0x01` any
-  other failure (wrong proxy login, TLS, protocol). A blocked route (its proxy missing or down) answers `0x02` (not
+  `0x04` a name could not be resolved or the proxy did not reach the target, `0x05` the proxy refused the target,
+  `0x06` a time limit passed, `0x01` any other failure (wrong proxy login, TLS, protocol). A target the proxy did not
+  reach is asked for once more first: proxies whose exits are home connections lose one now and then. A blocked route (its proxy missing or down) answers `0x02` (not
   allowed). When a route's way changes or the run ends, its open sessions close at once, so no stream goes on through
   a way the profile no longer has; the service raises `proxy.health` and `profile.warning`. There is no fallback to a
   direct connection: a profile whose proxy is not in the list does not start.
@@ -44,7 +49,7 @@ engine network service (closed)                lbd gateway                      
   the system's TLS) to the server of the service setting `dns_over_https` (Cloudflare by default), reached at its
   configured addresses so that even its own name is never looked up. Answers are cached for their TTL (30 s – 10
   min). The system resolver is asked only for proxy servers' own names, as any proxy client does — never for a
-  site a profile visits. Tests: `service/tests/lb-test-proxies/tests/names.rs`.
+  site a profile visits; while it does not answer, the address found before serves. Tests: `service/tests/lb-test-proxies/tests/names.rs`.
 - **Accounting**: bytes in and out, sessions open, opened and refused, per route (one route per profile run).
 - **Limits**: 8192 open sessions per service, 10 s for the engine's SOCKS5 handshake, one 64 KiB buffer per
   direction and session — nothing allocates per packet (`service/benches/lb-gateway-bench`).
@@ -65,8 +70,10 @@ SOCKS5 `UDP ASSOCIATE` to the gateway for each socket.
    see), or directly in direct mode. A route without UDP (HTTP, HTTPS, SOCKS4 proxies, or a SOCKS5 proxy that refuses
    `UDP ASSOCIATE`) answers with reply `0x07` (command not supported) and the refusal is counted for the route; a
    blocked route answers `0x02`.
-4. The association ends with its TCP control connection, with the upstream's association, after 5 minutes without a
-   datagram, or when the route changes.
+4. The association ends with its TCP control connection, after 5 minutes without a datagram, or when the route
+   changes. When the proxy ends its own association, the gateway opens the next one there: QUIC and WebRTC go on from
+   another port of the exit, as behind a router that forgot the old one. When it cannot, the engine's association ends
+   too, and the engine's socket fails, so QUIC goes over to TCP at once instead of sending into nothing.
 
 UDP support of a proxy is checked by `proxies.check` and pinned for the profile (`state.json` `resolved.exit.udp`):
 the probe (`lb-udp-relay` `has_udp`) sends one datagram — by default a STUN Binding Request — through the proxy and
@@ -81,10 +88,14 @@ QUIC (quinn) through the gateway and a UDP-capable test proxy in `service/tests/
   and Chrome's own DNS client asks the route's **DNS endpoint** (`127.0.0.1`, UDP and TCP) directly — never through
   the relay, whose proxy would look for that address at its own end, or carries no UDP — which forwards each query
   unchanged through the route's way out to a public resolver over DNS over HTTPS (port 443; plain port 53 is blocked
-  on many networks). Chrome makes every protocol choice itself (Alt-Svc, HTTPS records, racing); a route without UDP
-  makes QUIC fail and Chrome uses TCP, as where a network blocks UDP. Checked by `engine/build/http3_check.py`; names
-  behind an HTTP proxy and behind a SOCKS5 proxy with UDP by `engine/build/names_check.py`: the page loads, the resolver
-  behind the proxy was asked, and the proxy saw tunnels only.
+  on many networks). All questions of a route travel in one lasting HTTP/2 connection; an answer is kept as long as it
+  says and the same question at the same time is asked once, as by a home router. When the connection fails, the
+  question is asked again on another one, up to four times, at the resolver's two addresses in turn; another way out
+  starts with nothing kept. Chrome makes every protocol choice itself (Alt-Svc, HTTPS records, racing); a route
+  without UDP makes QUIC fail and Chrome uses TCP, as where a network blocks UDP. Checked by
+  `engine/build/http3_check.py`; names behind an HTTP proxy and behind a SOCKS5 proxy with UDP by
+  `engine/build/names_check.py`: the page loads, the resolver behind the proxy was asked, and the proxy saw tunnels
+  only.
 - **WebRTC** modes (`network.webrtc`):
 
 | Mode | What a site sees | When |
@@ -123,9 +134,11 @@ with another exit country gets a warning at import).
    first needed and replaced by each month's edition; while a download fails the newest copy on disk serves.
 3. **From the place**: `navigator.languages` and the keyboard of the country (`lb-locale`: what Chrome starts with on
    the usual computer there, e.g. `de-DE, de, en-US, en`), the font and voice sets of that language, the time zone (the
-   database's own, else the country's zone nearest to the place from the IANA `zone.tab`), and a position near the
-   city centre — a random offset within the database's accuracy (at most 25 km), the same for the same profile seed,
-   reported with a Wi-Fi-like accuracy of 25–150 m.
+   database's own, else that of the nearest city of the country), and a position near the city centre — a random offset
+   within the database's accuracy (at most 25 km), the same for the same profile seed, reported with a Wi-Fi-like
+   accuracy of 25–150 m. The zone has the name Chrome on Windows gives it (`Asia/Calcutta`, not `Asia/Kolkata`;
+   `Europe/Berlin` in the whole of Germany), because Windows knows fewer zones than IANA; the tables of cities and
+   names are made by `tools/geo/make_zone_tables.py`.
 4. **UDP**: without a proxy UDP goes out directly; through one, a STUN Binding Request through the proxy must be
    answered (`resolved.exit.udp`).
 

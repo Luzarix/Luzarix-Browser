@@ -1,46 +1,67 @@
-//! A DNS-over-HTTPS test server: RFC 8484 `POST /dns-query` over HTTP/1.1 and TLS (the test identity). It answers
-//! A and AAAA questions from a table (unknown names get "no such name") and records every question as
+//! A DNS-over-HTTPS test server: RFC 8484 `POST /dns-query` over HTTP/2 or HTTP/1.1 and TLS (the test identity). It
+//! answers A and AAAA questions from a table (unknown names get "no such name") and records every question as
 //! `<name> A`, `<name> AAAA` or `<name> HTTPS`.
 
 use std::collections::BTreeMap;
+use std::convert::Infallible;
 use std::io;
 use std::net::IpAddr;
 use std::sync::Arc;
 
-use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use http_body_util::{BodyExt, Full};
+use hyper::body::{Bytes, Incoming};
+use hyper::service::service_fn;
+use hyper::{Request, Response, StatusCode};
+use hyper_util::rt::{TokioExecutor, TokioIo};
+use hyper_util::server::conn::auto;
 
-use crate::TestServer;
 use crate::https::acceptor;
 use crate::serve::listen;
+use crate::{Seen, TestServer};
+
+type Table = BTreeMap<String, Vec<IpAddr>>;
 
 /// A DoH server answering from `table`.
-pub async fn doh_server(table: BTreeMap<String, Vec<IpAddr>>) -> TestServer {
+pub async fn doh_server(table: Table) -> TestServer {
     let table = Arc::new(table);
-    let acceptor = acceptor();
+    let acceptor = acceptor(&["h2", "http/1.1"]);
     listen(move |stream, seen| {
         let (table, acceptor) = (table.clone(), acceptor.clone());
         async move {
-            let mut client = acceptor.accept(stream).await?;
-            while let Some((query, last)) = read_request(&mut client).await? {
-                let (name, kind, end) = question(&query)?;
-                seen.push(format!("{name} {}", type_name(kind)));
-                let found = table.get(&name.to_ascii_lowercase()).cloned();
-                let answer = respond(&query[..end], kind, found.as_deref());
-                let head = format!(
-                    "HTTP/1.1 200 OK\r\nContent-Type: application/dns-message\r\nContent-Length: {}\r\n\r\n",
-                    answer.len()
-                );
-                client.write_all(head.as_bytes()).await?;
-                client.write_all(&answer).await?;
-                client.flush().await?;
-                if last {
-                    break;
-                }
-            }
-            client.shutdown().await
+            let client = acceptor.accept(stream).await?;
+            let service = service_fn(move |request| {
+                let (table, seen) = (table.clone(), seen.clone());
+                async move { answered(request, &table, &seen).await }
+            });
+            auto::Builder::new(TokioExecutor::new())
+                .serve_connection(TokioIo::new(client), service)
+                .await
+                .map_err(io::Error::other)
         }
     })
     .await
+}
+
+async fn answered(
+    request: Request<Incoming>,
+    table: &Table,
+    seen: &Seen,
+) -> Result<Response<Full<Bytes>>, Infallible> {
+    let query = request.into_body().collect().await;
+    let answer = query.ok().and_then(|query| {
+        let query = query.to_bytes();
+        let (name, kind, end) = question(&query).ok()?;
+        seen.push(format!("{name} {}", type_name(kind)));
+        let found = table.get(&name.to_ascii_lowercase());
+        Some(respond(&query[..end], kind, found.map(Vec::as_slice)))
+    });
+    let (status, body) = match answer {
+        Some(answer) => (StatusCode::OK, answer),
+        None => (StatusCode::BAD_REQUEST, Vec::new()),
+    };
+    let mut response = Response::new(Full::new(Bytes::from(body)));
+    *response.status_mut() = status;
+    Ok(response)
 }
 
 fn type_name(kind: u16) -> String {
@@ -50,31 +71,6 @@ fn type_name(kind: u16) -> String {
         65 => "HTTPS".into(),
         other => format!("TYPE{other}"),
     }
-}
-
-/// The body of the next request and whether the client wants no other on this connection, or `None` when it closed it.
-async fn read_request<S: AsyncRead + AsyncWrite + Unpin>(
-    client: &mut S,
-) -> io::Result<Option<(Vec<u8>, bool)>> {
-    let mut head = Vec::new();
-    while !head.ends_with(b"\r\n\r\n") {
-        match client.read_u8().await {
-            Ok(byte) => head.push(byte),
-            Err(e) if e.kind() == io::ErrorKind::UnexpectedEof && head.is_empty() => {
-                return Ok(None);
-            }
-            Err(e) => return Err(e),
-        }
-    }
-    let head = String::from_utf8_lossy(&head).to_ascii_lowercase();
-    let length: usize = head
-        .lines()
-        .find_map(|line| line.strip_prefix("content-length:"))
-        .and_then(|value| value.trim().parse().ok())
-        .ok_or_else(|| io::Error::other("no content-length"))?;
-    let mut body = vec![0u8; length];
-    client.read_exact(&mut body).await?;
-    Ok(Some((body, head.contains("connection: close"))))
 }
 
 /// The question's name, type and the offset where it ends.

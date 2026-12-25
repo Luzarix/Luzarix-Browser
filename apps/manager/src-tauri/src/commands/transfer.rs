@@ -14,9 +14,10 @@ use lb_api::methods::profiles::import_preview::{
     ImportPreview, ImportPreviewParams, ProfilesImportPreview,
 };
 use serde::Deserialize;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, State};
 
-use crate::error::{AppError, AppResult};
+use super::downloads::{safe_name, target};
+use crate::error::AppResult;
 use crate::service::ServiceLink;
 
 /// What the Transfer dialog asks for; the file goes to the Downloads folder under `file_name`.
@@ -32,22 +33,18 @@ pub struct ExportRequest {
     pub exclude_sites: Vec<String>,
 }
 
-/// `profiles.export` of stopped profiles into `<Downloads>/<file_name>.lbprofile`.
+/// `profiles.export` of stopped profiles into `<Downloads>/<file_name>.lbprofile`; a file that is there stays and the
+/// further one gets a number.
 #[tauri::command(rename_all = "snake_case")]
 pub async fn transfer_export(
     app: AppHandle,
     link: State<'_, ServiceLink>,
     request: ExportRequest,
 ) -> AppResult<ExportResult> {
-    let folder = app.path().download_dir().map_err(|e| AppError {
-        kind: "not_supported".into(),
-        message: format!("no Downloads folder: {e}"),
-        detail: None,
-    })?;
-    let name = file_name(&request.file_name);
+    let to = target(&app, &file_name(&request.file_name))?;
     let params = ProfileExportParams {
         profiles: request.ids.into_iter().map(ProfileSelector).collect(),
-        to: FilePath(folder.join(name).to_string_lossy().into_owned()),
+        to: FilePath(to.to_string_lossy().into_owned()),
         include: request.include,
         protect: request.protect,
         mode: request.mode,
@@ -102,24 +99,8 @@ pub async fn transfer_import(
 
 /// `<name>.lbprofile` without characters Windows refuses in file names.
 fn file_name(name: &str) -> String {
-    let cleaned: String = name
-        .chars()
-        .map(|c| {
-            if c.is_control() || "<>:\"/\\|?*".contains(c) {
-                '_'
-            } else {
-                c
-            }
-        })
-        .collect();
-    let stem = cleaned
-        .trim()
-        .trim_end_matches(".lbprofile")
-        .trim_end_matches('.');
-    format!(
-        "{}.lbprofile",
-        if stem.is_empty() { "profiles" } else { stem }
-    )
+    let stem = name.trim().trim_end_matches(".lbprofile");
+    format!("{}.lbprofile", safe_name(stem, "profiles"))
 }
 
 #[cfg(test)]

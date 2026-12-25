@@ -11,10 +11,10 @@ use lb_api::methods::pages::list::PagesList;
 use lb_api::methods::pages::open::{PageOpenParams, PagesOpen};
 use lb_api::methods::pages::screenshot::{PagesScreenshot, ScreenshotParams};
 use serde_json::Value;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, State};
 
-use super::{failure, tell};
-use crate::commands::data::safe_name;
+use super::tell;
+use crate::commands::downloads::{safe_name, target};
 use crate::error::AppResult;
 use crate::service::ServiceLink;
 
@@ -74,7 +74,7 @@ pub async fn live_page_close(
         .map(drop)
 }
 
-/// Writes a picture of the active page to `<Downloads>/<file_name>`; returns the file's path.
+/// Writes a picture of the active page to a file in Downloads; returns its path.
 #[tauri::command(rename_all = "snake_case")]
 pub async fn live_picture(
     app: AppHandle,
@@ -82,9 +82,7 @@ pub async fn live_picture(
     id: String,
     file_name: String,
 ) -> AppResult<String> {
-    let folder = app.path().download_dir();
-    let folder = folder.map_err(|error| failure(format!("no Downloads folder: {error}")))?;
-    let path = folder.join(safe_name(&file_name));
+    let path = target(&app, &safe_name(&file_name, "page.png"))?;
     let path = path.to_string_lossy().into_owned();
     let params = ScreenshotParams {
         profile: ProfileSelector(id),

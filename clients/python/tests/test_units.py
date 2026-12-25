@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import asyncio
 import keyword
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from luzarix_browser import errors, types
 from luzarix_browser._methods import METHODS
+from luzarix_browser.connection import Connection
 from luzarix_browser.groups import Group
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
@@ -66,3 +69,17 @@ def test_the_generated_files_are_current_and_every_method_is_typed():
             for part in path:
                 group = getattr(types, group.__annotations__[part].strip('"\''))
             assert keyword.iskeyword(last) or hasattr(group, last), method
+
+
+def test_a_lost_connection_closes_its_pipe_by_itself():
+    async def lost() -> tuple[bool, bool]:
+        reader, writer = asyncio.StreamReader(), SimpleNamespace(closed=False)
+        writer.close = lambda: setattr(writer, "closed", True)
+        connection = Connection(reader, writer)
+        connection.start()
+        reader.feed_eof()
+        ended = await connection.events.get() is None
+        await asyncio.sleep(0)
+        return ended, writer.closed
+
+    assert asyncio.run(lost()) == (True, True)

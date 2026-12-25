@@ -29,7 +29,7 @@ sha2.workspace = true
 tar.workspace = true
 time.workspace = true
 
-# Compression: the reference zstd (level 19, long-distance matching) where its C code builds with the toolchain of
+# Compression: the reference zstd (long-distance matching) where its C code builds with the toolchain of
 # the checks; the pure-Rust encoder elsewhere until stage E builds on macOS itself. Reading is ruzstd everywhere.
 [target.'cfg(windows)'.dependencies]
 rusqlite = { workspace = true, features = ["bundled"] }

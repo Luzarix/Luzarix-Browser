@@ -46,6 +46,10 @@ void Report(ContextRegistry* registry,
     std::move(fail).Run("timeout", "the page did not load in time");
     return;
   }
+  if (outcome.download) {
+    std::move(fail).Run("navigation_failed", "the address is a download");
+    return;
+  }
   if (outcome.error != net::OK) {
     std::move(fail).Run("navigation_failed", net::ErrorToString(outcome.error));
     return;

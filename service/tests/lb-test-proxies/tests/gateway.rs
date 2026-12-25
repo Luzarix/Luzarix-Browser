@@ -4,6 +4,7 @@
 mod common;
 
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use common::{ECHO, address, by_ip, by_name, echo_through, options, settings, table};
@@ -86,7 +87,11 @@ async fn a_failing_upstream_never_becomes_a_direct_connection() {
             let error = echo_through(client.as_ref(), &target)
                 .await
                 .expect_err("refused");
-            assert!(matches!(error, UpstreamError::Refused(_)), "{error}");
+            let refused = matches!(
+                error,
+                UpstreamError::Refused(_) | UpstreamError::Unreached(_)
+            );
+            assert!(refused, "{error}");
         }
         let route = gateway.routes().get(token.as_str()).expect("route");
         assert_eq!(route.traffic.snapshot().refused, 2);
@@ -96,6 +101,29 @@ async fn a_failing_upstream_never_becomes_a_direct_connection() {
         "a connection reached the target: {:?}",
         echo.seen.all()
     );
+}
+
+#[tokio::test]
+async fn a_target_the_proxy_loses_once_is_reached_on_the_next_try() {
+    let echo = tcp_echo().await;
+    let options = options(None, false);
+    let refusals = options.refusals.clone();
+    let proxy = socks5_proxy(options).await;
+    let way = for_proxy(
+        &address(ProxyProtocol::Socks5, &proxy, None),
+        &settings(table()),
+    );
+    let way = Way::Upstream(way.expect("proxy"));
+    let (_gateway, listener, token) = gateway(way, Limits::default()).await;
+    let client = engine(&listener, Some(token.as_str()));
+    refusals.store(1, Ordering::Relaxed);
+    let reached = echo_through(client.as_ref(), &by_name(echo.address)).await;
+    reached.expect("the next try");
+    refusals.store(2, Ordering::Relaxed);
+    let error = echo_through(client.as_ref(), &by_name(echo.address)).await;
+    let error = error.expect_err("two tries only");
+    assert!(matches!(error, UpstreamError::Unreached(_)), "{error}");
+    assert_eq!(proxy.seen.all().len(), 4);
 }
 
 #[tokio::test]

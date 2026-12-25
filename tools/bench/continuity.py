@@ -64,10 +64,11 @@ LOOKS = """(async () => {
     audio: await hash((await audio.startRendering()).getChannelData(0)),
     fonts: ['Calibri', 'Segoe UI', 'Bahnschrift', 'Agency FB', 'Garamond', 'Helvetica Neue'].map(wide).join()};
 })()"""
+SECONDS = 5   # docs/performance.md, Profile transfer
 SIGNED_IN = {"lasting": True, "session": True, "hints": list(HINTS)}
 KEPT = {"local": "yes", "box": "yes", "cache": "yes", "file": "yes", "worker": 1}
 WANTED = {"before": {"account": SIGNED_IN, "storage": KEPT}, "after": {"account": SIGNED_IN, "storage": KEPT},
-          "looks that differ": {}, "continuity": [], "sender starts again": "invalid_state"}
+          "looks that differ": {}, "continuity": [], "sender starts again": "invalid_state", "moved in time": True}
 
 
 def look(browser: Browser, profile: str, site: SignIn) -> tuple[dict, dict]:
@@ -87,11 +88,14 @@ def signed_in(sender: Browser, site: SignIn) -> tuple[str, dict, dict]:
     return profile, found, looks
 
 
-def handed_over(sender: Browser, receiver: Browser, profile: str, file: Path) -> str:
+def handed_over(sender: Browser, receiver: Browser, profile: str, file: Path) -> tuple[str, float]:
+    """The profile's id at the recipient's and the seconds the export and the import took."""
     file.unlink(missing_ok=True)
     code = receiver.call("transfer.identity")["recipient_code"]
+    begun = time.monotonic()
     sender.call("profiles.export", profiles=[profile], to=str(file), mode="move", protect={"recipients": [code]})
-    return receiver.call("profiles.import", path=str(file))["profiles"][0]["id"]
+    moved = receiver.call("profiles.import", path=str(file))["profiles"][0]["id"]
+    return moved, time.monotonic() - begun
 
 
 def starts_again(sender: Browser, profile: str) -> str:
@@ -122,13 +126,15 @@ def side(settings: SimpleNamespace, name: str) -> Browser:
 def run(settings: SimpleNamespace) -> dict:
     with SignIn() as site, side(settings, "from") as sender, side(settings, "to") as receiver:
         profile, before, looks = signed_in(sender, site)
-        moved = handed_over(sender, receiver, profile, settings.out / "moved.lbprofile")
+        moved, seconds = handed_over(sender, receiver, profile, settings.out / "moved.lbprofile")
         receiver.start(moved)
         after, looks_after = look(receiver, moved, site)
         return {"before": before, "after": after,
                 "looks that differ": {name: [value, looks_after.get(name)] for name, value in looks.items()
                                       if value != looks_after.get(name)},
-                "continuity": continuity(receiver, moved), "sender starts again": starts_again(sender, profile)}
+                "continuity": continuity(receiver, moved), "sender starts again": starts_again(sender, profile),
+                "moved in time": seconds <= SECONDS, "seconds": round(seconds, 1),
+                "file_mb": round((settings.out / "moved.lbprofile").stat().st_size / 2**20, 2)}
 
 
 def main() -> int:

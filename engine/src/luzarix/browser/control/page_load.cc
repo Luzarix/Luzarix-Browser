@@ -67,6 +67,11 @@ void PageLoad::DidFinishNavigation(content::NavigationHandle* handle) {
       handle->GetNavigationId() < *first_) {
     return;
   }
+  if (handle->IsDownload()) {
+    outcome_.download = true;
+    Finish();
+    return;
+  }
   if (!handle->HasCommitted()) {
     // A newer navigation took over: that one is waited for.
     if (web_contents()->GetController().GetPendingEntry() &&

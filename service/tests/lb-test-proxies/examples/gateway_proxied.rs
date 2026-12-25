@@ -77,10 +77,10 @@ mod proxied {
     /// The resolver behind the proxy, as the gateway asks it.
     fn behind_the_proxy(server: &TestServer) -> Resolver {
         Resolver {
-            address: Destination {
+            addresses: vec![Destination {
                 address: Address::V4(Ipv4Addr::LOCALHOST),
                 port: server.address.port(),
-            },
+            }],
             name: "localhost".into(),
             extra_roots: vec![root_pem()],
             ..Resolver::default()
