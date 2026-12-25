@@ -16,7 +16,7 @@ namespace luzarix::core {
 uint32_t DeviceNumberOfRenderer(std::string_view unmasked_renderer);
 
 // Whether Google Chrome on the claimed computer offers pages PlayReady with
-// hardware protection (row 17, WU-B2-23). Chrome registers it on Windows 11 on
+// hardware protection (row 17, WU-B2-25). Chrome registers it on Windows 11 on
 // x64 only (chrome/common/media/cdm_registration.cc) and turns it off on the
 // graphics cards its driver bug list names; Windows itself needs a card with a
 // protected decoder, for NVIDIA Pascal and newer.

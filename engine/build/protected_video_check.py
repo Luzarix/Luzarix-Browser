@@ -1,4 +1,4 @@
-"""Row 17 (EME), PlayReady (WU-B2-23): a page of a Windows 11 profile gets the answers Google Chrome gives on such a
+"""Row 17 (EME), PlayReady (WU-B2-25): a page of a Windows 11 profile gets the answers Google Chrome gives on such a
 computer, a page of a Windows 10 profile none, as in Chrome. Windows' own PlayReady is never started: its process would
 reach the internet past the profile's route and its requests carry keys of this computer. A license request is refused,
 and Chrome's own rule for a site whose protected video failed then answers that site without PlayReady.
