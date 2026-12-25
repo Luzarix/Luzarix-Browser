@@ -96,6 +96,7 @@ async fn resolve(service: &Service, id: &ProfileId, way: &Way) -> Result<(), Str
     ));
     state.resolved.exit = Some(located.exit);
     state.resolved.webrtc = Some(auto_webrtc(udp));
+    state.resolved.quic = Some(udp);
     state.resolved.languages = Some(located.languages);
     state.resolved.keyboard = Some(located.keyboard);
     state.resolved.timezone = Some(located.timezone);

@@ -819,7 +819,7 @@
     ],
     "keyboard": "es-MX",
     "webrtc": "disabled",
-    "quic": false,
+    "quic": true,
     "timezone": "America/Bogota",
     "behavior": {
       "input": "natural"
