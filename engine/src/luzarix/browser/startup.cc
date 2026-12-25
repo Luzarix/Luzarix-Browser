@@ -14,6 +14,7 @@
 #include "luzarix/browser/hooks/keyboard_layout_source.h"
 #include "luzarix/browser/hooks/location_source.h"
 #include "luzarix/browser/hooks/on_device_model.h"
+#include "luzarix/browser/hooks/protected_video.h"
 #include "luzarix/browser/hooks/renderer_preferences_source.h"
 #include "luzarix/browser/hooks/speech_voice_source.h"
 #include "luzarix/browser/hooks/update_request.h"
@@ -31,6 +32,7 @@
 #include "luzarix/browser/model/renderer_delivery.h"
 #include "luzarix/browser/model/text_rendering.h"
 #include "luzarix/browser/model/user_agent.h"
+#include "luzarix/browser/protected_video/claimed_computer.h"
 
 namespace luzarix {
 
@@ -69,6 +71,8 @@ void OnBrowserProcessStarting() {
   hooks::SetSpeechVoiceSource({&model::SendModelVoices, &model::ToHostVoice});
   hooks::SetOnDeviceModelSource(
       {&model::OnDeviceModelOfContext, &model::DownloadModelOfContext});
+  hooks::SetProtectedVideoSource({&protected_video::OfferAsClaimedComputer,
+                                  &protected_video::MakeStandInKeys});
   model::UseLanguageDetectionModel();
 }
 

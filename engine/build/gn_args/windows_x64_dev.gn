@@ -17,6 +17,7 @@ chrome_pgo_phase = 0
 proprietary_codecs = true
 ffmpeg_branding = "Chrome"
 enable_widevine = true
+enable_playready = true
 # The Reporting API and network error logging, off in ungoogled-chromium: a site that names an endpoint sees a browser
 # that never reports. Reports leave through the gateway like everything else (docs/network.md).
 enable_reporting = true

@@ -1,0 +1,17 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# Include rules of //luzarix/browser/protected_video.
+
+include_rules = [
+  "+chrome/browser/profiles/profile.h",
+  "+chrome/common/pref_names.h",
+  "+components/prefs",
+  "+content/public/browser",
+  "+luzarix/browser/hooks",
+  "+luzarix/browser/model",
+  "+luzarix/core/media",
+  "+media/base",
+  "+media/mojo/mojom",
+  "+mojo/public/cpp/bindings",
+  "+url",
+]

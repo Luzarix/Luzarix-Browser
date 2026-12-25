@@ -97,10 +97,16 @@ component updater does and other Chromium-based browsers do:
 
 Without the VMP signature some services may refuse protected HD video, and a site that runs a whole licence exchange
 can see that the program is not signed by Google; the presence checks pass as in Chrome. The signature is not
-imitated. PlayReady is not offered: its licence requests are signed by keys of the computer itself, so they would link
-the profiles of one computer; a page sees a computer without hardware protection of video, which many are. If
-Google changes its terms or the way the component is fetched, a release turns the setting off by default.
+imitated. If Google changes its terms or the way the component is fetched, a release turns the setting off by default.
 `engine/build/widevine_check.py` checks the engine side (blocking).
+
+**PlayReady.** Google Chrome on Windows 11 also offers PlayReady with hardware protection, and a browser that calls
+itself Google Chrome, has Widevine and does not offer it is told apart. The engine answers as Chrome does on the
+claimed computer (Windows 11, x86-64, a card Chrome uses for it) and makes the media keys itself. Windows' own
+PlayReady is never started: its process reaches the internet past the profile's route, and its licence requests are
+signed by keys of the computer, which would link the profiles of one computer. A licence request is therefore refused,
+as on a computer whose protected decoder fails; Chrome's own rule then leaves PlayReady out on that site for 30 days,
+and the site uses Widevine. `engine/build/protected_video_check.py` checks it (blocking).
 
 ## Translation models
 

@@ -1,0 +1,74 @@
+<!doctype html>
+<!-- Row 17 (EME), PlayReady: what a page learns about it, each answer as Google Chrome 159 gives it on Windows 11. The
+     first page asks for everything, makes the keys, has a license request refused and asks again; then it goes to
+     another site (localhost), which asks once. Reports one JSON object per page to POST /report. -->
+<script>
+const SYSTEM = 'com.microsoft.playready.recommendation';
+const VIDEO = {avc: 'video/mp4; codecs="avc1.640028"', hevc: 'video/mp4; codecs="hvc1.1.6.L120.90"',
+               vp9: 'video/mp4; codecs="vp09.00.40.08"', av1: 'video/mp4; codecs="av01.0.08M.08"'};
+const AUDIO = {aac: 'audio/mp4; codecs="mp4a.40.2"', opus: 'audio/mp4; codecs="opus"'};
+const ONE = {contentType: VIDEO.avc, robustness: '3000'};
+
+async function ask(system, extra = {}) {
+  try {
+    return await navigator.requestMediaKeySystemAccess(system,
+      [{initDataTypes: ['cenc'], videoCapabilities: [ONE], ...extra}]);
+  } catch (error) {
+    return {error: error.name};
+  }
+}
+const granted = async (system, extra) => !(await ask(system, extra)).error;
+
+/** A `pssh` box of the PlayReady system with sixteen bytes of data. */
+function pssh() {
+  const system = [0x9a, 0x04, 0xf0, 0x79, 0x98, 0x40, 0x42, 0x86, 0xab, 0x92, 0xe6, 0x5b, 0xe0, 0x88, 0x5f, 0x95];
+  const data = Array.from({length: 16}, (_, i) => i + 1);
+  return new Uint8Array([0, 0, 0, 32 + data.length, 0x70, 0x73, 0x73, 0x68, 0, 0, 0, 0, ...system, 0, 0, 0, data.length, ...data]);
+}
+
+async function keysAndRequest(access) {
+  const started = performance.now();
+  try {
+    const keys = await access.createMediaKeys();
+    const milliseconds = Math.round(performance.now() - started);
+    try {
+      await keys.createSession().generateRequest('cenc', pssh());
+      return {milliseconds, request: 'made'};
+    } catch (error) {
+      return {milliseconds, request: error.name};
+    }
+  } catch (error) {
+    return {keys: error.name};
+  }
+}
+
+async function everything() {
+  const first = await ask(SYSTEM);
+  if (first.error) return {first: first.error};
+  const report = {first: 'granted', name: first.keySystem, video: {}, audio: {}, systems: {}};
+  const {distinctiveIdentifier, persistentState, sessionTypes} = first.getConfiguration();
+  report.configuration = [distinctiveIdentifier, persistentState, ...sessionTypes];
+  for (const [name, contentType] of Object.entries(VIDEO)) {
+    report.video[name] = await granted(SYSTEM, {videoCapabilities: [{contentType, robustness: '3000'}]});
+  }
+  for (const [name, contentType] of Object.entries(AUDIO)) {
+    report.audio[name] = await granted(SYSTEM, {audioCapabilities: [{contentType}]});
+  }
+  for (const name of ['com.microsoft.playready', 'com.microsoft.playready.hardware', `${SYSTEM}.3000`, `${SYSTEM}.2000`]) {
+    report.systems[name] = await granted(name);
+  }
+  report.cbcs = await granted(SYSTEM, {videoCapabilities: [{...ONE, encryptionScheme: 'cbcs'}]});
+  report.persistent = await granted(SYSTEM, {sessionTypes: ['persistent-license']});
+  report.anonymous = await granted(SYSTEM, {distinctiveIdentifier: 'not-allowed'});
+  report.made = await keysAndRequest(first);
+  report.again = (await ask(SYSTEM)).error || 'granted';
+  return report;
+}
+
+(async () => {
+  const other = location.hostname === 'localhost';
+  const report = other ? {other: (await ask(SYSTEM)).error || 'granted'} : await everything();
+  await fetch('/report', {method: 'POST', body: JSON.stringify(report)});
+  if (!other) location.href = `http://localhost:${location.port}/`;
+})();
+</script>

@@ -1,0 +1,86 @@
+diff --git a/content/browser/media/key_system_support_impl.cc b/content/browser/media/key_system_support_impl.cc
+--- a/content/browser/media/key_system_support_impl.cc
++++ b/content/browser/media/key_system_support_impl.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "content/browser/media/key_system_support_impl.h"
++
++#include "luzarix/browser/hooks/protected_video.h"  // Luzarix
+ 
+ #include "base/logging.h"
+ #include "content/browser/permissions/permission_util.h"
+@@ -226,6 +228,11 @@
+ void KeySystemSupportImpl::OnKeySystemCapabilitiesUpdated(
+     KeySystemCapabilities key_system_capabilities) {
+   DVLOG(3) << __func__;
++  // Luzarix: PlayReady as the claimed computer has it (row 17).
++  if (allow_hw_secure_capability_check()) {
++    luzarix::hooks::OfferProtectedVideo(
++        render_frame_host().GetBrowserContext(), key_system_capabilities);
++  }
+   CHECK(IsValidKeySystemCapabilities(key_system_capabilities),
+         base::NotFatalUntil::M160);
+ 
+diff --git a/content/browser/media/media_interface_proxy.cc b/content/browser/media/media_interface_proxy.cc
+--- a/content/browser/media/media_interface_proxy.cc
++++ b/content/browser/media/media_interface_proxy.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "content/browser/media/media_interface_proxy.h"
++
++#include "luzarix/browser/hooks/protected_video.h"  // Luzarix
+ 
+ #include <map>
+ #include <memory>
+@@ -546,6 +548,13 @@
+   CHECK(thread_checker_.CalledOnValidThread(), base::NotFatalUntil::M160);
+   DVLOG(1) << __func__ << ": cdm_config=" << cdm_config;
+ 
++  // Luzarix: the keys behind the claimed computer's PlayReady (row 17).
++  if (luzarix::hooks::TakeProtectedVideoKeys(
++          render_frame_host().GetBrowserContext(), cdm_config.key_system,
++          render_frame_host().GetLastCommittedOrigin(), create_cdm_cb)) {
++    return;
++  }
++
+   // Handle `use_hw_secure_codecs` cases first.
+ #if BUILDFLAG(USE_CHROMEOS_PROTECTED_MEDIA)
+   bool enable_cdm_factory_daemon = true;
+diff --git a/content/browser/BUILD.gn b/content/browser/BUILD.gn
+--- a/content/browser/BUILD.gn
++++ b/content/browser/BUILD.gn
+@@ -266,6 +266,7 @@
+     "//media/midi:mojo",
+     "//media/mojo:buildflags",
+     "//media/mojo/clients",
++    "//luzarix/browser/hooks:protected_video",
+     "//media/mojo/mojom",
+     "//media/mojo/mojom:speech_recognition",
+     "//media/mojo/services",
+diff --git a/chrome/common/media/cdm_registration.cc b/chrome/common/media/cdm_registration.cc
+--- a/chrome/common/media/cdm_registration.cc
++++ b/chrome/common/media/cdm_registration.cc
+@@ -344,7 +344,8 @@
+ 
+ #if BUILDFLAG(IS_WIN)
+ #if BUILDFLAG(ENABLE_PLAYREADY)
+-void AddPlayReady(std::vector<content::CdmInfo>* cdms) {
++// Luzarix: not called, see RegisterCdmInfo().
++[[maybe_unused]] void AddPlayReady(std::vector<content::CdmInfo>* cdms) {
+   DVLOG(1) << __func__;
+   if ((base::win::GetVersion() < base::win::Version::WIN11) ||
+       !media::SupportMediaFoundationEncryptedPlayback()) {
+@@ -420,9 +421,8 @@
+ #endif
+ 
+ #if BUILDFLAG(IS_WIN)
+-#if BUILDFLAG(ENABLE_PLAYREADY)
+-  AddPlayReady(cdms);
+-#endif
++  // Luzarix: Windows' own PlayReady is never registered; a frame gets the
++  // claimed computer's answer (row 17).
+   AddMediaFoundationClearKey(cdms);
+ #endif
+ 

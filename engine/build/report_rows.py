@@ -41,7 +41,7 @@ COVERAGE: dict[str, Coverage] = {
         "automation_signals", "timers", "wasm", "math", "gpu_behaviour", "chrome_defaults"]},
     "webgl": _probes("webgl", "webgl_readback"),
     "timing": _probes("scaling"),
-    "eme": Coverage(checks=("widevine",)),
+    "eme": Coverage(checks=("widevine", "protected_video")),
     "webrtc": Coverage(checks=("webrtc", "leaks")),
     "clipboard": Coverage(checks=("clipboard",)),
     "chrome_surface": Coverage(checks=("chrome_surface",)),
