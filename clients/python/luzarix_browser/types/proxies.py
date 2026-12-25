@@ -12,6 +12,10 @@ if TYPE_CHECKING:
     from typing_extensions import NotRequired
 
 
+# The family of systems whose TCP handshake a site sees.
+ExitSystem = Literal["windows", "linux", "apple"]
+
+
 # Params of `proxies.add`.
 class ProxyAddParams(TypedDict):
     # The proxy.
@@ -38,6 +42,13 @@ class ProxyCheck(TypedDict):
     latency_ms: NotRequired[int | None]
     # Exit IP, country, city, UDP support.
     exit: NotRequired[Exit | None]
+    # The system of the device it leaves by, as sites read it from the TCP handshake. A profile of another system
+    # behind it is recognised as one behind a proxy. Absent when the service that tells it did not answer.
+    system: NotRequired[ExitSystem | None]
+    # The shortest time, in seconds, between two checks that found different exit addresses although nobody asked for
+    # another one: the proxy changes its address by itself, at least that often. Sites see one visit from two
+    # addresses then.
+    exit_lasts_s: NotRequired[int | None]
     # The proxy resolves host names itself (no local DNS).
     remote_dns: NotRequired[bool]
     # The exit has IPv6.
