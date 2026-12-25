@@ -12,7 +12,9 @@ use lb_launcher::Host;
 use lb_profile_schema::ProfileId;
 use tokio::sync::watch;
 
-use super::{StartRequest, counters, geo, host_events, in_use, launch, model, network, pid_files};
+use super::{
+    StartRequest, counters, exit_values, host_events, in_use, launch, model, network, pid_files,
+};
 use crate::service::Service;
 
 /// What a run needs besides the profile: how it was asked for, its engine and its way out.
@@ -103,7 +105,7 @@ async fn bring_up(
     install: &EngineInstall,
     way: lb_gateway::Way,
 ) -> Result<Host, String> {
-    geo::pin(service, id, &way).await;
+    exit_values::pin(service, id, &way).await;
     let network = network::open(service, id, way).await?;
     let params =
         model::open_params(service, id, request, network.route()).map_err(|e| e.message)?;

@@ -34,7 +34,7 @@ pub struct ProxyId(pub Uuid);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum WebRtcMode {
-    /// `proxy_udp` when the proxy carries UDP, `tcp_only` otherwise.
+    /// As Chrome on the route: real UDP through the proxy, and a network that blocks UDP when the proxy carries none.
     #[default]
     Auto,
     /// Real UDP through the proxy; candidates carry the proxy's exit IP.

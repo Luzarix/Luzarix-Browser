@@ -110,7 +110,7 @@ connection. `proxy` is the id of an entry in the service's proxy list (absent: n
 
 | `webrtc` | What sites see |
 |---|---|
-| `auto` (default) | `proxy_udp` when the proxy carries UDP, otherwise `tcp_only` |
+| `auto` (default) | as Chrome on the route: real UDP through the proxy, and a network that blocks UDP when the proxy carries none |
 | `proxy_udp` | real UDP through the proxy; candidates carry the proxy's exit IP |
 | `tcp_only` | like Chrome under the policy `disable_non_proxied_udp` |
 | `disabled` | no candidates, like Chrome under an enterprise policy |
@@ -150,7 +150,7 @@ Written by the service only.
 | `schema` | `"lbp-state/1"` |
 | `profile_id` | the profile |
 | `revision` | grows by one on every write |
-| `resolved` | pinned values of `auto` settings: `at`, `exit` (`ips`, `country`, `city`, `udp`), `languages`, `timezone`, `geolocation`, `keyboard`, `webrtc` (mode in effect), `quic` |
+| `resolved` | pinned values of `auto` settings: `at`, `proxy` (the one they were resolved through), `exit` (`ips`, `country`, `city`, `udp`), `languages`, `timezone`, `geolocation`, `keyboard`, `webrtc` (mode in effect), `quic` |
 | `highest_engine` | highest engine version that ever ran the profile; an older engine never runs it |
 | `counters` | `starts`, `run_seconds`, `last_started_at`, `last_stopped_at` |
 | `transferred` | set when the profile was handed over ("move" transfer): `at`, `to`; the profile does not start until it is reclaimed |

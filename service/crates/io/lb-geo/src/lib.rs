@@ -14,6 +14,6 @@ pub mod update;
 pub mod zones;
 
 pub use error::{GeoError, GeoResult};
-pub use exit_ip::{DEFAULT_SERVICES, ExitIps, exit_ips};
+pub use exit_ip::{DEFAULT_SERVICES, ExitIps, Look, exit_ips, look};
 pub use geoip_db::{GeoIpDb, Place};
 pub use locate::{Located, locate};

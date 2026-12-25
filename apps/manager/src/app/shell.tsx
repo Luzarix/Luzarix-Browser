@@ -1,6 +1,7 @@
 import * as React from "react";
 import { LinkIndicator } from "@/features/service/link-indicator";
 import { ProfilesPage } from "@/features/profiles/profiles-page";
+import { useRouteNotice } from "@/features/profiles/route-notice";
 import { ProxiesPage } from "@/features/proxies/proxies-page";
 import { ServicePage } from "@/features/service/service-page";
 import { useService } from "@/features/service/use-service";
@@ -17,6 +18,7 @@ export function Shell() {
   const [page, setPage] = React.useState<Page>("profiles");
   const service = useService();
   const offline = service.link === "offline";
+  useRouteNotice();
   // A transfer file opened with the manager is added on the profile screen.
   React.useEffect(() => subscribe(() => programApi.onFilesOpened(() => setPage("profiles"))), []);
   return (

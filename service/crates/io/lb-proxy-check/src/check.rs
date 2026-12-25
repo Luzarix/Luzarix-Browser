@@ -1,5 +1,5 @@
 //! One proxy: the latency of a connection through it, its exit addresses (several services, majority vote), the
-//! place of the exit in the GeoIP database, UDP (one datagram answered through it), remote DNS and IPv6. The
+//! place of the exit in the GeoIP database, UDP (answered, and leaving from the same address), remote DNS and IPv6. The
 //! database, which may have to be downloaded first, is asked for only when the proxy has answered.
 
 use std::future::Future;
@@ -12,8 +12,7 @@ use lb_geo::{GeoIpDb, exit_ips};
 use lb_profile_schema::Timestamp;
 use lb_profile_schema::resolved::Exit;
 use lb_socks::{Address, Destination};
-use lb_udp_relay::probe::stun_binding_request;
-use lb_udp_relay::{UdpSupport, has_udp};
+use lb_udp_relay::{UdpSupport, has_udp, stun_servers};
 use lb_upstream::{Upstream, UpstreamError};
 
 /// What every check uses.
@@ -21,10 +20,8 @@ use lb_upstream::{Upstream, UpstreamError};
 pub struct Setup {
     /// "What is my IP" services.
     pub services: Vec<String>,
-    /// A UDP server that answers the probe datagram (a STUN server).
-    pub udp_server: Destination,
-    /// The probe datagram.
-    pub udp_probe: Vec<u8>,
+    /// STUN servers that tell the address datagrams leave from.
+    pub stun: Vec<Destination>,
     /// Limit of each step.
     pub limit: Duration,
     /// Roots trusted for HTTPS services besides the system's (PEM).
@@ -32,15 +29,11 @@ pub struct Setup {
 }
 
 impl Setup {
-    /// Checks with `services`, Cloudflare's STUN server and 8 s per step.
+    /// Checks with `services`, Cloudflare's STUN servers and 8 s per step.
     pub fn new(services: Vec<String>) -> Setup {
         Setup {
             services,
-            udp_server: Destination {
-                address: Address::Domain("stun.cloudflare.com".into()),
-                port: 3478,
-            },
-            udp_probe: stun_binding_request().to_vec(),
+            stun: stun_servers(),
             limit: Duration::from_secs(8),
             extra_roots: Vec::new(),
         }
@@ -168,15 +161,8 @@ pub async fn check(
             return failed(checked_at, latency_ms, failure);
         }
     };
-    let udp = upstream.carries_udp()
-        && has_udp(
-            upstream.as_ref(),
-            &setup.udp_server,
-            &setup.udp_probe,
-            setup.limit,
-        )
-        .await
-            == UdpSupport::Works;
+    let udp = has_udp(upstream.as_ref(), &setup.stun, &exit.ips, setup.limit).await;
+    let udp = udp == UdpSupport::Works;
     let database = database.await;
     ProxyCheck {
         ok: true,

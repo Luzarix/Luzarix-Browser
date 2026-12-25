@@ -1,5 +1,6 @@
 //! The exit IP of a route: several "what is my IP" services asked through the route's own upstream at once; the
-//! address most of them report wins (IPv4 and IPv6 separately). One wrong or silent service changes nothing.
+//! address most of them report wins (IPv4 and IPv6 separately). One wrong or silent service changes nothing. For a route
+//! whose exit is known, the first service that names it settles the question ([`look`]).
 
 use std::collections::BTreeMap;
 use std::net::IpAddr;
@@ -36,6 +37,36 @@ pub struct ExitIps {
     pub asked: usize,
 }
 
+/// What a look at a route whose exit is known found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Look {
+    /// It leaves from a known address.
+    Same,
+    /// It leaves from another one.
+    Other,
+    /// No service answered.
+    Silent,
+}
+
+/// Whether `upstream` still leaves from one of the `known` addresses; as quick as the quickest service when it does.
+pub async fn look(
+    upstream: Arc<dyn Upstream>,
+    services: &[String],
+    known: &[IpAddr],
+    limit: Duration,
+) -> GeoResult<Look> {
+    let mut asking = ask_all(&upstream, services, &[], limit)?;
+    let mut found = Look::Silent;
+    while let Some(done) = asking.join_next().await {
+        match done {
+            Ok(Some(ip)) if known.contains(&ip) => return Ok(Look::Same),
+            Ok(Some(_)) => found = Look::Other,
+            _ => {}
+        }
+    }
+    Ok(found)
+}
+
 /// Asks `services` through `upstream` (each within `limit`); HTTPS services through the system TLS with
 /// `extra_roots` trusted too.
 pub async fn exit_ips(
@@ -44,16 +75,7 @@ pub async fn exit_ips(
     extra_roots: &[Vec<u8>],
     limit: Duration,
 ) -> GeoResult<ExitIps> {
-    let tls =
-        lb_upstream::tls::connector(extra_roots).map_err(|e| GeoError::NoExit(e.to_string()))?;
-    let mut asking = JoinSet::new();
-    for url in services {
-        let (upstream, tls, url) = (upstream.clone(), tls.clone(), url.clone());
-        asking.spawn(async move {
-            let asked = ask(upstream.as_ref(), &tls, &url);
-            tokio::time::timeout(limit, asked).await.ok().flatten()
-        });
-    }
+    let mut asking = ask_all(&upstream, services, extra_roots, limit)?;
     let mut answers = Vec::new();
     while let Some(done) = asking.join_next().await {
         if let Ok(Some(ip)) = done {
@@ -75,6 +97,26 @@ pub async fn exit_ips(
         answered: answers.len(),
         asked: services.len(),
     })
+}
+
+/// Every service at once; dropping the set ends the questions still open.
+fn ask_all(
+    upstream: &Arc<dyn Upstream>,
+    services: &[String],
+    extra_roots: &[Vec<u8>],
+    limit: Duration,
+) -> GeoResult<JoinSet<Option<IpAddr>>> {
+    let tls =
+        lb_upstream::tls::connector(extra_roots).map_err(|e| GeoError::NoExit(e.to_string()))?;
+    let mut asking = JoinSet::new();
+    for url in services {
+        let (upstream, tls, url) = (upstream.clone(), tls.clone(), url.clone());
+        asking.spawn(async move {
+            let asked = ask(upstream.as_ref(), &tls, &url);
+            tokio::time::timeout(limit, asked).await.ok().flatten()
+        });
+    }
+    Ok(asking)
 }
 
 /// The address of one family reported most often (the first reported among equals).

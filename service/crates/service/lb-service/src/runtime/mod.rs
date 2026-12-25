@@ -2,6 +2,7 @@
 
 pub(crate) mod cdp;
 mod counters;
+pub(crate) mod exit_values;
 pub mod geo;
 pub(crate) mod geo_database;
 pub(crate) mod holdings;

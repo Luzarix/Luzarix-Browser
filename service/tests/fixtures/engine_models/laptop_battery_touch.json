@@ -802,7 +802,7 @@
       "en"
     ],
     "keyboard": "en-US",
-    "webrtc": "tcp_only",
+    "webrtc": "proxy_udp",
     "quic": true,
     "timezone": "UTC",
     "behavior": {

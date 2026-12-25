@@ -11,6 +11,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+getrandom.workspace = true
 lb-socks.workspace = true
 lb-upstream.workspace = true
 tokio = { workspace = true, features = ["net", "io-util", "time", "rt", "macros"] }
