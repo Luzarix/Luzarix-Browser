@@ -1909,6 +1909,7 @@ dependencies = [
  "maxminddb",
  "reqwest",
  "serde",
+ "serde_json",
  "time",
  "tokio",
  "tokio-native-tls",

@@ -2376,7 +2376,7 @@
         {
           "type": "string",
           "const": "auto",
-          "description": "`proxy_udp` when the proxy carries UDP, `tcp_only` otherwise."
+          "description": "As Chrome on the route: real UDP through the proxy, and a network that blocks UDP when the proxy carries none."
         },
         {
           "type": "string",
@@ -2721,6 +2721,17 @@
           ],
           "description": "When the values were resolved."
         },
+        "proxy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProxyId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The proxy they were resolved through; none: without a proxy."
+        },
         "exit": {
           "anyOf": [
             {
@@ -2730,7 +2741,7 @@
               "type": "null"
             }
           ],
-          "description": "The proxy exit the values were resolved from."
+          "description": "The exit the values were resolved from."
         },
         "languages": {
           "anyOf": [
@@ -2795,7 +2806,7 @@
           "description": "QUIC in effect."
         }
       },
-      "description": "Pinned values of the `\"auto\"` settings. They travel with the profile and are not recomputed by themselves: a\nchanged exit country is reported and the user decides."
+      "description": "Pinned values of the `\"auto\"` settings. They travel with the profile and stay while its route does: they are resolved\nanew when the profile gets another proxy, or when the proxy's exit moves to another country or time zone."
     },
     "Exit": {
       "type": "object",
@@ -2825,7 +2836,7 @@
         },
         "udp": {
           "type": "boolean",
-          "description": "The proxy carries UDP."
+          "description": "The route carries UDP, and it leaves from the same address as connections do."
         }
       },
       "required": [
@@ -4779,6 +4790,26 @@
           ],
           "description": "Exit IP, country, city, UDP support."
         },
+        "system": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExitSystem"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The system of the device it leaves by, as sites read it from the TCP handshake. A profile of another system\nbehind it is recognised as one behind a proxy. Absent when the service that tells it did not answer."
+        },
+        "exit_lasts_s": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "The shortest time, in seconds, between two checks that found different exit addresses although nobody asked for\nanother one: the proxy changes its address by itself, at least that often. Sites see one visit from two\naddresses then."
+        },
         "remote_dns": {
           "type": "boolean",
           "description": "The proxy resolves host names itself (no local DNS).",
@@ -4813,6 +4844,26 @@
         "checked_at"
       ],
       "description": "Result of a proxy check."
+    },
+    "ExitSystem": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "windows",
+          "description": "Microsoft Windows."
+        },
+        {
+          "type": "string",
+          "const": "linux",
+          "description": "Linux and Android: routers, servers, phones, TV boxes."
+        },
+        {
+          "type": "string",
+          "const": "apple",
+          "description": "macOS and iOS."
+        }
+      ],
+      "description": "The family of systems whose TCP handshake a site sees."
     },
     "ProxyFailure": {
       "oneOf": [
