@@ -24,6 +24,8 @@ from email.message import Message
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import desktop_rights
+
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 dwmapi = ctypes.WinDLL("dwmapi")
@@ -216,6 +218,7 @@ class Session:
         self._desktop_handle = user32.CreateDesktopW(self.desktop, None, None, 0, GENERIC_ALL, None)
         if not self._desktop_handle:
             raise OSError(ctypes.get_last_error(), "CreateDesktopW failed")
+        desktop_rights.as_the_users(self._desktop_handle)
         start_on_desktop(command, f"WinSta0\\{self.desktop}")
 
     def pids(self) -> set[int]:
