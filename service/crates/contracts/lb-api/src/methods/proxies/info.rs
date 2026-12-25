@@ -1,6 +1,7 @@
 //! A proxy of the list and the result of its check. Passwords are never returned.
 
 use lb_profile_schema::Timestamp;
+use lb_profile_schema::exit_system::ExitSystem;
 use lb_profile_schema::network::ProxyId;
 use lb_profile_schema::resolved::Exit;
 use schemars::JsonSchema;
@@ -75,6 +76,15 @@ pub struct ProxyCheck {
     /// Exit IP, country, city, UDP support.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exit: Option<Exit>,
+    /// The system of the device it leaves by, as sites read it from the TCP handshake. A profile of another system
+    /// behind it is recognised as one behind a proxy. Absent when the service that tells it did not answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub system: Option<ExitSystem>,
+    /// The shortest time, in seconds, between two checks that found different exit addresses although nobody asked for
+    /// another one: the proxy changes its address by itself, at least that often. Sites see one visit from two
+    /// addresses then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exit_lasts_s: Option<u32>,
     /// The proxy resolves host names itself (no local DNS).
     #[serde(default)]
     pub remote_dns: bool,

@@ -1,8 +1,10 @@
 import { Globe, LoaderCircle, Pencil, RefreshCw, Shuffle, Trash2, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
+import { EXIT_SYSTEMS } from "@/shared/api/proxy-types";
 import type { ProxyInfo } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
 import { relativeTime } from "@/shared/lib/format";
+import { movesByItself } from "@/shared/lib/proxy-moves";
 import { proxyFailure } from "@/shared/lib/proxy-failure";
 import { Button } from "@/shared/ui/button";
 import { Chip } from "@/shared/ui/chip";
@@ -20,7 +22,7 @@ export interface RowActions {
   remove: (proxy: ProxyInfo) => void;
 }
 
-/** Where the proxy comes out: the flag of the country, the address, the place. */
+/** Where the proxy comes out: the flag of the country, the address, the place, the system sites see. */
 function Exit({ proxy, checking }: { proxy: ProxyInfo; checking: boolean }) {
   const { t } = useI18n();
   const check = proxy.last_check;
@@ -36,13 +38,17 @@ function Exit({ proxy, checking }: { proxy: ProxyInfo; checking: boolean }) {
     );
   }
   if (!check.exit) return <span className="truncate text-text-2">{t("proxies.place_unknown")}</span>;
-  const place = [check.exit.city, check.exit.country].filter(Boolean).join(", ");
+  const place = [[check.exit.city, check.exit.country].filter(Boolean).join(", "), check.system && EXIT_SYSTEMS[check.system]].filter(Boolean).join(" · ");
+  const moves = movesByItself(check);
   return (
     <span className="flex min-w-0 items-center gap-2" title={check.exit.ips.join(", ")}>
       {check.exit.country && <Flag country={check.exit.country} className="text-[16px] min-[1100px]:hidden" />}
       <span className="flex min-w-0 flex-col">
-        <span className="truncate">{check.exit.ips[0]}</span>
-        {place && <span className="truncate text-[12px] text-text-2">{place}</span>}
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate">{check.exit.ips[0]}</span>
+          {moves && <Chip tone="warning" className="shrink-0" title={t("proxies.moves_hint", { minutes: moves })}>{t("proxies.moves")}</Chip>}
+        </span>
+        {place && <span className="truncate text-[12px] text-text-2" title={check.system && t("proxies.system_hint", { system: EXIT_SYSTEMS[check.system] })}>{place}</span>}
       </span>
     </span>
   );

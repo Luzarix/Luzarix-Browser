@@ -9,7 +9,7 @@ use lb_api::methods::proxies::rotate::{ProxiesRotate, ProxyRotateParams};
 use lb_server::MethodTable;
 
 use crate::errors::{ApiResult, error, from_store};
-use crate::proxy_checks::check_listed;
+use crate::proxy_checks::check_rotated;
 use crate::service::Service;
 
 pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
@@ -34,5 +34,5 @@ async fn handle(service: &Arc<Service>, params: ProxyRotateParams) -> ApiResult<
     lb_proxy_check::rotate(&link, Duration::from_secs(30))
         .await
         .map_err(|problem| error(ErrorKind::ProxyFailed, problem))?;
-    check_listed(service, &params.proxy, None).await
+    check_rotated(service, &params.proxy).await
 }

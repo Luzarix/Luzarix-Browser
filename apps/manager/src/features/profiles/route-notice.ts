@@ -6,8 +6,8 @@ import type { Notice } from "@/shared/api/types";
 import { useLatest } from "@/shared/lib/hooks";
 import { useToast } from "@/shared/ui/toaster";
 
-/** What the service tells about the route of a profile: its proxy leaves in another country, its place is unknown. */
-const TOLD = ["network.exit_moved", "network.geo_unresolved"];
+/** What the service tells about the route of a profile: its proxy leaves in another country or by another system, its place is unknown. */
+const TOLD = ["network.exit_moved", "network.exit_system", "network.geo_unresolved"];
 
 export interface RouteWarning {
   id: string;

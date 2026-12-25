@@ -13,7 +13,8 @@ use lb_profile_schema::ProfileId;
 use tokio::sync::watch;
 
 use super::{
-    StartRequest, counters, exit_values, host_events, in_use, launch, model, network, pid_files,
+    StartRequest, counters, exit_system, exit_values, host_events, in_use, launch, model, network,
+    pid_files,
 };
 use crate::service::Service;
 
@@ -105,6 +106,7 @@ async fn bring_up(
     install: &EngineInstall,
     way: lb_gateway::Way,
 ) -> Result<Host, String> {
+    exit_system::compare(service, id, &way);
     exit_values::pin(service, id, &way).await;
     let network = network::open(service, id, way).await?;
     let params =

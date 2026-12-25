@@ -7,12 +7,11 @@ use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use lb_socks::{Address, Destination};
 use lb_upstream::Upstream;
-use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::task::JoinSet;
 use tokio_native_tls::TlsConnector;
 
+use crate::asking;
 use crate::error::{GeoError, GeoResult};
 
 /// The services asked when the settings name none (plain-text answers).
@@ -22,9 +21,6 @@ pub const DEFAULT_SERVICES: &[&str] = &[
     "https://icanhazip.com/",
     "https://ifconfig.me/ip",
 ];
-
-/// The largest answer read.
-const LARGEST_ANSWER: u64 = 16 * 1024;
 
 /// The exit addresses found.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -135,61 +131,8 @@ fn majority(answers: &[IpAddr], v4: bool) -> Option<IpAddr> {
         .map(|(ip, _)| ip)
 }
 
-/// One service's answer, or `None`.
+/// One service's answer: the address it starts with.
 async fn ask(upstream: &dyn Upstream, tls: &TlsConnector, url: &str) -> Option<IpAddr> {
-    let url = reqwest::Url::parse(url).ok()?;
-    let host = url
-        .host_str()?
-        .trim_start_matches('[')
-        .trim_end_matches(']')
-        .to_string();
-    let address = match host.parse::<IpAddr>() {
-        Ok(IpAddr::V4(ip)) => Address::V4(ip),
-        Ok(IpAddr::V6(ip)) => Address::V6(ip),
-        Err(_) => Address::Domain(host.clone()),
-    };
-    let port = url.port_or_known_default()?;
-    let path = match url.query() {
-        Some(query) => format!("{}?{query}", url.path()),
-        None => url.path().to_string(),
-    };
-    let request = format!(
-        "GET {path} HTTP/1.0\r\nHost: {host}\r\nUser-Agent: curl/8.11.0\r\nAccept: */*\r\n\r\n"
-    );
-    let mut tunnel = upstream
-        .connect(&Destination { address, port })
-        .await
-        .ok()?;
-    let answer = match url.scheme() {
-        "https" => {
-            let mut secure = tls.connect(&host, tunnel).await.ok()?;
-            exchange(&mut secure, &request).await?
-        }
-        "http" => exchange(&mut tunnel, &request).await?,
-        _ => return None,
-    };
-    parse(&answer)
-}
-
-async fn exchange<S: AsyncRead + AsyncWrite + Unpin>(
-    stream: &mut S,
-    request: &str,
-) -> Option<Vec<u8>> {
-    stream.write_all(request.as_bytes()).await.ok()?;
-    let mut answer = Vec::new();
-    stream
-        .take(LARGEST_ANSWER)
-        .read_to_end(&mut answer)
-        .await
-        .ok()?;
-    Some(answer)
-}
-
-/// The address in a `200` answer's body.
-fn parse(answer: &[u8]) -> Option<IpAddr> {
-    let text = std::str::from_utf8(answer).ok()?;
-    let (head, body) = text.split_once("\r\n\r\n")?;
-    let status = head.lines().next()?.split(' ').nth(1)?;
-    (status == "200").then_some(())?;
-    body.split_whitespace().next()?.parse().ok()
+    let answer = asking::get(upstream, tls, url).await?;
+    answer.split_whitespace().next()?.parse().ok()
 }
