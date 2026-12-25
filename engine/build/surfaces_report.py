@@ -51,6 +51,8 @@ def verdict_of(name: str, checks: list[dict], native: set[str]) -> tuple[str, st
         return "pass", ""
     if coverage and coverage.unseen:
         return "not visible to a page", coverage.unseen
+    if coverage and coverage.elsewhere:
+        return "checked elsewhere", coverage.elsewhere
     if coverage and coverage.checks:
         named = ", ".join(coverage.checks)
         return "checked elsewhere", f"Not part of this report: covered by the engine check(s) {named}."

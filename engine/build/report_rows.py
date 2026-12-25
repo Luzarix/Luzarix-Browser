@@ -27,6 +27,8 @@ class Coverage:
     checks: tuple[str, ...] = ()
     # Why no script of a page can read the surface.
     unseen: str = ""
+    # What covers the row where no check of the engine alone can.
+    elsewhere: str = ""
 
 
 def _probes(*names: str) -> Coverage:
@@ -48,6 +50,9 @@ COVERAGE: dict[str, Coverage] = {
     "built_in_ai": Coverage(checks=("built_in_ai",)),
     "tls": Coverage(unseen="The TLS and HTTP/2 handshake is seen by the server only, not by a page's scripts; it is "
                            "compared with Chrome of the same version outside this report (WU-B9-05)."),
+    "default_extension": Coverage(elsewhere="Not part of this report, which opens the engine without the service: the "
+                                            "service puts the extension into a profile before its first start. "
+                                            "Covered by the service's test `default_extension` (lb-fake-engine)."),
 }
 
 _LINE = re.compile(r"^\|\s*(\d+)\s*\|\s*`(\w+)`\s*\|\s*(.*?)\s*\|")
