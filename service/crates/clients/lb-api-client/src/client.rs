@@ -1,14 +1,13 @@
 //! A connected client: typed calls answered by id, events in a queue.
 
-use std::collections::HashMap;
 use std::sync::atomic::{AtomicI64, Ordering};
-use std::sync::{Arc, Mutex};
 
 use lb_api::ErrorObject;
+use lb_calls::Waiting;
 use lb_rpc::Method;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::mpsc;
 
 /// Why a call failed.
 #[derive(Debug)]
@@ -30,18 +29,23 @@ impl std::fmt::Display for CallError {
 
 impl std::error::Error for CallError {}
 
-type Pending = Arc<Mutex<HashMap<i64, oneshot::Sender<Value>>>>;
-
 /// A client of `lba/1`.
 #[derive(Debug)]
 pub struct ApiClient {
     outgoing: mpsc::Sender<Vec<u8>>,
-    pending: Pending,
+    waiting: Waiting<Value>,
     next_id: AtomicI64,
     /// Events the client listed in `session.hello` (`method`, `params`).
     pub events: mpsc::Receiver<(String, Value)>,
     /// The result of `session.hello`.
     pub hello: Value,
+}
+
+fn closed<E>(_: E) -> CallError {
+    CallError::Io(std::io::Error::new(
+        std::io::ErrorKind::BrokenPipe,
+        "the service closed the connection",
+    ))
 }
 
 fn line(message: &Value) -> Vec<u8> {
@@ -58,23 +62,25 @@ impl ApiClient {
     {
         let (reader, mut writer) = tokio::io::split(stream);
         let (outgoing, mut queue) = mpsc::channel::<Vec<u8>>(256);
+        let waiting = Waiting::default();
+        let unwritten = waiting.clone();
         tokio::spawn(async move {
             while let Some(bytes) = queue.recv().await {
                 if writer.write_all(&bytes).await.is_err() {
+                    unwritten.end();
                     break;
                 }
             }
         });
-        let pending: Pending = Arc::default();
         let (event_sender, event_queue) = mpsc::channel(4096);
         tokio::spawn(read_loop(
             BufReader::new(reader),
-            pending.clone(),
+            waiting.clone(),
             event_sender,
         ));
         let mut api = ApiClient {
             outgoing,
-            pending,
+            waiting,
             next_id: AtomicI64::new(1),
             events: event_queue,
             hello: Value::Null,
@@ -103,22 +109,10 @@ impl ApiClient {
     /// Calls a method by name.
     pub async fn raw(&self, method: &str, params: Value) -> Result<Value, CallError> {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
-        let (sender, receiver) = oneshot::channel();
-        if let Ok(mut pending) = self.pending.lock() {
-            pending.insert(id, sender);
-        }
+        let call = self.waiting.add(id).map_err(closed)?;
         let request = json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params});
-        let closed = || {
-            CallError::Io(std::io::Error::new(
-                std::io::ErrorKind::BrokenPipe,
-                "the service closed the connection",
-            ))
-        };
-        self.outgoing
-            .send(line(&request))
-            .await
-            .map_err(|_| closed())?;
-        let answer = receiver.await.map_err(|_| closed())?;
+        self.outgoing.send(line(&request)).await.map_err(closed)?;
+        let answer = call.answer().await.map_err(closed)?;
         match answer.get("error") {
             Some(error) => Err(CallError::Api(
                 serde_json::from_value(error.clone())
@@ -131,7 +125,7 @@ impl ApiClient {
 
 async fn read_loop<R: AsyncRead + Unpin>(
     reader: BufReader<R>,
-    pending: Pending,
+    waiting: Waiting<Value>,
     events: mpsc::Sender<(String, Value)>,
 ) {
     let mut lines = reader.lines();
@@ -146,11 +140,7 @@ async fn read_loop<R: AsyncRead + Unpin>(
         let Some(id) = message.get("id").and_then(Value::as_i64) else {
             continue;
         };
-        if let Some(sender) = pending.lock().ok().and_then(|mut p| p.remove(&id)) {
-            let _ = sender.send(message);
-        }
+        waiting.answer(id, message);
     }
-    if let Ok(mut pending) = pending.lock() {
-        pending.clear();
-    }
+    waiting.end();
 }
