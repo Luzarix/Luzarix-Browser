@@ -64,7 +64,7 @@ async fn finish(service: &Service, action: Action, page: Option<PageId>) -> ApiR
 /// Records where direct input left the pointer.
 fn remember(service: &Service, selector: &ProfileSelector, x: f64, y: f64) {
     if let Ok(id) = service.profiles.resolve(&selector.0) {
-        service.pointers.end(&id, Point::at(x, y));
+        service.pointers.end(&id, Point::at(x, y), 0.0);
     }
 }
 
@@ -92,11 +92,14 @@ async fn mouse(service: &Service, params: MouseParams) -> ApiResult<Empty> {
             let (button, count) = (event.button, event.click_count);
             action
                 .schedule
-                .click(at, TARGET_WIDTH, button, count, false, &event.modifiers);
+                .click(at, TARGET_WIDTH, button, count, &event.modifiers);
         }
         MouseAction::Down | MouseAction::Up => {
             // A press or release alone: the natural move first, then the event itself where the pointer is.
             action.schedule.move_to(at, TARGET_WIDTH);
+            if event.action == MouseAction::Down {
+                action.schedule.stir(0.0);
+            }
             finish(service, action, params.page.clone()).await?;
             return call::<InputMouse>(
                 service,

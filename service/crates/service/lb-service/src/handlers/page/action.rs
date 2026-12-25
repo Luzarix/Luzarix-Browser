@@ -57,7 +57,7 @@ pub(super) fn begin(
 impl Action {
     /// Plays the action on the engine and records where the pointer ended.
     pub(super) async fn play(self, service: &Service, page: Option<&PageId>) -> ApiResult<()> {
-        let pointer = self.schedule.pointer();
+        let (pointer, rest_ms) = (self.schedule.pointer(), self.schedule.rest_ms());
         let (events, _) = self.schedule.finish();
         let (mut rest, mut played_ms) = (events.as_slice(), 0);
         while !rest.is_empty() {
@@ -75,7 +75,7 @@ impl Action {
             played_ms = part.last().map_or(played_ms, |event| event.at_ms);
             rest = later;
         }
-        service.pointers.end(&self.id, pointer);
+        service.pointers.end(&self.id, pointer, rest_ms);
         Ok(())
     }
 }

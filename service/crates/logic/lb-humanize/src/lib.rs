@@ -6,7 +6,8 @@
 //! - [`keyboard`]: key hold and flight times of real typists, slower word starts, optional typos with corrections;
 //! - [`ime`]: Chinese, Japanese and Korean text through the input methods of Windows;
 //! - [`scroll`]: wheel notches of a mouse, or the pixel deltas and inertia of a trackpad;
-//! - [`schedule`]: the actions in order, as `ScheduledEvent`s; a drag rests over its target before the release.
+//! - [`schedule`]: the actions in order, as `ScheduledEvent`s; a drag rests over its target before the release, and a hand
+//!   that waited moves a little before it presses.
 //!
 //! Every draw comes from a seed ([`noise`]): the same seed and the same actions give the same schedule. The service
 //! draws a new one for every run of a profile. The parameters live in [`preset`]: the profile's `behavior.input` and
@@ -21,6 +22,7 @@ pub mod keyboard;
 pub mod noise;
 pub mod pointer;
 pub mod preset;
+mod press;
 pub mod schedule;
 pub mod scroll;
 mod typing;
