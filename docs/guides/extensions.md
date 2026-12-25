@@ -53,6 +53,12 @@ tabs; it reaches a running profile immediately and a stopped one at its next sta
 - **Several profiles:** select them in the table and press "Add an extension" (the puzzle piece). The dialog closes when
   every selected profile has the extension, and stays open otherwise.
 
+## Google Docs Offline
+
+Every new profile has this extension from its first start, because every Google Chrome has it and sites can ask for it.
+Leave it switched on: a profile without it can be told from an ordinary Chrome. It takes part in nothing but Google
+Docs and Drive. If you do not want it, switch it off or remove it like any other; it does not come back.
+
 ## Chrome Web Store
 
 `https://chromewebstore.google.com/` works in a profile that has a window: "Add to Chrome" downloads the extension

@@ -11,10 +11,12 @@ use lb_api::methods::profiles::import::{ImportParams, ImportResult, OnConflict, 
 use lb_api::methods::profiles::info::ProfileSummary;
 use lb_diag::Secret;
 use lb_engine_store::versions::older;
+use lb_extensions::Package;
 use lb_profile_schema::{EngineVersion, ProfileState};
 use lb_server::{CallContext, MethodTable};
 use lb_transfer::import::{Opened, StagedProfile, unpack};
 
+use crate::default_extension;
 use crate::errors::{ApiResult, error, from_store};
 use crate::service::Service;
 use crate::transfer::adopt::adopt;
@@ -79,12 +81,19 @@ fn expected(opened: &Opened, staged: &StagedProfile) -> Expected {
     }
 }
 
-/// Extensions from somebody else's hands stay off until the recipient confirms them.
-fn extensions_off(staged: &mut StagedProfile) -> ApiResult<()> {
-    if staged.profile.start.extensions.is_empty() {
+/// Extensions from somebody else's hands stay off until the recipient confirms them; the one every Chrome has stays on,
+/// as the service's own copy.
+fn settle_extensions(
+    staged: &mut StagedProfile,
+    confirmed: bool,
+    own: Option<&Package>,
+) -> ApiResult<()> {
+    let before = staged.profile.start.extensions.clone();
+    let user_data = staged.folder.join("user-data");
+    default_extension::keep_in_import(&mut staged.profile, &user_data, confirmed, own);
+    if staged.profile.start.extensions == before {
         return Ok(());
     }
-    staged.profile.start.extensions.clear();
     let bytes = serde_json::to_vec_pretty(&staged.profile).unwrap_or_default();
     std::fs::write(staged.folder.join("profile.json"), bytes).map_err(|e| from_store(e.into()))
 }
@@ -95,13 +104,12 @@ fn take_in(
     opened: &Opened,
     staged: Vec<StagedProfile>,
     (enable_extensions, on_conflict): (bool, OnConflict),
+    own: Option<&Package>,
     client: &str,
 ) -> ApiResult<Vec<ProfileSummary>> {
     let mut profiles = Vec::new();
     for mut profile in staged {
-        if !enable_extensions {
-            extensions_off(&mut profile)?;
-        }
+        settle_extensions(&mut profile, enable_extensions, own)?;
         expect(&profile.folder, &expected(opened, &profile));
         profiles.extend(adopt(service, profile, on_conflict, client)?);
     }
@@ -139,7 +147,16 @@ async fn handle(
         Ok(Ok((opened, staged))) => {
             let engine_installed = engine_for(service, &opened.manifest.min_engine).await;
             let rules = (params.enable_extensions, params.on_conflict);
-            take_in(service, &opened, staged, rules, &context.client).map(|profiles| ImportResult {
+            let own = default_extension::package(service).await;
+            take_in(
+                service,
+                &opened,
+                staged,
+                rules,
+                own.as_ref(),
+                &context.client,
+            )
+            .map(|profiles| ImportResult {
                 profiles,
                 engine_installed,
             })
