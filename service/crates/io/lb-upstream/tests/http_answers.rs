@@ -63,12 +63,15 @@ async fn a_login_is_sent_as_basic() {
 
 #[tokio::test]
 async fn failures_are_typed() {
-    let cases: [(&'static [u8], Expected); 4] = [
+    let cases: [(&'static [u8], Expected); 5] = [
         (b"HTTP/1.1 407 Proxy Authentication Required\r\n\r\n", |e| {
             matches!(e, UpstreamError::Auth(_))
         }),
-        (b"HTTP/1.1 502 Bad Gateway\r\n\r\n", |e| {
+        (b"HTTP/1.1 403 Forbidden\r\n\r\n", |e| {
             matches!(e, UpstreamError::Refused(_))
+        }),
+        (b"HTTP/1.1 502 Bad Gateway\r\n\r\n", |e| {
+            matches!(e, UpstreamError::Unreached(_))
         }),
         (b"SSH-2.0-OpenSSH\r\n\r\n", |e| {
             matches!(e, UpstreamError::Protocol(_))
