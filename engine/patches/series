@@ -17,6 +17,7 @@ luzarix/20-fingerprint/identity/storage-quota.patch
 luzarix/20-fingerprint/identity/chrome-launches.patch
 luzarix/20-fingerprint/identity/audio-output.patch
 luzarix/20-fingerprint/locale/timezone-controller.patch
+luzarix/20-fingerprint/locale/last-modified.patch
 luzarix/20-fingerprint/locale/keyboard-layout-map.patch
 luzarix/20-fingerprint/locale/geolocation.patch
 luzarix/20-fingerprint/screen/web-preferences.patch
