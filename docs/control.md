@@ -213,8 +213,10 @@ script runs in the page and nothing is scrolled, focused or chosen from outside.
 | `pages.marked` | `{profile, page?, marks: [{label, box}], format?, to?}` → `ImageResult` | The picture of `tracer.snapshot` with `marks`: the service names the boxes out of the page model, the engine draws them over its copy of the viewport |
 | `element.files` | `{profile, page?, files, wait_ms?, choosing_ms?}` → `{answered}` | Gives files to the file dialog the page has open or opens within `wait_ms`, `choosing_ms` after it opened. The service asks before the click, so the dialog never appears; without this call Chrome's own dialog opens in a visible window, and an offscreen page's waits unseen |
 
-The service looks at the element until it stands ready (`timeout_ms`), looks again when the pointer has arrived — an
-element that moved meanwhile is followed — and only then presses. A list is opened by a click and chosen from with
+The service looks at the element until it stands ready (`timeout_ms`), looks once more when the pointer has arrived — an
+element that moved meanwhile is followed — and only then presses. A page too busy to answer at once keeps the pointer
+waiting; after half a second of rest the hand moves a little in the same schedule as the press, as a press long after
+the last move is how programs do it (`lb-humanize/src/press.rs`). A list is opened by a click and chosen from with
 the arrows or its first letters, then asked what it has taken. Checks: `engine/build/elements_check.py` (the engine),
 `service/tests/lb-fake-engine/tests/element_actions.rs` (the service).
 

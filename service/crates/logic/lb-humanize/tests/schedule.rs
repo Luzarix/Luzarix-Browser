@@ -13,14 +13,7 @@ fn build(
 ) -> Vec<lb_api::methods::input::schedule::ScheduledEvent> {
     let noise = Noise::for_schedule(&Seed::from_bytes([seed; Seed::LEN]), index);
     let mut schedule = Schedule::new(preset, noise, Point::at(10.0, 10.0));
-    schedule.click(
-        Point::at(640.0, 360.0),
-        80.0,
-        MouseButton::Left,
-        1,
-        false,
-        &[],
-    );
+    schedule.click(Point::at(640.0, 360.0), 80.0, MouseButton::Left, 1, &[]);
     schedule.type_text("Hello, world", false);
     schedule.scroll(400.0, ScrollDevice::WheelMouse);
     schedule.finish().0
