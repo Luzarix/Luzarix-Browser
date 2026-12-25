@@ -158,6 +158,17 @@ async fn one_lost_datagram_does_not_make_a_proxy_one_without_udp() {
 }
 
 #[tokio::test]
+async fn an_association_that_stays_silent_is_followed_by_a_second_one() {
+    // Within the time of one association two requests are sent.
+    let home = stun(Ipv4Addr::new(192, 0, 2, 10), 2).await;
+    let found = probed(ProxyProtocol::Socks5, true, home.address).await;
+    assert_eq!(found, UdpSupport::Works);
+    let asked_from = home.seen.all();
+    assert_eq!(asked_from[0], asked_from[1]);
+    assert_ne!(asked_from[1], asked_from[2], "{asked_from:?}");
+}
+
+#[tokio::test]
 async fn datagrams_that_leave_from_another_address_are_told() {
     let other = Ipv4Addr::new(192, 0, 2, 99);
     let elsewhere = stun(other, 0).await;

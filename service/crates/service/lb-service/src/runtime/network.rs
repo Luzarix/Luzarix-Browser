@@ -37,6 +37,11 @@ impl HostNetwork {
         }
     }
 
+    /// The route's token.
+    pub(crate) fn token(&self) -> Token {
+        self.token.clone()
+    }
+
     /// Every address the host's engine may connect to: the gateway and the route's DNS endpoint.
     pub(crate) fn addresses(&self) -> Vec<SocketAddr> {
         vec![self.listener.address(), self.dns.address()]

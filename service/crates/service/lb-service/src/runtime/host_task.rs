@@ -13,8 +13,8 @@ use lb_profile_schema::ProfileId;
 use tokio::sync::watch;
 
 use super::{
-    StartRequest, counters, exit_system, exit_values, host_events, in_use, launch, model, network,
-    pid_files,
+    StartRequest, counters, exit_system, exit_values, exit_watch, host_events, in_use, launch,
+    model, network, pid_files,
 };
 use crate::service::Service;
 
@@ -137,6 +137,7 @@ async fn bring_up(
     if let Some(pid) = host.process.id() {
         let _ = pid_files::write(&service.layout, &host.id, pid, &install.executable);
     }
+    exit_watch::start(service, id, network.token());
     if let Some(running) = service.runtime.hosts().get_mut(id) {
         running.link = Some(host.link.clone());
         running.network = Some(network);
