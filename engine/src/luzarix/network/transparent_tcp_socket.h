@@ -18,7 +18,8 @@ namespace luzarix::network {
 // A TCP connection to |destination| as Chrome sees it, made through the
 // gateway (ADR 0006): a TCP socket to the gateway, then SOCKS5 CONNECT to the
 // destination's address with the route token. Chrome believes it connects
-// directly, so it chooses its protocols as on a direct network.
+// directly, so it chooses its protocols as on a direct network; its own address
+// is the device model's, as for datagrams (RelayUdpSocket).
 class TransparentTcpSocket : public net::TransportClientSocket {
  public:
   // |to_gateway| is an unconnected socket to the gateway's SOCKS5 endpoint.

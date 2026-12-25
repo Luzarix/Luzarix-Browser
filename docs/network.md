@@ -116,6 +116,11 @@ same on every computer — and never an interface of this computer. Two connecti
 through these candidates (the datagrams stay on loopback). With an IPv6 exit, WebRTC addresses and the IP agree. Checked
 by `engine/build/webrtc_check.py` against the candidates of a real Chrome.
 
+A TCP connection has an address of its own too: `RTCPeerConnectionIceErrorEvent` of a TURN server asked over TCP names
+it as Chrome writes it (`192.168.1.x`). The engine's connections go to the gateway from `127.0.0.1`, which at home only
+a proxy on the computer gives; `TransparentTcpSocket` therefore says the profile's own address, as the datagram
+sockets do. Checked by `engine/build/leak_check.py`.
+
 ## Reports to sites
 
 A site may ask browsers for reports (Reporting API, network error logging) and Chrome sends them. ungoogled-chromium is
