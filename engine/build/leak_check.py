@@ -5,7 +5,8 @@ tables of every engine process are sampled.
 
 Pass: no engine TCP connection to anything but the gateway and its DNS endpoint, engine UDP sockets only on loopback,
 no system resolver call and no refused connection in the engine's log, WebRTC candidates without any address of this
-computer, every STUN request sent by the gateway's relay (not by an engine process).
+computer, every STUN request sent by the gateway's relay (not by an engine process), and the device model's network
+as the own address of a TCP connection to a TURN server (a loopback address would tell a local proxy).
 
 Usage: python engine/build/leak_check.py --out <folder> [--exe <chrome.exe>] [--minutes 10]
 """
@@ -31,14 +32,21 @@ MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.jso
 SITES = ["https://www.wikipedia.org/", "https://example.com/", "https://www.cloudflare.com/", "https://github.com/",
          "https://www.bbc.com/", "https://www.youtube.com/", "https://www.google.com/", "https://www.amazon.com/",
          "https://www.reddit.com/", "https://www.mozilla.org/", "https://stackoverflow.com/", "https://www.yahoo.com/"]
+LAN_NETWORK = "192.168.1.x"  # the engine's default address as Chrome writes it in an ICE error
 STUN_PAGE = """<!doctype html><script>(async () => {{
-  const pc = new RTCPeerConnection({{iceServers: [{{urls: "stun:127.0.0.1:{port}"}}]}});
-  const found = [];
+  const pc = new RTCPeerConnection({{iceServers: [{{urls: "stun:127.0.0.1:{port}"}},
+    {{urls: "turn:example.com:80?transport=tcp", username: "a", credential: "b"}}]}});
+  const found = [], own = [];
+  // A web server is no TURN server: the error of its TCP connection names the connection's own address.
+  const failed = new Promise((done) => {{
+    pc.onicecandidateerror = (e) => {{ if (e.url.startsWith("turn")) {{ own.push(e.address); done(); }} }};
+  }});
   pc.onicecandidate = (e) => {{ if (e.candidate) found.push(e.candidate.candidate); }};
   pc.createDataChannel("x");
   await pc.setLocalDescription(await pc.createOffer());
-  await new Promise((done) => setTimeout(done, 6000));
-  await fetch("/report", {{method: "POST", body: JSON.stringify({{candidates: found}})}});
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  await Promise.all([wait(6000), Promise.race([failed, wait(20000)])]);
+  await fetch("/report", {{method: "POST", body: JSON.stringify({{candidates: found, own}})}});
 }})()</script>"""
 
 
@@ -73,8 +81,9 @@ def browse(host: Host, profile: str, minutes: float) -> list[dict]:
     return seen
 
 
-def verdict(seen: list[dict], allowed: set[str], log: str, candidates: list[str], stun: StunServer,
+def verdict(seen: list[dict], allowed: set[str], log: str, report: dict, stun: StunServer,
             owners: list[int], gateway_pid: int, mine: set[str]) -> dict:
+    candidates, own = report.get("candidates", []), report.get("own", [])
     remotes = sorted({s["remote"] for s in seen if s.get("kind") == "tcp" and s["state"] != "Bound"})
     udp = sorted({s["local"] for s in seen if s.get("kind") == "udp"})
     refusals = {kind: len(re.findall(f"luzarix: refused {kind}", log))
@@ -84,8 +93,9 @@ def verdict(seen: list[dict], allowed: set[str], log: str, candidates: list[str]
               "udp only on loopback": all(u.startswith(("127.0.0.1:", "[::1]:", "::1:")) for u in udp),
               "no refused attempt": not any(refusals.values()),
               "webrtc gathered": bool(candidates), "no own address in candidates": not leaked,
+              "a TCP connection's own address is the model's": set(own) == {LAN_NETWORK},
               "stun asked by the gateway": bool(owners) and owners == [gateway_pid]}
-    return {"tcp_remotes": remotes, "udp_locals": udp, "refusals": refusals, "candidates": candidates,
+    return {"tcp_remotes": remotes, "udp_locals": udp, "refusals": refusals, "candidates": candidates, "tcp_own_address": own,
             "leaked_addresses": leaked, "stun_sources": stun.sources, "stun_owners": owners, "checks": checks}
 
 
@@ -124,8 +134,8 @@ def main(argv: list[str] | None = None) -> int:
         pages.close()
         gateway.terminate()
     text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
-    candidates = pages.reports[0]["candidates"] if pages.reports else []
-    result = verdict(seen, {address, dns}, text, candidates, stun, stun_owners, gateway_pid, own_addresses())
+    report = pages.reports[0] if pages.reports else {}
+    result = verdict(seen, {address, dns}, text, report, stun, stun_owners, gateway_pid, own_addresses())
     result["notes"] = [s["problem"] for s in seen if s.get("kind") == "note"]
     (args.out / "leaks.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     for name, passed in result["checks"].items():
