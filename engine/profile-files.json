@@ -1,6 +1,6 @@
 {
   "format": "lbx-files/1",
-  "chromium_major": 158,
+  "chromium_major": 159,
   "rules": [
     {
       "glob": "**/LOCK",
@@ -103,6 +103,18 @@
       "class": "local",
       "part": "local",
       "note": "readme"
+    },
+    {
+      "glob": "Default/CdmStorage.db",
+      "class": "local",
+      "part": "local",
+      "note": "Widevine licences and ids, bound to the computer they were made on"
+    },
+    {
+      "glob": "Default/Google Profile.ico",
+      "class": "local",
+      "part": "local",
+      "note": "icon of the profile's shortcut"
     },
     {
       "glob": "Default/Cache/**",
@@ -291,6 +303,24 @@
       "note": "sync vault"
     },
     {
+      "glob": "Default/Sync Data/**",
+      "class": "cache",
+      "part": "caches",
+      "note": "what Chrome Sync has done so far; it is fetched again"
+    },
+    {
+      "glob": "Default/passkeys_trusted_vault.pb",
+      "class": "cache",
+      "part": "caches",
+      "note": "sync vault"
+    },
+    {
+      "glob": "Default/passkey_enclave_state",
+      "class": "cache",
+      "part": "caches",
+      "note": "sync vault"
+    },
+    {
       "glob": "Default/Safe Browsing Network/**",
       "class": "cache",
       "part": "caches",
@@ -399,6 +429,12 @@
       "note": "autofill, payment methods, search engines"
     },
     {
+      "glob": "Default/Account Web Data",
+      "class": "data",
+      "part": "passwords",
+      "note": "autofill and payment methods of the signed-in account"
+    },
+    {
       "glob": "Default/History",
       "class": "data",
       "part": "history",
@@ -445,6 +481,30 @@
       "class": "data",
       "part": "history",
       "note": "bookmarks backup"
+    },
+    {
+      "glob": "Default/AccountBookmarks*",
+      "class": "data",
+      "part": "history",
+      "note": "bookmarks of the signed-in account"
+    },
+    {
+      "glob": "Default/Encrypted*Bookmarks*",
+      "class": "data",
+      "part": "history",
+      "note": "bookmarks under the profile key"
+    },
+    {
+      "glob": "Default/BookmarkMergedSurfaceOrdering",
+      "class": "data",
+      "part": "history",
+      "note": "order of the bookmarks bar"
+    },
+    {
+      "glob": "Default/Custom Dictionary.txt",
+      "class": "data",
+      "part": "history",
+      "note": "words added to the spelling dictionary"
     },
     {
       "glob": "Default/Media History",
@@ -651,10 +711,28 @@
       "note": "client certificate selections"
     },
     {
+      "glob": "Default/ServerCertificate",
+      "class": "data",
+      "part": "site_data",
+      "note": "certificates the user trusts"
+    },
+    {
+      "glob": "Default/declarative_performance_observer.db",
+      "class": "data",
+      "part": "site_data",
+      "note": "performance reports sites asked for"
+    },
+    {
       "glob": "Default/Sessions/**",
       "class": "data",
       "part": "site_data",
       "note": "open tabs, back/forward history, session storage keys"
+    },
+    {
+      "glob": "Default/Sessions_Encrypted/**",
+      "class": "data",
+      "part": "site_data",
+      "note": "the same under the profile key"
     },
     {
       "glob": "Default/Current Session",
