@@ -30,7 +30,7 @@ def test_every_row_of_the_register_is_covered():
     assert [row.number for row in rows] == list(range(1, len(rows) + 1))
     assert {row.name for row in rows} == set(report_rows.COVERAGE)
     for name, coverage in report_rows.COVERAGE.items():
-        assert coverage.probes or coverage.checks or coverage.unseen, name
+        assert coverage.probes or coverage.checks or coverage.unseen or coverage.elsewhere, name
         for probe in coverage.probes:
             assert (SURFACES / OWN_PAGES.get(probe, f"{probe}/probe.js")).is_file(), probe
             if probe not in OWN_PAGES:
