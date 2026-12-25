@@ -67,7 +67,7 @@ async fn check_kept(
         .find(|r| r.id == proxy.0)
         .and_then(|r| r.last_check);
     let mut check = check_address(service, &address, asked, previous.as_ref()).await?;
-    check.exit_lasts_s = exit_life(previous.as_ref(), &check, by_itself);
+    follow_exit(previous.as_ref(), &mut check, by_itself);
     service
         .proxies
         .set_check(proxy.0, check.clone())
@@ -85,19 +85,25 @@ async fn check_kept(
     Ok(check)
 }
 
-/// The shortest life of an exit address seen so far; a change counts when the proxy made it `by_itself`.
-fn exit_life(before: Option<&ProxyCheck>, now: &ProxyCheck, by_itself: bool) -> Option<u32> {
-    let before = before?;
-    let known = before.exit_lasts_s;
+/// Carries what the checks know of the exit's addresses on to `now`: since when it has the present one, and the shortest
+/// life of one that came and went. One change alone says nothing of a life: a home connection gets another address once
+/// a day, and two checks can fall around that moment. A change ends a life when the proxy made it `by_itself`.
+fn follow_exit(before: Option<&ProxyCheck>, now: &mut ProxyCheck, by_itself: bool) {
+    let Some(before) = before else { return };
+    now.exit_lasts_s = before.exit_lasts_s;
     let (Some(then), Some(here)) = (&before.exit, &now.exit) else {
-        return known;
+        return;
     };
-    if !by_itself || then.ips.iter().any(|ip| here.ips.contains(ip)) {
-        return known;
+    if then.ips.iter().any(|ip| here.ips.contains(ip)) {
+        now.exit_after = before.exit_after;
+        return;
     }
-    let passed = (now.checked_at.0 - before.checked_at.0).whole_seconds();
-    let passed = u32::try_from(passed).ok();
-    known.into_iter().chain(passed).min()
+    now.exit_after = Some(before.checked_at);
+    let life = before
+        .exit_after
+        .filter(|_| by_itself)
+        .and_then(|after| u32::try_from((now.checked_at.0 - after.0).whole_seconds()).ok());
+    now.exit_lasts_s = before.exit_lasts_s.into_iter().chain(life).min();
 }
 
 /// Warns the running profiles whose clock and languages belong to another country than the one `proxy` leaves in now;
@@ -125,35 +131,61 @@ fn tell_moved(service: &Service, proxy: &ProxyId, before: Option<&ProxyCheck>, n
 mod tests {
     use super::*;
 
-    fn seen(ip: &str, at: i64, lasts: Option<u32>) -> ProxyCheck {
-        let mut check: ProxyCheck = serde_json::from_value(serde_json::json!({
-            "ok": true, "checked_at": "2026-12-25T12:00:00Z",
-            "exit": { "ips": [ip], "country": "DE", "udp": true },
-        }))
-        .expect("a check");
-        check.checked_at.0 += time::Duration::seconds(at);
-        check.exit_lasts_s = lasts;
-        check
+    /// The checks of one proxy in turn: the second, the address found (none: it failed) and whether it was left alone.
+    fn followed(checks: &[(i64, &str, bool)]) -> Option<u32> {
+        let mut last: Option<ProxyCheck> = None;
+        for (at, ip, by_itself) in checks {
+            let mut check: ProxyCheck = serde_json::from_value(serde_json::json!({
+                "ok": true, "checked_at": "2026-12-25T12:00:00Z",
+                "exit": { "ips": [if ip.is_empty() { ONE } else { ip }], "country": "DE", "udp": true },
+            }))
+            .expect("a check");
+            check.checked_at.0 += time::Duration::seconds(*at);
+            check.exit = check.exit.filter(|_| !ip.is_empty());
+            follow_exit(last.as_ref(), &mut check, *by_itself);
+            last = Some(check);
+        }
+        last.and_then(|check| check.exit_lasts_s)
+    }
+
+    const ONE: &str = "192.0.2.1";
+    const TWO: &str = "192.0.2.2";
+    const THREE: &str = "192.0.2.3";
+
+    #[test]
+    fn one_change_says_nothing_of_how_long_an_address_lasts() {
+        assert_eq!(followed(&[(0, ONE, true)]), None);
+        assert_eq!(followed(&[(0, ONE, true), (300, ONE, true)]), None);
+        assert_eq!(followed(&[(0, ONE, true), (22, TWO, true)]), None);
     }
 
     #[test]
-    fn an_exit_that_moves_by_itself_is_remembered_with_its_shortest_life() {
-        let first = seen("192.0.2.1", 0, None);
-        assert_eq!(exit_life(None, &first, true), None);
-        let same = seen("192.0.2.1", 300, None);
-        assert_eq!(exit_life(Some(&first), &same, true), None);
-        let moved = seen("192.0.2.9", 300, None);
-        assert_eq!(exit_life(Some(&first), &moved, true), Some(300));
+    fn an_address_that_came_and_went_lasted_at_most_the_time_between_its_neighbours() {
+        let moves = [
+            (0, ONE, true),
+            (60, TWO, true),
+            (200, TWO, true),
+            (320, THREE, true),
+        ];
+        assert_eq!(followed(&moves), Some(320));
+        let later = [&moves[..], &[(9000, ONE, true), (9900, ONE, true)]].concat();
+        assert_eq!(followed(&later), Some(320), "the shortest one stays");
+    }
+
+    #[test]
+    fn a_change_the_owner_asked_for_and_a_failed_check_end_no_life() {
         assert_eq!(
-            exit_life(Some(&first), &moved, false),
-            None,
-            "the owner asked for it"
+            followed(&[(0, ONE, true), (60, TWO, true), (90, THREE, false)]),
+            None
         );
-        let before = seen("192.0.2.9", 300, Some(300));
-        let later = seen("192.0.2.77", 4000, None);
-        assert_eq!(exit_life(Some(&before), &later, true), Some(300));
-        let mut dead = seen("192.0.2.9", 600, None);
-        dead.exit = None;
-        assert_eq!(exit_life(Some(&before), &dead, true), Some(300));
+        assert_eq!(
+            followed(&[
+                (0, ONE, true),
+                (60, TWO, true),
+                (90, "", true),
+                (120, THREE, true)
+            ]),
+            None
+        );
     }
 }

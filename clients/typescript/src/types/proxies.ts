@@ -38,9 +38,14 @@ export interface ProxyCheck {
    */
   system?: ExitSystem | null;
   /**
-   * The shortest time, in seconds, between two checks that found different exit addresses although nobody asked
-   * for another one: the proxy changes its address by itself, at least that often. Sites see one visit from two
-   * addresses then.
+   * The last check that still found another exit address: the proxy has the present one since a later moment.
+   * Absent while no change was seen.
+   */
+  exit_after?: Timestamp | null;
+  /**
+   * The shortest life of an exit address, in seconds, of those the checks saw come and go although nobody asked
+   * for another one: no address lasted longer than this in that case. Sites see one visit from two addresses
+   * then.
    */
   exit_lasts_s?: number | null;
   /** The proxy resolves host names itself (no local DNS). */
