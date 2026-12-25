@@ -50,8 +50,8 @@ async fn a_profile_has_it_from_its_first_start_until_its_user_removes_it() {
     let list = run_once(&server, &mut calls).await;
     let one = &list[0];
     assert_eq!(
-        (&one["id"], &one["enabled"]),
-        (&json!(ID), &json!(true)),
+        (&one["id"], &one["enabled"], &one["in_every_chrome"]),
+        (&json!(ID), &json!(true), &json!(true)),
         "{list}"
     );
     assert_eq!(one["pinned"], false, "Chrome keeps its button in the menu");
