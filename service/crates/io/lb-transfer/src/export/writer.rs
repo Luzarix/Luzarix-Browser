@@ -122,9 +122,11 @@ pub fn write(
         size: 0,
     };
     let result = seal(&archive, total, &request.protect, &mut hashing, progress);
+    // Down to the disk: the sender's profile is handed over as soon as the file is there.
     let flushed = result.and_then(|()| {
         hashing
             .flush()
+            .and_then(|()| hashing.inner.get_ref().sync_all())
             .map_err(|e| TransferError::io("the transfer file", &e))
     });
     if let Err(error) = flushed {
@@ -159,7 +161,7 @@ fn seal(
         total,
         progress,
     };
-    crate::compress::compress(counting, &mut encrypted)
+    crate::compress::compress(counting, total, &mut encrypted)
         .map_err(|e| TransferError::io("compression", &e))?;
     encrypted
         .finish()

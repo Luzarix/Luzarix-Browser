@@ -47,8 +47,10 @@ pub fn copy(source: &Path, target: &Path) -> std::io::Result<Copied> {
             && needs_compaction(source, &connection)
         {
             let into = target.to_string_lossy().into_owned();
+            // The copy lives in the scratch folder for the seconds of the export: it need not reach the disk.
             connection
-                .execute("VACUUM INTO ?1", [into])
+                .execute_batch("PRAGMA synchronous = OFF")
+                .and_then(|()| connection.execute("VACUUM INTO ?1", [into]))
                 .map_err(|e| std::io::Error::other(format!("{}: {e}", source.display())))?;
             return Ok(Copied::Compacted);
         }

@@ -83,7 +83,7 @@ fn write(case: &Case, manifest: &Value, entries: &Entries, signer: &TransferIden
         std::fs::File::create(&target).expect("file"),
     )
     .expect("age");
-    lb_transfer::compress::compress(raw.as_slice(), &mut out).expect("zstd");
+    lb_transfer::compress::compress(raw.as_slice(), raw.len() as u64, &mut out).expect("zstd");
     out.finish().expect("finish");
     target
 }
@@ -216,6 +216,6 @@ fn retarget(case: &Case, target: &Path) {
         std::fs::File::create(target).expect("file"),
     )
     .expect("age");
-    lb_transfer::compress::compress(raw.as_slice(), &mut out).expect("zstd");
+    lb_transfer::compress::compress(raw.as_slice(), raw.len() as u64, &mut out).expect("zstd");
     out.finish().expect("finish");
 }
