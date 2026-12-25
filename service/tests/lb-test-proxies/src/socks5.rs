@@ -4,6 +4,7 @@
 use std::io;
 use std::net::Ipv4Addr;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 use lb_socks::socks5::{
     AuthStatus, Command, Greeting, Method, MethodSelection, Reply, ReplyCode, Request, UserPass,
@@ -107,6 +108,13 @@ async fn connect(
 ) -> io::Result<()> {
     let host = host_of(&target.address);
     seen.push(format!("{host}:{}", target.port));
+    let refusals = &options.refusals;
+    if refusals
+        .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1))
+        .is_ok()
+    {
+        return reply(&mut client, ReplyCode::HostUnreachable, nowhere()).await;
+    }
     match connect_target(&options.names, &host, target.port).await {
         Ok(stream) => {
             reply(&mut client, ReplyCode::Succeeded, nowhere()).await?;

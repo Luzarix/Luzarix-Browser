@@ -2,13 +2,13 @@
 //! resolver is asked only for the proxy server's own name, for targets in direct mode and for SOCKS4, which carries
 //! no names. Which resolver serves profile traffic is the gateway's policy (DNS over HTTPS in direct mode).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::future::Future;
 use std::net::IpAddr;
 use std::pin::Pin;
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{LazyLock, Mutex, PoisonError};
 
 use crate::error::{UpstreamError, UpstreamResult};
 
@@ -23,6 +23,25 @@ pub trait Resolve: Send + Sync + fmt::Debug {
 
 /// Lookups made by [`SystemNames`] in this process.
 static SYSTEM_LOOKUPS: AtomicU64 = AtomicU64::new(0);
+/// The last good answers of [`SystemNames`].
+static FOUND: LazyLock<Mutex<HashMap<String, Vec<IpAddr>>>> = LazyLock::new(Mutex::default);
+
+/// `now`, or what was found for `host` before when the lookup failed: every connection of every profile behind a proxy
+/// needs the address of its server, and one unanswered question to the system would break them all.
+fn or_as_before(
+    found: &Mutex<HashMap<String, Vec<IpAddr>>>,
+    host: &str,
+    now: UpstreamResult<Vec<IpAddr>>,
+) -> UpstreamResult<Vec<IpAddr>> {
+    let mut found = found.lock().unwrap_or_else(PoisonError::into_inner);
+    match now {
+        Ok(addresses) => {
+            found.insert(host.to_string(), addresses.clone());
+            Ok(addresses)
+        }
+        Err(error) => found.get(host).cloned().ok_or(error),
+    }
+}
 
 /// The operating system's resolver (for proxy servers' names; never for targets).
 #[derive(Debug, Default, Clone, Copy)]
@@ -41,8 +60,9 @@ impl Resolve for SystemNames {
         Box::pin(async move {
             let found = tokio::net::lookup_host((host, 0))
                 .await
-                .map_err(|e| UpstreamError::Resolve(format!("{host}: {e}")))?;
-            non_empty(host, found.map(|a| a.ip()).collect())
+                .map_err(|e| UpstreamError::Resolve(format!("{host}: {e}")))
+                .and_then(|found| non_empty(host, found.map(|a| a.ip()).collect()));
+            or_as_before(&FOUND, host, found)
         })
     }
 }
@@ -111,5 +131,27 @@ pub async fn addresses(names: &dyn Resolve, host: &str) -> UpstreamResult<Vec<Ip
     match bare.parse::<IpAddr>() {
         Ok(ip) => Ok(vec![ip]),
         Err(_) => names.resolve(host).await,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::net::Ipv4Addr;
+
+    use super::*;
+
+    #[test]
+    fn a_failed_lookup_leaves_the_address_found_before() {
+        let found = Mutex::default();
+        let (one, other) = ([1, 2].map(|n| vec![IpAddr::V4(Ipv4Addr::new(203, 0, 113, n))])).into();
+        let failed = || Err(UpstreamError::Resolve("no answer".into()));
+        assert!(or_as_before(&found, "proxy.test", failed()).is_err());
+        for now in [&one, &other] {
+            let answer = or_as_before(&found, "proxy.test", Ok(Vec::clone(now)));
+            assert_eq!(&answer.expect("found"), now);
+            let answer = or_as_before(&found, "proxy.test", failed());
+            assert_eq!(&answer.expect("found before"), now);
+        }
+        assert!(or_as_before(&found, "else.test", failed()).is_err());
     }
 }

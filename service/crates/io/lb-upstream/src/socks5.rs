@@ -164,6 +164,10 @@ where
     let reply = read_message(stream, Reply::parse).await?;
     match reply.code {
         ReplyCode::Succeeded => Ok(reply.bound),
+        code @ (ReplyCode::GeneralFailure
+        | ReplyCode::NetworkUnreachable
+        | ReplyCode::HostUnreachable
+        | ReplyCode::TtlExpired) => Err(UpstreamError::Unreached(format!("SOCKS5 {code:?}"))),
         code => Err(UpstreamError::Refused(format!("SOCKS5 {code:?}"))),
     }
 }

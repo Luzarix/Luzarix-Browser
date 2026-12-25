@@ -108,6 +108,7 @@ fn reason(error: &UpstreamError) -> ProxyFailure {
         UpstreamError::Protocol(_) | UpstreamError::Tls(_) => ProxyFailure::Protocol,
         UpstreamError::Resolve(_) => ProxyFailure::Resolve,
         UpstreamError::Refused(_)
+        | UpstreamError::Unreached(_)
         | UpstreamError::UdpUnsupported
         | UpstreamError::ResolveUnsupported => ProxyFailure::Refused,
     }
