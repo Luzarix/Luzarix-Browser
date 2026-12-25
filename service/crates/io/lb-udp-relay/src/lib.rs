@@ -12,7 +12,7 @@ pub mod probe;
 pub mod pump;
 
 pub use engine_side::EngineSide;
-pub use probe::{UdpSupport, has_udp};
+pub use probe::{UdpSupport, has_udp, stun_servers};
 pub use pump::{Lifetime, pump};
 
 /// Where relayed bytes are counted.

@@ -91,7 +91,7 @@ def settings_of(profile: dict, resolved: dict) -> dict:
     keyboard = chosen(profile["device"].get("keyboard"), resolved.get("keyboard"),
                       keyboard_of_language(languages[0]))
     exit_ = resolved.get("exit") or {}
-    webrtc = chosen(network.get("webrtc"), resolved.get("webrtc"), "proxy_udp" if exit_.get("udp") else "tcp_only")
+    webrtc = chosen(network.get("webrtc"), None, "proxy_udp")
     out = {"languages": languages, "keyboard": keyboard, "webrtc": webrtc, "quic": quic_of(network, resolved),
            "timezone": chosen(locale.get("timezone"), resolved.get("timezone"), "UTC"),
            "behavior": profile.get("behavior") or {"input": "natural"}, "noise": profile["noise"]}

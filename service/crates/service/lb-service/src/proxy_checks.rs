@@ -1,17 +1,18 @@
 //! Checks of proxies for the service: the same ways out and resolvers as profile routes, the IP services and GeoIP
-//! database of the settings; a listed proxy keeps its last check, and a change between working and failing is
-//! announced as `proxy.health`.
+//! database of the settings; a listed proxy keeps its last check, a change between working and failing is announced as
+//! `proxy.health`, and an exit that moved to another country to the running profiles behind it.
 
 use std::sync::Arc;
 
 use lb_api::events::proxy::ProxyHealth;
+use lb_api::methods::profiles::info::RunStatus;
 use lb_api::methods::proxies::info::ProxyCheck;
 use lb_profile_schema::network::ProxyId;
 use lb_proxy_check::Setup;
 use lb_upstream::proxy_url::ProxyAddress;
 
 use crate::errors::{ApiResult, from_store, invalid};
-use crate::runtime::{geo, network};
+use crate::runtime::{exit_values, geo, network};
 use crate::service::Service;
 
 /// Checks the proxy at `address`; `asked` names the service that tells the exit IP instead of the settings' ones.
@@ -53,6 +54,7 @@ pub async fn check_listed(
         .proxies
         .set_check(proxy.0, check.clone())
         .map_err(from_store)?;
+    tell_moved(service, proxy, previous.as_ref(), &check);
     if previous.is_none_or(|p| p.ok != check.ok) {
         service.events.publish(&ProxyHealth {
             proxy: *proxy,
@@ -63,4 +65,25 @@ pub async fn check_listed(
         });
     }
     Ok(check)
+}
+
+/// Warns the running profiles whose clock and languages belong to another country than the one `proxy` leaves in now;
+/// once per move: when the check before saw another country too.
+fn tell_moved(service: &Service, proxy: &ProxyId, before: Option<&ProxyCheck>, now: &ProxyCheck) {
+    let country = |check: &ProxyCheck| check.exit.as_ref().map(|exit| exit.country.clone());
+    let Some(here) = country(now) else { return };
+    if before.and_then(country).as_ref() == Some(&here) {
+        return;
+    }
+    for id in service.profiles_with_status(RunStatus::Running) {
+        let Ok((profile, state)) = service.profiles.get(&id) else {
+            continue;
+        };
+        let pinned = state.resolved.exit.map(|exit| exit.country);
+        if let Some(pinned) = pinned.filter(|pinned| *pinned != here)
+            && profile.network.proxy.as_ref() == Some(proxy)
+        {
+            exit_values::exit_moved(service, &id, &pinned, &here);
+        }
+    }
 }

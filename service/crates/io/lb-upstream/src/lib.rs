@@ -27,6 +27,7 @@ pub mod timeouts;
 pub mod tls;
 pub mod udp;
 pub mod wire;
+mod without_udp;
 
 use std::fmt;
 use std::future::Future;
@@ -41,6 +42,7 @@ pub use names::{FixedNames, Resolve, Resolving, SystemNames, Unresolvable};
 pub use select::{Settings, direct, for_proxy};
 pub use timeouts::Timeouts;
 pub use udp::UdpAssociation;
+pub use without_udp::without_udp;
 
 /// A byte stream to a target: plain TCP, or a tunnel inside TLS to an HTTPS proxy.
 pub trait Stream: AsyncRead + AsyncWrite + Unpin + Send {}

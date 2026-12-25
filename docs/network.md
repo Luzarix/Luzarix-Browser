@@ -75,10 +75,12 @@ SOCKS5 `UDP ASSOCIATE` to the gateway for each socket.
    another port of the exit, as behind a router that forgot the old one. When it cannot, the engine's association ends
    too, and the engine's socket fails, so QUIC goes over to TCP at once instead of sending into nothing.
 
-UDP support of a proxy is checked by `proxies.check` and pinned for the profile (`state.json` `resolved.exit.udp`):
-the probe (`lb-udp-relay` `has_udp`) sends one datagram — by default a STUN Binding Request — through the proxy and
-waits for any answer, because many proxies accept `UDP ASSOCIATE` and relay nothing. Code: `lb-udp-relay`; tests:
-QUIC (quinn) through the gateway and a UDP-capable test proxy in `service/tests/lb-test-proxies/tests/udp_relay.rs`.
+Whether a proxy carries UDP is asked by `proxies.check` and before every run of a profile (`state.json`
+`resolved.exit.udp`). The probe (`lb-udp-relay` `has_udp`) sends a STUN Binding Request through the proxy, because many
+proxies accept `UDP ASSOCIATE` and relay nothing, and asks again when a datagram is lost. The answer names the address
+datagrams leave from. When it is not the one connections leave from, the route counts as one without UDP: at home both
+leave from one address, and HTTP/3 or WebRTC would show a site the second. Code: `lb-udp-relay`; tests: QUIC (quinn)
+through the gateway and a UDP-capable test proxy in `service/tests/lb-test-proxies/tests/udp_relay.rs`.
 
 ## QUIC and WebRTC
 
@@ -100,9 +102,9 @@ QUIC (quinn) through the gateway and a UDP-capable test proxy in `service/tests/
 
 | Mode | What a site sees | When |
 |---|---|---|
-| `auto` (default) | `proxy_udp` when the proxy carries UDP, otherwise `tcp_only` | always sensible |
+| `auto` (default) | as Chrome at home; when the proxy carries no UDP, as Chrome in a network that blocks UDP: its `.local` host candidate, and no address outside | always sensible |
 | `proxy_udp` | real UDP through the proxy; candidates carry the proxy's exit IP, like a real device behind that IP | proxy with UDP |
-| `tcp_only` | as Chrome under the policy `disable_non_proxied_udp` | proxy without UDP |
+| `tcp_only` | as Chrome under the policy `disable_non_proxied_udp`: no candidates, which few computers show | by choice |
 | `disabled` | no candidates, as Chrome under an enterprise policy | by choice |
 | `direct` | plain WebRTC | only without a proxy |
 
@@ -122,9 +124,21 @@ built without both, which a site can tell: the report never comes. The engine is
 
 ## Geo values
 
-Before a profile's first run the service resolves its `auto` locale values from the route's exit (plan §6.5) and
-pins them in `state.json` `resolved`; they are never recomputed by themselves (a transfer keeps them; a recipient
-with another exit country gets a warning at import).
+Before a profile's first run the service resolves its `auto` locale values from the route's exit (plan §6.5) and pins
+them in `state.json` `resolved`. Before every later run it looks at the exit again, which takes as long as the quickest
+answer of an IP service through the route:
+
+| What it finds | What happens |
+|---|---|
+| The same address, or another one in the same country and time zone | the values stay; the addresses and UDP are written down |
+| The profile has another proxy than the values came from | every value is resolved anew |
+| The proxy leaves in another country or time zone | the same, and `profile.warning` `network.exit_moved` (`from`, `to`) |
+| No answer | the values stay |
+
+A clock or a language of another place than the address is what sites compare first, so `auto` follows the route. A
+transferred profile keeps its values with its proxy; a recipient who gives it a proxy in another country is warned at the
+import. While a profile runs, the check of its proxy every 5 minutes raises the same warning. Values the user set
+themselves never change. Code: `lb-service` `runtime/exit_values.rs`; test: `lb-fake-engine` `tests/geo_pin.rs`.
 
 1. **Exit IP**: the services of the setting `ip_check_services` (default: api.ipify.org, checkip.amazonaws.com,
    icanhazip.com, ifconfig.me) are asked at once through the route itself; the address most of them report wins,
@@ -139,8 +153,8 @@ with another exit country gets a warning at import).
    accuracy of 25–150 m. The zone has the name Chrome on Windows gives it (`Asia/Calcutta`, not `Asia/Kolkata`;
    `Europe/Berlin` in the whole of Germany), because Windows knows fewer zones than IANA; the tables of cities and
    names are made by `tools/geo/make_zone_tables.py`.
-4. **UDP**: without a proxy UDP goes out directly; through one, a STUN Binding Request through the proxy must be
-   answered (`resolved.exit.udp`).
+4. **UDP**: without a proxy UDP goes out directly; through one, a STUN Binding Request must be answered and name the
+   exit's own address (`resolved.exit.udp`). Without it HTTP/3 is off and the gateway refuses the engine's UDP.
 
 A failure leaves the values unresolved (the run uses `en-US` / `UTC`, the next start tries again) and raises
 `profile.warning` with the message key `network.geo_unresolved` (argument `reason`). Code: `lb-geo`; tests with a
@@ -149,8 +163,8 @@ generated database of documentation address ranges (`tools/geo/make_test_mmdb.py
 ## Proxy checks
 
 `proxies.check` (and the manager's Check button) asks through the proxy: how long a connection through it takes,
-the exit IP by the same majority vote as above, the exit's place in the GeoIP database, whether one UDP datagram
-(STUN) is answered through it, whether it resolves names itself (all types but SOCKS4) and whether its exit has
+the exit IP by the same majority vote as above, the exit's place in the GeoIP database, whether UDP is answered
+through it and leaves from the same address, whether it resolves names itself (all types but SOCKS4) and whether its exit has
 IPv6. A failed check has its `reason` (`unreachable`, `auth`, `refused`, `protocol`, `resolve`, `no_exit`) and the
 error's own text. `service` names one "what is my IP" service to ask instead of the ones of the settings; the manager
 offers the common ones and an address of the user's own. The proxy is asked first: a dead one is reported within 8

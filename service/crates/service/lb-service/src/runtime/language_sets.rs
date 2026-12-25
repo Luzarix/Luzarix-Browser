@@ -1,7 +1,7 @@
 //! Fonts and voices of the language a profile turns out to have. A model made without a country has the English sets;
 //! when the languages follow the exit (`auto`), the first look at it gives the sets of that country's Windows — a
-//! German Chrome has German voices. Only before the first run, only sets the generator chose (one per display
-//! language), and never a locked field.
+//! German Chrome has German voices. Only when the languages themselves are resolved, only sets the generator chose (one
+//! per display language), and never a locked field.
 
 use lb_api::events::profile::ProfileUpdated;
 use lb_catalog::Catalog;
