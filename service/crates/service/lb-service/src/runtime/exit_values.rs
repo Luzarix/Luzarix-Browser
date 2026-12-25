@@ -20,6 +20,7 @@ use lb_profile_schema::locale::CountryCode;
 use lb_profile_schema::resolved::{Resolved, WebRtcEffective};
 use lb_profile_schema::validation::MessageKey;
 use lb_profile_schema::{Profile, ProfileId, ProfileState, Timestamp};
+use lb_proxy_check::{Asked, route_exit};
 use lb_udp_relay::{UdpSupport, has_udp, stun_servers};
 use lb_upstream::Upstream;
 
@@ -29,6 +30,9 @@ use crate::service::Service;
 
 /// How long a start waits for a route whose exit is known.
 const LOOK: Duration = Duration::from_secs(4);
+
+/// How long a start waits for a route whose exit is not known.
+const MEASURE: Duration = Duration::from_secs(8);
 
 /// How long a start waits for a datagram through a route: some proxies accept UDP and relay nothing. One that was
 /// silent the last time gets less.
@@ -68,12 +72,15 @@ async fn follow(service: &Service, id: &ProfileId, way: &Way) -> Result<(), Stri
             tracing::warn!(profile = %id.0, "the route's exit did not answer; its values stay");
             Ok(())
         }
-        Look::Same => {
+        Look::Same if !matches!(udp, UdpSupport::Elsewhere(_)) => {
             let before = state.resolved.clone();
-            set_udp(&mut state.resolved, udp.unwrap_or(known.udp));
+            let silent = udp == UdpSupport::Silent;
+            let udp = udp == UdpSupport::Works || (silent && known.udp);
+            set_udp(&mut state.resolved, udp);
             write_changed(service, &mut state, &before)
         }
-        Look::Other => {
+        // Another exit now, or the UDP association has just moved the session to one (`lb_proxy_check::route`).
+        Look::Same | Look::Other => {
             let located = measure(service, &profile, way, upstream).await?;
             let zone = state.resolved.timezone.as_ref();
             if located.exit.country == known.country && Some(&located.timezone) == zone {
@@ -96,34 +103,41 @@ async fn measure(
     way: &Way,
     upstream: &Arc<dyn Upstream>,
 ) -> Result<Located, String> {
-    let exit = exit_now(service, way).await?;
+    let (exit, udp) = if profile.network.proxy.is_none() {
+        (exit_now(service, way).await?, UdpSupport::Works)
+    } else {
+        let asked = Asked {
+            services: &ip_services(&service.settings()),
+            extra_roots: &[],
+            limit: MEASURE,
+            stun: &stun_servers(),
+            udp_limit: UDP,
+        };
+        let found = route_exit(upstream, asked).await;
+        found.map_err(|e| e.to_string())?
+    };
+    if let UdpSupport::Elsewhere(_) = udp {
+        tracing::warn!(profile = %profile.id.0, "the proxy sends UDP from another address: UDP stays off");
+    }
     let database = database(service, &service.settings()).await?;
-    let udp = carries_udp(profile, upstream, &exit.ips, UDP).await;
     // Silence is taken for no: the next start looks again.
-    locate(&exit, &database, udp.unwrap_or(false), &profile.noise.seed).map_err(|e| e.to_string())
+    let udp = udp == UdpSupport::Works;
+    locate(&exit, &database, udp, &profile.noise.seed).map_err(|e| e.to_string())
 }
 
-/// Whether the route carries UDP as a home connection does; `None`: nothing came back. Without a proxy it goes out
-/// directly; through one only an answer proves it. Datagrams that leave from another address than connections are no
-/// use: HTTP/3 and WebRTC would show a site a second address.
+/// Whether the route carries UDP as a home connection does. Without a proxy it goes out directly; through one only an
+/// answer proves it. Datagrams that leave from another address than connections are no use: HTTP/3 and WebRTC would show
+/// a site a second address.
 async fn carries_udp(
     profile: &Profile,
     upstream: &Arc<dyn Upstream>,
     exits: &[IpAddr],
     limit: Duration,
-) -> Option<bool> {
+) -> UdpSupport {
     if profile.network.proxy.is_none() {
-        return Some(true);
+        return UdpSupport::Works;
     }
-    match has_udp(upstream.as_ref(), &stun_servers(), exits, limit).await {
-        UdpSupport::Works => Some(true),
-        UdpSupport::Elsewhere(_) => {
-            tracing::warn!(profile = %profile.id.0, "the proxy sends UDP from another address: UDP stays off");
-            Some(false)
-        }
-        UdpSupport::Unsupported(_) => Some(false),
-        UdpSupport::Silent => None,
-    }
+    has_udp(upstream.as_ref(), &stun_servers(), exits, limit).await
 }
 
 fn set_udp(resolved: &mut Resolved, udp: bool) {

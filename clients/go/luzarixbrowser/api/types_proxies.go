@@ -61,9 +61,12 @@ type ProxyCheck struct {
 	// The system of the device it leaves by, as sites read it from the TCP handshake. A profile of another system
 	// behind it is recognised as one behind a proxy. Absent when the service that tells it did not answer.
 	System *ExitSystem `json:"system,omitzero"`
-	// The shortest time, in seconds, between two checks that found different exit addresses although nobody asked
-	// for another one: the proxy changes its address by itself, at least that often. Sites see one visit from two
-	// addresses then.
+	// The last check that still found another exit address: the proxy has the present one since a later moment.
+	// Absent while no change was seen.
+	ExitAfter *Timestamp `json:"exit_after,omitzero"`
+	// The shortest life of an exit address, in seconds, of those the checks saw come and go although nobody asked
+	// for another one: no address lasted longer than this in that case. Sites see one visit from two addresses
+	// then.
 	ExitLastsS *uint32 `json:"exit_lasts_s,omitzero"`
 	// The proxy resolves host names itself (no local DNS).
 	RemoteDns bool `json:"remote_dns,omitzero"`
