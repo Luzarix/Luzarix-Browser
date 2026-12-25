@@ -158,7 +158,11 @@ themselves never change. Code: `lb-service` `runtime/exit_values.rs`; test: `lb-
    `Europe/Berlin` in the whole of Germany), because Windows knows fewer zones than IANA; the tables of cities and
    names are made by `tools/geo/make_zone_tables.py`.
 4. **UDP**: without a proxy UDP goes out directly; through one, a STUN Binding Request must be answered and name the
-   exit's own address (`resolved.exit.udp`). Without it HTTP/3 is off and the gateway refuses the engine's UDP.
+   exit's own address (`resolved.exit.udp`). Without it HTTP/3 is off and the gateway refuses the engine's UDP. Both are
+   asked for together: a provider may move an idle session to another exit with its first UDP association (2026-12-25:
+   5 of 8 idle sessions, at the very association; connections alone moved none), because the first device carries no
+   UDP. When datagrams leave from elsewhere, connections are asked once more, so that the values belong to the exit the
+   profile stays with. Code: `lb-proxy-check` `route.rs`.
 
 A failure leaves the values unresolved (the run uses `en-US` / `UTC`, the next start tries again) and raises
 `profile.warning` with the message key `network.geo_unresolved` (argument `reason`). Code: `lb-geo`; tests with a
@@ -194,8 +198,9 @@ profile. With `service` given, only that service is asked. Code: `lb-geo` `exit_
 
 ### Proxies that change their address
 
-Two checks that find different exit addresses, without `proxies.rotate` between them, mean that the proxy moves by
-itself; `last_check.exit_lasts_s` keeps the shortest time seen. Open connections and UDP associations stay on the old
+An address the checks saw come and go, without `proxies.rotate` between them, lasted at most the time between its
+neighbours; `last_check.exit_lasts_s` keeps the shortest such time (`exit_after`: since when the present address can be
+there). One change alone says nothing: a home connection gets another address once a day. Open connections and UDP associations stay on the old
 address, new ones take the new one: a site sees one visit from two addresses, and WebRTC another than the page. Such
 proxies are for reading, not for accounts; the manager marks them.
 

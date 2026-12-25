@@ -23,7 +23,7 @@ export interface ProxyCheck {
   /** Absent while the country database is not available. */
   exit?: ProxyExit;
   system?: ExitSystem;
-  /** The proxy changes its exit address by itself: the shortest time seen between two addresses, in seconds. */
+  /** The proxy changes its exit address by itself: the longest the shortest-lived one can have lasted, in seconds. */
   exit_lasts_s?: number;
   reason?: ProxyFailure;
   error?: string;
