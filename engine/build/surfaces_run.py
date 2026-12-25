@@ -43,8 +43,8 @@ def driver_env(model: dict) -> dict[str, str]:
     return {"LUZARIX_ANISOTROPIC_FILTERING": driver["anisotropic_filtering"].lstrip("x")}
 
 
-def run(exe: Path, model: dict | None, scaling: bool = False, via: str = "lbc") -> dict:
-    """One engine run: without a model (Chrome's own values), or with `model` delivered over `lbc/1`
+def run(exe: Path, model: dict | None, scaling: bool = False, via: str = "lbc", switches: tuple[str, ...] = ()) -> dict:
+    """One engine run: without a model (Chrome's own values, under `switches` when given), or with `model` delivered over `lbc/1`
     `contexts.open` on a gateway route (`lbc`, the service's way) or in the development variable (`env`, which an
     official engine ignores)."""
     server = Pages(served_pages(), headers={"/page.html": {"Accept-CH": ACCEPT_CH}})
@@ -66,7 +66,7 @@ def run(exe: Path, model: dict | None, scaling: bool = False, via: str = "lbc") 
                 host.stop()
                 route.close()
         else:
-            session = Session(exe, ARGS, env={"LUZARIX_DEVICE_MODEL": json.dumps(model)} if model else None)
+            session = Session(exe, [*ARGS, *switches], env={"LUZARIX_DEVICE_MODEL": json.dumps(model)} if model else None)
             try:
                 session.start(url)
                 server.wait(expected_reports, REPORT_WAIT_S)

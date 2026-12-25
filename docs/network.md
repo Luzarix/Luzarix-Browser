@@ -186,8 +186,8 @@ one write and reports each rejected line (not a proxy, already listed). Code: `l
 
 A proxy ends the browser's TCP connection and opens its own, so a site sees the handshake of the proxy's device: the
 order of the TCP options and the TTL tell Windows, Linux / Android and Apple apart. A Windows page over a Linux handshake
-may be taken for a proxy, whatever else fits. On anti.bot (2026-12-25, 17 runs with a verdict) all 10 visits through
-Linux exits were marked, the 7 through Windows ones began without a mark; one of these got it when the proxy changed its
+may be taken for a proxy, whatever else fits. On anti.bot (2026-12-25, 21 runs with a verdict) all 11 visits through
+Linux exits were marked, the 10 through Windows ones began without a mark; one of these got it when the proxy changed its
 address during the visit. It is not the only cause: genuine Chrome behind the same proxies without UDP (no HTTP/3, no
 WebRTC) was marked through Windows exits too, 6 of 6. The browser cannot change the handshake, only another proxy can.
 HTTP/3 has no such handshake, but sites open with TCP.
