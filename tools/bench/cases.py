@@ -91,6 +91,7 @@ class Case:
         """The service ends without warning and starts again."""
         self.browser.service.process.kill()
         self.browser.service.process.wait()
+        self.browser.client.close()
         between()
         self.browser = Browser(self.settings, keep=True).__enter__()
 
