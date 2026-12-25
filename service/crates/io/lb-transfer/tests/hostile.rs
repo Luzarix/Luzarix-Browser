@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use common::{PROFILE_ID, identity, request, scratch, sender_profile};
 use lb_transfer::crypto::encryption::{Protect, decrypt, encrypt};
-use lb_transfer::export::writer::append;
+use lb_transfer::export::archive::append;
 use lb_transfer::{TransferIdentity, TransferProblem};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};

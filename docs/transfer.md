@@ -126,9 +126,10 @@ the exact list of differences (for example a proxy with another country).
 
 ## Export details
 
-- Every data file is copied into a scratch folder first, so the archive matches the hashes of the manifest. A SQLite
-  database with free pages or a non-empty write-ahead log is copied with `VACUUM INTO` (every record kept, the log
-  folded in); any other file — and a database without free pages — is copied byte for byte.
+- A SQLite database with free pages or a non-empty write-ahead log is copied into a scratch folder with `VACUUM INTO`
+  (every record kept, the log folded in); any other file — and a database without free pages — travels byte for byte,
+  read where it lies: an export needs no room for a second copy of the profiles. The files are hashed for the manifest
+  first; one that is different when the archive is written ends the export.
 - What the files know of the sender's computer stays there: the folders for downloads and saved files and the last one
   used in a file dialog (they carry the name of the computer's user), the settings of the print preview (its printers),
   the quality of the networks it was connected to (their names). None of it is the profile's, and the engine fills in the

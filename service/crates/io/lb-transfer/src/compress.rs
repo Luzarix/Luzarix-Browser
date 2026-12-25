@@ -35,7 +35,14 @@ pub fn compress(mut input: impl Read, size: u64, output: impl Write) -> io::Resu
     if size > SMALL {
         encoder.multithread(WORKERS)?;
     }
-    io::copy(&mut input, &mut encoder)?;
+    let mut buffer = vec![0; 1 << 17];
+    loop {
+        let read = input.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        encoder.write_all(&buffer[..read])?;
+    }
     encoder.finish()?;
     Ok(())
 }

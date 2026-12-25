@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 
 use super::checks::{Contents, check};
 use crate::error::{TransferError, TransferResult};
-use crate::export::writer::MANIFEST_ENTRY;
+use crate::export::archive::MANIFEST_ENTRY;
 use crate::identity::TransferIdentity;
 use crate::limits::MAX_MANIFEST;
 use crate::progress::Counting;
