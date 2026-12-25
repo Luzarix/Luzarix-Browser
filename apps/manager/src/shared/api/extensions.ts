@@ -11,6 +11,8 @@ export interface ExtensionInfo {
   enabled: boolean;
   /** Its button is on the toolbar, not only in the extensions menu. */
   pinned: boolean;
+  /** Every Google Chrome has it, and sites can ask for it: a profile without it stands out. */
+  in_every_chrome: boolean;
   /** A `data:` URL. */
   icon?: string;
 }

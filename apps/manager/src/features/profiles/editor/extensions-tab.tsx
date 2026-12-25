@@ -12,8 +12,8 @@ import type { Editor } from "./use-editor";
 function List({ extensions, items }: { extensions: Extensions; items: ExtensionInfo[] }) {
   const { t } = useI18n();
   const confirm = useConfirm();
-  const remove = async ({ id, name }: ExtensionInfo) => {
-    const sure = await confirm({ title: t("extensions.remove_title", { name }), text: t("extensions.remove_text"), confirm: t("extensions.remove"), danger: true });
+  const remove = async ({ id, name, in_every_chrome: standard }: ExtensionInfo) => {
+    const sure = await confirm({ title: t("extensions.remove_title", { name }), text: t(standard ? "extensions.remove_standard_text" : "extensions.remove_text"), confirm: t("extensions.remove"), danger: true });
     if (sure) await extensions.remove(id);
   };
   return (

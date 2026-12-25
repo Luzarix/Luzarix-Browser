@@ -18,6 +18,7 @@ use lb_profile_schema::start::ExtensionId;
 
 use super::closed::{later_version, missing};
 use super::{blocking, room_for, switch};
+use crate::default_extension;
 use crate::errors::ApiResult;
 use crate::service::Service;
 
@@ -28,6 +29,7 @@ async fn info(user_data: &Path, one: InstalledExtension) -> ApiResult<ExtensionI
     let inside = folder.starts_with(user_data);
     let icon = blocking(move || Ok(inside.then(|| icon_in(&folder)).flatten())).await?;
     Ok(ExtensionInfo {
+        in_every_chrome: default_extension::is_default(&one.id),
         id: one.id,
         name: one.name,
         version: one.version,

@@ -13,12 +13,14 @@ use lb_profile_schema::ProfileId;
 use lb_profile_schema::start::ExtensionId;
 
 use super::{announce, blocking, enabled, room_for, switch};
+use crate::default_extension;
 use crate::errors::{ApiResult, error};
 use crate::service::Service;
 
 fn info(one: Installed, on: &[ExtensionId]) -> ExtensionInfo {
     ExtensionInfo {
         enabled: on.contains(&one.id),
+        in_every_chrome: default_extension::is_default(&one.id),
         id: one.id,
         name: one.name,
         version: one.version,

@@ -24,6 +24,8 @@ class ExtensionInfo(TypedDict):
     enabled: bool
     # Its button is on the toolbar, not only in the extensions menu.
     pinned: NotRequired[bool]
+    # Every Google Chrome has it, and pages can ask for it: a profile without it stands out.
+    in_every_chrome: NotRequired[bool]
     # Icon as a `data:` URL.
     icon: NotRequired[str | None]
 
