@@ -198,6 +198,10 @@ pub fn start(service: &Arc<Service>, id: ProfileId, request: StartRequest) -> Ap
                 "the profile is already running",
             ));
         }
+        service
+            .registry
+            .begin(&id)
+            .map_err(|refusal| refusal.told("the profile is stopping"))?;
         let (sender, exited) = watch::channel(false);
         hosts.insert(
             id,

@@ -64,12 +64,13 @@ pub(crate) async fn run(
         .hosts()
         .remove(&id)
         .is_some_and(|h| h.stopping.load(Ordering::SeqCst));
-    let _ = exited.send(true);
     match outcome {
         Ok(()) | Err(_) if stopping => set_status(&service, &id, RunStatus::Stopped, None),
         Ok(()) => set_status(&service, &id, RunStatus::Stopped, None),
         Err(problem) => crashed(&service, id, request, problem),
     }
+    // After the status: who waited for the end may start the profile, export it or delete it right away.
+    let _ = exited.send(true);
 }
 
 /// Ends the engine's other processes. The profile has stopped when they are gone: only then may its files be used
