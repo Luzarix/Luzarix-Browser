@@ -18,8 +18,13 @@ Third-party components are listed below as they are added, each with its licence
 - Readings of Chinese and Japanese characters in service/crates/logic/lb-humanize/data/readings/ are derived from the
   Unicode Han Database (Unihan, Unicode 17.0.0), Copyright 1991-2026 Unicode, Inc., licensed under the Unicode License
   V3 (LICENSE-UNICODE.txt beside them).
-- Time zone table service/crates/io/lb-geo/data/zone.tab is taken from the IANA time zone database (tzdata 2026d),
-  in the public domain.
+- Time zone tables in service/crates/io/lb-geo/data/, made by tools/geo/make_zone_tables.py:
+  - the places are from GeoNames (https://www.geonames.org, "cities5000"), licensed under the Creative Commons
+    Attribution 4.0 International License; rounded to hundredths of a degree and joined by time zone;
+  - the names are from ICU (windowsZones.txt, timezoneTypes.txt; data of the Unicode CLDR), Copyright 1991-2026
+    Unicode, Inc., licensed under the Unicode License V3;
+  - the zones of each country (tools/geo/zone.tab) are from the IANA time zone database (tzdata 2026d), in the public
+    domain.
 - The reading points of the colour-gamut and dynamic-range media features in
   engine/patches/luzarix/20-fingerprint/screen/screen-colors.patch follow Clearcote
   (https://github.com/clearcotelabs/clearcote-browser, patches/141-media-queries.patch,
