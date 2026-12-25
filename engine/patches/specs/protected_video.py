@@ -1,4 +1,4 @@
-"""The anchored edits of `media/protected-video.patch` (row 17, WU-B2-23): PlayReady as Chrome offers it on the claimed
+"""The anchored edits of `media/protected-video.patch` (row 17, WU-B2-25): PlayReady as Chrome offers it on the claimed
 computer. Google compiles PlayReady into its own builds only; a browser that calls itself Google Chrome, has Widevine
 and no PlayReady is told apart (docs/engines.md, PlayReady). The list of protection systems a frame gets
 is completed from the device model, the media keys come from the component, and Windows' own PlayReady is never

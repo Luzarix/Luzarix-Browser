@@ -19,7 +19,7 @@ class Origin;
 }
 
 // PlayReady with hardware protection as the claimed computer of a browser
-// context has it (row 17, WU-B2-23). //content asks here; without a source it
+// context has it (row 17, WU-B2-25). //content asks here; without a source it
 // keeps Chrome's own answer. No dependency on content.
 namespace luzarix::hooks {
 
