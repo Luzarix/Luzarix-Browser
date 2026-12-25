@@ -11,9 +11,10 @@ use lb_extensions::inherit::inherit;
 use lb_profile_schema::{Profile, ProfileId};
 use lb_server::{CallContext, MethodTable};
 
-use crate::convert::{is_active, profile_info, summary_of};
+use crate::convert::{profile_info, summary_of};
 use crate::errors::{error, from_store};
 use crate::extensions::from_extension;
+use crate::holds::Use;
 
 use crate::errors::ApiResult;
 use crate::service::Service;
@@ -22,7 +23,12 @@ pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     let service = service.clone();
     table.register::<ProfilesClone, _, _>(move |context, params| {
         let service = service.clone();
-        async move { handle(&service, &context, params) }
+        async move {
+            // A copy of the data of a big profile takes a while.
+            tokio::task::spawn_blocking(move || handle(&service, &context, params))
+                .await
+                .map_err(|e| error(ErrorKind::InternalError, e.to_string()))?
+        }
     });
 }
 
@@ -35,12 +41,10 @@ fn handle(
         .profiles
         .resolve(&params.profile.0)
         .map_err(from_store)?;
-    if is_active(service.registry.status(&source_id)) {
-        return Err(error(
-            ErrorKind::InvalidState,
-            "stop the profile before cloning it",
-        ));
-    }
+    let _hold = service
+        .registry
+        .hold(&source_id, Use::Read)
+        .map_err(|refusal| refusal.told("stop the profile before cloning it"))?;
     let (mut profile, _) = service.profiles.get(&source_id).map_err(from_store)?;
     profile.id = ProfileId(uuid::Uuid::new_v4());
     profile.name = params.name;
@@ -54,6 +58,11 @@ fn handle(
         profile.device = generated.device;
         profile.noise = generated.noise;
     }
+    // The clone is listed before its data is there: it starts when they are.
+    let _whole = service
+        .registry
+        .hold(&profile.id, Use::Change)
+        .map_err(|refusal| refusal.told("the clone runs"))?;
     let state = service.profiles.create(&profile).map_err(from_store)?;
     if params.copy_data {
         copy_folder(

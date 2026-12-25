@@ -2,6 +2,7 @@
 
 mod support;
 
+use lb_service::holds::Use;
 use serde_json::json;
 use support::{create_params, setup};
 
@@ -182,4 +183,33 @@ async fn profiles_do_not_look_alike() {
         looks.insert(look(&created));
     }
     assert_eq!(looks.len(), 15, "{looks:#?}");
+}
+
+#[tokio::test]
+async fn files_in_use_are_not_deleted_copied_or_handed_over() {
+    let setup = setup("in-use");
+    let mut client = setup.client("lbctl", &[]).await;
+    let created = client
+        .call(1, "profiles.create", create_params("Held"))
+        .await;
+    let id = serde_json::from_value(created["result"]["profile"]["id"].clone()).expect("id");
+    let hold = setup.service.registry.hold(&id, Use::Read).expect("hold");
+    let removal = json!({"profile": "Held"});
+    let refused = client.call(2, "profiles.delete", removal.clone()).await;
+    assert_eq!(refused["error"]["data"]["kind"], "busy", "{refused}");
+    let copy = json!({"profile": "Held", "name": "Beside a reader"});
+    let copied = client.call(3, "profiles.clone", copy).await;
+    assert_eq!(copied["result"]["profile"]["name"], "Beside a reader");
+    drop(hold);
+    let hold = setup.service.registry.hold(&id, Use::Change).expect("hold");
+    let copy = json!({"profile": "Held", "name": "Beside a change"});
+    let refused = client.call(4, "profiles.clone", copy).await;
+    assert_eq!(refused["error"]["data"]["kind"], "busy", "{refused}");
+    let to = std::env::temp_dir().join("lb-service-in-use.lbprofile");
+    let export = json!({"profiles": ["Held"], "to": to, "protect": {"password": "of the test"}});
+    let refused = client.call(5, "profiles.export", export).await;
+    assert_eq!(refused["error"]["data"]["kind"], "busy", "{refused}");
+    drop(hold);
+    let removed = client.call(6, "profiles.delete", removal).await;
+    assert_eq!(removed["result"], json!({}), "{removed}");
 }

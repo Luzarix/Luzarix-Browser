@@ -17,6 +17,7 @@ use lb_transfer::crypto::encryption::Protect;
 use lb_transfer::export::{ExportOutcome, ExportRequest, export};
 
 use crate::errors::{ApiResult, error, from_store, invalid};
+use crate::holds::{Hold, Use};
 use crate::service::Service;
 use crate::transfer::{contacts, from_transfer, identity, scratch, sources::source};
 
@@ -36,19 +37,26 @@ fn now() -> Timestamp {
     )
 }
 
-fn stopped(
+/// Takes the files of the profiles: none of them starts or changes until the file is written and, in a move, the
+/// profile is marked as handed over.
+fn take(
     service: &Service,
     selectors: &[lb_api::common::selectors::ProfileSelector],
-) -> ApiResult<Vec<ProfileId>> {
-    let mut ids = Vec::new();
+    mode: TransferMode,
+) -> ApiResult<Vec<Hold>> {
+    let how = match mode {
+        TransferMode::Move => Use::Change,
+        TransferMode::Copy => Use::Read,
+    };
+    let mut holds: Vec<Hold> = Vec::new();
     for selector in selectors {
         let id = service.profiles.resolve(&selector.0).map_err(from_store)?;
-        if service.registry.active().contains(&id) {
-            return Err(error(
-                ErrorKind::InvalidState,
-                format!("profile {} runs: stop it first", selector.0),
-            ));
+        if holds.iter().any(|hold| hold.id == id) {
+            continue;
         }
+        let hold = service.registry.hold(&id, how).map_err(|refusal| {
+            refusal.told(format!("profile {} runs: stop it first", selector.0))
+        })?;
         if service
             .profiles
             .get(&id)
@@ -62,9 +70,9 @@ fn stopped(
                 format!("profile {} was handed over; reclaim it first", selector.0),
             ));
         }
-        ids.push(id);
+        holds.push(hold);
     }
-    Ok(ids)
+    Ok(holds)
 }
 
 fn receiver(service: &Service, protect: &Protection) -> Option<String> {
@@ -138,7 +146,8 @@ async fn handle(
     if !to.is_absolute() {
         return Err(invalid("to", "the file path must be absolute"));
     }
-    let ids = stopped(service, &params.profiles)?;
+    let holds = take(service, &params.profiles, params.mode)?;
+    let ids: Vec<ProfileId> = holds.iter().map(|hold| hold.id).collect();
     let sources = ids
         .iter()
         .map(|id| source(service, id, &params.include))
@@ -148,6 +157,7 @@ async fn handle(
     if params.mode == TransferMode::Move {
         hand_over(service, &ids, receiver(service, &params.protect))?;
     }
+    drop(holds);
     Ok(ExportResult {
         path: params.to,
         size_bytes: outcome.size,

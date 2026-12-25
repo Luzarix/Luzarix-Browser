@@ -44,6 +44,6 @@ fn every_size_is_read_back_whole() {
 }
 
 #[test]
-fn big_archives_take_the_fast_level() {
+fn the_strong_level_is_for_small_archives() {
     assert!(level(SMALL) > level(SMALL + 1));
 }

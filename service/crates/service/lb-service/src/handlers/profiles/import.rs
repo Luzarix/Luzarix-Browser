@@ -6,7 +6,8 @@ use std::path::Path;
 use std::sync::Arc;
 
 use lb_api::ErrorKind;
-use lb_api::methods::profiles::import::{ImportParams, ImportResult, ProfilesImport};
+use lb_api::methods::profiles::import::{ImportParams, ImportResult, OnConflict, ProfilesImport};
+use lb_api::methods::profiles::info::ProfileSummary;
 use lb_diag::Secret;
 use lb_engine_store::versions::older;
 use lb_profile_schema::{EngineVersion, ProfileState};
@@ -86,6 +87,25 @@ fn extensions_off(staged: &mut StagedProfile) -> ApiResult<()> {
     std::fs::write(staged.folder.join("profile.json"), bytes).map_err(|e| from_store(e.into()))
 }
 
+/// Moves the unpacked profiles in, one after another; an error ends it at that profile.
+fn take_in(
+    service: &Service,
+    opened: &Opened,
+    staged: Vec<StagedProfile>,
+    (enable_extensions, on_conflict): (bool, OnConflict),
+    client: &str,
+) -> ApiResult<Vec<ProfileSummary>> {
+    let mut profiles = Vec::new();
+    for mut profile in staged {
+        if !enable_extensions {
+            extensions_off(&mut profile)?;
+        }
+        expect(&profile.folder, &expected(opened, &profile));
+        profiles.extend(adopt(service, profile, on_conflict, client)?);
+    }
+    Ok(profiles)
+}
+
 async fn handle(
     service: &Arc<Service>,
     context: &CallContext,
@@ -103,18 +123,8 @@ async fn handle(
     let result = match unpacked {
         Ok(Ok((opened, staged))) => {
             let engine_installed = engine_for(service, &opened.manifest.min_engine).await;
-            let mut profiles = Vec::new();
-            for mut profile in staged {
-                if !params.enable_extensions {
-                    extensions_off(&mut profile)?;
-                }
-                expect(&profile.folder, &expected(&opened, &profile));
-                if let Some(summary) = adopt(service, profile, params.on_conflict, &context.client)?
-                {
-                    profiles.push(summary);
-                }
-            }
-            Ok(ImportResult {
+            let rules = (params.enable_extensions, params.on_conflict);
+            take_in(service, &opened, staged, rules, &context.client).map(|profiles| ImportResult {
                 profiles,
                 engine_installed,
             })
