@@ -10,7 +10,7 @@ use tokio::net::{TcpStream, UdpSocket};
 
 use crate::serve::resolve;
 use crate::socks5::{host_of, reply};
-use crate::{ProxyOptions, Seen};
+use crate::{ProxyOptions, Seen, one_less};
 
 fn destination(from: SocketAddr) -> Destination {
     let address = match from.ip() {
@@ -68,6 +68,9 @@ pub async fn associate(
                 destination(from).write(&mut wrapped).map_err(|e| io::Error::other(e.to_string()))?;
                 wrapped.extend_from_slice(&from_target[..size]);
                 relay.send_to(&wrapped, client).await?;
+                if one_less(&options.short_udp) {
+                    return Ok(());
+                }
             }
         }
     }

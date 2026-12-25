@@ -70,8 +70,10 @@ SOCKS5 `UDP ASSOCIATE` to the gateway for each socket.
    see), or directly in direct mode. A route without UDP (HTTP, HTTPS, SOCKS4 proxies, or a SOCKS5 proxy that refuses
    `UDP ASSOCIATE`) answers with reply `0x07` (command not supported) and the refusal is counted for the route; a
    blocked route answers `0x02`.
-4. The association ends with its TCP control connection, with the upstream's association, after 5 minutes without a
-   datagram, or when the route changes.
+4. The association ends with its TCP control connection, after 5 minutes without a datagram, or when the route
+   changes. When the proxy ends its own association, the gateway opens the next one there: QUIC and WebRTC go on from
+   another port of the exit, as behind a router that forgot the old one. When it cannot, the engine's association ends
+   too, and the engine's socket fails, so QUIC goes over to TCP at once instead of sending into nothing.
 
 UDP support of a proxy is checked by `proxies.check` and pinned for the profile (`state.json` `resolved.exit.udp`):
 the probe (`lb-udp-relay` `has_udp`) sends one datagram — by default a STUN Binding Request — through the proxy and
