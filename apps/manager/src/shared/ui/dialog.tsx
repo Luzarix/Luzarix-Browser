@@ -57,7 +57,7 @@ export function Dialog({ open, onOpenChange, title, description, icon, hue = "br
           <Primitive.Content data-hue={hue} onOpenAutoFocus={focusDialog} {...(description ? {} : { "aria-describedby": undefined })}
             className={cn("lx-dialog pointer-events-auto flex max-h-[90vh] w-[min(560px,92vw)] animate-settle flex-col overflow-hidden rounded-[22px] focus:outline-none", className)}>
             <Head title={title} description={description} icon={icon} aside={aside} />
-            <div className={cn("min-h-0 flex-1 overflow-y-auto px-6 pt-4 pb-5", bodyClassName)}>{children}</div>
+            <div className={cn("lx-fade-ends min-h-0 flex-1 overflow-y-auto px-6 pt-4 pb-5", bodyClassName)}>{children}</div>
             {footer && <div className="flex shrink-0 items-center justify-end gap-2 border-t border-white/[0.08] bg-ink/25 px-6 py-3.5">{footer}</div>}
           </Primitive.Content>
         </div>
