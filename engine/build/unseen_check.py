@@ -5,8 +5,9 @@ wallet, a notification.
 Pass: nothing appears on the desktop; every window ends as when a person closes it, after a person's time, with the
 error Chrome gives, and the page hears that its window was not the active one meanwhile; the scripts of a page that
 prints go on, in the order genuine Chrome 159 has (measured with its preview cancelled by hand); a link to a program
-that is not part of Windows does nothing; a notification is there until the page closes it; the person of the profile
-is present, whatever the owner of the computer does.
+that is not part of Windows does nothing; a page may not open the addresses Windows starts Chrome with, Google's and
+not Chromium's; a notification is there until the page closes it; the person of the profile is present, whatever the
+owner of the computer does.
 
 Usage: python engine/build/unseen_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -43,6 +44,11 @@ const steps = {
   print: () => print(),
   program: () => link("ms-settings:none"),
   stranger: () => link("lbnobody:none"),
+  schemes: () => ["google-chrome:none", "chromium:none"].map((address) => {
+    const opened = open(address);
+    opened?.close();
+    return opened !== null;
+  }),
   share: () => navigator.share({title: "title", url: location.href}),
   screen: () => navigator.mediaDevices.getDisplayMedia({video: true}),
   passkey: () => navigator.credentials.get({publicKey: {challenge: new Uint8Array(32), rpId: location.hostname}}),
@@ -82,7 +88,7 @@ addEventListener("click", async (event) => {
 });
 onload = () => fetch("/ready", {method: "POST", body: "{}"});
 </script></body>"""
-STEPS = ("print", "program", "stranger", "share", "screen", "passkey", "device", "port", "color", "cast", "wallet",
+STEPS = ("print", "program", "stranger", "schemes", "share", "screen", "passkey", "device", "port", "color", "cast", "wallet",
          "notification", "person")
 # Steps that begin with a question the API answers.
 ASKED = ("notification", "person")
@@ -149,6 +155,8 @@ def failures(seen: dict) -> list[str]:
             problems.append(f"{step}: closed after {got.get('took')} ms")
     problems += [f"{step}: a window on the desktop" for step in STEPS if seen[step]["shown"]]
     problems += [f"{step}: the page stays without the focus" for step in STEPS if not seen[step].get("focus")]
+    if seen["schemes"]["end"] != [False, True]:
+        problems.append(f"schemes: Google Chrome's and Chromium's opened {seen['schemes']['end']}")
     if seen["notification"]["end"] != [1, 0]:
         problems.append(f"notification: there and closed {seen['notification']['end']}")
     if seen["person"]["end"] != ["active", "unlocked"]:

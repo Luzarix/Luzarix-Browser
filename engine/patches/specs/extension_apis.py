@@ -1,6 +1,6 @@
 """The anchored edits of `80-extensions/extension-apis.patch`: what an installed extension sees is what it sees in
 Chrome. The processors and the memory it reads are the device model's (row 3). Which APIs there are is decided by the
-release channel (`release_channel.py`)."""
+release channel (`chrome_release.py`)."""
 
 import sys
 from pathlib import Path
