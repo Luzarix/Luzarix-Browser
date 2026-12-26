@@ -21,7 +21,7 @@ pub const RATIO_ALLOWANCE: u64 = 1 << 20;
 /// Largest manifest.
 pub const MAX_MANIFEST: u64 = 64 << 20;
 
-/// Largest `profile.json`, `state.json` or `proxy.json`.
+/// Largest `profile.json`, `state.json`, `proxy.json` or `gpu-set.json`.
 pub const MAX_DOCUMENT: u64 = 4 << 20;
 
 /// Most bytes `content` may unpack to for a file of `file_size` bytes.

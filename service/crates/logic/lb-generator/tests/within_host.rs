@@ -2,11 +2,13 @@
 
 use std::collections::BTreeMap;
 
-use lb_api::methods::fingerprint::generate::FingerprintRequest;
+use lb_api::methods::fingerprint::generate::{DeviceClass, FingerprintRequest};
+use lb_catalog::records::Origin;
 use lb_catalog::{Catalog, builtin};
 use lb_generator::generate;
-use lb_platform::host::{HostFacts, HostGpu};
+use lb_platform::host::{HostFacts, HostGpu, HostScreen};
 use lb_profile_schema::Seed;
+use lb_profile_schema::device::battery::Battery;
 
 fn catalogue() -> Catalog {
     let mut files: Vec<(&str, &str)> = builtin::FILES.to_vec();
@@ -96,4 +98,83 @@ fn profiles_of_one_computer_have_different_cards_of_its_generation() {
     let small = cards_on("NVIDIA GeForce GTX 1650", 3962);
     assert!(small.len() >= 3, "{small:#?}");
     assert!(small.keys().all(|r| r.contains("GTX 1650")), "{small:#?}");
+}
+
+/// The built-in catalogue after the service read a card nobody recorded.
+fn with_own(name: &str, class: &str) -> Catalog {
+    let builtin = builtin::catalog().expect("catalogue");
+    let mut set = builtin.gpu_sets.first().expect("a set").clone();
+    set.id.0 = "this-computer/own-1a2b3c4d".into();
+    set.source.origin = Origin::ThisComputer;
+    set.classes = vec![class.into()];
+    set.unmasked_renderer =
+        format!("ANGLE (Intel, {name} (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)");
+    set.vram_mb = Some(128);
+    let mut catalog = builtin.with_gpu_sets(vec![set.clone()]).expect("catalogue");
+    catalog.own = Some(set.reference());
+    catalog
+}
+
+#[test]
+fn a_computer_without_a_recorded_card_has_its_own() {
+    let name = "Intel(R) UHD Graphics 620";
+    let host = HostFacts {
+        os: "windows",
+        arch: "x86_64",
+        cores: 8,
+        memory_gb: 16,
+        // The second card of the laptop does not draw its pages.
+        gpus: vec![
+            HostGpu::new(name, Some(128)),
+            HostGpu::new("NVIDIA GeForce GTX 1650", Some(3962)),
+        ],
+        ..Default::default()
+    };
+    let request = FingerprintRequest::default();
+    let before = builtin::catalog().expect("catalogue");
+    let alone = HostFacts {
+        gpus: vec![HostGpu::new(name, Some(128))],
+        ..host.clone()
+    };
+    let refused = generate(&request, &seed(0), before, false, Some(&alone));
+    let why = refused.expect_err("nothing is known of the card").0;
+    assert!(why.contains("once an engine is installed"), "{why}");
+
+    let catalog = with_own(name, "laptop");
+    for n in 0..200 {
+        let model = generate(&request, &seed(n), &catalog, false, Some(&host)).expect("model");
+        assert_eq!(model.device.gpu.set.0, "this-computer/own-1a2b3c4d");
+        assert_ne!(model.device.battery, Battery::default(), "seed {n}");
+    }
+    let desktop = FingerprintRequest {
+        class: Some(DeviceClass::Desktop),
+        ..Default::default()
+    };
+    let why = generate(&desktop, &seed(0), &catalog, false, Some(&host));
+    assert!(
+        why.expect_err("a laptop's card")
+            .0
+            .contains("not one of a windows desktop")
+    );
+    let like = lb_generator::like_host(&with_screen(host), &catalog, &seed(0)).expect("model");
+    assert_eq!(like.device.gpu.set.0, "this-computer/own-1a2b3c4d");
+}
+
+fn with_screen(host: HostFacts) -> HostFacts {
+    let screen = HostScreen {
+        width: 1920,
+        height: 1080,
+        left: 0,
+        top: 0,
+        avail_width: 1920,
+        avail_height: 1032,
+        avail_left: 0,
+        avail_top: 0,
+        dpr: 1.0,
+        primary: true,
+    };
+    HostFacts {
+        screens: vec![screen],
+        ..host
+    }
 }

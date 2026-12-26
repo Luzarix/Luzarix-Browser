@@ -7,6 +7,7 @@
 //! - [`load`]: reading files; [`check`]: what every record must satisfy;
 //! - [`collected`]: records from a collector result (`tools/collector/`);
 //! - [`family`]: sets of the other cards of a recorded card's architecture; [`host_gpu`]: a set against this computer's;
+//! - [`reading`]: the set of the card in the computer the service runs on;
 //! - [`driver`]: what a graphics driver's control panel can change;
 //! - [`Catalog`]: lookups by reference, font sets resolved through their includes.
 
@@ -21,6 +22,7 @@ pub mod family;
 pub mod host_gpu;
 pub mod load;
 mod names;
+pub mod reading;
 pub mod records;
 
 pub use catalog::Catalog;

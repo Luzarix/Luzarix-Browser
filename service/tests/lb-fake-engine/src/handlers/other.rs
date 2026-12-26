@@ -68,6 +68,8 @@ fn evaluate(context: &Context, params: &Value) -> Value {
         Value::Array(context.inputs.clone())
     } else if expression.contains(crate::parity::COLLECTOR_MARK) {
         crate::parity::signals()
+    } else if expression.contains(crate::card::SCRIPT_MARK) {
+        crate::card::reading()
     } else if expression.contains("RTCPeerConnection") {
         // The candidates of a tab without the microphone's permission: the local address is hidden by a name.
         json!(["candidate:1 1 udp 2113937151 5b4e.local 51000 typ host generation 0"])

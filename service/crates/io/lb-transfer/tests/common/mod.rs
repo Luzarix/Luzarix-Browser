@@ -103,6 +103,7 @@ pub fn sender_profile(root: &Path) -> ProfileSource {
         proxy_json: Some(Secret::new(
             br#"{"host":"proxy.example","port":1080,"password":"p4ss"}"#.to_vec(),
         )),
+        gpu_set_json: Some(br#"{"id":"this-computer/a-card-00c0ffee"}"#.to_vec()),
         user_data,
         digest: None,
     }

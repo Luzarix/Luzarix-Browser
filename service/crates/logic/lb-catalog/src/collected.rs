@@ -91,6 +91,15 @@ pub struct Records {
     pub keyboard: Option<KeyboardLayoutRecord>,
 }
 
+/// What the features Chrome gives a page only with a flag (`--enable-unsafe-webgpu`) begin with.
+const EXPERIMENT: &str = "chromium-experimental-";
+
+/// WebGPU as a page of an unchanged Chrome sees it.
+pub(crate) fn without_experiments(mut view: WebGpuView) -> WebGpuView {
+    view.features.retain(|name| !name.starts_with(EXPERIMENT));
+    view
+}
+
 fn gpu_record(collected: &Collected, device: &Device, source: &Source) -> GpuSetRecord {
     let name = gpu_name(&collected.webgl.unmasked_renderer);
     let backend = if collected.webgl.unmasked_renderer.contains("Metal") {
@@ -114,7 +123,7 @@ fn gpu_record(collected: &Collected, device: &Device, source: &Source) -> GpuSet
         vram_mb: collected.vram_mb,
         webgl: collected.webgl.webgl.clone(),
         webgl2: collected.webgl.webgl2.clone(),
-        webgpu: collected.webgpu.clone(),
+        webgpu: collected.webgpu.clone().map(without_experiments),
     }
 }
 

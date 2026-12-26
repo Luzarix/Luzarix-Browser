@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use lb_profile_schema::catalog_ref::SetId;
+use lb_profile_schema::catalog_ref::{CatalogRef, SetId};
 use lb_profile_schema::device::os::OsName;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -74,3 +74,13 @@ pub struct GpuSetRecord {
     pub webgpu: Option<WebGpuView>,
 }
 record!(GpuSetRecord);
+
+impl GpuSetRecord {
+    /// How a device model names the set.
+    pub fn reference(&self) -> CatalogRef {
+        CatalogRef {
+            set: self.id.clone(),
+            version: self.version,
+        }
+    }
+}

@@ -89,6 +89,7 @@ async fn run() -> std::io::Result<()> {
     let health = tokio::spawn(lb_service::proxy_health::run(service.clone()));
     let widevine = tokio::spawn(lb_service::widevine::run(service.clone()));
     let extension = tokio::spawn(lb_service::default_extension::run(service.clone()));
+    let card = tokio::spawn(lb_service::own_gpu::run(service.clone()));
     let translation = tokio::spawn(lb_service::translation_models::run(service.clone()));
     quiet::until_done(&service, &server).await;
     server.finish(LAST_ANSWERS).await;
@@ -97,6 +98,7 @@ async fn run() -> std::io::Result<()> {
     health.abort();
     widevine.abort();
     extension.abort();
+    card.abort();
     translation.abort();
     serving.abort();
     let _ = std::fs::remove_file(data.join("lbd.pid"));

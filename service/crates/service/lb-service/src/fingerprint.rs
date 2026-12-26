@@ -1,5 +1,5 @@
-//! Device models for the service: the built-in catalogue, generation (statistics or "like this computer"), the
-//! validator's report of a model, seeds.
+//! Device models for the service: generation (statistics or "like this computer"), the validator's report of a model,
+//! seeds.
 
 use lb_api::ErrorKind;
 use lb_api::methods::fingerprint::generate::FingerprintRequest;
@@ -18,12 +18,6 @@ use crate::service::Service;
 
 /// Models drawn, at most, to find one that looks like none of the profiles that are there.
 const DRAWS: usize = 24;
-
-/// The catalogue of this service.
-pub fn catalog() -> ApiResult<&'static Catalog> {
-    lb_catalog::builtin::catalog()
-        .map_err(|e| error(ErrorKind::InternalError, format!("device catalogue: {e}")))
-}
 
 /// The request's seed, or a fresh random one.
 pub fn seed(request: &FingerprintRequest) -> ApiResult<Seed> {
@@ -45,8 +39,11 @@ pub fn host_os() -> OsName {
 }
 
 /// A model for `request`: from the statistics, or this computer's values with `like_host`.
-pub fn generate(request: &FingerprintRequest) -> ApiResult<Generated> {
-    let catalog = catalog()?;
+fn generate(
+    service: &Service,
+    catalog: &Catalog,
+    request: &FingerprintRequest,
+) -> ApiResult<Generated> {
     let seed = seed(request)?;
     let facts = lb_platform::host::facts();
     let generated = if request.like_host {
@@ -56,14 +53,26 @@ pub fn generate(request: &FingerprintRequest) -> ApiResult<Generated> {
         request.os = request.os.or(Some(host_os()));
         lb_generator::generate(&request, &seed, catalog, false, Some(&facts))
     };
-    generated.map_err(|problem| error(ErrorKind::NotSupported, problem.0))
+    generated.map_err(|problem| error(lacking(service, catalog), problem.0))
+}
+
+/// What a model that could not be made lacks: an engine to read the computer's card with, or nothing can be done.
+fn lacking(service: &Service, catalog: &Catalog) -> ErrorKind {
+    let engine = service.runtime.engines.resolve(&Default::default());
+    match catalog.own.is_none() && engine.is_err() {
+        true => ErrorKind::EngineUnavailable,
+        false => ErrorKind::NotSupported,
+    }
 }
 
 /// A model for a new profile. The most common computers come up again and again, and two profiles that look alike are
 /// one visitor to a site they come to from one address: another one is drawn while a profile looks like this one.
 /// Every draw is as plausible as the first; when the looks run out, the one the fewest profiles have is taken.
+///
+/// The graphics card has to be known first ([`crate::own_gpu::known`]).
 pub fn generate_distinct(service: &Service, request: &FingerprintRequest) -> ApiResult<Generated> {
-    let mut best = generate(request)?;
+    let catalog = service.catalog.current();
+    let mut best = generate(service, &catalog, request)?;
     if request.seed.is_some() || request.like_host {
         return Ok(best);
     }
@@ -73,7 +82,7 @@ pub fn generate_distinct(service: &Service, request: &FingerprintRequest) -> Api
         if fewest == 0 {
             break;
         }
-        let next = generate(request)?;
+        let next = generate(service, &catalog, request)?;
         let alike = twins(&next);
         if alike < fewest {
             (best, fewest) = (next, alike);
@@ -108,11 +117,12 @@ pub fn shell(device: Device, locale: Option<Locale>, network: Option<Network>) -
 
 /// The validator's report of a profile, with the exit country when known.
 pub fn report(
+    service: &Service,
     profile: &Profile,
     state: Option<&ProfileState>,
     exit_country: Option<&CountryCode>,
 ) -> ApiResult<ValidationReport> {
-    let catalog = catalog()?;
+    let catalog = service.catalog.current();
     let resolved = exit_country.map(|country| {
         let mut state = state.cloned().unwrap_or_else(|| empty_state(profile.id));
         let udp = state.resolved.exit.as_ref().is_none_or(|exit| exit.udp);
@@ -129,14 +139,15 @@ pub fn report(
     let context = lb_validator::Context {
         profile,
         state,
-        catalog,
+        catalog: &catalog,
         host_os: Some(host_os()),
         host: Some(&facts),
     };
     Ok(lb_validator::validate(&context))
 }
 
-fn empty_state(id: ProfileId) -> ProfileState {
+/// The state of a profile that never ran.
+pub(crate) fn empty_state(id: ProfileId) -> ProfileState {
     serde_json::from_value(
         serde_json::json!({"schema": "lbp-state/1", "profile_id": id.0, "revision": 1}),
     )

@@ -44,6 +44,8 @@ pub struct ProfileSource {
     pub key: Secret<[u8; 32]>,
     /// `proxy.json` (the proxy with its password), when the profile has one.
     pub proxy_json: Option<Secret<Vec<u8>>>,
+    /// `gpu-set.json`: the catalogue record of its graphics card, which the recipient's catalogue may lack.
+    pub gpu_set_json: Option<Vec<u8>>,
     /// The engine's `user-data` folder.
     pub user_data: PathBuf,
     /// The continuity digest taken when the profile last stopped.

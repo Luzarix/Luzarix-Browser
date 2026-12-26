@@ -8,6 +8,7 @@
 
 #![forbid(unsafe_code)]
 
+mod card;
 pub mod channel;
 pub mod dispatch;
 pub mod extensions;

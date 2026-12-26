@@ -1,7 +1,10 @@
-//! Paths inside a transfer file: `profiles/<id>/{profile.json, state.json, key, proxy.json, data/<path>}`, relative,
-//! `/`-separated, no `..`, no absolute paths, no drive letters, no control characters.
+//! Paths inside a transfer file: `profiles/<id>/{profile.json, state.json, key, proxy.json, gpu-set.json,
+//! data/<path>}`, relative, `/`-separated, no `..`, no absolute paths, no drive letters, no control characters.
 
 use lb_profile_schema::ProfileId;
+
+/// The catalogue record of a profile's graphics card.
+pub(crate) const GPU_SET: &str = "gpu-set.json";
 
 /// What an archive path is.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -14,6 +17,8 @@ pub enum EntryKind {
     Key,
     /// `proxy.json`.
     Proxy,
+    /// `gpu-set.json`.
+    GpuSet,
     /// A file of `user-data` at this relative path.
     Data(String),
 }
@@ -25,6 +30,7 @@ pub fn archive_path(id: &ProfileId, kind: &EntryKind) -> String {
         EntryKind::State => "state.json".to_string(),
         EntryKind::Key => "key".to_string(),
         EntryKind::Proxy => "proxy.json".to_string(),
+        EntryKind::GpuSet => GPU_SET.to_string(),
         EntryKind::Data(path) => format!("data/{path}"),
     };
     format!("profiles/{}/{tail}", id.0)
@@ -74,6 +80,7 @@ pub fn parse(path: &str) -> Option<(ProfileId, EntryKind)> {
         "state.json" => EntryKind::State,
         "key" => EntryKind::Key,
         "proxy.json" => EntryKind::Proxy,
+        GPU_SET => EntryKind::GpuSet,
         other => EntryKind::Data(other.strip_prefix("data/")?.to_string()),
     };
     Some((id, kind))

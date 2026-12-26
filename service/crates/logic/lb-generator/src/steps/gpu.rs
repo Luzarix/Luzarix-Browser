@@ -3,18 +3,19 @@
 //! GPU's rendering and compute output, so the claimed one must be of its family (register row 34) — and, where the
 //! catalogue has such a set, of its architecture, not faster and with no more video memory (ADR 0015). A card of laptops
 //! comes only with as many logical processors as the weakest laptop with it had: where the profile may not claim so many,
-//! another card or form is drawn.
+//! another card or form is drawn. The set the service read of the computer's own card (ADR 0017) goes before all that:
+//! then it and the cards of its architecture are the choice.
 
 use lb_api::methods::fingerprint::generate::DeviceClass;
 use lb_catalog::Catalog;
 use lb_catalog::family;
-use lb_catalog::host_gpu::{family_fits, memory_fits, vendor_fits};
+use lb_catalog::host_gpu::{draws_like, memory_fits, vendor_fits};
 use lb_catalog::records::Origin;
 use lb_catalog::records::gpu::GpuSetRecord;
 use lb_platform::host::HostFacts;
 use lb_profile_schema::device::os::OsName;
 
-use crate::error::{GenerateError, GenerateResult, missing};
+use crate::error::{GenerateError, GenerateResult};
 use crate::random::Draws;
 
 /// The smallest weight of a set whose renderer the statistics do not list.
@@ -50,13 +51,13 @@ fn like_the_gpu<'a>(from: &Choice<'a>, class: DeviceClass) -> Vec<&'a GpuSetReco
         .gpu_sets
         .iter()
         .filter(|g| g.os == from.os && g.classes.iter().any(|c| c == class_name(class)))
+        .filter(|g| g.source.origin != Origin::Carried)
         .filter(|g| from.test_data || g.source.origin != Origin::Test)
-        .filter(|g| vendor_fits(g, &adapters))
+        .filter(|g| catalog.own.is_some() || vendor_fits(g, &adapters))
         .collect();
-    let fits = |g: &GpuSetRecord| {
-        memory_fits(g, &adapters) && family_fits(g, &adapters, &catalog.gpu_cards)
-    };
-    if sets.iter().any(|g| fits(g)) {
+    let fits = |g: &GpuSetRecord| memory_fits(g, &adapters) && draws_like(g, catalog, &adapters);
+    // Once the computer's own card is known, a card like it is all there is to claim.
+    if catalog.own.is_some() || sets.iter().any(|g| fits(g)) {
         sets.retain(|g| fits(g));
     }
     sets
@@ -95,6 +96,15 @@ pub fn class_weight(from: &Choice<'_>, class: DeviceClass) -> f64 {
         .sum()
 }
 
+/// Why there is no set at all: the catalogue has none, and the computer's own card was not read.
+pub fn unread(os: OsName) -> GenerateError {
+    GenerateError(format!(
+        "nothing is known of this computer's graphics card yet, and no other goes with it on {}: the service reads \
+         the card once an engine is installed",
+        super::os::key(os)
+    ))
+}
+
 /// Why there is no set of a class.
 fn none(from: &Choice<'_>, class: DeviceClass) -> GenerateError {
     let class_name = class_name(class);
@@ -108,13 +118,11 @@ fn none(from: &Choice<'_>, class: DeviceClass) -> GenerateError {
              the profile can claim {}",
             from.most_cores
         )),
-        None => missing(
-            "GPU set",
-            &format!(
-                "{} {class_name} (of this computer's GPU vendor)",
-                super::os::key(from.os)
-            ),
-        ),
+        None if from.catalog.own.is_some() => GenerateError(format!(
+            "this computer's graphics card is not one of a {} {class_name}",
+            super::os::key(from.os)
+        )),
+        None => unread(from.os),
     }
 }
 

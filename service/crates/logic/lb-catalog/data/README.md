@@ -1,7 +1,8 @@
 # Catalogue data
 
 Every file is `{"format": "lb-catalog/1", "kind": <kind>, "records": [...]}`; every record names its origin
-(`public` with a URL, `owner_device` from the collector, or `test`) and the date it was collected. Bought or leaked
+(`public` with a URL, `owner_device` from the collector, or `test`; a service adds `this_computer` and `carried` sets of
+its own in its data folder, ADR 0017) and the date it was collected. Bought or leaked
 fingerprint databases are never used (plan §1.4, §5.3). A new file must be added to `src/builtin.rs`.
 
 | Folder | Kind | Contents | Source so far |
