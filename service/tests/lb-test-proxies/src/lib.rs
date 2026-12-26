@@ -82,6 +82,8 @@ pub struct ProxyOptions {
     pub short_udp: Arc<AtomicUsize>,
     /// SOCKS5: how many connections it still answers with "host unreachable", as a proxy that lost its exit.
     pub refusals: Arc<AtomicUsize>,
+    /// SOCKS5: how many connections it still takes and never answers.
+    pub stalls: Arc<AtomicUsize>,
 }
 
 /// Whether `counter` had one left, which is taken.

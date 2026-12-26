@@ -10,7 +10,7 @@ mod common;
 use std::collections::BTreeMap;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::atomic::Ordering;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use common::{address, options, server, settings, table};
 use lb_api::methods::proxies::info::ProxyProtocol;
@@ -181,6 +181,21 @@ async fn a_name_is_asked_again_when_the_proxy_refuses() {
     let behind = Behind::a(ProxyProtocol::Socks5, options).await;
     is_the_shop(&over_udp(behind.endpoint().await.address(), QUERY).await);
     assert_eq!(behind.proxy.seen.all().len(), 3, "tries");
+}
+
+#[tokio::test]
+async fn a_connection_that_stalls_gets_another_beside_it() {
+    let options = options(None, false);
+    options.stalls.store(1, Ordering::Relaxed);
+    let behind = Behind::a(ProxyProtocol::Socks5, options).await;
+    let begun = Instant::now();
+    is_the_shop(&over_udp(behind.endpoint().await.address(), QUERY).await);
+    assert!(
+        begun.elapsed() < Duration::from_secs(3),
+        "{:?}",
+        begun.elapsed()
+    );
+    assert_eq!(behind.proxy.seen.all().len(), 2, "tries");
 }
 
 #[tokio::test]
