@@ -16,6 +16,7 @@ luzarix/20-fingerprint/identity/battery.patch
 luzarix/20-fingerprint/identity/storage-quota.patch
 luzarix/20-fingerprint/identity/chrome-launches.patch
 luzarix/20-fingerprint/identity/federated-sign-in.patch
+luzarix/20-fingerprint/identity/installed-apps.patch
 luzarix/20-fingerprint/identity/audio-output.patch
 luzarix/20-fingerprint/locale/timezone-controller.patch
 luzarix/20-fingerprint/locale/last-modified.patch
