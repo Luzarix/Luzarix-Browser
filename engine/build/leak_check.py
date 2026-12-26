@@ -33,8 +33,8 @@ MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.jso
 SITES = ["https://www.wikipedia.org/", "https://example.com/", "https://www.cloudflare.com/", "https://github.com/",
          "https://www.bbc.com/", "https://www.youtube.com/", "https://www.google.com/", "https://www.amazon.com/",
          "https://www.reddit.com/", "https://www.mozilla.org/", "https://stackoverflow.com/", "https://www.yahoo.com/"]
-# Names Chrome's own DNS client may leave to its fallback in a whole session (an IPv6 address on a network without IPv6).
-# More means that the gateway's DNS endpoint stopped answering: such an engine learns no HTTPS record (ECH, HTTP/3).
+# Names Chrome's own DNS client may leave to its fallback in a whole session, on a slow computer. More means that the
+# gateway's DNS endpoint stopped answering: such an engine learns no HTTPS record (ECH, HTTP/3).
 FALLBACKS = 5
 LAN_NETWORK = "192.168.1.x"  # the engine's default address as Chrome writes it in an ICE error
 STUN_PAGE = """<!doctype html><script>(async () => {{
@@ -92,7 +92,10 @@ def verdict(seen: list[dict], allowed: set[str], log: str, report: dict, stun: S
     udp = sorted({s["local"] for s in seen if s.get("kind") == "udp"})
     refusals = {kind: len(re.findall(f"luzarix: refused {kind}", log))
                 for kind in ("a connection", "a UDP socket", "the system resolver")}
-    fallbacks = sorted(set(re.findall(r"luzarix: resolved (\S+) through the gateway", log)))
+    # WebRTC writes a name with a period at its end and asks for IPv6 addresses too: Chrome drops them on a network
+    # without IPv6 and asks once more.
+    fallbacks = sorted({name for name in re.findall(r"luzarix: resolved (\S+) through the gateway", log)
+                        if not name.endswith(".")})
     leaked = sorted(a for a in mine if any(a in c for c in candidates))
     checks = {"tcp only to the gateway": all(r in allowed for r in remotes),
               "udp only on loopback": all(u.startswith(("127.0.0.1:", "[::1]:", "::1:")) for u in udp),
