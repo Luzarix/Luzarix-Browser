@@ -100,4 +100,7 @@ type ValidateParams struct {
 	Diagnostics *Diagnostics `json:"diagnostics,omitzero"`
 	// Exit country of the proxy, for the locale rules.
 	ExitCountry *CountryCode `json:"exit_country,omitzero"`
+	// The profile the model belongs to: the others are held against it (`device.one_of_a_kind`). Absent: a profile
+	// still to be made.
+	Profile *ProfileId `json:"profile,omitzero"`
 }

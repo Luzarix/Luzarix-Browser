@@ -10,7 +10,7 @@ type AnswerParams struct {
 	Profile ProfileSelector `json:"profile"`
 	// The page; absent means the active page.
 	Page *PageId `json:"page,omitzero"`
-	// OK, Sign in or Allow (true); Cancel or Block (false).
+	// OK, Sign in, Allow or Continue to site (true); Cancel, Block or Go back (false).
 	Accept bool `json:"accept"`
 	// Text entered into a `prompt`.
 	Text *string `json:"text,omitzero"`
@@ -20,7 +20,8 @@ type AnswerParams struct {
 	Password *string `json:"password,omitzero"`
 }
 
-// DialogKind: Kind of dialog.
+// DialogKind: Kind of dialog. `insecure_site`: Chrome asks, over a page that is blank meanwhile, before it loads
+// a site without HTTPS.
 type DialogKind = string
 
 // DialogOpened: `dialog.opened`: a page opened a dialog; answer it with `dialogs.answer`.
@@ -31,11 +32,12 @@ type DialogOpened struct {
 	Page PageId `json:"page"`
 	// Kind.
 	Kind DialogKind `json:"kind"`
-	// Its message; what a `login` dialog or a `permission` prompt says, in the browser's language.
+	// Its message; what Chrome's own dialog (`login`, `permission`, `insecure_site`) says, in the browser's
+	// language.
 	Message string `json:"message"`
 	// Default text of a `prompt`.
 	DefaultText *string `json:"default_text,omitzero"`
-	// Who asks for a `login` or a `permission` (`https://example.com`).
+	// Who asks for a `login` or a `permission` (`https://example.com`); the `insecure_site` (`http://example.com`).
 	Origin *string `json:"origin,omitzero"`
 	// What a `permission` prompt asks for: a name of `permissions.set`, or Chrome's own (`pointer_lock`).
 	Permissions []string `json:"permissions,omitzero"`

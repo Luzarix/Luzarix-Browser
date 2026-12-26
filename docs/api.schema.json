@@ -8920,7 +8920,7 @@
         },
         "accept": {
           "type": "boolean",
-          "description": "OK, Sign in or Allow (true); Cancel or Block (false)."
+          "description": "OK, Sign in, Allow or Continue to site (true); Cancel, Block or Go back (false)."
         },
         "text": {
           "type": [
@@ -9844,7 +9844,7 @@
         },
         "message": {
           "type": "string",
-          "description": "Its message; what a `login` dialog or a `permission` prompt says, in the browser's language."
+          "description": "Its message; what Chrome's own dialog (`login`, `permission`, `insecure_site`) says, in the browser's language."
         },
         "default_text": {
           "type": [
@@ -9858,7 +9858,7 @@
             "string",
             "null"
           ],
-          "description": "Who asks for a `login` or a `permission` (`https://example.com`)."
+          "description": "Who asks for a `login` or a `permission` (`https://example.com`); the `insecure_site` (`http://example.com`)."
         },
         "permissions": {
           "type": "array",
@@ -9884,9 +9884,10 @@
         "prompt",
         "beforeunload",
         "login",
-        "permission"
+        "permission",
+        "insecure_site"
       ],
-      "description": "Kind of dialog."
+      "description": "Kind of dialog. `insecure_site`: Chrome asks, over a page that is blank meanwhile, before it loads a site without\nHTTPS."
     },
     "DownloadStarted": {
       "type": "object",
