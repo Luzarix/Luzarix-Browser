@@ -1,6 +1,6 @@
 """The anchored edits of `80-extensions/extension-apis.patch`: what an installed extension sees is what it sees in
-Chrome. Chrome decides by its release channel which extension APIs exist; a build without Google's branding has none
-and offers the unfinished ones too. The processors and the memory an extension reads are the device model's (row 3)."""
+Chrome. The processors and the memory it reads are the device model's (row 3). Which APIs there are is decided by the
+release channel (`release_channel.py`)."""
 
 import sys
 from pathlib import Path
@@ -25,11 +25,6 @@ def model_answer(provider: str, info: str, hook: str) -> tuple[str, str]:
 
 
 EDITS = {
-    "chrome/browser/extensions/chrome_extensions_browser_client.cc": [
-        ("  SetCurrentChannel(chrome::GetChannel());\n",
-         "  // Luzarix: the extension APIs of Chrome's stable channel.\n"
-         "  SetCurrentChannel(version_info::Channel::STABLE);\n"),
-    ],
     "extensions/browser/DEPS": [
         ('  "+grit/extensions_strings.h",\n',
          '  "+grit/extensions_strings.h",\n  "+luzarix/browser/hooks",\n'),

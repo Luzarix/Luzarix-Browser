@@ -5,8 +5,10 @@ for (`wpad` of a proxy search too) and every address connected to (`local_gatewa
 minute. First the profile stays on an empty page; then a page does what makes Chrome turn to services of its own: text
 in another language (translation), misspelled text in an editable field in that language (spelling dictionaries), a
 download and a sent password (Safe Browsing), a site with a bad certificate (captive portal detection, network time,
-certificate reports). Last, a page the person gave notifications subscribes to push messages.
-Pass: nobody asked for any name or address but the pages' own, and only the subscription led to Google's push service.
+certificate reports). Last, a page the person gave notifications subscribes to push messages; a server of this check
+answers in the place of Google's push service.
+Pass: nobody asked for any name or address but the pages' own, only the subscription led to the push service, and the
+page got an address of the service every stable Chrome has: a build without Google's branding gets a test server's.
 
 Usage: python engine/build/background_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -15,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import struct
 import sys
 import tempfile
 import time
@@ -29,7 +32,11 @@ from reporting_check import certificate
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000b309"
 SITE, BAD_SITE = "work.test", "badcert.test"
-PUSH_SERVICE = "android.clients.google.com"
+PUSH_SERVICE, PUSH_LINE = "android.clients.google.com", "mtalk.google.com"
+PUSH_ADDRESS = "https://fcm.googleapis.com/fcm/send/"
+# `AndroidCheckinResponse`: stats_ok, android_id and security_token; then the token of a registration.
+CHECKED_IN = b"\x08\x01" + b"\x39" + struct.pack("<Q", 4_000_000_000_000_000_001) + b"\x41" + struct.pack("<Q", 7)
+TOKEN = b"token=of-the-check"
 IDLE_SECONDS, BUSY_SECONDS = 20, 20
 PATHS = {"/", "/signed", "/setup.exe"}
 PAGE = """<!doctype html><html lang="fr"><meta charset="utf-8"><title>Une page</title>
@@ -49,14 +56,15 @@ const worker = await navigator.serviceWorker.register("/worker.js");
 await navigator.serviceWorker.ready;
 const key = Uint8Array.from(atob("BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA/0QTpQtUbVlUls0VJXg7A8u+Ts1XbjhazAkj7I99e8QcYP7DkM="),
   (c) => c.charCodeAt(0));
-worker.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: key});
+const subscription = await worker.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: key});
+fetch("/report", {method: "POST", body: JSON.stringify(subscription.endpoint)});
 </script>"""
 
 
 def foreign(route: LocalRoute) -> dict[str, list]:
     """The names and addresses that are not the pages' own."""
     own = set(route.addresses.values())
-    return {"names": sorted(set(route.names) - set(route.sites)),
+    return {"names": sorted(set(route.names) - {SITE, BAD_SITE}),
             "targets": sorted({f"{address}:{port}" for address, port in route.targets if address not in own})}
 
 
@@ -73,15 +81,23 @@ def visit(host: Host, pages: Pages) -> None:
         pass  # the certificate error page
 
 
-def subscribe(host: Host, route: LocalRoute) -> dict[str, list]:
-    """The first subscription of a profile: the engine introduces itself to the push service, which is not there."""
+def push_service(tls) -> Pages:
+    """Stands for Google's push service: takes any browser and gives any subscription the same token."""
+    service = Pages({}, tls=tls)
+    service.answers = {"/checkin": lambda _: (200, {"Content-Type": "application/x-protobuf"}, CHECKED_IN),
+                       "/c2dm/register3": lambda _: (200, {"Content-Type": "text/plain"}, TOKEN)}
+    return service
+
+
+def subscribe(host: Host, route: LocalRoute, pages: Pages) -> dict:
+    """The first subscription of a profile: the engine introduces itself to the push service; the page gets an
+    address."""
+    before = len(pages.reports)
     host.call("permissions.set", {"profile": PROFILE, "origin": f"https://{SITE}", "name": "notifications",
                                   "state": "granted"})
     host.call("pages.open", {"profile": PROFILE, "url": f"https://{SITE}/push"})
-    end = time.monotonic() + 30
-    while PUSH_SERVICE not in route.names and time.monotonic() < end:
-        time.sleep(0.25)
-    return foreign(route)
+    pages.wait(before + 1, 60)
+    return {**foreign(route), "address": (pages.reports[before:] or [""])[0]}
 
 
 def run(exe: Path, work: Path) -> dict:
@@ -91,7 +107,9 @@ def run(exe: Path, work: Path) -> dict:
     pages = Pages({"/": PAGE, "/signed": b"ok", "/setup.exe": b"MZ" + bytes(4096), "/push": PUSH_PAGE,
                    "/worker.js": b"self.onfetch = () => {};"}, tls=tls)
     unknown = Pages({"/": b"never shown"}, tls=certificate(work / "bad")[0])
-    route = LocalRoute({SITE: {443: pages.server.server_port}, BAD_SITE: {443: unknown.server.server_port}})
+    service = push_service(tls)
+    route = LocalRoute({SITE: {443: pages.server.server_port}, BAD_SITE: {443: unknown.server.server_port},
+                        PUSH_SERVICE: {443: service.server.server_port}})
     host = Host(exe, work / "host", args=["--luzarix-window=offscreen", "--component-updater=fast-update",
                                           f"--ignore-certificate-errors-spki-list={key}"], route=route)
     try:
@@ -103,11 +121,11 @@ def run(exe: Path, work: Path) -> dict:
         visit(host, pages)
         time.sleep(BUSY_SECONDS)
         busy = foreign(route)
-        return {"idle": idle, "busy": busy, "push": subscribe(host, route), "page": pages.reports,
+        return {"idle": idle, "busy": busy, "push": subscribe(host, route, pages), "page": pages.reports,
                 "asked": sorted(set(route.names)), "paths": sorted({r["path"] for r in pages.requests})}
     finally:
         host.stop()
-        for part in (pages, unknown, route):
+        for part in (pages, unknown, service, route):
             part.close()
 
 
@@ -115,7 +133,9 @@ def judged(seen: dict) -> dict[str, bool]:
     silent = {"names": [], "targets": []}
     return {"an idle profile asks for nothing": seen["idle"] == silent,
             "a page that makes Chrome think of its services asks for its own sites only": seen["busy"] == silent,
-            "a push subscription asks for the push service only": seen["push"] == {"names": [PUSH_SERVICE], "targets": []},
+            "a push subscription asks for the push service only": seen["push"]["targets"] == []
+            and PUSH_SERVICE in seen["push"]["names"] and set(seen["push"]["names"]) <= {PUSH_SERVICE, PUSH_LINE},
+            "a subscription has the address every stable Chrome gets": seen["push"]["address"].startswith(PUSH_ADDRESS),
             "the page did its part": PATHS <= set(seen["paths"])
             and bool(seen["page"]) and BAD_SITE in seen["asked"]}
 

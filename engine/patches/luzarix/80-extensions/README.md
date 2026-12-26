@@ -1,14 +1,15 @@
 # 80-extensions
 
 Extensions as in Chrome: the store installs into a profile, an installed extension sees what it sees in Chrome, and
-the extensions Chrome carries inside itself answer the same pages. Installing, switching and removing by the service
+the extensions Chrome carries inside itself answer the same pages. The APIs are those of Chrome's stable
+channel (`../20-fingerprint/identity/release-channel.patch`). Installing, switching and removing by the service
 needs no hook: `//luzarix/browser/profile_extensions` calls Chrome's own installer and registrar (`docs/control.md`).
 
 | Patch | Hook | What it does |
 |---|---|---|
 | `web-store.patch` | `extension_urls.cc`, `_api_features.json`, `WebstoreInstaller::DownloadCrx()` / `StartCrxInstaller()`, the origins with a process of their own, the product name in the package request | puts back what the base layer removes: the store's addresses, `chrome.webstorePrivate` and `chrome.management` of the store page, Chrome's own download and installation code. Requests leave through the profile's gateway like every other; the system in the address of a package is the model's. Written from `engine/patches/specs/web_store.py` |
 | `built-in-extensions.patch` | the manifests of the component extensions "Gemini in Chrome" and "Google Hangouts" | their `externally_connectable` pages: `chrome.runtime` exists on `www.google.com` and `meet.google.com` as in Chrome. The second one also needs `enable_hangout_services_extension` (`engine/build/gn_args`). Written from `engine/patches/specs/built_in_extensions.py` |
-| `extension-apis.patch` | `ChromeExtensionsBrowserClient` (release channel); `chrome.system.cpu.getInfo()`, `chrome.system.memory.getInfo()` | the APIs of Chrome's stable channel instead of every unfinished one; `luzarix::hooks::ApplyModelProcessors()` / `ApplyModelMemory()`: processors and memory of the profile's model (row 3). Written from `engine/patches/specs/extension_apis.py` |
+| `extension-apis.patch` | `chrome.system.cpu.getInfo()`, `chrome.system.memory.getInfo()` | `luzarix::hooks::ApplyModelProcessors()` / `ApplyModelMemory()`: processors and memory of the profile's model (row 3). Written from `engine/patches/specs/extension_apis.py` |
 | `extension-updates.patch` | `UpdateCheckerImpl::CheckForUpdates()`, `ChromeUpdateClientConfig` (address, cookies, `GetProtocolHandlerFactory()`), `ExtensionUpdater::EraseUnupdatableIds()` | Chrome's own updater works again for the extensions that came from the store: at the start of a profile and about every five hours, each profile for itself and through its own gateway. The client of Chrome's components stays silent. `luzarix::hooks::WithModelSystem()`: the request names the computer of the model (`update_request.h`). Written from `engine/patches/specs/extension_updates.py` |
 
 ## Updates of extensions
