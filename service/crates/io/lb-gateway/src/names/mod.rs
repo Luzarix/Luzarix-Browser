@@ -1,7 +1,11 @@
 //! The names of a route: every question goes through the route's way out to the public resolver, over one lasting
 //! connection (`line`), and its answer is kept as long as it says (`message`) — as the name server of a home router
-//! does. Questions asked at the same time are asked once. A question whose connection fails is asked again on
-//! another one: proxies refuse now and then, and a name that is not found breaks the page.
+//! does. Questions asked at the same time are asked once. A question whose connection ends is asked again on another
+//! one: proxies refuse now and then, and a name that is not found breaks the page.
+//!
+//! Chrome does not ask for the IPv6 addresses of names on a computer that has no IPv6; ungoogled-chromium, which does not
+//! look, always asks. A site can tell by its own name server, so behind a way without IPv6 these questions are answered
+//! here ("none") and never leave.
 
 mod line;
 mod message;
@@ -21,9 +25,9 @@ use crate::kill_switch::Cut;
 use crate::resolver::Resolver;
 use crate::route::{Route, Way};
 use line::Line;
-use message::{aged, lasts, numbered, question};
+use message::{aged, asks_ipv6, lasts, none, numbered, question};
 
-/// How often a question is asked before it counts as unanswered.
+/// On how many connections a question is asked before it counts as unanswered.
 const TRIES: usize = 4;
 /// Questions kept at most.
 const KEPT: usize = 4096;
@@ -53,18 +57,16 @@ impl Known {
 
     /// The connection, opened when there is none. Of the questions waiting for it only one opens it: when it fails, it
     /// failed for all of them.
-    async fn line(&self, resolver: &Resolver, cut: Cut) -> io::Result<Line> {
+    async fn line(&self, resolver: &Arc<Resolver>, cut: &Cut) -> io::Result<Line> {
         let before = self.refused.load(Ordering::Acquire);
         let mut open = self.line.lock().await;
         if let Some(line) = open.as_ref().filter(|line| !line.is_over()) {
             return Ok(line.clone());
         }
-        let refused = self.refused.load(Ordering::Acquire);
-        if refused != before {
+        if self.refused.load(Ordering::Acquire) != before {
             return Err(io::ErrorKind::ConnectionRefused.into());
         }
-        let address = &resolver.addresses[refused % resolver.addresses.len()];
-        let opened = Line::open(self.way.as_ref(), resolver, address, cut).await;
+        let opened = Line::open(&self.way, resolver, cut).await;
         match &opened {
             Ok(line) => *open = Some(line.clone()),
             Err(_) => {
@@ -139,7 +141,11 @@ impl Names {
 
     /// The answer to `query`, a DNS message, through the way of `route`, whose names these are.
     pub(crate) async fn ask(&self, route: &Route, query: &[u8]) -> io::Result<Vec<u8>> {
-        let answer = self.known(route)?.answer(question(query));
+        let known = self.known(route)?;
+        if asks_ipv6(query) && !known.way.carries_ipv6() {
+            return Ok(none(query));
+        }
+        let answer = known.answer(question(query));
         let (came, message) = answer
             .get_or_try_init(|| async {
                 let message = self.fetch(route, query).await?;
@@ -155,12 +161,14 @@ impl Names {
             // The watch is older than the look at the way: a way that changes in between cuts the connection.
             let cut = route.switch.watch();
             let known = self.known(route)?;
-            let line = match known.line(&self.resolver, cut).await {
+            let line = match known.line(&self.resolver, &cut).await {
                 Ok(line) => line,
-                Err(error) => {
+                // Only another way is worth another try: opening had several of its own.
+                Err(error) if Arc::ptr_eq(&known, &self.known(route)?) => {
                     last = error;
-                    continue;
+                    break;
                 }
+                Err(_) => continue,
             };
             match line.ask(&self.resolver, query).await {
                 Ok(message) => return Ok(message),

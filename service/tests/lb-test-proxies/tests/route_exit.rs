@@ -28,6 +28,7 @@ async fn found(service: &TestServer) -> (Vec<IpAddr>, UdpSupport, usize) {
     let upstream = for_proxy(&way, &settings(table())).expect("way");
     let asked = Asked {
         services: &[format!("http://{ECHO}:{}/", service.address.port())],
+        ipv6: "",
         extra_roots: &[],
         limit: Duration::from_secs(5),
         stun: &[by_ip(datagrams.address)],

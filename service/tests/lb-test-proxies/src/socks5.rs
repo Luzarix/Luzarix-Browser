@@ -107,6 +107,9 @@ async fn connect(
 ) -> io::Result<()> {
     let host = host_of(&target.address);
     seen.push(format!("{host}:{}", target.port));
+    if one_less(&options.stalls) {
+        return std::future::pending().await;
+    }
     if one_less(&options.refusals) {
         return reply(&mut client, ReplyCode::HostUnreachable, nowhere()).await;
     }

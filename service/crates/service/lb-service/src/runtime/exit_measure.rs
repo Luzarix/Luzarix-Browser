@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use lb_gateway::Way;
-use lb_geo::{ExitIps, Located, locate};
+use lb_geo::{ExitIps, IPV6_SERVICE, Located, locate};
 use lb_profile_schema::{Profile, ProfileId};
 use lb_proxy_check::{Asked, route_exit};
 use lb_udp_relay::{UdpSupport, has_udp, stun_servers};
@@ -91,6 +91,7 @@ async fn proxy_exit(
     let stun = stun_servers();
     let asked = Asked {
         services: &services,
+        ipv6: IPV6_SERVICE,
         extra_roots: &[],
         limit: MEASURE,
         stun: &stun,

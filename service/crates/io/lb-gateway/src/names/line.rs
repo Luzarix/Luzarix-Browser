@@ -1,5 +1,9 @@
 //! One lasting connection to the resolver through a route's way out: DNS over HTTPS (RFC 8484) over HTTP/2, so that
 //! many questions travel at once in one tunnel.
+//!
+//! Proxies whose exits are home connections stall and refuse for seconds (2026-12-26: 12 of 60, 3-12 s for one
+//! connection, the next one at once). So a connection that takes long gets a second one beside it, as Chrome does with
+//! its own, and the first that stands is taken.
 
 use std::io;
 use std::sync::Arc;
@@ -13,6 +17,7 @@ use hyper::{Request, StatusCode};
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use lb_socks::Destination;
 use lb_upstream::{Upstream, tls};
+use tokio::task::JoinSet;
 
 use crate::kill_switch::Cut;
 use crate::resolver::Resolver;
@@ -20,7 +25,17 @@ use crate::resolver::Resolver;
 const MEDIA: &str = "application/dns-message";
 /// The largest DNS message.
 const LARGEST: usize = 65_535;
-/// How long one try may take: the connection, and an answer on it.
+/// How long opening a connection may take, with all its tries: about as long as Chrome waits for a name.
+const OPENING: Duration = Duration::from_secs(12);
+/// When the next try begins beside the ones that still run.
+const BESIDE: [Duration; 3] = [
+    Duration::from_secs(1),
+    Duration::from_secs(2),
+    Duration::from_secs(3),
+];
+/// When it begins after all of them have failed.
+const AFTER_FAILURE: Duration = Duration::from_millis(300);
+/// How long an answer may take.
 const PATIENCE: Duration = Duration::from_secs(5);
 /// The same on a connection nothing was heard of for [`QUIET`]: a proxy may have dropped it without a word.
 const DOUBT: Duration = Duration::from_secs(2);
@@ -45,14 +60,55 @@ async fn within<T>(limit: Duration, work: impl Future<Output = io::Result<T>>) -
 }
 
 impl Line {
-    /// Connects to `resolver` at `address` through `way`; `cut` ends the connection.
+    /// Connects to `resolver` through `way`, at its addresses in turn, several tries at once when it takes long; `cut`
+    /// ends the connection.
     pub(super) async fn open(
-        way: &dyn Upstream,
-        resolver: &Resolver,
-        address: &Destination,
-        cut: Cut,
+        way: &Arc<dyn Upstream>,
+        resolver: &Arc<Resolver>,
+        cut: &Cut,
     ) -> io::Result<Line> {
-        within(PATIENCE, Line::connect(way, resolver, address, cut)).await
+        let mut changed = cut.clone();
+        tokio::select! {
+            opened = within(OPENING, Line::first_of_several(way, resolver, cut)) => opened,
+            () = changed.cut() => Err(io::ErrorKind::ConnectionAborted.into()),
+        }
+    }
+
+    async fn first_of_several(
+        way: &Arc<dyn Upstream>,
+        resolver: &Arc<Resolver>,
+        cut: &Cut,
+    ) -> io::Result<Line> {
+        let mut last = io::ErrorKind::NotConnected.into();
+        let mut running = JoinSet::new();
+        let mut pauses = BESIDE.into_iter();
+        for address in resolver.addresses.iter().cycle() {
+            let (way, resolver) = (way.clone(), resolver.clone());
+            let (address, cut) = (address.clone(), cut.clone());
+            running
+                .spawn(async move { Line::connect(way.as_ref(), &resolver, &address, cut).await });
+            let next = pauses.next();
+            let begins = tokio::time::sleep(next.unwrap_or(OPENING));
+            tokio::pin!(begins);
+            loop {
+                tokio::select! {
+                    ended = running.join_next(), if !running.is_empty() => match ended {
+                        Some(Ok(Ok(line))) => return Ok(line),
+                        Some(Ok(Err(error))) => last = error,
+                        _ => {}
+                    },
+                    () = &mut begins => break,
+                }
+                if running.is_empty() {
+                    if next.is_none() {
+                        return Err(last);
+                    }
+                    tokio::time::sleep(AFTER_FAILURE).await;
+                    break;
+                }
+            }
+        }
+        Err(last)
     }
 
     async fn connect(

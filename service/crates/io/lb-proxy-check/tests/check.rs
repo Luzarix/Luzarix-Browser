@@ -33,7 +33,8 @@ impl Upstream for Dead {
 
 #[tokio::test]
 async fn a_dead_proxy_is_reported_without_waiting_for_the_database() {
-    let setup = Setup::new(vec!["http://192.0.2.1/".into()]);
+    let mut setup = Setup::new(vec!["http://192.0.2.1/".into()]);
+    setup.ipv6.clear();
     let asked = AtomicBool::new(false);
     let database = async {
         asked.store(true, Ordering::SeqCst);
@@ -147,6 +148,7 @@ async fn the_system_of_the_exit_is_asked_for_once_per_address() {
     let handshake = format!(r#"{{"tcpip":{{"tcp_syn":{{"ttl":51,"options":{options}}}}}}}"#);
     let (system, asked) = telling(handshake).await;
     let mut setup = Setup::new(vec![ip]);
+    setup.ipv6.clear();
     setup.system = vec![system];
     let look = |setup: Setup| async move {
         check(Arc::new(Open), ProxyProtocol::Socks5, &setup, async {
@@ -181,6 +183,7 @@ async fn another_service_tells_the_system_when_the_first_is_silent() {
     let lettered = r#"{"fp":{"ip_ttl":120,"tcp_options":"M1460,N,W8,N,N,S,"}}"#;
     let (other, _) = telling(lettered.into()).await;
     let mut setup = Setup::new(vec![ip]);
+    setup.ipv6.clear();
     for first in [failing, silent] {
         setup.system = vec![first, other.clone()];
         let found = check(Arc::new(Open), ProxyProtocol::Socks5, &setup, async {
