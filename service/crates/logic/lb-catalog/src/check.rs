@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::load::CatalogError;
 use crate::records::Record;
-use crate::records::cards::GpuCardsRecord;
+use crate::records::cards::{Chip, GpuCardsRecord};
 use crate::records::fonts::FontSetRecord;
 use crate::records::gpu::GpuSetRecord;
 use crate::records::hardware::HardwareStatsRecord;
@@ -173,6 +173,11 @@ pub fn cards(families: &[GpuCardsRecord]) -> Result<(), CatalogError> {
             }
             if card.vram_mb == 0 || card.speed == 0 || !(0.0..=1.0).contains(&card.share) {
                 return Err(error(place, format!("{}: a value is missing", card.name)));
+            }
+            let empty = |c: &Chip| c.cores.iter().min().is_none_or(|n| *n == 0);
+            let bad = |c: &Chip| empty(c) || c.least_memory_gb == 0;
+            if card.chip.as_ref().is_some_and(bad) {
+                return Err(error(place, format!("{}: bad processors", card.name)));
             }
             if !seen.insert((&card.name, &card.device_id)) {
                 return Err(error(place, format!("{} listed twice", card.name)));

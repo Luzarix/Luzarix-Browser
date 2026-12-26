@@ -1,6 +1,6 @@
 //! `gpu.sold_together` (warning): the processors, the memory and the screen are those of a computer that was sold with the
 //! claimed card (ADR 0015). Every value is common by itself; a site that knows computers sees that they never met. The
-//! graphics of this computer's own processor come with its number of logical processors (ADR 0017).
+//! graphics in a processor come with its number of logical processors (ADR 0017).
 
 use lb_catalog::chip::AtHand;
 use lb_catalog::collected::gpu_name;
@@ -50,7 +50,7 @@ impl Check for This {
         };
         let cores = device.cpu.cores;
         let few = sold.as_ref().is_some_and(|s| cores < s.least_cores);
-        let others = few || chip.is_some_and(|chip| cores != chip);
+        let others = few || !(chip.is_empty() || chip.contains(&cores));
         let little = sold.is_some_and(|s| device.memory_gb.0 < s.least_memory_gb);
         [
             others.then(|| found("device.cpu.cores", cores.to_string())),

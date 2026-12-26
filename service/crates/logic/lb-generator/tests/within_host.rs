@@ -1,15 +1,16 @@
 //! What a profile claims stays within the computer it is made on: its cores, its GPU's vendor and generation.
 
+mod support;
+
 use std::collections::BTreeMap;
 
 use lb_api::methods::fingerprint::generate::{DeviceClass, FingerprintRequest};
-use lb_catalog::records::Origin;
 use lb_catalog::{Catalog, builtin};
 use lb_generator::generate;
 use lb_platform::host::{HostFacts, HostGpu, HostScreen};
-use lb_profile_schema::Seed;
 use lb_profile_schema::device::Device;
 use lb_profile_schema::device::battery::Battery;
+use support::{seed, with_own};
 
 fn catalogue() -> Catalog {
     let mut files: Vec<(&str, &str)> = builtin::FILES.to_vec();
@@ -20,19 +21,13 @@ fn catalogue() -> Catalog {
     Catalog::from_files(files).expect("catalogue")
 }
 
-fn seed(n: u32) -> Seed {
-    let mut bytes = [0u8; 32];
-    bytes[..4].copy_from_slice(&n.to_le_bytes());
-    Seed::from_bytes(bytes)
-}
-
 #[test]
 fn claimed_hardware_stays_within_the_host() {
     let catalog = catalogue();
     let host = HostFacts {
         os: "windows",
         arch: "x86_64",
-        cores: 6,
+        cores: 8,
         gpus: vec![
             HostGpu::new("Intel(R) Iris(R) Xe Graphics", None),
             HostGpu::new("Microsoft Basic Render Driver", None),
@@ -49,7 +44,7 @@ fn claimed_hardware_stays_within_the_host() {
         )
         .expect("model");
         assert!(
-            model.device.cpu.cores <= 6,
+            model.device.cpu.cores <= 8,
             "seed {n}: {} cores",
             model.device.cpu.cores
         );
@@ -101,23 +96,9 @@ fn profiles_of_one_computer_have_different_cards_of_its_generation() {
     assert!(small.keys().all(|r| r.contains("GTX 1650")), "{small:#?}");
 }
 
-/// The built-in catalogue after the service read a card nobody recorded.
-fn with_own(renderer: &str, class: &str, memory_mb: u32) -> Catalog {
-    let builtin = builtin::catalog().expect("catalogue");
-    let mut set = builtin.gpu_sets.first().expect("a set").clone();
-    set.id.0 = "this-computer/own-1a2b3c4d".into();
-    set.source.origin = Origin::ThisComputer;
-    set.classes = vec![class.into()];
-    set.unmasked_renderer = format!("ANGLE ({renderer} Direct3D11 vs_5_0 ps_5_0, D3D11)");
-    set.vram_mb = Some(memory_mb);
-    let mut catalog = builtin.with_gpu_sets(vec![set.clone()]).expect("catalogue");
-    catalog.own = Some(set.reference());
-    catalog
-}
-
 #[test]
 fn a_computer_without_a_recorded_card_has_its_own() {
-    let name = "Intel(R) UHD Graphics 620";
+    let name = "AMD Radeon(TM) Graphics";
     let host = HostFacts {
         os: "windows",
         arch: "x86_64",
@@ -125,7 +106,7 @@ fn a_computer_without_a_recorded_card_has_its_own() {
         memory_gb: 16,
         // The second card of the laptop does not draw its pages.
         gpus: vec![
-            HostGpu::new(name, Some(128)),
+            HostGpu::new(name, Some(496)),
             HostGpu::new("NVIDIA GeForce GTX 1650", Some(3962)),
         ],
         ..Default::default()
@@ -133,14 +114,14 @@ fn a_computer_without_a_recorded_card_has_its_own() {
     let request = FingerprintRequest::default();
     let before = builtin::catalog().expect("catalogue");
     let alone = HostFacts {
-        gpus: vec![HostGpu::new(name, Some(128))],
+        gpus: vec![HostGpu::new(name, Some(496))],
         ..host.clone()
     };
     let refused = generate(&request, &seed(0), before, false, Some(&alone));
     let why = refused.expect_err("nothing is known of the card").0;
     assert!(why.contains("once an engine is installed"), "{why}");
 
-    let catalog = with_own(&format!("Intel, {name} (0x00005917)"), "laptop", 128);
+    let catalog = with_own(&format!("AMD, {name} (0x00001638)"), "laptop", 496);
     for n in 0..200 {
         let model = generate(&request, &seed(n), &catalog, false, Some(&host)).expect("model");
         assert_eq!(model.device.gpu.set.0, "this-computer/own-1a2b3c4d");

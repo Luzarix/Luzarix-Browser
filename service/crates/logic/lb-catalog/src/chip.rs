@@ -1,6 +1,6 @@
 //! What the computer at hand tells about its own card and the ones like it (ADR 0017): what the browser gives on it now; it
 //! was sold with it, however weak it is; and when the graphics are a part of the processor both are sold as one, so the
-//! number of logical processors is known.
+//! number of logical processors is known: this computer's for its own, those of the processors that were sold for others.
 
 use crate::Catalog;
 use crate::family;
@@ -18,7 +18,8 @@ pub struct AtHand {
 }
 
 impl Catalog {
-    fn is_own(&self, set: &GpuSetRecord) -> bool {
+    /// Whether the set is the one read of the computer's own card.
+    pub fn is_own(&self, set: &GpuSetRecord) -> bool {
         self.own.as_ref() == Some(&set.reference())
     }
 
@@ -40,7 +41,7 @@ impl Catalog {
 
     /// What the weakest computer sold with the set's card had.
     pub fn sold_with(&self, set: &GpuSetRecord, at_hand: AtHand) -> Option<SoldIn> {
-        let listed = family::sold_in(&self.gpu_cards, set).cloned();
+        let listed = family::sold_in(&self.gpu_cards, set);
         let own = self.is_own(set);
         let mut sold = listed.or_else(|| unlisted(set).filter(|_| own))?;
         if own {
@@ -51,10 +52,15 @@ impl Catalog {
         Some(sold)
     }
 
-    /// The logical processors that come with the set's card, when it is a part of the processor of this computer.
-    pub fn chip_cores(&self, set: &GpuSetRecord, at_hand: AtHand) -> Option<u16> {
-        let one = self.is_own(set) && in_processor(set) && at_hand.cores > 0;
-        one.then_some(at_hand.cores)
+    /// The numbers of logical processors that come with the set's card, when it is a part of a processor; empty when
+    /// any can.
+    pub fn chip_cores(&self, set: &GpuSetRecord, at_hand: AtHand) -> Vec<u16> {
+        if self.is_own(set) && in_processor(set) && at_hand.cores > 0 {
+            return vec![at_hand.cores];
+        }
+        let card = family::card_of(&self.gpu_cards, set).map(|(_, card)| card);
+        let chip = card.and_then(|card| card.chip.as_ref());
+        chip.map(|chip| chip.cores.clone()).unwrap_or_default()
     }
 }
 
