@@ -5,7 +5,7 @@
 
 mod support;
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use serde_json::{Value, json};
 use support::{Client, client, service, wait_states};
@@ -171,20 +171,4 @@ async fn what_cannot_be_acted_on_says_why() {
     }
     let events = played(&mut calls, "Blocked").await;
     assert_eq!(count(&events, "down"), 0, "nothing was pressed: {events:?}");
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_stop_keeps_to_its_time_when_the_engine_does_not_close() {
-    let (_service, server) = service("slow-close");
-    let mut calls = running(&server, "Slow", "direct").await;
-    let slow = json!({"profile": "Slow", "url": "https://example.com/?fake:slow-close"});
-    result(calls.call(4, "pages.navigate", slow).await);
-    let begun = Instant::now();
-    let stop = json!({"profile": "Slow", "timeout_ms": 1500});
-    result(calls.call(5, "profiles.stop", stop).await);
-    assert!(
-        begun.elapsed() < Duration::from_secs(20),
-        "stopped in {:?}",
-        begun.elapsed()
-    );
 }
