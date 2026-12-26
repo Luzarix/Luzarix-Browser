@@ -4,7 +4,8 @@ import copy
 
 import unseen_check as check
 
-SEEN = {step: {"end": end, "heard": heard, "took": 2500, "focus": True, "shown": []}
+SEEN = {step: {"end": end[0] if isinstance(end, tuple) else end, "heard": heard, "took": 2500, "focus": True,
+               "shown": []}
         for step, (end, heard) in check.EXPECTED.items()}
 SEEN["notification"] = {"end": [1, 0], "heard": [], "took": 3000, "focus": True, "shown": []}
 SEEN["person"] = {"end": ["active", "unlocked"], "heard": [], "took": 900, "focus": True, "shown": []}
@@ -25,6 +26,10 @@ def test_each_fault_is_named():
         "print: ended with nothing within 20 s, heard None", "print: closed after None ms", "screen: closed after 20 ms",
         "share: a window on the desktop", "print: the page stays without the focus",
         "notification: there and closed [0, 0]", "person: ['idle', 'locked']"]
+
+
+def test_a_network_without_screens_passes():
+    assert check.failures({**SEEN, "cast": {**SEEN["cast"], "end": "NotFoundError"}}) == []
 
 
 def test_every_step_is_expected_or_judged_by_itself():

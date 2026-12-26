@@ -99,11 +99,12 @@ def look(exe: Path, route: Route, model: dict, fullscreen: bool) -> dict:
 
 
 def fullscreen_window(size: tuple) -> tuple[list[int], list[int]]:
-    """Place and outer size of a window that went fullscreen from maximised, rounded outwards as Chromium does."""
+    """Place and outer size of a window that went fullscreen from maximised: Chromium (`ScreenWin::ScreenToDIPRect`)
+    rounds the place to the nearest pixel and the size outwards."""
     width, height, scale = size
     frame = FRAME_PIXELS[scale]
-    at = math.floor(frame / scale)
-    return [at, at], [math.ceil((math.floor(side * scale) - frame) / scale) - at for side in (width, height)]
+    at, left = math.floor(frame / scale + 0.5), math.floor(frame / scale)
+    return [at, at], [math.ceil((math.floor(side * scale) - frame) / scale) - left for side in (width, height)]
 
 
 def maximised_failures(size: tuple, seen: dict) -> list[str]:
