@@ -1,6 +1,6 @@
 """Scans the repository for what must not go public (WU-C-01): paths of a developer's computer, links to internal
 documents, personal e-mail addresses, key material and tokens. Tracked text files by default; `--history` also scans
-every line ever added and the authors of the commits.
+every line ever added, the messages and the authors of the commits.
 
 Usage: python ci/scan_public.py [--history]   (exit code 1 when something is found)
 """
@@ -27,7 +27,7 @@ ALLOWED_ADDRESSES = re.compile(r"@(?:example\.(?:com|org)|[\w.-]*\.invalid|users
                                r"^noreply@|^git@github\.com$")
 # Folders of a GitHub-hosted runner, named by the workflows and their documents: not a developer's computer. The
 # backslash may be doubled (Python source: `D:\\pagefile.sys`, the page file `ci_pagefile.py` adds on a runner).
-RUNNER_PATHS = re.compile(r"D:[\\/]+(?:lb(?:-[\w-]+)?|tmp|pagefile\.sys)(?![\w-])|C:[\\/]Users[\\/]runneradmin")
+RUNNER_PATHS = re.compile(r"D:[\\/]+(?:lb(?:-[\w-]+)?|tmp|cargo-target|pagefile\.sys)(?![\w-])|C:[\\/]Users[\\/]runneradmin")
 SKIPPED = {"ci/tests/test_scan_public.py", "ci/tests/test_publish.py"}   # their samples are what the scan looks for
 BINARY_SUFFIXES = {".png", ".jpg", ".ico", ".bin", ".zip", ".7z", ".gz", ".woff2", ".wasm", ".exe", ".dll", ".pdb"}
 
@@ -68,13 +68,18 @@ def scan_tree() -> list[str]:
 
 
 def scan_history() -> list[str]:
-    """Every line added in any commit, with the file it was added to; and the names and addresses of the authors."""
+    """Every line added in any commit, with the file it was added to; the messages; the names and addresses of the
+    authors."""
     problems, current = [], ""
     for line in git("log", "--all", "-p", "--no-color", "--format=commit %H").splitlines():
         if line.startswith("+++ b/"):
             current = line[6:]
         elif line.startswith("+") and not line.startswith("+++") and current not in SKIPPED:
             problems += [f"history {current}: {name}: {line[1:].strip()[:100]}" for name in scan_line(line[1:])]
+    for message in git("log", "--all", "--format=%h %B%x00").split("\0"):
+        commit = message.strip()[:7]
+        problems += [f"history message {commit}: {name}: {line.strip()[:100]}" for line in message.splitlines()
+                     for name in scan_line(line)]
     for person in sorted(set(git("log", "--all", "--format=%an <%ae>%n%cn <%ce>").splitlines())):
         if not ALLOWED_ADDRESSES.search(person.rstrip(">")):
             problems.append(f"history author: {person}")
