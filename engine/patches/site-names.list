@@ -1,0 +1,107 @@
+# Files whose sites get their real names back (engine/build/site_names.py): what a page, a server, an extension or the
+# person can meet. One path of ungoogled-chromium's domain_substitution.list per line, `*` allowed. The addresses the
+# browser's own services call stay masked: a file that holds one does not belong here.
+
+# Messages of errors and reports, the data a passkey signs, the way Google Pay is recognised.
+third_party/blink/renderer/core/css/properties/longhands/longhands_custom.cc
+third_party/blink/renderer/core/css/remote_font_face_source.cc
+third_party/blink/renderer/core/dom/events/event_target.cc
+third_party/blink/renderer/core/events/touch_event.cc
+third_party/blink/renderer/core/events/wheel_event.cc
+third_party/blink/renderer/core/frame/local_frame.cc
+third_party/blink/renderer/core/html/html_iframe_element.cc
+third_party/blink/renderer/core/html/media/autoplay_policy.cc
+third_party/blink/renderer/core/html/media/html_media_element.cc
+third_party/blink/renderer/core/loader/mixed_content_checker.cc
+third_party/blink/renderer/core/loader/subresource_filter.cc
+third_party/blink/renderer/core/script/document_write_intervention.cc
+third_party/blink/renderer/core/xml/DocumentXMLTreeViewer.js
+third_party/blink/renderer/core/xml/xslt_processor.cc
+third_party/blink/renderer/core/xmlhttprequest/xml_http_request.cc
+third_party/blink/renderer/modules/ai/feedback_helpers.cc
+third_party/blink/renderer/modules/bluetooth/bluetooth_error.cc
+third_party/blink/renderer/modules/credentialmanagement/authentication_credentials_container.cc
+third_party/blink/renderer/modules/hid/hid.cc
+third_party/blink/renderer/modules/payments/payment_request.cc
+third_party/blink/renderer/modules/vibration/vibration_controller.cc
+third_party/blink/renderer/modules/webaudio/audio_context.cc
+third_party/blink/renderer/modules/webusb/usb.cc
+third_party/blink/renderer/platform/loader/fetch/resource_error.cc
+third_party/blink/renderer/platform/loader/fetch/resource_load_scheduler.cc
+third_party/blink/renderer/platform/weborigin/security_origin.cc
+components/blocked_content/safe_browsing_triggered_popup_blocker.h
+components/javascript_dialogs/tab_modal_dialog_manager.cc
+components/page_load_metrics/browser/observers/ad_metrics/ads_page_load_metrics_observer.cc
+components/page_load_metrics/browser/observers/use_counter_page_load_metrics_observer.cc
+components/payments/core/error_strings.cc
+components/payments/core/method_strings.cc
+components/permissions/permission_context_base.cc
+components/permissions/permission_request_manager.cc
+components/subresource_filter/core/browser/subresource_filter_constants.h
+components/webauthn/core/browser/client_data_json.cc
+content/browser/back_forward_cache/back_forward_cache_metrics.cc
+content/browser/renderer_host/navigation_request.cc
+content/browser/renderer_host/render_frame_host_impl.cc
+content/browser/web_contents/web_contents_impl.cc
+chrome/browser/download/insecure_download_blocking.cc
+chrome/browser/push_messaging/push_messaging_service_impl.cc
+chrome/browser/ui/blocked_content/tab_under_navigation_throttle.h
+
+# What Chrome does otherwise on the sites of these names: HTTP/3 at once on YouTube's and Google's other hosts, security
+# keys and passkeys of Google accounts, YouTube's old embeds, pages of these sites that offer no link to a text.
+net/http/http_server_properties.cc
+net/quic/quic_session_pool.cc
+content/browser/webauth/webauth_request_security_checker_impl.cc
+content/browser/webauth/webauth_request_security_checker_impl.h
+chrome/browser/webauthn/authenticator_request_dialog_controller.cc
+chrome/browser/webauthn/chrome_authenticator_request_delegate.cc
+chrome/browser/webauthn/chrome_web_authentication_delegate.cc
+chrome/browser/webauthn/chrome_web_authentication_delegate_base.cc
+chrome/renderer/media/flash_embed_rewrite.cc
+components/shared_highlighting/core/common/disabled_sites.cc
+
+# Push messages: the address a site gets, and the servers behind it (called once a site has a subscription).
+components/push_messaging/push_messaging_constants.cc
+google_apis/gcm/engine/gservices_settings.cc
+
+# Extensions: the address a sign-in returns to (without it no sign-in of an extension ends), requests they never see,
+# messages about their manifests.
+chrome/browser/extensions/api/identity/identity_launch_web_auth_flow_function.cc
+chrome/renderer/resources/extensions/identity_custom_bindings.js
+extensions/browser/api/declarative_net_request/constants.cc
+extensions/browser/api/management/management_api_constants.h
+extensions/browser/api/web_request/web_request_permissions.cc
+extensions/browser/suggest_permission_util.cc
+extensions/common/csp_validator.cc
+extensions/common/manifest_constants.h
+
+# The names of XML schemas of Microsoft's printing system, no addresses at all: a printer refuses the masked ones.
+printing/backend/win_helper.cc
+printing/print_settings_initializer_win.cc
+
+# Links the person clicks and words they read.
+chrome/browser/extensions/permissions_url_constants.cc
+chrome/browser/flag_descriptions.h
+chrome/browser/resources/bookmarks/command_manager.ts
+chrome/browser/resources/extensions/detail_view.ts
+chrome/browser/resources/extensions/mv2_deprecation_panel.ts
+chrome/browser/resources/extensions_zero_state_promo/zero_state_promo_app.html.ts
+chrome/browser/resources/settings/a11y_page/a11y_page.ts
+chrome/browser/resources/settings/about_page/about_page.html.ts
+chrome/browser/resources/settings/about_page/about_page.ts
+chrome/browser/resources/settings/appearance_page/appearance_page.ts
+chrome/browser/ssl/ask_before_http_dialog_controller.cc
+chrome/browser/ssl/connection_help_tab_helper.cc
+chrome/browser/ui/browser_content_setting_bubble_model_delegate.cc
+chrome/browser/ui/extensions/installation_error_infobar_delegate.cc
+chrome/common/url_constants.h
+chrome/common/webui_url_constants.h
+components/error_page/common/localized_error.cc
+components/permissions/constants.cc
+components/security_interstitials/content/https_only_mode_blocking_page.cc
+components/security_interstitials/core/controller_client.cc
+components/security_interstitials/core/safe_browsing_loud_error_ui.cc
+components/security_interstitials/core/urls.cc
+chrome/app/*.grd*
+components/*.grd*
+extensions/strings/extensions_strings.grd

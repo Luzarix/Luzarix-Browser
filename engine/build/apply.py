@@ -13,6 +13,7 @@ import argparse
 from apply_base import PATCH_RELATIVE, apply_base
 from apply_series import PatchConflict, apply_series
 from common import ENGINE, find_patch, layout_for, log
+from site_names import site_names
 
 
 def patch_binary(src_patch) -> str:
@@ -36,7 +37,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.stage in ("luzarix", "all"):
         try:
             changed = apply_series(layout.src, ENGINE / "patches", ENGINE / "src" / "luzarix", layout.state,
-                                   patch_binary(layout.src / PATCH_RELATIVE))
+                                   patch_binary(layout.src / PATCH_RELATIVE), site_names(layout))
         except PatchConflict as conflict:
             log(f"error: {conflict}")
             return 1
