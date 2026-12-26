@@ -145,6 +145,8 @@ type by `ref`, take a screenshot.
   out.
 - An **element** is named by a `ref` from the page model (`f0:n12`, valid while its document lives) or by a query
   (`css`, `xpath`, `text`, `role`). Actions go through native input: the page sees a user.
+- A **dialog** (an `alert`, a login, a request for a permission, Chrome's question before a site without HTTPS) waits
+  until it is answered: `dialog.opened` tells of it, `dialogs.answer` presses its button.
 - Errors carry a `kind` (`not_found`, `conflict`, `force_required`, …). A profile created by another program is changed
   or stopped only with `force`.
 - Every call that changes something may carry a `request_id`: a retry with the same id is answered once.

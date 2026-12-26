@@ -37,6 +37,7 @@ pub fn settings(names: Arc<FixedNames>) -> Settings {
         timeouts: Timeouts {
             connect: Duration::from_secs(3),
             handshake: Duration::from_secs(3),
+            ..Timeouts::default()
         },
         extra_roots: roots(),
         ready: 0,

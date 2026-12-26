@@ -17,12 +17,17 @@ use crate::{Associating, Connecting, Tunnel, Upstream};
 #[derive(Debug)]
 pub struct Direct {
     names: Arc<dyn Resolve>,
+    /// `connect` of these is the limit of a target.
     timeouts: Timeouts,
 }
 
 impl Direct {
     /// Direct connections with `names` for targets' names.
     pub fn new(names: Arc<dyn Resolve>, timeouts: Timeouts) -> Direct {
+        let timeouts = Timeouts {
+            connect: timeouts.target,
+            ..timeouts
+        };
         Direct { names, timeouts }
     }
 }

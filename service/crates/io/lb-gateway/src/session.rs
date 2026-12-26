@@ -10,7 +10,7 @@ use lb_socks::socks5::{
 };
 use lb_socks::{Address, Destination};
 use lb_upstream::wire::read_message;
-use lb_upstream::{Tunnel, Upstream, UpstreamError, UpstreamResult};
+use lb_upstream::{UpstreamError, UpstreamResult};
 use tokio::io::AsyncWriteExt;
 use tokio::net::TcpStream;
 use tokio::sync::OwnedSemaphorePermit;
@@ -20,6 +20,7 @@ use crate::associate::associate;
 use crate::codes::reply_code;
 use crate::exit_move::{Pulse, left_behind};
 use crate::names::home::is_of_home;
+use crate::open::open;
 use crate::route::{Route, Routes, Way};
 use crate::{Limits, Shared};
 
@@ -138,21 +139,6 @@ async fn resolve(mut engine: TcpStream, route: &Route, target: &Destination) {
             tracing::debug!(route = %route.label, "resolve {host}: {e}");
             let _ = reply(&mut engine, reply_code(&e), nowhere()).await;
         }
-    }
-}
-
-/// A stream to `target`. A proxy is never asked for this computer: Chrome asks none either, and what is open on the
-/// proxy's computer would show in its place.
-async fn open(way: &dyn Upstream, target: &Destination) -> UpstreamResult<Tunnel> {
-    if target.address.is_this_computer() && !way.reaches_this_computer() {
-        return Err(UpstreamError::Refused(
-            "this computer is not behind the proxy".into(),
-        ));
-    }
-    match way.connect(target).await {
-        // Proxies whose exits are home connections lose one now and then: the next try takes another.
-        Err(UpstreamError::Unreached(_)) => way.connect(target).await,
-        opened => opened,
     }
 }
 
