@@ -6,6 +6,8 @@ export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
   icon?: React.ReactNode;
+  /** What the choice means, shown on hover. */
+  hint?: string;
 }
 
 interface SegmentedProps<T extends string> {
@@ -37,7 +39,7 @@ export function Segmented<T extends string>({ value, options, onChange, compact,
             type="button"
             role="radio"
             aria-checked={chosen}
-            title={iconsOnly ? option.label : undefined}
+            title={option.hint ?? (iconsOnly ? option.label : undefined)}
             onClick={() => onChange(option.value)}
             className={cn(
               "relative flex cursor-pointer items-center justify-center rounded-full text-[13px] font-medium whitespace-nowrap outline-none transition-colors duration-100 focus-visible:shadow-glow [&_svg]:size-4 [&_svg]:shrink-0",
