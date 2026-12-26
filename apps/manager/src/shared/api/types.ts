@@ -87,6 +87,8 @@ export interface FingerprintRequest {
   /** Two-letter code of the country the device should fit (usually the proxy's exit). */
   country?: string;
   class?: DeviceClass;
+  /** The proxy the profile will use: those behind one get other numbers of processors. */
+  proxy?: string;
   /** Seed of the generator, kept as the profile's; random when absent. */
   seed?: string;
   /** Values the result must have. */

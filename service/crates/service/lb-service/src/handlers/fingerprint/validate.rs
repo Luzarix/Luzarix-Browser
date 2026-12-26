@@ -25,6 +25,9 @@ fn handle(
 ) -> ApiResult<ValidationReport> {
     let _ = context;
     let mut profile = shell(params.device, params.locale, params.network);
+    if let Some(id) = params.profile {
+        profile.id = id;
+    }
     if let Some(diagnostics) = params.diagnostics {
         profile.diagnostics = diagnostics;
     }

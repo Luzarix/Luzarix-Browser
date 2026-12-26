@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Literal, TypedDict
 
 from .common import CatalogRef, CountryCode, KeyboardLayout, OsName
 from .common_2 import Device, DeviceClass, Diagnostics, FieldPath
-from .common_3 import Locale, MessageKey, Network, Noise
+from .common_3 import Locale, MessageKey, Network, Noise, ProfileId
 
 if TYPE_CHECKING:
     from typing_extensions import NotRequired
@@ -101,3 +101,6 @@ class ValidateParams(TypedDict):
     diagnostics: NotRequired[Diagnostics | None]
     # Exit country of the proxy, for the locale rules.
     exit_country: NotRequired[CountryCode | None]
+    # The profile the model belongs to: the others are held against it (`device.one_of_a_kind`). Absent: a profile
+    # still to be made.
+    profile: NotRequired[ProfileId | None]

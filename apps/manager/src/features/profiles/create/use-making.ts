@@ -71,7 +71,7 @@ export function useMaking({ request, open, models, onOs }: Options): MakingEdito
       if (wanted()) setAnswer({ key, error: asCommandError(thrown) });
     }
   });
-  const report = useReport(draft, request.country);
+  const report = useReport({ ...draft, network: { ...draft.network, proxy: request.proxy } }, request.country);
   const error = answeredNow ? answer.error : null;
   return {
     info: null, draft, report, error, running: false,

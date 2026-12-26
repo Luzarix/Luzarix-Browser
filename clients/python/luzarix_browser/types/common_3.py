@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Literal, TypedDict, Union
 from .common import (
     AutoOr_LanguageList, AutoOr_TimeZoneName, Constraints, ContentBlocking, Coordinates, CountryCode, FilePath, OsName,
 )
-from .common_2 import DeviceClass, Seed
+from .common_2 import DeviceClass, ProxyId, Seed
 
 if TYPE_CHECKING:
     from typing_extensions import NotRequired
@@ -25,6 +25,10 @@ FingerprintRequest = TypedDict("FingerprintRequest", {
     "class": 'NotRequired[DeviceClass | None]',
     # Seed of the generator, kept as the profile's seed; random when absent.
     "seed": 'NotRequired[Seed | None]',
+    # The proxy the profile will use (absent: none): sites take computers with as many processors for one when they
+    # come from one address, so another number is drawn than the profiles behind this proxy have. `profiles.create`
+    # and `profiles.clone` know the profile's own proxy and ignore this one.
+    "proxy": 'NotRequired[ProxyId | None]',
     # Values the result must have.
     "constraints": 'NotRequired[Constraints]',
 })
@@ -77,10 +81,6 @@ Modifier = Literal["alt", "alt_graph", "control", "meta", "shift"]
 
 # A mouse button.
 MouseButton = Literal["left", "right", "middle", "back", "forward"]
-
-
-# Identifier of a proxy in the service's proxy list (UUID).
-ProxyId = str
 
 
 # WebRTC behaviour. Local candidates are always masked by `.local` mDNS names, as in Chrome.

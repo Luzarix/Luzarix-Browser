@@ -40,6 +40,7 @@ fn this_computer_makes_a_valid_model() {
         catalog,
         host_os,
         host: Some(&facts),
+        twins: Default::default(),
     });
     let errors: Vec<_> = report
         .findings

@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal, TypedDict, Union
 
 from .common import OsName
-from .common_2 import Device, Diagnostics, EngineVersion, ExtensionId, FieldPath
-from .common_3 import Locale, Network, Noise, ProfileId, ProfileSelector, ProxyId, ProxyUrl, RecipientCode, Timestamp
+from .common_2 import Device, Diagnostics, EngineVersion, ExtensionId, FieldPath, ProxyId
+from .common_3 import Locale, Network, Noise, ProfileId, ProfileSelector, ProxyUrl, RecipientCode, Timestamp
 from .profiles import Automation, Behavior, DeviceSource, FolderName, ProfileColor, ProfileName, RunStatus, Tag
 
 if TYPE_CHECKING:

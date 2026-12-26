@@ -47,7 +47,7 @@ export async function generateOfAnyKind(request: FingerprintRequest, generate: t
 export function regenerateRequest(profile: Profile, locks: readonly string[], os?: OsName, country?: string): FingerprintRequest {
   const { device } = profile;
   const kind = device.battery === "none" ? "desktop" : "laptop";
-  return { os: os ?? device.os.name, country, class: kind, constraints: constraintsOf(device, locks) };
+  return { os: os ?? device.os.name, country, class: kind, proxy: profile.network.proxy, constraints: constraintsOf(device, locks) };
 }
 
 /** The profile with the new model and seed, every fixed field of either kept as it was. A new OS frees the model's
