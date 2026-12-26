@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use lb_api::methods::proxies::info::{ProxyCheck, ProxyFailure, ProxyProtocol};
-use lb_geo::{GeoIpDb, SYSTEM_SERVICES, exit_system};
+use lb_geo::{GeoIpDb, IPV6_SERVICE, SYSTEM_SERVICES, exit_system};
 use lb_profile_schema::Timestamp;
 use lb_profile_schema::exit_system::ExitSystem;
 use lb_profile_schema::resolved::Exit;
@@ -24,6 +24,8 @@ use crate::route::{Asked, route_exit};
 pub struct Setup {
     /// "What is my IP" services.
     pub services: Vec<String>,
+    /// The service reached by an IPv6 address (empty: not asked).
+    pub ipv6: String,
     /// The services that show a caller its TCP handshake (none: not asked).
     pub system: Vec<String>,
     /// What an earlier check saw: the system is not asked for again while the exit address is the same.
@@ -41,6 +43,7 @@ impl Setup {
     pub fn new(services: Vec<String>) -> Setup {
         Setup {
             services,
+            ipv6: IPV6_SERVICE.into(),
             system: SYSTEM_SERVICES.map(String::from).to_vec(),
             known: None,
             stun: stun_servers(),
@@ -54,6 +57,7 @@ impl Setup {
         let url = reqwest::Url::parse(service.trim()).ok()?;
         let usable = matches!(url.scheme(), "http" | "https") && url.has_host();
         usable.then(|| Setup {
+            ipv6: String::new(),
             system: Vec::new(),
             ..Setup::new(vec![url.into()])
         })
@@ -177,6 +181,7 @@ pub async fn check(
     let checked_at = now();
     let asked = Asked {
         services: &setup.services,
+        ipv6: &setup.ipv6,
         extra_roots: &setup.extra_roots,
         limit: setup.limit,
         stun: &setup.stun,

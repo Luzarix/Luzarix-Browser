@@ -13,8 +13,8 @@ const LARGEST_ANSWER: u64 = 32 * 1024;
 /// The body of a `200` answer of `url`, or `None`.
 pub(crate) async fn get(upstream: &dyn Upstream, tls: &TlsConnector, url: &str) -> Option<String> {
     let url = reqwest::Url::parse(url).ok()?;
-    let host = url
-        .host_str()?
+    let named = url.host_str()?;
+    let host = named
         .trim_start_matches('[')
         .trim_end_matches(']')
         .to_string();
@@ -29,7 +29,7 @@ pub(crate) async fn get(upstream: &dyn Upstream, tls: &TlsConnector, url: &str) 
         None => url.path().to_string(),
     };
     let request = format!(
-        "GET {path} HTTP/1.0\r\nHost: {host}\r\nUser-Agent: curl/8.11.0\r\nAccept: */*\r\n\r\n"
+        "GET {path} HTTP/1.0\r\nHost: {named}\r\nUser-Agent: curl/8.11.0\r\nAccept: */*\r\n\r\n"
     );
     let mut tunnel = upstream
         .connect(&Destination { address, port })

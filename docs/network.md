@@ -120,6 +120,24 @@ same on every computer — and never an interface of this computer. Two connecti
 through these candidates (the datagrams stay on loopback). With an IPv6 exit, WebRTC addresses and the IP agree. Checked
 by `engine/build/webrtc_check.py` against the candidates of a real Chrome.
 
+## IPv6
+
+At home IPv6 is there as a whole — names, connections, datagrams — or not at all. Two things break that:
+
+- **Proxies**: many relay datagrams over IPv6 and refuse every connection to an IPv6 address (2026-12-26: 13 of 13 of one
+  provider). A site then meets an IPv6 address in WebRTC that no page ever comes from.
+- **The engine**: Chrome looks whether the computer has a way to the internet over IPv6 and asks for the IPv6 addresses
+  of names only then. ungoogled-chromium took that look out and always asks. A site with its own name server sees the
+  question; and every connection to a site with both addresses begins with one that the proxy refuses.
+
+So a route has IPv6 or it has none (`Upstream::carries_ipv6`). Behind a proxy it has when, at the measuring of its exit, a
+connection to an IPv6 address opened and told an IPv6 address of the exit, which is then one of the `ips` of
+`resolved.exit`; a name the proxy itself looked up proves nothing. Without a proxy the system is asked as Chrome asks
+it, at every question. On a route without IPv6 the DNS endpoint answers questions for IPv6 addresses itself, with none;
+connections to them are refused at once, as on a computer that has no IPv6; datagrams to them are dropped. Code:
+`lb-upstream` `carrying.rs` and `own_ipv6.rs`, `lb-gateway` `names`, `lb-udp-relay` `engine_side.rs`,
+`lb-proxy-check` `route.rs`; test: `lb-test-proxies` `tests/ipv6.rs`.
+
 ## Reports to sites
 
 A site may ask browsers for reports (Reporting API, network error logging) and Chrome sends them. ungoogled-chromium is
@@ -183,8 +201,8 @@ generated database of documentation address ranges (`tools/geo/make_test_mmdb.py
 
 `proxies.check` (and the manager's Check button) asks through the proxy: how long a connection through it takes,
 the exit IP by the same majority vote as above, the exit's place in the GeoIP database, whether UDP is answered
-through it and leaves from the same address, whether it resolves names itself (all types but SOCKS4) and whether its exit has
-IPv6. A failed check has its `reason` (`unreachable`, `auth`, `refused`, `protocol`, `resolve`, `no_exit`) and the
+through it and leaves from the same address, whether it resolves names itself (all types but SOCKS4) and whether
+connections to IPv6 addresses open through it. A failed check has its `reason` (`unreachable`, `auth`, `refused`, `protocol`, `resolve`, `no_exit`) and the
 error's own text. `service` names one "what is my IP" service to ask instead of the ones of the settings; the manager
 offers the common ones and an address of the user's own. The proxy is asked first: a dead one is reported within 8
 seconds, and the database is downloaded (once for everybody who waits) only when a proxy has answered. The

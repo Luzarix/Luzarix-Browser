@@ -10,6 +10,7 @@
 
 #![forbid(unsafe_code)]
 
+mod carrying;
 pub mod dial;
 pub mod direct;
 pub mod dns_wire;
@@ -18,6 +19,7 @@ pub mod endpoint;
 pub mod error;
 pub mod http_connect;
 pub mod names;
+mod own_ipv6;
 pub mod proxy_url;
 mod ready;
 pub mod select;
@@ -27,7 +29,6 @@ pub mod timeouts;
 pub mod tls;
 pub mod udp;
 pub mod wire;
-mod without_udp;
 
 use std::fmt;
 use std::future::Future;
@@ -36,13 +37,13 @@ use std::pin::Pin;
 use lb_socks::Destination;
 use tokio::io::{AsyncRead, AsyncWrite};
 
+pub use carrying::carrying;
 pub use endpoint::{Credentials, Endpoint};
 pub use error::{UpstreamError, UpstreamResult};
 pub use names::{FixedNames, Resolve, Resolving, SystemNames, Unresolvable};
 pub use select::{Settings, direct, for_proxy};
 pub use timeouts::Timeouts;
 pub use udp::UdpAssociation;
-pub use without_udp::without_udp;
 
 /// A byte stream to a target: plain TCP, or a tunnel inside TLS to an HTTPS proxy.
 pub trait Stream: AsyncRead + AsyncWrite + Unpin + Send {}
@@ -69,6 +70,12 @@ pub trait Upstream: Send + Sync + fmt::Debug {
 
     /// Whether the protocol can carry UDP at all (whether a given proxy really relays it is probed by the relay).
     fn carries_udp(&self) -> bool;
+
+    /// Whether targets with IPv6 addresses can be reached this way (whether a given proxy really reaches them is measured
+    /// with its exit).
+    fn carries_ipv6(&self) -> bool {
+        true
+    }
 
     /// Whether this way leads to targets on this computer. Through a proxy it does not: the proxy would look for them on
     /// its own computer.
