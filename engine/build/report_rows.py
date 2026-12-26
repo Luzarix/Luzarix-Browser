@@ -54,6 +54,9 @@ COVERAGE: dict[str, Coverage] = {
     "default_extension": Coverage(elsewhere="Not part of this report, which opens the engine without the service: the "
                                             "service puts the extension into a profile before its first start. "
                                             "Covered by the service's test `default_extension` (lb-fake-engine)."),
+    "trust_tokens": Coverage(elsewhere="Not part of this report, which opens the engine without the service: the "
+                                       "service fetches the keys and lays them into the host folder. "
+                                       "Covered by the service's test `trust_tokens` (lb-fake-engine)."),
 }
 
 _LINE = re.compile(r"^\|\s*(\d+)\s*\|\s*`(\w+)`\s*\|\s*(.*?)\s*\|")
