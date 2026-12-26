@@ -147,7 +147,7 @@ async fn the_system_of_the_exit_is_asked_for_once_per_address() {
     let handshake = format!(r#"{{"tcpip":{{"tcp_syn":{{"ttl":51,"options":{options}}}}}}}"#);
     let (system, asked) = telling(handshake).await;
     let mut setup = Setup::new(vec![ip]);
-    setup.system = Some(system);
+    setup.system = vec![system];
     let look = |setup: Setup| async move {
         check(Arc::new(Open), ProxyProtocol::Socks5, &setup, async {
             None
@@ -170,4 +170,23 @@ async fn the_system_of_the_exit_is_asked_for_once_per_address() {
     setup.known = Some((vec!["192.0.2.8".parse().expect("ip")], ExitSystem::Windows));
     assert_eq!(look(setup).await.system, Some(ExitSystem::Linux));
     assert_eq!(asked.load(Ordering::SeqCst), 2, "another address: asked");
+}
+
+#[tokio::test]
+async fn another_service_tells_the_system_when_the_first_is_silent() {
+    let (ip, _) = telling("192.0.2.7\n".into()).await;
+    let silent = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let silent = format!("http://{}/", silent.local_addr().expect("address"));
+    let (failing, _) = telling("busy".into()).await;
+    let lettered = r#"{"fp":{"ip_ttl":120,"tcp_options":"M1460,N,W8,N,N,S,"}}"#;
+    let (other, _) = telling(lettered.into()).await;
+    let mut setup = Setup::new(vec![ip]);
+    for first in [failing, silent] {
+        setup.system = vec![first, other.clone()];
+        let found = check(Arc::new(Open), ProxyProtocol::Socks5, &setup, async {
+            None
+        })
+        .await;
+        assert_eq!(found.system, Some(ExitSystem::Windows), "{found:?}");
+    }
 }
