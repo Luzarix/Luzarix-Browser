@@ -106,7 +106,7 @@ request ids for 10 minutes).
 | -32601 | `method_not_found` | no | No such method (`session.hello` lists the methods) |
 | -32602 | `invalid_params` | no | Params do not match the method's schema or break a rule outside it (`detail`: the member) |
 | -32603 | `internal_error` | no | A fault of the service; its log has the details |
-| -32001 | `invalid_state` | no | The profile's state does not allow it: not running, running, or handed over |
+| -32001 | `invalid_state` | no | The profile's state does not allow it: not running (its pages take no calls from the beginning of a stop on), running, or handed over |
 | -32002 | `not_supported` | no | This service, engine or computer cannot do it (yet); detail `local_only`: not over the network |
 | -32003 | `busy` | yes | Another operation holds the profile |
 | -32004 | `not_found` | no | No such profile, page, element, proxy, engine, download or contact |

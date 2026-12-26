@@ -2,14 +2,18 @@
 //! exit, and killed when it is late. `profiles.stop` and a host whose user closed the last window both end this way.
 
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
+use lb_api::methods::profiles::info::RunStatus;
 use lb_control::contexts::{ContextCloseParams, ContextTarget, ContextsClose, ContextsCompact};
 use lb_control::host::{HostShutdown, ShutdownParams};
 use lb_engine_link::EngineLink;
 use lb_profile_schema::ProfileId;
+use tokio::sync::watch;
 use tokio::time::{Instant, timeout, timeout_at};
 
+use crate::runtime::host_task::announce;
 use crate::service::Service;
 use crate::transfer::continuity::save_digest;
 
@@ -29,10 +33,11 @@ pub(crate) async fn stop_all(service: &Arc<Service>) {
 
 /// Stops the profile's host and waits for its exit; all of it takes at most `timeout_ms`, then the host is killed.
 pub(crate) async fn stop(service: &Arc<Service>, id: &ProfileId, timeout_ms: u32) {
+    let begun = begin(service, id);
     service.pointers.forget(id);
     service.page_models.forget(id);
     service.cdp.close(id);
-    let Some((link, mut exited)) = service.runtime.request_stop(id) else {
+    let Some((link, mut exited)) = begun else {
         return;
     };
     let end = Instant::now() + Duration::from_millis(u64::from(timeout_ms));
@@ -45,6 +50,17 @@ pub(crate) async fn stop(service: &Arc<Service>, id: &ProfileId, timeout_ms: u32
     if late && let Some(mut killed) = service.runtime.kill(id) {
         let _ = killed.wait_for(|done| *done).await;
     }
+}
+
+/// Marks a profile as stopping: its pages take no calls from now on. Gives the link of its engine, unless that is still
+/// starting, and a receiver that turns `true` on its exit; nothing when the profile does not run.
+fn begin(service: &Service, id: &ProfileId) -> Option<(Option<EngineLink>, watch::Receiver<bool>)> {
+    let hosts = service.runtime.hosts();
+    let host = hosts.get(id)?;
+    if !host.stopping.swap(true, Ordering::SeqCst) {
+        announce(service, id, RunStatus::Stopping, host.engine.clone(), None);
+    }
+    Some((host.link.clone(), host.exited.clone()))
 }
 
 /// The databases compacted and the continuity digest (a third of the time at most for each: the flush matters more),

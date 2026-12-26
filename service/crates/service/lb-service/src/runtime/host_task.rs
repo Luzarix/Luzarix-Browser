@@ -9,7 +9,7 @@ use lb_api::methods::profiles::info::RunStatus;
 use lb_control::contexts::ContextsOpen;
 use lb_engine_store::EngineInstall;
 use lb_launcher::Host;
-use lb_profile_schema::ProfileId;
+use lb_profile_schema::{EngineVersion, ProfileId};
 use tokio::sync::watch;
 
 use super::{
@@ -33,8 +33,19 @@ pub(crate) fn set_status(
     status: RunStatus,
     problem: Option<String>,
 ) {
-    service.registry.set_status(id, status);
     let engine = service.runtime.describe(id).0;
+    announce(service, id, status, engine, problem);
+}
+
+/// The same with the engine at hand, for a caller that holds the lock of the hosts.
+pub(crate) fn announce(
+    service: &Service,
+    id: &ProfileId,
+    status: RunStatus,
+    engine: Option<EngineVersion>,
+    problem: Option<String>,
+) {
+    service.registry.set_status(id, status);
     service.events.publish(&ProfileStateChanged {
         id: *id,
         status,
@@ -42,6 +53,16 @@ pub(crate) fn set_status(
         error: problem,
         by: None,
     });
+}
+
+/// Says that the profile runs, unless its stop has begun while it started.
+fn announce_running(service: &Service, id: &ProfileId) {
+    let hosts = service.runtime.hosts();
+    if let Some(host) = hosts.get(id)
+        && !host.stopping.load(Ordering::SeqCst)
+    {
+        announce(service, id, RunStatus::Running, host.engine.clone(), None);
+    }
 }
 
 /// Runs a host from launch to exit, then restarts it when it crashed and the policy allows.
@@ -171,7 +192,7 @@ async fn watch_host(service: &Arc<Service>, id: &ProfileId, host: Host) -> Resul
         host_events::publish(service, id, event);
     }
     open_cdp(service, id).await;
-    set_status(service, id, RunStatus::Running, None);
+    announce_running(service, id);
     host_events::forward(service.clone(), *id, events);
     first_start_check(service, id);
     let status = process.wait().await;
