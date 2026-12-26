@@ -47,6 +47,7 @@ CHECKS: dict[str, list[str]] = {
     "extension_updates": ["extension_updates_check.py", "--exe", "{exe}", "--out", "{out}"],
     "prompts": ["prompts_check.py", "--exe", "{exe}", "--out", "{out}"],
     "menus": ["menus_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "unseen": ["unseen_check.py", "--exe", "{exe}", "--out", "{out}"],
     "focus": ["focus_check.py", "--exe", "{exe}", "--out", "{out}"],
     "frame": ["frame_check.py", "--exe", "{exe}", "--out", "{out}"],
     "locale": ["locale_check.py", "--exe", "{exe}", "--out", "{out}"],

@@ -10,7 +10,6 @@
 #include "content/public/browser/file_select_listener.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
-#include "luzarix/browser/control/unseen_file_dialog.h"
 #include "luzarix/browser/hooks/file_dialogs.h"
 #include "luzarix/browser/window/window_mode.h"
 
@@ -32,10 +31,6 @@ FileChooser& FileChooser::Of(content::WebContents& page) {
 // static
 void FileChooser::TakeOver() {
   hooks::SetFileDialogTaker(base::BindRepeating(&FileChooser::OnAsked));
-  // What does not come from an <input> is cancelled there.
-  if (window::IsOffscreen()) {
-    ReplaceFileDialogs();
-  }
 }
 
 // static

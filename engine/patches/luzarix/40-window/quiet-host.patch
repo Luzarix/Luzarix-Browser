@@ -1,0 +1,337 @@
+diff --git a/chrome/browser/platform_util_internal.cc b/chrome/browser/platform_util_internal.cc
+--- a/chrome/browser/platform_util_internal.cc
++++ b/chrome/browser/platform_util_internal.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/platform_util_internal.h"
++
++#include "luzarix/browser/window/window_mode.h"  // Luzarix
+ 
+ #include <utility>
+ 
+@@ -36,7 +38,8 @@
+ }
+ 
+ bool AreShellOperationsAllowed() {
+-  return g_shell_operations_allowed;
++  // Luzarix: nothing of an offscreen host appears on the desktop.
++  return g_shell_operations_allowed && !luzarix::window::IsOffscreen();
+ }
+ 
+ void SetOpenItemThreadObserverForTesting(base::RepeatingClosure observer) {
+diff --git a/chrome/browser/notifications/notification_platform_bridge_win.cc b/chrome/browser/notifications/notification_platform_bridge_win.cc
+--- a/chrome/browser/notifications/notification_platform_bridge_win.cc
++++ b/chrome/browser/notifications/notification_platform_bridge_win.cc
+@@ -3,6 +3,9 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/notifications/notification_platform_bridge_win.h"
++
++#include "luzarix/browser/notifications/unseen_notifications.h"  // Luzarix
++#include "luzarix/browser/window/window_mode.h"  // Luzarix
+ 
+ #include <objbase.h>
+ 
+@@ -170,7 +173,8 @@
+ // static
+ std::unique_ptr<NotificationPlatformBridge>
+ NotificationPlatformBridge::Create() {
+-  return std::make_unique<NotificationPlatformBridgeWin>();
++  // Luzarix: used by an offscreen host only (SystemNotificationEnabled).
++  return std::make_unique<luzarix::notifications::UnseenNotifications>();
+ }
+ 
+ // static
+@@ -1191,6 +1195,12 @@
+ 
+ // static
+ bool NotificationPlatformBridgeWin::SystemNotificationEnabled() {
++  // Luzarix: Windows shows no notification of a program that is not
++  // installed; Chrome's own windows show those of a host with seen windows.
++  if (!luzarix::window::IsOffscreen()) {
++    return false;
++  }
++
+   const bool enabled =
+       base::FeatureList::IsEnabled(features::kNativeNotifications) &&
+       base::FeatureList::IsEnabled(features::kSystemNotifications);
+diff --git a/chrome/browser/notifications/BUILD.gn b/chrome/browser/notifications/BUILD.gn
+--- a/chrome/browser/notifications/BUILD.gn
++++ b/chrome/browser/notifications/BUILD.gn
+@@ -305,6 +305,8 @@
+ 
+     deps += [
+       "//chrome/browser:shell_integration",
++      "//luzarix/browser/notifications",
++      "//luzarix/browser/window:mode",
+       "//net",
+       "//third_party/libxml:xml_writer",
+     ]
+diff --git a/chrome/browser/win/jumplist.cc b/chrome/browser/win/jumplist.cc
+--- a/chrome/browser/win/jumplist.cc
++++ b/chrome/browser/win/jumplist.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/win/jumplist.h"
++
++#include "luzarix/browser/window/window_mode.h"  // Luzarix
+ 
+ #include <memory>
+ #include <string_view>
+@@ -239,7 +241,8 @@
+ 
+ // static
+ bool JumpList::Enabled() {
+-  return JumpListUpdater::IsEnabled();
++  // Luzarix: an offscreen host has no button on the taskbar.
++  return JumpListUpdater::IsEnabled() && !luzarix::window::IsOffscreen();
+ }
+ 
+ void JumpList::Shutdown() {
+diff --git a/chrome/browser/win/BUILD.gn b/chrome/browser/win/BUILD.gn
+--- a/chrome/browser/win/BUILD.gn
++++ b/chrome/browser/win/BUILD.gn
+@@ -108,6 +108,7 @@
+     "//chrome/browser:browser_process",
+     "//chrome/browser:shell_integration",
+     "//chrome/browser/enterprise/isolated_mode",
++    "//luzarix/browser/window:mode",
+     "//chrome/browser/favicon",
+     "//chrome/browser/history",
+     "//chrome/browser/policy:path_parser",
+diff --git a/chrome/browser/net/profile_network_context_service.cc b/chrome/browser/net/profile_network_context_service.cc
+--- a/chrome/browser/net/profile_network_context_service.cc
++++ b/chrome/browser/net/profile_network_context_service.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/net/profile_network_context_service.h"
++
++#include "luzarix/browser/window/window_mode.h"  // Luzarix
+ 
+ #include <memory>
+ #include <optional>
+@@ -1259,7 +1261,9 @@
+ 
+ std::unique_ptr<net::ClientCertStore>
+ ProfileNetworkContextService::CreateClientCertStore() {
+-  if (is_shutting_down_) {
++  // Luzarix: a site that asks for a certificate gets none; nobody could choose
++  // one in an offscreen host.
++  if (is_shutting_down_ || luzarix::window::IsOffscreen()) {
+     return nullptr;
+   }
+   if (!client_cert_store_factory_for_testing_.is_null()) {
+diff --git a/content/public/browser/media_keys_listener_manager.cc b/content/public/browser/media_keys_listener_manager.cc
+--- a/content/public/browser/media_keys_listener_manager.cc
++++ b/content/public/browser/media_keys_listener_manager.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "content/public/browser/media_keys_listener_manager.h"
++
++#include "luzarix/browser/window/window_mode.h"  // Luzarix
+ 
+ #include "build/build_config.h"
+ 
+@@ -18,7 +20,9 @@
+ #if BUILDFLAG(IS_CHROMEOS)
+   return false;
+ #else
+-  return base::FeatureList::IsEnabled(media::kHardwareMediaKeyHandling);
++  // Luzarix: the keys are meant for what the owner sees.
++  return !luzarix::window::IsOffscreen() &&
++         base::FeatureList::IsEnabled(media::kHardwareMediaKeyHandling);
+ #endif
+ }
+ 
+diff --git a/content/public/browser/BUILD.gn b/content/public/browser/BUILD.gn
+--- a/content/public/browser/BUILD.gn
++++ b/content/public/browser/BUILD.gn
+@@ -639,6 +639,7 @@
+     "//content/browser",  # Must not be public_deps!
+     "//device/fido",
+     "//gpu/command_buffer/service:gles2",
++    "//luzarix/browser/window:mode",
+     "//media",
+     "//media/capture",
+     "//media/mojo/mojom:web_speech_recognition",
+diff --git a/ui/base/idle/idle_win.cc b/ui/base/idle/idle_win.cc
+--- a/ui/base/idle/idle_win.cc
++++ b/ui/base/idle/idle_win.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "ui/base/idle/idle.h"
++
++#include "luzarix/browser/window/window_mode.h"  // Luzarix
+ 
+ #include <windows.h>
+ 
+@@ -95,6 +97,11 @@
+ }
+ 
+ int CalculateIdleTime() {
++  // Luzarix: not the owner of the computer.
++  if (luzarix::window::IsOffscreen()) {
++    return 0;
++  }
++
+   return static_cast<int>(CalculateIdleTimeInternal());
+ }
+ 
+@@ -103,6 +110,11 @@
+     return IdleStateForTesting().value() == IDLE_STATE_LOCKED;
+   }
+ 
++  // Luzarix: not the owner's lock.
++  if (luzarix::window::IsOffscreen()) {
++    return false;
++  }
++
+   return ui::IsWorkstationLocked() || IsScreensaverRunning();
+ }
+ 
+diff --git a/ui/base/idle/BUILD.gn b/ui/base/idle/BUILD.gn
+--- a/ui/base/idle/BUILD.gn
++++ b/ui/base/idle/BUILD.gn
+@@ -58,7 +58,10 @@
+       "screensaver_state_observer.cc",
+       "screensaver_state_observer.h",
+     ]
+-    deps += [ "//ui/gfx" ]
++    deps += [
++      "//luzarix/browser/window:mode",
++      "//ui/gfx",
++    ]
+   }
+ 
+   if (is_fuchsia) {
+diff --git a/content/browser/audio/audio_service.cc b/content/browser/audio/audio_service.cc
+--- a/content/browser/audio/audio_service.cc
++++ b/content/browser/audio/audio_service.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "content/public/browser/audio_service.h"
++
++#include "luzarix/browser/window/window_mode.h"  // Luzarix
+ 
+ #include "base/auto_reset.h"
+ #include "base/command_line.h"
+@@ -128,6 +130,11 @@
+   if (GetContentClient()->browser()->ShouldEnableAudioProcessHighPriority())
+     switches.push_back(switches::kAudioProcessHighPriority);
+ #endif  // BUILDFLAG(IS_WIN)
++  // Luzarix: the process that plays is silent in an offscreen host.
++  if (luzarix::window::IsOffscreen()) {
++    switches.push_back(base::StrCat({luzarix::window::kWindowSwitch, "=",
++                                     luzarix::window::kOffscreenValue}));
++  }
+ #ifdef PASS_EDID_ON_COMMAND_LINE
+   switches.push_back(base::StrCat({switches::kAudioCodecsFromEDID, "=",
+                                    base::NumberToString(codec_bitmask)}));
+diff --git a/media/audio/win/audio_low_latency_output_win.cc b/media/audio/win/audio_low_latency_output_win.cc
+--- a/media/audio/win/audio_low_latency_output_win.cc
++++ b/media/audio/win/audio_low_latency_output_win.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "media/audio/win/audio_low_latency_output_win.h"
++
++#include "luzarix/browser/window/window_mode.h"  // Luzarix
+ 
+ #include <objbase.h>
+ 
+@@ -1089,7 +1091,8 @@
+         BoundedDelay(delay), delay_timestamp, glitch_info, audio_bus_.get());
+     uint32_t num_filled_bytes = frames_filled * format_.Format.nBlockAlign;
+     CHECK_LE(num_filled_bytes, packet_size_bytes_);
+-    audio_bus_->Scale(volume_);
++    // Luzarix: nobody listens to an offscreen host.
++    audio_bus_->Scale(luzarix::window::IsOffscreen() ? 0.0f : volume_);
+ 
+     // SAFETY: `audio_data` points to a WASAPI-allocated buffer of
+     // `packet_size_bytes_` bytes. `num_filled_bytes` is guaranteed to be <=
+diff --git a/media/audio/BUILD.gn b/media/audio/BUILD.gn
+--- a/media/audio/BUILD.gn
++++ b/media/audio/BUILD.gn
+@@ -140,6 +140,7 @@
+   deps = [
+     "//base",
+     "//build:chromecast_buildflags",
++    "//luzarix/browser/window:mode",
+     "//media/base",
+     "//third_party/flac",
+     "//third_party/opus",
+diff --git a/content/browser/speech/tts_win.cc b/content/browser/speech/tts_win.cc
+--- a/content/browser/speech/tts_win.cc
++++ b/content/browser/speech/tts_win.cc
+@@ -32,6 +32,7 @@
+ #include "content/public/browser/browser_task_traits.h"
+ #include "content/public/browser/browser_thread.h"
+ #include "content/public/browser/tts_controller.h"
++#include "luzarix/browser/window/window_mode.h"  // Luzarix
+ 
+ namespace content {
+ 
+@@ -314,7 +315,10 @@
+     suffix = L"</pitch>";
+   }
+ 
+-  if (params.volume >= 0.0) {
++  // Luzarix: nobody listens to an offscreen host.
++  if (luzarix::window::IsOffscreen()) {
++    speech_synthesizer_->SetVolume(0);
++  } else if (params.volume >= 0.0) {
+     // The TTS api allows a range of 0 to 100 for speech volume.
+     speech_synthesizer_->SetVolume(static_cast<uint16_t>(params.volume * 100));
+   }
+diff --git a/content/browser/BUILD.gn b/content/browser/BUILD.gn
+--- a/content/browser/BUILD.gn
++++ b/content/browser/BUILD.gn
+@@ -262,6 +262,7 @@
+     "//media:media_buildflags",
+     "//media/capture",
+     "//media/capture:capture_switches",
++    "//luzarix/browser/window:mode",
+     "//media/midi",
+     "//media/midi:mojo",
+     "//media/mojo:buildflags",
+diff --git a/services/device/wake_lock/power_save_blocker/power_save_blocker_win.cc b/services/device/wake_lock/power_save_blocker/power_save_blocker_win.cc
+--- a/services/device/wake_lock/power_save_blocker/power_save_blocker_win.cc
++++ b/services/device/wake_lock/power_save_blocker/power_save_blocker_win.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "services/device/wake_lock/power_save_blocker/power_save_blocker.h"
++
++#include "luzarix/browser/window/window_mode.h"  // Luzarix
+ 
+ #include <windows.h>
+ 
+@@ -103,6 +105,11 @@
+ }
+ 
+ POWER_REQUEST_TYPE PowerSaveBlocker::Delegate::RequestType() {
++  // Luzarix: the monitor shows nothing of an offscreen host.
++  if (luzarix::window::IsOffscreen()) {
++    return PowerRequestExecutionRequired;
++  }
++
+   if (type_ == mojom::WakeLockType::kPreventDisplaySleep ||
+       type_ == mojom::WakeLockType::kPreventDisplaySleepAllowDimming)
+     return PowerRequestDisplayRequired;
+diff --git a/services/device/wake_lock/power_save_blocker/BUILD.gn b/services/device/wake_lock/power_save_blocker/BUILD.gn
+--- a/services/device/wake_lock/power_save_blocker/BUILD.gn
++++ b/services/device/wake_lock/power_save_blocker/BUILD.gn
+@@ -70,6 +70,7 @@
+     ]
+   } else if (is_win) {
+     sources += [ "power_save_blocker_win.cc" ]
++    deps += [ "//luzarix/browser/window:mode" ]
+   } else {
+     # Fuchsia and non-DBus Linux.
+     sources += [ "power_save_blocker_stub.cc" ]

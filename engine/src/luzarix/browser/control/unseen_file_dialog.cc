@@ -10,8 +10,6 @@
 
 #include "base/files/file_path.h"
 #include "base/functional/bind.h"
-#include "base/rand_util.h"
-#include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "luzarix/browser/input/unseen_dialog.h"
 #include "ui/gfx/native_ui_types.h"
@@ -22,10 +20,6 @@
 namespace luzarix::control {
 
 namespace {
-
-// How long a person looks at a dialog before closing it.
-constexpr base::TimeDelta kShortestLook = base::Milliseconds(1400);
-constexpr base::TimeDelta kLongestLook = base::Milliseconds(4200);
 
 class UnseenFileDialog : public ui::SelectFileDialog {
  public:
@@ -54,7 +48,7 @@ class UnseenFileDialog : public ui::SelectFileDialog {
                       gfx::NativeWindow owning_window,
                       const GURL* caller) override {
     dialog_.emplace(owning_window);
-    look_.Start(FROM_HERE, base::RandTimeDelta(kShortestLook, kLongestLook),
+    look_.Start(FROM_HERE, input::UnseenDialog::TimeToClose(),
                 base::BindOnce(&UnseenFileDialog::Cancel, this));
   }
 

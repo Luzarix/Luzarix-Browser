@@ -25,6 +25,8 @@
 #include "luzarix/browser/control/pipe_client_win.h"
 #include "luzarix/browser/control/profile_desktops.h"
 #include "luzarix/browser/control/rpc_errors.h"
+#include "luzarix/browser/control/unseen_windows.h"
+#include "luzarix/browser/window/window_mode.h"
 
 namespace luzarix::control {
 
@@ -65,6 +67,9 @@ ControlServer::ControlServer()
       contexts_(base::BindRepeating(&ControlServer::SendEvent,
                                     base::Unretained(this))) {
   FileChooser::TakeOver();
+  if (window::IsOffscreen()) {
+    KeepWindowsUnseen();
+  }
   StartProfileDesktops();
   ReportDialogs(contexts_, base::BindRepeating(&ControlServer::SendEvent,
                                                base::Unretained(this)));

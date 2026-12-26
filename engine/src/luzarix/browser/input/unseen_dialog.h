@@ -5,6 +5,7 @@
 #define LUZARIX_BROWSER_INPUT_UNSEEN_DIALOG_H_
 
 #include "base/memory/weak_ptr.h"
+#include "base/time/time.h"
 #include "ui/gfx/native_ui_types.h"
 
 namespace views {
@@ -26,6 +27,10 @@ class UnseenDialog {
   UnseenDialog& operator=(const UnseenDialog&) = delete;
   // Closes it.
   ~UnseenDialog();
+
+  // How long a person looks at a dialog before closing it: another time for
+  // each.
+  static base::TimeDelta TimeToClose();
 
  private:
   // The window that was active; null when it was not.
