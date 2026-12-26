@@ -8,65 +8,79 @@
    "source": {
     "origin": "public",
     "collected_at": "2026-12-04",
-    "reference": "https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0)"
+    "reference": "https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0); `desktops` is our estimate, not a count: which processors with that number of threads were made for desktops and which for laptops (2026-12-26)"
    },
    "os": "windows",
    "cores": [
     {
      "value": 12,
-     "share": 0.26047
+     "share": 0.26047,
+     "desktops": 0.45
     },
     {
      "value": 8,
-     "share": 0.23828
+     "share": 0.23828,
+     "desktops": 0.3
     },
     {
      "value": 4,
-     "share": 0.16708
+     "share": 0.16708,
+     "desktops": 0.3
     },
     {
      "value": 16,
-     "share": 0.15794
+     "share": 0.15794,
+     "desktops": 0.45
     },
     {
      "value": 20,
-     "share": 0.04497
+     "share": 0.04497,
+     "desktops": 0.5
     },
     {
      "value": 24,
-     "share": 0.02694
+     "share": 0.02694,
+     "desktops": 0.65
     },
     {
      "value": 14,
-     "share": 0.02267
+     "share": 0.02267,
+     "desktops": 0.4
     },
     {
      "value": 6,
-     "share": 0.01768
+     "share": 0.01768,
+     "desktops": 0.95
     },
     {
      "value": 32,
-     "share": 0.01733
+     "share": 0.01733,
+     "desktops": 0.7
     },
     {
      "value": 2,
-     "share": 0.01543
+     "share": 0.01543,
+     "desktops": 0.3
     },
     {
      "value": 28,
-     "share": 0.01258
+     "share": 0.01258,
+     "desktops": 0.65
     },
     {
      "value": 22,
-     "share": 0.01115
+     "share": 0.01115,
+     "desktops": 0.02
     },
     {
      "value": 18,
-     "share": 0.00487
+     "share": 0.00487,
+     "desktops": 0.05
     },
     {
      "value": 10,
-     "share": 0.00261
+     "share": 0.00261,
+     "desktops": 0.3
     }
    ],
    "device_memory": [

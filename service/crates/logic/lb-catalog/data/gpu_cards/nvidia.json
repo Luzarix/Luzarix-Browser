@@ -10,8 +10,16 @@
    "architecture": "turing",
    "sold_in": [
     {
+     "class": "desktop",
+     "least_cores": 4,
+     "least_memory_gb": 8,
+     "no_screens": [],
+     "reference": "memory: ready-made desktops with a GTX 1650 start at 8 GB (Lenovo IdeaCentre T540-15ICB G with a Core i5-9400F of 6 threads, HP Pavilion Gaming TG01-1220 with a Core i3-10105 of 8); processors: 4 threads stay possible, as the cards also went into older computers, 2 are left out as our estimate of what nobody pairs with them (looked up 2026-12-26)"
+    },
+    {
      "class": "laptop",
      "least_cores": 8,
+     "least_memory_gb": 8,
      "no_screens": [[1366, 768], [1440, 900], [1280, 1024], [1920, 1280], [2880, 1920], [2560, 1080], [3440, 1440]],
      "reference": "processors: the weakest that Notebookcheck shows with a GTX 1650 have 4 cores and 8 threads (Core i5-9300H, i5-10210U, i5-1135G7, Ryzen 5 3550H); a custom-built laptop with a desktop Core i5 of 6 threads (Clevo P775TM1) is left out on purpose. Screens: the cheapest lines start at 1920x1080 (HP service guides of the Pavilion Gaming 15-dk and 15-ec, Lenovo PSREF of the L340-15IRH Gaming), the L340-17IRH Gaming had 1600x900; 5:4 and 21:9 were not built into laptops with these cards, the 3:2 sizes are those of the Surface Go and Surface Pro. Sizes that are not certain are not listed (2026-12-24)"
     }
