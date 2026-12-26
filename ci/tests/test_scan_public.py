@@ -3,6 +3,7 @@ parts: the history rewrite of a publication must not change the tests of the sca
 
 from __future__ import annotations
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -57,3 +58,24 @@ def test_only_the_runner_folders_are_allowed_on_d(line):
     # `D:/lb/..` is a runner path followed by something else: it stays allowed; the others are a computer's folders.
     expected = [] if line.startswith("D:/lb/") else ["machine path"]
     assert scan_public.scan_line(line) == expected
+
+
+def commit(folder, name, text, message, mail="someone@example.com"):
+    (folder / name).write_text(text, encoding="utf-8")
+    who = ["-c", "user.name=Someone", "-c", f"user.email={mail}", "-c", "commit.gpgsign=false"]
+    subprocess.run(["git", "add", "-A"], cwd=folder, check=True)
+    subprocess.run(["git", *who, "commit", "-q", "-m", message], cwd=folder, check=True)
+
+
+def test_the_history_is_lines_messages_and_authors(monkeypatch, tmp_path):
+    monkeypatch.setattr(scan_public, "REPO", tmp_path)
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    commit(tmp_path, "a.txt", "harmless", "First")
+    assert scan_public.scan_history() == []
+    commit(tmp_path, "a.txt", f"cd H:/{DEV}/x", "A path in a file")
+    commit(tmp_path, "a.txt", "harmless", f"The path H:/{DEV} left the file")
+    commit(tmp_path, "b.txt", "harmless", "By another address", mail="someone@" + "proton.me")
+    kinds = [problem.split(":")[0] for problem in scan_public.scan_history()]
+    assert len(kinds) == 3
+    assert kinds[0].startswith("history a.txt") and kinds[1] == "history author"
+    assert kinds[2].startswith("history message")
