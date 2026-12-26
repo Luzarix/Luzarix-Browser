@@ -47,6 +47,12 @@ def same_computer(model: dict) -> tuple[str, ...]:
             *(f"--text-{name}={value}" for name, value in tuned.items()))
 
 
+def text_as_in_chrome(model: dict) -> bool:
+    """Whether `same_computer` makes Chrome draw text with all the model's settings."""
+    text = model["device"].get("text_rendering") or {}
+    return text.get("smoothing", "cleartype") == "cleartype" and text.get("pixel_structure", "rgb") == "rgb"
+
+
 def judge_values(checks: Checks, model: dict, exp: dict, stock: dict, mine: dict, again: dict) -> None:
     for label, run_ in [(LABEL, mine), (f"{LABEL} after a restart", again)]:
         check_values(checks, label, run_, exp)
@@ -63,7 +69,7 @@ def judge_values(checks: Checks, model: dict, exp: dict, stock: dict, mine: dict
 
 def judge_device(checks: Checks, model: dict, stock: dict, mine: dict, again: dict) -> None:
     check_gpu_behaviour(checks, LABEL, mine)
-    check_canvas(checks, stock, mine, again)
+    check_canvas(checks, stock, mine, again, same_text=text_as_in_chrome(model))
     check_webgl_readback(checks, stock, {LABEL: mine, f"{LABEL} after a restart": again})
     check_audio(checks, stock, {LABEL: (mine, model)})
     check_client_rects(checks, stock, {LABEL: mine})

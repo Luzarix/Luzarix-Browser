@@ -48,7 +48,7 @@ and the speed.
 
 ## Consequences
 
-- 3000 models on a computer with 6 logical processors have 296 different looks (what a site ties visits together by), and
+- 3000 models on a computer with 6 logical processors have 265 different looks (what a site ties visits together by), and
   100 profiles made there one after another have 100: a new profile looks at the existing ones first.
 - On a computer with a GTX 1660 profiles name seven desktop cards and, with 8 logical processors or more, ten of laptops.
   A computer with fewer makes desktops only, and refuses a laptop that is asked for.

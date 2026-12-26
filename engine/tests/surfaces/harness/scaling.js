@@ -3,7 +3,8 @@
 //
 // Worker scaling (rows 32 and 35): the same integer work in 1 to 8 dedicated workers at once. The throughput stops
 // growing at the real core count, whatever navigator.hardwareConcurrency says, so a claimed core count above the
-// host's would show; the claim stays at or below it.
+// host's would show; the claim stays at or below it. Each count is measured three times and the best one kept: other
+// programs on the computer only take away.
 
 (async () => {
   try {
@@ -32,9 +33,12 @@ async function measure() {
   for (const count of [1, 2, 3, 4, 6, 8]) {
     const workers = Array.from({length: count}, () => new Worker(url));
     await run(workers, 1000000);
-    const start = performance.now();
-    await run(workers, work);
-    const ms = performance.now() - start;
+    let ms = Infinity;
+    for (let turn = 0; turn < 3; turn++) {
+      const start = performance.now();
+      await run(workers, work);
+      ms = Math.min(ms, performance.now() - start);
+    }
     results.push({workers: count, ms, throughput: (count * work) / ms / 1000});
     workers.forEach((worker) => worker.terminate());
   }

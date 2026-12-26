@@ -5,7 +5,10 @@
 //! 50) are its most common outcome. A PC that never ran it has no tuner key: Chrome draws with Skia's own contrast and
 //! gamma and the system's subpixel order, RGB unless changed. The tuned share is an estimate (no public data); real
 //! outcomes, not a uniform spread, keep a profile's text from being rare (2026-12-19: tuned values outside the tuner's
-//! steps were labelled "Octo" by anti.bot). macOS has no such settings.
+//! steps were labelled "Octo" by anti.bot). Smoothing switched to greyscale or off is not drawn, though a profile may
+//! have it: Windows sets it for remote desktops and in virtual machines, which is what a site would take the computer
+//! for, and the text on the user's own screen is ragged. The same goes for a "flat" pixel structure. macOS has no such
+//! settings.
 
 use lb_profile_schema::device::os::OsName;
 use serde_json::{Value, json};
@@ -40,12 +43,10 @@ pub fn text_rendering(os: OsName, draws: &mut Draws) -> Option<Value> {
         return None;
     }
     if !draws.chance(TUNED) {
-        // Never tuned: ClearType as Windows ships it, unless switched to greyscale or off in the system settings.
-        let smoothing =
-            ["cleartype", "standard", "off"][draws.weighted(&[97.0, 1.5, 1.5]).unwrap_or(0)];
-        return Some(json!({"smoothing": smoothing, "pixel_structure": "rgb"}));
+        // Never tuned: ClearType as Windows ships it.
+        return Some(json!({"smoothing": "cleartype", "pixel_structure": "rgb"}));
     }
-    let structure = ["rgb", "bgr", "flat"][draws.weighted(&[95.0, 4.0, 1.0]).unwrap_or(0)];
+    let structure = if draws.chance(0.04) { "bgr" } else { "rgb" };
     let contrast = level(draws, &CONTRAST_LEVELS).min(100);
     let gamma = level(draws, &GAMMA_LEVELS);
     Some(json!({
@@ -64,7 +65,7 @@ fn level(draws: &mut Draws, choices: &[(u32, f64)]) -> u32 {
 mod tests {
     use super::*;
     use lb_profile_schema::Seed;
-    use lb_profile_schema::device::text_rendering::{PixelStructure, TextRendering};
+    use lb_profile_schema::device::text_rendering::{PixelStructure, Smoothing, TextRendering};
 
     fn draw(n: u16) -> TextRendering {
         let mut seed = [0u8; 32];
@@ -79,6 +80,8 @@ mod tests {
         let gammas = [1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2];
         for n in 0..2000 {
             let text = draw(n);
+            assert_eq!(text.smoothing, Smoothing::Cleartype, "{text:?}");
+            assert_ne!(text.pixel_structure, PixelStructure::Flat, "{text:?}");
             match text.tuned {
                 Some(tuned) => {
                     assert!([0.0, 0.5, 1.0].contains(&tuned.contrast), "{tuned:?}");
