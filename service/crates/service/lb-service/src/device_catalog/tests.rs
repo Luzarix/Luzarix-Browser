@@ -64,6 +64,36 @@ fn the_computer_s_card_stays_over_a_restart() {
 }
 
 #[test]
+fn a_profile_has_what_the_running_chrome_gives() {
+    let folder = Folder::new("updated");
+    let catalog = folder.open();
+    let builtin = builtin::catalog().expect("the built-in catalogue");
+    let of = |name: &str| builtin.gpu_sets.iter().find(|g| g.id.0.contains(name));
+    let sister = of("gtx-1650-1f82").expect("a sister").reference();
+    let engine = |version: &str| EngineVersion(version.into());
+    assert_eq!(catalog.as_read(&sister, &engine("160.0.1.2")), None);
+    // The next Chrome has an extension more, and the computer's card is read again.
+    let mut read = builtin.gpu_sets.first().expect("the recorded card").clone();
+    read.id.0 = "this-computer/next".into();
+    read.webgl.extensions.push("EXT_of_the_next_chrome".into());
+    let own = catalog.set_own(&read, conditions("160")).expect("kept");
+    let now = catalog.as_read(&sister, &engine("160.0.1.2"));
+    let now = now.expect("a card of the same architecture");
+    assert_eq!(now.reference(), sister);
+    assert!(now.unmasked_renderer.contains("GTX 1650"));
+    assert_eq!(now.webgl, read.webgl);
+    assert_eq!(catalog.as_read(&sister, &engine("159.0.1.2")), None);
+    // Another card, one of another computer.
+    let other = card("this-computer/other");
+    let document = serde_json::to_vec(&other).expect("json");
+    let carried = catalog.carry(&other.reference(), &document);
+    carried.expect("kept");
+    let of_other = catalog.as_read(&other.reference(), &engine("160.0.1.2"));
+    assert_eq!(of_other, None);
+    assert_eq!(own, read.reference());
+}
+
+#[test]
 fn a_recorded_card_keeps_its_name() {
     let folder = Folder::new("recorded");
     let builtin = builtin::catalog().expect("the built-in catalogue");

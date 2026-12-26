@@ -194,6 +194,7 @@
   "validator.catalog.references_exist": "The set {set} is missing from the catalogue.",
   "validator.gpu.set_matches_os": "The graphics set was collected on {set_os}, the profile shows {os}.",
   "validator.gpu.angle_backend_matches_os": "The WebGL renderer «{renderer}» does not fit the system.",
+  "validator.gpu.drawn_by_a_card": "This computer has no graphics card, so software draws the pages: a site can tell it from {gpu}.",
   "validator.gpu.draws_like_host": "The profile claims {gpu}, which is faster or of another generation than this computer's {host}: a site that measures the drawing can tell.",
   "validator.gpu.sold_together": "No computer with {gpu} was sold with this: {value}.",
   "validator.memory.enough_for_os": "Windows 11 does not run on {memory_gb} GB of memory.",

@@ -12,7 +12,7 @@ use std::time::Duration;
 use lb_api::methods::engines::choice::EngineChoice;
 use lb_catalog::Catalog;
 use lb_catalog::collected::{gpu_name, gpu_vendor};
-use lb_catalog::reading::{Computer, record};
+use lb_catalog::reading::{Computer, major, record};
 use lb_catalog::records::Origin;
 use lb_engine_store::EngineInstall;
 use lb_platform::host::HostFacts;
@@ -48,13 +48,16 @@ fn cards(facts: &HostFacts) -> Vec<(String, Option<u32>)> {
         .collect()
 }
 
-/// Whether the only card of the computer is one that was recorded in genuine Chrome: then there is nothing to read.
-fn recorded(catalog: &Catalog, cards: &[(String, Option<u32>)]) -> bool {
+/// Whether the only card of the computer is one that was recorded in genuine Chrome of this major version: then there is
+/// nothing to read.
+fn recorded(catalog: &Catalog, cards: &[(String, Option<u32>)], chrome: &str) -> bool {
     let [(name, _)] = cards else {
         return false;
     };
     let is_it = |set: &lb_catalog::records::gpu::GpuSetRecord| {
-        set.source.origin == Origin::OwnerDevice && gpu_name(&set.unmasked_renderer) == *name
+        set.source.origin == Origin::OwnerDevice
+            && set.read_with.iter().any(|version| version == chrome)
+            && gpu_name(&set.unmasked_renderer) == *name
     };
     catalog.gpu_sets.iter().any(is_it)
 }
@@ -64,10 +67,10 @@ fn due(service: &Service, facts: &HostFacts) -> Option<(EngineInstall, Condition
     let engines = &service.runtime.engines;
     let install = engines.resolve(&EngineChoice::default()).ok()?;
     let adapters = cards(facts);
-    if adapters.is_empty() || recorded(&service.catalog.current(), &adapters) {
+    let chrome = major(&install.version.0)?.to_string();
+    if adapters.is_empty() || recorded(&service.catalog.current(), &adapters, &chrome) {
         return None;
     }
-    let chrome = install.version.0.split('.').next()?.to_string();
     let now = Conditions { adapters, chrome };
     (service.catalog.read_on().as_ref() != Some(&now)).then_some((install, now))
 }

@@ -51,6 +51,9 @@ pub struct GpuSetRecord {
     pub version: u32,
     /// Origin.
     pub source: Source,
+    /// Chrome's major versions that gave these values on the card.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub read_with: Vec<String>,
     /// OS.
     pub os: OsName,
     /// ANGLE backend (`d3d11`, `metal`).

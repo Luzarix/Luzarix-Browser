@@ -131,8 +131,8 @@ async fn bring_up(
     exit_values::pin(service, id, &way).await;
     let network = network::open(service, id, way).await?;
     crate::default_extension::prepare_profile(service, id).await;
-    let params =
-        model::open_params(service, id, request, network.route()).map_err(|e| e.message)?;
+    let params = model::open_params(service, id, request, &install.version, network.route())
+        .map_err(|e| e.message)?;
     let host_data = service.layout.host_data(id);
     let language = params
         .model

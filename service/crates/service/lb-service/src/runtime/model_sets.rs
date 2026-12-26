@@ -4,6 +4,7 @@
 //! surface native.
 
 use lb_catalog::Catalog;
+use lb_catalog::records::gpu::GpuSetRecord;
 use lb_control::model::CatalogDocument;
 use lb_profile_schema::device::Device;
 use lb_profile_schema::device::fonts::FontFamily;
@@ -37,12 +38,13 @@ const CHROME_NETWORK_VOICES: [(&str, &str); 19] = [
 
 /// The GPU set's catalogue record (its reference alone when the catalogue has no such set).
 pub(super) fn gpu_document(catalog: &Catalog, device: &Device) -> CatalogDocument {
-    let record = catalog.gpu(&device.gpu);
-    CatalogDocument(
-        record
-            .and_then(|r| serde_json::to_value(r).ok())
-            .unwrap_or_else(|| json!({"set": device.gpu})),
-    )
+    let record = catalog.gpu(&device.gpu).map(document_of);
+    record.unwrap_or_else(|| CatalogDocument(json!({"set": device.gpu})))
+}
+
+/// The record of a GPU set as the engine gets it.
+pub(super) fn document_of(set: &GpuSetRecord) -> CatalogDocument {
+    CatalogDocument(serde_json::to_value(set).unwrap_or_default())
 }
 
 /// The voice set's catalogue record with Chrome's network voices after the system's (its reference alone when the

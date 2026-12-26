@@ -101,12 +101,10 @@ fn a_card_of_a_known_architecture_brings_its_sisters() {
         .filter(like)
         .map(|g| g.id.0.as_str())
         .collect();
-    assert!(ids.len() > 1, "{ids:?}");
-    assert!(
-        ids.iter()
-            .all(|id| id.starts_with("this-computer/nvidia-geforce-")),
-        "{ids:?}"
-    );
+    let read_here = |id: &&&str| id.starts_with("this-computer/nvidia-geforce-");
+    let made = ids.iter().filter(read_here).count();
+    assert!(made > 1, "{ids:?}");
+    assert_eq!(ids.len(), made * 2, "the recorded ones too: {ids:?}");
     let fast = |id: &&str| id.contains("rtx-2080");
     assert!(!ids.iter().any(fast), "{ids:?}");
 }

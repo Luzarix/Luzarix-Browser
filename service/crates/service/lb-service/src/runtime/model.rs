@@ -14,17 +14,18 @@ use lb_profile_schema::locale::{LanguageList, LanguageTag, TimeZoneName};
 use lb_profile_schema::network::{QuicMode, WebRtcMode};
 use lb_profile_schema::resolved::{Resolved, WebRtcEffective};
 use lb_profile_schema::start::WindowMode;
-use lb_profile_schema::{Profile, ProfileId, ProfileState};
+use lb_profile_schema::{EngineVersion, Profile, ProfileId, ProfileState};
 
 use super::{StartRequest, model_sets};
 use crate::errors::{ApiResult, from_store};
 use crate::service::Service;
 
-/// The params of `contexts.open` for a profile.
+/// The params of `contexts.open` for a profile in the engine of version `engine`.
 pub(crate) fn open_params(
     service: &Service,
     id: &ProfileId,
     request: &StartRequest,
+    engine: &EngineVersion,
     network: NetworkRoute,
 ) -> ApiResult<ContextOpenParams> {
     let (profile, state) = service.profiles.get(id).map_err(from_store)?;
@@ -48,9 +49,13 @@ pub(crate) fn open_params(
             .to_string_lossy()
             .into_owned(),
     };
+    let mut model = engine_model(&service.catalog.current(), &profile, &state);
+    if let Some(card) = service.catalog.as_read(&profile.device.gpu, engine) {
+        model.gpu = model_sets::document_of(&card);
+    }
     Ok(ContextOpenParams {
         profile: *id,
-        model: Box::new(engine_model(&service.catalog.current(), &profile, &state)),
+        model: Box::new(model),
         network,
         data_key: DataKey(*key.expose()),
         paths,

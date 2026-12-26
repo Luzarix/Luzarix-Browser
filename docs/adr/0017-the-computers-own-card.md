@@ -29,11 +29,15 @@ Recording every card there is by hand is out of reach, and lists of other people
   whatever other adapters the computer has: on a laptop with two of them, pages are drawn with the one that answered.
   `like_host` takes it, too.
 - It is read once an engine is installed, by the first profile that is made if that comes earlier, and again when the
-  adapters or Chrome's major version changed. A computer whose only card was recorded in genuine Chrome is not read.
-  Software that draws in place of a missing card is refused.
+  adapters or Chrome's major version changed. A computer whose only card was recorded in genuine Chrome of that version
+  is not read. Software that draws in place of a missing card is refused.
 - Graphics that are a part of the processor (Intel's without memory of their own, AMD's "… Graphics") are sold with that
   processor and no other, so a profile with them has this computer's number of logical processors. What the lists know of
   the weakest computer with a card gives way to the computer at hand: it has its own card, however weak it is.
+- A profile starts with what the browser of now gives on the card: limits, extensions and features come from the newest
+  reading, name and number from the profile's set. They belong to the architecture and to Chrome's version, and a
+  profile whose Chrome was updated must not go on with the list of an older one. Without a reading of the engine's major
+  version the profile has the values of its set.
 - The set goes with a profile in a transfer file (`gpu-set.json`). There it serves this profile only: it is not offered
   to others, as it is not known to fit that computer.
 
@@ -44,5 +48,5 @@ Recording every card there is by hand is out of reach, and lists of other people
 - Profiles of one computer share its card where its architecture is not listed in `gpu_cards`. That is how real
   computers are, but it is one more value they have in common; more architectures can be listed as data, their sets then
   come from the computer's own.
-- Profiles keep the set they were made with. When the card is replaced, the validator says so.
+- Profiles keep the card they were made with. When the computer's is replaced, the validator says so.
 - A fingerprint template (`lbm1:…`) names the set and does not carry it.

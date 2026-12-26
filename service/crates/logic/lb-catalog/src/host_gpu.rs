@@ -5,7 +5,6 @@
 use crate::Catalog;
 use crate::collected::gpu_vendor;
 use crate::family;
-use crate::reading::same_limits;
 use crate::records::cards::GpuCardsRecord;
 use crate::records::gpu::GpuSetRecord;
 
@@ -23,14 +22,14 @@ const MEMORY_PERCENT: u32 = 5;
 pub type Adapter<'a> = (&'a str, Option<u32>);
 
 /// Whether pages of this computer come out as with the set's card. Once the computer's own card was read (`own`), its
-/// set answers: the card itself, or one of its architecture with the same limits, at most a little faster.
+/// set answers: the card itself, or one of its architecture, at most a little faster.
 /// Before that the names of the adapters have to do, and what they do not tell fits.
 pub fn draws_like(set: &GpuSetRecord, catalog: &Catalog, adapters: &[Adapter<'_>]) -> bool {
     let families = &catalog.gpu_cards;
     let Some(own) = catalog.own_gpu() else {
         return vendor_fits(set, adapters) && family_fits(set, adapters, families);
     };
-    if set.id == own.id {
+    if set.unmasked_renderer == own.unmasked_renderer {
         return true;
     }
     let (Some((real, card)), Some((claimed, other))) = (
@@ -39,7 +38,7 @@ pub fn draws_like(set: &GpuSetRecord, catalog: &Catalog, adapters: &[Adapter<'_>
     ) else {
         return false;
     };
-    real.id == claimed.id && same_limits(own, set) && not_faster(other.speed, card.speed)
+    real.id == claimed.id && not_faster(other.speed, card.speed)
 }
 
 fn not_faster(claimed: u32, real: u32) -> bool {
@@ -52,6 +51,12 @@ fn real<'a>(adapters: &[Adapter<'a>]) -> Vec<(String, Option<u32>)> {
         .map(|(name, memory)| (gpu_vendor(name), *memory))
         .filter(|(vendor, _)| vendor != "microsoft")
         .collect()
+}
+
+/// Whether the OS names adapters and none is a card, as on many rented servers: software draws the pages there, and no
+/// card looks like it.
+pub fn no_card(adapters: &[Adapter<'_>]) -> bool {
+    !adapters.is_empty() && real(adapters).is_empty()
 }
 
 /// The set is of a vendor of a real adapter; any set when no real adapter is known.

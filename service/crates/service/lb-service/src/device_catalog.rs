@@ -7,11 +7,11 @@ use std::sync::{Arc, PoisonError, RwLock};
 
 use lb_api::ErrorKind;
 use lb_catalog::family::card_of;
-use lb_catalog::reading::same_values;
+use lb_catalog::reading::{major, same_values};
 use lb_catalog::records::Origin;
 use lb_catalog::records::gpu::GpuSetRecord;
 use lb_catalog::{Catalog, CatalogError, CatalogFile, builtin, load};
-use lb_profile_schema::CatalogRef;
+use lb_profile_schema::{CatalogRef, EngineVersion};
 use lb_store::atomic_write::{is_json, read_with_fallback, write_atomic};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -94,6 +94,19 @@ impl DeviceCatalog {
     /// On what the computer's own card was read.
     pub(crate) fn read_on(&self) -> Option<Conditions> {
         self.known().on
+    }
+
+    /// The set as a page of the engine `version` reads it on this computer, when that differs from its record: the
+    /// computer's card was read with that Chrome ([`Catalog::as_read`]).
+    pub(crate) fn as_read(
+        &self,
+        set: &CatalogRef,
+        version: &EngineVersion,
+    ) -> Option<GpuSetRecord> {
+        let known = self.known();
+        let read_with = known.on?.chrome;
+        let same = major(&version.0) == Some(read_with.as_str());
+        same.then(|| known.catalog.as_read(known.catalog.gpu(set)?))?
     }
 
     /// The record of a set as JSON, for a profile that goes to another computer.
