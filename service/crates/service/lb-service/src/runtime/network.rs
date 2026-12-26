@@ -78,16 +78,21 @@ impl Drop for HostNetwork {
     }
 }
 
-/// Opens a listener and a route for a run of the profile `id`; without UDP when its exit is known to carry none.
+/// Opens a listener and a route for a run of the profile `id`; without UDP when its exit is known to carry none,
+/// and behind a proxy with IPv6 only when connections leave over it.
 pub(crate) async fn open(
     service: &Service,
     id: &ProfileId,
     way: Way,
 ) -> Result<HostNetwork, String> {
     let (profile, state) = service.profiles.get(id).map_err(|e| e.to_string())?;
-    let udp = state.resolved.exit.is_none_or(|exit| exit.udp);
+    let exit = state.resolved.exit;
+    let udp = exit.as_ref().is_none_or(|exit| exit.udp);
+    // Without a proxy the way out itself looks whether this computer has IPv6.
+    let ipv6 = profile.network.proxy.is_none()
+        || exit.is_some_and(|exit| exit.ips.iter().any(IpAddr::is_ipv6));
     let way = match way {
-        Way::Upstream(upstream) if !udp => Way::Upstream(lb_upstream::without_udp(upstream)),
+        Way::Upstream(upstream) => Way::Upstream(lb_upstream::carrying(upstream, udp, ipv6)),
         way => way,
     };
     let lan_address = lb_generator::lan_address(&profile.noise.seed);

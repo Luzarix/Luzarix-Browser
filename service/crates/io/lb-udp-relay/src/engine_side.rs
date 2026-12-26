@@ -15,6 +15,7 @@ pub struct EngineSide {
     socket: UdpSocket,
     engine: Option<SocketAddr>,
     this_computer: bool,
+    ipv6: bool,
     /// The first byte the engine sent to a peer.
     first: Option<u8>,
 }
@@ -36,6 +37,7 @@ impl EngineSide {
             socket,
             engine,
             this_computer: true,
+            ipv6: true,
             first: None,
         })
     }
@@ -46,6 +48,20 @@ impl EngineSide {
             this_computer: false,
             ..self
         }
+    }
+
+    /// Drops datagrams to IPv6 addresses, for a way out that has none.
+    pub fn without_ipv6(self) -> EngineSide {
+        EngineSide {
+            ipv6: false,
+            ..self
+        }
+    }
+
+    /// Whether datagrams to `address` go on.
+    fn leads_to(&self, address: &Address) -> bool {
+        (self.this_computer || !address.is_this_computer())
+            && (self.ipv6 || !matches!(address, Address::V6(_)))
     }
 
     /// The relay socket's address (the reply's `BND.ADDR`).
@@ -60,7 +76,7 @@ impl EngineSide {
     }
 
     /// The next datagram of the engine: its target and where its payload lies in `buffer`. Datagrams from other
-    /// senders, fragments and malformed headers are dropped, and those to this computer where it is closed.
+    /// senders, fragments and malformed headers are dropped, and those to where this way does not lead.
     pub async fn recv(&mut self, buffer: &mut [u8]) -> io::Result<(Destination, Range<usize>)> {
         loop {
             let (size, from) = self.socket.recv_from(buffer).await?;
@@ -71,7 +87,7 @@ impl EngineSide {
                 && header.fragment == 0
             {
                 self.engine = Some(from);
-                if !self.this_computer && header.destination.address.is_this_computer() {
+                if !self.leads_to(&header.destination.address) {
                     continue;
                 }
                 if self.first.is_none() {

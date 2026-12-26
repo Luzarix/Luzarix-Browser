@@ -2,6 +2,10 @@
 //! connection (`line`), and its answer is kept as long as it says (`message`) — as the name server of a home router
 //! does. Questions asked at the same time are asked once. A question whose connection fails is asked again on
 //! another one: proxies refuse now and then, and a name that is not found breaks the page.
+//!
+//! Chrome does not ask for the IPv6 addresses of names on a computer that has no IPv6; ungoogled-chromium, which does not
+//! look, always asks. A site can tell by its own name server, so behind a way without IPv6 these questions are answered
+//! here ("none") and never leave.
 
 mod line;
 mod message;
@@ -21,7 +25,7 @@ use crate::kill_switch::Cut;
 use crate::resolver::Resolver;
 use crate::route::{Route, Way};
 use line::Line;
-use message::{aged, lasts, numbered, question};
+use message::{aged, asks_ipv6, lasts, none, numbered, question};
 
 /// How often a question is asked before it counts as unanswered.
 const TRIES: usize = 4;
@@ -139,7 +143,11 @@ impl Names {
 
     /// The answer to `query`, a DNS message, through the way of `route`, whose names these are.
     pub(crate) async fn ask(&self, route: &Route, query: &[u8]) -> io::Result<Vec<u8>> {
-        let answer = self.known(route)?.answer(question(query));
+        let known = self.known(route)?;
+        if asks_ipv6(query) && !known.way.carries_ipv6() {
+            return Ok(none(query));
+        }
+        let answer = known.answer(question(query));
         let (came, message) = answer
             .get_or_try_init(|| async {
                 let message = self.fetch(route, query).await?;

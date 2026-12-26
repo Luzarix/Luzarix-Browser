@@ -6,6 +6,7 @@ use lb_socks::Destination;
 
 use crate::dial::dial_destination;
 use crate::names::{Resolve, Resolving};
+use crate::own_ipv6::has_ipv6;
 use crate::timeouts::Timeouts;
 use crate::udp::UdpAssociation;
 use crate::{Associating, Connecting, Tunnel, Upstream};
@@ -38,6 +39,10 @@ impl Upstream for Direct {
 
     fn carries_udp(&self) -> bool {
         true
+    }
+
+    fn carries_ipv6(&self) -> bool {
+        has_ipv6()
     }
 
     fn reaches_this_computer(&self) -> bool {
