@@ -20,6 +20,9 @@ const USAGE: &str = concat!(
     "LB_DATA_DIR and LB_API_ENDPOINT name another data folder and endpoint; talk to it with lbctl."
 );
 
+/// How long the calls that still run at the end may take to answer.
+const LAST_ANSWERS: std::time::Duration = std::time::Duration::from_secs(2);
+
 #[tokio::main]
 async fn main() -> std::process::ExitCode {
     // Somebody who asks for help must not get a running service.
@@ -85,12 +88,15 @@ async fn run() -> std::io::Result<()> {
     let updates = tokio::spawn(lb_service::updates::run(service.clone()));
     let health = tokio::spawn(lb_service::proxy_health::run(service.clone()));
     let widevine = tokio::spawn(lb_service::widevine::run(service.clone()));
+    let extension = tokio::spawn(lb_service::default_extension::run(service.clone()));
     let translation = tokio::spawn(lb_service::translation_models::run(service.clone()));
     quiet::until_done(&service, &server).await;
+    server.finish(LAST_ANSWERS).await;
     lb_service::remote_access::close(&service).await;
     updates.abort();
     health.abort();
     widevine.abort();
+    extension.abort();
     translation.abort();
     serving.abort();
     let _ = std::fs::remove_file(data.join("lbd.pid"));

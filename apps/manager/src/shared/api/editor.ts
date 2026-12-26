@@ -10,5 +10,7 @@ export const editorApi = {
     call<ProfileInfo>("profile_save", { params: { profile: id, if_revision: revision, ...sections } }),
   validate: (device: DeviceModel, locale?: Profile["locale"], network?: Profile["network"], exitCountry?: string) =>
     call<ValidationReport>("fingerprint_validate", { params: { device, locale, network, exit_country: exitCountry } }),
-  catalog: (os: OsName) => call<Partial<Catalog>>("fingerprint_catalog", { params: { os } }).then((list): Catalog => ({ sets: list.sets ?? [], keyboards: list.keyboards ?? [] })),
+  /** The catalogue of `os`; without one, of this computer's. */
+  catalog: (os?: OsName) =>
+    call<Partial<Catalog>>("fingerprint_catalog", { params: { os } }).then((list): Catalog => ({ sets: list.sets ?? [], keyboards: list.keyboards ?? [], classes: list.classes ?? [] })),
 };

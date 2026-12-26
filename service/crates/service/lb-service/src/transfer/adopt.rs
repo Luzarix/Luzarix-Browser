@@ -12,6 +12,7 @@ use lb_transfer::import::StagedProfile;
 use super::sources::ProxyDocument;
 use crate::convert::summary_of;
 use crate::errors::{ApiResult, error, from_store};
+use crate::holds::Use;
 use crate::service::Service;
 
 fn rewrite(staged: &StagedProfile, profile: &Profile) -> ApiResult<()> {
@@ -79,12 +80,10 @@ pub fn adopt(
             false
         }
     };
-    if replace && service.registry.active().contains(&staged.profile.id) {
-        return Err(error(
-            ErrorKind::InvalidState,
-            "the profile runs here: stop it before updating it",
-        ));
-    }
+    let _hold = replace
+        .then(|| service.registry.hold(&staged.profile.id, Use::Change))
+        .transpose()
+        .map_err(|refusal| refusal.told("the profile runs here: stop it before updating it"))?;
     let mut profile = staged.profile.clone();
     if free_name(service, &mut profile)
         || profile.id != staged.profile.id

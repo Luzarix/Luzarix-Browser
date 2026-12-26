@@ -6,8 +6,11 @@ use lb_profile_schema::device::os::OsName;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use super::generate::DeviceClass;
+
 lb_rpc::method!(
-    /// Sets of the device catalogue (GPU, fonts, voices), newest version of each, and its keyboards.
+    /// Sets of the device catalogue (GPU, fonts, voices), newest version of each, its keyboards, and the kinds of
+    /// computers a fingerprint can be of here.
     FingerprintCatalogList, "fingerprint.catalog.list", CatalogListParams => CatalogList
 );
 
@@ -43,6 +46,10 @@ pub struct CatalogList {
     /// The keyboards `device.keyboard` may name, in alphabetical order; empty when `kind` asks for sets only.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub keyboards: Vec<KeyboardLayout>,
+    /// What `class` of `fingerprint.generate` can be on this computer, for the asked OS or else the computer's own: no
+    /// laptop was sold with some graphics cards and few processors. Empty when `kind` asks for sets only.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub classes: Vec<DeviceClass>,
 }
 
 /// A catalogue set.

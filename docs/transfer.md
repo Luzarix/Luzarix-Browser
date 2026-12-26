@@ -31,9 +31,11 @@ The manifest carries `"format": "lbx/1"`. A reader refuses another major version
 - **age** (v1): encryption of the whole stream with authentication (ChaCha20-Poly1305, 64 KiB chunks). Recipients:
   X25519 keys of the recipients' managers, or a passphrase (scrypt). Nothing is visible outside the encryption header:
   no profile name, proxy or site.
-- **zstd**: level 19, long-distance matching (window 64 MiB), multithreaded; a batch of profiles is one stream, so
-  similar data of different profiles compresses together. Until stage E builds on macOS itself, the macOS service
-  writes the fast level (the same format); every reader uses a pure-Rust decoder (windows up to 128 MiB).
+- **zstd**: long-distance matching (window 64 MiB); a batch of profiles is one stream, so similar data of different
+  profiles compresses together. Level 19 for an archive up to 2 MiB, level 3 for a bigger one: site data is mostly
+  compressed already, so a stronger level saves a few per cent and takes tens of times as long. Until stage E builds
+  on macOS itself, the macOS service writes the fast level (the same format); every reader uses a pure-Rust decoder
+  (windows up to 128 MiB).
 - **tar** (POSIX ustar / pax): regular files only, entries in this order:
 
 ```
@@ -112,7 +114,8 @@ A file from someone else's hands is checked before anything is written:
 5. Every entry's size and SHA-256 equal the manifest's; no entry missing, none extra.
 6. Extensions stay off until the user confirms them in the preview (`enable_extensions`) or switches them on later
    (`extensions.update`): their files and data come along, and the engine switches them off before any of their code
-   runs. Changes to extensions that waited for the sender's next start come along too and are checked when they are
+   runs. "Google Docs Offline", which every Chrome has, stays on, but as the recipient's own copy from the Chrome Web
+   Store: the sender's files and data of it are removed ([ADR 0016](adr/0016-the-extension-every-chrome-has.md)). Changes to extensions that waited for the sender's next start come along too and are checked when they are
    read.
 7. Unpacking goes to a temporary folder inside `profiles/` (`.import-<uuid>`) and is moved in by an atomic rename;
    on any error nothing remains. The data key and the proxy never touch the disk unprotected: they go from memory
@@ -124,9 +127,10 @@ the exact list of differences (for example a proxy with another country).
 
 ## Export details
 
-- Every data file is copied into a scratch folder first, so the archive matches the hashes of the manifest. A SQLite
-  database with free pages or a non-empty write-ahead log is copied with `VACUUM INTO` (every record kept, the log
-  folded in); any other file — and a database without free pages — is copied byte for byte.
+- A SQLite database with free pages or a non-empty write-ahead log is copied into a scratch folder with `VACUUM INTO`
+  (every record kept, the log folded in); any other file — and a database without free pages — travels byte for byte,
+  read where it lies: an export needs no room for a second copy of the profiles. The files are hashed for the manifest
+  first; one that is different when the archive is written ends the export.
 - What the files know of the sender's computer stays there: the folders for downloads and saved files and the last one
   used in a file dialog (they carry the name of the computer's user), the settings of the print preview (its printers),
   the quality of the networks it was connected to (their names). None of it is the profile's, and the engine fills in the
@@ -150,6 +154,9 @@ the exact list of differences (for example a proxy with another country).
 A file this computer wrote is recognised by its own key: the sender is `own`, `known` and `trusted`, and there is no
 warning.
 
+While a file is written, the profiles in it do not start and cannot be deleted or updated from another file (`busy`);
+a move holds them until they are marked as handed over. Copies of one profile may be written at the same time.
+
 `profiles.export_preview` gives the sizes before an export. A site is what a folder of the profile names (its
 IndexedDB databases): `exclude_sites` leaves those out, the site's cookies still travel.
 
@@ -170,8 +177,8 @@ difference, with these message keys:
 |---|---|---|
 | `transfer.difference.engine_older` | `before`, `after` | The engine is older than the sender's (never expected: starts are refused) |
 | `transfer.difference.surface` | `group` | A signal group of the parity set differs (`navigator`, `screen`, `webgl`, …) |
-| `transfer.difference.cookies` | `before`, `after`, `changed` | Cookies missing, added or with other attributes |
-| `transfer.difference.storage` | `origin` | Stored data of an origin differs (kinds or keys) |
+| `transfer.difference.cookies` | `before`, `missing` | Cookies of the sender are gone; what has expired since, was renewed or added by the first pages is no difference |
+| `transfer.difference.storage` | `origin` | An origin lost a kind of storage (Local Storage, IndexedDB) |
 | `transfer.difference.site_settings` | — | Permissions or remembered Client Hints differ, or a site the sender's browser would reach over HTTPS or HTTP/3 at once (HSTS, Alt-Svc) is forgotten; what has expired since, or was learned anew, is no difference |
 | `transfer.difference.catalog` | — | The catalogue sets of the model differ |
 | `transfer.difference.proxy` | `before`, `after` | Another proxy (or none) |

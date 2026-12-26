@@ -9,8 +9,8 @@ use lb_api::methods::profiles::delete::ProfilesDelete;
 use lb_rpc::Empty;
 use lb_server::{CallContext, MethodTable};
 
-use crate::convert::is_active;
 use crate::errors::{error, from_store};
+use crate::holds::Use;
 use crate::ownership::check;
 
 use crate::errors::ApiResult;
@@ -34,12 +34,10 @@ async fn handle(
         .resolve(&params.profile.0)
         .map_err(from_store)?;
     check(context, &service.registry.creator(&id), params.force)?;
-    if is_active(service.registry.status(&id)) {
-        return Err(error(
-            ErrorKind::InvalidState,
-            "stop the profile before deleting it",
-        ));
-    }
+    let _hold = service
+        .registry
+        .hold(&id, Use::Change)
+        .map_err(|refusal| refusal.told("stop the profile before deleting it"))?;
     let store = service.clone();
     tokio::task::spawn_blocking(move || store.profiles.delete(&id))
         .await

@@ -2,7 +2,6 @@
 
 use std::sync::Arc;
 
-use lb_api::ErrorKind;
 use lb_api::events::profile::ProfileUpdated;
 use lb_api::methods::profiles::info::ProfileInfo;
 use lb_api::methods::profiles::update::ProfileUpdateParams;
@@ -10,8 +9,9 @@ use lb_api::methods::profiles::update::ProfilesUpdate;
 use lb_profile_schema::Profile;
 use lb_server::{CallContext, MethodTable};
 
-use crate::convert::{is_active, profile_info, summary_of};
-use crate::errors::{error, from_store};
+use crate::convert::{profile_info, summary_of};
+use crate::errors::from_store;
+use crate::holds::Use;
 use crate::ownership::check;
 
 use crate::errors::ApiResult;
@@ -36,14 +36,10 @@ fn handle(
         .map_err(from_store)?;
     check(context, &service.registry.creator(&id), params.force)?;
     params.locks = params.locks.map(super::locks::checked).transpose()?;
-    if (params.device.is_some() || params.noise.is_some())
-        && is_active(service.registry.status(&id))
-    {
-        return Err(error(
-            ErrorKind::InvalidState,
-            "stop the profile to change its device or noise",
-        ));
-    }
+    let _hold = (params.device.is_some() || params.noise.is_some())
+        .then(|| service.registry.hold(&id, Use::Change))
+        .transpose()
+        .map_err(|refusal| refusal.told("stop the profile to change its device or noise"))?;
     let profile = service
         .profiles
         .update(&id, params.if_revision, |profile| apply(profile, params))

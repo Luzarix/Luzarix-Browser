@@ -26,6 +26,8 @@ pub struct Settings {
     pub timeouts: Timeouts,
     /// Roots trusted for HTTPS proxies besides the system's (PEM).
     pub extra_roots: Vec<Vec<u8>>,
+    /// How many connections to a SOCKS5 proxy wait logged in for the next targets while it is used.
+    pub ready: usize,
 }
 
 impl Default for Settings {
@@ -35,6 +37,7 @@ impl Default for Settings {
             targets: Arc::new(Unresolvable),
             timeouts: Timeouts::default(),
             extra_roots: Vec::new(),
+            ready: 0,
         }
     }
 }
@@ -60,7 +63,7 @@ pub fn for_proxy(address: &ProxyAddress, settings: &Settings) -> UpstreamResult<
         }
         ProxyProtocol::Socks4 => Arc::new(Socks4::new(endpoint, false)),
         ProxyProtocol::Socks4a => Arc::new(Socks4::new(endpoint, true)),
-        ProxyProtocol::Socks5 => Arc::new(Socks5::new(endpoint)),
+        ProxyProtocol::Socks5 => Arc::new(Socks5::new(endpoint, settings.ready)),
     })
 }
 

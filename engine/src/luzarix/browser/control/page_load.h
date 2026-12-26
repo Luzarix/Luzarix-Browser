@@ -36,6 +36,8 @@ class PageLoad : public content::WebContentsObserver {
     bool timed_out = false;
     // The page's process ended before it was done.
     bool crashed = false;
+    // The address was a file: it is downloaded, the page stays what it was.
+    bool download = false;
   };
   using Done = base::OnceCallback<void(Outcome)>;
 

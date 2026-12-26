@@ -2,6 +2,9 @@
 
 pub(crate) mod cdp;
 mod counters;
+mod exit_system;
+pub(crate) mod exit_values;
+mod exit_watch;
 pub mod geo;
 pub(crate) mod geo_database;
 pub(crate) mod holdings;
@@ -198,6 +201,10 @@ pub fn start(service: &Arc<Service>, id: ProfileId, request: StartRequest) -> Ap
                 "the profile is already running",
             ));
         }
+        service
+            .registry
+            .begin(&id)
+            .map_err(|refusal| refusal.told("the profile is stopping"))?;
         let (sender, exited) = watch::channel(false);
         hosts.insert(
             id,

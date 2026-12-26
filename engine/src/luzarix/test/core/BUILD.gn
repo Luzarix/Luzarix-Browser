@@ -19,6 +19,7 @@ test("luzarix_core_unittests") {
     "gpu/webgpu_limits_unittest.cc",
     "keyboard/keyboard_layout_unittest.cc",
     "media/media_devices_unittest.cc",
+    "media/protected_video_unittest.cc",
     "network/request_rules_unittest.cc",
     "screen/input_class_unittest.cc",
     "seed/seed_unittest.cc",

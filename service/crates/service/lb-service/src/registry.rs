@@ -3,19 +3,21 @@
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use lb_api::methods::profiles::info::RunStatus;
 use lb_profile_schema::{ProfileId, Timestamp};
 use lb_store::atomic_write::{is_json, read_with_fallback, write_atomic};
 use lb_store::error::StoreResult;
 
+use crate::holds::{Hold, Refusal, Runs, Use, locked};
+
 /// Runtime knowledge about profiles and clients.
 #[derive(Debug)]
 pub struct Registry {
     owners_file: PathBuf,
     owners: Mutex<BTreeMap<String, String>>,
-    status: Mutex<BTreeMap<ProfileId, RunStatus>>,
+    runs: Arc<Mutex<Runs>>,
     clients: Mutex<BTreeMap<String, Timestamp>>,
 }
 
@@ -29,7 +31,7 @@ impl Registry {
         Ok(Registry {
             owners_file,
             owners: Mutex::new(owners),
-            status: Mutex::new(BTreeMap::new()),
+            runs: Arc::default(),
             clients: Mutex::new(BTreeMap::new()),
         })
     }
@@ -58,44 +60,47 @@ impl Registry {
 
     /// Run status of a profile.
     pub fn status(&self, id: &ProfileId) -> RunStatus {
-        self.status
-            .lock()
-            .ok()
-            .and_then(|s| s.get(id).copied())
-            .unwrap_or(RunStatus::Stopped)
+        let known = locked(&self.runs).status.get(id).copied();
+        known.unwrap_or(RunStatus::Stopped)
     }
 
     /// Sets the run status of a profile.
     pub fn set_status(&self, id: &ProfileId, status: RunStatus) {
-        if let Ok(mut map) = self.status.lock() {
-            map.insert(*id, status);
-        }
+        locked(&self.runs).status.insert(*id, status);
+    }
+
+    /// Marks a profile as starting; refused while it runs or its files are in use.
+    pub fn begin(&self, id: &ProfileId) -> Result<(), Refusal> {
+        locked(&self.runs).begin(id)
+    }
+
+    /// Takes the files of a stopped profile: it does not start until the hold is dropped.
+    pub fn hold(&self, id: &ProfileId, how: Use) -> Result<Hold, Refusal> {
+        Hold::take(&self.runs, id, how)
+    }
+
+    /// Whether an export, a copy, an update or a removal uses the files of a profile now.
+    pub fn in_use(&self, id: &ProfileId) -> bool {
+        locked(&self.runs).in_use(id)
     }
 
     /// Profiles that are starting, running or stopping.
     pub fn active(&self) -> Vec<ProfileId> {
-        self.status
-            .lock()
-            .map(|s| {
-                s.iter()
-                    .filter(|(_, v)| crate::convert::is_active(**v))
-                    .map(|(k, _)| *k)
-                    .collect()
-            })
-            .unwrap_or_default()
+        self.having(crate::convert::is_active)
     }
 
     /// Profiles whose recorded status is `status` (profiles never started are not recorded: they are stopped).
     pub fn with_status(&self, status: RunStatus) -> Vec<ProfileId> {
-        self.status
-            .lock()
-            .map(|s| {
-                s.iter()
-                    .filter(|(_, v)| **v == status)
-                    .map(|(k, _)| *k)
-                    .collect()
-            })
-            .unwrap_or_default()
+        self.having(|known| known == status)
+    }
+
+    fn having(&self, wanted: impl Fn(RunStatus) -> bool) -> Vec<ProfileId> {
+        locked(&self.runs)
+            .status
+            .iter()
+            .filter(|(_, status)| wanted(**status))
+            .map(|(id, _)| *id)
+            .collect()
     }
 
     /// Records a client and when it was first seen.

@@ -3,9 +3,9 @@
 //! The result is "moved completely" (no differences) or the exact list of differences, each a message key with
 //! its arguments (`docs/transfer.md`, "Continuity differences").
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use lb_control::digest::ContinuityDigest;
+use lb_control::digest::{ContinuityDigest, CookieShape, StorageShape};
 
 /// One difference: a message key and its arguments.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,47 +35,51 @@ fn difference(key: &str, args: &[(&str, String)]) -> Difference {
     }
 }
 
-fn counted(before: usize, after: usize, changed: usize) -> Vec<(&'static str, String)> {
-    vec![
-        ("before", before.to_string()),
-        ("after", after.to_string()),
-        ("changed", changed.to_string()),
-    ]
-}
-
-/// One difference per key whose value differs between two maps.
-fn map_differences<V: PartialEq>(
-    key: &str,
-    argument: &str,
-    before: &BTreeMap<String, V>,
-    after: &BTreeMap<String, V>,
-) -> Vec<Difference> {
-    let names: std::collections::BTreeSet<&String> = before.keys().chain(after.keys()).collect();
-    names
+/// One difference per signal group sites read otherwise.
+fn surface_differences(before: &ContinuityDigest, after: &ContinuityDigest) -> Vec<Difference> {
+    let (before, after) = (&before.surfaces, &after.surfaces);
+    let groups: BTreeSet<&String> = before.keys().chain(after.keys()).collect();
+    groups
         .into_iter()
-        .filter(|name| before.get(*name) != after.get(*name))
-        .map(|name| difference(key, &[(argument, name.clone())]))
+        .filter(|group| before.get(*group) != after.get(*group))
+        .map(|group| difference("surface", &[("group", group.clone())]))
         .collect()
 }
 
-fn cookie_difference(before: &ContinuityDigest, after: &ContinuityDigest) -> Option<Difference> {
-    let missing = before
-        .cookies
-        .iter()
-        .filter(|c| !after.cookies.contains(c))
-        .count();
-    let added = after
-        .cookies
-        .iter()
-        .filter(|c| !before.cookies.contains(c))
-        .count();
-    let changed = missing + added;
-    (changed > 0).then(|| {
-        difference(
-            "cookies",
-            &counted(before.cookies.len(), after.cookies.len(), changed),
+/// The sender's cookies that are still valid at `now` (seconds since 1970) and gone. The first pages of the recipient
+/// add their own and renew what is there, which is no difference.
+fn cookies_missing(before: &ContinuityDigest, after: &ContinuityDigest, now: i64) -> usize {
+    let place = |cookie: &CookieShape| {
+        (
+            cookie.domain.clone(),
+            cookie.path.clone(),
+            cookie.name.clone(),
+            cookie.partition_key.clone(),
         )
-    })
+    };
+    let here: BTreeSet<_> = after.cookies.iter().map(place).collect();
+    before
+        .cookies
+        .iter()
+        .filter(|cookie| cookie.expires_minute.is_none_or(|expiry| expiry > now))
+        .filter(|cookie| !here.contains(&place(cookie)))
+        .count()
+}
+
+/// Origins of the sender that lost a kind of storage.
+fn storage_missing(before: &ContinuityDigest, after: &ContinuityDigest) -> Vec<Difference> {
+    let kept = |origin: &String, shape: &StorageShape| {
+        after
+            .storage
+            .get(origin)
+            .is_some_and(|now| shape.kinds.iter().all(|kind| now.kinds.contains(kind)))
+    };
+    before
+        .storage
+        .iter()
+        .filter(|(origin, shape)| !kept(origin, shape))
+        .map(|(origin, _)| difference("storage", &[("origin", origin.clone())]))
+        .collect()
 }
 
 /// Whether a remembered connection of the sender that is still valid at `now` (seconds since 1970) is missing. New
@@ -103,19 +107,16 @@ pub fn compare(before: &ContinuityDigest, after: &ContinuityDigest, now: i64) ->
         ];
         found.push(difference("engine_older", &args));
     }
-    found.extend(map_differences(
-        "surface",
-        "group",
-        &before.surfaces,
-        &after.surfaces,
-    ));
-    found.extend(cookie_difference(before, after));
-    found.extend(map_differences(
-        "storage",
-        "origin",
-        &before.storage,
-        &after.storage,
-    ));
+    found.extend(surface_differences(before, after));
+    let missing = cookies_missing(before, after, now);
+    if missing > 0 {
+        let args = [
+            ("before", before.cookies.len().to_string()),
+            ("missing", missing.to_string()),
+        ];
+        found.push(difference("cookies", &args));
+    }
+    found.extend(storage_missing(before, after));
     if before.site_settings != after.site_settings || connections_missing(before, after, now) {
         found.push(difference("site_settings", &[]));
     }

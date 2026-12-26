@@ -22,6 +22,8 @@ pub struct Schedule {
     pub(crate) keyboard: Keyboard,
     pub(crate) pointer: Point,
     pub(crate) now_ms: f64,
+    /// When the pointer last moved; before the schedule began when negative.
+    pub(crate) moved_ms: f64,
     pub(crate) events: Vec<(f64, InputEvent)>,
     /// Shift and AltGr, when a typed character left them down.
     pub(crate) held: [Option<Held>; 2],
@@ -36,6 +38,7 @@ impl Schedule {
             keyboard: Keyboard::of("en-US"),
             pointer,
             now_ms: 0.0,
+            moved_ms: 0.0,
             events: Vec::new(),
             held: [None; 2],
         }
@@ -45,6 +48,17 @@ impl Schedule {
     pub fn on_layout(mut self, layout: &str) -> Schedule {
         self.keyboard = Keyboard::of(layout);
         self
+    }
+
+    /// The same, the pointer still for `ms` before the schedule begins (moving until then without it).
+    pub fn after_rest(mut self, ms: f64) -> Schedule {
+        self.moved_ms = -ms;
+        self
+    }
+
+    /// How long the pointer has been still after the actions so far, ms.
+    pub fn rest_ms(&self) -> f64 {
+        self.now_ms - self.moved_ms
     }
 
     /// Where the pointer is after the actions so far.
@@ -64,6 +78,10 @@ impl Schedule {
 
     /// Moves the pointer to `to`, a target `width` CSS px wide.
     pub fn move_to(&mut self, to: Point, width: f64) {
+        if self.preset.natural && self.pointer.distance(to) < 0.5 {
+            self.pointer = to;
+            return; // a mouse that does not move reports nothing
+        }
         let begin = self.now_ms;
         for sample in plan_move(self.pointer, to, width, &self.preset, &mut self.noise) {
             self.now_ms = begin + sample.at_ms;
@@ -71,62 +89,7 @@ impl Schedule {
             self.events.push((self.now_ms, event));
         }
         self.pointer = to;
-    }
-
-    /// Where to press in a box: presses gather around its middle (direct input takes the middle).
-    pub fn aim(&mut self, left: f64, top: f64, width: f64, height: f64) -> Point {
-        let middle = Point::at(left + width / 2.0, top + height / 2.0);
-        if !self.preset.natural {
-            return middle;
-        }
-        let mut aside = |size: f64| {
-            let off = self.noise.gaussian() * size / 5.0;
-            off.clamp(-size / 2.0, size / 2.0)
-        };
-        let dx = aside(width);
-        middle.offset(dx, aside(height))
-    }
-
-    /// Clicks `button` `count` times at `at` (a target `width` px wide) with the keys of `modifiers` held, moving there
-    /// first unless `raw`.
-    pub fn click(
-        &mut self,
-        at: Point,
-        width: f64,
-        button: MouseButton,
-        count: u8,
-        raw: bool,
-        modifiers: &[Modifier],
-    ) {
-        if !raw {
-            self.move_to(at, width);
-        }
-        self.pointer = at;
-        self.hold(modifiers);
-        let natural = self.preset.natural;
-        if natural {
-            let pause = self.noise.lognormal(self.preset.aim_pause_ms, 0.35);
-            self.wait(pause);
-        }
-        for press in 1..=count.max(1) {
-            if press > 1 && natural {
-                let gap = self.noise.lognormal(120.0, 0.25).min(300.0);
-                self.wait(gap);
-            }
-            self.events.push((
-                self.now_ms,
-                mouse(MouseAction::Down, at, button, press, modifiers),
-            ));
-            if natural {
-                let hold = self.noise.lognormal(self.preset.click_hold_ms, 0.2);
-                self.wait(hold);
-            }
-            self.events.push((
-                self.now_ms,
-                mouse(MouseAction::Up, at, button, press, modifiers),
-            ));
-        }
-        self.release(modifiers);
+        self.moved_ms = self.now_ms;
     }
 
     /// Waits as long as a person does between two actions, `median_ms` in the middle; direct input goes on at once.

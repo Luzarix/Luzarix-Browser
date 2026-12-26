@@ -59,7 +59,8 @@ def check_values(checks: Checks, label: str, run_: dict, exp: dict) -> None:
         offsets = exp["timezone_offsets"]
         checks.surface = "timezone"
         checks.expect(f"{label}: {context} time zone", tz["zone"] == exp["timezone"] and
-                      (offsets is None or [tz["january"], tz["july"]] == list(offsets)), tz)
+                      (offsets is None or [tz["january"], tz["july"]] == list(offsets)) and
+                      tz["document_clock"] == 0, tz)
         checks.surface = "webgl"
         for kind, gl in res["webgl"].items():
             if gl is not None:

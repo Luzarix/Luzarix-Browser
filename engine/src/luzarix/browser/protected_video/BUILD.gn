@@ -1,0 +1,29 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# PlayReady as the claimed computer of a context has it (row 17): the answer to
+# a page and the media keys behind it.
+
+source_set("protected_video") {
+  sources = [
+    "claimed_computer.cc",
+    "claimed_computer.h",
+    "stand_in_keys.cc",
+    "stand_in_keys.h",
+  ]
+  public_deps = [
+    "//base",
+    "//luzarix/browser/hooks:protected_video",
+  ]
+  deps = [
+    "//chrome/browser/profiles:profile",
+    "//chrome/common:constants",
+    "//components/prefs",
+    "//content/public/browser",
+    "//luzarix/browser/model",
+    "//luzarix/core",
+    "//media",
+    "//media/mojo/mojom",
+    "//mojo/public/cpp/bindings",
+    "//url",
+  ]
+}

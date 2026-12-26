@@ -55,12 +55,14 @@ def busiest(processes: list[dict]) -> float:
 
 
 def measured(host: Host) -> list[dict]:
-    """The processes once the page works and every kind of them has started; the last answer when that never comes."""
+    """The processes once the page works and every one of them has started; the last answer when that never comes.
+
+    Chrome keeps a spare renderer: the newest process of a list may be one that Windows is just making."""
     end = time.monotonic() + MEASURE_SECONDS
     while True:
         processes = host.call("host.stats", {})["processes"]
-        if (busiest(processes) > LEAST_BUSY_PERCENT and {p["kind"] for p in processes} >= KINDS) or (
-                time.monotonic() > end):
+        started = {p["kind"] for p in processes} >= KINDS and all(p["memory_bytes"] > LEAST_MEMORY for p in processes)
+        if (started and busiest(processes) > LEAST_BUSY_PERCENT) or time.monotonic() > end:
             return processes
 
 

@@ -121,10 +121,24 @@ void RelayUdpSocket::ReadControl(size_t count) {
   }
 }
 
+void RelayUdpSocket::End() {
+  ended_ = true;
+  relay_.reset();
+  read_buffer_.reset();
+  read_address_ = nullptr;
+  if (read_callback_) {
+    // The caller may destroy this socket in it.
+    std::move(read_callback_).Run(net::ERR_SOCKET_NOT_CONNECTED);
+  }
+}
+
 void RelayUdpSocket::OnControlRead(int result) {
   if (result <= 0) {
-    // The gateway ended the association: no more datagrams.
-    relay_.reset();
+    // Before the reply: no UDP on this way out, silent as in a network that
+    // blocks it. After it: the gateway ended the association.
+    if (relay_) {
+      End();
+    }
     return;
   }
   if (relay_) {

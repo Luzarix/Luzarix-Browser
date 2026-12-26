@@ -96,7 +96,7 @@ pub struct CookieShape {
 pub struct StorageShape {
     /// Kinds of storage present.
     pub kinds: Vec<StorageType>,
-    /// Hash over what is there: every Local Storage and every IndexedDB database by name, each partition (storage of
-    /// the origin embedded in another site) of its own; nothing of the contents.
+    /// Hash over what is there: every Local Storage and every storage bucket with IndexedDB, each partition (storage
+    /// of the origin embedded in another site) of its own; nothing of the contents.
     pub keys: Sha256Hex,
 }

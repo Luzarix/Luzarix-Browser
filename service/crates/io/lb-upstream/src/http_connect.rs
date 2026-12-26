@@ -135,6 +135,7 @@ fn status(head: &str, sent_credentials: bool) -> UpstreamResult<()> {
         407 => Err(UpstreamError::Auth(
             "the proxy wants a user name and password".into(),
         )),
+        502..=504 => Err(UpstreamError::Unreached(format!("HTTP {code} {reason}"))),
         _ => Err(UpstreamError::Refused(format!("HTTP {code} {reason}"))),
     }
 }

@@ -2,7 +2,7 @@
 //! `127.0.0.1` ([`listener`]); the SOCKS5 user name is a route token ([`route`]) that names the profile's way out —
 //! a proxy or the direct connector of `lb-upstream`. A session ([`session`]) with no route, a blocked route or a
 //! failing upstream is refused; nothing ever falls back to a direct connection. Changing or ending a route cuts its
-//! open sessions ([`kill_switch`]); bytes are counted per route ([`accounting`]) within [`limits`]. UDP ASSOCIATE is
+//! open sessions ([`kill_switch`]), and a proxy that goes on from another address takes them along ([`exit_move`]); bytes are counted per route ([`accounting`]) within [`limits`]. UDP ASSOCIATE is
 //! relayed through the upstream's own association (`lb-udp-relay`); an upstream without UDP refuses it.
 
 #![forbid(unsafe_code)]
@@ -12,9 +12,11 @@ mod associate;
 pub mod codes;
 pub mod dns;
 mod dns_ports;
+pub mod exit_move;
 pub mod kill_switch;
 pub mod limits;
 pub mod listener;
+mod names;
 pub mod resolver;
 pub mod route;
 pub mod session;
@@ -36,7 +38,6 @@ pub use route::{Route, Routes, Token, Way};
 pub(crate) struct Shared {
     pub(crate) routes: Routes,
     pub(crate) limits: Limits,
-    pub(crate) resolver: Arc<Resolver>,
     pub(crate) sessions: Arc<Semaphore>,
 }
 
@@ -56,10 +57,9 @@ impl Gateway {
     pub fn with_resolver(limits: Limits, resolver: Resolver) -> Gateway {
         Gateway {
             shared: Arc::new(Shared {
-                routes: Routes::default(),
+                routes: Routes::answered_by(resolver),
                 sessions: Arc::new(Semaphore::new(limits.sessions)),
                 limits,
-                resolver: Arc::new(resolver),
             }),
         }
     }
@@ -83,9 +83,7 @@ impl Gateway {
     /// route's way out. `None` for an unknown token.
     pub async fn dns_endpoint(&self, token: &Token) -> io::Result<Option<DnsEndpoint>> {
         match self.shared.routes.get(token.as_str()) {
-            Some(route) => dns::open(route, self.shared.resolver.clone())
-                .await
-                .map(Some),
+            Some(route) => dns::open(route).await.map(Some),
             None => Ok(None),
         }
     }

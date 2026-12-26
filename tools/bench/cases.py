@@ -8,7 +8,7 @@ from contextlib import suppress
 import processes
 from browser import Browser
 from pages import Site
-from proxy import Proxy
+from proxy import FAR, Proxy
 from roles import end
 from session_end import end_session
 
@@ -28,6 +28,7 @@ class Case:
         self.browser = Browser(settings).__enter__()
         self.engines: set[int] = set()
         self.recovery = 0.0   # the longest time until something worked again
+        self.host = "127.0.0.1"   # the site's address for the profile
 
     def close(self) -> None:
         self.browser.__exit__()
@@ -44,7 +45,7 @@ class Case:
         return profile
 
     def go(self, profile: str, path: str = "/shop/1") -> None:
-        self.browser.call("pages.navigate", profile=profile, url=self.site.url(path), timeout_ms=20_000)
+        self.browser.call("pages.navigate", profile=profile, url=self.site.url(path, self.host), timeout_ms=20_000)
 
     def data(self, profile: str) -> list:
         self.go(profile)
@@ -90,6 +91,7 @@ class Case:
         """The service ends without warning and starts again."""
         self.browser.service.process.kill()
         self.browser.service.process.wait()
+        self.browser.client.close()
         between()
         self.browser = Browser(self.settings, keep=True).__enter__()
 
@@ -188,6 +190,7 @@ def files(case: Case) -> dict:
 def proxy(case: Case) -> dict:
     """A proxy that goes away: pages fail, nothing goes around it, and it works again when it is back."""
     way = Proxy()
+    case.host = FAR
     profile = case.new_profile(proxy_url=f"socks5://127.0.0.1:{way.port}")
     way.down()
     before = len(case.site.clients)

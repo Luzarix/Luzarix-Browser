@@ -113,7 +113,13 @@ ExtensionSettings ParseExtensionSettings(const base::DictValue& settings) {
 void PrepareExtensions(Profile& profile,
                        ExtensionSettings settings,
                        PreparedCallback done) {
-  SwitchToExactly(profile, settings.enabled);
+  // An extension that goes and comes again (the package replaces files nobody
+  // confirmed) is off until its own files are there.
+  std::vector<std::string> on = settings.enabled;
+  std::erase_if(on, [&settings](const std::string& id) {
+    return std::ranges::contains(settings.remove, id);
+  });
+  SwitchToExactly(profile, on);
   if (!settings.HasChanges()) {
     std::move(done).Run({});
     return;

@@ -7,8 +7,8 @@ use lb_socks::{Address, Destination};
 /// Where the queries go. The default is a public resolver, as many devices use one; tests name their own.
 #[derive(Debug, Clone)]
 pub struct Resolver {
-    /// Its address, the target of the route's tunnel.
-    pub address: Destination,
+    /// Its addresses, the targets of the route's tunnel: the first, and the next when one does not answer.
+    pub addresses: Vec<Destination>,
     /// Its name: TLS and the `Host` header.
     pub name: String,
     /// The path of its DNS over HTTPS service.
@@ -20,10 +20,12 @@ pub struct Resolver {
 impl Default for Resolver {
     fn default() -> Resolver {
         Resolver {
-            address: Destination {
-                address: Address::V4(Ipv4Addr::new(1, 1, 1, 1)),
-                port: 443,
-            },
+            addresses: [Ipv4Addr::new(1, 1, 1, 1), Ipv4Addr::new(1, 0, 0, 1)]
+                .map(|ip| Destination {
+                    address: Address::V4(ip),
+                    port: 443,
+                })
+                .to_vec(),
             name: "cloudflare-dns.com".into(),
             path: "/dns-query".into(),
             extra_roots: Vec::new(),

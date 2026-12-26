@@ -53,6 +53,15 @@ impl Client {
         serde_json::from_str(&line).expect("json line")
     }
 
+    /// Whether the server has closed the connection (fails the test after 5 s).
+    pub async fn is_over(&mut self) -> bool {
+        let mut line = String::new();
+        let read = self.reader.read_line(&mut line);
+        let read = tokio::time::timeout(Duration::from_secs(5), read).await;
+        read.expect("the end within 5 s")
+            .is_ok_and(|size| size == 0)
+    }
+
     /// Sends `session.hello` listing `events` and returns the result.
     pub async fn hello(&mut self, events: &[&str]) -> Value {
         self.send(json!({"jsonrpc": "2.0", "id": 0, "method": "session.hello",

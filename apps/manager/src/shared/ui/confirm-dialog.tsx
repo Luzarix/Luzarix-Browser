@@ -1,4 +1,5 @@
 import * as React from "react";
+import { CircleHelp, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { Button } from "./button";
 import { Dialog } from "./dialog";
@@ -34,13 +35,15 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
         open={pending !== null}
         onOpenChange={(open) => !open && answer(false)}
         title={pending?.title ?? ""}
+        icon={pending?.danger ? TriangleAlert : CircleHelp}
+        hue={pending?.danger ? "danger" : "brand"}
         className="w-[min(440px,92vw)]"
         footer={
           <>
-            <Button variant="ghost" size="sm" onClick={() => answer(false)}>
+            <Button variant="ghost" onClick={() => answer(false)}>
               {t("confirm.cancel")}
             </Button>
-            <Button variant={pending?.danger ? "destructive" : "primary"} size="sm" autoFocus onClick={() => answer(true)}>
+            <Button variant={pending?.danger ? "destructive" : "primary"} autoFocus onClick={() => answer(true)}>
               {pending?.confirm}
             </Button>
           </>

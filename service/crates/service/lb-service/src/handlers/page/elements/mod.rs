@@ -7,6 +7,7 @@ pub(super) mod files;
 mod image;
 mod pointing;
 mod select;
+mod spot;
 mod standing;
 mod target;
 mod typing;

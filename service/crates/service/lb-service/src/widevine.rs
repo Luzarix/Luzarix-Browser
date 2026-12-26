@@ -11,31 +11,18 @@ use std::time::Duration;
 
 use lb_engine_store::component::ComponentStore;
 use lb_engine_store::widevine::{self, Installed};
-use tokio::sync::{Notify, watch};
 
-use crate::components::{CHECK_INTERVAL, TICK, requester};
+use crate::components::{CHECK_INTERVAL, Rounds, requester};
 use crate::service::Service;
 
 /// How long the first host waits for the module's download (about 10 MB).
 const FIRST_MODULE: Duration = Duration::from_secs(20);
 
-/// What the loop has done so far.
-#[derive(Debug, Clone, Copy, Default)]
-struct Progress {
-    /// The loop runs (it does in `lbd`; without it nobody would answer a wait).
-    runs: bool,
-    /// Rounds done.
-    rounds: u64,
-    /// The last round asked Google and got no answer or no module.
-    failed: bool,
-}
-
-/// The module's folder, the wake-up of its loop and what the loop has done.
+/// The module's folder and the rounds of its loop.
 #[derive(Debug)]
 pub struct Widevine {
     store: ComponentStore,
-    wake: Notify,
-    progress: watch::Sender<Progress>,
+    rounds: Rounds,
 }
 
 impl Widevine {
@@ -43,29 +30,13 @@ impl Widevine {
     pub fn new(folder: PathBuf) -> Widevine {
         Widevine {
             store: widevine::store(folder),
-            wake: Notify::new(),
-            progress: watch::Sender::new(Progress::default()),
+            rounds: Rounds::default(),
         }
     }
 
     /// Runs the loop's next round now (the setting changed).
     pub fn wake(&self) {
-        self.wake.notify_one();
-    }
-
-    /// Has the module fetched now and waits for the end of that try. After a failed one nobody waits: the loop tries
-    /// again by itself, and a computer without a way to Google must not hold up every start.
-    async fn fetch_first(&self) {
-        let mut progress = self.progress.subscribe();
-        let before = *progress.borrow_and_update();
-        if !before.runs || before.failed {
-            return;
-        }
-        self.wake();
-        let next = progress.wait_for(|now| now.rounds > before.rounds);
-        if tokio::time::timeout(FIRST_MODULE, next).await.is_err() {
-            tracing::warn!("the Widevine module is still on its way: this start goes without it");
-        }
+        self.rounds.wake();
     }
 }
 
@@ -85,7 +56,8 @@ pub fn version(service: &Service) -> Option<String> {
 /// Before a host starts: the module in its folder, or none while the setting is off.
 pub(crate) async fn prepare_host(service: &Service, host_data: &Path) {
     if service.settings().widevine && service.widevine.store.installed().is_none() {
-        service.widevine.fetch_first().await;
+        let rounds = &service.widevine.rounds;
+        rounds.fetch_now("the Widevine module", FIRST_MODULE).await;
     }
     if let Err(error) = widevine::place(given(service).as_ref(), host_data) {
         tracing::warn!(%error, "the Widevine module could not be given to an engine host");
@@ -94,18 +66,8 @@ pub(crate) async fn prepare_host(service: &Service, host_data: &Path) {
 
 /// The loop of `lbd`.
 pub async fn run(service: Arc<Service>) {
-    let Widevine { wake, progress, .. } = &service.widevine;
-    progress.send_modify(|now| now.runs = true);
-    let mut pause = crate::updates::FIRST_CHECK;
-    loop {
-        let _ = tokio::time::timeout(pause, wake.notified()).await;
-        let answered = round(&service).await;
-        progress.send_modify(|now| {
-            now.rounds += 1;
-            now.failed = !answered;
-        });
-        pause = TICK;
-    }
+    let service = service.as_ref();
+    service.widevine.rounds.run(|| round(service)).await;
 }
 
 /// One round: removes the module while the setting is off, else asks Google when a check is due. Returns whether
@@ -131,48 +93,4 @@ async fn round(service: &Service) -> bool {
         }
     }
     true
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn widevine() -> Widevine {
-        Widevine::new(PathBuf::from("no-such-folder"))
-    }
-
-    fn done(widevine: &Widevine, failed: bool) {
-        widevine.progress.send_modify(|now| {
-            now.rounds += 1;
-            now.failed = failed;
-        });
-    }
-
-    #[tokio::test(start_paused = true)]
-    async fn the_first_host_waits_for_the_round_it_asked_for() {
-        let widevine = Arc::new(widevine());
-        widevine.progress.send_modify(|now| now.runs = true);
-        let host = tokio::spawn({
-            let widevine = widevine.clone();
-            async move { widevine.fetch_first().await }
-        });
-        widevine.wake.notified().await;
-        assert!(!host.is_finished(), "the module is on its way");
-        done(&widevine, false);
-        host.await.expect("the start goes on");
-    }
-
-    #[tokio::test(start_paused = true)]
-    async fn nobody_waits_without_a_loop_after_a_failure_or_too_long() {
-        let widevine = widevine();
-        let start = tokio::time::Instant::now();
-        widevine.fetch_first().await;
-        widevine.progress.send_modify(|now| now.runs = true);
-        done(&widevine, true);
-        widevine.fetch_first().await;
-        assert_eq!(start.elapsed(), Duration::ZERO);
-        done(&widevine, false);
-        widevine.fetch_first().await;
-        assert_eq!(start.elapsed(), FIRST_MODULE);
-    }
 }

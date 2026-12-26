@@ -19,6 +19,7 @@ pub mod error;
 pub mod http_connect;
 pub mod names;
 pub mod proxy_url;
+mod ready;
 pub mod select;
 pub mod socks4;
 pub mod socks5;
@@ -26,6 +27,7 @@ pub mod timeouts;
 pub mod tls;
 pub mod udp;
 pub mod wire;
+mod without_udp;
 
 use std::fmt;
 use std::future::Future;
@@ -40,6 +42,7 @@ pub use names::{FixedNames, Resolve, Resolving, SystemNames, Unresolvable};
 pub use select::{Settings, direct, for_proxy};
 pub use timeouts::Timeouts;
 pub use udp::UdpAssociation;
+pub use without_udp::without_udp;
 
 /// A byte stream to a target: plain TCP, or a tunnel inside TLS to an HTTPS proxy.
 pub trait Stream: AsyncRead + AsyncWrite + Unpin + Send {}
@@ -66,6 +69,12 @@ pub trait Upstream: Send + Sync + fmt::Debug {
 
     /// Whether the protocol can carry UDP at all (whether a given proxy really relays it is probed by the relay).
     fn carries_udp(&self) -> bool;
+
+    /// Whether this way leads to targets on this computer. Through a proxy it does not: the proxy would look for them on
+    /// its own computer.
+    fn reaches_this_computer(&self) -> bool {
+        false
+    }
 
     /// The addresses of `host` as seen from this way out, for an engine that never resolves names itself (its UDP:
     /// QUIC, WebRTC). [`UpstreamError::ResolveUnsupported`] unless the way out resolves names.

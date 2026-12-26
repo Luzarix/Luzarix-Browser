@@ -49,7 +49,7 @@ function Account({ single }: { single: Single }) {
           <Input data-testid="proxy-password" type={shown ? "text" : "password"} autoComplete="new-password" disabled={socks4} value={socks4 ? "" : fields.password}
             placeholder={t(socks4 ? "proxies.no_password" : "proxies.optional")} className="pr-10 disabled:opacity-45" onChange={(event) => change({ password: event.target.value })} />
           <button type="button" tabIndex={-1} disabled={socks4} aria-label={t(shown ? "proxies.password_hide" : "proxies.password_show")} onClick={() => setShown(!shown)}
-            className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-text-3 hover:text-foreground disabled:hidden">
+            className="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-text-3 transition-colors duration-100 hover:bg-white/[0.08] hover:text-foreground disabled:hidden">
             <Icon className="size-4" />
           </button>
         </div>
@@ -82,7 +82,7 @@ function Extras({ single }: { single: Single }) {
 export function SingleForm({ single, service, onService }: { single: Single; service: string; onService: (service: string) => void }) {
   const { t } = useI18n();
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-4">
       <Segmented testId="proxy-type" value={single.fields.protocol} options={TYPES} onChange={(protocol) => single.change({ protocol })} />
       <Address single={single} />
       <Account single={single} />

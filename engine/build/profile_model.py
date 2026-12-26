@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 
 import common
+from gpu_family import with_sisters
 from profile_keyboard import keyboard_of_language
 
 CATALOG = common.ENGINE.parent / "service" / "crates" / "logic" / "lb-catalog" / "data"
@@ -76,6 +77,14 @@ def position(setting, resolved: dict | None) -> dict | None:
     return None if setting == "block" else resolved
 
 
+def quic_of(network: dict, resolved: dict) -> bool:
+    """HTTP/3 is on unless it is switched off or the route carries no UDP."""
+    on = resolved.get("quic")
+    if on is None:
+        on = (resolved.get("exit") or {}).get("udp", True)
+    return network.get("quic", "auto") == "auto" and on
+
+
 def settings_of(profile: dict, resolved: dict) -> dict:
     """The values of the model that come from the profile's locale and network settings."""
     locale, network = profile.get("locale") or {}, profile.get("network") or {}
@@ -83,8 +92,8 @@ def settings_of(profile: dict, resolved: dict) -> dict:
     keyboard = chosen(profile["device"].get("keyboard"), resolved.get("keyboard"),
                       keyboard_of_language(languages[0]))
     exit_ = resolved.get("exit") or {}
-    webrtc = chosen(network.get("webrtc"), resolved.get("webrtc"), "proxy_udp" if exit_.get("udp") else "tcp_only")
-    out = {"languages": languages, "keyboard": keyboard, "webrtc": webrtc, "quic": bool(resolved.get("quic")),
+    webrtc = chosen(network.get("webrtc"), None, "proxy_udp")
+    out = {"languages": languages, "keyboard": keyboard, "webrtc": webrtc, "quic": quic_of(network, resolved),
            "timezone": chosen(locale.get("timezone"), resolved.get("timezone"), "UTC"),
            "behavior": profile.get("behavior") or {"input": "natural"}, "noise": profile["noise"]}
     # Like the service's model, which leaves empty lists out.
@@ -102,8 +111,9 @@ def expand(profile: dict, resolved: dict) -> dict:
     """The engine model of a profile (or of a generated device with its seed)."""
     records, device = catalogue(), profile["device"]
     settings = settings_of(profile, resolved)
+    gpus = with_sisters(records.get("gpu_sets", []), records.get("gpu_cards", []))
     model = {"device": device,
-             "gpu": find(records.get("gpu_sets", []), device.get("gpu") or {}) or {"set": device.get("gpu")},
+             "gpu": find(gpus, device.get("gpu") or {}) or {"set": device.get("gpu")},
              "fonts": font_families(records.get("font_sets", []), device),
              "voices": voice_document(records.get("voice_sets", []), device), **settings}
     keys = keyboard_keys(records.get("keyboard_layouts", []), device["os"]["name"], settings["keyboard"])

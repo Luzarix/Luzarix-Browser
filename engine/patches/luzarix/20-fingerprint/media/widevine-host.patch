@@ -1,0 +1,28 @@
+diff --git a/chrome/common/media/cdm_host_file_path.cc b/chrome/common/media/cdm_host_file_path.cc
+--- a/chrome/common/media/cdm_host_file_path.cc
++++ b/chrome/common/media/cdm_host_file_path.cc
+@@ -19,7 +19,8 @@
+ #include "base/apple/bundle_locations.h"
+ #endif
+ 
+-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
++// Luzarix: this program's own files, unsigned (row 17).
++#if BUILDFLAG(GOOGLE_CHROME_BRANDING) || BUILDFLAG(IS_WIN)
+ 
+ namespace {
+ 
+@@ -105,7 +106,7 @@
+ #endif  // BUILDFLAG(IS_WIN)
+ }
+ 
+-#else  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
++#else  // BUILDFLAG(GOOGLE_CHROME_BRANDING) || BUILDFLAG(IS_WIN)
+ 
+ void AddCdmHostFilePaths(
+     std::vector<media::CdmHostFilePath>* cdm_host_file_paths) {
+@@ -113,4 +114,4 @@
+                       "verify the host.";
+ }
+ 
+-#endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
++#endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING) || BUILDFLAG(IS_WIN)

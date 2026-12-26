@@ -1,18 +1,16 @@
 import { Network } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ServiceSettings } from "@/shared/api/types";
-import { Field, Input } from "@/shared/ui/input";
-import { Section, type Change } from "./sections";
-
-export const LIST_CLASS =
-  "min-h-20 w-full rounded-[10px] border border-line bg-surface-2/70 px-3 py-2 font-mono text-[13px] focus:border-brand-400/70 focus:outline-none";
+import { Card } from "@/shared/ui/card";
+import { Field, Input, TextArea } from "@/shared/ui/input";
+import type { Change } from "./sections";
 
 /** DNS-over-HTTPS, the services that tell a proxy's exit IP, and the user's own GeoIP database. */
 export function NetworkSection({ draft, change }: { draft: ServiceSettings; change: Change }) {
   const { t } = useI18n();
   const services = (draft.ip_check_services ?? []).join("\n");
   return (
-    <Section icon={Network} title={t("settings.network")}>
+    <Card lit icon={Network} title={t("settings.network")}>
       <Field label={t("settings.doh")} hint={t("settings.doh_hint")}>
         <Input defaultValue={draft.dns_over_https.url} spellCheck={false}
           onBlur={(event) => {
@@ -32,7 +30,7 @@ export function NetworkSection({ draft, change }: { draft: ServiceSettings; chan
           }} />
       </Field>
       <Field label={t("settings.ip_services")} hint={t("settings.ip_services_hint")}>
-        <textarea defaultValue={services} rows={3} spellCheck={false} className={LIST_CLASS}
+        <TextArea mono defaultValue={services} rows={3} spellCheck={false}
           onBlur={(event) => {
             const list = event.target.value.split(/\s+/).filter((url) => /^https?:\/\/\S+$/.test(url));
             change((d) => ({ ...d, ip_check_services: list }));
@@ -45,6 +43,6 @@ export function NetworkSection({ draft, change }: { draft: ServiceSettings; chan
             change((d) => ({ ...d, geoip_database: path === "" ? undefined : path }));
           }} />
       </Field>
-    </Section>
+    </Card>
   );
 }

@@ -12,7 +12,10 @@ use lb_launcher::Host;
 use lb_profile_schema::ProfileId;
 use tokio::sync::watch;
 
-use super::{StartRequest, counters, geo, host_events, in_use, launch, model, network, pid_files};
+use super::{
+    StartRequest, counters, exit_system, exit_values, exit_watch, host_events, in_use, launch,
+    model, network, pid_files,
+};
 use crate::service::Service;
 
 /// What a run needs besides the profile: how it was asked for, its engine and its way out.
@@ -64,12 +67,13 @@ pub(crate) async fn run(
         .hosts()
         .remove(&id)
         .is_some_and(|h| h.stopping.load(Ordering::SeqCst));
-    let _ = exited.send(true);
     match outcome {
         Ok(()) | Err(_) if stopping => set_status(&service, &id, RunStatus::Stopped, None),
         Ok(()) => set_status(&service, &id, RunStatus::Stopped, None),
         Err(problem) => crashed(&service, id, request, problem),
     }
+    // After the status: who waited for the end may start the profile, export it or delete it right away.
+    let _ = exited.send(true);
 }
 
 /// Ends the engine's other processes. The profile has stopped when they are gone: only then may its files be used
@@ -102,8 +106,10 @@ async fn bring_up(
     install: &EngineInstall,
     way: lb_gateway::Way,
 ) -> Result<Host, String> {
-    geo::pin(service, id, &way).await;
+    exit_system::compare(service, id, &way);
+    exit_values::pin(service, id, &way).await;
     let network = network::open(service, id, way).await?;
+    crate::default_extension::prepare_profile(service, id).await;
     let params =
         model::open_params(service, id, request, network.route()).map_err(|e| e.message)?;
     let host_data = service.layout.host_data(id);
@@ -132,6 +138,7 @@ async fn bring_up(
     if let Some(pid) = host.process.id() {
         let _ = pid_files::write(&service.layout, &host.id, pid, &install.executable);
     }
+    exit_watch::start(service, id, network.token());
     if let Some(running) = service.runtime.hosts().get_mut(id) {
         running.link = Some(host.link.clone());
         running.network = Some(network);

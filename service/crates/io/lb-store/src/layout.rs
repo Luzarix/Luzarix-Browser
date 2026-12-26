@@ -87,6 +87,11 @@ impl StoreLayout {
         self.root.join("components").join("WidevineCdm")
     }
 
+    /// The Chrome Web Store's package of the extension every Google Chrome has (fetched by the service too).
+    pub fn default_extension(&self) -> PathBuf {
+        self.root.join("components").join("DefaultExtension")
+    }
+
     /// Google's TranslateKit library and language packs (never part of a release: the service fetches them).
     pub fn translate_kit(&self) -> PathBuf {
         self.root.join("components").join("TranslateKit")

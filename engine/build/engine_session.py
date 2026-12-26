@@ -17,10 +17,14 @@ import subprocess
 import tempfile
 import threading
 import time
+from collections.abc import Callable
 from ctypes import wintypes
 from dataclasses import dataclass, field
+from email.message import Message
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+import desktop_rights
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -37,7 +41,9 @@ class Pages:
     """A loopback server: `pages[path]` for GET, every POST body (JSON) appended to `reports`.
 
     `headers[path]` adds response headers to a page; `tls` serves HTTPS. Each connection has its own thread: Chrome
-    opens some ahead of need and leaves them idle. Every GET is logged in `requests` (path, host, headers).
+    opens some ahead of need and leaves them idle. Every GET is logged in `requests` (path, host, headers); one of a
+    path in `delays` is answered that many seconds later. A POST to a path in `answers` gets what the function there
+    makes of its headers (status, headers, body) instead.
     """
 
     def __init__(self, pages: dict[str, bytes], headers: dict[str, dict[str, str]] | None = None,
@@ -47,6 +53,8 @@ class Pages:
         self.headers = headers or {}
         self.reports: list = []
         self.requests: list[dict] = []
+        self.delays: dict[str, float] = {}
+        self.answers: dict[str, Callable[[Message], tuple[int, dict[str, str], bytes]]] = {}
         owner = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -54,6 +62,7 @@ class Pages:
                 path = self.path.split("?")[0]
                 owner.requests.append({"path": path, "host": self.headers.get("Host", ""),
                                        "headers": {k.lower(): v for k, v in self.headers.items()}})
+                time.sleep(owner.delays.get(path, 0))
                 body = owner.pages.get(path)
                 self.send_response(200 if body is not None else 404)
                 kind = CONTENT_TYPES.get(Path(path).suffix, "text/html; charset=utf-8")
@@ -64,9 +73,17 @@ class Pages:
                 self.wfile.write(body or b"")
 
             def do_POST(self):
-                owner.reports.append(json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0)))))
-                self.send_response(204)
+                body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                status, headers, answer = 204, {}, b""
+                if self.path in owner.answers:
+                    status, headers, answer = owner.answers[self.path](self.headers)
+                else:
+                    owner.reports.append(json.loads(body))
+                self.send_response(status)
+                for name, value in headers.items():
+                    self.send_header(name, value)
                 self.end_headers()
+                self.wfile.write(answer)
 
             def log_message(self, *args):
                 pass
@@ -201,6 +218,7 @@ class Session:
         self._desktop_handle = user32.CreateDesktopW(self.desktop, None, None, 0, GENERIC_ALL, None)
         if not self._desktop_handle:
             raise OSError(ctypes.get_last_error(), "CreateDesktopW failed")
+        desktop_rights.as_the_users(self._desktop_handle)
         start_on_desktop(command, f"WinSta0\\{self.desktop}")
 
     def pids(self) -> set[int]:

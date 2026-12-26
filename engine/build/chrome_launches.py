@@ -1,13 +1,12 @@
-"""Features Google switched for every Chrome of the pinned version through its field trials, which pages can see.
+"""Features Google switched for every Chrome of the pinned version through its field trials, which sites can see.
 
 ungoogled-chromium applies no field-trial seed, so an engine without these launches differs from every Google Chrome
 of its version (2026-12-19: fenced frames still exposed, navigator.globalPrivacyControl missing). This reads the public
 stable Windows seed of the pinned milestone, keeps the studies that reach every desktop Chrome of the version (no
 country, locale, hardware, enterprise, Google-group or layer filter) and their experiments of 99 % or more, and of
-those the features pages can see: Blink's runtime features, the base features content maps onto them and the network
-features a server sees in the handshake or in the request headers. It writes
-`engine/src/luzarix/core/chrome/launches.h`, which the engine adds to its feature switches at start; `--check` says
-whether the file still lists what the seed launches.
+those the features pages can see (Blink's runtime features and the base features content maps onto them) and those servers
+can see (the network stack's, with their parameters). It writes `engine/src/luzarix/core/chrome/launches.h`, which the
+engine adds to its feature switches at start; `--check` says whether the file still lists what the seed launches.
 
 Usage: python engine/build/chrome_launches.py [--root <work root>] [--seed <file>] [--check]
 """
@@ -18,17 +17,16 @@ import argparse
 import datetime
 import re
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
+from typing import NamedTuple
 
 import common
 
 OUT = common.ENGINE / "src" / "luzarix" / "core" / "chrome" / "launches.h"
 SEED_URL = "https://clientservices.googleapis.com/chrome-variations/seed?osname=win&channel=stable&milestone={}"
 LAUNCH_SHARE = 0.99
-# Base features of the network stack that change the TLS handshake or the headers of a request.
-SERVER_VISIBLE = {"EnableTLS13EarlyData", "FrameAncestorsHeader", "FrameTopHeader", "SuppressTLS12FalseStart",
-                  "TLSKeyExchangeECCPreferP384", "UseNewAlpsCodepointHttp2"}
 STABLE, WINDOWS, DESKTOP, X86_64 = 3, 0, 0, 0
 # Filter fields (components/variations/proto/study.proto) that narrow a study to part of the stable population.
 AUDIENCE_FIELDS = {6: "locale", 8: "hardware_class", 9: "exclude_hardware_class", 10: "country",
@@ -36,6 +34,12 @@ AUDIENCE_FIELDS = {6: "locale", 8: "hardware_class", 9: "exclude_hardware_class"
                    17: "max_os_version", 18: "is_enterprise", 19: "policy_restriction", 22: "google_group",
                    23: "exclude_google_group", 24: "hardware_manufacturer", 25: "exclude_hardware_manufacturer",
                    26: "enterprise_group", 27: "exclude_enterprise_group"}
+
+
+class Launch(NamedTuple):
+    enabled: bool
+    source: str  # "study / experiment"
+    params: tuple[tuple[str, str], ...] = ()
 
 
 def varint(data: bytes, at: int) -> tuple[int, int]:
@@ -109,9 +113,9 @@ def reaches_everyone(study: dict[int, list], version: str) -> bool:
     return not any(number in flt and value in enums(flt[number]) for number, value in {14: DESKTOP, 21: X86_64}.items())
 
 
-def launches(seed: bytes, version: str) -> dict[str, tuple[bool, str]]:
-    """Feature → (enabled, "study / experiment") of the launched experiments of studies that reach everyone."""
-    found: dict[str, tuple[bool, str]] = {}
+def launches(seed: bytes, version: str) -> dict[str, Launch]:
+    """Feature → what the launched experiments of studies that reach everyone make of it."""
+    found: dict[str, Launch] = {}
     for raw in message(seed).get(2, []):
         study = message(raw)
         if not reaches_everyone(study, version):
@@ -123,27 +127,49 @@ def launches(seed: bytes, version: str) -> dict[str, tuple[bool, str]]:
                 continue
             association = message(experiment[12][0])
             source = f"{text(study, 1)} / {text(experiment, 1)}"
+            params = tuple((text(p, 1), text(p, 2)) for p in map(message, experiment.get(6, [])))
             for number, enabled in ((1, True), (2, False)):
                 for name in association.get(number, []):
-                    found[name.decode("utf-8")] = (enabled, source)
+                    found[name.decode("utf-8")] = Launch(enabled, source, params if enabled else ())
     return found
 
 
 def web_visible(src: Path) -> set[str]:
-    """Blink's runtime features (and their base features), those content maps onto them, and what servers see."""
+    """Blink's runtime features (and their base features) and the base features content maps onto them."""
     blink = (src / "third_party/blink/renderer/platform/runtime_enabled_features.json5").read_text(encoding="utf-8")
     names = set(re.findall(r'\bname:\s*"([A-Za-z0-9_]+)"', blink))
     names |= set(re.findall(r'\bbase_feature:\s*"([A-Za-z0-9_]+)"', blink))
     content = (src / "content/child/runtime_features.cc").read_text(encoding="utf-8")
-    return names | SERVER_VISIBLE | {name[1:] for name in re.findall(r"features::(k[A-Za-z0-9_]+)", content)}
+    return names | {name[1:] for name in re.findall(r"features::(k[A-Za-z0-9_]+)", content)}
 
 
-def header(found: dict[str, tuple[bool, str]], version: str, serial: str) -> str:
+def server_visible(features: str, found: dict[str, Launch]) -> set[str]:
+    """The launched features of the network stack (`features`: net/base/features.cc) that differ from its code."""
+    declared = re.findall(r"BASE_FEATURE\(\s*k(\w+)\s*,\s*(?:\"\w+\"\s*,)?\s*base::FEATURE_(ENABLED|DISABLED)", features)
+    return {name for name, state in declared if name in found
+            and (found[name].enabled != (state == "ENABLED") or found[name].params)}
+
+
+def entry(name: str, launch: Launch) -> str:
+    """A feature as the switches name it: `Name` or `Name:param/value/param/value`, with escaped values."""
+    def escaped(value: str) -> str:
+        return urllib.parse.quote(value, safe="").replace(".", "%2E")
+
+    pairs = "/".join(f"{escaped(key)}/{escaped(value)}" for key, value in launch.params)
+    return f"{name}:{pairs}" if pairs else name
+
+
+def header(found: dict[str, Launch], version: str, serial: str) -> str:
     def rows(enabled: bool) -> str:
-        names = sorted(name for name, (on, _) in found.items() if on == enabled)
-        return "".join(f'    "{name}",  // {found[name][1]}\n' for name in names)
+        names = sorted(name for name, launch in found.items() if launch.enabled == enabled)
+        return "".join(f"    // {found[name].source}\n{literal(entry(name, found[name]))}" for name in names)
 
-    count_on = sum(1 for on, _ in found.values() if on)
+    def literal(value: str) -> str:
+        """One C++ string, over several lines of at most 80 characters where it is long."""
+        parts = [value[at:at + 70] for at in range(0, len(value), 70)]
+        return "\n".join(f'    "{part}"' for part in parts) + ",\n"
+
+    count_on = sum(1 for launch in found.values() if launch.enabled)
     return (
         "// Copyright 2026 The Luzarix Browser Authors\n"
         "// SPDX-License-Identifier: Apache-2.0\n"
@@ -152,7 +178,8 @@ def header(found: dict[str, tuple[bool, str]], version: str, serial: str) -> str
         "#ifndef LUZARIX_CORE_CHROME_LAUNCHES_H_\n#define LUZARIX_CORE_CHROME_LAUNCHES_H_\n\n"
         "#include <array>\n\nnamespace luzarix::core {\n\n"
         "// Features every Google Chrome of this version runs with, through a field\n"
-        "// trial launched to everyone, that pages can see.\n"
+        "// trial launched to everyone, that pages or servers can see; entries as in\n"
+        "// --enable-features, some with parameters.\n"
         f"inline constexpr std::array<const char*, {count_on}> kLaunchedOn = {{\n{rows(True)}}};\n"
         f"inline constexpr std::array<const char*, {len(found) - count_on}> kLaunchedOff = {{\n{rows(False)}}};\n\n"
         "}  // namespace luzarix::core\n\n#endif  // LUZARIX_CORE_CHROME_LAUNCHES_H_\n")
@@ -173,11 +200,13 @@ def main(argv: list[str] | None = None) -> int:
     version = layout.version
     seed = args.seed.read_bytes() if args.seed else urllib.request.urlopen(
         SEED_URL.format(version.split(".")[0]), timeout=60).read()
-    visible = web_visible(layout.src)
-    found = {name: value for name, value in launches(seed, version).items() if name in visible}
+    launched = launches(seed, version)
+    network = (layout.src / "net/base/features.cc").read_text(encoding="utf-8")
+    visible = web_visible(layout.src) | server_visible(network, launched)
+    found = {name: launch for name, launch in launched.items() if name in visible}
     made = header(found, version, text(message(seed), 1))
-    for name, (enabled, source) in sorted(found.items()):
-        print(f"{'on ' if enabled else 'off'} {name}  ({source})")
+    for name, launch in sorted(found.items()):
+        print(f"{'on ' if launch.enabled else 'off'} {entry(name, launch)}  ({launch.source})")
     if args.check:
         same = OUT.exists() and body(OUT.read_text(encoding="utf-8")) == body(made)
         print(f"{OUT.name}: {'current' if same else 'differs from the seed: run without --check'}")

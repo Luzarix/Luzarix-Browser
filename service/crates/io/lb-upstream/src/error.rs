@@ -12,8 +12,10 @@ pub enum UpstreamError {
     Timeout(&'static str),
     /// The proxy refused the credentials, or wants some and none were given.
     Auth(String),
-    /// The proxy could not or would not reach the target.
+    /// The proxy would not connect to the target, or the target refused.
     Refused(String),
+    /// The proxy could not reach the target; another try may succeed.
+    Unreached(String),
     /// The proxy answered something that is not its protocol.
     Protocol(String),
     /// TLS to the proxy failed.
@@ -35,6 +37,7 @@ impl fmt::Display for UpstreamError {
             Self::Timeout(step) => write!(f, "timed out: {step}"),
             Self::Auth(why) => write!(f, "proxy authentication failed: {why}"),
             Self::Refused(why) => write!(f, "the proxy refused the connection: {why}"),
+            Self::Unreached(why) => write!(f, "the proxy could not reach the target: {why}"),
             Self::Protocol(why) => write!(f, "unexpected proxy answer: {why}"),
             Self::Tls(why) => write!(f, "TLS to the proxy failed: {why}"),
             Self::Resolve(why) => write!(f, "name resolution failed: {why}"),

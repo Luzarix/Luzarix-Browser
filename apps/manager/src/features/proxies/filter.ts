@@ -1,5 +1,6 @@
 /** Search and state filter of the proxy list. Pure functions. */
 
+import { EXIT_SYSTEMS } from "@/shared/api/proxy-types";
 import type { ProxyInfo } from "@/shared/api/types";
 
 /** Every proxy, those that worked at the last check, or those that did not. */
@@ -20,8 +21,8 @@ function inState(proxy: ProxyInfo, state: StateChoice): boolean {
 export function filterProxies(proxies: ProxyInfo[], { search, state }: ProxyFilter): ProxyInfo[] {
   const wanted = search.trim().toLowerCase();
   return proxies.filter((proxy) => {
-    const exit = proxy.last_check?.exit;
-    const text = [proxy.name, `${proxy.host}:${proxy.port}`, proxy.protocol, exit?.country, exit?.city, ...(exit?.ips ?? []), ...(proxy.tags ?? [])].join(" ");
+    const { exit, system } = proxy.last_check ?? {};
+    const text = [proxy.name, `${proxy.host}:${proxy.port}`, proxy.protocol, exit?.country, exit?.city, system && EXIT_SYSTEMS[system], ...(exit?.ips ?? []), ...(proxy.tags ?? [])].join(" ");
     return inState(proxy, state) && text.toLowerCase().includes(wanted);
   });
 }

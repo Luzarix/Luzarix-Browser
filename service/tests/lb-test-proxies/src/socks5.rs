@@ -14,7 +14,7 @@ use tokio::io::AsyncWriteExt;
 use tokio::net::TcpStream;
 
 use crate::serve::{connect_target, listen, pipe};
-use crate::{ProxyOptions, Seen, TestServer, relay};
+use crate::{ProxyOptions, Seen, TestServer, one_less, relay};
 
 /// A SOCKS5 proxy.
 pub async fn socks5_proxy(options: ProxyOptions) -> TestServer {
@@ -107,6 +107,9 @@ async fn connect(
 ) -> io::Result<()> {
     let host = host_of(&target.address);
     seen.push(format!("{host}:{}", target.port));
+    if one_less(&options.refusals) {
+        return reply(&mut client, ReplyCode::HostUnreachable, nowhere()).await;
+    }
     match connect_target(&options.names, &host, target.port).await {
         Ok(stream) => {
             reply(&mut client, ReplyCode::Succeeded, nowhere()).await?;

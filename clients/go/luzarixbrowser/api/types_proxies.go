@@ -4,6 +4,19 @@ package api
 
 // Types of `proxies`.
 
+// ExitSystem: The family of systems whose TCP handshake a site sees.
+type ExitSystem string
+
+// Values of ExitSystem.
+const (
+	// Microsoft Windows.
+	ExitSystemWindows ExitSystem = "windows"
+	// Linux and Android: routers, servers, phones, TV boxes.
+	ExitSystemLinux ExitSystem = "linux"
+	// macOS and iOS.
+	ExitSystemApple ExitSystem = "apple"
+)
+
 // ProxyAddParams: Params of `proxies.add`.
 type ProxyAddParams struct {
 	// The proxy.
@@ -45,6 +58,16 @@ type ProxyCheck struct {
 	LatencyMs *uint32 `json:"latency_ms,omitzero"`
 	// Exit IP, country, city, UDP support.
 	Exit *Exit `json:"exit,omitzero"`
+	// The system of the device it leaves by, as sites read it from the TCP handshake. A profile of another system
+	// behind it is recognised as one behind a proxy. Absent when the service that tells it did not answer.
+	System *ExitSystem `json:"system,omitzero"`
+	// The last check that still found another exit address: the proxy has the present one since a later moment.
+	// Absent while no change was seen.
+	ExitAfter *Timestamp `json:"exit_after,omitzero"`
+	// The shortest life of an exit address, in seconds, of those the checks saw come and go although nobody asked
+	// for another one: no address lasted longer than this in that case. Sites see the address change during a visit
+	// then.
+	ExitLastsS *uint32 `json:"exit_lasts_s,omitzero"`
 	// The proxy resolves host names itself (no local DNS).
 	RemoteDns bool `json:"remote_dns,omitzero"`
 	// The exit has IPv6.

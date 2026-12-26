@@ -4,6 +4,9 @@ import type { Cursor } from './common.ts';
 import type { Exit } from './common_2.ts';
 import type { ProxyId, ProxyUrl, Timestamp } from './common_3.ts';
 
+/** The family of systems whose TCP handshake a site sees. */
+export type ExitSystem = 'windows' | 'linux' | 'apple';
+
 /** Params of `proxies.add`. */
 export interface ProxyAddParams {
   /** The proxy. */
@@ -29,6 +32,22 @@ export interface ProxyCheck {
   latency_ms?: number | null;
   /** Exit IP, country, city, UDP support. */
   exit?: Exit | null;
+  /**
+   * The system of the device it leaves by, as sites read it from the TCP handshake. A profile of another system
+   * behind it is recognised as one behind a proxy. Absent when the service that tells it did not answer.
+   */
+  system?: ExitSystem | null;
+  /**
+   * The last check that still found another exit address: the proxy has the present one since a later moment.
+   * Absent while no change was seen.
+   */
+  exit_after?: Timestamp | null;
+  /**
+   * The shortest life of an exit address, in seconds, of those the checks saw come and go although nobody asked
+   * for another one: no address lasted longer than this in that case. Sites see the address change during a
+   * visit then.
+   */
+  exit_lasts_s?: number | null;
   /** The proxy resolves host names itself (no local DNS). */
   remote_dns?: boolean;
   /** The exit has IPv6. */

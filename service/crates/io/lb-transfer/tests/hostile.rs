@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use common::{PROFILE_ID, identity, request, scratch, sender_profile};
 use lb_transfer::crypto::encryption::{Protect, decrypt, encrypt};
-use lb_transfer::export::writer::append;
+use lb_transfer::export::archive::append;
 use lb_transfer::{TransferIdentity, TransferProblem};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -83,7 +83,7 @@ fn write(case: &Case, manifest: &Value, entries: &Entries, signer: &TransferIden
         std::fs::File::create(&target).expect("file"),
     )
     .expect("age");
-    lb_transfer::compress::compress(raw.as_slice(), &mut out).expect("zstd");
+    lb_transfer::compress::compress(raw.as_slice(), raw.len() as u64, &mut out).expect("zstd");
     out.finish().expect("finish");
     target
 }
@@ -98,8 +98,8 @@ fn line(path: &str, bytes: &[u8], class: &str, part: &str) -> Value {
 
 fn refused(case: &Case, file: &Path, needle: &str) {
     let staging = case.root.join("recipient/profiles/.import-x");
-    let error =
-        lb_transfer::import::unpack(file, &case.recipient, None, &staging).expect_err(needle);
+    let error = lb_transfer::import::unpack(file, &case.recipient, None, &staging, |_, _| ())
+        .expect_err(needle);
     assert_eq!(error.problem, TransferProblem::Rejected, "{error}");
     assert!(error.message.contains(needle), "{needle:?} not in {error}");
     assert!(!staging.exists(), "nothing stays behind ({needle})");
@@ -216,6 +216,6 @@ fn retarget(case: &Case, target: &Path) {
         std::fs::File::create(target).expect("file"),
     )
     .expect("age");
-    lb_transfer::compress::compress(raw.as_slice(), &mut out).expect("zstd");
+    lb_transfer::compress::compress(raw.as_slice(), raw.len() as u64, &mut out).expect("zstd");
     out.finish().expect("finish");
 }

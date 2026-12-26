@@ -40,6 +40,11 @@ pub struct Installed {
     pub from_store: bool,
 }
 
+/// Whether the profile in `user_data` ever ran: Chromium's own profile folder is there.
+pub fn ran(user_data: &Path) -> bool {
+    user_data.join(PROFILE).exists()
+}
+
 /// The extensions of the profile in `user_data`, by name.
 pub fn read(user_data: &Path) -> Vec<Installed> {
     let profile = user_data.join(PROFILE);

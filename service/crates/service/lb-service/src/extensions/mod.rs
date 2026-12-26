@@ -22,6 +22,7 @@ use lb_profile_schema::validation::MessageKey;
 use serde_json::Value;
 
 use crate::errors::{ApiResult, error, from_store};
+use crate::holds::Refusal;
 use crate::service::Service;
 
 /// Most extensions that are on in one profile (`start.extensions`).
@@ -42,6 +43,9 @@ pub(crate) fn library(service: &Service) -> Library {
 
 /// Where the extensions of a profile are changed now; `busy` while it starts or stops.
 pub(crate) fn place(service: &Service, id: &ProfileId) -> ApiResult<Place> {
+    if service.registry.in_use(id) {
+        return Err(Refusal::InUse.told(""));
+    }
     match service.registry.status(id) {
         RunStatus::Running => service.runtime.link(id).map(Place::Open),
         RunStatus::Stopped | RunStatus::Crashed => Ok(Place::Closed(service.layout.user_data(id))),

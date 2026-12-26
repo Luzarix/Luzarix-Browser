@@ -170,10 +170,6 @@ async fn click_and_type(browser: &Browser, profile: ProfileSelector, geometry: G
             "/1/params/event",
             json!({"action": "up", "x": 100.0, "y": 50.0}),
         ),
-        (
-            "/2/params/events/1/event",
-            json!({"kind": "wheel", "x": 100.0, "y": 50.0, "delta_y": 100.0}),
-        ),
         ("/3/params/event", json!({"action": "down", "code": "KeyA"})),
     ] {
         let event = sent.pointer(step).unwrap_or(&Value::Null);
@@ -181,6 +177,20 @@ async fn click_and_type(browser: &Browser, profile: ProfileSelector, geometry: G
             assert!(same(&event[name], value), "{step} {name} in {answer}");
         }
     }
+    // A mouse's wheel turns by one notch, the touchpad of a laptop by many small steps.
+    let turned: f64 = sent[2]["params"]["events"]
+        .as_array()
+        .expect("a schedule")
+        .iter()
+        .map(|timed| &timed["event"])
+        .filter(|event| event["kind"] == "wheel")
+        .inspect(|event| {
+            let there = same(&event["x"], &json!(100.0)) && same(&event["y"], &json!(50.0));
+            assert!(there, "the wheel elsewhere in {answer}");
+        })
+        .filter_map(|event| event["delta_y"].as_f64())
+        .sum();
+    assert!((turned - 100.0).abs() < 1.0, "turned {turned} in {answer}");
 }
 
 /// Equal values; a whole number may be written with or without its fraction.

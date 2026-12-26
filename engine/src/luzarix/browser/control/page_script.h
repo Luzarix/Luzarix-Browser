@@ -1,8 +1,8 @@
 // Copyright 2026 The Luzarix Browser Authors
 // SPDX-License-Identifier: Apache-2.0
 
-#ifndef LUZARIX_BROWSER_CONTROL_ISOLATED_EVAL_H_
-#define LUZARIX_BROWSER_CONTROL_ISOLATED_EVAL_H_
+#ifndef LUZARIX_BROWSER_CONTROL_PAGE_SCRIPT_H_
+#define LUZARIX_BROWSER_CONTROL_PAGE_SCRIPT_H_
 
 #include <string>
 
@@ -17,9 +17,9 @@ class WebContents;
 namespace luzarix::control {
 
 // Evaluates |expression| in |contents|'s primary main frame, optionally waiting
-// for a returned Promise, and passes `{value, type, exception?}` to |done|.
-// When |isolated_world| is true, nothing touches the page's own JavaScript
-// world.
+// for a returned promise, and passes `{value, type, exception?}` to |done|: as
+// soon as the renderer has it, after |timeout| at the latest. When
+// |isolated_world| is true, nothing touches the page's own JavaScript world.
 void EvaluateInPage(content::WebContents* contents,
                     const std::string& expression,
                     bool isolated_world,
@@ -29,4 +29,4 @@ void EvaluateInPage(content::WebContents* contents,
 
 }  // namespace luzarix::control
 
-#endif  // LUZARIX_BROWSER_CONTROL_ISOLATED_EVAL_H_
+#endif  // LUZARIX_BROWSER_CONTROL_PAGE_SCRIPT_H_

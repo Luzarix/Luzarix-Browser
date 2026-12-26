@@ -1,0 +1,128 @@
+/* The surfaces everything stands on. All of them are opaque: a row that lights up under the pointer repaints one plain
+   surface and not the lights of the window behind it. */
+
+@layer components {
+  /* The ground of the window: the website's night sky, its light coming from two corners. */
+  .lx-ground {
+    background:
+      radial-gradient(900px 520px at 4% -14%, rgba(56, 98, 240, 0.34), transparent 66%),
+      radial-gradient(760px 560px at 104% 108%, rgba(123, 92, 255, 0.2), transparent 66%),
+      linear-gradient(180deg, #0c1430, var(--lx-ink));
+  }
+
+  /* The sheet a page lies on. Its upper corner is lit in the hue of the page. */
+  .lx-sheet {
+    position: relative;
+    background:
+      radial-gradient(680px 250px at 14% 0, var(--hue-bloom), transparent 72%),
+      radial-gradient(520px 200px at 92% 0, rgba(123, 92, 255, 0.17), transparent 72%),
+      linear-gradient(180deg, #131d3e, #0e1732 340px);
+    border: 1px solid var(--lx-glass-border);
+    box-shadow: var(--lx-e-3);
+  }
+  /* The website's seam: a line of light along the upper edge. */
+  .lx-sheet::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: -1px 24px auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--hue-edge) 18%, rgba(185, 204, 255, 0.75) 34%, var(--hue-edge) 52%, transparent);
+  }
+
+  /* A raised surface: lighter than the ground, most of all along the top, where the light comes from. */
+  .lx-panel {
+    background: linear-gradient(180deg, #1b284e, #152041 46%, #121c39);
+    border: 1px solid var(--lx-glass-border);
+    box-shadow: var(--lx-e-2);
+  }
+
+  /* A panel lit in its hue: a bloom in the upper corner, a hairline of light that is gone by the bottom. */
+  .lx-lit {
+    position: relative;
+    background:
+      radial-gradient(260px 170px at 0 0, var(--hue-bloom), transparent 72%),
+      linear-gradient(180deg, #1b284e, #152041 46%, #121c39);
+  }
+  .lx-lit::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(180deg, var(--hue-edge), rgba(255, 255, 255, 0.05) 36%, transparent 70%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+
+  /* A group inside a panel or a dialog. */
+  .lx-group {
+    background: rgba(170, 192, 255, 0.045);
+    border: 1px solid rgba(170, 192, 255, 0.11);
+    border-radius: 14px;
+  }
+
+  /* What is sunk into a surface: fields, and the track of a row of choices. */
+  .lx-well {
+    background: rgba(8, 14, 33, 0.55);
+    border: 1px solid var(--lx-line);
+  }
+
+  /* The names of a table's columns; opaque, the rows pass under it. */
+  /* The ground of a long list: the sheet's own colour, but solid. Over the sheet's gradient, every step of scrolling
+   * would paint the whole list again. Its corners follow the sheet's own (20px less its edge). */
+  .lx-list {
+    background: #0e1732;
+    border-bottom-right-radius: 19px;
+  }
+  .lx-columns {
+    background: #131d3d;
+    border-bottom: 1px solid var(--lx-line);
+    color: var(--lx-text-2);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* The tile with the first letter of a profile, in the profile's own colour (`--mark`). */
+  .lx-mark {
+    color: color-mix(in oklab, var(--mark) 55%, #fff);
+    background: linear-gradient(145deg, color-mix(in oklab, var(--mark) 46%, transparent), color-mix(in oklab, var(--mark) 18%, transparent));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  /* A menu or a list over the page. */
+  .lx-popover {
+    background: linear-gradient(180deg, #1d2b56, var(--popover) 120px);
+    border: 1px solid rgba(170, 192, 255, 0.18);
+    border-radius: 14px;
+    box-shadow: var(--lx-e-3);
+  }
+
+  /* A dialog: a step lighter than the page, lit from its upper corner. */
+  .lx-dialog {
+    background:
+      radial-gradient(560px 220px at 10% 0, var(--hue-bloom), transparent 72%),
+      linear-gradient(180deg, #1a274d, #121b39 320px);
+    border: 1px solid rgba(170, 192, 255, 0.2);
+    box-shadow: var(--lx-e-4);
+  }
+
+  /* The grid of dots of the Luzarix canvas, behind the picture of an empty screen. */
+  .lx-dots {
+    background-image: radial-gradient(circle at 1px 1px, rgba(150, 176, 240, 0.2) 1px, transparent 0);
+    background-size: 24px 24px;
+    mask-image: radial-gradient(closest-side, #000 20%, transparent);
+  }
+
+  /* The brand's gradient, for large type and the name of the program. */
+  .lx-aurora-text {
+    background: linear-gradient(100deg, #b9ccff 0%, #5b8cff 32%, #35d0e6 66%, #9a85ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}

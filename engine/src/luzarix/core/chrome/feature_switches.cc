@@ -34,7 +34,7 @@ std::string Joined(const std::string& list,
                    const std::set<std::string, std::less<>>& named) {
   std::string out = list;
   for (const std::string_view feature : launched) {
-    if (named.contains(feature)) {
+    if (named.contains(FeatureOfEntry(feature))) {
       continue;
     }
     if (!out.empty()) {

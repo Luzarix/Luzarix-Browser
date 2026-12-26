@@ -1,0 +1,49 @@
+/* Motion is an answer, never a decoration: 120 ms at most, only `transform` and `opacity` (nothing is laid out or painted
+   anew), and nothing moves while nothing happens. What repeats (a spinner, a pulse) shows work under way and ends with it. */
+
+@theme inline {
+  --animate-pop: lx-pop 110ms var(--lx-ease) both;
+  --animate-fade-in: lx-fade-in 110ms var(--lx-ease) both;
+  --animate-rise: lx-rise 120ms var(--lx-ease) both;
+  --animate-settle: lx-settle 120ms var(--lx-ease) both;
+  --animate-spin-slow: lx-spin 1.2s linear infinite;
+  --animate-pulse-soft: lx-pulse 1.8s ease-in-out infinite;
+  --animate-progress-run: lx-progress-run 1.4s ease-in-out infinite;
+
+  @keyframes lx-spin {
+    to { rotate: 360deg; }
+  }
+  @keyframes lx-fade-in {
+    from { opacity: 0; }
+  }
+  /* A menu grows out of the control that opened it. */
+  @keyframes lx-pop {
+    from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  }
+  /* A message or a bar comes up from the lower edge. */
+  @keyframes lx-rise {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+  /* A dialog settles into the middle of the window. */
+  @keyframes lx-settle {
+    from { opacity: 0; transform: scale(0.985); }
+  }
+  @keyframes lx-progress-run {
+    from { transform: translateX(-110%); }
+    to { transform: translateX(330%); }
+  }
+  @keyframes lx-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
