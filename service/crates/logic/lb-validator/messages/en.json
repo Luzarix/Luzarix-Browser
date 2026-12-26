@@ -18,8 +18,10 @@
  "validator.voices.set_matches_os": "The voice set {set} is not from {os}.",
  "validator.locale.matches_exit_country": "The language {language} does not fit the proxy's country {country}.",
  "validator.window.fits_screen": "The window does not fit the screen or has another system's frame.",
+ "validator.network.one_computer_an_address": "{count} other profile(s) come from the same address with as many processors: sites that recognise a computer without cookies take them for one. Give them different proxies.",
  "validator.network.webrtc_needs_udp": "WebRTC over UDP is chosen, but the proxy does not carry UDP.",
  "validator.os.foreign_os": "The profile presents {os} on a {host} computer; some signals stay different: {signals}.",
+ "validator.device.one_of_a_kind": "{count} other profile(s) have the same graphics card, processors and screen: sites that recognise a computer without cookies take them for one.",
  "validator.device.battery_matches_screen": "A battery and a built-in screen go together (laptop) — here battery: {battery}, built-in screen: {internal_screen}.",
  "validator.hardware.gpu_memory_within_host": "The profile claims a GPU with {memory_mb} MB of video memory; this computer's has {host_mb} MB, and a page can notice.",
  "validator.hardware.within_host": "The profile claims more or other hardware than this computer has; a page can measure the real one."

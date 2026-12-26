@@ -52,13 +52,23 @@ export function kindChoices(possible: readonly DeviceClass[]): KindChoice[] {
   return ["auto", ...kinds.filter((kind) => possible.length === 0 || possible.includes(kind))];
 }
 
+/** Stands for a proxy that is not in the list yet: no profile is behind it. */
+const UNLISTED_PROXY = "00000000-0000-4000-8000-000000000000";
+
+/** The proxy the models are made for: profiles behind one address get other numbers of processors. */
+export function proxyOf(form: Pick<Form, "proxySource" | "savedProxy">): string | undefined {
+  if (form.proxySource === "new") return UNLISTED_PROXY;
+  return form.proxySource === "saved" && form.savedProxy ? form.savedProxy : undefined;
+}
+
 /** What the generated models must fit. */
-export function fingerprintRequest(form: Pick<Form, "os" | "kind" | "country" | "likeHost">): FingerprintRequest {
+export function fingerprintRequest(form: Pick<Form, "os" | "kind" | "country" | "likeHost" | "proxySource" | "savedProxy">): FingerprintRequest {
   return {
     os: form.os === "host" ? undefined : form.os,
     class: form.kind === "auto" ? undefined : form.kind,
     country: form.country || undefined,
     like_host: form.likeHost,
+    proxy: proxyOf(form),
   };
 }
 

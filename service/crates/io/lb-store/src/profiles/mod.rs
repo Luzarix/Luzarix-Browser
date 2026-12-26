@@ -6,6 +6,8 @@ mod removal;
 
 use std::sync::RwLock;
 
+use lb_profile_schema::device::look::{Look, Twins};
+use lb_profile_schema::network::ProxyId;
 use lb_profile_schema::{Profile, ProfileId, ProfileState};
 
 use crate::error::{StoreError, StoreResult};
@@ -177,13 +179,14 @@ impl ProfileStore {
     }
 
     /// Profiles whose network uses `proxy`.
-    pub fn using_proxy(&self, proxy: &lb_profile_schema::network::ProxyId) -> Vec<ProfileId> {
+    pub fn using_proxy(&self, proxy: &ProxyId) -> Vec<ProfileId> {
         self.index().using_proxy(proxy)
     }
 
-    /// How many profiles look like `look` to sites.
-    pub fn looking_like(&self, look: &lb_profile_schema::device::look::Look) -> usize {
-        self.index().looking_like(look)
+    /// The profiles, but `own`, that sites can take for the same computer as one with `look` behind `proxy` (`None`:
+    /// this computer's own address).
+    pub fn twins(&self, look: &Look, proxy: Option<&ProxyId>, own: Option<&ProfileId>) -> Twins {
+        self.index().twins(look, proxy, own)
     }
 
     /// Number of profiles.

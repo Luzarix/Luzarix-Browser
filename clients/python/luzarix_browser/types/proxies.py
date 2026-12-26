@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal, TypedDict
 
 from .common import Cursor
-from .common_2 import Exit
-from .common_3 import ProxyId, ProxyUrl, Timestamp
+from .common_2 import Exit, ProxyId
+from .common_3 import ProxyUrl, Timestamp
 
 if TYPE_CHECKING:
     from typing_extensions import NotRequired

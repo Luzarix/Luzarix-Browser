@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use lb_profile_schema::device::look::Look;
+use lb_profile_schema::device::look::{Look, Twins};
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::network::ProxyId;
 use lb_profile_schema::profile::ProfileColor;
@@ -147,9 +147,14 @@ impl ProfileIndex {
             .collect()
     }
 
-    /// How many profiles look like `look`.
-    pub fn looking_like(&self, look: &Look) -> usize {
-        self.rows.values().filter(|row| row.look == *look).count()
+    /// The profiles, but `own`, that sites can take for the same computer as one with `look` behind `proxy` (`None`:
+    /// this computer's own address).
+    pub fn twins(&self, look: &Look, proxy: Option<&ProxyId>, own: Option<&ProfileId>) -> Twins {
+        let mut twins = Twins::default();
+        for row in self.rows.values().filter(|row| Some(&row.id) != own) {
+            twins.count(look, &row.look, row.proxy.as_ref() == proxy);
+        }
+        twins
     }
 
     /// Number of rows.
