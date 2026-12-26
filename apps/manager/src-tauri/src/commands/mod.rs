@@ -3,6 +3,7 @@
 
 pub mod about;
 pub mod data;
+pub mod downloads;
 pub mod editor;
 pub mod extensions;
 pub mod fingerprint;

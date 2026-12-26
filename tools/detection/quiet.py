@@ -12,6 +12,10 @@ import msvcrt
 import subprocess
 import sys
 from ctypes import wintypes
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[2] / "engine" / "build"))
+import desktop_rights  # noqa: E402
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -62,6 +66,7 @@ def run(log: str, command: list[str], desktop_name: str = DESKTOP) -> int:
     desktop = user32.CreateDesktopW(desktop_name, None, None, 0, GENERIC_ALL, None)
     if not desktop:
         raise OSError(ctypes.get_last_error(), "CreateDesktopW failed")
+    desktop_rights.as_the_users(desktop)
     with open(log, "wb") as out:
         handle = msvcrt.get_osfhandle(out.fileno())
         kernel32.SetHandleInformation(wintypes.HANDLE(handle), HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT)

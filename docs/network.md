@@ -20,25 +20,36 @@ engine network service (closed)                lbd gateway                      
   connection without a valid token is refused, so other programs on the computer cannot use a profile's proxy. In
   the pooled mode many profiles share a host and its listener; the token selects the route.
 - Commands: `CONNECT` (TCP), `UDP ASSOCIATE` and Tor's `RESOLVE` (`0xF0`: the route's way out resolves a name
-  for the engine's UDP paths — the engine never resolves names itself; direct routes answer, proxy routes refuse with
-  "command not supported" until names are resolved through the proxy); `BIND` is refused. Addresses arrive as host names (`ATYP` 3) — the
-  engine never resolves names — or as literal IPs.
+  for the engine, which never resolves names itself: a direct route with the resolver of `dns_over_https`, a route
+  behind a proxy with the resolver its DNS endpoint asks); `BIND` is refused. Addresses arrive as host names (`ATYP` 3)
+  or as literal IPs.
 - **Route** of a profile: its upstream (the proxy of `network.proxy`, or `direct`) and its policy (UDP allowed or
   not). Upstreams: HTTP and HTTPS `CONNECT`, SOCKS4, SOCKS4a, SOCKS5 with authentication and UDP; later more.
+- **Connections kept ready**: a SOCKS5 proxy takes four round trips per connection (reach it, greeting, login,
+  target), and one page connects to dozens of hosts. While a profile's route is used, four connections wait logged in,
+  so a host costs the last round trip only. One waits 20 s at most; if the proxy has ended it meanwhile, the session
+  opens its own. Nothing is asked of the proxy on a waiting connection, so no site sees it.
 - **Kill switch**: a session whose upstream fails gets a SOCKS5 failure reply — `0x03` the proxy is unreachable,
-  `0x04` a name could not be resolved, `0x05` the proxy refused the target, `0x06` a time limit passed, `0x01` any
-  other failure (wrong proxy login, TLS, protocol). A blocked route (its proxy missing or down) answers `0x02` (not
+  `0x04` a name could not be resolved or the proxy did not reach the target, `0x05` the proxy refused the target,
+  `0x06` a time limit passed, `0x01` any other failure (wrong proxy login, TLS, protocol). A target the proxy did not
+  reach is asked for once more first: proxies whose exits are home connections lose one now and then. A blocked route (its proxy missing or down) answers `0x02` (not
   allowed). When a route's way changes or the run ends, its open sessions close at once, so no stream goes on through
   a way the profile no longer has; the service raises `proxy.health` and `profile.warning`. There is no fallback to a
   direct connection: a profile whose proxy is not in the list does not start.
 - **Direct mode** (a profile without a proxy) also goes through the gateway: the same protection, the same
-  accounting, one place to audit.
+  accounting, one place to audit. A closed port of this computer is refused at once: Windows would ask it three more
+  times and take two seconds, Chrome switches that off for its own sockets, and a page can time the answer.
+- **This computer behind a proxy**: loopback, the unspecified addresses, their IPv4-mapped forms and the names
+  `localhost` and `*.localhost` never go to the proxy. As Chrome asks no proxy for them, and the proxy would find its own
+  computer there, `CONNECT` is refused at once (`0x05`), datagrams are dropped and `RESOLVE` answers `127.0.0.1`. Local
+  services of this computer are therefore not reachable from a profile behind a proxy: the same open ports would tie the
+  profiles of one computer together. Tests: `service/tests/lb-test-proxies/tests/this_computer.rs`.
 - **Names**: through a proxy, target names travel to the proxy unresolved (HTTP(S) `CONNECT`, SOCKS4a, SOCKS5);
   only SOCKS4, which carries no names, and direct mode need a lookup, and that goes over DNS over HTTPS (RFC 8484,
   the system's TLS) to the server of the service setting `dns_over_https` (Cloudflare by default), reached at its
   configured addresses so that even its own name is never looked up. Answers are cached for their TTL (30 s – 10
   min). The system resolver is asked only for proxy servers' own names, as any proxy client does — never for a
-  site a profile visits. Tests: `service/tests/lb-test-proxies/tests/names.rs`.
+  site a profile visits; while it does not answer, the address found before serves. Tests: `service/tests/lb-test-proxies/tests/names.rs`.
 - **Accounting**: bytes in and out, sessions open, opened and refused, per route (one route per profile run).
 - **Limits**: 8192 open sessions per service, 10 s for the engine's SOCKS5 handshake, one 64 KiB buffer per
   direction and session — nothing allocates per packet (`service/benches/lb-gateway-bench`).
@@ -59,13 +70,17 @@ SOCKS5 `UDP ASSOCIATE` to the gateway for each socket.
    see), or directly in direct mode. A route without UDP (HTTP, HTTPS, SOCKS4 proxies, or a SOCKS5 proxy that refuses
    `UDP ASSOCIATE`) answers with reply `0x07` (command not supported) and the refusal is counted for the route; a
    blocked route answers `0x02`.
-4. The association ends with its TCP control connection, with the upstream's association, after 5 minutes without a
-   datagram, or when the route changes.
+4. The association ends with its TCP control connection, after 5 minutes without a datagram, or when the route
+   changes. When the proxy ends its own association, the gateway opens the next one there: QUIC and WebRTC go on from
+   another port of the exit, as behind a router that forgot the old one. When it cannot, the engine's association ends
+   too, and the engine's socket fails, so QUIC goes over to TCP at once instead of sending into nothing.
 
-UDP support of a proxy is checked by `proxies.check` and pinned for the profile (`state.json` `resolved.exit.udp`):
-the probe (`lb-udp-relay` `has_udp`) sends one datagram — by default a STUN Binding Request — through the proxy and
-waits for any answer, because many proxies accept `UDP ASSOCIATE` and relay nothing. Code: `lb-udp-relay`; tests:
-QUIC (quinn) through the gateway and a UDP-capable test proxy in `service/tests/lb-test-proxies/tests/udp_relay.rs`.
+Whether a proxy carries UDP is asked by `proxies.check` and before every run of a profile (`state.json`
+`resolved.exit.udp`). The probe (`lb-udp-relay` `has_udp`) sends a STUN Binding Request through the proxy, because many
+proxies accept `UDP ASSOCIATE` and relay nothing, and asks again when a datagram is lost. The answer names the address
+datagrams leave from. When it is not the one connections leave from, the route counts as one without UDP: at home both
+leave from one address, and HTTP/3 or WebRTC would show a site the second. Code: `lb-udp-relay`; tests: QUIC (quinn)
+through the gateway and a UDP-capable test proxy in `service/tests/lb-test-proxies/tests/udp_relay.rs`.
 
 ## QUIC and WebRTC
 
@@ -75,17 +90,23 @@ QUIC (quinn) through the gateway and a UDP-capable test proxy in `service/tests/
   and Chrome's own DNS client asks the route's **DNS endpoint** (`127.0.0.1`, UDP and TCP) directly — never through
   the relay, whose proxy would look for that address at its own end, or carries no UDP — which forwards each query
   unchanged through the route's way out to a public resolver over DNS over HTTPS (port 443; plain port 53 is blocked
-  on many networks). Chrome makes every protocol choice itself (Alt-Svc, HTTPS records, racing); a route without UDP
-  makes QUIC fail and Chrome uses TCP, as where a network blocks UDP. Checked by `engine/build/http3_check.py`; names
-  behind an HTTP proxy and behind a SOCKS5 proxy with UDP by `engine/build/names_check.py`: the page loads, the resolver
-  behind the proxy was asked, and the proxy saw tunnels only.
+  on many networks). All questions of a route travel in one lasting HTTP/2 connection; an answer is kept as long as it
+  says and the same question at the same time is asked once, as by a home router. When the connection fails, the
+  question is asked again on another one, up to four times, at the resolver's two addresses in turn; another way out
+  starts with nothing kept. Chrome makes every protocol choice itself (Alt-Svc, HTTPS records, racing); a route
+  without UDP makes QUIC fail and Chrome uses TCP, as where a network blocks UDP. The network features Google has
+  launched to every Chrome of the version hold here too (`core/chrome/launches.h`): after a failure HTTP/3 is tried
+  again after 10 s instead of 5 min, and a connection begins with the first address DNS gives. Checked by
+  `engine/build/http3_check.py`; names behind an HTTP proxy and behind a SOCKS5 proxy with UDP by
+  `engine/build/names_check.py`: the page loads, the resolver behind the proxy was asked, and the proxy saw tunnels
+  only.
 - **WebRTC** modes (`network.webrtc`):
 
 | Mode | What a site sees | When |
 |---|---|---|
-| `auto` (default) | `proxy_udp` when the proxy carries UDP, otherwise `tcp_only` | always sensible |
+| `auto` (default) | as Chrome at home; when the proxy carries no UDP, as Chrome in a network that blocks UDP: its `.local` host candidate, and no address outside | always sensible |
 | `proxy_udp` | real UDP through the proxy; candidates carry the proxy's exit IP, like a real device behind that IP | proxy with UDP |
-| `tcp_only` | as Chrome under the policy `disable_non_proxied_udp` | proxy without UDP |
+| `tcp_only` | as Chrome under the policy `disable_non_proxied_udp`: no candidates, which few computers show | by choice |
 | `disabled` | no candidates, as Chrome under an enterprise policy | by choice |
 | `direct` | plain WebRTC | only without a proxy |
 
@@ -97,6 +118,11 @@ same on every computer — and never an interface of this computer. Two connecti
 through these candidates (the datagrams stay on loopback). With an IPv6 exit, WebRTC addresses and the IP agree. Checked
 by `engine/build/webrtc_check.py` against the candidates of a real Chrome.
 
+A TCP connection has an address of its own too: `RTCPeerConnectionIceErrorEvent` of a TURN server asked over TCP names
+it as Chrome writes it (`192.168.1.x`). The engine's connections go to the gateway from `127.0.0.1`, which at home only
+a proxy on the computer gives; `TransparentTcpSocket` therefore says the profile's own address, as the datagram
+sockets do. Checked by `engine/build/leak_check.py`.
+
 ## Reports to sites
 
 A site may ask browsers for reports (Reporting API, network error logging) and Chrome sends them. ungoogled-chromium is
@@ -105,9 +131,25 @@ built without both, which a site can tell: the report never comes. The engine is
 
 ## Geo values
 
-Before a profile's first run the service resolves its `auto` locale values from the route's exit (plan §6.5) and
-pins them in `state.json` `resolved`; they are never recomputed by themselves (a transfer keeps them; a recipient
-with another exit country gets a warning at import).
+Before a profile's first run the service resolves its `auto` locale values from the route's exit (plan §6.5) and pins
+them in `state.json` `resolved`. Before every later run it looks at the exit again, which takes as long as the quickest
+answer of an IP service through the route:
+
+| What it finds | What happens |
+|---|---|
+| The same address, or another one in the same country and time zone | the values stay; the addresses and UDP are written down |
+| The profile has another proxy than the values came from | every value is resolved anew |
+| The proxy leaves in another country or time zone | the same, and `profile.warning` `network.exit_moved` (`from`, `to`) |
+| No answer | the values stay |
+
+Beside every start behind a proxy, without waiting for it, the service asks for the system of the device the proxy
+leaves by (below, "The system of the exit"). Another one than the profile's raises `profile.warning`
+`network.exit_system` (`exit`, `profile`). Code: `runtime/exit_system.rs`.
+
+A clock or a language of another place than the address is what sites compare first, so `auto` follows the route. A
+transferred profile keeps its values with its proxy; a recipient who gives it a proxy in another country is warned at the
+import. While a profile runs, the check of its proxy every 5 minutes raises the same warning. Values the user set
+themselves never change. Code: `lb-service` `runtime/exit_values.rs`; test: `lb-fake-engine` `tests/geo_pin.rs`.
 
 1. **Exit IP**: the services of the setting `ip_check_services` (default: api.ipify.org, checkip.amazonaws.com,
    icanhazip.com, ifconfig.me) are asked at once through the route itself; the address most of them report wins,
@@ -117,11 +159,19 @@ with another exit country gets a warning at import).
    first needed and replaced by each month's edition; while a download fails the newest copy on disk serves.
 3. **From the place**: `navigator.languages` and the keyboard of the country (`lb-locale`: what Chrome starts with on
    the usual computer there, e.g. `de-DE, de, en-US, en`), the font and voice sets of that language, the time zone (the
-   database's own, else the country's zone nearest to the place from the IANA `zone.tab`), and a position near the
-   city centre — a random offset within the database's accuracy (at most 25 km), the same for the same profile seed,
-   reported with a Wi-Fi-like accuracy of 25–150 m.
-4. **UDP**: without a proxy UDP goes out directly; through one, a STUN Binding Request through the proxy must be
-   answered (`resolved.exit.udp`).
+   database's own, else that of the nearest city of the country), and a position near the city centre — a random offset
+   within the database's accuracy (at most 25 km), the same for the same profile seed, reported with a Wi-Fi-like
+   accuracy of 25–150 m. The zone has the name Chrome on Windows gives it (`Asia/Calcutta`, not `Asia/Kolkata`;
+   `Europe/Berlin` in the whole of Germany), because Windows knows fewer zones than IANA; the tables of cities and
+   names are made by `tools/geo/make_zone_tables.py`.
+4. **UDP**: without a proxy UDP goes out directly; through one, a STUN Binding Request must be answered and name the
+   exit's own address (`resolved.exit.udp`). Without it HTTP/3 is off and the gateway refuses the engine's UDP. Both are
+   asked for together: a provider may move an idle session to another exit with its first UDP association (2026-12-25:
+   5 of 8 idle sessions, at the very association; connections alone moved none), because the first device carries no
+   UDP. When datagrams leave from elsewhere, connections are asked once more, so that the values belong to the exit the
+   profile stays with. An association that stays silent or is refused is followed by a second one before the route counts
+   as one without UDP: a run that begins without it has no HTTP/3 and no WebRTC address outside until its end. Code:
+   `lb-proxy-check` `route.rs`, `lb-udp-relay` `probe.rs`.
 
 A failure leaves the values unresolved (the run uses `en-US` / `UTC`, the next start tries again) and raises
 `profile.warning` with the message key `network.geo_unresolved` (argument `reason`). Code: `lb-geo`; tests with a
@@ -130,16 +180,56 @@ generated database of documentation address ranges (`tools/geo/make_test_mmdb.py
 ## Proxy checks
 
 `proxies.check` (and the manager's Check button) asks through the proxy: how long a connection through it takes,
-the exit IP by the same majority vote as above, the exit's place in the GeoIP database, whether one UDP datagram
-(STUN) is answered through it, whether it resolves names itself (all types but SOCKS4) and whether its exit has
+the exit IP by the same majority vote as above, the exit's place in the GeoIP database, whether UDP is answered
+through it and leaves from the same address, whether it resolves names itself (all types but SOCKS4) and whether its exit has
 IPv6. A failed check has its `reason` (`unreachable`, `auth`, `refused`, `protocol`, `resolve`, `no_exit`) and the
 error's own text. `service` names one "what is my IP" service to ask instead of the ones of the settings; the manager
 offers the common ones and an address of the user's own. The proxy is asked first: a dead one is reported within 8
-seconds, and the database is downloaded (once for everybody who waits) only when a proxy has answered. A listed
-proxy keeps the result as `last_check`. `proxies.rotate` calls a mobile proxy's rotation link (directly, never
+seconds, and the database is downloaded (once for everybody who waits) only when a proxy has answered. The
+system of the exit is asked for with it. A listed proxy keeps the result as `last_check`. `proxies.rotate` calls a mobile proxy's rotation link (directly, never
 through the proxy) and checks again. Every 5 minutes the proxies of running profiles are checked, four at a
 time; a change between working and failing raises `proxy.health`. `proxies.import` reads any number of lines with
 one write and reports each rejected line (not a proxy, already listed). Code: `lb-proxy-check`.
+
+### The system of the exit
+
+A proxy ends the browser's TCP connection and opens its own, so a site sees the handshake of the proxy's device: the
+order of the TCP options and the TTL tell Windows, Linux / Android and Apple apart. A Windows page over a Linux handshake
+may be taken for a proxy, whatever else fits. On anti.bot (2026-12-25, 21 runs with a verdict) all 11 visits through
+Linux exits were marked, the 10 through Windows ones began without a mark; one of these got it when the proxy changed its
+address during the visit. It is not the only cause: genuine Chrome behind the same proxies without UDP (no HTTP/3, no
+WebRTC) was marked through Windows exits too, 6 of 6. The browser cannot change the handshake, only another proxy can.
+HTTP/3 has no such handshake, but sites open with TCP.
+
+`tls.peet.ws/api/all` shows a caller its own handshake; the check asks it through the proxy (`last_check.system`:
+`windows`, `linux`, `apple`), again only when the exit address changed. It learns the proxy's address and nothing of the
+profile. With `service` given, only that service is asked. Code: `lb-geo` `exit_system.rs`.
+
+### Proxies that change their address
+
+An address the checks saw come and go, without `proxies.rotate` between them, lasted at most the time between its
+neighbours; `last_check.exit_lasts_s` keeps the shortest such time (`exit_after`: since when the present address can be
+there). One change alone says nothing: a home connection gets another address once a day. Such proxies are for reading, not for
+accounts: a site that knows the visitor by the address sees another one every few minutes. The manager marks them.
+
+What is open when the address changes stays on the old one at the proxy, what opens then leaves from the new one: a site
+would see one visit from two addresses, and WebRTC another than the page. At home that cannot be: a router that gets
+another address takes every connection with it. So does the gateway:
+
+- When a running profile has opened a connection or an association, the service asks where the route leaves, every 2
+  seconds at most: one datagram to a STUN server through a new association (one IP service every 15 seconds when the
+  proxy carries no UDP). While nothing opens, everything is on one address and nothing is asked.
+- When the next answer names the same new address, the open sessions go along; the full check of the proxy comes after. A connection ends as soon as it
+  carries nothing for two seconds, so what is being loaded comes to its end; Chrome opens the next one. One of QUIC
+  too: a server goes on counting a QUIC connection to the address it began from (Cloudflare, 2026-12-25). WebRTC's
+  association stays with the engine and goes on through a new one of the proxy, so a call goes on as behind a router
+  with another address.
+- An exit that no second look finds again is not followed, and after three of them in turn the watch ends: such a proxy
+  gives every connection an address of its own.
+- The profile's record keeps the new address. Another country raises `network.exit_moved`; clock and languages follow at
+  the next start.
+
+Code: `lb-service` `runtime/exit_watch.rs`, `lb-gateway` `exit_move.rs`; test: `lb-test-proxies` `tests/exit_move.rs`.
 
 ## Leak model
 
@@ -166,7 +256,7 @@ that makes Chrome turn to each service. Nothing but the pages' own names may be 
 | Service | How it is off | What the check does |
 |---|---|---|
 | Component updates | ungoogled-chromium: no update request is built | the updater is told to begin at once |
-| Variations (field trials) | ungoogled-chromium: no seed is fetched; the launches pages can see come from the engine (`chrome-launches.patch`) | idle; the pages' side: `chrome_surface` |
+| Variations (field trials) | ungoogled-chromium: no seed is fetched; the launches pages and servers can see come from the engine (`chrome-launches.patch`) | idle; the pages' side: `chrome_surface` |
 | Safe Browsing | built without (`safe_browsing_mode=0`) | a downloaded program, a sent password |
 | GCM, push messages | ungoogled-chromium: the client does not start | a push subscription |
 | Sync, sign-in | ungoogled-chromium: no Google account in the browser, no API keys | idle |
@@ -176,6 +266,14 @@ that makes Chrome turn to each service. Nothing but the pages' own names may be 
 | Domain reliability, crash reports, WebRTC logs, metrics | ungoogled-chromium: off or not built | idle and busy |
 | Search for a proxy (PAC, WPAD) | `system-proxy.patch` | idle: the name `wpad` |
 | Multicast DNS, search for Cast devices | built without (`enable_mdns=false`) | sockets: `closed_network`, `leaks` |
+
+One service stays on, as in Chrome: extensions from the Chrome Web Store are updated by Chrome's own updater, one
+request to Google at a profile's start and about every five hours, through the profile's route. Every profile has such
+an extension ([ADR 0016](adr/0016-the-extension-every-chrome-has.md)).
+
+What only Google's own servers can see is left as it is: Google Chrome adds headers to requests for Google's sites
+(`X-Browser-Validation` and its companions) that prove Google built it. They are not sent and not imitated, like the
+signature of Widevine's host. reCAPTCHA v3 gave this browser the score of genuine Chrome without them (2026-12-25).
 
 One of them a site can notice: with the permission for notifications `pushManager.subscribe()` fails with `AbortError`,
 as in a Chrome whose network does not reach Google's push servers. The `Reporting-Endpoints` and `NEL` reports of

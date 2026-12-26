@@ -37,6 +37,11 @@ impl HostNetwork {
         }
     }
 
+    /// The route's token.
+    pub(crate) fn token(&self) -> Token {
+        self.token.clone()
+    }
+
     /// Every address the host's engine may connect to: the gateway and the route's DNS endpoint.
     pub(crate) fn addresses(&self) -> Vec<SocketAddr> {
         vec![self.listener.address(), self.dns.address()]
@@ -73,13 +78,18 @@ impl Drop for HostNetwork {
     }
 }
 
-/// Opens a listener and a route for a run of the profile `id`.
+/// Opens a listener and a route for a run of the profile `id`; without UDP when its exit is known to carry none.
 pub(crate) async fn open(
     service: &Service,
     id: &ProfileId,
     way: Way,
 ) -> Result<HostNetwork, String> {
-    let (profile, _) = service.profiles.get(id).map_err(|e| e.to_string())?;
+    let (profile, state) = service.profiles.get(id).map_err(|e| e.to_string())?;
+    let udp = state.resolved.exit.is_none_or(|exit| exit.udp);
+    let way = match way {
+        Way::Upstream(upstream) if !udp => Way::Upstream(lb_upstream::without_udp(upstream)),
+        way => way,
+    };
     let listener = service
         .gateway
         .listen()
@@ -101,6 +111,10 @@ pub(crate) async fn open(
         lan_address: lb_generator::lan_address(&profile.noise.seed),
     })
 }
+
+/// Connections that wait logged in at a profile's proxy while it is used: a page that connects to a few hosts at once
+/// finds them, a quiet profile keeps none.
+const READY: usize = 4;
 
 /// The resolver of target names and the DNS-over-HTTPS server it asks.
 pub(crate) type TargetNames = (DohServer, Arc<dyn Resolve>);
@@ -134,7 +148,10 @@ pub(crate) fn settings(service: &Service) -> ApiResult<Settings> {
 /// The profile's way out: its proxy, or the direct connector without one. A proxy that is not in the list (or
 /// cannot be used) is an error: the profile does not start rather than go out another way.
 pub(crate) fn way(service: &Service, profile: &Profile) -> ApiResult<Way> {
-    let settings = settings(service)?;
+    let settings = Settings {
+        ready: READY,
+        ..settings(service)?
+    };
     let Some(proxy) = &profile.network.proxy else {
         return Ok(Way::Upstream(lb_upstream::direct(&settings)));
     };

@@ -1,19 +1,19 @@
-import { Copy, RefreshCw } from "lucide-react";
+import { Copy, FileOutput, RefreshCw } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ExportInclude } from "@/shared/api/transfer";
 import type { ProfileRow } from "@/shared/api/types";
-import { cn } from "@/shared/lib/cn";
 import { errorText } from "@/shared/lib/error-text";
 import { Button } from "@/shared/ui/button";
 import { CopyText } from "@/shared/ui/copy-text";
 import { Dialog } from "@/shared/ui/dialog";
 import { Disclosure } from "@/shared/ui/disclosure";
-import { Field, Input, controlClass } from "@/shared/ui/input";
+import { Field, Input, TextArea } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
 import { Switch } from "@/shared/ui/switch";
 import { useToast } from "@/shared/ui/toaster";
 import { chosenSize, sizeText, strongPassword, transferFileName } from "./transfer";
 import { useExport, type ExportState } from "./use-export";
+import { useProgress } from "./use-progress";
 
 const PARTS: (keyof ExportInclude)[] = ["history", "passwords", "proxy", "extensions", "caches"];
 
@@ -31,15 +31,15 @@ function Protection({ state }: { state: ExportState }) {
         options={[{ value: "recipients", label: t("transfer.by_code") }, { value: "password", label: t("transfer.by_password") }]} />
       {form.protect === "recipients" ? (
         <Field label={t("transfer.codes")} hint={t("transfer.codes_hint")}>
-          <textarea data-testid="transfer-codes" value={form.codes} rows={2} placeholder="lbr1…" onChange={(event) => change({ codes: event.target.value })}
-            className={cn(controlClass, "h-auto min-h-16 py-2 font-mono text-[12px]")} />
+          <TextArea mono data-testid="transfer-codes" value={form.codes} rows={2} placeholder="lbr1…" onChange={(event) => change({ codes: event.target.value })}
+            className="min-h-16" />
         </Field>
       ) : (
         <Field label={t("transfer.password")} hint={t("transfer.password_hint")}>
           <div className="flex gap-2">
             <Input data-testid="transfer-password" value={form.password} className="font-mono text-[13px]" onChange={(event) => change({ password: event.target.value })} />
-            <Button variant="ghost" size="icon-sm" className="size-10" aria-label={t("transfer.new_password")} title={t("transfer.new_password")} onClick={() => change({ password: strongPassword() })}><RefreshCw /></Button>
-            <Button variant="ghost" size="icon-sm" className="size-10" aria-label={t("service.copy")} title={t("service.copy")} onClick={() => void copy()}><Copy /></Button>
+            <Button variant="ghost" size="icon" className="size-10" aria-label={t("transfer.new_password")} title={t("transfer.new_password")} onClick={() => change({ password: strongPassword() })}><RefreshCw /></Button>
+            <Button variant="ghost" size="icon" className="size-10" aria-label={t("service.copy")} title={t("service.copy")} onClick={() => void copy()}><Copy /></Button>
           </div>
         </Field>
       )}
@@ -64,7 +64,7 @@ function Sizes({ state }: { state: ExportState }) {
       {totals.sites.length > 0 && (
         <Disclosure label={tp("transfer.sites", totals.sites.length)}>
           <p className="text-text-3">{t("transfer.sites_note")}</p>
-          <ul className="flex max-h-40 flex-col gap-1.5 overflow-auto rounded-[12px] border border-white/[0.07] px-3 py-2">
+          <ul className="flex max-h-40 flex-col gap-1.5 overflow-auto lx-group px-4 py-2.5">
             {totals.sites.map(([site, size]) => (
               <li key={site} className="flex items-center gap-3">
                 <span className="min-w-0 flex-1 truncate">{site}</span>
@@ -91,12 +91,12 @@ function Options({ state }: { state: ExportState }) {
         <Segmented value={form.mode} onChange={(mode) => change({ mode })}
           options={[{ value: "move", label: t("transfer.mode_move") }, { value: "copy", label: t("transfer.mode_copy") }]} />
       </Field>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+      <div className="lx-group grid grid-cols-2 gap-x-8 gap-y-3 p-4">
         {PARTS.map((part) => (
           <div key={part} className="flex items-center justify-between gap-3 text-[13px]">
-            <span>
+            <span className="text-soft">
               {t(`transfer.part_${part}`)}
-              {state.totals && <span className="ml-1.5 text-text-3">{sizeText(state.totals.parts[part] ?? 0)}</span>}
+              {state.totals && <span className="ml-1.5 whitespace-nowrap text-text-3">{sizeText(state.totals.parts[part] ?? 0)}</span>}
             </span>
             <Switch checked={form.include[part]} onCheckedChange={(on) => change({ include: { ...form.include, [part]: on } })} />
           </div>
@@ -115,6 +115,8 @@ export function ExportDialog({ rows, onClose }: { rows: ProfileRow[] | null; onC
   const running = list.some((row) => row.status !== "stopped" && row.status !== "crashed");
   const name = transferFileName(list.map((row) => row.name), tp("transfer.file_count", list.length), new Date());
   const blocked = running || state.problem !== null || state.busy;
+  const percent = useProgress("profile.export_progress", state.busy ? name : null);
+  const writing = percent === null ? t("transfer.writing") : t("transfer.writing_percent", { percent });
   const footer = state.result ? <Button onClick={onClose}>{t("transfer.done")}</Button> : (
     <>
       {(state.error || state.problem || running) && (
@@ -123,13 +125,13 @@ export function ExportDialog({ rows, onClose }: { rows: ProfileRow[] | null; onC
         </p>
       )}
       <Button variant="ghost" onClick={onClose}>{t("editor.cancel")}</Button>
-      <Button data-testid="transfer-run" disabled={blocked} onClick={() => void state.run(list.map((row) => row.id), name)}>
-        {state.busy ? t("transfer.writing") : t("transfer.run")}
+      <Button data-testid="transfer-run" className="tabular-nums" disabled={blocked} onClick={() => void state.run(list.map((row) => row.id), name)}>
+        {state.busy ? writing : t("transfer.run")}
       </Button>
     </>
   );
   return (
-    <Dialog open={rows !== null} onOpenChange={(open) => !open && onClose()} title={t("transfer.title")}
+    <Dialog open={rows !== null} onOpenChange={(open) => !open && onClose()} icon={FileOutput} title={t("transfer.title")}
       description={tp("transfer.description", list.length)} className="w-[min(620px,94vw)]" footer={footer}>
       {state.result ? (
         <div data-testid="transfer-result" className="flex flex-col gap-2 text-[13px]">

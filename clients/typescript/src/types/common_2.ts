@@ -171,7 +171,7 @@ export interface Exit {
   country: CountryCode;
   /** City of the exit IP, when the GeoIP database knows it. */
   city?: string | null;
-  /** The proxy carries UDP. */
+  /** The route carries UDP, and it leaves from the same address as connections do. */
   udp: boolean;
 }
 

@@ -3,9 +3,6 @@
     "schema": "lbp/1",
     "id": "00000000-0000-4000-8000-000000000002",
     "name": "laptop-never-started",
-    "labels": {},
-    "tags": [],
-    "notes": "",
     "revision": 14,
     "device": {
       "os": {
@@ -92,7 +89,12 @@
     },
     "network": {
       "webrtc": "auto",
-      "quic": "auto"
+      "quic": "auto",
+      "blocking": {
+        "images": false,
+        "media": false,
+        "fonts": false
+      }
     },
     "noise": {
       "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0="
@@ -114,7 +116,12 @@
   "state": {
     "schema": "lbp-state/1",
     "profile_id": "00000000-0000-4000-8000-000000000002",
-    "resolved": {}
+    "revision": 0,
+    "resolved": {},
+    "counters": {
+      "starts": 0,
+      "run_seconds": 0
+    }
   },
   "model": {
     "device": {
@@ -632,6 +639,7 @@
       "Myanmar Text",
       "Nirmala UI",
       "Palatino Linotype",
+      "Sans Serif Collection",
       "Segoe Fluent Icons",
       "Segoe MDL2 Assets",
       "Segoe Print",
@@ -642,6 +650,7 @@
       "Segoe UI Symbol",
       "Segoe UI Variable",
       "SimSun",
+      "SimSun-ExtB",
       "Sitka",
       "Sylfaen",
       "Symbol",
@@ -801,16 +810,8 @@
       "en-US",
       "en"
     ],
-    "keyboard": "en-US",
-    "webrtc": "tcp_only",
-    "quic": false,
     "timezone": "UTC",
-    "behavior": {
-      "input": "natural"
-    },
-    "noise": {
-      "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0="
-    },
+    "keyboard": "en-US",
     "keyboard_keys": {
       "id": "windows/en-US",
       "version": 1,
@@ -1222,6 +1223,14 @@
           }
         }
       }
-    }
+    },
+    "noise": {
+      "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0="
+    },
+    "behavior": {
+      "input": "natural"
+    },
+    "webrtc": "proxy_udp",
+    "quic": true
   }
 }

@@ -80,6 +80,8 @@ class Connection:
             reason = ConnectionClosed(f"the connection failed: {problem}")
         finally:
             self._shut(reason)
+            # A program that never calls `close()` after the service is gone leaves no open pipe behind.
+            self._writer.close()
 
     def _deliver(self, message: dict) -> None:
         number = message.get("id")

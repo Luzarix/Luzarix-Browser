@@ -104,7 +104,7 @@ pub fn preview(
         documents: BTreeMap::new(),
         buffer: Vec::new(),
     };
-    let opened = stream::read(path, identity, password, &mut collector)?;
+    let opened = stream::read(path, identity, password, &mut collector, |_, _| ())?;
     let mut profiles = Vec::new();
     for listed in &opened.manifest.profiles {
         let (profile, state) = (
@@ -116,15 +116,17 @@ pub fn preview(
     Ok((opened, profiles))
 }
 
-/// Checks the file and unpacks it into `staging` (which must be empty; removed again on any error).
+/// Checks the file and unpacks it into `staging` (which must be empty; removed again on any error). `progress` hears
+/// the bytes of the file read and in all.
 pub fn unpack(
     path: &Path,
     identity: &TransferIdentity,
     password: Option<&Secret<String>>,
     staging: &Path,
+    progress: impl FnMut(u64, u64),
 ) -> TransferResult<(Opened, Vec<StagedProfile>)> {
     std::fs::create_dir_all(staging).map_err(|e| TransferError::io("the staging folder", &e))?;
-    let result = unpack_in(path, identity, password, staging);
+    let result = unpack_in(path, identity, password, staging, progress);
     if result.is_err() {
         let _ = std::fs::remove_dir_all(staging);
     }
@@ -136,13 +138,14 @@ fn unpack_in(
     identity: &TransferIdentity,
     password: Option<&Secret<String>>,
     staging: &Path,
+    progress: impl FnMut(u64, u64),
 ) -> TransferResult<(Opened, Vec<StagedProfile>)> {
     let mut collector = Collector {
         staging: Some(staging.to_path_buf()),
         documents: BTreeMap::new(),
         buffer: Vec::new(),
     };
-    let opened = stream::read(path, identity, password, &mut collector)?;
+    let opened = stream::read(path, identity, password, &mut collector, progress)?;
     let mut profiles = Vec::new();
     for listed in &opened.manifest.profiles {
         let id = listed.id;

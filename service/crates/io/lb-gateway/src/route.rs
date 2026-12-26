@@ -10,6 +10,8 @@ use lb_upstream::Upstream;
 
 use crate::accounting::Traffic;
 use crate::kill_switch::KillSwitch;
+use crate::names::Names;
+use crate::resolver::Resolver;
 
 /// Where a route's traffic goes.
 #[derive(Debug, Clone)]
@@ -58,8 +60,12 @@ pub struct Route {
     way: RwLock<Way>,
     /// The switch that ends the route's sessions.
     pub switch: KillSwitch,
+    /// Told when the way stays and leaves from another address (`crate::exit_move`).
+    pub(crate) moves: KillSwitch,
     /// The route's counters.
     pub traffic: Traffic,
+    /// The names asked for through it.
+    pub(crate) names: Names,
 }
 
 impl Route {
@@ -76,9 +82,18 @@ impl Route {
 #[derive(Debug, Default)]
 pub struct Routes {
     table: RwLock<HashMap<Token, Arc<Route>>>,
+    resolver: Arc<Resolver>,
 }
 
 impl Routes {
+    /// No routes yet; `resolver` answers the names of each.
+    pub(crate) fn answered_by(resolver: Resolver) -> Routes {
+        Routes {
+            table: RwLock::default(),
+            resolver: Arc::new(resolver),
+        }
+    }
+
     /// Adds a route; returns its token.
     pub fn add(&self, label: impl Into<String>, way: Way) -> Token {
         let token = Token::generate();
@@ -86,7 +101,9 @@ impl Routes {
             label: label.into(),
             way: RwLock::new(way),
             switch: KillSwitch::default(),
+            moves: KillSwitch::default(),
             traffic: Traffic::default(),
+            names: Names::of(self.resolver.clone()),
         };
         self.table
             .write()
@@ -112,6 +129,16 @@ impl Routes {
         *route.way.write().unwrap_or_else(PoisonError::into_inner) = way;
         route.switch.cut();
         true
+    }
+
+    /// The proxy of a route goes on from another exit address: its open sessions leave the old one; `false` when there
+    /// is no such route.
+    pub fn exit_moved(&self, token: &Token) -> bool {
+        let route = self.get(token.as_str());
+        route.is_some_and(|route| {
+            route.moves.cut();
+            true
+        })
     }
 
     /// Removes a route and ends its open sessions.

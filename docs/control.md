@@ -133,7 +133,7 @@ every change with the ids that are on, whoever made it, Chrome's own updater inc
 What a site can recognise a profile by, without any value: per signal group of the parity set a SHA-256
 (`surfaces`); every cookie's shape (`domain`, `name`, `path`, `partition_key`, `session`, `expires_minute`, `created`,
 `http_only`, `secure`, `same_site`, `priority`); per origin the storage kinds present and a hash over what is there
-(Local Storage, IndexedDB databases by name; the storage of an origin embedded in another site counts as its own); a hash
+(Local Storage, IndexedDB; the storage of an origin embedded in another site counts as its own); a hash
 of the site settings (permissions, remembered Client Hints); `connections`: what the browser remembers of the way to a
 site (`strict_transport` — HTTPS only, `alternative_service` — HTTP/3), each as a hash with its expiry, read from the
 profile's files; the catalogue sets; the engine version.
@@ -177,6 +177,15 @@ gets them when its last page is gone and it starts anew. WebTransport and WebRTC
 is about them. Without rules nothing stands between a page and the network. Checks: `engine/build/rules_check.py`,
 `engine/build/worker_requests_check.py`.
 
+`script.evaluate` runs a script in the renderer as one of the page's own `<script>`s would run, not through `eval`: a
+page's policy may forbid `eval` and report it, and a page may put a function of its own in its place. The names a
+script declares with `const`, `let` or `class` are its own, so the same script can run again. The answer comes the
+moment the script has run or its promise has settled, also when it leaves a dialog behind that opens right after it;
+a script that opens a dialog itself waits, as the page does, until the dialog is answered. In the page's world
+(`world: "main"`) a page sees only what the script itself does: no other name in its window, no error event, no
+violation of its policy. `exception` holds what was thrown and its place as V8 tells it; the error's `stack` is not
+read, which would call the page's `Error.prepareStackTrace`. Check: `engine/build/script_check.py`.
+
 A handler of `lba/1` in the service is therefore: check the call → resolve the profile to its host → pass the call on
 `lbc/1` → return the answer. Two exceptions: `input.move_to`, `input.mouse`, `input.text` and `input.wheel` of a
 profile with natural behaviour (`behavior.input`), and every `input.drag`, reach the engine as an `input.schedule`
@@ -204,8 +213,10 @@ script runs in the page and nothing is scrolled, focused or chosen from outside.
 | `pages.marked` | `{profile, page?, marks: [{label, box}], format?, to?}` → `ImageResult` | The picture of `tracer.snapshot` with `marks`: the service names the boxes out of the page model, the engine draws them over its copy of the viewport |
 | `element.files` | `{profile, page?, files, wait_ms?, choosing_ms?}` → `{answered}` | Gives files to the file dialog the page has open or opens within `wait_ms`, `choosing_ms` after it opened. The service asks before the click, so the dialog never appears; without this call Chrome's own dialog opens in a visible window, and an offscreen page's waits unseen |
 
-The service looks at the element until it stands ready (`timeout_ms`), looks again when the pointer has arrived — an
-element that moved meanwhile is followed — and only then presses. A list is opened by a click and chosen from with
+The service looks at the element until it stands ready (`timeout_ms`), looks once more when the pointer has arrived — an
+element that moved meanwhile is followed — and only then presses. A page too busy to answer at once keeps the pointer
+waiting; after half a second of rest the hand moves a little in the same schedule as the press, as a press long after
+the last move is how programs do it (`lb-humanize/src/press.rs`). A list is opened by a click and chosen from with
 the arrows or its first letters, then asked what it has taken. Checks: `engine/build/elements_check.py` (the engine),
 `service/tests/lb-fake-engine/tests/element_actions.rs` (the service).
 

@@ -54,25 +54,42 @@ fn the_database_places_ipv4_and_ipv6_addresses() {
 
 #[test]
 fn time_zones_follow_the_country_and_place() {
-    let code = |c: &str| CountryCode(c.into());
+    let zone = |country: &str, database_zone, position| {
+        timezone(&CountryCode(country.into()), database_zone, position).0
+    };
+    for (country, position, expected) in [
+        ("DE", (52.52, 13.41), "Europe/Berlin"),
+        // Near Cologne: Büsingen, a German town in Switzerland with a zone of its own, is nearer than Berlin.
+        ("DE", (50.87, 6.87), "Europe/Berlin"),
+        ("US", (34.05, -118.24), "America/Los_Angeles"),
+        ("US", (40.71, -74.0), "America/New_York"),
+        ("US", (32.78, -96.8), "America/Chicago"),
+        ("US", (31.76, -106.49), "America/Denver"),
+        ("US", (33.45, -112.07), "America/Phoenix"),
+        ("US", (42.33, -83.05), "America/New_York"),
+        ("US", (39.77, -86.16), "America/Indianapolis"),
+        ("RU", (55.79, 49.12), "Europe/Moscow"),
+        ("RU", (47.23, 39.7), "Europe/Moscow"),
+        ("UA", (46.48, 30.73), "Europe/Kiev"),
+        ("CA", (51.05, -114.07), "America/Edmonton"),
+        ("BR", (-16.68, -49.25), "America/Sao_Paulo"),
+        ("IN", (22.57, 88.36), "Asia/Calcutta"),
+    ] {
+        assert_eq!(
+            zone(country, None, Some(position)),
+            expected,
+            "{position:?}"
+        );
+    }
+    assert_eq!(zone("US", Some("America/Chicago"), None), "America/Chicago");
     assert_eq!(
-        timezone(&code("DE"), None, Some((52.52, 13.41))).0,
-        "Europe/Berlin"
-    );
-    assert_eq!(
-        timezone(&code("US"), None, Some((34.05, -118.24))).0,
-        "America/Los_Angeles"
-    );
-    assert_eq!(
-        timezone(&code("US"), None, Some((40.71, -74.0))).0,
+        zone("US", Some("America/Detroit"), None),
         "America/New_York"
     );
-    assert_eq!(
-        timezone(&code("US"), Some("America/Chicago"), None).0,
-        "America/Chicago"
-    );
-    assert_eq!(timezone(&code("JP"), None, None).0, "Asia/Tokyo");
-    assert_eq!(timezone(&code("ZZ"), None, None).0, "UTC");
+    assert_eq!(zone("IN", Some("Asia/Kolkata"), None), "Asia/Calcutta");
+    assert_eq!(zone("US", None, None), "America/New_York");
+    assert_eq!(zone("JP", None, None), "Asia/Tokyo");
+    assert_eq!(zone("ZZ", None, None), "UTC");
 }
 
 #[test]

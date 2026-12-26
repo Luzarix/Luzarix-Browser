@@ -34,6 +34,9 @@ pub struct ExtensionInfo {
     /// Its button is on the toolbar, not only in the extensions menu.
     #[serde(default)]
     pub pinned: bool,
+    /// Every Google Chrome has it, and pages can ask for it: a profile without it stands out.
+    #[serde(default)]
+    pub in_every_chrome: bool,
     /// Icon as a `data:` URL.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,

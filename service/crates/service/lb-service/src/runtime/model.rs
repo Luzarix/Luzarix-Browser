@@ -10,7 +10,7 @@ use lb_extensions::pending::Pending;
 use lb_profile_schema::device::keyboard::KeyboardLayout;
 use lb_profile_schema::geolocation::Geolocation;
 use lb_profile_schema::locale::{LanguageList, LanguageTag, TimeZoneName};
-use lb_profile_schema::network::WebRtcMode;
+use lb_profile_schema::network::{QuicMode, WebRtcMode};
 use lb_profile_schema::resolved::{Resolved, WebRtcEffective};
 use lb_profile_schema::start::WindowMode;
 use lb_profile_schema::{Profile, ProfileId, ProfileState};
@@ -85,13 +85,13 @@ fn engine_model(profile: &Profile, state: &ProfileState) -> EngineModel {
         keyboard,
         noise: profile.noise.clone(),
         behavior: profile.behavior,
-        webrtc: webrtc(profile.network.webrtc, resolved),
+        webrtc: webrtc(profile.network.webrtc),
         public_ips: resolved
             .exit
             .as_ref()
             .map(|e| e.ips.clone())
             .unwrap_or_default(),
-        quic: resolved.quic.unwrap_or(false),
+        quic: quic(profile.network.quic, resolved),
         disabled_surfaces: profile.diagnostics.disabled_surfaces.clone(),
     }
 }
@@ -114,23 +114,21 @@ pub(crate) fn keyboard_of(profile: &Profile, resolved: &Resolved) -> KeyboardLay
         })
 }
 
-/// The mode in effect; `auto` is the pinned one, or follows the exit's UDP for a profile pinned before the mode was.
-fn webrtc(mode: WebRtcMode, resolved: &Resolved) -> WebRtcEffective {
+/// The mode in effect. `auto` is Chrome's own default on every route: one without UDP is to the engine what a network
+/// that blocks UDP is to Chrome, which still shows its host candidate there.
+fn webrtc(mode: WebRtcMode) -> WebRtcEffective {
     match mode {
-        WebRtcMode::ProxyUdp => WebRtcEffective::ProxyUdp,
+        WebRtcMode::Auto | WebRtcMode::ProxyUdp => WebRtcEffective::ProxyUdp,
         WebRtcMode::TcpOnly => WebRtcEffective::TcpOnly,
         WebRtcMode::Disabled => WebRtcEffective::Disabled,
         WebRtcMode::Direct => WebRtcEffective::Direct,
-        WebRtcMode::Auto => resolved
-            .webrtc
-            .or_else(|| {
-                resolved
-                    .exit
-                    .as_ref()
-                    .map(|exit| super::geo::auto_webrtc(exit.udp))
-            })
-            .unwrap_or(WebRtcEffective::TcpOnly),
     }
+}
+
+/// Whether the engine speaks QUIC: as Chrome, unless the route is known to carry no UDP.
+fn quic(mode: QuicMode, resolved: &Resolved) -> bool {
+    let udp = resolved.exit.as_ref().map(|exit| exit.udp);
+    mode == QuicMode::Auto && resolved.quic.or(udp).unwrap_or(true)
 }
 
 #[cfg(test)]
@@ -141,27 +139,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn auto_webrtc_follows_the_route() {
+    fn quic_is_on_unless_the_route_carries_no_udp() {
         let mut resolved = Resolved::default();
-        assert_eq!(
-            webrtc(WebRtcMode::Auto, &resolved),
-            WebRtcEffective::TcpOnly
-        );
-        resolved.exit =
-            serde_json::from_value(serde_json::json!({"ips": [], "country": "SE", "udp": true}))
-                .ok();
-        assert_eq!(
-            webrtc(WebRtcMode::Auto, &resolved),
-            WebRtcEffective::ProxyUdp
-        );
-        resolved.webrtc = Some(WebRtcEffective::TcpOnly);
-        assert_eq!(
-            webrtc(WebRtcMode::Auto, &resolved),
-            WebRtcEffective::TcpOnly
-        );
-        assert_eq!(
-            webrtc(WebRtcMode::Disabled, &resolved),
-            WebRtcEffective::Disabled
-        );
+        assert!(quic(QuicMode::Auto, &resolved));
+        assert!(!quic(QuicMode::Disabled, &resolved));
+        for udp in [false, true] {
+            let exit = serde_json::json!({"ips": [], "country": "SE", "udp": udp});
+            resolved.exit = serde_json::from_value(exit).ok();
+            assert_eq!(quic(QuicMode::Auto, &resolved), udp);
+        }
+        resolved.quic = Some(false);
+        assert!(!quic(QuicMode::Auto, &resolved));
+    }
+
+    #[test]
+    fn auto_webrtc_is_chromes_default() {
+        assert_eq!(webrtc(WebRtcMode::Auto), WebRtcEffective::ProxyUdp);
+        assert_eq!(webrtc(WebRtcMode::TcpOnly), WebRtcEffective::TcpOnly);
+        assert_eq!(webrtc(WebRtcMode::Disabled), WebRtcEffective::Disabled);
     }
 }

@@ -7,6 +7,7 @@
 
 use std::collections::HashMap;
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use lb_api::common::input::Modifier;
 use lb_humanize::noise::Noise;
@@ -27,6 +28,8 @@ const TOOLBAR_PX: f64 = 50.0;
 #[derive(Debug, Clone)]
 struct PointerState {
     at: Point,
+    /// When it last moved; `None` before its first move.
+    moved: Option<Instant>,
     /// What the movements of this run are drawn from.
     draws: Seed,
     schedules: u64,
@@ -41,6 +44,7 @@ impl PointerState {
         let across = Noise::from_seed(&draws).between(0.15, 0.7);
         PointerState {
             at: Point::at((f64::from(width) * across).round(), -TOOLBAR_PX),
+            moved: None,
             draws,
             schedules: 0,
         }
@@ -104,17 +108,24 @@ impl Pointers {
             .or_insert_with(|| PointerState::begin(input.width));
         let noise = Noise::for_schedule(&state.draws, state.schedules);
         state.schedules += 1;
-        Schedule::new(input.preset, noise, state.at).on_layout(&input.layout)
+        let rest = state
+            .moved
+            .map_or(f64::INFINITY, |at| at.elapsed().as_secs_f64() * 1000.0);
+        Schedule::new(input.preset, noise, state.at)
+            .on_layout(&input.layout)
+            .after_rest(rest)
     }
 
-    /// Records where the pointer ended.
-    pub(crate) fn end(&self, id: &ProfileId, at: Point) {
+    /// Records where the pointer ended, still for `rest_ms` by now.
+    pub(crate) fn end(&self, id: &ProfileId, at: Point, rest_ms: f64) {
         let mut states = self
             .states
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let state = states.entry(*id).or_insert_with(|| PointerState::begin(0));
         state.at = at;
+        let rest = Duration::try_from_secs_f64(rest_ms / 1000.0).ok();
+        state.moved = rest.and_then(|rest| Instant::now().checked_sub(rest));
     }
 
     /// Forgets a profile that stopped.

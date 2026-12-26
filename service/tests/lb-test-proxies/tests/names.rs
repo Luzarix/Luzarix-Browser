@@ -38,6 +38,7 @@ fn settings(servers: Arc<FixedNames>, targets: Arc<DohNames>) -> Settings {
         targets,
         timeouts: Timeouts::default(),
         extra_roots: vec![root_pem()],
+        ready: 0,
     }
 }
 

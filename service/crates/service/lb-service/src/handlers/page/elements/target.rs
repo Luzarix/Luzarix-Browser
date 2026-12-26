@@ -7,11 +7,12 @@ use std::time::Duration;
 use lb_api::common::input::{Modifier, MouseButton};
 use lb_api::common::selectors::{ElementLocator, ElementTarget, PageId};
 use lb_api::{ErrorKind, ErrorObject};
-use lb_control::element::{ElementLocate, Located, PressSpot};
+use lb_control::element::{ElementLocate, Located};
 use lb_humanize::Point;
 use lb_tracer_model::geometry::Rect;
 use tokio::time::{Instant, sleep};
 
+use super::spot::{holds, on_spot, room_around};
 use super::standing::{Need, Standing, in_viewport, standing, view_of};
 use crate::errors::{ApiResult, error};
 use crate::handlers::page::action::{self, Action};
@@ -88,8 +89,12 @@ impl Target {
 
     /// The element as soon as it stands ready for `need`, scrolled to when it is out of view.
     pub(super) async fn reach(&self, need: Need) -> ApiResult<Located> {
+        self.reach_from(need, None).await
+    }
+
+    /// The same for an element last seen at `last_place`: where it still is there, one look is enough.
+    async fn reach_from(&self, need: Need, mut last_place: Option<Rect>) -> ApiResult<Located> {
         let mut deadline = Instant::now() + self.timeout;
-        let mut last_place = None;
         let mut scrolls = Scrolls::default();
         loop {
             let problem = match self.locate().await {
@@ -155,8 +160,10 @@ impl Target {
 
     /// Brings the pointer onto the element; when the element moves meanwhile, the pointer follows.
     pub(super) async fn point_at(&self, need: Need) -> ApiResult<Located> {
+        let mut last_place = None;
         for _ in 0..MOST_MOVES {
-            let found = self.reach(need).await?;
+            let found = self.reach_from(need, last_place).await?;
+            last_place = found.node.geometry.as_ref().map(|g| g.viewport);
             let Some(press) = found.press else {
                 return Err(not_actionable("hidden"));
             };
@@ -177,7 +184,8 @@ impl Target {
         Err(not_actionable("moving"))
     }
 
-    /// Brings the pointer onto the element; returns the click on it, not played yet, for more to be added.
+    /// Brings the pointer onto the element; returns the click on it, not played yet, for more to be added. The look at
+    /// the element between the two takes as long as the page is busy: the hand moves again before a late press.
     pub(super) async fn click(
         &self,
         need: Need,
@@ -188,9 +196,8 @@ impl Target {
         let found = self.point_at(need).await?;
         let mut action = self.begin()?;
         let at = action.schedule.pointer();
-        action
-            .schedule
-            .click(at, 0.0, button, count, true, modifiers);
+        let room = found.press.map_or(0.0, |press| room_around(press.area, at));
+        action.schedule.click_here(room, button, count, modifiers);
         Ok((found, action))
     }
 }
@@ -226,13 +233,4 @@ fn out_of_view(found: Located, need: Need) -> ApiResult<Located> {
     Err(not_actionable(
         "out of view, and scrolling does not bring it",
     ))
-}
-
-fn holds(area: Rect, at: Point) -> bool {
-    at.x > area.x && at.y > area.y && at.x < area.x + area.width && at.y < area.y + area.height
-}
-
-/// A press at `at` reaches the element.
-fn on_spot(press: PressSpot, at: Point) -> bool {
-    holds(press.area, at) || at.distance(Point::at(press.x, press.y)) < 0.75
 }

@@ -49,6 +49,8 @@ pub struct Service {
     pub updates: Updates,
     /// Google's Widevine module for the engines.
     pub widevine: crate::widevine::Widevine,
+    /// The extension every Google Chrome has.
+    pub default_extension: crate::default_extension::DefaultExtension,
     /// Chrome's on-device translation for the engines.
     pub translation_models: crate::translation_models::TranslationModels,
     /// Video streams of pages.
@@ -88,6 +90,8 @@ impl Service {
         let settings = read_settings(&layout);
         let engines = layout.engines();
         let widevine = crate::widevine::Widevine::new(layout.widevine());
+        let default_extension =
+            crate::default_extension::DefaultExtension::new(layout.default_extension());
         let translation_models =
             crate::translation_models::TranslationModels::new(layout.translate_kit());
         let (shutdown, _) = watch::channel(false);
@@ -103,6 +107,7 @@ impl Service {
             geoip: crate::runtime::geo_database::GeoDatabase::default(),
             updates: Updates::from_build(),
             widevine,
+            default_extension,
             translation_models,
             streams: crate::runtime::streams::Streams::default(),
             cdp: crate::runtime::cdp::CdpEndpoints::default(),

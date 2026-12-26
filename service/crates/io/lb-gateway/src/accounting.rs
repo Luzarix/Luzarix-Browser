@@ -8,6 +8,8 @@ use std::task::{Context, Poll};
 
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
+use crate::exit_move::Pulse;
+
 /// The counters of a route.
 #[derive(Debug, Default)]
 pub struct Traffic {
@@ -92,12 +94,17 @@ impl Drop for OpenSession<'_> {
 pub struct Counted<'a, S> {
     inner: S,
     traffic: &'a Traffic,
+    pulse: &'a Pulse,
 }
 
 impl<'a, S> Counted<'a, S> {
-    /// Counts the traffic of `inner` into `traffic`.
-    pub fn new(inner: S, traffic: &'a Traffic) -> Counted<'a, S> {
-        Counted { inner, traffic }
+    /// Counts the traffic of `inner` into `traffic`; `pulse` beats with it.
+    pub fn new(inner: S, traffic: &'a Traffic, pulse: &'a Pulse) -> Counted<'a, S> {
+        Counted {
+            inner,
+            traffic,
+            pulse,
+        }
     }
 }
 
@@ -112,6 +119,7 @@ impl<S: AsyncRead + Unpin> AsyncRead for Counted<'_, S> {
         if let Poll::Ready(Ok(())) = polled {
             let read = (buf.filled().len() - before) as u64;
             self.traffic.sent.fetch_add(read, Ordering::Relaxed);
+            self.pulse.beat();
         }
         polled
     }
@@ -128,6 +136,7 @@ impl<S: AsyncWrite + Unpin> AsyncWrite for Counted<'_, S> {
             self.traffic
                 .received
                 .fetch_add(written as u64, Ordering::Relaxed);
+            self.pulse.beat();
         }
         polled
     }

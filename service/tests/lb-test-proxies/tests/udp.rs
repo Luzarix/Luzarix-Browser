@@ -66,6 +66,25 @@ async fn direct_udp_reaches_targets_by_address_and_by_name() {
 }
 
 #[tokio::test]
+async fn a_port_that_refuses_a_datagram_leaves_the_others_reachable() {
+    let echo = udp_echo().await;
+    // With a port of ::1 this fails every time without the repair, with one of 127.0.0.1 it did not. A page of the
+    // engine lost its socket to either.
+    let closed = std::net::UdpSocket::bind("[::1]:0")
+        .and_then(|socket| socket.local_addr())
+        .expect("a free port");
+    let upstream = direct(&settings(table()));
+    let association = upstream.associate().await.expect("association");
+    for _ in 0..3 {
+        association
+            .send(&closed.into(), b"anybody there?", &mut Vec::new())
+            .await
+            .expect("send");
+    }
+    round_trip(&association, &by_ip(echo.address), by_ip(echo.address)).await;
+}
+
+#[tokio::test]
 async fn proxies_without_udp_say_so() {
     let http = http_proxy(options(None, false)).await;
     let socks4 = socks4_proxy(options(None, false)).await;

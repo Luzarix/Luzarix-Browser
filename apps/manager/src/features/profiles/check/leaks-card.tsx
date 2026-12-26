@@ -1,9 +1,9 @@
-import { CircleCheck, CircleHelp, ShieldCheck, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleHelp, Radar, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { LeakFinding, LeakVerdict } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui/button";
-import { CARD, Heading } from "./card";
+import { Card } from "@/shared/ui/card";
 import type { CheckState } from "./use-check";
 
 const NAME: Record<LeakFinding["check"], string> = { connections: "TCP / UDP", webrtc: "WebRTC", dns: "DNS" };
@@ -29,15 +29,14 @@ function FindingLine({ finding }: { finding: LeakFinding }) {
 export function LeaksCard({ state }: { state: CheckState }) {
   const { t } = useI18n();
   const hint = state.leaking ? "check.leaks_running" : state.running ? "check.leaks_hint" : "check.leaks_stopped";
+  const run = (
+    <Button data-testid="check-leaks" size="sm" variant="secondary" disabled={!state.running || state.leaking} onClick={() => void state.checkLeaks()}>
+      <ShieldCheck className={cn(state.leaking && "animate-pulse-soft")} />{t(state.leaks ? "check.recheck" : "check.leaks_run")}
+    </Button>
+  );
   return (
-    <section className={CARD}>
-      <header className="flex items-center gap-2">
-        <Heading>{t("check.leaks")}</Heading>
-        <Button data-testid="check-leaks" size="sm" variant="secondary" className="ml-auto h-7" disabled={!state.running || state.leaking} onClick={() => void state.checkLeaks()}>
-          <ShieldCheck className={cn(state.leaking && "animate-pulse")} />{t(state.leaks ? "check.recheck" : "check.leaks_run")}
-        </Button>
-      </header>
+    <Card flat icon={Radar} title={t("check.leaks")} action={run}>
       {state.leaks ? state.leaks.findings.map((finding) => <FindingLine key={finding.check} finding={finding} />) : <p className="text-[12px] text-text-3">{t(hint)}</p>}
-    </section>
+    </Card>
   );
 }

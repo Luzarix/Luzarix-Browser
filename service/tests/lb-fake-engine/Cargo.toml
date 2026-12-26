@@ -33,6 +33,7 @@ jsonschema.workspace = true
 lb-encoder.workspace = true
 lb-engine-link.workspace = true
 lb-engine-store.workspace = true
+lb-extensions.workspace = true
 lb-launcher.workspace = true
 lb-parity.workspace = true
 lb-server.workspace = true

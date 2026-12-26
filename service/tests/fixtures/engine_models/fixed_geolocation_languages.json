@@ -3,9 +3,6 @@
     "schema": "lbp/1",
     "id": "00000000-0000-4000-8000-000000000003",
     "name": "fixed-place-and-languages",
-    "labels": {},
-    "tags": [],
-    "notes": "",
     "revision": 14,
     "device": {
       "os": {
@@ -100,7 +97,12 @@
     },
     "network": {
       "webrtc": "disabled",
-      "quic": "auto"
+      "quic": "auto",
+      "blocking": {
+        "images": false,
+        "media": false,
+        "fonts": false
+      }
     },
     "noise": {
       "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0="
@@ -128,7 +130,12 @@
   "state": {
     "schema": "lbp-state/1",
     "profile_id": "00000000-0000-4000-8000-000000000003",
-    "resolved": {}
+    "revision": 0,
+    "resolved": {},
+    "counters": {
+      "starts": 0,
+      "run_seconds": 0
+    }
   },
   "model": {
     "device": {
@@ -647,6 +654,7 @@
       "Myanmar Text",
       "Nirmala UI",
       "Palatino Linotype",
+      "Sans Serif Collection",
       "Segoe Fluent Icons",
       "Segoe MDL2 Assets",
       "Segoe Print",
@@ -657,6 +665,7 @@
       "Segoe UI Symbol",
       "Segoe UI Variable",
       "SimSun",
+      "SimSun-ExtB",
       "Sitka",
       "Sylfaen",
       "Symbol",
@@ -817,25 +826,13 @@
       "es-419",
       "es"
     ],
-    "keyboard": "es-MX",
-    "webrtc": "disabled",
-    "quic": false,
     "timezone": "America/Bogota",
-    "behavior": {
-      "input": "natural"
-    },
-    "noise": {
-      "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0="
-    },
-    "disabled_surfaces": [
-      "voices",
-      "fonts"
-    ],
     "geolocation": {
       "latitude": 4.711,
       "longitude": -74.072,
       "accuracy_m": 40.0
     },
+    "keyboard": "es-MX",
     "keyboard_keys": {
       "id": "windows/es-MX",
       "version": 1,
@@ -1259,64 +1256,76 @@
         },
         "dead": {
           "^": {
-            "a": "â",
-            "e": "ê",
-            "i": "î",
-            "o": "ô",
-            "u": "û",
+            " ": "^",
             "A": "Â",
             "E": "Ê",
             "I": "Î",
             "O": "Ô",
             "U": "Û",
-            " ": "^"
+            "a": "â",
+            "e": "ê",
+            "i": "î",
+            "o": "ô",
+            "u": "û"
           },
           "`": {
-            "a": "à",
-            "e": "è",
-            "i": "ì",
-            "o": "ò",
-            "u": "ù",
+            " ": "`",
             "A": "À",
             "E": "È",
             "I": "Ì",
             "O": "Ò",
             "U": "Ù",
-            " ": "`"
+            "a": "à",
+            "e": "è",
+            "i": "ì",
+            "o": "ò",
+            "u": "ù"
           },
           "¨": {
-            "a": "ä",
-            "e": "ë",
-            "i": "ï",
-            "o": "ö",
-            "u": "ü",
-            "y": "ÿ",
+            " ": "¨",
             "A": "Ä",
             "E": "Ë",
             "I": "Ï",
             "O": "Ö",
             "U": "Ü",
-            " ": "¨"
+            "a": "ä",
+            "e": "ë",
+            "i": "ï",
+            "o": "ö",
+            "u": "ü",
+            "y": "ÿ"
           },
           "´": {
-            "a": "á",
-            "e": "é",
-            "i": "í",
-            "o": "ó",
-            "u": "ú",
-            "y": "ý",
+            " ": "´",
             "A": "Á",
+            "C": "Ç",
             "E": "É",
             "I": "Í",
             "O": "Ó",
             "U": "Ú",
             "Y": "Ý",
-            "C": "Ç",
+            "a": "á",
             "c": "ç",
-            " ": "´"
+            "e": "é",
+            "i": "í",
+            "o": "ó",
+            "u": "ú",
+            "y": "ý"
           }
         }
       }
-    }
+    },
+    "noise": {
+      "seed": "qTc/2CLUqs3qopR5FmuuOkMvmOLdfwCPgWhmi3ihxy0="
+    },
+    "behavior": {
+      "input": "natural"
+    },
+    "webrtc": "disabled",
+    "quic": true,
+    "disabled_surfaces": [
+      "voices",
+      "fonts"
+    ]
   }
 }

@@ -54,6 +54,17 @@ async fn request_line(client: &mut TcpStream) -> String {
     head.lines().next().unwrap_or_default().to_string()
 }
 
+/// Every try is a tunnel to the resolver, at its other address each time one is refused.
+async fn asked_at_both_addresses(seen: &mut mpsc::UnboundedReceiver<String>) {
+    for address in ["1.1.1.1", "1.0.0.1"].repeat(2) {
+        let tunnel = tokio::time::timeout(PATIENCE, seen.recv()).await;
+        assert_eq!(
+            tunnel.expect("in time").expect("a request"),
+            format!("CONNECT {address}:443 HTTP/1.1")
+        );
+    }
+}
+
 #[tokio::test]
 async fn a_query_reaches_the_resolver_through_a_proxy_without_udp() {
     let (proxy, mut seen) = closed_http_proxy().await;
@@ -83,11 +94,7 @@ async fn a_query_reaches_the_resolver_through_a_proxy_without_udp() {
         .send_to(QUERY, endpoint.address())
         .await
         .expect("send");
-    let tunnel = tokio::time::timeout(PATIENCE, seen.recv()).await;
-    assert_eq!(
-        tunnel.expect("in time").expect("a request"),
-        "CONNECT 1.1.1.1:443 HTTP/1.1"
-    );
+    asked_at_both_addresses(&mut seen).await;
 
     let mut over_tcp = TcpStream::connect(endpoint.address())
         .await
@@ -95,9 +102,5 @@ async fn a_query_reaches_the_resolver_through_a_proxy_without_udp() {
     let mut framed = (QUERY.len() as u16).to_be_bytes().to_vec();
     framed.extend_from_slice(QUERY);
     over_tcp.write_all(&framed).await.expect("write");
-    let tunnel = tokio::time::timeout(PATIENCE, seen.recv()).await;
-    assert_eq!(
-        tunnel.expect("in time").expect("a request"),
-        "CONNECT 1.1.1.1:443 HTTP/1.1"
-    );
+    asked_at_both_addresses(&mut seen).await;
 }

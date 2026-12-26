@@ -6,6 +6,8 @@
 
 #include <string_view>
 
+#include "base/time/time.h"
+
 namespace luzarix::fingerprint {
 
 // How Blink makes a time zone the device's own (TimeZoneController: ICU's
@@ -20,6 +22,11 @@ void WhenTimeZoneDelivered(TimeZoneApplier applier);
 // Runs the applier, when there is one, with the delivered model's time zone.
 // SetProcessModel() calls it.
 void ApplyDeliveredTimeZone();
+
+// `time` on the page's clock: in ICU's default zone, which `Date` and `Intl`
+// go by, for the places where Chromium asks the system for its zone
+// (`document.lastModified`). Such a place would tell the computer's own zone.
+base::Time::Exploded OnPageClock(base::Time time);
 
 }  // namespace luzarix::fingerprint
 

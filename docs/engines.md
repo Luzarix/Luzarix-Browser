@@ -95,12 +95,33 @@ component updater does and other Chromium-based browsers do:
    (`NotSupportedError`, as Chrome before its component arrives). A failed download leaves profiles without protected
    media; it never stops a start. `service.info` names the version the engines get (`widevine`).
 
+Google's builds show the module the program that runs it (`VerifyCdmHost_0`), and so does the engine, with its own
+files. Without that call the module's first message in any session is a whole licence request of 1.5 KB with its client
+identification readable, where Chrome's is a request for the server's certificate of 2 bytes; a page needs no licence
+server to see it, and iphey.com did (2026-12-25; a genuine Chrome with the call switched off behaves the same, one
+without its signature files does not).
+
 Without the VMP signature some services may refuse protected HD video, and a site that runs a whole licence exchange
 can see that the program is not signed by Google; the presence checks pass as in Chrome. The signature is not
-imitated. PlayReady is not offered: its licence requests are signed by keys of the computer itself, so they would link
-the profiles of one computer; a page sees a computer without hardware protection of video, which many are. If
-Google changes its terms or the way the component is fetched, a release turns the setting off by default.
+imitated. If Google changes its terms or the way the component is fetched, a release turns the setting off by default.
 `engine/build/widevine_check.py` checks the engine side (blocking).
+
+**PlayReady.** Google Chrome on Windows 11 also offers PlayReady with hardware protection, and a browser that calls
+itself Google Chrome, has Widevine and does not offer it is told apart. The engine answers as Chrome does on the
+claimed computer (Windows 11, x86-64, a card Chrome uses for it) and makes the media keys itself. Windows' own
+PlayReady is never started: its process reaches the internet past the profile's route, and its licence requests are
+signed by keys of the computer, which would link the profiles of one computer. A licence request is therefore refused,
+as on a computer whose protected decoder fails; Chrome's own rule then leaves PlayReady out on that site for 30 days,
+and the site uses Widevine. `engine/build/protected_video_check.py` checks it (blocking).
+
+## Google Docs Offline
+
+Google Chrome has this extension in every profile, and any page can ask for a file of it
+([ADR 0016](adr/0016-the-extension-every-chrome-has.md)). The service asks the same update server for
+`ghbmnnjooekpmoecnnnilnnbdlolhkhi`, a minute after it starts and then once a day, checks the signatures of the package
+(the Chrome Web Store's among them) and keeps it in `components/DefaultExtension/`. A profile gets it before its first
+start; the first profile of a new installation waits for the download up to 10 seconds. After that the profile's own
+updater keeps it up to date and the user may remove it ([`guides/extensions.md`](guides/extensions.md)).
 
 ## Translation models
 

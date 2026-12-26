@@ -6,7 +6,6 @@
 #include <utility>
 
 #include "base/strings/strcat.h"
-#include "base/strings/utf_string_conversions.h"
 #include "components/services/storage/privileged/mojom/indexed_db_internals_types.mojom.h"
 #include "components/services/storage/public/cpp/buckets/bucket_locator.h"
 #include "content/public/browser/storage_usage_info.h"
@@ -49,13 +48,12 @@ void StorageShapes::AddIndexedDb(
   for (const auto& origin : origins) {
     for (const auto& partition : origin->storage_keys) {
       for (const auto& bucket : partition->buckets) {
-        const std::string place =
-            bucket->bucket_locator.is_default ? "" : bucket->name + "/";
-        for (const auto& database : bucket->databases) {
-          Add(bucket->bucket_locator.storage_key, "indexed_db",
-              base::StrCat(
-                  {"idb:", place, base::UTF16ToUTF8(database->name)}));
-        }
+        // Chromium names only the databases that are open right now, so a
+        // bucket counts as a whole: a stopped page changes nothing.
+        Add(bucket->bucket_locator.storage_key, "indexed_db",
+            base::StrCat({"idb:", bucket->bucket_locator.is_default
+                                      ? std::string()
+                                      : bucket->name}));
       }
     }
   }

@@ -16,6 +16,8 @@ type ExtensionInfo struct {
 	Enabled bool `json:"enabled"`
 	// Its button is on the toolbar, not only in the extensions menu.
 	Pinned bool `json:"pinned,omitzero"`
+	// Every Google Chrome has it, and pages can ask for it: a profile without it stands out.
+	InEveryChrome bool `json:"in_every_chrome,omitzero"`
 	// Icon as a `data:` URL.
 	Icon *string `json:"icon,omitzero"`
 }

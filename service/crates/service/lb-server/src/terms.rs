@@ -28,13 +28,13 @@ pub(crate) struct Terms {
 
 impl Terms {
     /// The local endpoint.
-    pub(crate) fn local() -> Terms {
+    pub(crate) fn local(ending: Ending) -> Terms {
         Terms {
             access: Access::Local,
             token: None,
             limits: None,
             waiting: None,
-            ending: Ending(None),
+            ending,
         }
     }
 }
@@ -85,7 +85,7 @@ impl Ending {
         self.0.as_ref().and_then(|receiver| *receiver.borrow())
     }
 
-    /// Returns when the connection has to end (never for a local one).
+    /// Returns when the connection has to end.
     pub(crate) async fn ended(&mut self) -> End {
         let Some(receiver) = &mut self.0 else {
             return std::future::pending().await;

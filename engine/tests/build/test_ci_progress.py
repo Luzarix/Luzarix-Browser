@@ -44,6 +44,14 @@ def test_a_restore_that_made_the_build_much_longer_is_refused(monkeypatch, tree)
         ci_progress.check(str(tree), "official")
 
 
+def test_a_chain_that_goes_on_with_other_sources_may_be_longer(monkeypatch, tree):
+    steps(monkeypatch, 18618)
+    ci_progress.record(str(tree), "official", 3)
+    monkeypatch.setattr(ci_progress.channel, "inputs_hash", lambda _engine: "other")
+    steps(monkeypatch, 24000)
+    assert ci_progress.check(str(tree), "official") == (24000, None)
+
+
 def test_a_few_steps_redone_after_the_series_is_applied_again_are_allowed(monkeypatch, tree):
     steps(monkeypatch, 20000)
     ci_progress.record(str(tree), "official", 1)

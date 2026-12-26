@@ -30,6 +30,9 @@ def test_anything_but_a_binding_request_is_ignored():
     assert stun_server.binding_answer(b"short", ("127.0.0.1", 1)) is None
 
 
+CLEAN = {"candidates": ["candidate:1 1 udp 1 1a2b.local 5 typ host"], "own": ["192.168.1.x"]}
+
+
 class NoStun:
     sources: list = []
 
@@ -40,24 +43,23 @@ def test_the_verdict_names_each_leak():
             {"kind": "tcp", "remote": "0.0.0.0:0", "state": "Bound"},
             {"kind": "udp", "local": "192.168.1.20:5353"}]
     log = "luzarix: refused the system resolver for example.com\n"
-    result = leak_check.verdict(seen, {"127.0.0.1:9000"}, log, ["candidate:1 1 udp 1 192.168.1.20 50000 typ host"],
-                                NoStun(), [], 4242, {"192.168.1.20"})
+    report = {"candidates": ["candidate:1 1 udp 1 192.168.1.20 50000 typ host"], "own": ["127.0.0.x"]}
+    result = leak_check.verdict(seen, {"127.0.0.1:9000"}, log, report, NoStun(), [], 4242, {"192.168.1.20"})
     assert result["checks"] == {"tcp only to the gateway": False, "udp only on loopback": False,
                                 "no refused attempt": False, "webrtc gathered": True,
-                                "no own address in candidates": False, "stun asked by the gateway": False}
+                                "no own address in candidates": False,
+                                "a TCP connection's own address is the model's": False, "stun asked by the gateway": False}
     assert result["leaked_addresses"] == ["192.168.1.20"]
 
 
 def test_a_clean_run_passes_everything_but_the_stun_owner_without_requests():
     seen = [{"kind": "tcp", "remote": "127.0.0.1:9000", "state": "Established"},
             {"kind": "udp", "local": "127.0.0.1:61000"}]
-    result = leak_check.verdict(seen, {"127.0.0.1:9000"}, "", ["candidate:1 1 udp 1 1a2b.local 5 typ host"],
-                                NoStun(), [], 4242, {"192.168.1.20"})
+    result = leak_check.verdict(seen, {"127.0.0.1:9000"}, "", CLEAN, NoStun(), [], 4242, {"192.168.1.20"})
     assert [name for name, ok in result["checks"].items() if not ok] == ["stun asked by the gateway"]
 
 
 def test_stun_sent_by_the_gateway_passes():
     seen = [{"kind": "tcp", "remote": "127.0.0.1:9000", "state": "Established"}]
-    result = leak_check.verdict(seen, {"127.0.0.1:9000"}, "", ["candidate:1 1 udp 1 1a2b.local 5 typ host"],
-                                NoStun(), [4242], 4242, {"192.168.1.20"})
+    result = leak_check.verdict(seen, {"127.0.0.1:9000"}, "", CLEAN, NoStun(), [4242], 4242, {"192.168.1.20"})
     assert all(result["checks"].values())

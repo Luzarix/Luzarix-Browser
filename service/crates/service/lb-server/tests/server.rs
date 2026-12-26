@@ -163,3 +163,25 @@ async fn a_client_that_never_reads_blocks_nobody() {
     let answer = active.call(9, "engines.check_updates", json!({})).await;
     assert_eq!(answer["id"], 9);
 }
+
+#[tokio::test]
+async fn a_server_that_ends_answers_the_calls_that_run() {
+    let (server, _) = server(table(Arc::default()));
+    let (mut asks, mut waits) = (
+        Client::connect(&server, 1 << 16),
+        Client::connect(&server, 1 << 16),
+    );
+    asks.hello(&[]).await;
+    waits.hello(&[]).await;
+    asks.send(json!({"jsonrpc": "2.0", "id": 7, "method": "service.shutdown", "params": {"stop_profiles": true}}))
+        .await;
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let begun = std::time::Instant::now();
+    server.finish(Duration::from_secs(5)).await;
+    let took = begun.elapsed();
+    assert!(took > Duration::from_millis(150), "{took:?}");
+    assert!(took < Duration::from_secs(4), "{took:?}");
+    assert_eq!(server.connections(), 0);
+    assert_eq!(asks.receive().await["id"], 7);
+    assert!(waits.is_over().await);
+}

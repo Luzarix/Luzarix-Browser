@@ -66,10 +66,10 @@ fn refused(message: impl Into<String>) -> UpdateError {
     UpdateError::new(UpdateProblem::Network, message)
 }
 
-/// A version that is safe as a folder name.
+/// A version (one to four numbers, as Chromium allows) that is safe as a folder name.
 pub(super) fn plain_version(version: &str) -> bool {
     let parts: Vec<&str> = version.split('.').collect();
-    parts.len() == 4
+    parts.len() <= 4
         && parts
             .iter()
             .all(|p| !p.is_empty() && p.len() <= 6 && p.bytes().all(|b| b.is_ascii_digit()))
@@ -181,7 +181,9 @@ mod tests {
             ")]}'\n{\"response\": {\"app\": [{\"updatecheck\": {\"status\": \"noupdate\"}}]}}";
         assert_eq!(answer(current).ok(), Some(Answer::Current));
         assert!(answer(&update("../4.10.3112.0")).is_err());
-        assert!(answer(&update("4.10")).is_err());
+        assert!(answer(&update("1.113.1")).is_ok(), "an extension's version");
+        assert!(answer(&update("4.10/..")).is_err());
+        assert!(answer(&update("4.10.3112.0.1")).is_err());
         assert!(answer("no").is_err());
         let error = ")]}'\n{\"response\": {\"app\": [{\"updatecheck\": {\"status\": \"error-unknownApplication\"}}]}}";
         assert_eq!(

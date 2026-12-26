@@ -117,9 +117,9 @@ FACTS: dict[str, tuple[Fact, ...]] = {
         Fact("remote address", r"IPv4 Address ([\d.]+)"),
     ),
     "browserleaks-fonts": (
-        Fact("font metrics hash", r"Font Metrics Fingerprint [^0-9A-F]*([0-9A-F]{32})"),
+        Fact("font metrics hash", r"Font Metrics:? Fingerprint [^0-9A-F]*([0-9A-F]{32})"),
         Fact("fonts and metrics", r"Report (\d+ fonts and \d+ unique metrics found)"),
-        Fact("unicode glyphs hash", r"Unicode Glyphs Fingerprint [^0-9A-F]*([0-9A-F]{8})"),
+        Fact("unicode glyphs hash", r"Unicode Glyphs:? Fingerprint [^0-9A-F]*([0-9A-F]{8})"),
     ),
 }
 

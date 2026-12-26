@@ -12,12 +12,12 @@ import type { Editor } from "./use-editor";
 function List({ extensions, items }: { extensions: Extensions; items: ExtensionInfo[] }) {
   const { t } = useI18n();
   const confirm = useConfirm();
-  const remove = async ({ id, name }: ExtensionInfo) => {
-    const sure = await confirm({ title: t("extensions.remove_title", { name }), text: t("extensions.remove_text"), confirm: t("extensions.remove"), danger: true });
+  const remove = async ({ id, name, in_every_chrome: standard }: ExtensionInfo) => {
+    const sure = await confirm({ title: t("extensions.remove_title", { name }), text: t(standard ? "extensions.remove_standard_text" : "extensions.remove_text"), confirm: t("extensions.remove"), danger: true });
     if (sure) await extensions.remove(id);
   };
   return (
-    <ul data-testid="extensions-list" className="flex flex-col divide-y divide-white/[0.05] rounded-[14px] border border-white/[0.07] bg-surface-2/50">
+    <ul data-testid="extensions-list" className="lx-group flex flex-col divide-y divide-white/[0.07]">
       {items.map((item) => (
         <ExtensionRow key={item.id} extension={item} busy={extensions.busy === item.id} onRemove={() => void remove(item)}
           onEnable={(enabled) => void extensions.change(item.id, { enabled })} onPin={(pinned) => void extensions.change(item.id, { pinned })} />

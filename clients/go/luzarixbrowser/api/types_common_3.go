@@ -56,7 +56,7 @@ type Exit struct {
 	Country CountryCode `json:"country"`
 	// City of the exit IP, when the GeoIP database knows it.
 	City *string `json:"city,omitzero"`
-	// The proxy carries UDP.
+	// The route carries UDP, and it leaves from the same address as connections do.
 	UDP bool `json:"udp"`
 }
 
@@ -156,7 +156,8 @@ type WebRtcMode string
 
 // Values of WebRtcMode.
 const (
-	// `proxy_udp` when the proxy carries UDP, `tcp_only` otherwise.
+	// As Chrome on the route: real UDP through the proxy, and a network that blocks UDP when the proxy carries
+	// none.
 	WebRtcModeAuto WebRtcMode = "auto"
 	// Real UDP through the proxy; candidates carry the proxy's exit IP.
 	WebRtcModeProxyUDP WebRtcMode = "proxy_udp"

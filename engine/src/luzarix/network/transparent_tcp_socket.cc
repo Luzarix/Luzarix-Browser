@@ -6,7 +6,10 @@
 #include <utility>
 
 #include "base/functional/bind.h"
+#include "luzarix/network/closed_network.h"
 #include "net/base/host_port_pair.h"
+#include "net/base/ip_address.h"
+#include "net/base/ip_endpoint.h"
 #include "net/base/net_errors.h"
 #include "net/socket/socks5_client_socket.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
@@ -105,7 +108,14 @@ int TransparentTcpSocket::GetPeerAddress(net::IPEndPoint* address) const {
 }
 
 int TransparentTcpSocket::GetLocalAddress(net::IPEndPoint* address) const {
-  return to_gateway_->GetLocalAddress(address);
+  const int result = to_gateway_->GetLocalAddress(address);
+  net::IPAddress model;
+  if (result == net::OK && model.AssignFromIPLiteral(ModelLanAddress())) {
+    // The connection to the gateway is bound to 127.0.0.1; pages read the own
+    // address of a TCP TURN connection in RTCPeerConnectionIceErrorEvent.
+    *address = net::IPEndPoint(model, address->port());
+  }
+  return result;
 }
 
 const net::NetLogWithSource& TransparentTcpSocket::NetLog() const {

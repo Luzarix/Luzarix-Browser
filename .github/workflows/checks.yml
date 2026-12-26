@@ -50,14 +50,6 @@ jobs:
       - name: ci/check.ps1
         shell: pwsh
         run: ./ci/check.ps1
-      # The service this commit builds, for runs against a real engine on a developer's computer.
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: service
-          path: ${{ runner.temp }}/cargo-target/debug/lbd.exe
-          if-no-files-found: warn
-          retention-days: 3
       # A changed contract without its schema fails the schema tests; the schemas the code makes are kept to be taken over.
       - name: Contract schemas as the code makes them
         if: failure()
@@ -70,4 +62,30 @@ jobs:
         with:
           name: contract-schemas
           path: docs/*.schema.json
+          retention-days: 3
+
+  # The service this commit builds, optimised as people get it, for runs against a real engine on a developer's computer:
+  # times and memory measured on a debug build say nothing.
+  service:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cargo builds on the runner's large disk
+        shell: bash
+        run: |
+          rustup show active-toolchain
+          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/cargo-target" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: service
+          cache-directories: ${{ runner.temp }}/cargo-target
+      - name: Build
+        shell: bash
+        run: cargo build --locked --release --manifest-path service/Cargo.toml -p lbd
+      - uses: actions/upload-artifact@v7
+        with:
+          name: service
+          path: ${{ runner.temp }}/cargo-target/release/lbd.exe
+          if-no-files-found: error
           retention-days: 3

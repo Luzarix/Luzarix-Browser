@@ -24,6 +24,21 @@ pub struct GpuCard {
     pub share: f64,
 }
 
+/// What is known of the computers of one kind that were sold with the cards of a record. A kind that is not listed can
+/// have anything: a desktop card goes into every desktop.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SoldIn {
+    /// The kind of computer (`desktop`, `laptop`).
+    pub class: String,
+    /// The logical processors of the weakest one.
+    pub least_cores: u16,
+    /// Sizes in physical pixels, width and height, that none of them had as its screen.
+    pub no_screens: Vec<[u32; 2]>,
+    /// Where this is known from.
+    pub reference: String,
+}
+
 /// The cards of an architecture.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -38,6 +53,8 @@ pub struct GpuCardsRecord {
     pub vendor: String,
     /// `GPUAdapterInfo.architecture` (`turing`).
     pub architecture: String,
+    /// The computers they were sold in.
+    pub sold_in: Vec<SoldIn>,
     /// The cards.
     pub cards: Vec<GpuCard>,
 }

@@ -19,6 +19,9 @@ tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-
 # The HTTPS proxy's server side: rustls with a certificate made in memory by rcgen (their C part builds with the
 # Windows toolchain only, so the macOS check skips them; the client side under test is the system's TLS).
 [target.'cfg(windows)'.dependencies]
+http-body-util.workspace = true
+hyper = { workspace = true, features = ["http1", "http2", "server"] }
+hyper-util = { workspace = true, features = ["server-auto"] }
 quinn.workspace = true
 rcgen.workspace = true
 rustls.workspace = true
@@ -29,6 +32,7 @@ lb-api.workspace = true
 lb-gateway.workspace = true
 lb-geo.workspace = true
 lb-platform.workspace = true
+lb-proxy-check.workspace = true
 lb-udp-relay.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["io-std"] }

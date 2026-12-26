@@ -2,7 +2,8 @@
 //! ([`http`], [`https`]), SOCKS4 / 4a ([`socks4`]) and SOCKS5 with UDP ASSOCIATE ([`socks5`], [`relay`]) proxies, a
 //! server that accepts and never answers ([`silent`]), a QUIC echo server and client ([`quic`]) and a DNS-over-HTTPS
 //! server ([`doh`]) and a "what is my IP" service ([`ip_echo`]). Proxies resolve target names with their own table and record
-//! every target asked for, so tests can tell where a name was resolved.
+//! every target asked for, so tests can tell where a name was resolved. A site behind a proxy has the address [`FAR`]:
+//! the gateway asks no proxy for this computer.
 
 #![forbid(unsafe_code)]
 
@@ -23,11 +24,16 @@ pub mod silent;
 pub mod socks4;
 pub mod socks5;
 
-use std::net::SocketAddr;
+use std::net::{Ipv4Addr, SocketAddr};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use lb_upstream::FixedNames;
 use tokio::task::JoinHandle;
+
+/// The address of a site far away, out of the range kept for documentation (RFC 5737): the test proxies reach it on
+/// this computer.
+pub const FAR: Ipv4Addr = Ipv4Addr::new(203, 0, 113, 80);
 
 /// What a server was asked for, in order.
 #[derive(Debug, Clone, Default)]
@@ -72,4 +78,15 @@ pub struct ProxyOptions {
     pub names: Arc<FixedNames>,
     /// SOCKS5: whether UDP ASSOCIATE is served.
     pub udp: bool,
+    /// SOCKS5: how many UDP associations it still ends after their first answer.
+    pub short_udp: Arc<AtomicUsize>,
+    /// SOCKS5: how many connections it still answers with "host unreachable", as a proxy that lost its exit.
+    pub refusals: Arc<AtomicUsize>,
+}
+
+/// Whether `counter` had one left, which is taken.
+pub(crate) fn one_less(counter: &AtomicUsize) -> bool {
+    counter
+        .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1))
+        .is_ok()
 }

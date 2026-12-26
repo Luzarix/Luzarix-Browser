@@ -46,6 +46,8 @@ source_set("core") {
     "keyboard/layout_en_us.cc",
     "media/media_devices.cc",
     "media/media_devices.h",
+    "media/protected_video.cc",
+    "media/protected_video.h",
     "network/request_rules.cc",
     "network/request_rules.h",
     "screen/input_class.cc",

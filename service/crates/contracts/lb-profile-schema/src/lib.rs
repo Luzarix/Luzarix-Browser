@@ -18,6 +18,7 @@ pub mod catalog_ref;
 pub mod device;
 pub mod diagnostics;
 pub mod engine_version;
+pub mod exit_system;
 pub mod geolocation;
 pub mod locale;
 pub mod network;

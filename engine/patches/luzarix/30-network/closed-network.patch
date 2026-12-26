@@ -212,7 +212,7 @@ diff --git a/net/socket/udp_socket_win.cc b/net/socket/udp_socket_win.cc
    if (dscp_manager_) {
      // Alert DscpManager in case this is a new remote address.  Failure to
      // apply Dscp code is never fatal.
-@@ -540,6 +546,11 @@
+@@ -540,6 +546,16 @@
  
  int UDPSocketWin::Connect(const IPEndPoint& address) {
    DCHECK_NE(socket_, INVALID_SOCKET);
@@ -220,6 +220,11 @@ diff --git a/net/socket/udp_socket_win.cc b/net/socket/udp_socket_win.cc
 +  if (!luzarix::network::AllowsUdpDestination(address.ToStringWithoutPort(),
 +                                              address.port())) {
 +    return ERR_ACCESS_DENIED;
++  }
++  // And only from its loopback address, so that the system itself keeps the
++  // socket on this computer. One that is bound already stays as it is.
++  if (luzarix::network::HasGateway()) {
++    DoBind(IPEndPoint(address.address(), 0));
 +  }
    net_log_.BeginEvent(NetLogEventType::UDP_CONNECT, [&] {
      return CreateNetLogUDPConnectParams(address,

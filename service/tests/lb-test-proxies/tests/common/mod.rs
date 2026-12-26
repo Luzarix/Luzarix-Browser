@@ -38,6 +38,7 @@ pub fn settings(names: Arc<FixedNames>) -> Settings {
             handshake: Duration::from_secs(3),
         },
         extra_roots: roots(),
+        ready: 0,
     }
 }
 
@@ -55,6 +56,7 @@ pub fn options(login: Option<(&str, &str)>, udp: bool) -> ProxyOptions {
         login: login.map(|(u, p)| (u.to_string(), p.to_string())),
         names: table(),
         udp,
+        ..ProxyOptions::default()
     }
 }
 

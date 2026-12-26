@@ -1,7 +1,7 @@
 //! What a profile's files know of the computer they were on: folders of its disk (with the name of its user), its
 //! printers, the networks it was connected to. None of it is the profile's, and at the recipient it would be wrong, so a
-//! transfer leaves it out of the copy it packs; the engine fills in its own at the next start. Everything else of the
-//! same files travels unchanged.
+//! transfer leaves it out; the engine fills in its own at the next start. Everything else of the same files travels
+//! unchanged.
 
 use std::path::Path;
 
@@ -24,23 +24,22 @@ const LEFT_BEHIND: &[(&str, &[&[&str]])] = &[
     ),
 ];
 
-/// Takes the sender's computer out of `copy`, the copy of the profile's file `relative`. A file that has nothing of it,
-/// or is no JSON, stays as it is.
-pub fn leave_behind(relative: &str, copy: &Path) -> std::io::Result<()> {
+/// The profile's file `relative`, which lies at `original`, without the sender's computer; None when it has nothing of
+/// it, or is no JSON: then it travels as it is.
+pub fn cleared(relative: &str, original: &Path) -> std::io::Result<Option<Vec<u8>>> {
     let Some((_, members)) = LEFT_BEHIND.iter().find(|(file, _)| *file == relative) else {
-        return Ok(());
+        return Ok(None);
     };
-    let Ok(mut document) = serde_json::from_slice::<Value>(&std::fs::read(copy)?) else {
-        return Ok(());
+    let Ok(mut document) = serde_json::from_slice::<Value>(&std::fs::read(original)?) else {
+        return Ok(None);
     };
     let mut changed = false;
     for member in *members {
         changed |= remove(&mut document, member);
     }
-    if changed {
-        std::fs::write(copy, serde_json::to_vec(&document)?)?;
-    }
-    Ok(())
+    changed
+        .then(|| serde_json::to_vec(&document).map_err(Into::into))
+        .transpose()
 }
 
 /// Removes the member at `path`; whether it was there.
@@ -65,14 +64,14 @@ mod tests {
 
     use super::*;
 
-    fn left(name: &str, relative: &str, content: &[u8]) -> Vec<u8> {
-        let copy =
+    fn left(name: &str, relative: &str, content: &[u8]) -> Option<Vec<u8>> {
+        let original =
             std::env::temp_dir().join(format!("lb-machine-state-{name}-{}", std::process::id()));
-        std::fs::write(&copy, content).expect("write");
-        leave_behind(relative, &copy).expect("leave behind");
-        let after = std::fs::read(&copy).expect("read");
-        let _ = std::fs::remove_file(&copy);
-        after
+        std::fs::write(&original, content).expect("write");
+        let cleared = cleared(relative, &original).expect("read");
+        assert_eq!(std::fs::read(&original).expect("read"), content);
+        let _ = std::fs::remove_file(&original);
+        cleared
     }
 
     #[test]
@@ -87,7 +86,8 @@ mod tests {
             "preferences",
             "Default/Preferences",
             preferences.to_string().as_bytes(),
-        );
+        )
+        .expect("changed");
         let after: Value = serde_json::from_slice(&after).expect("JSON");
         assert_eq!(
             after,
@@ -100,7 +100,8 @@ mod tests {
             "network",
             "Default/Network/Network Persistent State",
             state.to_string().as_bytes(),
-        );
+        )
+        .expect("changed");
         let after: Value = serde_json::from_slice(&after).expect("JSON");
         assert_eq!(
             after,
@@ -111,9 +112,9 @@ mod tests {
     #[test]
     fn everything_else_is_untouched() {
         let spaced = br#"{ "profile" : { "name": "Person 1" } }"#;
-        assert_eq!(left("nothing", "Default/Preferences", spaced), spaced);
-        assert_eq!(left("broken", "Default/Preferences", b"{"), b"{");
+        assert_eq!(left("nothing", "Default/Preferences", spaced), None);
+        assert_eq!(left("broken", "Default/Preferences", b"{"), None);
         let other = br#"{ "download": {"default_directory": "C:\\x"} }"#;
-        assert_eq!(left("other", "Default/Secure Preferences", other), other);
+        assert_eq!(left("other", "Default/Secure Preferences", other), None);
     }
 }

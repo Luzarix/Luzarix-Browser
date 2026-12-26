@@ -3,7 +3,7 @@ import type { ProxyImportResult } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
 import { errorText } from "@/shared/lib/error-text";
 import { PROTOCOLS } from "@/shared/lib/proxy-lines";
-import { controlClass, Field, Input } from "@/shared/ui/input";
+import { Field, Input, Line, TextArea } from "@/shared/ui/input";
 import { Select } from "@/shared/ui/select";
 import { Switch } from "@/shared/ui/switch";
 import { ServiceSelect } from "../service-select";
@@ -18,23 +18,22 @@ function Lines({ bulk }: { bulk: Bulk }) {
   const { t, tp } = useI18n();
   const { urls, rejected } = bulk.lines;
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[12px] font-medium tracking-wide text-text-2">{t("proxies.lines")}</span>
-      <textarea autoFocus value={bulk.text} rows={bulk.result ? 4 : 6} spellCheck={false} aria-label={t("proxies.lines")} onChange={(event) => bulk.setText(event.target.value)}
+    <Line label={t("proxies.lines")}>
+      <TextArea mono autoFocus value={bulk.text} rows={bulk.result ? 4 : 6} spellCheck={false} aria-label={t("proxies.lines")} onChange={(event) => bulk.setText(event.target.value)}
         placeholder={"socks5://user:pass@203.0.113.5:1080\n198.51.100.7:8080:user:pass\n198.51.100.8:8080"}
-        className={cn(controlClass, "h-auto resize-none py-2 font-mono text-[12px] leading-5")} />
+        className="resize-none" />
       <span data-testid="lines-read" className="flex flex-wrap gap-x-3 text-[12px] text-text-3">
         {urls.length === 0 && rejected.length === 0 ? t("proxies.lines_hint") : <span className={cn(urls.length > 0 && "text-success")}>{tp("proxies.lines_read", urls.length)}</span>}
         {rejected.length > 0 && <span className="text-warning">{t("create.proxies_rejected", { lines: rejected.slice(0, 12).join(", ") + (rejected.length > 12 ? "…" : "") })}</span>}
       </span>
-    </div>
+    </Line>
   );
 }
 
 function Report({ result }: { result: ProxyImportResult }) {
   const { t, tp } = useI18n();
   return (
-    <div data-testid="import-report" className="flex flex-col gap-2 rounded-[12px] border border-white/[0.07] bg-surface-2/50 p-3 text-[13px]">
+    <div data-testid="import-report" className="lx-group flex flex-col gap-2 p-3.5 text-[13px]">
       <p className="text-success">{tp("proxies.added", result.added.length)}</p>
       {result.skipped.length > 0 && (
         <>
@@ -61,7 +60,7 @@ function Choices({ bulk, service, onService }: { bulk: Bulk; service: string; on
           <Input value={bulk.tags} placeholder="eu, mobile" onChange={(event) => bulk.setTags(event.target.value)} />
         </Field>
       </div>
-      <div className="flex items-center gap-3 rounded-[12px] border border-white/[0.07] bg-surface-2/50 p-3">
+      <div className="lx-group flex items-center gap-3 p-3.5">
         <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-[13px]">
           <Switch data-testid="check-after" checked={bulk.checks} onCheckedChange={bulk.setChecks} />
           {t("proxies.check_after")}
@@ -77,7 +76,7 @@ export function BulkForm(props: { bulk: Bulk; service: string; onService: (servi
   const { t } = useI18n();
   const { bulk } = props;
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-4">
       <Lines bulk={bulk} />
       {bulk.error && <p className="text-[13px] text-warning">{errorText(t, bulk.error)}</p>}
       {bulk.result ? <Report result={bulk.result} /> : <Choices {...props} />}

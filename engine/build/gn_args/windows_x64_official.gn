@@ -15,6 +15,12 @@ chrome_pgo_phase = 2
 proprietary_codecs = true
 ffmpeg_branding = "Chrome"
 enable_widevine = true
+# The Widevine module looks at the program that runs it, as in Google's own builds: without the call its first message is
+# another one than Chrome's, which any page can read (engine/patches/luzarix/20-fingerprint/media/README.md).
+enable_cdm_host_verification = true
+# Pages can ask for PlayReady, as in Google's own builds; the claimed computer answers and Windows' own is never started
+# (engine/patches/luzarix/20-fingerprint/media/README.md).
+enable_playready = true
 # The Reporting API and network error logging, off in ungoogled-chromium: a site that names an endpoint sees a browser
 # that never reports. Reports leave through the gateway like everything else (docs/network.md).
 enable_reporting = true

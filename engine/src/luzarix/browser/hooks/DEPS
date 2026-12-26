@@ -16,6 +16,8 @@ include_rules = [
   "+luzarix/core/media",
   "+luzarix/core/strings",
   "+luzarix/network/closed_network.h",
+  "+media/base",
+  "+media/mojo/mojom",
   "+mojo/public/cpp/bindings/pending_remote.h",
   "+mojo/public/cpp/system/message_pipe.h",
   "+net/base/url_util.h",
