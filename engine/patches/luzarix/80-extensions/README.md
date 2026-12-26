@@ -2,7 +2,7 @@
 
 Extensions as in Chrome: the store installs into a profile, an installed extension sees what it sees in Chrome, and
 the extensions Chrome carries inside itself answer the same pages. The APIs are those of Chrome's stable
-channel (`../20-fingerprint/identity/release-channel.patch`). Installing, switching and removing by the service
+channel (`../20-fingerprint/identity/chrome-release.patch`). Installing, switching and removing by the service
 needs no hook: `//luzarix/browser/profile_extensions` calls Chrome's own installer and registrar (`docs/control.md`).
 
 | Patch | Hook | What it does |

@@ -1,0 +1,40 @@
+diff --git a/chrome/install_static/install_util.cc b/chrome/install_static/install_util.cc
+--- a/chrome/install_static/install_util.cc
++++ b/chrome/install_static/install_util.cc
+@@ -665,7 +665,8 @@
+   }
+ #endif
+ 
+-  return version_info::Channel::UNKNOWN;
++  // Luzarix: a stable release, as the Chrome it claims to be.
++  return version_info::Channel::STABLE;
+ }
+ 
+ std::wstring GetChromeChannelName(bool with_extended_stable) {
+diff --git a/chrome/renderer/chrome_content_renderer_client.cc b/chrome/renderer/chrome_content_renderer_client.cc
+--- a/chrome/renderer/chrome_content_renderer_client.cc
++++ b/chrome/renderer/chrome_content_renderer_client.cc
+@@ -595,8 +595,9 @@
+     WebSecurityPolicy::RegisterURLSchemeAsDirectLaunch(
+         WebString::FromAscii("google-chrome"));
+ #else
++    // Luzarix: Google Chrome's.
+     WebSecurityPolicy::RegisterURLSchemeAsDirectLaunch(
+-        WebString::FromAscii("chromium"));
++        WebString::FromAscii("google-chrome"));
+ #endif
+   }
+ #endif
+diff --git a/chrome/browser/shell_integration_win.cc b/chrome/browser/shell_integration_win.cc
+--- a/chrome/browser/shell_integration_win.cc
++++ b/chrome/browser/shell_integration_win.cc
+@@ -838,7 +838,8 @@
+ }
+ 
+ std::string GetDirectLaunchUrlScheme() {
+-  return install_static::GetDirectLaunchUrlScheme();
++  // Luzarix: Google Chrome's, as in the renderer.
++  return "google-chrome";
+ }
+ 
+ namespace internal {

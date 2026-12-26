@@ -8,6 +8,7 @@ SEEN = {step: {"end": end[0] if isinstance(end, tuple) else end, "heard": heard,
                "shown": []}
         for step, (end, heard) in check.EXPECTED.items()}
 SEEN["notification"] = {"end": [1, 0], "heard": [], "took": 3000, "focus": True, "shown": []}
+SEEN["schemes"] = {"end": [False, True], "heard": check.AWAY, "took": 90, "focus": True, "shown": []}
 SEEN["person"] = {"end": ["active", "unlocked"], "heard": [], "took": 900, "focus": True, "shown": []}
 
 
@@ -20,11 +21,13 @@ def test_each_fault_is_named():
     seen["print"] = {"end": "nothing within 20 s", "shown": []}
     seen["share"]["shown"] = [{"class_name": "ShareSheet"}]
     seen["screen"]["took"] = 20
+    seen["schemes"]["end"] = [True, False]
     seen["notification"]["end"] = [0, 0]
     seen["person"]["end"] = ["idle", "locked"]
     assert check.failures(seen) == [
         "print: ended with nothing within 20 s, heard None", "print: closed after None ms", "screen: closed after 20 ms",
         "share: a window on the desktop", "print: the page stays without the focus",
+        "schemes: Google Chrome's and Chromium's opened [True, False]",
         "notification: there and closed [0, 0]", "person: ['idle', 'locked']"]
 
 
@@ -33,4 +36,4 @@ def test_a_network_without_screens_passes():
 
 
 def test_every_step_is_expected_or_judged_by_itself():
-    assert set(check.STEPS) == {*check.EXPECTED, *check.ASKED}
+    assert set(check.STEPS) == {*check.EXPECTED, *check.ASKED, "schemes"}
