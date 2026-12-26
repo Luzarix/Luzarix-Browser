@@ -111,6 +111,17 @@
     box-shadow: var(--lx-e-4);
   }
 
+  /* What scrolls in a dialog fades out at both ends instead of being cut under the tabs or the foot; the strip on the
+     right keeps the scroll bar whole. One that only holds another such area leaves it to that one. */
+  .lx-fade-ends {
+    mask:
+      linear-gradient(transparent, #000 14px calc(100% - 14px), transparent),
+      linear-gradient(#000 0 0) right / 10px 100% no-repeat;
+  }
+  .lx-fade-ends:has(.lx-fade-ends) {
+    mask: none;
+  }
+
   /* The grid of dots of the Luzarix canvas, behind the picture of an empty screen. */
   .lx-dots {
     background-image: radial-gradient(circle at 1px 1px, rgba(150, 176, 240, 0.2) 1px, transparent 0);

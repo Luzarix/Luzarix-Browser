@@ -2,6 +2,7 @@
 
 pub(crate) mod cdp;
 mod counters;
+mod exit_measure;
 mod exit_system;
 pub(crate) mod exit_values;
 mod exit_watch;
@@ -126,6 +127,14 @@ impl Runtime {
         self.hosts().get(id).map_or((None, None), |h| {
             (h.engine.clone(), Some(h.started_by.clone()))
         })
+    }
+
+    /// Whether the profile's stop has begun.
+    pub(crate) fn is_stopping(&self, id: &ProfileId) -> bool {
+        let hosts = self.hosts();
+        hosts
+            .get(id)
+            .is_some_and(|h| h.stopping.load(Ordering::SeqCst))
     }
 
     /// Ends the host of a profile at once (its process group).

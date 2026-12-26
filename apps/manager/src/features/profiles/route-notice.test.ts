@@ -10,6 +10,7 @@ describe("notices about a route", () => {
       { id: "p1", key: "network.exit_moved", args: { from: "DE", to: "FR" } },
     ]);
     expect(routeWarnings([warning("network.geo_unresolved")])[0].args).toEqual({});
+    expect(routeWarnings([warning("network.no_exit", { reason: "none of 4 services answered" })])).toHaveLength(1);
     expect(routeWarnings([warning("network.exit_system", { exit: "Linux / Android", profile: "Windows" })])).toHaveLength(1);
   });
 
