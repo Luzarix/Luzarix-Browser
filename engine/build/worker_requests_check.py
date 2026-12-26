@@ -17,12 +17,13 @@ import json
 import sys
 import tempfile
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 import common
 from context_check import PROFILE, Context
 from lbc_host import Host, Route
+from page_server import PageServer
 from tracer_check import MODEL
 
 KINDS = ("dedicated", "shared", "service")
@@ -156,7 +157,7 @@ def failures(seen: dict, site: str) -> list[str]:
 
 
 def run(exe: Path, route: Route) -> tuple[dict, str]:
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server = PageServer(Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     site = f"http://127.0.0.1:{server.server_port}"
     host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-workers-")), route=route)
