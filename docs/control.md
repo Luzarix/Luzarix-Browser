@@ -233,6 +233,27 @@ question stays until it is answered (`dialogs.answer`), and an element under it 
 of the page alone (`pages.screenshot`) do not show these windows, its frames do ([`frames.md`](frames.md)). Check:
 `engine/build/menus_check.py`.
 
+**Windows nobody sees.** A page can open windows that are Chrome's or Windows' own: the print preview, the question
+whether a link may open a program, sharing, the choice of a screen to capture, a passkey, a payment. An offscreen host
+shows none of them. The page meets what it would meet with a person who closes the window: it loses the focus where it
+does in Chrome, and after 1.4 to 4.2 seconds gets it back with Chrome's own answer (`print()` returns, `share()` rejects
+with `AbortError`). No link starts a program of this computer, and a page is told only of the programs every Windows
+has: those the owner installed would be the same in all profiles. File dialogs are answered with `element.files`.
+
+**The owner's desktop.** An offscreen host leaves the computer it runs on alone and tells no page about its owner:
+
+| | Offscreen host |
+|---|---|
+| Notifications | kept as the Action Center keeps them (`getNotifications()` has them), none is shown |
+| Sound and speech | play at their pace, without volume |
+| Media keys, taskbar jump list | not taken, not written |
+| `IdleDetector` | the profile's user is at the computer, the screen is not locked |
+| Client certificates of Windows | none |
+| Screen wake lock | granted; the computer's own screen may go off |
+
+A visible host is a window of the owner's desktop and has all of these as Chrome does; only its notifications are shown
+by Chrome itself, because Windows shows none of a program that is not installed. Check: `engine/build/unseen_check.py`.
+
 **Focus.** One offscreen window of a profile is active at a time, as Windows has it, and its page alone has the focus;
 the focus of the computer's desktop is never touched, and the windows of another profile are not concerned. Keys go to
 the active window: to a bubble while it is open. A press, a key and `pages.activate` make the window of their page the

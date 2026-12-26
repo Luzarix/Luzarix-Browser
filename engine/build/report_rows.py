@@ -49,6 +49,7 @@ COVERAGE: dict[str, Coverage] = {
     "chrome_surface": Coverage(checks=("chrome_surface",)),
     "built_in_ai": Coverage(checks=("built_in_ai",)),
     "chrome_words": Coverage(checks=("words", "background")),
+    "owners_desktop": Coverage(checks=("unseen",)),
     "tls": Coverage(unseen="The TLS and HTTP/2 handshake is seen by the server only, not by a page's scripts; it is "
                            "compared with Chrome of the same version outside this report (WU-B9-05)."),
     "default_extension": Coverage(elsewhere="Not part of this report, which opens the engine without the service: the "

@@ -54,6 +54,20 @@ source_set("file_dialogs") {
   ]
 }
 
+# The windows a page can make Chrome open over it, for //chrome/browser: //base,
+# the window mode and the pure core only.
+source_set("unseen_windows") {
+  sources = [
+    "unseen_windows.cc",
+    "unseen_windows.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [
+    "//luzarix/browser/window:mode",
+    "//luzarix/core",
+  ]
+}
+
 # Chrome's field-trial launches that pages can see, for
 # //chrome/browser/metrics (before the feature list exists): //base and the
 # pure core only.

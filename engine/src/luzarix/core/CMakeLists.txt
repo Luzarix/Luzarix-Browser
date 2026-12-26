@@ -34,6 +34,7 @@ add_library(luzarix_core STATIC
   ai/on_device_model.cc
   audio/audio_output.cc
   chrome/feature_switches.cc
+  chrome/windows_programs.cc
   cpu/processors.cc
   device_model.cc
   fonts/font_names.cc
@@ -66,6 +67,7 @@ target_compile_options(luzarix_core PRIVATE ${LUZARIX_WARNINGS})
 add_executable(luzarix_core_unittests
   ${LUZARIX_TEST_DIR}/ai/on_device_model_unittest.cc
   ${LUZARIX_TEST_DIR}/chrome/feature_switches_unittest.cc
+  ${LUZARIX_TEST_DIR}/chrome/windows_programs_unittest.cc
   ${LUZARIX_TEST_DIR}/cpu/processors_unittest.cc
   ${LUZARIX_TEST_DIR}/device_model_unittest.cc
   ${LUZARIX_TEST_DIR}/fonts/font_names_unittest.cc

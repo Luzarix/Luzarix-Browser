@@ -1,0 +1,19 @@
+# Copyright 2026 The Luzarix Browser Authors
+# SPDX-License-Identifier: Apache-2.0
+# The web notifications of an offscreen host. //chrome/browser/notifications:impl
+# depends on it, so it may use that folder's headers only.
+
+source_set("notifications") {
+  sources = [
+    "unseen_notifications.cc",
+    "unseen_notifications.h",
+  ]
+  public_deps = [
+    "//base",
+    "//chrome/browser/notifications",
+  ]
+  deps = [
+    "//ui/message_center/public/cpp",
+    "//url",
+  ]
+}

@@ -11,6 +11,7 @@ include_rules = [
   "+components/update_client",
   "+crypto",
   "+luzarix/browser/hooks",
+  "+luzarix/browser/window/window_mode.h",
   "+luzarix/core/chrome",
   "+luzarix/core/device_model.h",
   "+luzarix/core/media",
