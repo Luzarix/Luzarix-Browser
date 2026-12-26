@@ -4,9 +4,10 @@ then a WebRTC page against a local STUN server and a scripted browsing session o
 tables of every engine process are sampled.
 
 Pass: no engine TCP connection to anything but the gateway and its DNS endpoint, engine UDP sockets only on loopback,
-no system resolver call and no refused connection in the engine's log, WebRTC candidates without any address of this
-computer, every STUN request sent by the gateway's relay (not by an engine process), and the device model's network
-as the own address of a TCP connection to a TURN server (a loopback address would tell a local proxy).
+no system resolver call and no refused connection in the engine's log, the names asked by Chrome's own DNS client to the
+end of the session, WebRTC candidates without any address of this computer, every STUN request sent by the gateway's
+relay (not by an engine process), and the device model's network as the own address of a TCP connection to a TURN server
+(a loopback address would tell a local proxy).
 
 Usage: python engine/build/leak_check.py --out <folder> [--exe <chrome.exe>] [--minutes 10]
 """
@@ -32,6 +33,9 @@ MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.jso
 SITES = ["https://www.wikipedia.org/", "https://example.com/", "https://www.cloudflare.com/", "https://github.com/",
          "https://www.bbc.com/", "https://www.youtube.com/", "https://www.google.com/", "https://www.amazon.com/",
          "https://www.reddit.com/", "https://www.mozilla.org/", "https://stackoverflow.com/", "https://www.yahoo.com/"]
+# Names Chrome's own DNS client may leave to its fallback in a whole session (an IPv6 address on a network without IPv6).
+# More means that the gateway's DNS endpoint stopped answering: such an engine learns no HTTPS record (ECH, HTTP/3).
+FALLBACKS = 5
 LAN_NETWORK = "192.168.1.x"  # the engine's default address as Chrome writes it in an ICE error
 STUN_PAGE = """<!doctype html><script>(async () => {{
   const pc = new RTCPeerConnection({{iceServers: [{{urls: "stun:127.0.0.1:{port}"}},
@@ -88,14 +92,16 @@ def verdict(seen: list[dict], allowed: set[str], log: str, report: dict, stun: S
     udp = sorted({s["local"] for s in seen if s.get("kind") == "udp"})
     refusals = {kind: len(re.findall(f"luzarix: refused {kind}", log))
                 for kind in ("a connection", "a UDP socket", "the system resolver")}
+    fallbacks = sorted(set(re.findall(r"luzarix: resolved (\S+) through the gateway", log)))
     leaked = sorted(a for a in mine if any(a in c for c in candidates))
     checks = {"tcp only to the gateway": all(r in allowed for r in remotes),
               "udp only on loopback": all(u.startswith(("127.0.0.1:", "[::1]:", "::1:")) for u in udp),
               "no refused attempt": not any(refusals.values()),
+              "Chrome's own DNS client asks for the names": len(fallbacks) <= FALLBACKS,
               "webrtc gathered": bool(candidates), "no own address in candidates": not leaked,
               "a TCP connection's own address is the model's": set(own) == {LAN_NETWORK},
               "stun asked by the gateway": bool(owners) and owners == [gateway_pid]}
-    return {"tcp_remotes": remotes, "udp_locals": udp, "refusals": refusals, "candidates": candidates, "tcp_own_address": own,
+    return {"tcp_remotes": remotes, "udp_locals": udp, "refusals": refusals, "names_of_the_fallback": fallbacks, "candidates": candidates, "tcp_own_address": own,
             "leaked_addresses": leaked, "stun_sources": stun.sources, "stun_owners": owners, "checks": checks}
 
 

@@ -33,6 +33,10 @@ def test_a_name_asked_of_this_computer_fails():
     assert failures(log=[f"refused the system resolver for {SITE}"]) == only
 
 
+def test_a_name_the_gateway_resolved_for_a_slow_computer_passes():
+    assert not failures(log=[f"resolved {SITE} through the gateway"])
+
+
 def test_a_page_that_never_came_fails():
     assert "the page opened by its name loads" in failures(page=[], seconds=3.2, problem="navigation_failed")
 
