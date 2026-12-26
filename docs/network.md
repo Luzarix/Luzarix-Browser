@@ -199,9 +199,10 @@ address during the visit. It is not the only cause: genuine Chrome behind the sa
 WebRTC) was marked through Windows exits too, 6 of 6. The browser cannot change the handshake, only another proxy can.
 HTTP/3 has no such handshake, but sites open with TCP.
 
-`tls.peet.ws/api/all` shows a caller its own handshake; the check asks it through the proxy (`last_check.system`:
-`windows`, `linux`, `apple`), again only when the exit address changed. It learns the proxy's address and nothing of the
-profile. With `service` given, only that service is asked. Code: `lb-geo` `exit_system.rs`.
+`tls.peet.ws/api/all` and `tcpip.incolumitas.com/classify` show a caller its own handshake; the check asks the first of
+them through the proxy, the other when the first gives no answer within 2.5 seconds (`last_check.system`: `windows`,
+`linux`, `apple`), again only when the exit address changed. They learn the proxy's address and nothing of the profile.
+With `service` given, only that service is asked. Code: `lb-geo` `exit_system.rs`.
 
 ### Proxies that change their address
 

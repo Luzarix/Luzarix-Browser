@@ -186,7 +186,8 @@ class ProfileStateChanged(TypedDict):
     status: RunStatus
     # Engine version of the run.
     engine: NotRequired[EngineVersion | None]
-    # Why a start failed or the engine stopped (`crashed`).
+    # Why a start failed or the engine stopped (`crashed`), or why nothing was started (`stopped`: the proxy of the
+    # profile does not answer).
     error: NotRequired[str | None]
     # Client whose call caused it; absent when the service itself did.
     by: NotRequired[str | None]

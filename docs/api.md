@@ -223,7 +223,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 |---|---|---|
 | `profile.added`, `profile.updated` | `{profile: ProfileSummary, by?}` | Created, cloned, imported; changed |
 | `profile.removed` | `{id, by?}` | Deleted |
-| `profile.state` | `{id, status, engine?, error?, by?}` | `starting`, `running`, `stopping`, `stopped`, `crashed` |
+| `profile.state` | `{id, status, engine?, error?, by?}` | `starting`, `running`, `stopping`, `stopped`, `crashed`. A start ends in `running`, or in `crashed` or `stopped` with an `error`: `stopped` when its proxy does not answer ([network.md](network.md)), then nothing starts it again by itself |
 | `profile.warning` | `{id, source, message_key, args?}` | Validator, network protection, engine |
 | `profile.export_progress`, `profile.import_progress` | `{path, done_bytes, total_bytes?}` | During a transfer |
 | `page.created` | `{profile, page: PageInfo}` | A tab opened (by a call, a link or a script) |

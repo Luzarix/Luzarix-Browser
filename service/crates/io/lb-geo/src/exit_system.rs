@@ -1,4 +1,4 @@
-//! The system of the device a route leaves by, told by a service that shows a caller its own TCP handshake. The order
+//! The system of the device a route leaves by, told by services that show a caller its own TCP handshake. The order
 //! of the options names the family; Windows and Apple share one order when timestamps are on, there the TTL decides
 //! (Windows starts at 128, the others at 64).
 
@@ -8,15 +8,30 @@ use std::time::Duration;
 use lb_profile_schema::exit_system::ExitSystem;
 use lb_upstream::Upstream;
 use serde::Deserialize;
+use tokio::task::JoinSet;
+use tokio::time::timeout;
+use tokio_native_tls::TlsConnector;
 
 use crate::asking;
 
-/// The service asked: its JSON has the caller's SYN in `tcpip.tcp_syn`.
-pub const SYSTEM_SERVICE: &str = "https://tls.peet.ws/api/all";
+/// The services asked, in this order: each answers with the caller's own SYN ([`Answer`]).
+pub const SYSTEM_SERVICES: [&str; 2] = [
+    "https://tls.peet.ws/api/all",
+    "https://tcpip.incolumitas.com/classify?detail=1",
+];
 
+/// How long a service is waited for before the next is asked too: the first took 0.3 s at best and 9 s at worst without
+/// any proxy (2026-12-26).
+const NEXT: Duration = Duration::from_millis(2500);
+
+/// The forms of the answers.
 #[derive(Debug, Deserialize)]
-struct Answer {
-    tcpip: Handshake,
+#[serde(untagged)]
+enum Answer {
+    /// `tls.peet.ws`
+    Named { tcpip: Handshake },
+    /// `tcpip.incolumitas.com`: the options as letters, `M1240,N,W8,N,N,S,`.
+    Lettered { fp: Letters },
 }
 
 #[derive(Debug, Deserialize)]
@@ -25,24 +40,81 @@ struct Handshake {
 }
 
 #[derive(Debug, Deserialize)]
+struct Letters {
+    ip_ttl: u8,
+    tcp_options: String,
+}
+
+#[derive(Debug, PartialEq, Deserialize)]
 struct Syn {
     ttl: u8,
     options: Vec<String>,
 }
 
-/// Asks `service` through `upstream`; `None` when it does not answer within `limit` or the handshake is of no known
-/// family.
+impl From<Answer> for Syn {
+    fn from(answer: Answer) -> Syn {
+        match answer {
+            Answer::Named { tcpip } => tcpip.tcp_syn,
+            Answer::Lettered { fp } => Syn {
+                ttl: fp.ip_ttl,
+                options: fp.tcp_options.split(',').filter_map(name).collect(),
+            },
+        }
+    }
+}
+
+/// The name of an option written as a letter, with its value behind it.
+fn name(option: &str) -> Option<String> {
+    let name = match option.chars().next()? {
+        'M' => "mss",
+        'N' => "nop",
+        'W' => "wscale",
+        'S' => "sackOK",
+        'T' => "timestamp",
+        'E' => "eol",
+        _ => "other",
+    };
+    Some(name.into())
+}
+
+/// Asks `services` through `upstream`, the next one when those before stay silent; `None` when none of them tells a
+/// known family within `limit`.
 pub async fn exit_system(
     upstream: Arc<dyn Upstream>,
-    service: &str,
+    services: &[impl AsRef<str>],
     extra_roots: &[Vec<u8>],
     limit: Duration,
 ) -> Option<ExitSystem> {
     let tls = lb_upstream::tls::connector(extra_roots).ok()?;
-    let asked = asking::get(upstream.as_ref(), &tls, service);
-    let text = tokio::time::timeout(limit, asked).await.ok().flatten()?;
-    let answer: Answer = serde_json::from_str(&text).ok()?;
-    family(&answer.tcpip.tcp_syn)
+    let mut asked = JoinSet::new();
+    let mut left = services.iter().map(|service| service.as_ref().to_string());
+    let first = async {
+        loop {
+            if let Some(service) = left.next() {
+                asked.spawn(ask(upstream.clone(), tls.clone(), service));
+            } else if asked.is_empty() {
+                return None;
+            }
+            let wait = if left.len() > 0 { NEXT } else { limit };
+            if let Ok(Some(Ok(Some(system)))) = timeout(wait, asked.join_next()).await {
+                return Some(system);
+            }
+        }
+    };
+    timeout(limit, first).await.ok().flatten()
+}
+
+async fn ask(
+    upstream: Arc<dyn Upstream>,
+    tls: TlsConnector,
+    service: String,
+) -> Option<ExitSystem> {
+    let text = asking::get(upstream.as_ref(), &tls, &service).await?;
+    family(&read(&text)?)
+}
+
+fn read(text: &str) -> Option<Syn> {
+    serde_json::from_str::<Answer>(text).ok().map(Syn::from)
 }
 
 fn family(syn: &Syn) -> Option<ExitSystem> {
@@ -90,5 +162,14 @@ mod tests {
             );
         }
         assert_eq!(family(&syn(64, "mss")), None);
+    }
+
+    #[test]
+    fn both_forms_of_an_answer_tell_the_same() {
+        let named = r#"{"ip":"x","tcpip":{"tcp_syn":{"ttl":113,"options":["mss","nop","wscale","nop","nop","sackOK"]}}}"#;
+        let lettered = r#"{"details":{},"fp":{"ip_ttl":113,"tcp_options":"M1240,N,W8,N,N,S,","tcp_mss":1240}}"#;
+        assert_eq!(read(named), read(lettered));
+        assert_eq!(read(named), Some(syn(113, "mss,nop,wscale,nop,nop,sackOK")));
+        assert_eq!(read("{}"), None);
     }
 }
