@@ -31,7 +31,7 @@ Recording every card there is by hand is out of reach, and lists of other people
 - It is read once an engine is installed, by the first profile that is made if that comes earlier, and again when the
   adapters or Chrome's major version changed. A computer whose only card was recorded in genuine Chrome of that version
   is not read. Software that draws in place of a missing card is refused.
-- Graphics that are a part of the processor (Intel's without memory of their own, AMD's "… Graphics") are sold with that
+- Graphics that are a part of the processor (Intel's without memory of their own, AMD's "… Graphics" and "610M") are sold with that
   processor and no other, so a profile with them has this computer's number of logical processors. What the lists know of
   the weakest computer with a card gives way to the computer at hand: it has its own card, however weak it is.
 - Intel's graphics from the sixth to the fourteenth generation of its processors are listed like cards (ADR 0015), each
@@ -40,6 +40,8 @@ Recording every card there is by hand is out of reach, and lists of other people
   The speed of a number is that of its slowest processor. Skylake is a family of its own: it decodes fewer video formats
   than the rest of its architecture. Chips that Intel's specifications give no processor for, and those of a few watts,
   which cannot hold their clock, are not listed: their computers claim what they have.
+- AMD's are listed the same way: the graphics of the Ryzen processors from Raven Ridge on, and the cards from RX 400 to
+  RX 7000. One name (`AMD Radeon(TM) Graphics`) stands for many of them, so only the device number tells which it is.
 - A profile starts with what the browser of now gives on the card: limits, extensions and features come from the newest
   reading, name and number from the profile's set. They belong to the architecture and to Chrome's version, and a
   profile whose Chrome was updated must not go on with the list of an older one. Without a reading of the engine's major
