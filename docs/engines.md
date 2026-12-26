@@ -113,6 +113,16 @@ gets it before its first start; the first profile of a new installation waits fo
 that the profile's own updater keeps it up to date and the user may remove it
 ([`guides/extensions.md`](guides/extensions.md)).
 
+## Keys of Private State Tokens
+
+A site can ask the browser for a Private State Token (`fetch()` with `privateToken`), a proof for later visits that it
+has trusted this browser once; Amazon gives them out (2026-12). Chrome knows the keys of such sites from a component
+(`kiabhabjdbkjdpjbpigfodbdjmbglcoo`) it fetches some minutes after its first start. Without it the request is refused
+before anything is sent, which a site sees in a browser that is said to have lived for weeks. The service asks the same
+update server for it, at once when it has none and then once a day, keeps it in `components/TrustTokenKeyCommitments/`
+and links it into a host's folder before the host starts. No start waits for it. The tokens themselves belong to the
+profile that got them, like cookies.
+
 ## Translation models
 
 Chrome translates on the device (`Translator`): when a page first asks, its component updater downloads Google's
