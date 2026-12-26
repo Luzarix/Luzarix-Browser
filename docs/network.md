@@ -93,10 +93,14 @@ through the gateway and a UDP-capable test proxy in `service/tests/lb-test-proxi
   on many networks). All questions of a route travel in one lasting HTTP/2 connection; an answer is kept as long as it
   says and the same question at the same time is asked once, as by a home router. When the connection fails, the
   question is asked again on another one, up to four times, at the resolver's two addresses in turn; another way out
-  starts with nothing kept. Chrome makes every protocol choice itself (Alt-Svc, HTTPS records, racing); a route
-  without UDP makes QUIC fail and Chrome uses TCP, as where a network blocks UDP. The network features Google has
-  launched to every Chrome of the version hold here too (`core/chrome/launches.h`): after a failure HTTP/3 is tried
-  again after 10 s instead of 5 min, and a connection begins with the first address DNS gives. Checked by
+  starts with nothing kept. Chrome often gives up an HTTPS record that takes longer than the addresses and closes the
+  question's socket; the answer that comes later ends nothing for the other questions. (Until 2026-12-26 it ended the
+  endpoint, and the engine went on with names from `RESOLVE` alone: no HTTPS record, so no ECH and no HTTP/3 at the
+  first connection. `engine/build/leak_check.py` counts such names.) Chrome makes every protocol choice itself (Alt-Svc,
+  HTTPS records, racing); a route without UDP makes QUIC fail and Chrome uses TCP, as where a network blocks UDP. The
+  network features Google has launched to every Chrome of the version hold here too (`core/chrome/launches.h`): after a
+  failure HTTP/3 is tried again after 10 s instead of 5 min, and a connection begins with the first address DNS gives.
+  Checked by
   `engine/build/http3_check.py`; names behind an HTTP proxy and behind a SOCKS5 proxy with UDP by
   `engine/build/names_check.py`: the page loads, the resolver behind the proxy was asked, and the proxy saw tunnels
   only.

@@ -137,6 +137,28 @@ async fn a_socks5_proxy_without_udp_leads_to_the_resolver_behind_it() {
 }
 
 #[tokio::test]
+async fn askers_that_do_not_wait_end_nothing_for_the_others() {
+    let behind = Behind::a(ProxyProtocol::Socks5, options(None, false)).await;
+    let endpoint = behind.endpoint().await;
+    for n in 0..5 {
+        let query = dns_wire::query(&format!("n{n}.test"), dns_wire::RecordType::A);
+        let gone = UdpSocket::bind(("127.0.0.1", 0)).await.expect("bind");
+        let query = query.expect("a name");
+        gone.send_to(&query, endpoint.address())
+            .await
+            .expect("send");
+    }
+    let all_asked = async {
+        while behind.resolver.seen.all().len() < 5 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    let asked = tokio::time::timeout(PATIENCE, all_asked).await;
+    asked.expect("every question went out");
+    is_the_shop(&over_udp(endpoint.address(), QUERY).await);
+}
+
+#[tokio::test]
 async fn many_names_at_once_travel_in_one_tunnel() {
     let behind = Behind::a(ProxyProtocol::Socks5, options(None, false)).await;
     let endpoint = behind.endpoint().await;

@@ -9,6 +9,7 @@ use std::io;
 use std::net::SocketAddr;
 use std::sync::Arc;
 
+use lb_platform::sockets::{next_client, next_datagram};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream, UdpSocket};
 use tokio::task::JoinHandle;
@@ -53,7 +54,9 @@ pub async fn open(route: Arc<Route>) -> io::Result<DnsEndpoint> {
 
 async fn serve_udp(socket: Arc<UdpSocket>, route: Arc<Route>) {
     let mut buffer = vec![0u8; 4096];
-    while let Ok((size, from)) = socket.recv_from(&mut buffer).await {
+    loop {
+        // Chrome often closes a question's socket before the answer: it does not wait long for an HTTPS record.
+        let (size, from) = next_datagram(&socket, &mut buffer).await;
         let query = buffer[..size].to_vec();
         let (socket, route) = (socket.clone(), route.clone());
         tokio::spawn(async move {
@@ -65,7 +68,8 @@ async fn serve_udp(socket: Arc<UdpSocket>, route: Arc<Route>) {
 }
 
 async fn serve_tcp(listener: TcpListener, route: Arc<Route>) {
-    while let Ok((engine, _)) = listener.accept().await {
+    loop {
+        let (engine, _) = next_client(&listener).await;
         let route = route.clone();
         tokio::spawn(async move {
             let _ = pipe_tcp(engine, &route).await;
