@@ -165,7 +165,7 @@ fn handle(
         });
     }
     let keyboards = catalog.keyboards(params.os).into_iter();
-    let host = lb_platform::host::facts();
+    let host = lb_platform::host::recent_facts();
     Ok(CatalogList {
         sets,
         keyboards: keyboards
