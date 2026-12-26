@@ -61,9 +61,12 @@ def test_a_clean_run_passes_everything_but_the_stun_owner_without_requests():
 
 
 def test_names_that_all_take_the_fallback_are_named():
-    log = "".join(f"luzarix: resolved host{n}.test through the gateway\n" for n in range(9))
-    result = leak_check.verdict([], set(), log, CLEAN, NoStun(), [4242], 4242, set())
-    assert [name for name, ok in result["checks"].items() if not ok] == ["Chrome's own DNS client asks for the names"]
+    def failed(period: str) -> list[str]:
+        log = "".join(f"luzarix: resolved host{n}.test{period} through the gateway\n" for n in range(9))
+        result = leak_check.verdict([], set(), log, CLEAN, NoStun(), [4242], 4242, set())
+        return [name for name, ok in result["checks"].items() if not ok]
+    assert failed("") == ["Chrome's own DNS client asks for the names"]
+    assert not failed("."), "the names of WebRTC"
 
 
 def test_stun_sent_by_the_gateway_passes():
