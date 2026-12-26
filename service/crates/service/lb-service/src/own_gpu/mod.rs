@@ -78,7 +78,7 @@ fn due(service: &Service, facts: &HostFacts) -> Option<(EngineInstall, Condition
 /// Before a model is made: the first time, the card is read now and this waits for it.
 pub(crate) async fn known(service: &Service) {
     let unread = service.catalog.read_on().is_none();
-    if unread && due(service, &lb_platform::host::facts()).is_some() {
+    if unread && due(service, &lb_platform::host::recent_facts()).is_some() {
         let rounds = &service.own_gpu.rounds;
         rounds
             .fetch_now("the computer's graphics card", FIRST_READING)

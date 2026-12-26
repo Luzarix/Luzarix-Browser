@@ -45,7 +45,7 @@ fn generate(
     request: &FingerprintRequest,
 ) -> ApiResult<Generated> {
     let seed = seed(request)?;
-    let facts = lb_platform::host::facts();
+    let facts = lb_platform::host::recent_facts();
     let generated = if request.like_host {
         lb_generator::like_host(&facts, catalog, &seed)
     } else {
@@ -135,7 +135,7 @@ pub fn report(
         state
     });
     let state = resolved.as_ref().or(state);
-    let facts = lb_platform::host::facts();
+    let facts = lb_platform::host::recent_facts();
     let context = lb_validator::Context {
         profile,
         state,
