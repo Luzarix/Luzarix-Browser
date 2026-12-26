@@ -6,7 +6,8 @@
 //! - [`download`]: an asset fetched with its size and SHA-256 checked; [`unpack`]: a zip unpacked safely;
 //! - [`install`]: a release or a local development build put in place without touching the installed ones;
 //! - [`component`]: a component of Google's component update server, fetched as Chromium fetches it and given to
-//!   hosts: [`widevine`] (Google's Widevine CDM) and [`translate_kit`] (Chrome's on-device translation).
+//!   hosts: [`widevine`] (Google's Widevine CDM), [`translate_kit`] (Chrome's on-device translation) and
+//!   [`trust_tokens`] (the keys of the sites that give out Private State Tokens).
 
 #![forbid(unsafe_code)]
 
@@ -18,6 +19,7 @@ pub mod install;
 pub mod release_keys;
 pub mod store;
 pub mod translate_kit;
+pub mod trust_tokens;
 pub mod unpack;
 pub mod versions;
 pub mod widevine;
