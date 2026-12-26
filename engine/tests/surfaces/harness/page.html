@@ -25,6 +25,11 @@
     frame(query.get('other') + '/frame.html?context=iframe-cross');
     // Kept referenced: a shared worker whose last connection is collected may be stopped before it reports.
     window.luzarixWorkers = [new Worker('/worker.js'), new SharedWorker('/shared.js')];
+    // A worker that did not start says why: the run prints what was asked for when a report is missing.
+    for (const worker of window.luzarixWorkers) {
+      worker.onerror = (event) =>
+        fetch(`/error-of-${worker.constructor.name}/${encodeURIComponent(event.message)}`);
+    }
     navigator.serviceWorker.register('/sw.js');
     await luzarixRun('main', {first: window.LUZARIX_FIRST});
     if (query.get('scaling') === '1') {

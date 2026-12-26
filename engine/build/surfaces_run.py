@@ -73,8 +73,15 @@ def run(exe: Path, model: dict | None, scaling: bool = False, via: str = "lbc", 
             finally:
                 session.stop()
     finally:
+        tell_missing(server)
         server.close()
     return {"reports": {r["context"]: r for r in server.reports}, "requests": server.requests}
+
+
+def tell_missing(server: Pages) -> None:
+    """Which contexts never reported, and what the engine asked for (a worker's own error is among it)."""
+    if missing := sorted(set(CONTEXTS) - {r["context"] for r in server.reports}):
+        print(f"no report of {missing}; asked for {sorted({r['path'] for r in server.requests})}", flush=True)
 
 
 def results(run_: dict, context: str) -> dict:
