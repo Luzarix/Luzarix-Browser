@@ -12,9 +12,9 @@ const ANSWER: &str =
 
 /// The answer.
 pub(crate) fn reading() -> Value {
-    let text = ANSWER.replace("(NVIDIA", "(Intel").replace(
+    let text = ANSWER.replace("(NVIDIA", "(AMD").replace(
         "NVIDIA GeForce GTX 1660 (0x00002184)",
-        "Intel(R) UHD Graphics 620 (0x00005917)",
+        "AMD Radeon(TM) Graphics (0x00001638)",
     );
     serde_json::from_str(&text).expect("the recorded answer")
 }

@@ -8,11 +8,11 @@ use serde_json::{Value, json};
 use support::contract::checked;
 use support::{Client, client, service};
 
-const CARD: &str = "Intel(R) UHD Graphics 620";
+const CARD: &str = "AMD Radeon(TM) Graphics";
 
 fn laptop() -> HostFacts {
     HostFacts {
-        gpus: vec![HostGpu::new(CARD, Some(128))],
+        gpus: vec![HostGpu::new(CARD, Some(496))],
         portable: true,
         ..Default::default()
     }
@@ -57,7 +57,7 @@ async fn a_card_nobody_recorded_is_read_once_and_goes_with_its_profile() {
     let read = lb_service::own_gpu::read_card(&here, &laptop()).await;
     let set = read.expect("the card is read").expect("a set");
     assert!(
-        set.starts_with("this-computer/intel-r-uhd-graphics-620-"),
+        set.starts_with("this-computer/amd-radeon-tm-graphics-"),
         "{set}"
     );
     let again = lb_service::own_gpu::read_card(&here, &laptop()).await;
