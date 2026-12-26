@@ -20,8 +20,13 @@ from common import ENGINE, Pins, layout_for, log, sha256_file, ungoogled_utils, 
 from signing import UNSIGNED, sign
 
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)
-# Files of engine/resources/ the engine reads beside chrome.exe, in `luzarix/` (engine/resources/README.md).
-RESOURCES = ["language_detection.tflite"]
+# Files of engine/resources/ and where the engine reads them beside chrome.exe (engine/resources/README.md).
+RESOURCES = {"language_detection.tflite": "luzarix/language_detection.tflite",
+             "MEIPreload/manifest.json": "MEIPreload/manifest.json",
+             "MEIPreload/preloaded_data.pb": "MEIPreload/preloaded_data.pb"}
+# Folders the build makes and Chromium's own list of files leaves out: Chrome downloads the dictionaries of hyphenation
+# in its first hours, the engine downloads nothing.
+BUILT_FOLDERS = ["hyphen-data"]
 # A GitHub release holds files up to 2 GiB; the symbols are optional, so a larger archive of them is left out.
 MAX_ASSET_BYTES = 2**31 - 2**20
 
@@ -92,11 +97,21 @@ def files_from_cfg(layout, out_dir: Path) -> list[str]:
 
 
 def resource_files(out_dir: Path) -> list[str]:
-    """Copies the engine's own resources into `<out>/luzarix/` and names them for the package."""
-    (out_dir / "luzarix").mkdir(exist_ok=True)
-    for name in RESOURCES:
-        shutil.copy2(ENGINE / "resources" / name, out_dir / "luzarix" / name)
-    return [f"luzarix/{name}" for name in RESOURCES]
+    """Copies the engine's own resources to their places in the build and names them for the package."""
+    for source, place in RESOURCES.items():
+        (out_dir / place).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ENGINE / "resources" / source, out_dir / place)
+    return list(RESOURCES.values())
+
+
+def built_folder_files(out_dir: Path) -> list[str]:
+    files = []
+    for folder in BUILT_FOLDERS:
+        found = [p.relative_to(out_dir).as_posix() for p in (out_dir / folder).rglob("*") if p.is_file()]
+        if not found:
+            raise SystemExit(f"the build made no {folder}")
+        files += found
+    return files
 
 
 def read_seed(path: str | None) -> bytes | None:
@@ -121,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = layout.out(args.config)
     version = Pins.read().chromium
     url_base = asset_base(args.repository, version, args.build) if args.repository else args.url_base
-    files = files_from_cfg(layout, out_dir) + resource_files(out_dir)
+    files = files_from_cfg(layout, out_dir) + resource_files(out_dir) + built_folder_files(out_dir)
     manifest = package(out_dir, files, Path(args.out), version, args.build, url_base, read_seed(args.signing_key))
     log(f"manifest {manifest}" + ("" if args.signing_key else " (unsigned)"))
     return 0

@@ -64,6 +64,7 @@ CHECKS: dict[str, list[str]] = {
     "built_in_ai": ["built_in_ai_check.py", "--exe", "{exe}", "--out", "{out}"],
     "closed_network": ["closed_network_check.py", "--exe", "{exe}", "--out", "{out}", "--mode", "transparent"],
     "background": ["background_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "words": ["words_check.py", "--exe", "{exe}", "--out", "{out}"],
     "names": ["names_check.py", "--exe", "{exe}", "--out", "{out}"],
     "http3": ["http3_check.py", "--mode", "transparent", "--exe", "{exe}", "--out", "{out}"],
     "webrtc": ["webrtc_check.py", "--exe", "{exe}", "--out", "{out}"],

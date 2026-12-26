@@ -15,6 +15,7 @@ luzarix/20-fingerprint/identity/device-memory.patch
 luzarix/20-fingerprint/identity/battery.patch
 luzarix/20-fingerprint/identity/storage-quota.patch
 luzarix/20-fingerprint/identity/chrome-launches.patch
+luzarix/20-fingerprint/identity/federated-sign-in.patch
 luzarix/20-fingerprint/identity/audio-output.patch
 luzarix/20-fingerprint/locale/timezone-controller.patch
 luzarix/20-fingerprint/locale/last-modified.patch
@@ -40,6 +41,7 @@ luzarix/30-network/system-proxy.patch
 luzarix/30-network/webrtc-local-names.patch
 luzarix/30-network/request-rules.patch
 luzarix/30-network/worker-requests.patch
+luzarix/30-network/push-messages.patch
 luzarix/40-window/offscreen-window-host.patch
 luzarix/40-window/javascript-dialogs.patch
 luzarix/40-window/login-dialogs.patch

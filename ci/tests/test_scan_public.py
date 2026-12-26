@@ -22,6 +22,7 @@ DATE = "07.11." + "2025"
     ("C:/Users/" + "admin/Desktop/x", "machine path"),
     (f"read {DATE}/modules/browser", "internal document"),
     ("write to someone@" + "proton.me", "e-mail address"),
+    ("write to someone@" + "chrome.com", "e-mail address"),
     ("-----BEGIN " + "PRIVATE KEY-----", "private key"),
     ("token ghp_" + "abcdefghijklmnopqrstuvwxyz0123", "token"),
 ])
@@ -32,6 +33,7 @@ def test_what_must_not_go_public_is_found(line, rule):
 @pytest.mark.parametrize("line", [
     "C:/Users/me/Desktop/shop.lbprofile",
     "engine-bot@users.noreply.github.com",
+    'const char kSendMessageFromValue[] = "gcm@chrome.com";',
     "Luzarix Browser <browser@luzarix.invalid>",
     "serde@1.0.228 and @types/node",
     "cd C:\\Program Files\\7-Zip",

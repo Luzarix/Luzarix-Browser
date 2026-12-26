@@ -5,8 +5,8 @@ for (`wpad` of a proxy search too) and every address connected to (`local_gatewa
 minute. First the profile stays on an empty page; then a page does what makes Chrome turn to services of its own: text
 in another language (translation), misspelled text in an editable field in that language (spelling dictionaries), a
 download and a sent password (Safe Browsing), a site with a bad certificate (captive portal detection, network time,
-certificate reports), a push subscription (GCM).
-Pass: nobody asked for any name or address but the pages' own.
+certificate reports). Last, a page the person gave notifications subscribes to push messages.
+Pass: nobody asked for any name or address but the pages' own, and only the subscription led to Google's push service.
 
 Usage: python engine/build/background_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -29,8 +29,9 @@ from reporting_check import certificate
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000b309"
 SITE, BAD_SITE = "work.test", "badcert.test"
+PUSH_SERVICE = "android.clients.google.com"
 IDLE_SECONDS, BUSY_SECONDS = 20, 20
-PATHS = {"/", "/worker.js", "/signed", "/setup.exe"}
+PATHS = {"/", "/signed", "/setup.exe"}
 PAGE = """<!doctype html><html lang="fr"><meta charset="utf-8"><title>Une page</title>
 <p>Bonjour tout le monde. Cette page est écrite en français pour que le navigateur propose de la traduire.</p>
 <textarea lang="fr" spellcheck="true" autofocus>Cete frase contiens des fautess.</textarea>
@@ -41,16 +42,15 @@ PAGE = """<!doctype html><html lang="fr"><meta charset="utf-8"><title>Une page</
 document.querySelector("textarea").focus();
 document.querySelector("form").requestSubmit();
 document.querySelector("#file").click();
-let push = "none";
-try {
-  const worker = await navigator.serviceWorker.register("/worker.js");
-  await navigator.serviceWorker.ready;
-  const key = Uint8Array.from(atob("BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM="
-    .replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
-  push = await worker.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: key}).then(() => "subscribed");
-} catch (problem) { push = problem.name; }
-fetch("/report", {method: "POST", body: JSON.stringify({push})});
+fetch("/report", {method: "POST", body: JSON.stringify("the page ran")});
 </script></html>""".encode("utf-8")
+PUSH_PAGE = b"""<!doctype html><title>push</title><script type="module">
+const worker = await navigator.serviceWorker.register("/worker.js");
+await navigator.serviceWorker.ready;
+const key = Uint8Array.from(atob("BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA/0QTpQtUbVlUls0VJXg7A8u+Ts1XbjhazAkj7I99e8QcYP7DkM="),
+  (c) => c.charCodeAt(0));
+worker.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: key});
+</script>"""
 
 
 def foreign(route: LocalRoute) -> dict[str, list]:
@@ -62,8 +62,6 @@ def foreign(route: LocalRoute) -> dict[str, list]:
 
 def visit(host: Host, pages: Pages) -> None:
     page = host.wait_event("page.created", 30)["page"]["id"]
-    host.call("permissions.set", {"profile": PROFILE, "origin": f"https://{SITE}", "name": "notifications",
-                                  "state": "granted"})
     host.call("pages.navigate", {"profile": PROFILE, "page": page, "url": f"https://{SITE}/", "wait": "load"})
     pages.wait(1, 60)
     end = time.monotonic() + 60
@@ -75,12 +73,23 @@ def visit(host: Host, pages: Pages) -> None:
         pass  # the certificate error page
 
 
+def subscribe(host: Host, route: LocalRoute) -> dict[str, list]:
+    """The first subscription of a profile: the engine introduces itself to the push service, which is not there."""
+    host.call("permissions.set", {"profile": PROFILE, "origin": f"https://{SITE}", "name": "notifications",
+                                  "state": "granted"})
+    host.call("pages.open", {"profile": PROFILE, "url": f"https://{SITE}/push"})
+    end = time.monotonic() + 30
+    while PUSH_SERVICE not in route.names and time.monotonic() < end:
+        time.sleep(0.25)
+    return foreign(route)
+
+
 def run(exe: Path, work: Path) -> dict:
     (work / "good").mkdir()
     (work / "bad").mkdir()
     tls, key = certificate(work / "good")
-    pages = Pages({"/": PAGE, "/worker.js": b"self.onfetch = () => {};", "/signed": b"ok", "/setup.exe": b"MZ" + bytes(4096)},
-                  tls=tls)
+    pages = Pages({"/": PAGE, "/signed": b"ok", "/setup.exe": b"MZ" + bytes(4096), "/push": PUSH_PAGE,
+                   "/worker.js": b"self.onfetch = () => {};"}, tls=tls)
     unknown = Pages({"/": b"never shown"}, tls=certificate(work / "bad")[0])
     route = LocalRoute({SITE: {443: pages.server.server_port}, BAD_SITE: {443: unknown.server.server_port}})
     host = Host(exe, work / "host", args=["--luzarix-window=offscreen", "--component-updater=fast-update",
@@ -93,8 +102,9 @@ def run(exe: Path, work: Path) -> dict:
         idle = foreign(route)
         visit(host, pages)
         time.sleep(BUSY_SECONDS)
-        return {"idle": idle, "busy": foreign(route), "page": pages.reports, "asked": sorted(set(route.names)),
-                "paths": sorted({r["path"] for r in pages.requests})}
+        busy = foreign(route)
+        return {"idle": idle, "busy": busy, "push": subscribe(host, route), "page": pages.reports,
+                "asked": sorted(set(route.names)), "paths": sorted({r["path"] for r in pages.requests})}
     finally:
         host.stop()
         for part in (pages, unknown, route):
@@ -105,6 +115,7 @@ def judged(seen: dict) -> dict[str, bool]:
     silent = {"names": [], "targets": []}
     return {"an idle profile asks for nothing": seen["idle"] == silent,
             "a page that makes Chrome think of its services asks for its own sites only": seen["busy"] == silent,
+            "a push subscription asks for the push service only": seen["push"] == {"names": [PUSH_SERVICE], "targets": []},
             "the page did its part": PATHS <= set(seen["paths"])
             and bool(seen["page"]) and BAD_SITE in seen["asked"]}
 

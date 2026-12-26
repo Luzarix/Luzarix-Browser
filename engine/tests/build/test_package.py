@@ -9,7 +9,7 @@ from pathlib import Path
 import jsonschema
 import pytest
 from fetch_artifact import fetch
-from package import package
+from package import RESOURCES, built_folder_files, package, resource_files
 from signing import verify
 from symbols import fetch_symbols
 
@@ -81,3 +81,13 @@ def test_a_symbols_archive_too_big_for_a_release_is_left_out(out_dir, tmp_path, 
     manifest = json.loads(make(out_dir, tmp_path / "pkg").read_text(encoding="utf-8"))
     assert {a["kind"] for a in manifest["assets"]} == {"engine", "file_map"}
     assert not list((tmp_path / "pkg").glob("*-symbols.zip"))
+
+
+def test_resources_and_dictionaries_stand_where_the_engine_reads_them(out_dir):
+    assert resource_files(out_dir) == list(RESOURCES.values())
+    assert (out_dir / "MEIPreload" / "preloaded_data.pb").stat().st_size > 1000
+    with pytest.raises(SystemExit, match="hyphen-data"):
+        built_folder_files(out_dir)
+    (out_dir / "hyphen-data").mkdir()
+    (out_dir / "hyphen-data" / "hyph-de-1996.hyb").write_bytes(b"x")
+    assert built_folder_files(out_dir) == ["hyphen-data/hyph-de-1996.hyb"]

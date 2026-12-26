@@ -16,6 +16,15 @@ files, changed lines) on every run.
    widely included headers: a widely included header rebuilds thousands of files and conflicts more often.
 4. One patch per hook group and folder; a folder's README lists every hook it adds.
 
+## Real names of sites
+
+ungoogled-chromium masks the addresses of Google, YouTube and others in 17 000 files. `site-names.list` names the files
+that get their real names back after the series: messages of errors and reports, what Chrome does otherwise on these
+sites, push messages, extensions, links and words for the person. `engine/build/site_names.py` turns
+ungoogled-chromium's own rules around and stops the build when a file does not come back exactly. A file that holds an
+address the browser calls by itself does not belong there. After a move to a new Chromium version the check `words`
+names every sentence of the program that is still masked; a file that is gone stops `apply.py` with its name.
+
 ## Writing a patch
 
 A new patch is a spec in `engine/patches/specs/<name>.py` (`PATCH`, `EDITS`: per upstream file exact, unique anchors and

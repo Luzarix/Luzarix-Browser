@@ -9,3 +9,4 @@
 *.bin binary
 *.crx binary
 *.tflite binary
+*.pb binary

@@ -21,6 +21,7 @@ on an NTFS disk (one Chromium version at a time) and 32 GB of memory.
 |---|---|
 | `fetch.py` | Source tarball (SHA-256 checked, resumable), ungoogled-chromium and ungoogled-chromium-windows at the pinned commits, unpacking, the optimisation profile (PGO) of the same Chrome |
 | `apply.py` | `--stage base` once per version: pruning, toolchain downloads, both ungoogled series, domain substitution, Rust toolchain; `--stage luzarix` on every change: the Luzarix series and `src/luzarix`, keeping modification times |
+| `site_names.py` | The real names of sites in the files of `engine/patches/site-names.list`, last step of `apply.py --stage luzarix` |
 | `configure.py` | `out/<config>/args.gn` (ungoogled flags + `gn_args/windows_x64_<config>.gn`), GN bootstrap, `gn gen`, bindgen and Crubit |
 | `build.py`, `process_tree.py` | ninja; `--keep-going`, `--time-budget <minutes>` (resumable; compilers and the linker end with ninja, so the state can be packed), every run logged |
 | `package.py` | Reproducible engine zip, symbols zip, file map, signed release manifest (`docs/engines.md`) |
@@ -32,6 +33,7 @@ on an NTFS disk (one Chromium version at a time) and 32 GB of memory.
 | `surfaces_check.py`, `continuity_check.py`, `leak_check.py` | Device model surfaces in every context; a profile moved to another data folder (its sites in `continuity_pages.py`); network leaks over a browsing session |
 | `background_check.py`, `processes_check.py` | Chrome's own services ask for nothing; the numbers of a host's processes and what is told when one crashes |
 | `script_check.py` | A script of the API on a page that forbids `eval` and watches itself: every kind of answer, and nothing noticed |
+| `words_check.py` | What ungoogled-chromium takes out and a page can tell: addresses in messages, sound at once on the sites of Chrome's list, hyphenation, a sign-in through the browser; no masked sentence in `chrome.dll` |
 | `names_check.py` | A page opened by its name behind an HTTP proxy and behind a SOCKS5 proxy with UDP: resolved at the proxy's far side |
 | `local_gateway.py` | A route that leads only to test pages, under names and ports of their own, and writes down every name and address asked for |
 | `profile_report.py` | The surface report (`report.json`, `report.html`) of one profile ([`docs/surfaces.md`](../../docs/surfaces.md)) |
