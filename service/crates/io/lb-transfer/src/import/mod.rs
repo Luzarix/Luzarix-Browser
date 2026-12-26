@@ -46,6 +46,8 @@ pub struct StagedProfile {
     pub key: Secret<[u8; 32]>,
     /// `proxy.json`, when the file carries the proxy.
     pub proxy_json: Option<Secret<Vec<u8>>>,
+    /// `gpu-set.json`: the catalogue record of its graphics card.
+    pub gpu_set_json: Option<Vec<u8>>,
 }
 
 pub(crate) fn part_name(part: lb_formats::file_map::TransferPart) -> String {
@@ -161,12 +163,16 @@ fn unpack_in(
             .documents
             .remove(&(id, "proxy.json".to_string()))
             .map(Secret::new);
+        let gpu_set_json = collector
+            .documents
+            .remove(&(id, crate::paths::GPU_SET.to_string()));
         let folder = staging.join(id.0.to_string());
         profiles.push(StagedProfile {
             profile,
             folder,
             key: Secret::new(key),
             proxy_json,
+            gpu_set_json,
         });
     }
     Ok((opened, profiles))

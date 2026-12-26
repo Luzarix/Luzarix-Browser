@@ -28,6 +28,9 @@ fn documents(source: &ProfileSource, sizes: &mut Sizes) {
     sizes.add(TransferPart::Passport, source.profile_json.len());
     sizes.add(TransferPart::State, source.state_json.len());
     sizes.add(TransferPart::Key, source.key.expose().len());
+    if let Some(set) = &source.gpu_set_json {
+        sizes.add(TransferPart::Passport, set.len());
+    }
     if let Some(proxy) = &source.proxy_json {
         sizes.add(TransferPart::Proxy, proxy.expose().len());
     }

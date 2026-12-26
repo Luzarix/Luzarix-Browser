@@ -25,7 +25,8 @@ ClearType tuner, DirectWrite's enhanced contrast and gamma (`ui/gfx/font_render_
   defaults, as on most PCs). A macOS model has no Windows text settings: its `text_rendering` is absent.
 - The generator draws the values from the catalogue's distribution (`text_rendering` records: most PCs untuned, the
   tuner's steps for the rest), so profiles differ while every combination is a real Windows configuration; the
-  validator keeps the ranges.
+  validator keeps the ranges. It draws ClearType only (2026-12-26): greyscale and switched-off smoothing are what Windows
+  sets for remote desktops and virtual machines, so a site would take the computer for one.
 - The engine applies them in the browser process, right after Chrome reads the system's settings into a page's
   `RendererPreferences` (`antialiasing`, subpixel rendering and positioning, `text_contrast`, `text_gamma`), for every
   page of the profile; Chrome carries them to every renderer and raster path itself. Nothing is changed after

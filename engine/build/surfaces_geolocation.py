@@ -11,7 +11,7 @@ from pathlib import Path
 
 from engine_session import Pages
 from lbc_host import Host, Route
-from surfaces_run import ARGS, PROFILE, SURFACES
+from surfaces_run import ARGS, PROFILE, SURFACES, driver_env
 
 # A position for check models that carry none.
 SAMPLE = {"latitude": 40.7128, "longitude": -74.006, "accuracy_m": 35}
@@ -30,7 +30,7 @@ def run_geolocation(exe: Path, model: dict) -> dict | None:
     pages = Pages({"/": (SURFACES / "geolocation" / "probe.html").read_bytes()})
     route = Route()
     work = Path(tempfile.mkdtemp(prefix="lb-geolocation-"))
-    host = Host(exe, work, args=ARGS[:2], route=route)
+    host = Host(exe, work, args=ARGS[:2], env=driver_env(model), route=route)
     try:
         host.start()
         host.open(PROFILE, model, host.profile_dir, ["about:blank"], restore_session=False)

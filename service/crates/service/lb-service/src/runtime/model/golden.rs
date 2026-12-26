@@ -24,7 +24,9 @@ fn compare(path: &Path) {
     let file: Value = serde_json::from_str(&text).expect("JSON");
     let profile: Profile = part(&file, "profile");
     let state: ProfileState = part(&file, "state");
-    let model = serde_json::to_value(engine_model(&profile, &state)).expect("the model");
+    let catalog = lb_catalog::builtin::catalog().expect("the built-in catalogue");
+    let model = engine_model(catalog, &profile, &state);
+    let model = serde_json::to_value(model).expect("the model");
     if std::env::var_os("LB_WRITE_SCHEMAS").is_some() {
         let whole = json!({"profile": profile, "state": state, "model": model});
         let pretty = serde_json::to_string_pretty(&whole).expect("JSON");

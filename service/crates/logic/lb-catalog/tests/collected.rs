@@ -19,6 +19,8 @@ fn samples() -> Vec<(PathBuf, Device)> {
         os_prefix: "windows-11".into(),
         classes: vec!["desktop".into()],
         reference: "owner's PC: NVIDIA GeForce GTX 1660, Windows 11, Chrome for Testing 158.0.8127.107 (tools/collector)".into(),
+        // The engine 159.0.8154.58 read the same values on it (`reading.rs`).
+        read_with: vec!["158".into(), "159".into()],
     };
     vec![(sample, device)]
 }

@@ -1,14 +1,14 @@
 //! Calls to an engine and its events, over the channel after `host.hello`.
 
-use std::collections::HashMap;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
-use std::sync::{Arc, Mutex};
 
 use lb_api::{ErrorKind, ErrorObject};
+use lb_calls::{Gone, Waiting};
 use lb_rpc::Method;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufRead, AsyncWrite, AsyncWriteExt, Lines};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::mpsc;
 
 use crate::CALL_TIMEOUT;
 
@@ -21,17 +21,17 @@ pub struct EngineEvent {
     pub params: Value,
 }
 
-type Pending = Arc<Mutex<HashMap<i64, oneshot::Sender<Result<Value, ErrorObject>>>>>;
+type Outcome = Result<Value, ErrorObject>;
 
 /// The service's connection to one engine host. Clones share the connection.
 #[derive(Debug, Clone)]
 pub struct EngineLink {
     outgoing: mpsc::Sender<Vec<u8>>,
-    pending: Pending,
+    waiting: Waiting<Outcome>,
     next_id: Arc<AtomicI64>,
 }
 
-fn unavailable() -> ErrorObject {
+fn unavailable<E>(_: E) -> ErrorObject {
     ErrorObject::new(ErrorKind::EngineUnavailable, "the engine host is gone")
 }
 
@@ -46,24 +46,26 @@ impl EngineLink {
     {
         let (outgoing, mut queue) = mpsc::channel::<Vec<u8>>(256);
         let (events_sender, events) = mpsc::channel(1024);
-        let pending: Pending = Arc::default();
+        let waiting = Waiting::default();
+        let unwritten = waiting.clone();
         tokio::spawn(async move {
             while let Some(line) = queue.recv().await {
                 if writer.write_all(&line).await.is_err() {
+                    unwritten.end();
                     break;
                 }
             }
         });
         tokio::spawn(read_loop(
             lines,
-            pending.clone(),
+            waiting.clone(),
             events_sender,
             outgoing.clone(),
         ));
         (
             EngineLink {
                 outgoing,
-                pending,
+                waiting,
                 next_id: Arc::new(AtomicI64::new(100)),
             },
             events,
@@ -93,36 +95,31 @@ impl EngineLink {
         )
         .unwrap_or_default();
         line.push(b'\n');
-        self.outgoing.send(line).await.map_err(|_| unavailable())
+        if self.waiting.ended() {
+            return Err(unavailable(Gone));
+        }
+        self.outgoing.send(line).await.map_err(unavailable)
     }
 
     /// Calls a method by name with raw params (calls passed through from `lba/1`).
     pub async fn call_raw(&self, method: &str, params: Value) -> Result<Value, ErrorObject> {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
-        let (sender, receiver) = oneshot::channel();
-        if let Ok(mut pending) = self.pending.lock() {
-            pending.insert(id, sender);
-        }
+        let call = self.waiting.add(id).map_err(unavailable)?;
         self.send_line(id, method, params).await?;
-        match tokio::time::timeout(CALL_TIMEOUT, receiver).await {
-            Ok(Ok(result)) => result,
-            Ok(Err(_)) => Err(unavailable()),
+        match tokio::time::timeout(CALL_TIMEOUT, call.answer()).await {
+            Ok(Ok(outcome)) => outcome,
+            Ok(Err(gone)) => Err(unavailable(gone)),
             Err(_) => Err(ErrorObject::new(
                 ErrorKind::Timeout,
                 format!("the engine did not answer {method}"),
             )),
         }
     }
-
-    /// Whether the channel is closed.
-    pub fn is_closed(&self) -> bool {
-        self.outgoing.is_closed()
-    }
 }
 
 async fn read_loop<R: AsyncBufRead + Unpin>(
     mut lines: Lines<R>,
-    pending: Pending,
+    waiting: Waiting<Outcome>,
     events: mpsc::Sender<EngineEvent>,
     outgoing: mpsc::Sender<Vec<u8>>,
 ) {
@@ -148,25 +145,18 @@ async fn read_loop<R: AsyncBufRead + Unpin>(
                     })
                     .await;
             }
-            (None, Some(id)) => resolve(&pending, id, &message),
+            (None, Some(id)) => resolve(&waiting, id, &message),
             (None, None) => {}
         }
     }
-    if let Ok(mut pending) = pending.lock() {
-        for (_, sender) in pending.drain() {
-            let _ = sender.send(Err(unavailable()));
-        }
-    }
+    waiting.end();
 }
 
-fn resolve(pending: &Pending, id: &Value, message: &Value) {
+fn resolve(waiting: &Waiting<Outcome>, id: &Value, message: &Value) {
     let Some(id) = id.as_i64() else { return };
-    let Some(sender) = pending.lock().ok().and_then(|mut p| p.remove(&id)) else {
-        return;
-    };
     let outcome = match message.get("error") {
-        Some(error) => Err(serde_json::from_value(error.clone()).unwrap_or_else(|_| unavailable())),
+        Some(error) => Err(serde_json::from_value(error.clone()).unwrap_or_else(unavailable)),
         None => Ok(message.get("result").cloned().unwrap_or(Value::Null)),
     };
-    let _ = sender.send(outcome);
+    waiting.answer(id, outcome);
 }

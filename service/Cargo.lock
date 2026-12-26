@@ -1699,10 +1699,18 @@ name = "lb-api-client"
 version = "0.1.0"
 dependencies = [
  "lb-api",
+ "lb-calls",
  "lb-platform",
  "lb-rpc",
  "serde",
  "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "lb-calls"
+version = "0.1.0"
+dependencies = [
  "tokio",
 ]
 
@@ -1713,6 +1721,7 @@ dependencies = [
  "lb-profile-schema",
  "serde",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -1756,6 +1765,7 @@ name = "lb-engine-link"
 version = "0.1.0"
 dependencies = [
  "lb-api",
+ "lb-calls",
  "lb-control",
  "lb-profile-schema",
  "lb-rpc",
@@ -1974,6 +1984,7 @@ version = "0.1.0"
 dependencies = [
  "libc",
  "tokio",
+ "windows",
  "windows-sys 0.61.2",
 ]
 

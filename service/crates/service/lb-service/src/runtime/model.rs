@@ -3,6 +3,7 @@
 //! The catalogue sets go to the engine expanded (`model_sets`). `auto` locale values fall back to `en-US` / `UTC`. The
 //! route is the run's gateway listener and token.
 
+use lb_catalog::Catalog;
 use lb_control::contexts::ContextOpenParams;
 use lb_control::model::EngineModel;
 use lb_control::route::{ContextPaths, ContextSettings, DataKey, NetworkRoute};
@@ -13,17 +14,18 @@ use lb_profile_schema::locale::{LanguageList, LanguageTag, TimeZoneName};
 use lb_profile_schema::network::{QuicMode, WebRtcMode};
 use lb_profile_schema::resolved::{Resolved, WebRtcEffective};
 use lb_profile_schema::start::WindowMode;
-use lb_profile_schema::{Profile, ProfileId, ProfileState};
+use lb_profile_schema::{EngineVersion, Profile, ProfileId, ProfileState};
 
 use super::{StartRequest, model_sets};
 use crate::errors::{ApiResult, from_store};
 use crate::service::Service;
 
-/// The params of `contexts.open` for a profile.
+/// The params of `contexts.open` for a profile in the engine of version `engine`.
 pub(crate) fn open_params(
     service: &Service,
     id: &ProfileId,
     request: &StartRequest,
+    engine: &EngineVersion,
     network: NetworkRoute,
 ) -> ApiResult<ContextOpenParams> {
     let (profile, state) = service.profiles.get(id).map_err(from_store)?;
@@ -47,9 +49,13 @@ pub(crate) fn open_params(
             .to_string_lossy()
             .into_owned(),
     };
+    let mut model = engine_model(&service.catalog.current(), &profile, &state);
+    if let Some(card) = service.catalog.as_read(&profile.device.gpu, engine) {
+        model.gpu = model_sets::document_of(&card);
+    }
     Ok(ContextOpenParams {
         profile: *id,
-        model: Box::new(engine_model(&profile, &state)),
+        model: Box::new(model),
         network,
         data_key: DataKey(*key.expose()),
         paths,
@@ -57,7 +63,12 @@ pub(crate) fn open_params(
     })
 }
 
-fn engine_model(profile: &Profile, state: &ProfileState) -> EngineModel {
+/// The model of a profile: its sets out of `catalog`, its `auto` values out of `state`.
+pub(crate) fn engine_model(
+    catalog: &Catalog,
+    profile: &Profile,
+    state: &ProfileState,
+) -> EngineModel {
     let resolved = &state.resolved;
     let languages = languages_of(profile, resolved);
     let keyboard = keyboard_of(profile, resolved);
@@ -69,9 +80,9 @@ fn engine_model(profile: &Profile, state: &ProfileState) -> EngineModel {
     let device = &profile.device;
     EngineModel {
         device: device.clone(),
-        gpu: model_sets::gpu_document(device),
-        fonts: model_sets::font_families(device),
-        voices: model_sets::voice_document(device),
+        gpu: model_sets::gpu_document(catalog, device),
+        fonts: model_sets::font_families(catalog, device),
+        voices: model_sets::voice_document(catalog, device),
         languages,
         timezone: profile
             .locale
@@ -81,7 +92,7 @@ fn engine_model(profile: &Profile, state: &ProfileState) -> EngineModel {
             .or_else(|| resolved.timezone.clone())
             .unwrap_or_else(|| TimeZoneName("UTC".into())),
         geolocation,
-        keyboard_keys: model_sets::keyboard_document(device.os.name, &keyboard),
+        keyboard_keys: model_sets::keyboard_document(catalog, device.os.name, &keyboard),
         keyboard,
         noise: profile.noise.clone(),
         behavior: profile.behavior,

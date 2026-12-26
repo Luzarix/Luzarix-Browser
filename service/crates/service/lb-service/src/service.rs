@@ -45,6 +45,12 @@ pub struct Service {
     pub(crate) target_names: Mutex<Option<crate::runtime::TargetNames>>,
     /// The GeoIP database, while it is needed.
     pub(crate) geoip: crate::runtime::geo_database::GeoDatabase,
+    /// Its editions on disk.
+    pub(crate) geoip_editions: crate::geoip::Editions,
+    /// The device catalogue, with this computer's own card.
+    pub catalog: crate::device_catalog::DeviceCatalog,
+    /// The loop that reads this computer's card.
+    pub own_gpu: crate::own_gpu::OwnGpu,
     /// Engine versions and updates.
     pub updates: Updates,
     /// Google's Widevine module for the engines.
@@ -86,6 +92,8 @@ impl Service {
                 "ended {orphans} engine hosts left by an earlier run"
             ));
         }
+        let (catalog, left_out) = crate::device_catalog::DeviceCatalog::open(layout.catalog())?;
+        problems.extend(left_out);
         let registry = Registry::open(layout.root().join("owners.json")).map_err(from_store)?;
         let settings = read_settings(&layout);
         let engines = layout.engines();
@@ -105,6 +113,9 @@ impl Service {
             gateway: lb_gateway::Gateway::new(lb_gateway::Limits::default()),
             target_names: Mutex::new(None),
             geoip: crate::runtime::geo_database::GeoDatabase::default(),
+            geoip_editions: crate::geoip::Editions::default(),
+            catalog,
+            own_gpu: crate::own_gpu::OwnGpu::default(),
             updates: Updates::from_build(),
             widevine,
             default_extension,
@@ -121,6 +132,7 @@ impl Service {
             shutdown,
         };
         crate::transfer::clean_scratch(&service);
+        crate::own_gpu::clean_scratch(&service);
         Ok((Arc::new(service), problems))
     }
 

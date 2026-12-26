@@ -44,6 +44,7 @@ profiles/<id>/profile.json           lbp/1 (docs/profile.md)
 profiles/<id>/state.json             lbp-state/1
 profiles/<id>/key                    the profile's 32-byte data key
 profiles/<id>/proxy.json             optional: the proxy with its password
+profiles/<id>/gpu-set.json           optional: the catalogue record of its graphics card (ADR 0017)
 profiles/<id>/data/...               "data" files of the file map (and "cache" files in an exact copy)
 ```
 

@@ -31,7 +31,7 @@ impl Collector {
                     .split('/')
                     .fold(folder.join("user-data"), |p, part| p.join(part)),
             ),
-            EntryKind::Key | EntryKind::Proxy => None,
+            EntryKind::Key | EntryKind::Proxy | EntryKind::GpuSet => None,
         }
     }
 }

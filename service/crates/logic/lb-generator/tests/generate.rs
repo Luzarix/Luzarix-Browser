@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use lb_api::methods::fingerprint::generate::{DeviceClass, FingerprintRequest};
+use lb_catalog::records::hardware::CoreShare;
 use lb_catalog::{Catalog, builtin};
 use lb_generator::generate;
 use lb_profile_schema::Seed;
@@ -124,36 +125,48 @@ fn a_windows_11_device_has_a_screen_of_windows_11() {
     assert!(taskbars[&48] > 9 * taskbars[&0], "{taskbars:?}");
 }
 
-#[test]
-fn core_counts_follow_the_statistics() {
+/// The core counts of 4000 devices of a class follow the statistics' part of that class.
+fn core_counts_follow_the_statistics(class: DeviceClass) {
     let catalog = catalogue();
-    let stats = catalog
-        .hardware
-        .iter()
-        .find(|h| h.os == OsName::Windows)
-        .expect("stats");
+    let mut stats = catalog.hardware.iter();
+    let stats = stats.find(|h| h.os == OsName::Windows).expect("stats");
+    // The weakest computers with the cards of the catalogue: 4 threads for desktops, 8 for laptops.
+    let least = |s: &CoreShare| s.value >= if class == DeviceClass::Laptop { 8 } else { 4 };
+    let of_class = |s: &CoreShare| {
+        let desktops = s.desktops.expect("the part of desktops");
+        s.share
+            * match class {
+                DeviceClass::Desktop => desktops,
+                DeviceClass::Laptop => 1.0 - desktops,
+            }
+    };
+    let shares: Vec<&CoreShare> = stats.cores.iter().filter(|s| least(s)).collect();
+    let whole: f64 = shares.iter().map(|s| of_class(s)).sum();
+    let request = FingerprintRequest {
+        class: Some(class),
+        ..Default::default()
+    };
     let mut counts: BTreeMap<u16, u32> = BTreeMap::new();
     let runs = 4000;
     for n in 0..runs {
-        let model = generate(
-            &FingerprintRequest::default(),
-            &seed(n),
-            &catalog,
-            true,
-            None,
-        )
-        .expect("model");
+        let model = generate(&request, &seed(n), &catalog, false, None).expect("model");
         *counts.entry(model.device.cpu.cores).or_default() += 1;
     }
-    for share in stats.cores.iter().filter(|s| s.share > 0.05) {
+    for share in shares {
         let seen = f64::from(*counts.get(&share.value).unwrap_or(&0)) / f64::from(runs);
+        let wanted = of_class(share) / whole;
         assert!(
-            (seen - share.share).abs() < 0.03,
-            "{} cores: {seen:.3} vs {:.3}",
-            share.value,
-            share.share
+            (seen - wanted).abs() < 0.03,
+            "{class:?}, {} cores: {seen:.3} vs {wanted:.3}",
+            share.value
         );
     }
+}
+
+#[test]
+fn core_counts_of_desktops_and_laptops_follow_the_statistics() {
+    core_counts_follow_the_statistics(DeviceClass::Desktop);
+    core_counts_follow_the_statistics(DeviceClass::Laptop);
 }
 
 #[test]

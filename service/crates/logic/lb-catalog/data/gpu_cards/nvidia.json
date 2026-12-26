@@ -10,8 +10,16 @@
    "architecture": "turing",
    "sold_in": [
     {
+     "class": "desktop",
+     "least_cores": 4,
+     "least_memory_gb": 8,
+     "no_screens": [],
+     "reference": "memory: ready-made desktops with a GTX 1650 start at 8 GB (Lenovo IdeaCentre T540-15ICB G with a Core i5-9400F of 6 threads, HP Pavilion Gaming TG01-1220 with a Core i3-10105 of 8); processors: 4 threads stay possible, as the cards also went into older computers, 2 are left out as our estimate of what nobody pairs with them (looked up 2026-12-26)"
+    },
+    {
      "class": "laptop",
      "least_cores": 8,
+     "least_memory_gb": 8,
      "no_screens": [[1366, 768], [1440, 900], [1280, 1024], [1920, 1280], [2880, 1920], [2560, 1080], [3440, 1440]],
      "reference": "processors: the weakest that Notebookcheck shows with a GTX 1650 have 4 cores and 8 threads (Core i5-9300H, i5-10210U, i5-1135G7, Ryzen 5 3550H); a custom-built laptop with a desktop Core i5 of 6 threads (Clevo P775TM1) is left out on purpose. Screens: the cheapest lines start at 1920x1080 (HP service guides of the Pavilion Gaming 15-dk and 15-ec, Lenovo PSREF of the L340-15IRH Gaming), the L340-17IRH Gaming had 1600x900; 5:4 and 21:9 were not built into laptops with these cards, the 3:2 sizes are those of the Surface Go and Surface Pro. Sizes that are not certain are not listed (2026-12-24)"
     }
@@ -48,6 +56,144 @@
     {"name": "NVIDIA GeForce RTX 2060", "device_id": "0x1F51", "class": "laptop", "vram_mb": 5966, "speed": 118, "share": 0.000236},
     {"name": "NVIDIA GeForce RTX 2080 Super with Max-Q Design", "device_id": "0x1E93", "class": "laptop", "vram_mb": 8010, "speed": 155, "share": 0.000118},
     {"name": "NVIDIA GeForce RTX 2060 with Max-Q Design", "device_id": "0x1F12", "class": "laptop", "vram_mb": 5966, "speed": 95, "share": 0.000118}
+   ]
+  },
+  {
+   "id": "nvidia/pascal",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz (list of 2026-12-25), workstation cards left out; architecture: Dawn's gpu_info.json; speed: tenths of a TFLOPS in single precision at the boost clock, for laptops the middle of what the maker allows, and memory sizes: https://en.wikipedia.org/wiki/GeForce_10_series, GeForce_RTX_30_series, GeForce_RTX_40_series and GeForce_RTX_50_series (2026-12-26); memory: a size less what Direct3D keeps back, as on the cards of nvidia/turing", "collected_at": "2026-12-26"},
+   "vendor": "nvidia",
+   "architecture": "pascal",
+   "sold_in": [
+    {"class": "desktop", "least_cores": 4, "least_memory_gb": 8, "no_screens": [], "reference": "our estimate, as for nvidia/turing: the cards also went into older computers with 4 threads; 2 threads and less than 8 GB are left out (2026-12-26)"},
+    {"class": "laptop", "least_cores": 4, "least_memory_gb": 8, "no_screens": [[1280, 1024], [1920, 1280], [2880, 1920], [2560, 1080], [3440, 1440]], "reference": "processors and memory: Dell Inspiron 15 7567 with a Core i5-7300HQ of 4 threads and 8 GB (Notebookcheck, LaptopMedia). Screens: 5:4 and 21:9 were not built into laptops with these cards, the 3:2 sizes are those of the Surface Go and Surface Pro; sizes that are not certain are not listed (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "NVIDIA GeForce GTX 1050 Ti", "device_id": "0x1C82", "class": "desktop", "vram_mb": 3962, "speed": 21, "share": 0.004965},
+    {"name": "NVIDIA GeForce GTX 1060 6GB", "device_id": "0x1C03", "class": "desktop", "vram_mb": 5966, "speed": 44, "share": 0.002719},
+    {"name": "NVIDIA GeForce GT 1030", "device_id": "0x1D01", "class": "desktop", "vram_mb": 1848, "speed": 11, "share": 0.001773},
+    {"name": "NVIDIA GeForce GTX 1060 3GB", "device_id": "0x1C02", "class": "desktop", "vram_mb": 2872, "speed": 39, "share": 0.001418},
+    {"name": "NVIDIA GeForce GTX 1080", "device_id": "0x1B80", "class": "desktop", "vram_mb": 8010, "speed": 89, "share": 0.001064},
+    {"name": "NVIDIA GeForce GTX 1070 Ti", "device_id": "0x1B82", "class": "desktop", "vram_mb": 8010, "speed": 82, "share": 0.001064},
+    {"name": "NVIDIA GeForce GTX 1050", "device_id": "0x1C81", "class": "desktop", "vram_mb": 1848, "speed": 19, "share": 0.000946},
+    {"name": "NVIDIA GeForce GTX 1080 Ti", "device_id": "0x1B06", "class": "desktop", "vram_mb": 11048, "speed": 113, "share": 0.000946},
+    {"name": "NVIDIA GeForce GTX 1070", "device_id": "0x1B81", "class": "desktop", "vram_mb": 8010, "speed": 65, "share": 0.000709},
+    {"name": "NVIDIA GeForce GTX 1060 6GB", "device_id": "0x1B83", "class": "desktop", "vram_mb": 5966, "speed": 44, "share": 0.000236},
+    {"name": "NVIDIA GeForce GTX 1060 5GB", "device_id": "0x1C04", "class": "desktop", "vram_mb": 4920, "speed": 44, "share": 0.000118},
+    {"name": "NVIDIA GeForce GT 1010", "device_id": "0x1D02", "class": "desktop", "vram_mb": 1848, "speed": 8, "share": 0.000118},
+    {"name": "NVIDIA GeForce GTX 1050 Ti", "device_id": "0x1C8C", "class": "laptop", "vram_mb": 3962, "speed": 25, "share": 0.000355},
+    {"name": "NVIDIA GeForce GTX 1060", "device_id": "0x1C20", "class": "laptop", "vram_mb": 5966, "speed": 43, "share": 0.000355},
+    {"name": "NVIDIA GeForce GTX 1060", "device_id": "0x1C60", "class": "laptop", "vram_mb": 5966, "speed": 43, "share": 0.000236},
+    {"name": "NVIDIA GeForce GTX 1050", "device_id": "0x1C91", "class": "laptop", "vram_mb": 2872, "speed": 16, "share": 0.000236},
+    {"name": "NVIDIA GeForce GTX 1050", "device_id": "0x1C8D", "class": "laptop", "vram_mb": 3962, "speed": 19, "share": 0.000118}
+   ]
+  },
+  {
+   "id": "nvidia/ampere",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz (list of 2026-12-25), workstation cards left out; architecture: Dawn's gpu_info.json; speed: tenths of a TFLOPS in single precision at the boost clock, for laptops the middle of what the maker allows, and memory sizes: https://en.wikipedia.org/wiki/GeForce_10_series, GeForce_RTX_30_series, GeForce_RTX_40_series and GeForce_RTX_50_series (2026-12-26); memory: a size less what Direct3D keeps back, as on the cards of nvidia/turing", "collected_at": "2026-12-26"},
+   "vendor": "nvidia",
+   "architecture": "ampere",
+   "sold_in": [
+    {"class": "desktop", "least_cores": 4, "least_memory_gb": 8, "no_screens": [], "reference": "memory: Lenovo IdeaCentre Gaming 5i with an RTX 3050 and 8 GB; processors: our estimate, as the cards also went into older computers with 4 threads (2026-12-26)"},
+    {"class": "laptop", "least_cores": 8, "least_memory_gb": 8, "no_screens": [[1366, 768], [1440, 900], [1280, 1024], [1920, 1280], [2880, 1920], [2560, 1080], [3440, 1440]], "reference": "memory: Acer Nitro V 15 ANV15-41 with an RTX 3050 and 8 GB (Acer's data sheets); processors: the weakest found is a Ryzen 5 7235HS of 8 threads (a dealer's offer of the same line). Screens: as for the laptops of nvidia/turing (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "NVIDIA GeForce RTX 3060", "device_id": "0x2504", "class": "desktop", "vram_mb": 12080, "speed": 127, "share": 0.008865},
+    {"name": "NVIDIA GeForce RTX 3060 Ti", "device_id": "0x2489", "class": "desktop", "vram_mb": 8010, "speed": 162, "share": 0.004019},
+    {"name": "NVIDIA GeForce RTX 3050", "device_id": "0x2584", "class": "desktop", "vram_mb": 5966, "speed": 68, "share": 0.003901},
+    {"name": "NVIDIA GeForce RTX 3080", "device_id": "0x2206", "class": "desktop", "vram_mb": 10040, "speed": 298, "share": 0.002482},
+    {"name": "NVIDIA GeForce RTX 3070", "device_id": "0x2484", "class": "desktop", "vram_mb": 8010, "speed": 203, "share": 0.002009},
+    {"name": "NVIDIA GeForce RTX 3060", "device_id": "0x2487", "class": "desktop", "vram_mb": 12080, "speed": 127, "share": 0.001891},
+    {"name": "NVIDIA GeForce RTX 3080", "device_id": "0x2216", "class": "desktop", "vram_mb": 10040, "speed": 298, "share": 0.001891},
+    {"name": "NVIDIA GeForce RTX 3070", "device_id": "0x2488", "class": "desktop", "vram_mb": 8010, "speed": 203, "share": 0.001773},
+    {"name": "NVIDIA GeForce RTX 3070 Ti", "device_id": "0x2482", "class": "desktop", "vram_mb": 8010, "speed": 217, "share": 0.001773},
+    {"name": "NVIDIA GeForce RTX 3080 Ti", "device_id": "0x2208", "class": "desktop", "vram_mb": 12080, "speed": 341, "share": 0.001773},
+    {"name": "NVIDIA GeForce RTX 3050", "device_id": "0x2582", "class": "desktop", "vram_mb": 8010, "speed": 91, "share": 0.001418},
+    {"name": "NVIDIA GeForce RTX 3060 Ti", "device_id": "0x2486", "class": "desktop", "vram_mb": 8010, "speed": 162, "share": 0.001418},
+    {"name": "NVIDIA GeForce RTX 3090", "device_id": "0x2204", "class": "desktop", "vram_mb": 24376, "speed": 356, "share": 0.0013},
+    {"name": "NVIDIA GeForce RTX 3060", "device_id": "0x2503", "class": "desktop", "vram_mb": 12080, "speed": 127, "share": 0.000946},
+    {"name": "NVIDIA GeForce RTX 3050", "device_id": "0x2507", "class": "desktop", "vram_mb": 8010, "speed": 91, "share": 0.000709},
+    {"name": "NVIDIA GeForce RTX 3080", "device_id": "0x220A", "class": "desktop", "vram_mb": 12080, "speed": 306, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 3060", "device_id": "0x2544", "class": "desktop", "vram_mb": 12080, "speed": 127, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 3090 Ti", "device_id": "0x2203", "class": "desktop", "vram_mb": 24376, "speed": 400, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 3070 Ti", "device_id": "0x2207", "class": "desktop", "vram_mb": 8010, "speed": 217, "share": 0.000118},
+    {"name": "NVIDIA GeForce RTX 3060 Ti", "device_id": "0x24C9", "class": "desktop", "vram_mb": 8010, "speed": 162, "share": 0.000118},
+    {"name": "NVIDIA GeForce RTX 3050 OEM", "device_id": "0x2508", "class": "desktop", "vram_mb": 8010, "speed": 81, "share": 0.000118},
+    {"name": "NVIDIA GeForce RTX 3060 Laptop GPU", "device_id": "0x2560", "class": "laptop", "vram_mb": 5966, "speed": 89, "share": 0.002482},
+    {"name": "NVIDIA GeForce RTX 3050 Laptop GPU", "device_id": "0x25A2", "class": "laptop", "vram_mb": 3962, "speed": 36, "share": 0.001891},
+    {"name": "NVIDIA GeForce RTX 3050 Ti Laptop GPU", "device_id": "0x25A0", "class": "laptop", "vram_mb": 3962, "speed": 45, "share": 0.0013},
+    {"name": "NVIDIA GeForce RTX 3060 Laptop GPU", "device_id": "0x2520", "class": "laptop", "vram_mb": 5966, "speed": 89, "share": 0.001064},
+    {"name": "NVIDIA GeForce RTX 3070 Laptop GPU", "device_id": "0x249D", "class": "laptop", "vram_mb": 8010, "speed": 137, "share": 0.000946},
+    {"name": "NVIDIA GeForce RTX 3050 Laptop GPU", "device_id": "0x25E2", "class": "laptop", "vram_mb": 3962, "speed": 36, "share": 0.000473},
+    {"name": "NVIDIA GeForce RTX 3070 Laptop GPU", "device_id": "0x24DD", "class": "laptop", "vram_mb": 8010, "speed": 137, "share": 0.000355},
+    {"name": "NVIDIA GeForce RTX 3050 Ti Laptop GPU", "device_id": "0x25E0", "class": "laptop", "vram_mb": 3962, "speed": 45, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 3080 Laptop GPU", "device_id": "0x249C", "class": "laptop", "vram_mb": 8010, "speed": 163, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 3050 Laptop GPU", "device_id": "0x25A5", "class": "laptop", "vram_mb": 3962, "speed": 36, "share": 0.000236}
+   ]
+  },
+  {
+   "id": "nvidia/lovelace",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz (list of 2026-12-25), workstation cards left out; architecture: Dawn's gpu_info.json; speed: tenths of a TFLOPS in single precision at the boost clock, for laptops the middle of what the maker allows, and memory sizes: https://en.wikipedia.org/wiki/GeForce_10_series, GeForce_RTX_30_series, GeForce_RTX_40_series and GeForce_RTX_50_series (2026-12-26); memory: a size less what Direct3D keeps back, as on the cards of nvidia/turing", "collected_at": "2026-12-26"},
+   "vendor": "nvidia",
+   "architecture": "lovelace",
+   "sold_in": [
+    {"class": "desktop", "least_cores": 6, "least_memory_gb": 8, "no_screens": [], "reference": "our estimate: these cards also go into computers some years old, with 6 threads (Core i5-8400, i5-9400F), rarely into older ones (2026-12-26)"},
+    {"class": "laptop", "least_cores": 8, "least_memory_gb": 8, "no_screens": [[1366, 768], [1440, 900], [1280, 1024], [1920, 1280], [2880, 1920], [2560, 1080], [3440, 1440]], "reference": "processors: Lenovo LOQ 15ARP9 with an RTX 4050 and a Ryzen 5 7235HS of 8 threads (PSREF); memory: 16 GB in everything found, 8 GB stays possible as our estimate. Screens: as for the laptops of nvidia/turing (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "NVIDIA GeForce RTX 4060", "device_id": "0x2882", "class": "desktop", "vram_mb": 8010, "speed": 151, "share": 0.008629},
+    {"name": "NVIDIA GeForce RTX 4060 Ti", "device_id": "0x2803", "class": "desktop", "vram_mb": 8010, "speed": 221, "share": 0.003428},
+    {"name": "NVIDIA GeForce RTX 4070", "device_id": "0x2786", "class": "desktop", "vram_mb": 12080, "speed": 292, "share": 0.002837},
+    {"name": "NVIDIA GeForce RTX 4090", "device_id": "0x2684", "class": "desktop", "vram_mb": 24376, "speed": 826, "share": 0.002837},
+    {"name": "NVIDIA GeForce RTX 4070 SUPER", "device_id": "0x2783", "class": "desktop", "vram_mb": 12080, "speed": 355, "share": 0.0026},
+    {"name": "NVIDIA GeForce RTX 4070 Ti", "device_id": "0x2782", "class": "desktop", "vram_mb": 12080, "speed": 401, "share": 0.0026},
+    {"name": "NVIDIA GeForce RTX 4070 Ti SUPER", "device_id": "0x2705", "class": "desktop", "vram_mb": 16184, "speed": 441, "share": 0.001418},
+    {"name": "NVIDIA GeForce RTX 4080", "device_id": "0x2704", "class": "desktop", "vram_mb": 16184, "speed": 487, "share": 0.0013},
+    {"name": "NVIDIA GeForce RTX 4080 SUPER", "device_id": "0x2702", "class": "desktop", "vram_mb": 16184, "speed": 513, "share": 0.001182},
+    {"name": "NVIDIA GeForce RTX 4060 Ti", "device_id": "0x2805", "class": "desktop", "vram_mb": 16184, "speed": 221, "share": 0.000591},
+    {"name": "NVIDIA GeForce RTX 4060", "device_id": "0x2808", "class": "desktop", "vram_mb": 8010, "speed": 151, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 4060 Ti", "device_id": "0x2788", "class": "desktop", "vram_mb": 8010, "speed": 221, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 4070 Ti SUPER", "device_id": "0x2689", "class": "desktop", "vram_mb": 16184, "speed": 441, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 4060 Laptop GPU", "device_id": "0x28E0", "class": "laptop", "vram_mb": 8010, "speed": 118, "share": 0.002128},
+    {"name": "NVIDIA GeForce RTX 4050 Laptop GPU", "device_id": "0x28E1", "class": "laptop", "vram_mb": 5966, "speed": 102, "share": 0.001537},
+    {"name": "NVIDIA GeForce RTX 4070 Laptop GPU", "device_id": "0x2820", "class": "laptop", "vram_mb": 8010, "speed": 157, "share": 0.001064},
+    {"name": "NVIDIA GeForce RTX 4060 Laptop GPU", "device_id": "0x28A0", "class": "laptop", "vram_mb": 8010, "speed": 118, "share": 0.000946},
+    {"name": "NVIDIA GeForce RTX 4070 Laptop GPU", "device_id": "0x2860", "class": "laptop", "vram_mb": 8010, "speed": 157, "share": 0.000591},
+    {"name": "NVIDIA GeForce RTX 4050 Laptop GPU", "device_id": "0x28A1", "class": "laptop", "vram_mb": 5966, "speed": 102, "share": 0.000355},
+    {"name": "NVIDIA GeForce RTX 4080 Laptop GPU", "device_id": "0x27A0", "class": "laptop", "vram_mb": 12080, "speed": 269, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 4080 Laptop GPU", "device_id": "0x27E0", "class": "laptop", "vram_mb": 12080, "speed": 269, "share": 0.000118},
+    {"name": "NVIDIA GeForce RTX 4090 Laptop GPU", "device_id": "0x2757", "class": "laptop", "vram_mb": 16184, "speed": 340, "share": 0.000118}
+   ]
+  },
+  {
+   "id": "nvidia/blackwell",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz (list of 2026-12-25), workstation cards left out; architecture: Dawn's gpu_info.json; speed: tenths of a TFLOPS in single precision at the boost clock, for laptops the middle of what the maker allows, and memory sizes: https://en.wikipedia.org/wiki/GeForce_10_series, GeForce_RTX_30_series, GeForce_RTX_40_series and GeForce_RTX_50_series (2026-12-26); memory: a size less what Direct3D keeps back, as on the cards of nvidia/turing", "collected_at": "2026-12-26"},
+   "vendor": "nvidia",
+   "architecture": "blackwell",
+   "sold_in": [
+    {"class": "desktop", "least_cores": 6, "least_memory_gb": 8, "no_screens": [], "reference": "our estimate, as for nvidia/lovelace (2026-12-26)"},
+    {"class": "laptop", "least_cores": 12, "least_memory_gb": 16, "no_screens": [[1366, 768], [1440, 900], [1280, 1024], [1920, 1280], [2880, 1920], [2560, 1080], [3440, 1440]], "reference": "the weakest found: Acer Nitro V 16 with an RTX 5050 and a Ryzen 5 240 of 12 threads, 16 GB in every laptop found (reviews of Notebookcheck and others). Screens: as for the laptops of nvidia/turing (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "NVIDIA GeForce RTX 5060", "device_id": "0x2D05", "class": "desktop", "vram_mb": 8010, "speed": 192, "share": 0.006265},
+    {"name": "NVIDIA GeForce RTX 5060 Ti", "device_id": "0x2D04", "class": "desktop", "vram_mb": 16184, "speed": 237, "share": 0.005083},
+    {"name": "NVIDIA GeForce RTX 5070", "device_id": "0x2F04", "class": "desktop", "vram_mb": 12080, "speed": 309, "share": 0.00461},
+    {"name": "NVIDIA GeForce RTX 5080", "device_id": "0x2C02", "class": "desktop", "vram_mb": 16184, "speed": 563, "share": 0.003546},
+    {"name": "NVIDIA GeForce RTX 5070 Ti", "device_id": "0x2C05", "class": "desktop", "vram_mb": 16184, "speed": 439, "share": 0.00331},
+    {"name": "NVIDIA GeForce RTX 5090", "device_id": "0x2B85", "class": "desktop", "vram_mb": 32568, "speed": 1048, "share": 0.001655},
+    {"name": "NVIDIA GeForce RTX 5050", "device_id": "0x2D83", "class": "desktop", "vram_mb": 8010, "speed": 132, "share": 0.000473},
+    {"name": "NVIDIA GeForce RTX 5060 Laptop GPU", "device_id": "0x2D59", "class": "laptop", "vram_mb": 8010, "speed": 125, "share": 0.000946},
+    {"name": "NVIDIA GeForce RTX 5060 Laptop GPU", "device_id": "0x2D19", "class": "laptop", "vram_mb": 8010, "speed": 125, "share": 0.000591},
+    {"name": "NVIDIA GeForce RTX 5070 Ti Laptop GPU", "device_id": "0x2F58", "class": "laptop", "vram_mb": 12080, "speed": 231, "share": 0.000591},
+    {"name": "NVIDIA GeForce RTX 5070 Laptop GPU", "device_id": "0x2D58", "class": "laptop", "vram_mb": 8010, "speed": 168, "share": 0.000473},
+    {"name": "NVIDIA GeForce RTX 5080 Laptop GPU", "device_id": "0x2C59", "class": "laptop", "vram_mb": 16184, "speed": 291, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 5090 Laptop GPU", "device_id": "0x2C58", "class": "laptop", "vram_mb": 24376, "speed": 424, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 5070 Laptop GPU", "device_id": "0x2D18", "class": "laptop", "vram_mb": 8010, "speed": 168, "share": 0.000236},
+    {"name": "NVIDIA GeForce RTX 5090 Laptop GPU", "device_id": "0x2C18", "class": "laptop", "vram_mb": 24376, "speed": 424, "share": 0.000118},
+    {"name": "NVIDIA GeForce RTX 5070 Ti Laptop GPU", "device_id": "0x2F18", "class": "laptop", "vram_mb": 12080, "speed": 231, "share": 0.000118}
    ]
   }
  ]

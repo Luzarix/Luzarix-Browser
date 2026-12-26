@@ -27,12 +27,13 @@ HERE = Path(__file__).resolve().parent
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    """Serves the two collector files (read into memory: no file handles on the sources' drive) and accepts one
+    """Serves the collector's files (read into memory: no file handles on the sources' drive) and accepts one
     POST /result."""
 
     result: bytes | None = None
     received = threading.Event()
     files = {"/index.html": ("text/html; charset=utf-8", "index.html"),
+             "/gpu.js": ("text/javascript; charset=utf-8", "gpu.js"),
              "/collector.js": ("text/javascript; charset=utf-8", "collector.js")}
 
     def do_GET(self):  # noqa: N802 (http.server naming)
@@ -65,7 +66,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 def chrome_command(chrome: Path, url: str, profile: Path) -> list[str]:
     # No sandbox: the browser opens only this local page, and the sandbox cannot read an executable on a drive
     # whose folders do not grant the AppContainer SIDs read access (Chromium's "Sandbox cannot access executable").
-    return [str(chrome), "--headless=new", "--no-sandbox", "--use-angle=d3d11", "--enable-gpu", "--enable-unsafe-webgpu",
+    return [str(chrome), "--headless=new", "--no-sandbox", "--use-angle=d3d11", "--enable-gpu",
             "--ignore-gpu-blocklist", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
             f"--user-data-dir={profile}", "--window-size=1920,1080", url]
 

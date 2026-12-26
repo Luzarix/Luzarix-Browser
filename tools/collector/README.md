@@ -1,6 +1,6 @@
 # Device collector
 
-`index.html` + `collector.js` read in Chrome what any website can read of a device — WebGL 1/2 parameters,
+`index.html` + `gpu.js` + `collector.js` read in Chrome what any website can read of a device — WebGL 1/2 parameters,
 extensions and shader precisions, WebGPU adapter info, features and limits, speech voices, codec answers, the
 keyboard layout map, available font families, cores, memory, screen, audio — and produce an `lb-collector/1` result.
 Nothing is sent anywhere: the page shows the result and saves it as a file. Use it only on **your own** devices.
@@ -8,6 +8,9 @@ Nothing is sent anywhere: the page shows the result and saves it as a file. Use 
 The service turns a result into catalogue records (`lb-catalog` `collected.rs`): a GPU set, a voice set, a codec set
 and a keyboard layout, with origin `owner_device`. Window, screen and language values of the device come from its OS
 ("like this computer", `lb-platform` `host`), not from the page.
+
+The graphics card's part, `gpu.js`, is also what the service reads the card of its own computer with
+([ADR 0017](../../docs/adr/0017-the-computers-own-card.md)).
 
 ## Run without a window
 

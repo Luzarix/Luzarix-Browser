@@ -23,3 +23,4 @@ supersedes them.
 | [0014](0014-remote-access.md) | The API over the network: off by default, a WebSocket with a token, a pinned self-signed certificate beyond loopback, allowed origins only; calls that need this computer are refused (`local_only`) |
 | [0015](0015-cards-of-the-host-s-generation.md) | Profiles claim different graphics cards of the computer's own architecture, at most a fifth faster and with no more memory; a recorded GPU set stands for its sister cards |
 | [0016](0016-the-extension-every-chrome-has.md) | "Google Docs Offline", which every Google Chrome has and any page can ask for, is fetched by the service once and laid into a profile before its first start; an imported profile gets the service's own copy |
+| [0017](0017-the-computers-own-card.md) | The service reads the computer's own graphics card with an engine nobody sees, as a page would; profiles claim it or a card of its architecture, and its set goes with a profile to another computer |

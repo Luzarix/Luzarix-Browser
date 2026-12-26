@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use lb_profile_schema::catalog_ref::SetId;
+use lb_profile_schema::catalog_ref::{CatalogRef, SetId};
 use lb_profile_schema::device::os::OsName;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -51,6 +51,9 @@ pub struct GpuSetRecord {
     pub version: u32,
     /// Origin.
     pub source: Source,
+    /// Chrome's major versions that gave these values on the card.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub read_with: Vec<String>,
     /// OS.
     pub os: OsName,
     /// ANGLE backend (`d3d11`, `metal`).
@@ -74,3 +77,13 @@ pub struct GpuSetRecord {
     pub webgpu: Option<WebGpuView>,
 }
 record!(GpuSetRecord);
+
+impl GpuSetRecord {
+    /// How a device model names the set.
+    pub fn reference(&self) -> CatalogRef {
+        CatalogRef {
+            set: self.id.clone(),
+            version: self.version,
+        }
+    }
+}

@@ -44,6 +44,11 @@ fn a_profile_travels_byte_for_byte() {
     assert_eq!(profile.profile.id.0.to_string(), PROFILE_ID);
     assert_eq!(profile.key.expose(), &[42; 32]);
     assert!(profile.proxy_json.is_some());
+    let card = profile.gpu_set_json.as_deref().unwrap_or_default();
+    assert!(
+        card.ends_with(b"00c0ffee\"}"),
+        "the card's record comes along"
+    );
     compare(&root.join("sender"), &profile.folder);
 }
 

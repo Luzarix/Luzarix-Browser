@@ -1,6 +1,6 @@
 //! Widevine for the engines (plan §16.4). While the `widevine` setting is on (the default) the service keeps Google's
-//! module up to date — the first check a minute after the start, then once a day, retried every hour while it has
-//! none — and puts it into each host's folder before the host starts; while it is off hosts get none and the
+//! module up to date — the first check at the start when it has none, else a minute after it, then once a day, retried
+//! every hour while it has none — and puts it into each host's folder before the host starts; while it is off hosts get none and the
 //! downloaded module is removed. The first profile of a new installation asks for the module at once and waits for it
 //! a little: a computer whose first session has no Widevine and whose second has it looks like another computer.
 //! A failed download only leaves profiles without protected media.
@@ -34,7 +34,7 @@ impl Widevine {
         }
     }
 
-    /// Runs the loop's next round now (the setting changed).
+    /// Runs the loop's next round now (the setting changed, an engine was installed).
     pub fn wake(&self) {
         self.rounds.wake();
     }
@@ -67,7 +67,11 @@ pub(crate) async fn prepare_host(service: &Service, host_data: &Path) {
 /// The loop of `lbd`.
 pub async fn run(service: Arc<Service>) {
     let service = service.as_ref();
-    service.widevine.rounds.run(|| round(service)).await;
+    let own = &service.widevine;
+    if own.store.installed().is_none() {
+        own.wake();
+    }
+    own.rounds.run(|| round(service)).await;
 }
 
 /// One round: removes the module while the setting is off, else asks Google when a check is due. Returns whether

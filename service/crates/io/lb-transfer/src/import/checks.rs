@@ -81,7 +81,9 @@ fn check_entry(
         )));
     }
     let (part, size_ok) = match &kind {
-        EntryKind::Passport => (TransferPart::Passport, content.size <= MAX_DOCUMENT),
+        EntryKind::Passport | EntryKind::GpuSet => {
+            (TransferPart::Passport, content.size <= MAX_DOCUMENT)
+        }
         EntryKind::State => (TransferPart::State, content.size <= MAX_DOCUMENT),
         EntryKind::Key => (TransferPart::Key, content.size == 32),
         EntryKind::Proxy => (TransferPart::Proxy, content.size <= MAX_DOCUMENT),

@@ -1,0 +1,111 @@
+{
+ "format": "lb-catalog/1",
+ "kind": "gpu_cards",
+ "records": [
+  {
+   "id": "intel/gen-12lp",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz; architecture: Dawn's gpu_info.json; the processors of each number, their threads, execution units and clocks: Intel's product specifications (Device ID, Total Threads); speed: execution units × the highest clock, of the slowest processor with the number; memory: the 128 MB the driver sets aside, our estimate", "collected_at": "2026-12-26"},
+   "vendor": "intel",
+   "architecture": "gen-12lp",
+   "sold_in": [
+    {"class": "desktop", "least_cores": 8, "least_memory_gb": 4, "no_screens": [], "reference": "memory: what Windows 11 needs; processors: those of the graphics' own chips (2026-12-26)"},
+    {"class": "laptop", "least_cores": 4, "least_memory_gb": 4, "no_screens": [[1280, 1024], [2560, 1080], [3440, 1440]], "reference": "memory: laptops with a Core i3-1115G4 were sold with 4 GB (LaptopMedia's lists of the Lenovo IdeaPad 3 15), which is also what Windows 11 needs; Iris Xe is the name with two memory channels only (Intel's note on its processors), which our estimate puts at 8 GB, as the chips of 2024 on. Screens: 5:4 and 21:9 were not built into laptops (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "Intel(R) UHD Graphics 730", "device_id": "0x4692", "class": "desktop", "vram_mb": 128, "speed": 34, "share": 0.006265, "chip": {"cores": [8, 12], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics 770", "device_id": "0x4680", "class": "desktop", "vram_mb": 128, "speed": 46, "share": 0.004846, "chip": {"cores": [16, 20, 24], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics 770", "device_id": "0xA780", "class": "desktop", "vram_mb": 128, "speed": 48, "share": 0.004137, "chip": {"cores": [20, 24, 28, 32], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics 770", "device_id": "0x4690", "class": "desktop", "vram_mb": 128, "speed": 46, "share": 0.001537, "chip": {"cores": [12], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics 730", "device_id": "0xA782", "class": "desktop", "vram_mb": 128, "speed": 37, "share": 0.001537, "chip": {"cores": [16], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics 730", "device_id": "0x4682", "class": "desktop", "vram_mb": 128, "speed": 35, "share": 0.001418, "chip": {"cores": [12, 16], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics 750", "device_id": "0x4C8A", "class": "desktop", "vram_mb": 128, "speed": 38, "share": 0.000827, "chip": {"cores": [12, 16], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics 730", "device_id": "0x4C8B", "class": "desktop", "vram_mb": 128, "speed": 29, "share": 0.000827, "chip": {"cores": [12], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0xA780", "class": "desktop", "vram_mb": 128, "speed": 48, "share": 0.000118, "chip": {"cores": [20, 24, 28, 32], "least_memory_gb": 4}},
+    {"name": "Intel(R) Iris(R) Xe Graphics", "device_id": "0x9A49", "class": "laptop", "vram_mb": 128, "speed": 104, "share": 0.065485, "chip": {"cores": [8], "least_memory_gb": 8}},
+    {"name": "Intel(R) Iris(R) Xe Graphics", "device_id": "0xA7A1", "class": "laptop", "vram_mb": 128, "speed": 100, "share": 0.022931, "chip": {"cores": [12], "least_memory_gb": 8}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0xA7A8", "class": "laptop", "vram_mb": 128, "speed": 67, "share": 0.020686, "chip": {"cores": [12, 16], "least_memory_gb": 4}},
+    {"name": "Intel(R) Iris(R) Xe Graphics", "device_id": "0x46A8", "class": "laptop", "vram_mb": 128, "speed": 96, "share": 0.020331, "chip": {"cores": [12], "least_memory_gb": 8}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0x9A78", "class": "laptop", "vram_mb": 128, "speed": 53, "share": 0.015839, "chip": {"cores": [4, 8], "least_memory_gb": 4}},
+    {"name": "Intel(R) Iris(R) Xe Graphics", "device_id": "0x46A6", "class": "laptop", "vram_mb": 128, "speed": 104, "share": 0.014775, "chip": {"cores": [16, 20], "least_memory_gb": 8}},
+    {"name": "Intel(R) Iris(R) Xe Graphics", "device_id": "0xA7A0", "class": "laptop", "vram_mb": 128, "speed": 116, "share": 0.013357, "chip": {"cores": [16, 20], "least_memory_gb": 8}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0x46A3", "class": "laptop", "vram_mb": 128, "speed": 58, "share": 0.011229, "chip": {"cores": [12, 16], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0x9A60", "class": "laptop", "vram_mb": 128, "speed": 46, "share": 0.006028, "chip": {"cores": [12, 16], "least_memory_gb": 4}},
+    {"name": "Intel(R) Graphics", "device_id": "0xA7AB", "class": "laptop", "vram_mb": 128, "speed": 99, "share": 0.005083, "chip": {"cores": [16, 20], "least_memory_gb": 8}},
+    {"name": "Intel(R) Graphics", "device_id": "0xA7AC", "class": "laptop", "vram_mb": 128, "speed": 104, "share": 0.004965, "chip": {"cores": [12], "least_memory_gb": 8}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0xA78B", "class": "laptop", "vram_mb": 128, "speed": 24, "share": 0.004965, "chip": {"cores": [16, 24], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0xA788", "class": "laptop", "vram_mb": 128, "speed": 25, "share": 0.004846, "chip": {"cores": [20, 28, 32], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0x46B3", "class": "laptop", "vram_mb": 128, "speed": 70, "share": 0.004728, "chip": {"cores": [8, 12], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0xA7A9", "class": "laptop", "vram_mb": 128, "speed": 80, "share": 0.004137, "chip": {"cores": [6, 8], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0x9A68", "class": "laptop", "vram_mb": 128, "speed": 22, "share": 0.003901, "chip": {"cores": [12], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0x468B", "class": "laptop", "vram_mb": 128, "speed": 21, "share": 0.002482, "chip": {"cores": [12, 20], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0x4688", "class": "laptop", "vram_mb": 128, "speed": 23, "share": 0.0013, "chip": {"cores": [16, 20, 24], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0x46D0", "class": "laptop", "vram_mb": 128, "speed": 40, "share": 0.001064, "chip": {"cores": [8], "least_memory_gb": 4}},
+    {"name": "Intel(R) Graphics", "device_id": "0xA7AD", "class": "laptop", "vram_mb": 128, "speed": 80, "share": 0.000709, "chip": {"cores": [8], "least_memory_gb": 8}},
+    {"name": "Intel(R) Graphics", "device_id": "0xA7AA", "class": "laptop", "vram_mb": 128, "speed": 67, "share": 0.000473, "chip": {"cores": [12, 16, 20], "least_memory_gb": 8}},
+    {"name": "Intel(R) Iris(R) Xe Graphics", "device_id": "0x46AA", "class": "laptop", "vram_mb": 128, "speed": 68, "share": 0.000236, "chip": {"cores": [12], "least_memory_gb": 8}},
+    {"name": "Intel(R) Iris(R) Xe Graphics", "device_id": "0x9A40", "class": "laptop", "vram_mb": 128, "speed": 88, "share": 0.000118, "chip": {"cores": [8], "least_memory_gb": 8}}
+   ]
+  },
+  {
+   "id": "intel/gen-11",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz; architecture: Dawn's gpu_info.json; the processors of each number, their threads, execution units and clocks: Intel's product specifications (Device ID, Total Threads); speed: execution units × the highest clock, of the slowest processor with the number; memory: the 128 MB the driver sets aside, our estimate", "collected_at": "2026-12-26"},
+   "vendor": "intel",
+   "architecture": "gen-11",
+   "sold_in": [
+    {"class": "laptop", "least_cores": 4, "least_memory_gb": 4, "no_screens": [[1280, 1024], [2560, 1080], [3440, 1440]], "reference": "memory: laptops with a Core i3-1115G4 were sold with 4 GB (LaptopMedia's lists of the Lenovo IdeaPad 3 15), which is also what Windows 11 needs; Iris Xe is the name with two memory channels only (Intel's note on its processors), which our estimate puts at 8 GB, as the chips of 2024 on. Screens: 5:4 and 21:9 were not built into laptops (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "Intel(R) UHD Graphics", "device_id": "0x8A56", "class": "laptop", "vram_mb": 128, "speed": 29, "share": 0.010165, "chip": {"cores": [4, 8], "least_memory_gb": 4}},
+    {"name": "Intel(R) Iris(R) Plus Graphics", "device_id": "0x8A52", "class": "laptop", "vram_mb": 128, "speed": 67, "share": 0.003073, "chip": {"cores": [8], "least_memory_gb": 4}},
+    {"name": "Intel(R) Iris(R) Plus Graphics", "device_id": "0x8A5A", "class": "laptop", "vram_mb": 128, "speed": 50, "share": 0.000355, "chip": {"cores": [8], "least_memory_gb": 4}}
+   ]
+  },
+  {
+   "id": "intel/gen-9-later",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz; architecture: Dawn's gpu_info.json; the processors of each number, their threads, execution units and clocks: Intel's product specifications (Device ID, Total Threads); speed: execution units × the highest clock, of the slowest processor with the number; memory: the 128 MB the driver sets aside, our estimate", "collected_at": "2026-12-26"},
+   "vendor": "intel",
+   "architecture": "gen-9",
+   "sold_in": [
+    {"class": "desktop", "least_cores": 4, "least_memory_gb": 4, "no_screens": [], "reference": "memory: what Windows 11 needs; processors: those of the graphics' own chips (2026-12-26)"},
+    {"class": "laptop", "least_cores": 4, "least_memory_gb": 4, "no_screens": [[1280, 1024], [2560, 1080], [3440, 1440]], "reference": "memory: laptops with a Core i3-1115G4 were sold with 4 GB (LaptopMedia's lists of the Lenovo IdeaPad 3 15), which is also what Windows 11 needs; Iris Xe is the name with two memory channels only (Intel's note on its processors), which our estimate puts at 8 GB, as the chips of 2024 on. Screens: 5:4 and 21:9 were not built into laptops (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "Intel(R) UHD Graphics 630", "device_id": "0x9BC8", "class": "desktop", "vram_mb": 128, "speed": 26, "share": 0.007447, "chip": {"cores": [8, 12], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics 630", "device_id": "0x3E92", "class": "desktop", "vram_mb": 128, "speed": 25, "share": 0.00591, "chip": {"cores": [6, 12], "least_memory_gb": 4}},
+    {"name": "Intel(R) HD Graphics 630", "device_id": "0x5912", "class": "desktop", "vram_mb": 128, "speed": 24, "share": 0.004019, "chip": {"cores": [4, 8], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics 630", "device_id": "0x3E91", "class": "desktop", "vram_mb": 128, "speed": 26, "share": 0.0026, "chip": {"cores": [4], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics 630", "device_id": "0x9BC5", "class": "desktop", "vram_mb": 128, "speed": 26, "share": 0.002009, "chip": {"cores": [12, 16, 20], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics 630", "device_id": "0x3E98", "class": "desktop", "vram_mb": 128, "speed": 28, "share": 0.001655, "chip": {"cores": [6, 8, 16], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics 620", "device_id": "0x5917", "class": "laptop", "vram_mb": 128, "speed": 24, "share": 0.023877, "chip": {"cores": [4, 8], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0x9B41", "class": "laptop", "vram_mb": 128, "speed": 23, "share": 0.023168, "chip": {"cores": [4, 8], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics 620", "device_id": "0x3EA0", "class": "laptop", "vram_mb": 128, "speed": 24, "share": 0.022459, "chip": {"cores": [4, 8], "least_memory_gb": 4}},
+    {"name": "Intel(R) HD Graphics 620", "device_id": "0x5916", "class": "laptop", "vram_mb": 128, "speed": 24, "share": 0.015485, "chip": {"cores": [4], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics 630", "device_id": "0x3E9B", "class": "laptop", "vram_mb": 128, "speed": 24, "share": 0.009929, "chip": {"cores": [4, 6, 8, 12, 16], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0x9BC4", "class": "laptop", "vram_mb": 128, "speed": 25, "share": 0.009338, "chip": {"cores": [8, 12, 16], "least_memory_gb": 4}},
+    {"name": "Intel(R) HD Graphics 630", "device_id": "0x591B", "class": "laptop", "vram_mb": 128, "speed": 23, "share": 0.002482, "chip": {"cores": [4, 8], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0x9BCA", "class": "laptop", "vram_mb": 128, "speed": 23, "share": 0.001182, "chip": {"cores": [4, 8, 12], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0x9BA4", "class": "laptop", "vram_mb": 128, "speed": 13, "share": 0.000236, "chip": {"cores": [8], "least_memory_gb": 4}},
+    {"name": "Intel(R) UHD Graphics", "device_id": "0x9BCC", "class": "laptop", "vram_mb": 128, "speed": 23, "share": 0.000118, "chip": {"cores": [4, 8, 12], "least_memory_gb": 4}}
+   ]
+  },
+  {
+   "id": "intel/gen-9-skylake",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz; architecture: Dawn's gpu_info.json; the processors of each number, their threads, execution units and clocks: Intel's product specifications (Device ID, Total Threads); speed: execution units × the highest clock, of the slowest processor with the number; memory: the 128 MB the driver sets aside, our estimate", "collected_at": "2026-12-26"},
+   "vendor": "intel",
+   "architecture": "gen-9",
+   "sold_in": [
+    {"class": "desktop", "least_cores": 4, "least_memory_gb": 4, "no_screens": [], "reference": "memory: what Windows 11 needs; processors: those of the graphics' own chips (2026-12-26)"},
+    {"class": "laptop", "least_cores": 4, "least_memory_gb": 4, "no_screens": [[1280, 1024], [2560, 1080], [3440, 1440]], "reference": "memory: laptops with a Core i3-1115G4 were sold with 4 GB (LaptopMedia's lists of the Lenovo IdeaPad 3 15), which is also what Windows 11 needs; Iris Xe is the name with two memory channels only (Intel's note on its processors), which our estimate puts at 8 GB, as the chips of 2024 on. Screens: 5:4 and 21:9 were not built into laptops (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "Intel(R) HD Graphics 530", "device_id": "0x1912", "class": "desktop", "vram_mb": 128, "speed": 23, "share": 0.006147, "chip": {"cores": [4, 8], "least_memory_gb": 4}},
+    {"name": "Intel(R) HD Graphics 520", "device_id": "0x1916", "class": "laptop", "vram_mb": 128, "speed": 22, "share": 0.020922, "chip": {"cores": [4], "least_memory_gb": 4}},
+    {"name": "Intel(R) HD Graphics 530", "device_id": "0x191B", "class": "laptop", "vram_mb": 128, "speed": 22, "share": 0.004255, "chip": {"cores": [4, 8], "least_memory_gb": 4}}
+   ]
+  }
+ ]
+}

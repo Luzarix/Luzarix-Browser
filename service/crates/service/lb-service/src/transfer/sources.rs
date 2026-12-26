@@ -1,4 +1,5 @@
-//! What an export takes from the store: the passport and state as stored, the data key, the proxy with its password.
+//! What an export takes from the store: the passport and state as stored, the data key, the proxy with its password,
+//! the record of its graphics card.
 
 use lb_api::methods::profiles::export::ExportInclude;
 use lb_diag::Secret;
@@ -45,6 +46,7 @@ pub fn source(
         state_json: read(&service.layout.state_file(id))?,
         key: service.secrets.profile_key(id).map_err(from_store)?,
         proxy_json,
+        gpu_set_json: service.catalog.document(&profile.device.gpu),
         user_data: service.layout.user_data(id),
         digest: super::continuity::saved_digest(service, id),
     })
