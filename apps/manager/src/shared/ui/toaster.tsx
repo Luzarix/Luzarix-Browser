@@ -12,7 +12,8 @@ interface Toast {
 
 const ToastContext = React.createContext<(message: string, tone?: Tone) => void>(() => {});
 
-/** Short messages in the corner of the window; they leave by themselves. */
+/** Short messages at the foot of the window, beside the sidebar: the buttons of dialogs and the bar of selected profiles
+ * are on the other side. They leave by themselves. */
 export function Toaster({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = React.useState<Toast[]>([]);
   const next = React.useRef(1);
@@ -24,7 +25,7 @@ export function Toaster({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div role="status" data-testid="messages" className="pointer-events-none fixed right-4 bottom-4 z-[60] flex w-[min(380px,90vw)] flex-col gap-2">
+      <div role="status" data-testid="messages" className="pointer-events-none fixed bottom-6 left-[110px] z-[60] flex max-w-[min(380px,60vw)] flex-col items-start gap-2">
         {toasts.map((toast) => (
           <ToastCard key={toast.id} toast={toast} />
         ))}
