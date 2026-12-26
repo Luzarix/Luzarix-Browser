@@ -88,11 +88,13 @@ STEPS = ("print", "program", "stranger", "share", "screen", "passkey", "device",
 ASKED = ("notification", "person")
 PRINTING = ["beforeprint", "print: true", "afterprint", "print: false"]
 AWAY = ["blur", "focus"]
-# Step -> how it ends and what the page hears of its window.
+# Step -> how it ends and what the page hears of its window. A choice of screens to cast to that is given up tells the
+# page whether the network has any (`MediaRouteStarter`).
 EXPECTED = {"print": (None, PRINTING), "program": (None, AWAY), "stranger": (None, []), "share": ("AbortError", AWAY),
             "screen": ("NotAllowedError", AWAY), "passkey": ("NotAllowedError", AWAY),
             "device": ("NotFoundError", AWAY), "port": ("NotFoundError", AWAY), "color": ("AbortError", []),
-            "cast": ("NotAllowedError", AWAY), "wallet": ("NotAllowedError", AWAY)}
+            "wallet": ("NotAllowedError", AWAY),
+            "cast": (("NotAllowedError", "NotFoundError"), AWAY)}
 # The time a person takes to close a window (UnseenDialog::TimeToClose), with a slow computer's delay.
 SHORTEST, LONGEST = 1300, 9000
 TIMED = ("print", "share", "screen", "passkey", "device", "port", "color", "cast", "wallet")
@@ -141,7 +143,7 @@ def failures(seen: dict) -> list[str]:
     problems = []
     for step, (end, heard) in EXPECTED.items():
         got = seen[step]
-        if (got["end"], got.get("heard")) != (end, heard):
+        if got["end"] not in (end if isinstance(end, tuple) else (end,)) or got.get("heard") != heard:
             problems.append(f"{step}: ended with {got['end']}, heard {got.get('heard')}")
         if step in TIMED and not SHORTEST <= got.get("took", 0) <= LONGEST:
             problems.append(f"{step}: closed after {got.get('took')} ms")

@@ -38,6 +38,11 @@ def test_a_fullscreen_window_as_large_as_the_screen_fails():
     assert check.maximised_failures(SIZE, seen) == ["1920x1080@1: the outer size in fullscreen"]
 
 
+def test_half_a_pixel_moves_the_place_and_not_the_size():
+    assert check.fullscreen_window((1280, 800, 2)) == ([7, 7], [1268, 788])
+    assert check.fullscreen_window((1536, 864, 1.25)) == ([7, 7], [1522, 850])
+
+
 def test_every_screen_has_a_measured_frame():
     assert {scale for _, _, scale in check.SCREENS} == set(check.FRAMES) == set(check.FRAME_PIXELS)
     assert check.model_of(1920, 1080, 1, None)["device"]["window"]["maximized"]
