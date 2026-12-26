@@ -33,6 +33,25 @@ constexpr net::NetworkTrafficAnnotationTag kAnnotation =
         policy_exception_justification: "The local gateway of the profile."
       })");
 
+// What the gateway's |refusal| (docs/network.md) is on a computer's own network.
+// Chrome acts on these errors, and tells them to a site that asks for reports
+// of failed connections.
+int NetworkError(uint8_t refusal) {
+  switch (refusal) {
+    case 0x02:  // The route has no way out.
+      return net::ERR_INTERNET_DISCONNECTED;
+    case 0x03:  // The way out does not work.
+      return net::ERR_ADDRESS_UNREACHABLE;
+    case 0x04:  // The target was not reached.
+    case 0x06:  // It did not answer in time.
+      return net::ERR_CONNECTION_TIMED_OUT;
+    case 0x05:
+      return net::ERR_CONNECTION_REFUSED;
+    default:
+      return net::ERR_CONNECTION_FAILED;
+  }
+}
+
 }  // namespace
 
 TransparentTcpSocket::TransparentTcpSocket(
@@ -65,8 +84,7 @@ int TransparentTcpSocket::Connect(net::CompletionOnceCallback callback) {
     connect_callback_ = std::move(callback);
     return tunnel;
   }
-  connected_ = tunnel == net::OK;
-  return tunnel;
+  return Finished(tunnel);
 }
 
 void TransparentTcpSocket::OnGatewayConnected(int result) {
@@ -82,8 +100,14 @@ void TransparentTcpSocket::OnGatewayConnected(int result) {
 }
 
 void TransparentTcpSocket::OnTunnelReady(int result) {
+  std::move(connect_callback_).Run(Finished(result));
+}
+
+int TransparentTcpSocket::Finished(int result) {
   connected_ = result == net::OK;
-  std::move(connect_callback_).Run(result);
+  return result == net::ERR_SOCKS_CONNECTION_FAILED
+             ? NetworkError(tunnel_->refusal())
+             : result;
 }
 
 void TransparentTcpSocket::Disconnect() {

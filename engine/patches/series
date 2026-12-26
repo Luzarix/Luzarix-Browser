@@ -45,6 +45,7 @@ luzarix/30-network/request-rules.patch
 luzarix/30-network/worker-requests.patch
 luzarix/30-network/push-messages.patch
 luzarix/30-network/masked-names.patch
+luzarix/30-network/tunnel-errors.patch
 luzarix/40-window/offscreen-window-host.patch
 luzarix/40-window/javascript-dialogs.patch
 luzarix/40-window/login-dialogs.patch

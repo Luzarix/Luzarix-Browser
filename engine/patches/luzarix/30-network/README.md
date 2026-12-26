@@ -10,11 +10,13 @@ Patches: `closed-network.patch` (`//net`), `network-service.patch` (`//services/
 service; spec `request_rules.py`, check `engine/build/rules_check.py`), `worker-requests.patch` (Blink; spec
 `worker_requests.py`, check `engine/build/worker_requests_check.py`), `push-messages.patch` (GCM client; spec
 `push_messages.py`, check `engine/build/background_check.py`), `masked-names.patch` (`//net`; spec `masked_names.py`, check
-`engine/build/words_check.py`).
+`engine/build/words_check.py`), `tunnel-errors.patch` (`//net`; spec `tunnel_errors.py`, check
+`engine/build/network_errors_check.py`).
 
 | Hook | Calls |
 |---|---|
 | `SOCKS5ClientSocket` greeting (write, read size, check) | `luzarix::network::Socks5Greeting()` & co.: login with the route token (RFC 1929), pipelined after the greeting |
+| `SOCKS5ClientSocket` handshake reply | `refusal()`: why the gateway did not connect; `TransparentTcpSocket` makes the error of a direct connection of it |
 | `TCPSocketWin::Connect()` | `AllowsRemote()`: only the gateway's endpoints (SOCKS5, DNS), else `ERR_ACCESS_DENIED` |
 | `UDPSocketWin::Connect()`, `SendTo()` | `AllowsUdpDestination()`: only the gateway's address (its relays and DNS endpoint), and only from a socket bound to it: the system itself keeps such a socket on this computer |
 | `SystemHostResolverCall()` | `ResolveThroughGateway()` (SOCKS5 RESOLVE): names are never resolved on this computer |

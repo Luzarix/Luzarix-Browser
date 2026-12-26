@@ -1,0 +1,33 @@
+diff --git a/net/socket/socks5_client_socket.h b/net/socket/socks5_client_socket.h
+--- a/net/socket/socks5_client_socket.h
++++ b/net/socket/socks5_client_socket.h
+@@ -76,6 +76,9 @@
+   int GetPeerAddress(IPEndPoint* address) const override;
+   int GetLocalAddress(IPEndPoint* address) const override;
+ 
++  // Luzarix: the server's reply (RFC 1928, `REP`) when it did not connect.
++  uint8_t refusal() const { return refusal_; }
++
+  private:
+   enum State {
+     STATE_GREET_WRITE,
+@@ -127,6 +130,8 @@
+ 
+   State next_state_ = STATE_NONE;
+ 
++  uint8_t refusal_ = 0;  // Luzarix
++
+   // Stores the callback to the layer above, called on completing Connect().
+   CompletionOnceCallback user_callback_;
+ 
+diff --git a/net/socket/socks5_client_socket.cc b/net/socket/socks5_client_socket.cc
+--- a/net/socket/socks5_client_socket.cc
++++ b/net/socket/socks5_client_socket.cc
+@@ -428,6 +428,7 @@
+     if (read_data[1] != 0x00) {
+       net_log_.AddEventWithIntParams(NetLogEventType::SOCKS_SERVER_ERROR,
+                                      "error_code", read_data[1]);
++      refusal_ = read_data[1];  // Luzarix
+       return ERR_SOCKS_CONNECTION_FAILED;
+     }
+ 

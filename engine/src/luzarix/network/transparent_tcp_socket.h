@@ -13,13 +13,18 @@
 #include "net/base/ip_endpoint.h"
 #include "net/socket/transport_client_socket.h"
 
+namespace net {
+class SOCKS5ClientSocket;
+}
+
 namespace luzarix::network {
 
 // A TCP connection to |destination| as Chrome sees it, made through the
 // gateway (ADR 0006): a TCP socket to the gateway, then SOCKS5 CONNECT to the
 // destination's address with the route token. Chrome believes it connects
 // directly, so it chooses its protocols as on a direct network; its own address
-// is the device model's, as for datagrams (RelayUdpSocket).
+// is the device model's, as for datagrams (RelayUdpSocket), and a connection
+// that fails has the errors of a direct one.
 class TransparentTcpSocket : public net::TransportClientSocket {
  public:
   // |to_gateway| is an unconnected socket to the gateway's SOCKS5 endpoint.
@@ -67,11 +72,14 @@ class TransparentTcpSocket : public net::TransportClientSocket {
  private:
   void OnGatewayConnected(int result);
   void OnTunnelReady(int result);
+  // The end of Connect() for Chrome: |result| of the tunnel as an error of the
+  // network.
+  int Finished(int result);
 
   const net::IPEndPoint destination_;
   // The gateway connection, owned by |tunnel_|.
   raw_ptr<net::TransportClientSocket> to_gateway_;
-  std::unique_ptr<net::StreamSocket> tunnel_;
+  std::unique_ptr<net::SOCKS5ClientSocket> tunnel_;
   net::CompletionOnceCallback connect_callback_;
   bool connected_ = false;
   base::WeakPtrFactory<TransparentTcpSocket> weak_factory_{this};
