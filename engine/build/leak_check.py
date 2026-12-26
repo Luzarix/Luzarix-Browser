@@ -37,20 +37,23 @@ SITES = ["https://www.wikipedia.org/", "https://example.com/", "https://www.clou
 # gateway's DNS endpoint stopped answering: such an engine learns no HTTPS record (ECH, HTTP/3).
 FALLBACKS = 5
 LAN_NETWORK = "192.168.1.x"  # the engine's default address as Chrome writes it in an ICE error
+WINDOWS_PORTS = range(49152, 65536)  # what Windows gives the connections of a computer
 STUN_PAGE = """<!doctype html><script>(async () => {{
   const pc = new RTCPeerConnection({{iceServers: [{{urls: "stun:127.0.0.1:{port}"}},
     {{urls: "turn:example.com:80?transport=tcp", username: "a", credential: "b"}}]}});
-  const found = [], own = [];
-  // A web server is no TURN server: the error of its TCP connection names the connection's own address.
+  const found = [], own = [], ports = [];
+  // A web server is no TURN server: the error of its TCP connection names the connection's own address and port.
   const failed = new Promise((done) => {{
-    pc.onicecandidateerror = (e) => {{ if (e.url.startsWith("turn")) {{ own.push(e.address); done(); }} }};
+    pc.onicecandidateerror = (e) => {{
+      if (e.url.startsWith("turn")) {{ own.push(e.address); ports.push(e.port); done(); }}
+    }};
   }});
   pc.onicecandidate = (e) => {{ if (e.candidate) found.push(e.candidate.candidate); }};
   pc.createDataChannel("x");
   await pc.setLocalDescription(await pc.createOffer());
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   await Promise.all([wait(6000), Promise.race([failed, wait(20000)])]);
-  await fetch("/report", {{method: "POST", body: JSON.stringify({{candidates: found, own}})}});
+  await fetch("/report", {{method: "POST", body: JSON.stringify({{candidates: found, own, ports}})}});
 }})()</script>"""
 
 
@@ -87,7 +90,7 @@ def browse(host: Host, profile: str, minutes: float) -> list[dict]:
 
 def verdict(seen: list[dict], allowed: set[str], log: str, report: dict, stun: StunServer,
             owners: list[int], gateway_pid: int, mine: set[str]) -> dict:
-    candidates, own = report.get("candidates", []), report.get("own", [])
+    candidates, own, ports = (report.get(kind, []) for kind in ("candidates", "own", "ports"))
     remotes = sorted({s["remote"] for s in seen if s.get("kind") == "tcp" and s["state"] != "Bound"})
     udp = sorted({s["local"] for s in seen if s.get("kind") == "udp"})
     refusals = {kind: len(re.findall(f"luzarix: refused {kind}", log))
@@ -103,9 +106,11 @@ def verdict(seen: list[dict], allowed: set[str], log: str, report: dict, stun: S
               "Chrome's own DNS client asks for the names": len(fallbacks) <= FALLBACKS,
               "webrtc gathered": bool(candidates), "no own address in candidates": not leaked,
               "a TCP connection's own address is the model's": set(own) == {LAN_NETWORK},
+              "its port is one Windows gives": bool(ports) and all(port in WINDOWS_PORTS for port in ports),
               "stun asked by the gateway": bool(owners) and owners == [gateway_pid]}
-    return {"tcp_remotes": remotes, "udp_locals": udp, "refusals": refusals, "names_of_the_fallback": fallbacks, "candidates": candidates, "tcp_own_address": own,
-            "leaked_addresses": leaked, "stun_sources": stun.sources, "stun_owners": owners, "checks": checks}
+    return {"tcp_remotes": remotes, "udp_locals": udp, "refusals": refusals, "names_of_the_fallback": fallbacks,
+            "candidates": candidates, "tcp_own_address": own, "tcp_own_port": ports, "leaked_addresses": leaked,
+            "stun_sources": stun.sources, "stun_owners": owners, "checks": checks}
 
 
 def main(argv: list[str] | None = None) -> int:

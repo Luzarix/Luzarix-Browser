@@ -4,8 +4,8 @@ every name an engine asks for and every address it connects to, or that needs pa
 
 `sites` are the names that exist, each with the ports it answers on and the local port behind each
 (`{"shop.test": {443: port}}`); each gets a loopback address of its own. Any other name is answered "no such name". Pages
-named by 127.0.0.1 and their port are reached as they are. A site in `refusals` gets the SOCKS5 reply named there. UDP and names asked of the way out are refused, as on a route
-through an ordinary HTTP proxy.
+named by 127.0.0.1 and their port are reached as they are. A site in `refusals` gets the SOCKS5 reply named there. UDP
+and names asked of the way out are refused, as on a route through an ordinary HTTP proxy.
 """
 
 from __future__ import annotations
@@ -65,7 +65,8 @@ def pump(source: socket.socket, target: socket.socket) -> None:
 
 
 class LocalRoute:
-    """The endpoints, open until `close`; `names` are the names asked for, `targets` the addresses connected to."""
+    """The endpoints, open until `close`; `names` are the names asked for, `targets` the addresses connected to, `peers`
+    the engine's end of each connection."""
 
     def __init__(self, sites: dict[str, dict[int, int]], refusals: dict[str, int] | None = None):
         self.sites = sites
@@ -73,6 +74,7 @@ class LocalRoute:
         self.addresses = {name: f"127.1.0.{number}" for number, name in enumerate(sites, 1)}
         self.names: list[str] = []
         self.targets: list[tuple[str, int]] = []
+        self.peers: list[tuple[str, int]] = []
         self.token = secrets.token_hex(16)
         self._gateway = socket.create_server(("127.0.0.1", 0))
         self._dns_tcp, self._dns_udp = self._dns_sockets()
@@ -165,6 +167,7 @@ class LocalRoute:
             self._reply(connection, SOCKS_NOT_SUPPORTED)
             return
         self.targets.append(target)
+        self.peers.append(connection.getpeername())
         try:
             page = socket.create_connection(("127.0.0.1", self._port_behind(*target)), timeout=10)
         except (KeyError, OSError):

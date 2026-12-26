@@ -23,6 +23,13 @@ engine network service (closed)                lbd gateway                      
   for the engine, which never resolves names itself: a direct route with the resolver of `dns_over_https`, a route
   behind a proxy with the resolver its DNS endpoint asks); `BIND` is refused. Addresses arrive as host names (`ATYP` 3)
   or as literal IPs.
+- **The engine's end**: each host connects from a loopback address of its own (`127.x.y.z`) and from the ports
+  32768-49151, each once in a random order before any comes again (`luzarix/network/own_ports.h`). Windows gives all
+  other connections of the computer, those of every program and to every address, ports of one range of 16384, and a
+  closed connection keeps its port for up to some minutes: many profiles would use it up, and Windows refuses some of
+  the random ports Chrome asks for long before (one connection of 10 000 on a quiet computer, up to 9 of 100 with 7000
+  connections open; measured on Windows 11, 2026-12-27). Each refusal was a request, a worker or a page that failed.
+  Only the gateway's connections outwards still take ports of that range. Checked by `engine/build/own_ports_check.py`.
 - **Route** of a profile: its upstream (the proxy of `network.proxy`, or `direct`) and its policy (UDP allowed or
   not). Upstreams: HTTP and HTTPS `CONNECT`, SOCKS4, SOCKS4a, SOCKS5 with authentication and UDP; later more.
 - **Connections kept ready**: a SOCKS5 proxy takes four round trips per connection (reach it, greeting, login,
@@ -138,9 +145,9 @@ through these candidates (the datagrams stay on loopback). With an IPv6 exit, We
 by `engine/build/webrtc_check.py` against the candidates of a real Chrome.
 
 A TCP connection has an address of its own too: `RTCPeerConnectionIceErrorEvent` of a TURN server asked over TCP names
-it as Chrome writes it (`192.168.1.x`). The engine's connections go to the gateway from `127.0.0.1`, which at home only
-a proxy on the computer gives; `TransparentTcpSocket` therefore says the profile's own address, as the datagram
-sockets do. Checked by `engine/build/leak_check.py`.
+it as Chrome writes it (`192.168.1.x`), with its port. The engine's connections go to the gateway from a loopback
+address, which at home only a proxy on the computer gives; `TransparentTcpSocket` therefore says the profile's own
+address, as the datagram sockets do, and a port of the range Windows gives. Checked by `engine/build/leak_check.py`.
 
 ## IPv6
 

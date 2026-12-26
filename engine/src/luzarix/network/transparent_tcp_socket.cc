@@ -7,6 +7,7 @@
 
 #include "base/functional/bind.h"
 #include "luzarix/network/closed_network.h"
+#include "luzarix/network/own_ports.h"
 #include "net/base/host_port_pair.h"
 #include "net/base/ip_address.h"
 #include "net/base/ip_endpoint.h"
@@ -69,6 +70,9 @@ TransparentTcpSocket::~TransparentTcpSocket() {
 }
 
 int TransparentTcpSocket::Connect(net::CompletionOnceCallback callback) {
+  if (!to_gateway_->IsConnected()) {
+    BindToOwnPort(*to_gateway_);
+  }
   const int result = to_gateway_->Connect(base::BindOnce(
       &TransparentTcpSocket::OnGatewayConnected, weak_factory_.GetWeakPtr()));
   if (result == net::ERR_IO_PENDING) {
@@ -135,9 +139,9 @@ int TransparentTcpSocket::GetLocalAddress(net::IPEndPoint* address) const {
   const int result = to_gateway_->GetLocalAddress(address);
   net::IPAddress model;
   if (result == net::OK && model.AssignFromIPLiteral(ModelLanAddress())) {
-    // The connection to the gateway is bound to 127.0.0.1; pages read the own
-    // address of a TCP TURN connection in RTCPeerConnectionIceErrorEvent.
-    *address = net::IPEndPoint(model, address->port());
+    // The connection to the gateway is bound to a loopback address; pages read
+    // the own address of a TCP TURN connection in RTCPeerConnectionIceErrorEvent.
+    *address = net::IPEndPoint(model, PortForPages(address->port()));
   }
   return result;
 }
@@ -167,7 +171,8 @@ void TransparentTcpSocket::ApplySocketTag(const net::SocketTag& tag) {
 }
 
 int TransparentTcpSocket::Bind(const net::IPEndPoint& local_addr) {
-  return to_gateway_->Bind(local_addr);
+  // Chrome binds no connection of a page; its end is the host's own port.
+  return net::ERR_NOT_IMPLEMENTED;
 }
 
 bool TransparentTcpSocket::SetNoDelay(bool no_delay) {
