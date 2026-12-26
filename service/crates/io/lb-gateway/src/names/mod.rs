@@ -5,8 +5,9 @@
 //!
 //! Chrome does not ask for the IPv6 addresses of names on a computer that has no IPv6; ungoogled-chromium, which does not
 //! look, always asks. A site can tell by its own name server, so behind a way without IPv6 these questions are answered
-//! here ("none") and never leave.
+//! here ("none") and never leave. Neither do names of the home network (`home`).
 
+pub(crate) mod home;
 mod line;
 mod message;
 
@@ -25,7 +26,7 @@ use crate::kill_switch::Cut;
 use crate::resolver::Resolver;
 use crate::route::{Route, Way};
 use line::Line;
-use message::{aged, asks_ipv6, lasts, none, numbered, question};
+use message::{aged, asks_ipv6, host, lasts, no_such_name, none, numbered, question};
 
 /// On how many connections a question is asked before it counts as unanswered.
 const TRIES: usize = 4;
@@ -142,6 +143,10 @@ impl Names {
     /// The answer to `query`, a DNS message, through the way of `route`, whose names these are.
     pub(crate) async fn ask(&self, route: &Route, query: &[u8]) -> io::Result<Vec<u8>> {
         let known = self.known(route)?;
+        if host(query).is_some_and(|name| home::is_of_home(&name)) {
+            home::search().await;
+            return Ok(no_such_name(query));
+        }
         if asks_ipv6(query) && !known.way.carries_ipv6() {
             return Ok(none(query));
         }
@@ -184,6 +189,10 @@ impl Names {
 
     /// The addresses of `host`: the IPv4 ones, or else the IPv6 ones.
     pub(crate) async fn addresses(&self, route: &Route, host: &str) -> UpstreamResult<Vec<IpAddr>> {
+        if home::is_of_home(host) {
+            home::search().await;
+            return Err(UpstreamError::Resolve(format!("{host}: not found at home")));
+        }
         for kind in [RecordType::A, RecordType::Aaaa] {
             let question = query(host, kind)
                 .map_err(|_| UpstreamError::Resolve(format!("not a host name: {host:?}")))?;

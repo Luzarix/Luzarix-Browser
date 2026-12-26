@@ -50,6 +50,10 @@ engine network service (closed)                lbd gateway                      
   configured addresses so that even its own name is never looked up. Answers are cached for their TTL (30 s – 10
   min). The system resolver is asked only for proxy servers' own names, as any proxy client does — never for a
   site a profile visits; while it does not answer, the address found before serves. Tests: `service/tests/lb-test-proxies/tests/names.rs`.
+- **Names of the home network** (`router.local`, `printer`): Windows looks for them there and says "no such name" after
+  more than two seconds; a name server on the internet says so at once, and a page that looks around the network can
+  time it. The gateway answers them itself, as late; they never leave. Test:
+  `service/tests/lb-test-proxies/tests/home_names.rs`.
 - **Accounting**: bytes in and out, sessions open, opened and refused, per route (one route per profile run).
 - **Limits**: 8192 open sessions per service, 10 s for the engine's SOCKS5 handshake, one 64 KiB buffer per
   direction and session — nothing allocates per packet (`service/benches/lb-gateway-bench`).

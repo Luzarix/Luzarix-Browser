@@ -29,6 +29,29 @@ pub(super) fn asks_ipv6(query: &[u8]) -> bool {
     u16_at(query, 4) == Some(1) && kind == Some(IPV6_ADDRESS)
 }
 
+/// The name `query` asks for.
+pub(super) fn host(query: &[u8]) -> Option<String> {
+    let mut labels = Vec::new();
+    let mut at = 12;
+    loop {
+        let length = usize::from(*query.get(at)?);
+        if length == 0 {
+            return Some(labels.join("."));
+        }
+        labels.push(String::from_utf8_lossy(query.get(at + 1..at + 1 + length)?).into_owned());
+        at += 1 + length;
+    }
+}
+
+/// The answer to `query` that there is no such name.
+pub(super) fn no_such_name(query: &[u8]) -> Vec<u8> {
+    let mut answer = none(query);
+    if let Some(code) = answer.get_mut(3) {
+        *code |= 3;
+    }
+    answer
+}
+
 /// The answer to `query` that its name has no such records.
 pub(super) fn none(query: &[u8]) -> Vec<u8> {
     let end = after_name(query, 12).map_or(query.len(), |at| query.len().min(at + 4));
