@@ -11,7 +11,6 @@ include_rules = [
   "+components/download/public/common",
   "+components/enterprise/network_header_injection/core",
   "+components/headless/clipboard",
-  "+components/headless/select_file_dialog",
   "+components/keep_alive_registry",
   "+components/language/core/browser",
   "+components/page_content_annotations/content",
@@ -50,5 +49,7 @@ include_rules = [
   "+ui/gfx/font_list.h",
   "+ui/gfx/geometry",
   "+ui/gfx/image",
+  "+ui/gfx/native_ui_types.h",
+  "+ui/shell_dialogs",
   "+url",
 ]

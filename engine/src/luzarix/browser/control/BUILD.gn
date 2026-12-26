@@ -118,6 +118,8 @@ source_set("control") {
     "storage_compact.h",
     "storage_shapes.cc",
     "storage_shapes.h",
+    "unseen_file_dialog.cc",
+    "unseen_file_dialog.h",
     "whole_page.cc",
     "whole_page.h",
     "worker_requests.cc",
@@ -160,7 +162,6 @@ source_set("control") {
     "//components/download/public/common:public",
     "//components/enterprise/network_header_injection/core",
     "//components/headless/clipboard",
-    "//components/headless/select_file_dialog",
     "//components/keep_alive_registry",
     "//components/language/core/browser",
     "//components/page_content_annotations/content",
@@ -210,6 +211,7 @@ source_set("control") {
     "//ui/gfx",
     "//ui/gfx/codec",
     "//ui/gfx/geometry",
+    "//ui/shell_dialogs",
     "//url",
   ]
 }

@@ -4,7 +4,8 @@ element, the scroller around it, the options of a list) and `element.files` (the
 
 Pass: the hit test finds what lies on top, through a frame of another site; a covered button has no place to press, a
 half covered one is pressed beside the cover, a wrapped link on its text; a click at the told place reaches the
-element; a file dialog opened by a click takes the files and nothing appears on the desktop.
+element; a file dialog opened by a click takes the files and nothing appears on the desktop, while the page hears that
+its window is not the active one, as under a real dialog; a picker nobody answers is closed after a person's time.
 
 Usage: python engine/build/elements_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -39,9 +40,16 @@ button {{ {BOX} }}</style>
 <option value="b" selected>Blue</select>
 <input id="file" type="file" multiple style="position:absolute;left:300px;top:180px">
 <iframe id="frame" style="position:absolute;left:300px;top:230px;width:220px;height:80px;border:0"></iframe>
+<button id="pick" style="left:300px;top:330px">Pick</button>
 <button id="far" style="left:20px;top:2000px">Far</button>
 <script>
-window.log = [];
+window.log = []; window.heard = [];
+for (const kind of ["blur", "focus", "change"]) addEventListener(kind, () => heard.push(kind));
+document.getElementById("pick").onclick = async () => {{
+  const start = performance.now(); heard.length = 0;
+  const end = await showOpenFilePicker().catch((problem) => problem.name);
+  window.picked = [end, performance.now() - start > 1000, ...heard];
+}};
 for (const kind of ["mousedown", "click", "change"]) addEventListener(kind, (event) => log.push([kind, event.target.id,
   event.isTrusted]), true);
 document.getElementById("frame").src = new URLSearchParams(location.search).get("other") + "/inner.html";
@@ -110,12 +118,18 @@ def files(page: Page, out: Path) -> dict:
         path.write_text(path.name, encoding="utf-8")
     names = [str(path) for path in paths]
     seen = {"no dialog": page.ask("element.files", files=names)}
+    page.evaluate("heard.length = 0")
     page.press(page.locate("file")["press"])
     time.sleep(1)
+    seen["heard below it"] = page.evaluate("[...heard]")
     seen["open dialog"] = page.ask("element.files", files=names)
     time.sleep(0.5)
     seen["chosen"] = page.evaluate("Promise.all([...document.getElementById('file').files].map((f) => f.text()))")
     seen["change"] = page.evaluate("log.at(-1)")
+    seen["heard"] = page.evaluate("heard")
+    page.press(page.locate("pick")["press"])
+    time.sleep(6)
+    seen["picker"] = page.evaluate("window.picked")
     return seen
 
 
@@ -163,6 +177,9 @@ def failures(seen: dict) -> list[str]:
         "files of an open dialog": seen["files"]["open dialog"] == {"answered": True},
         "the page reads the files": seen["files"]["chosen"] == ["one.txt", "two.txt"],
         "a trusted change event": seen["files"]["change"] == ["change", "file", True],
+        "the page below a dialog is not the active one": (seen["files"]["heard below it"], seen["files"]["heard"]) == (
+            ["blur"], ["blur", "focus", "change"]),
+        "a picker nobody answers is closed as by a person": seen["files"]["picker"] == ["AbortError", True, "blur", "focus"],
     }
     return problems + [name for name, passed in checks.items() if not passed]
 

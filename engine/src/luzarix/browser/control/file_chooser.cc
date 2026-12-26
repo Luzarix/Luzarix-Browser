@@ -7,10 +7,10 @@
 #include <utility>
 
 #include "base/functional/bind.h"
-#include "components/headless/select_file_dialog/headless_select_file_dialog.h"
 #include "content/public/browser/file_select_listener.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
+#include "luzarix/browser/control/unseen_file_dialog.h"
 #include "luzarix/browser/hooks/file_dialogs.h"
 #include "luzarix/browser/window/window_mode.h"
 
@@ -32,10 +32,9 @@ FileChooser& FileChooser::Of(content::WebContents& page) {
 // static
 void FileChooser::TakeOver() {
   hooks::SetFileDialogTaker(base::BindRepeating(&FileChooser::OnAsked));
-  // What does not come from an <input> (the File System Access API, "Save as")
-  // is cancelled there.
+  // What does not come from an <input> is cancelled there.
   if (window::IsOffscreen()) {
-    headless::HeadlessSelectFileDialogFactory::SetUp();
+    ReplaceFileDialogs();
   }
 }
 
@@ -55,6 +54,7 @@ bool FileChooser::OnAsked(content::RenderFrameHost* frame,
   }
   chooser.Cancel();
   chooser.open_ = base::WrapRefCounted(listener);
+  chooser.unseen_.emplace(page->GetTopLevelNativeWindow());
   chooser.mode_ = params.mode;
   if (prepared) {
     chooser.Choose();
@@ -91,6 +91,7 @@ void FileChooser::Choose() {
 void FileChooser::Return() {
   const scoped_refptr<content::FileSelectListener> open =
       std::exchange(open_, nullptr);
+  unseen_.reset();
   std::vector<base::FilePath> files = std::exchange(prepared_, {});
   // One file for an input without `multiple`, as its dialog lets choose.
   if (mode_ != Mode::kOpenMultiple && files.size() > 1) {
@@ -109,6 +110,7 @@ void FileChooser::Return() {
 void FileChooser::Cancel() {
   if (scoped_refptr<content::FileSelectListener> open =
           std::exchange(open_, nullptr)) {
+    unseen_.reset();
     open->FileSelectionCanceled();
   }
 }
