@@ -74,17 +74,16 @@ fn sold_parts(
     let gpu = steps::gpu::gpu(from, class, &mut draws("gpu"))?;
     let sold = family::sold_in(&catalog.gpu_cards, gpu);
     let hardware = steps::hardware::hardware(
-        catalog,
-        os,
+        from,
+        class,
         &request.constraints,
-        from.host,
-        sold.map_or(0, |sold| sold.least_cores),
+        sold,
         &mut draws("hardware"),
     )?;
     let screen = steps::screen::screen(
         catalog,
         os,
-        Some(class),
+        class,
         request.constraints.screen.as_ref(),
         sold,
         &mut draws("screen"),

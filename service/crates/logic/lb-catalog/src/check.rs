@@ -8,7 +8,7 @@ use crate::records::Record;
 use crate::records::cards::GpuCardsRecord;
 use crate::records::fonts::FontSetRecord;
 use crate::records::hardware::HardwareStatsRecord;
-use crate::records::screens::ScreenSetRecord;
+use crate::records::screens::{BuiltInPanels, ScreenSetRecord};
 
 /// The kinds of computers a card is built into.
 const CLASSES: [&str; 2] = ["desktop", "laptop"];
@@ -122,7 +122,8 @@ pub fn font_sets(sets: &[FontSetRecord]) -> Result<(), CatalogError> {
 fn sold_in(place: &str, family: &GpuCardsRecord) -> Result<(), CatalogError> {
     let mut seen = BTreeSet::new();
     for sold in &family.sold_in {
-        let facts = sold.least_cores > 0 && !sold.reference.trim().is_empty();
+        let least = sold.least_cores > 0 && sold.least_memory_gb > 0;
+        let facts = least && !sold.reference.trim().is_empty();
         if !facts || !CLASSES.contains(&sold.class.as_str()) || !seen.insert(sold.class.as_str()) {
             return Err(error(
                 place.to_string(),
@@ -186,10 +187,21 @@ pub fn shares(
             format!("screens/{}", set.id.0),
             set.screens.iter().map(|s| s.share),
         )?;
+        let known = |panels: &BuiltInPanels| {
+            !panels.sizes.is_empty() && !panels.reference.trim().is_empty()
+        };
+        if !set.built_in.as_ref().is_none_or(known) {
+            let place = format!("screens/{}/built_in", set.id.0);
+            return Err(error(place, "no sizes or no source"));
+        }
     }
     for stats in hardware {
         let place = |what: &str| format!("hardware/{}/{what}", stats.id.0);
         sums_to_one(place("cores"), stats.cores.iter().map(|s| s.share))?;
+        let parts = stats.cores.iter().filter_map(|s| s.desktops);
+        if !parts.into_iter().all(|part| (0.0..=1.0).contains(&part)) {
+            return Err(error(place("cores"), "a part of desktops outside 0–1"));
+        }
         sums_to_one(
             place("device_memory"),
             stats.device_memory.iter().map(|s| s.share),

@@ -422,7 +422,36 @@
      "color_depth": 24,
      "share": 0.00238
     }
-   ]
+   ],
+   "built_in": {
+    "sizes": [
+     [
+      1920,
+      1280
+     ],
+     [
+      2160,
+      1440
+     ],
+     [
+      2256,
+      1504
+     ],
+     [
+      2736,
+      1824
+     ],
+     [
+      2880,
+      1800
+     ],
+     [
+      2880,
+      1920
+     ]
+    ],
+    "reference": "3:2 panels of Microsoft Surface (https://surfacetip.com/surface-display-comparison/) and 2880x1800 of laptops (https://www.asus.com/us/laptops/all-products/?SubSpec=263188); monitors of that size are portable second screens, not the one screen of a desktop (looked up 2026-12-26)"
+   }
   },
   {
    "id": "macos/chrome",

@@ -69,7 +69,8 @@ fn least_cores(from: &Choice<'_>, set: &GpuSetRecord) -> u16 {
 
 fn candidates<'a>(from: &Choice<'a>, class: DeviceClass) -> Vec<&'a GpuSetRecord> {
     let mut sets = like_the_gpu(from, class);
-    sets.retain(|set| least_cores(from, set) <= from.most_cores);
+    // A desktop is what is left for a computer with fewer than any that was sold with the card.
+    sets.retain(|set| class == DeviceClass::Desktop || least_cores(from, set) <= from.most_cores);
     sets
 }
 
