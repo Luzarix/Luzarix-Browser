@@ -101,15 +101,14 @@ fn profiles_of_one_computer_have_different_cards_of_its_generation() {
 }
 
 /// The built-in catalogue after the service read a card nobody recorded.
-fn with_own(name: &str, class: &str) -> Catalog {
+fn with_own(renderer: &str, class: &str, memory_mb: u32) -> Catalog {
     let builtin = builtin::catalog().expect("catalogue");
     let mut set = builtin.gpu_sets.first().expect("a set").clone();
     set.id.0 = "this-computer/own-1a2b3c4d".into();
     set.source.origin = Origin::ThisComputer;
     set.classes = vec![class.into()];
-    set.unmasked_renderer =
-        format!("ANGLE (Intel, {name} (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)");
-    set.vram_mb = Some(128);
+    set.unmasked_renderer = format!("ANGLE ({renderer} Direct3D11 vs_5_0 ps_5_0, D3D11)");
+    set.vram_mb = Some(memory_mb);
     let mut catalog = builtin.with_gpu_sets(vec![set.clone()]).expect("catalogue");
     catalog.own = Some(set.reference());
     catalog
@@ -140,11 +139,13 @@ fn a_computer_without_a_recorded_card_has_its_own() {
     let why = refused.expect_err("nothing is known of the card").0;
     assert!(why.contains("once an engine is installed"), "{why}");
 
-    let catalog = with_own(name, "laptop");
+    let catalog = with_own(&format!("Intel, {name} (0x00005917)"), "laptop", 128);
     for n in 0..200 {
         let model = generate(&request, &seed(n), &catalog, false, Some(&host)).expect("model");
         assert_eq!(model.device.gpu.set.0, "this-computer/own-1a2b3c4d");
         assert_ne!(model.device.battery, Battery::default(), "seed {n}");
+        // The graphics are a part of the processor: both come together.
+        assert_eq!(model.device.cpu.cores, 8, "seed {n}");
     }
     let desktop = FingerprintRequest {
         class: Some(DeviceClass::Desktop),
@@ -158,6 +159,34 @@ fn a_computer_without_a_recorded_card_has_its_own() {
     );
     let like = lb_generator::like_host(&with_screen(host), &catalog, &seed(0)).expect("model");
     assert_eq!(like.device.gpu.set.0, "this-computer/own-1a2b3c4d");
+}
+
+#[test]
+fn a_card_of_a_listed_generation_has_sisters_and_its_computer_may_be_weak() {
+    let renderer = "NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59)";
+    let catalog = with_own(renderer, "laptop", 7948);
+    let host = HostFacts {
+        os: "windows",
+        arch: "x86_64",
+        // Fewer than any laptop the lists know with this card.
+        cores: 8,
+        memory_gb: 16,
+        gpus: vec![HostGpu::new(
+            "NVIDIA GeForce RTX 5060 Laptop GPU",
+            Some(7948),
+        )],
+        ..Default::default()
+    };
+    let mut seen = BTreeMap::new();
+    for n in 0..300 {
+        let request = FingerprintRequest::default();
+        let model = generate(&request, &seed(n), &catalog, false, Some(&host)).expect("model");
+        let gpu = catalog.gpu(&model.device.gpu).expect("a GPU set");
+        assert!(gpu.unmasked_renderer.contains("RTX 50"), "seed {n}");
+        *seen.entry(gpu.unmasked_renderer.clone()).or_insert(0) += 1;
+    }
+    assert!(seen.len() >= 2, "{seen:#?}");
+    assert!(seen.keys().any(|r| r.contains("0x00002D59")), "{seen:#?}");
 }
 
 fn with_screen(host: HostFacts) -> HostFacts {

@@ -1,8 +1,9 @@
 //! `gpu.sold_together` (warning): the processors, the memory and the screen are those of a computer that was sold with the
-//! claimed card (ADR 0015). Every value is common by itself; a site that knows computers sees that they never met.
+//! claimed card (ADR 0015). Every value is common by itself; a site that knows computers sees that they never met. The
+//! graphics of this computer's own processor come with its number of logical processors (ADR 0017).
 
+use lb_catalog::chip::AtHand;
 use lb_catalog::collected::gpu_name;
-use lb_catalog::family;
 use lb_catalog::records::screens::is_of_size;
 use lb_profile_schema::validation::{Finding, Level, Rule};
 
@@ -32,11 +33,14 @@ impl Check for This {
         let Some(gpu) = context.catalog.gpu(&device.gpu) else {
             return Vec::new();
         };
-        let Some(sold) = family::sold_in(&context.catalog.gpu_cards, gpu) else {
-            return Vec::new();
+        let at_hand = AtHand {
+            cores: context.host.map_or(0, |h| h.cores),
+            memory_gb: context.host.map_or(0, |h| h.memory_gb),
         };
+        let sold = context.catalog.sold_with(gpu, at_hand);
+        let chip = context.catalog.chip_cores(gpu, at_hand);
         let screen = device.screens.first().filter(|screen| {
-            let mut sizes = sold.no_screens.iter();
+            let mut sizes = sold.iter().flat_map(|sold| &sold.no_screens);
             sizes.any(|size| is_of_size(screen.width, screen.height, screen.dpr, *size))
         });
         let rule = self.rule();
@@ -44,10 +48,12 @@ impl Check for This {
             let card = gpu_name(&gpu.unmasked_renderer);
             finding(&rule, field, &[("gpu", card), ("value", value)])
         };
-        let few = device.cpu.cores < sold.least_cores;
-        let little = device.memory_gb.0 < sold.least_memory_gb;
+        let cores = device.cpu.cores;
+        let few = sold.as_ref().is_some_and(|s| cores < s.least_cores);
+        let others = few || chip.is_some_and(|chip| cores != chip);
+        let little = sold.is_some_and(|s| device.memory_gb.0 < s.least_memory_gb);
         [
-            few.then(|| found("device.cpu.cores", device.cpu.cores.to_string())),
+            others.then(|| found("device.cpu.cores", cores.to_string())),
             little.then(|| found("device.memory_gb", format!("{} GB", device.memory_gb.0))),
             screen.map(|s| found("device.screens[0]", format!("{}×{}", s.width, s.height))),
         ]

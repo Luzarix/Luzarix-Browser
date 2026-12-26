@@ -8,6 +8,7 @@
 //! - [`collected`]: records from a collector result (`tools/collector/`);
 //! - [`family`]: sets of the other cards of a recorded card's architecture; [`host_gpu`]: a set against this computer's;
 //! - [`reading`]: the set of the card in the computer the service runs on;
+//! - [`chip`]: what this computer tells about its own card;
 //! - [`driver`]: what a graphics driver's control panel can change;
 //! - [`Catalog`]: lookups by reference, font sets resolved through their includes.
 
@@ -16,6 +17,7 @@
 pub mod builtin;
 pub mod catalog;
 pub mod check;
+pub mod chip;
 pub mod collected;
 pub mod driver;
 pub mod family;

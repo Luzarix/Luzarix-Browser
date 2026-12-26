@@ -1,17 +1,19 @@
 //! Cores and memory from the statistics of real Chrome devices of the OS; constraints win. The statistics know each value
 //! alone, over desktops and laptops together, so what is known of the computers themselves goes into the weights: how many
 //! of those with a number of processors are desktops, what the weakest computer with the chosen card had, what the OS
-//! needs, and that memory grows with the processors.
+//! needs, and that memory grows with the processors. Graphics that are a part of the processor leave nothing to draw: they
+//! come with this computer's number.
 
 use lb_api::methods::fingerprint::generate::{Constraints, DeviceClass};
 use lb_catalog::records::cards::SoldIn;
+use lb_catalog::records::gpu::GpuSetRecord;
 use lb_catalog::records::hardware::{CoreShare, HardwareStatsRecord};
 use lb_platform::host::HostFacts;
 use lb_profile_schema::device::os::OsName;
 
 use crate::error::{GenerateResult, missing};
 use crate::random::Draws;
-use crate::steps::gpu::Choice;
+use crate::steps::gpu::{Choice, chip_cores};
 
 /// Windows 11 does not install on less, in GB.
 const LEAST_WINDOWS_MEMORY: u16 = 4;
@@ -128,15 +130,16 @@ fn draw_memory(
     Ok(shares[index].value as u16)
 }
 
-/// Draws cores and memory; `sold` tells what the weakest computer of the class with the chosen card had.
+/// Draws cores and memory for a computer of the class with the card `gpu`; `sold` tells what the weakest one had.
 pub fn hardware(
     from: &Choice<'_>,
     class: DeviceClass,
     constraints: &Constraints,
-    sold: Option<&SoldIn>,
+    (gpu, sold): (&GpuSetRecord, Option<&SoldIn>),
     draws: &mut Draws,
 ) -> GenerateResult<Hardware> {
-    let cores = match constraints.cores {
+    let known = constraints.cores.or_else(|| chip_cores(from, gpu));
+    let cores = match known {
         Some(cores) => cores,
         None => draw_cores(from, class, sold.map_or(0, |s| s.least_cores), draws)?,
     };
