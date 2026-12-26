@@ -75,14 +75,20 @@ async fn a_failing_upstream_never_becomes_a_direct_connection() {
     let mut down = address(ProxyProtocol::Socks5, &guarded, None);
     down.port = closed.port();
     let wrong_login = address(ProxyProtocol::Socks5, &guarded, Some(("user", "wrong")));
+    let way_of = |proxy| Way::Upstream(for_proxy(proxy, &settings(table())).expect("proxy"));
+    // Each with the reply the engine makes its error of (docs/network.md).
     let ways = [
-        Way::Upstream(for_proxy(&down, &settings(table())).expect("down")),
-        Way::Upstream(for_proxy(&wrong_login, &settings(table())).expect("wrong")),
-        Way::Blocked("the profile's proxy is missing".into()),
+        (way_of(&down), "NetworkUnreachable"),
+        (way_of(&wrong_login), "NetworkUnreachable"),
+        (
+            Way::Blocked("the profile's proxy is missing".into()),
+            "NotAllowed",
+        ),
     ];
-    for way in ways {
+    for (way, reply) in ways {
         let (gateway, listener, token) = gateway(way, Limits::default()).await;
         let client = engine(&listener, Some(token.as_str()));
+        let mut told = String::new();
         for target in [by_ip(echo.address), by_name(echo.address)] {
             let error = echo_through(client.as_ref(), &target)
                 .await
@@ -92,7 +98,9 @@ async fn a_failing_upstream_never_becomes_a_direct_connection() {
                 UpstreamError::Refused(_) | UpstreamError::Unreached(_)
             );
             assert!(refused, "{error}");
+            told = error.to_string();
         }
+        assert!(told.contains(reply), "{told}");
         let route = gateway.routes().get(token.as_str()).expect("route");
         assert_eq!(route.traffic.snapshot().refused, 2);
     }

@@ -29,11 +29,21 @@ engine network service (closed)                lbd gateway                      
   target), and one page connects to dozens of hosts. While a profile's route is used, four connections wait logged in,
   so a host costs the last round trip only. One waits 20 s at most; if the proxy has ended it meanwhile, the session
   opens its own. Nothing is asked of the proxy on a waiting connection, so no site sees it.
-- **Kill switch**: a session whose upstream fails gets a SOCKS5 failure reply — `0x03` the proxy is unreachable,
-  `0x04` a name could not be resolved or the proxy did not reach the target, `0x05` the proxy refused the target,
-  `0x06` a time limit passed, `0x01` any other failure (wrong proxy login, TLS, protocol). A target the proxy did not
-  reach is asked for once more first: proxies whose exits are home connections lose one now and then. A blocked route (its proxy missing or down) answers `0x02` (not
-  allowed). When a route's way changes or the run ends, its open sessions close at once, so no stream goes on through
+- **Kill switch**: a session whose upstream fails gets a SOCKS5 failure reply, of which the engine makes the error a
+  computer's own network has (Chrome acts on it, its error page shows it, and Network Error Logging tells it to a site
+  that asks for reports; an error of a SOCKS proxy would show the proxy there):
+
+  | Reply | When | Error in the engine |
+  |---|---|---|
+  | `0x02` | the route is blocked: its proxy is missing or down | `ERR_INTERNET_DISCONNECTED` |
+  | `0x03` | the way out does not work: the proxy is unreachable, refuses the login, or its TLS fails; an IPv6 address without IPv6 | `ERR_ADDRESS_UNREACHABLE` |
+  | `0x04` | the proxy did not reach the target | `ERR_CONNECTION_TIMED_OUT` |
+  | `0x05` | the target, or the proxy for it, refused the connection | `ERR_CONNECTION_REFUSED` |
+  | `0x06` | a time limit passed | `ERR_CONNECTION_TIMED_OUT` |
+  | `0x01` | anything else: the connection broke, the answer is not the proxy's protocol | `ERR_CONNECTION_FAILED` |
+
+  A target the proxy did not reach is asked for once more first: proxies whose exits are home connections lose one now
+  and then. When a route's way changes or the run ends, its open sessions close at once, so no stream goes on through
   a way the profile no longer has; the service raises `proxy.health` and `profile.warning`. There is no fallback to a
   direct connection: a profile whose proxy is not in the list does not start.
 - **Direct mode** (a profile without a proxy) also goes through the gateway: the same protection, the same
