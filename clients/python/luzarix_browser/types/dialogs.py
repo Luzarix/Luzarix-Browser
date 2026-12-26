@@ -16,7 +16,7 @@ class AnswerParams(TypedDict):
     profile: ProfileSelector
     # The page; absent means the active page.
     page: NotRequired[PageId | None]
-    # OK, Sign in or Allow (true); Cancel or Block (false).
+    # OK, Sign in, Allow or Continue to site (true); Cancel, Block or Go back (false).
     accept: bool
     # Text entered into a `prompt`.
     text: NotRequired[str | None]
@@ -26,8 +26,9 @@ class AnswerParams(TypedDict):
     password: NotRequired[str | None]
 
 
-# Kind of dialog.
-DialogKind = Literal["alert", "confirm", "prompt", "beforeunload", "login", "permission"]
+# Kind of dialog. `insecure_site`: Chrome asks, over a page that is blank meanwhile, before it loads a site without
+# HTTPS.
+DialogKind = Literal["alert", "confirm", "prompt", "beforeunload", "login", "permission", "insecure_site"]
 
 
 # `dialog.opened`: a page opened a dialog; answer it with `dialogs.answer`.
@@ -38,11 +39,11 @@ class DialogOpened(TypedDict):
     page: PageId
     # Kind.
     kind: DialogKind
-    # Its message; what a `login` dialog or a `permission` prompt says, in the browser's language.
+    # Its message; what Chrome's own dialog (`login`, `permission`, `insecure_site`) says, in the browser's language.
     message: str
     # Default text of a `prompt`.
     default_text: NotRequired[str | None]
-    # Who asks for a `login` or a `permission` (`https://example.com`).
+    # Who asks for a `login` or a `permission` (`https://example.com`); the `insecure_site` (`http://example.com`).
     origin: NotRequired[str | None]
     # What a `permission` prompt asks for: a name of `permissions.set`, or Chrome's own (`pointer_lock`).
     permissions: NotRequired[list[str]]

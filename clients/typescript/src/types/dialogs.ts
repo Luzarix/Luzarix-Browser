@@ -8,7 +8,7 @@ export interface AnswerParams {
   profile: ProfileSelector;
   /** The page; absent means the active page. */
   page?: PageId | null;
-  /** OK, Sign in or Allow (true); Cancel or Block (false). */
+  /** OK, Sign in, Allow or Continue to site (true); Cancel, Block or Go back (false). */
   accept: boolean;
   /** Text entered into a `prompt`. */
   text?: string | null;
@@ -18,8 +18,11 @@ export interface AnswerParams {
   password?: string | null;
 }
 
-/** Kind of dialog. */
-export type DialogKind = 'alert' | 'confirm' | 'prompt' | 'beforeunload' | 'login' | 'permission';
+/**
+ * Kind of dialog. `insecure_site`: Chrome asks, over a page that is blank meanwhile, before it loads a site
+ * without HTTPS.
+ */
+export type DialogKind = 'alert' | 'confirm' | 'prompt' | 'beforeunload' | 'login' | 'permission' | 'insecure_site';
 
 /** `dialog.opened`: a page opened a dialog; answer it with `dialogs.answer`. */
 export interface DialogOpened {
@@ -29,11 +32,17 @@ export interface DialogOpened {
   page: PageId;
   /** Kind. */
   kind: DialogKind;
-  /** Its message; what a `login` dialog or a `permission` prompt says, in the browser's language. */
+  /**
+   * Its message; what Chrome's own dialog (`login`, `permission`, `insecure_site`) says, in the browser's
+   * language.
+   */
   message: string;
   /** Default text of a `prompt`. */
   default_text?: string | null;
-  /** Who asks for a `login` or a `permission` (`https://example.com`). */
+  /**
+   * Who asks for a `login` or a `permission` (`https://example.com`); the `insecure_site`
+   * (`http://example.com`).
+   */
   origin?: string | null;
   /** What a `permission` prompt asks for: a name of `permissions.set`, or Chrome's own (`pointer_lock`). */
   permissions?: string[];
