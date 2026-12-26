@@ -24,7 +24,7 @@ RULES: dict[str, re.Pattern[str]] = {
     "token": re.compile(r"\b(?:ghp_|github_pat_|AKIA|xox[bap]-)[A-Za-z0-9_]{16,}"),
 }
 ALLOWED_ADDRESSES = re.compile(r"@(?:example\.(?:com|org)|[\w.-]*\.invalid|users\.noreply\.github\.com|noreply\.\w+\.\w+)$|"
-                               r"^noreply@|^git@github\.com$")
+                               r"^noreply@|^git@github\.com$|^gcm@chrome\.com$")   # the last: a constant of Chromium's push client
 # Folders of a GitHub-hosted runner, named by the workflows and their documents: not a developer's computer. The
 # backslash may be doubled (Python source: `D:\\pagefile.sys`, the page file `ci_pagefile.py` adds on a runner).
 RUNNER_PATHS = re.compile(r"D:[\\/]+(?:lb(?:-[\w-]+)?|tmp|cargo-target|pagefile\.sys)(?![\w-])|C:[\\/]Users[\\/]runneradmin")

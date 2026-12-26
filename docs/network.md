@@ -261,14 +261,15 @@ Chrome talks to Google's servers on its own account. Such a request would go thr
 traffic and tell the exit's network that this browser is no Chrome of its user, so every service is off. The check
 `background` (`engine/build/background_check.py`) runs an engine as the service starts it on a route that leads only to
 two test pages and writes down every name asked for and every address connected to: first an idle profile, then a page
-that makes Chrome turn to each service. Nothing but the pages' own names may be asked for.
+that makes Chrome turn to each service. Nothing but the pages' own names may be asked for, until a page with the
+permission for notifications subscribes to push messages.
 
 | Service | How it is off | What the check does |
 |---|---|---|
 | Component updates | ungoogled-chromium: no update request is built | the updater is told to begin at once |
 | Variations (field trials) | ungoogled-chromium: no seed is fetched; the launches pages and servers can see come from the engine (`chrome-launches.patch`) | idle; the pages' side: `chrome_surface` |
 | Safe Browsing | built without (`safe_browsing_mode=0`) | a downloaded program, a sent password |
-| GCM, push messages | ungoogled-chromium: the client does not start | a push subscription |
+| Push messages (GCM) | as in Chrome (`push-messages.patch`): the client starts with the first subscription of a site the person gave notifications | idle and busy; then a subscription, which asks for the push service and nothing else |
 | Sync, sign-in | ungoogled-chromium: no Google account in the browser, no API keys | idle |
 | Translation | ungoogled-chromium: off, its ranking model is not fetched | a page in another language |
 | Spelling dictionaries | not downloaded; the spelling checker of Windows works | misspelled text in a language without a dictionary |
@@ -285,9 +286,15 @@ What only Google's own servers can see is left as it is: Google Chrome adds head
 (`X-Browser-Validation` and its companions) that prove Google built it. They are not sent and not imitated, like the
 signature of Widevine's host. reCAPTCHA v3 gave this browser the score of genuine Chrome without them (2026-12-25).
 
-One of them a site can notice: with the permission for notifications `pushManager.subscribe()` fails with `AbortError`,
-as in a Chrome whose network does not reach Google's push servers. The `Reporting-Endpoints` and `NEL` reports of
-*sites* stay on, as in Chrome (check `reporting`).
+Two more parts of Chrome reach a server because a site asks for it, as in Chrome: push messages (Google's push service,
+through the profile's route, once a site has a subscription) and a sign-in through the browser (FedCM; the service the
+site names). The `Reporting-Endpoints` and `NEL` reports of *sites* stay on too (check `reporting`).
+
+ungoogled-chromium masks the addresses of Google, YouTube and others in the sources (`google.com` becomes
+`9oo91e.qjz9zk`), so that a service nobody thought of reaches nothing. The mask stays on everything the browser would
+call by itself. Where a page, a server, an extension or the person meets a name, the build puts the real one back
+(`engine/patches/site-names.list`, `engine/build/site_names.py`); the check `words` compares the answers with Chrome's
+and looks for masked sentences in the program.
 
 ## Leak tests
 
