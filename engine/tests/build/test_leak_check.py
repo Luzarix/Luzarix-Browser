@@ -46,7 +46,8 @@ def test_the_verdict_names_each_leak():
     report = {"candidates": ["candidate:1 1 udp 1 192.168.1.20 50000 typ host"], "own": ["127.0.0.x"]}
     result = leak_check.verdict(seen, {"127.0.0.1:9000"}, log, report, NoStun(), [], 4242, {"192.168.1.20"})
     assert result["checks"] == {"tcp only to the gateway": False, "udp only on loopback": False,
-                                "no refused attempt": False, "webrtc gathered": True,
+                                "no refused attempt": False, "Chrome's own DNS client asks for the names": True,
+                                "webrtc gathered": True,
                                 "no own address in candidates": False,
                                 "a TCP connection's own address is the model's": False, "stun asked by the gateway": False}
     assert result["leaked_addresses"] == ["192.168.1.20"]
@@ -57,6 +58,12 @@ def test_a_clean_run_passes_everything_but_the_stun_owner_without_requests():
             {"kind": "udp", "local": "127.0.0.1:61000"}]
     result = leak_check.verdict(seen, {"127.0.0.1:9000"}, "", CLEAN, NoStun(), [], 4242, {"192.168.1.20"})
     assert [name for name, ok in result["checks"].items() if not ok] == ["stun asked by the gateway"]
+
+
+def test_names_that_all_take_the_fallback_are_named():
+    log = "".join(f"luzarix: resolved host{n}.test through the gateway\n" for n in range(9))
+    result = leak_check.verdict([], set(), log, CLEAN, NoStun(), [4242], 4242, set())
+    assert [name for name, ok in result["checks"].items() if not ok] == ["Chrome's own DNS client asks for the names"]
 
 
 def test_stun_sent_by_the_gateway_passes():
