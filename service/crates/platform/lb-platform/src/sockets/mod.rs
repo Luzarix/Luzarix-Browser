@@ -1,11 +1,13 @@
 //! The sockets processes hold (the operating system's own tables) and the addresses of this computer: the facts a leak
-//! check compares a profile with. Verified on macOS: no.
+//! check compares a profile with; and the receiving side of a socket that serves many clients ([`next_client`],
+//! [`next_datagram`]). Verified on macOS: no.
 
 use std::io;
 use std::net::{IpAddr, SocketAddr};
 
 use tokio::net::TcpSocket;
 
+mod serving;
 #[cfg(not(windows))]
 mod unsupported;
 #[cfg(windows)]
@@ -15,6 +17,8 @@ mod windows;
 use unsupported as sys;
 #[cfg(windows)]
 use windows as sys;
+
+pub use serving::{next_client, next_datagram};
 
 /// What a socket does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

@@ -35,6 +35,30 @@ async fn a_pipe_carries_bytes_both_ways() {
 }
 
 #[tokio::test]
+async fn clients_that_went_away_at_once_do_not_end_the_server() {
+    let name = unique("gone");
+    let mut server = PipeServer::bind(&name).expect("bind");
+    let served = tokio::spawn(async move {
+        loop {
+            // Let some of them come and go before their turn.
+            tokio::time::sleep(Duration::from_millis(30)).await;
+            let mut stream = server.accept().await.expect("accept");
+            let mut buffer = [0u8; 5];
+            if stream.read_exact(&mut buffer).await.is_ok() {
+                return buffer;
+            }
+        }
+    });
+    let patience = Duration::from_secs(5);
+    for _ in 0..5 {
+        drop(connect(&name, patience).await.expect("connect"));
+    }
+    let mut client = connect(&name, patience).await.expect("connect");
+    client.write_all(b"hello").await.expect("send");
+    assert_eq!(&served.await.expect("server task"), b"hello");
+}
+
+#[tokio::test]
 async fn a_second_server_cannot_take_the_name() {
     let name = unique("single");
     let _first = PipeServer::bind(&name).expect("first");
