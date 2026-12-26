@@ -6,9 +6,10 @@ NAMES = ["words.test", check.MASKED_NAME, "www.youtube.com", check.MASKED_NAME]
 
 
 def answers() -> dict:
-    return {check.SITE: {"play": check.NO_GESTURE, "pay": check.NO_BILLING,
+    return {check.SITE: {"play": check.NO_GESTURE, "pay": check.NO_BILLING, "kept": False,
                          "hyphens": {"en": True, "de": True, "ru": True}},
-            check.LISTED: {"play": "done", "interrupted": check.INTERRUPTED, "reports": ["another", check.VIBRATE]}}
+            check.LISTED: {"play": "done", "interrupted": check.INTERRUPTED, "kept": True,
+                           "reports": ["another", check.VIBRATE]}}
 
 
 def test_the_answers_of_chrome_pass():

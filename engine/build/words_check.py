@@ -1,8 +1,8 @@
 """What ungoogled-chromium takes out of Chromium and a page can tell, as Google Chrome 159 answers it: the addresses in
 messages of errors and in reports (`site_names.py`), the sites that may play sound at once (Chrome's list of them,
-`MEIPreload`), hyphenation (`hyphen-data`), a sign-in through the browser that asks the service of the sign-in (FedCM), the names under
-which it masks addresses, looked up for a page like any other. Last, the program itself: no sentence of `chrome.dll` may
-hold a masked address.
+`MEIPreload`), hyphenation (`hyphen-data`), lasting storage for the sites of the web apps Chrome comes with, a sign-in
+through the browser that asks the service of the sign-in (FedCM), the names under which it masks addresses, looked up
+for a page like any other. Last, the program itself: no sentence of `chrome.dll` may hold a masked address.
 
 The engine runs as the service starts it, on a route that leads to this computer only (`local_gateway.py`), where the
 sites answer under their names.
@@ -61,6 +61,7 @@ const answers = {play: await said(() => sound().play()),
 navigator.vibrate(5);
 await new Promise((done) => setTimeout(done, 200));
 answers.reports = reports;
+answers.kept = await navigator.storage.persist();
 if (location.hostname === "words.test") {
   answers.pay = await said(() => new PaymentRequest([{supportedMethods: "https://play.google.com/billing"}],
     {total: {label: "x", amount: {currency: "USD", value: "1"}}}).show());
@@ -70,9 +71,10 @@ if (location.hostname === "words.test") {
   void said(() => navigator.credentials.get({identity: {providers: [
     {configURL: "https://signin.test/config.json", clientId: "1"}]}}));
 }
-// The browser reads its list some seconds after the start, and a page keeps what was true when it was opened.
+// The browser reads its list and installs its apps some seconds after the start, and a page keeps what was true when
+// it was opened.
 const tries = Number(sessionStorage.tries ?? 0);
-if (location.hostname !== "words.test" && answers.play !== "done" && tries < 15) {
+if (location.hostname !== "words.test" && !(answers.play === "done" && answers.kept) && tries < 15) {
   sessionStorage.tries = tries + 1;
   setTimeout(() => location.reload(), 2000);
 } else {
@@ -161,6 +163,8 @@ def judged(answers: dict, sign_in: bool, masked: list[str], names: list[str],
               "a report has Chrome's words": VIBRATE in listed.get("reports", []),
               "a site of Chrome's list plays sound at once": listed.get("play") == "done",
               "an interrupted sound has Chrome's words": listed.get("interrupted") == INTERRUPTED,
+              "only the site of an app Chrome comes with may keep its storage": (
+                  (listed.get("kept"), page.get("kept")) == (True, False)),
               "a sign-in through the browser asks its service": sign_in}
     if not reference:
         checks["words are hyphenated"] = page.get("hyphens") == {"en": True, "de": True, "ru": True}
