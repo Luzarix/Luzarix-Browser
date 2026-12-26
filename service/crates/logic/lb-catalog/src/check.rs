@@ -7,6 +7,7 @@ use crate::load::CatalogError;
 use crate::records::Record;
 use crate::records::cards::GpuCardsRecord;
 use crate::records::fonts::FontSetRecord;
+use crate::records::gpu::GpuSetRecord;
 use crate::records::hardware::HardwareStatsRecord;
 use crate::records::screens::{BuiltInPanels, ScreenSetRecord};
 
@@ -77,6 +78,24 @@ pub fn names(place: &str, names: &[String]) -> Result<(), CatalogError> {
         if !seen.insert(name) {
             return Err(error(place.to_string(), format!("{name:?} listed twice")));
         }
+    }
+    Ok(())
+}
+
+/// A GPU set: extensions and features are names, vendor and renderer single lines.
+pub fn gpu_set(set: &GpuSetRecord) -> Result<(), CatalogError> {
+    let place = format!("gpu_sets/{}", set.id.0);
+    names(&place, &set.webgl.extensions)?;
+    names(&place, &set.webgl2.extensions)?;
+    if let Some(webgpu) = &set.webgpu {
+        names(&place, &webgpu.features)?;
+    }
+    names(
+        &place,
+        &[set.unmasked_vendor.clone(), set.unmasked_renderer.clone()],
+    )?;
+    if set.classes.is_empty() || !set.classes.iter().all(|c| CLASSES.contains(&c.as_str())) {
+        return Err(error(place, format!("bad classes {:?}", set.classes)));
     }
     Ok(())
 }

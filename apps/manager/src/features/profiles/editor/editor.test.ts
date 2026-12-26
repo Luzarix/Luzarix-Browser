@@ -73,6 +73,7 @@ describe("regenerate", () => {
     expect(request.constraints).toEqual({ cores: 8, gpu_vendor: "nvidia", screen: { width: 1920, height: 1080 } });
     expect(request).toMatchObject({ os: "windows", class: "desktop" });
     expect(gpuVendor("intel-uhd-630-d3d11-win10")).toBe("intel");
+    expect(gpuVendor("this-computer/amd-radeon-tm-graphics-0fd38a11")).toBe("amd");
     expect(gpuVendor("unknown-card")).toBeUndefined();
   });
 

@@ -546,9 +546,6 @@
         "features": [
           "atomic-vec2u-min-max",
           "bgra8unorm-storage",
-          "chromium-experimental-multi-draw-indirect",
-          "chromium-experimental-sampling-resource-table",
-          "chromium-experimental-timestamp-query-inside-passes",
           "clip-distances",
           "core-features-and-limits",
           "depth-clip-control",

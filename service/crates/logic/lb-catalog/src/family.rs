@@ -2,7 +2,7 @@
 //! computes the same, so a set recorded on one card holds for its sisters, which differ in name, device number, memory
 //! and speed.
 
-use crate::names::{gpu_name, slug};
+use crate::names::{gpu_name, id_name};
 use crate::records::cards::{GpuCard, GpuCardsRecord, SoldIn};
 use crate::records::gpu::GpuSetRecord;
 use crate::records::{Origin, Source};
@@ -49,11 +49,16 @@ pub fn named<'a>(families: &'a [GpuCardsRecord], name: &str) -> Option<(&'a GpuC
 
 fn sister(recorded: &GpuSetRecord, family: &GpuCardsRecord, card: &GpuCard) -> GpuSetRecord {
     let name = gpu_name(&recorded.unmasked_renderer);
-    let suffix = recorded.id.0.strip_prefix(&slug(&name)).unwrap_or("");
+    let id = &recorded.id.0;
+    let (prefix, suffix) = id.split_once(&id_name(&name)).unwrap_or(("", ""));
     let digits = card.device_id.trim_start_matches("0x");
     let own = device_number(&recorded.unmasked_renderer).unwrap_or_default();
     let mut set = recorded.clone();
-    set.id.0 = format!("{}-{}{suffix}", slug(&card.name), digits.to_lowercase());
+    set.id.0 = format!(
+        "{prefix}{}-{}{suffix}",
+        id_name(&card.name),
+        digits.to_lowercase()
+    );
     set.source = Source {
         origin: Origin::Derived,
         reference: format!(
@@ -71,10 +76,12 @@ fn sister(recorded: &GpuSetRecord, family: &GpuCardsRecord, card: &GpuCard) -> G
     set
 }
 
-/// The sets of the other cards of every recorded set's architecture.
+/// The sets of the other cards of every recorded set's architecture (a derived one has its sisters already).
 pub fn sisters(sets: &[GpuSetRecord], families: &[GpuCardsRecord]) -> Vec<GpuSetRecord> {
     let mut made = Vec::new();
-    for recorded in sets.iter().filter(|set| set.source.origin != Origin::Test) {
+    let alone = [Origin::Test, Origin::Derived, Origin::Carried];
+    let recorded = |set: &&GpuSetRecord| !alone.contains(&set.source.origin);
+    for recorded in sets.iter().filter(recorded) {
         let Some((family, own)) = card_of(families, recorded) else {
             continue;
         };

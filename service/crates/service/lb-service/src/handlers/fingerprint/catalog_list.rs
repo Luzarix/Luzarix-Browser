@@ -16,7 +16,7 @@ use lb_profile_schema::device::keyboard::KeyboardLayout;
 use lb_server::{CallContext, MethodTable};
 
 use crate::errors::ApiResult;
-use crate::fingerprint::{catalog, host_os};
+use crate::fingerprint::host_os;
 use crate::service::Service;
 
 pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
@@ -31,6 +31,8 @@ fn provenance(source: &Source) -> String {
     let origin = match source.origin {
         Origin::Public => "public source",
         Origin::OwnerDevice => "the owner's device",
+        Origin::ThisComputer => "read on a computer of yours",
+        Origin::Carried => "came with a profile",
         Origin::Derived => "a card of the same generation",
         Origin::Test => "test data",
     };
@@ -60,7 +62,8 @@ fn gpu_title(catalog: &Catalog, gpu: &GpuSetRecord) -> String {
 
 fn gpus(catalog: &Catalog, params: &CatalogListParams) -> Vec<CatalogSet> {
     let fits = |g: &&GpuSetRecord| {
-        params.os.is_none_or(|os| os == g.os) && g.source.origin != Origin::Test
+        let offered = ![Origin::Test, Origin::Carried].contains(&g.source.origin);
+        params.os.is_none_or(|os| os == g.os) && offered
     };
     catalog
         .gpu_sets
@@ -141,8 +144,8 @@ fn handle(
     context: &CallContext,
     params: CatalogListParams,
 ) -> ApiResult<CatalogList> {
-    let _ = (service, context);
-    let catalog = catalog()?;
+    let _ = context;
+    let catalog = &*service.catalog.current();
     let wanted = |kind: CatalogKind| params.kind.is_none_or(|k| k == kind);
     let mut sets = Vec::new();
     if wanted(CatalogKind::Gpu) {

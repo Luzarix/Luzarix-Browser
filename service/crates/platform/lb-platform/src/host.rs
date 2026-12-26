@@ -57,6 +57,8 @@ pub struct HostFacts {
     pub os_version: Option<String>,
     /// Build (`26200`).
     pub os_build: Option<String>,
+    /// A laptop or a tablet, as its firmware says.
+    pub portable: bool,
     /// Logical cores.
     pub cores: u16,
     /// Memory, GB (rounded).

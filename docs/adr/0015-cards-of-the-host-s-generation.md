@@ -58,4 +58,4 @@ and the speed.
 - That two cards of one generation draw the same bit for bit rests on their common design, not on a measurement of each
   card. Where a detection site disagrees for a card, that card leaves the list.
 - Only NVIDIA's Turing cards are listed, because only one of them is recorded. A computer with another card needs a record
-  of its own first (`tools/collector`); its sisters then come from the table of its architecture.
+  of its own first, which the service makes since ADR 0017; its sisters then come from the table of its architecture.

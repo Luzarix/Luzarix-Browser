@@ -99,6 +99,12 @@ pub fn adopt(
         .secrets
         .set_profile_key(&adopted.id, &staged.key)
         .map_err(from_store)?;
+    if let Some(document) = &staged.gpu_set_json
+        && let Err(problem) = service.catalog.carry(&adopted.device.gpu, document)
+    {
+        // The validator tells the user that the profile's card is unknown here.
+        tracing::warn!(profile = %adopted.id.0, %problem, "the record of a profile's graphics card");
+    }
     if let Some(document) = &staged.proxy_json {
         add_proxy(service, document)?;
     }

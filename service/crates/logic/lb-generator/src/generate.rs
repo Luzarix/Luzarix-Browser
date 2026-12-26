@@ -44,7 +44,7 @@ fn choose_class(from: &Choice<'_>, draws: &mut Draws) -> GenerateResult<DeviceCl
     let weights = CLASSES.map(|class| steps::gpu::class_weight(from, class));
     let index = draws
         .weighted(&weights)
-        .ok_or_else(|| crate::error::missing("GPU set", steps::os::key(from.os)))?;
+        .ok_or_else(|| steps::gpu::unread(from.os))?;
     Ok(CLASSES[index])
 }
 

@@ -38,6 +38,8 @@ pub struct Catalog {
     pub keyboard_layouts: Vec<KeyboardLayoutRecord>,
     /// Hardware statistics.
     pub hardware: Vec<HardwareStatsRecord>,
+    /// The set of the card this computer's pages are drawn with, once it was read (ADR 0017).
+    pub own: Option<CatalogRef>,
 }
 
 fn find<'a, R: Record>(records: &'a [R], reference: &CatalogRef) -> Option<&'a R> {
@@ -70,6 +72,24 @@ impl Catalog {
         Ok(catalog)
     }
 
+    /// This catalogue with more GPU sets and those of their sister cards; a set that is there already stays as it is.
+    pub fn with_gpu_sets(&self, more: Vec<GpuSetRecord>) -> Result<Catalog, CatalogError> {
+        let mut catalog = self.clone();
+        let sisters = family::sisters(&more, &self.gpu_cards);
+        for set in more.into_iter().chain(sisters) {
+            if find(&catalog.gpu_sets, &set.reference()).is_none() {
+                catalog.gpu_sets.push(set);
+            }
+        }
+        catalog.check()?;
+        Ok(catalog)
+    }
+
+    /// The set of this computer's own card, once it was read.
+    pub fn own_gpu(&self) -> Option<&GpuSetRecord> {
+        self.gpu(self.own.as_ref()?)
+    }
+
     fn check(&self) -> Result<(), CatalogError> {
         check::records("gpu_sets", &self.gpu_sets)?;
         check::records("gpu_cards", &self.gpu_cards)?;
@@ -83,7 +103,7 @@ impl Catalog {
         check::shares(&self.screens, &self.hardware)?;
         check::font_sets(&self.font_sets)?;
         for set in &self.gpu_sets {
-            check::names(&format!("gpu_sets/{}", set.id.0), &set.webgl.extensions)?;
+            check::gpu_set(set)?;
         }
         Ok(())
     }
