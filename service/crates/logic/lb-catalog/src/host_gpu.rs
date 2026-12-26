@@ -99,9 +99,10 @@ pub fn family_fits(
         .collect();
     same_vendor.is_empty()
         || same_vendor.iter().any(|name| {
+            let known = family::named(families, name);
+            let mut like_it = known.iter().filter(|(real, _)| real.id == claimed.id);
             *name == card.name
-                || family::named(families, name).is_none_or(|(real, speed)| {
-                    real.id == claimed.id && not_faster(card.speed, speed)
-                })
+                || known.is_empty()
+                || like_it.any(|(_, speed)| not_faster(card.speed, *speed))
         })
 }

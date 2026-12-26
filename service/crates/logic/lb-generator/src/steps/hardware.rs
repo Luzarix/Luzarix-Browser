@@ -1,8 +1,8 @@
 //! Cores and memory from the statistics of real Chrome devices of the OS; constraints win. The statistics know each value
 //! alone, over desktops and laptops together, so what is known of the computers themselves goes into the weights: how many
 //! of those with a number of processors are desktops, what the weakest computer with the chosen card had, what the OS
-//! needs, and that memory grows with the processors. Graphics that are a part of the processor leave nothing to draw: they
-//! come with this computer's number.
+//! needs, and that memory grows with the processors. Graphics that are a part of the processor leave little to draw: this
+//! computer's come with its number, others with those of the processors that were sold.
 
 use lb_api::methods::fingerprint::generate::{Constraints, DeviceClass};
 use lb_catalog::records::cards::SoldIn;
@@ -13,7 +13,7 @@ use lb_profile_schema::device::os::OsName;
 
 use crate::error::{GenerateResult, missing};
 use crate::random::Draws;
-use crate::steps::gpu::{Choice, chip_cores};
+use crate::steps::gpu::{Choice, UNLISTED_WEIGHT, chip_cores};
 
 /// Windows 11 does not install on less, in GB.
 const LEAST_WINDOWS_MEMORY: u16 = 4;
@@ -95,6 +95,26 @@ fn draw_cores(
     Ok(shares[index].value)
 }
 
+/// Draws one of the numbers that the processors with the chosen graphics have.
+fn draw_chip(
+    from: &Choice<'_>,
+    class: DeviceClass,
+    chips: &[u16],
+    draws: &mut Draws,
+) -> GenerateResult<u16> {
+    let shares = &stats(from)?.cores;
+    let weight = |cores: &u16| {
+        let listed = shares.iter().find(|s| s.value == *cores);
+        let weight = listed.map_or(0.0, |s| cores_weight(s, class));
+        weight.max(UNLISTED_WEIGHT)
+    };
+    let weights: Vec<f64> = chips.iter().map(weight).collect();
+    let index = draws
+        .weighted(&weights)
+        .ok_or_else(|| missing("core counts", super::os::key(from.os)))?;
+    Ok(chips[index])
+}
+
 fn draw_memory(
     from: &Choice<'_>,
     cores: u16,
@@ -138,10 +158,10 @@ pub fn hardware(
     (gpu, sold): (&GpuSetRecord, Option<&SoldIn>),
     draws: &mut Draws,
 ) -> GenerateResult<Hardware> {
-    let known = constraints.cores.or_else(|| chip_cores(from, gpu));
-    let cores = match known {
-        Some(cores) => cores,
-        None => draw_cores(from, class, sold.map_or(0, |s| s.least_cores), draws)?,
+    let cores = match (constraints.cores, chip_cores(from, gpu).as_slice()) {
+        (Some(cores), _) | (None, &[cores]) => cores,
+        (None, []) => draw_cores(from, class, sold.map_or(0, |s| s.least_cores), draws)?,
+        (None, chips) => draw_chip(from, class, chips, draws)?,
     };
     let memory_gb = match constraints.memory_gb {
         Some(memory) => memory,

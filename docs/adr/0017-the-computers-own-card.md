@@ -34,6 +34,12 @@ Recording every card there is by hand is out of reach, and lists of other people
 - Graphics that are a part of the processor (Intel's without memory of their own, AMD's "… Graphics") are sold with that
   processor and no other, so a profile with them has this computer's number of logical processors. What the lists know of
   the weakest computer with a card gives way to the computer at hand: it has its own card, however weak it is.
+- Intel's graphics from the sixth to the fourteenth generation of its processors are listed like cards (ADR 0015), each
+  with the numbers of logical processors of the Core processors that have it (`chip`, from Intel's specifications). A
+  profile that claims a relative of the computer's graphics has one of those numbers, and never more than the computer.
+  The speed of a number is that of its slowest processor. Skylake is a family of its own: it decodes fewer video formats
+  than the rest of its architecture. Chips that Intel's specifications give no processor for, and those of a few watts,
+  which cannot hold their clock, are not listed: their computers claim what they have.
 - A profile starts with what the browser of now gives on the card: limits, extensions and features come from the newest
   reading, name and number from the profile's set. They belong to the architecture and to Chrome's version, and a
   profile whose Chrome was updated must not go on with the list of an older one. Without a reading of the engine's major

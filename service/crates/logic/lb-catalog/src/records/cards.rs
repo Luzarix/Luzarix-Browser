@@ -6,6 +6,16 @@ use serde::{Deserialize, Serialize};
 
 use super::{Source, record};
 
+/// The processors a card is a part of, over all of them that were sold.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Chip {
+    /// Their logical processors.
+    pub cores: Vec<u16>,
+    /// The memory of the smallest computer with one, in GB.
+    pub least_memory_gb: u16,
+}
+
 /// One card.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -22,6 +32,9 @@ pub struct GpuCard {
     pub speed: u32,
     /// The part of Chrome's users on Windows who have it.
     pub share: f64,
+    /// The processors it is a part of; absent for a card of its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chip: Option<Chip>,
 }
 
 /// What is known of the computers of one kind that were sold with the cards of a record. A kind that is not listed can

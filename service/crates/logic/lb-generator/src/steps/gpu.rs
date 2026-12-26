@@ -84,10 +84,11 @@ pub fn sold(from: &Choice<'_>, set: &GpuSetRecord) -> Option<SoldIn> {
     from.catalog.sold_with(set, at_hand(from))
 }
 
-/// The logical processors that go with the set's card, where one number is known and the profile can have it.
-pub fn chip_cores(from: &Choice<'_>, set: &GpuSetRecord) -> Option<u16> {
-    let cores = from.catalog.chip_cores(set, at_hand(from))?;
-    (cores <= from.most_cores).then_some(cores)
+/// The numbers of logical processors that go with the set's card and that the profile can have; empty when any can.
+pub fn chip_cores(from: &Choice<'_>, set: &GpuSetRecord) -> Vec<u16> {
+    let mut cores = from.catalog.chip_cores(set, at_hand(from));
+    cores.retain(|cores| *cores <= from.most_cores);
+    cores
 }
 
 /// The logical processors of the weakest computer sold with the set's card.
@@ -97,8 +98,13 @@ fn least_cores(from: &Choice<'_>, set: &GpuSetRecord) -> u16 {
 
 fn candidates<'a>(from: &Choice<'a>, class: DeviceClass) -> Vec<&'a GpuSetRecord> {
     let mut sets = like_the_gpu(from, class);
-    // A desktop is what is left for a computer with fewer than any that was sold with the card.
-    sets.retain(|set| class == DeviceClass::Desktop || least_cores(from, set) <= from.most_cores);
+    // A desktop is what is left for a computer with fewer than any that was sold with the card: people put cards into
+    // any of them, but the graphics of a processor come with its own number.
+    let anywhere = |set: &GpuSetRecord| {
+        let of_a_chip = !from.catalog.chip_cores(set, at_hand(from)).is_empty();
+        class == DeviceClass::Desktop && (from.catalog.is_own(set) || !of_a_chip)
+    };
+    sets.retain(|set| anywhere(set) || least_cores(from, set) <= from.most_cores);
     sets
 }
 
