@@ -13,8 +13,9 @@ Pass: the compaction takes the deleted records off the disk and nothing else; th
 request carries both cookies, the page reads its token and record and sees the model (user agent, cores, time zone,
 screen) in both runs; the bound cookie, long run out, is given again for a proof of the same key; the two digests are
 equal, though the second one is taken with no page of the site open; a first plain address of the site goes to HTTPS at
-once; the digest knows both remembered facts and the frame's own partition; the cookies are stored under the data key
-(`l10`); tracked preferences were not reset; the profile has no file the file map does not know.
+once; the digest knows both remembered facts and the frame's own partition; the cookies and the key of the bound session
+are stored under the data key (`l10`), whether this computer has a TPM or not; tracked preferences were not reset; the
+profile has no file the file map does not know.
 
 Usage: python engine/build/continuity_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -22,6 +23,7 @@ Usage: python engine/build/continuity_check.py --out <folder> [--exe <chrome.exe
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import secrets
@@ -41,6 +43,7 @@ from surfaces_expect import expected
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000b206"
+SEAL = b"l10"
 LOCKS = {"lockfile", "SingletonLock", "SingletonCookie", "SingletonSocket", "LOCK"}
 
 
@@ -95,12 +98,26 @@ def model_seen(report: dict) -> bool:
         [screen["width"], screen["height"], screen["avail_width"], screen["avail_height"], screen["dpr"]])
 
 
-def stored_tags(user_data: Path) -> set[str]:
-    copy = Path(tempfile.mkdtemp()) / "Cookies"
-    shutil.copy(user_data / "Default" / "Network" / "Cookies", copy)
-    with sqlite3.connect(copy) as connection:
-        rows = connection.execute("SELECT encrypted_value FROM cookies").fetchall()
-    return {bytes(row[0][:3]).decode(errors="replace") for row in rows}
+def stored(user_data: Path, database: str, question: str) -> list[bytes]:
+    """The first column of every row that `question` finds in a database of the profile's network folder."""
+    folder = Path(tempfile.mkdtemp())
+    for part in (user_data / "Default" / "Network").glob(f"{database}*"):
+        shutil.copy(part, folder)
+    try:
+        with contextlib.closing(sqlite3.connect(folder / database)) as connection:
+            return [bytes(row[0]) for row in connection.execute(question)]
+    except sqlite3.OperationalError:
+        return []
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def under_the_data_key(user_data: Path) -> dict[str, bool]:
+    """The first bytes of a value say who sealed it; a session's key is one field of its record."""
+    cookies = stored(user_data, "Cookies", "SELECT encrypted_value FROM cookies")
+    sessions = stored(user_data, "Device Bound Sessions", "SELECT proto FROM dbsc_session_tbl")
+    return {"cookies under the data key": {value[:3] for value in cookies} == {SEAL},
+            "the session's key under the data key": bool(sessions) and all(SEAL in record for record in sessions)}
 
 
 def preferences_reset(user_data: Path) -> bool:
@@ -137,7 +154,7 @@ def judged(first: dict, moved: dict, site: Site, user_data: Path) -> dict[str, b
             "HTTPS at once": not site.plain.requests and any(r["path"] == "/again" for r in site.pages.requests),
             "the frame's storage is a partition of its own":
             after["storage"].get(FRAME, {}).get("keys") not in (None, unpartitioned),
-            "cookies under the data key": stored_tags(user_data) == {"l10"},
+            **under_the_data_key(user_data),
             "preferences kept": not preferences_reset(user_data),
             "no file outside the map": not file_map.unmapped(user_data),
             "model in the page": model_seen(opened) and model_seen(restored)}
@@ -162,6 +179,7 @@ def main(argv: list[str] | None = None) -> int:
         site.close()
     result = {"checks": checks, "runs": seen, "reports": site.pages.reports, "names": sorted(set(site.route.names)),
               "bound": {"given": len(site.bound.cookies), "refused": site.bound.refused},
+              "asked": {"https": [r["path"] for r in site.pages.requests], "http": [r["path"] for r in site.plain.requests]},
               "outside the map": file_map.unmapped(moved)}
     (args.out / "continuity.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     for name, passed in checks.items():

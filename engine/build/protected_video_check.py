@@ -63,7 +63,9 @@ def verdict(eleven: dict, ten: dict) -> dict[str, bool]:
         "Windows 11 offers PlayReady": eleven.get("first") == "granted" and eleven.get("name") == SYSTEM,
         "it needs an identifier, state and temporary sessions": eleven.get("configuration")
         == ["required", "required", "temporary"] and not eleven.get("anonymous") and not eleven.get("persistent"),
-        "its codecs are Chrome's": eleven.get("video") == {"avc": True, "hevc": True, "vp9": False, "av1": False}
+        # HEVC is decoded by the card only: without one Chrome has neither the plain nor the protected kind.
+        "its codecs are Chrome's": eleven.get("video")
+        == {"avc": True, "hevc": eleven.get("plain_hevc"), "vp9": False, "av1": False}
         and eleven.get("audio") == {"aac": True, "opus": False, "unprotected": False} and eleven.get("cbcs") is False,
         "its names are Chrome's": eleven.get("systems") == {
             "com.microsoft.playready": False, "com.microsoft.playready.hardware": False,
