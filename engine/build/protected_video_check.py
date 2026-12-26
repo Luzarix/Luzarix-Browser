@@ -1,7 +1,8 @@
 """Row 17 (EME), PlayReady (WU-B2-25): a page of a Windows 11 profile gets the answers Google Chrome gives on such a
 computer, a page of a Windows 10 profile none, as in Chrome. Windows' own PlayReady is never started: its process would
 reach the internet past the profile's route and its requests carry keys of this computer. A license request is refused,
-and Chrome's own rule for a site whose protected video failed then answers that site without PlayReady.
+and Chrome's own rule for a site whose protected video failed then answers that site without PlayReady. The two sites
+have names of their own: Chrome takes everything without one (127.0.0.1, localhost) for the same site.
 
 Usage: python engine/build/protected_video_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -17,11 +18,14 @@ from pathlib import Path
 
 import common
 from engine_session import Pages, processes
-from lbc_host import Host, Route
+from lbc_host import Host
+from local_gateway import LocalRoute
+from reporting_check import certificate
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROBE = common.ENGINE / "tests" / "surfaces" / "eme" / "protected_video.html"
 PROFILE = "00000000-0000-4000-8000-00000000e17f"
+SITES = ("shop.test", "other.test")
 WINDOWS = {"10": "19045", "11": "26100"}
 SYSTEM = "com.microsoft.playready.recommendation"
 # Chrome's process of Windows' protection systems.
@@ -35,12 +39,13 @@ def run(exe: Path, windows: str) -> dict:
     host_dir.mkdir()
     model = json.loads(MODEL.read_text(encoding="utf-8"))
     model["device"]["os"].update(version=windows, build=WINDOWS[windows])
-    pages = Pages({"/": PROBE.read_bytes()})
-    route = Route()
-    host = Host(exe, host_dir, route=route)
+    tls, key = certificate(work)
+    pages = Pages({"/": PROBE.read_bytes()}, tls=tls)
+    route = LocalRoute({name: {443: pages.server.server_port} for name in SITES})
+    host = Host(exe, host_dir, ["--luzarix-window=offscreen", f"--ignore-certificate-errors-spki-list={key}"], route=route)
     try:
         host.start()
-        host.open(PROFILE, model, work / "user-data", [pages.url("/")], restore_session=False)
+        host.open(PROFILE, model, work / "user-data", [f"https://{SITES[0]}/"], restore_session=False)
         pages.wait(2, 60)
         seen = {key: value for report in pages.reports for key, value in report.items()}
         started = [process for process in processes(work.name) if SERVICE in str(process)]
@@ -59,7 +64,7 @@ def verdict(eleven: dict, ten: dict) -> dict[str, bool]:
         "it needs an identifier, state and temporary sessions": eleven.get("configuration")
         == ["required", "required", "temporary"] and not eleven.get("anonymous") and not eleven.get("persistent"),
         "its codecs are Chrome's": eleven.get("video") == {"avc": True, "hevc": True, "vp9": False, "av1": False}
-        and eleven.get("audio") == {"aac": True, "opus": False} and eleven.get("cbcs") is False,
+        and eleven.get("audio") == {"aac": True, "opus": False, "unprotected": False} and eleven.get("cbcs") is False,
         "its names are Chrome's": eleven.get("systems") == {
             "com.microsoft.playready": False, "com.microsoft.playready.hardware": False,
             f"{SYSTEM}.3000": True, f"{SYSTEM}.2000": False},

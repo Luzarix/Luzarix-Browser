@@ -51,9 +51,11 @@ def first_run(host: Host, site: Site) -> dict:
     page = host.wait_event("page.created", 30)["page"]["id"]
     host.call("pages.navigate", {"profile": PROFILE, "page": page, "url": f"{SHOP}/set", "wait": "load"})
     site.wait(2)
+    bound_after = site.wait_bound()
     time.sleep(bound_session.SECONDS)
     host.call("contexts.flush", {"profile": PROFILE})
-    return {"compacted": host.call("contexts.compact", {"profile": PROFILE}), "bound": len(site.bound.cookies)}
+    return {"compacted": host.call("contexts.compact", {"profile": PROFILE}), "bound": len(site.bound.cookies),
+            "bound after": bound_after}
 
 
 def moved_run(host: Host, site: Site) -> dict:
