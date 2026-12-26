@@ -1,0 +1,211 @@
+{
+ "format": "lb-catalog/1",
+ "kind": "gpu_cards",
+ "records": [
+  {
+   "id": "amd/vega-renoir",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz; architecture: as Dawn's gpu_info.json names these numbers; the processors of each number by their code name, their threads, compute units and clocks: https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors; speed: ten times compute units × the clock in GHz, of the slowest processor with the number; memory: 512 MB, what the firmware usually sets aside, our estimate", "collected_at": "2026-12-26"},
+   "vendor": "amd",
+   "architecture": "gcn-5",
+   "sold_in": [
+    {"class": "laptop", "least_cores": 4, "least_memory_gb": 4, "no_screens": [[1280, 1024], [2560, 1080], [3440, 1440]], "reference": "memory: 4 GB, our estimate of the smallest laptops with these processors. Screens: 5:4 and 21:9 were not built into laptops (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "AMD Radeon(TM) Graphics", "device_id": "0x1636", "class": "laptop", "vram_mb": 512, "speed": 90, "share": 0.026596, "chip": {"cores": [4, 6, 8, 12, 16], "least_memory_gb": 4}},
+    {"name": "AMD Radeon(TM) Graphics", "device_id": "0x1638", "class": "laptop", "vram_mb": 512, "speed": 96, "share": 0.021277, "chip": {"cores": [8, 12, 16], "least_memory_gb": 4}}
+   ]
+  },
+  {
+   "id": "amd/vega-barcelo",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz; architecture: as Dawn's gpu_info.json names these numbers; the processors of each number by their code name, their threads, compute units and clocks: https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors; speed: ten times compute units × the clock in GHz, of the slowest processor with the number; memory: 512 MB, what the firmware usually sets aside, our estimate", "collected_at": "2026-12-26"},
+   "vendor": "amd",
+   "architecture": "rdna-2",
+   "sold_in": [
+    {"class": "laptop", "least_cores": 8, "least_memory_gb": 4, "no_screens": [[1280, 1024], [2560, 1080], [3440, 1440]], "reference": "memory: 4 GB, our estimate of the smallest laptops with these processors. Screens: 5:4 and 21:9 were not built into laptops (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "AMD Radeon (TM) Graphics", "device_id": "0x15E7", "class": "laptop", "vram_mb": 512, "speed": 96, "share": 0.017139, "chip": {"cores": [8, 12, 16], "least_memory_gb": 4}},
+    {"name": "AMD Radeon(TM) Graphics", "device_id": "0x164C", "class": "laptop", "vram_mb": 512, "speed": 90, "share": 0.014775, "chip": {"cores": [8, 12, 16], "least_memory_gb": 4}}
+   ]
+  },
+  {
+   "id": "amd/vega-raven",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz; architecture: as Dawn's gpu_info.json names these numbers; the processors of each number by their code name, their threads, compute units and clocks: https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors; speed: ten times compute units × the clock in GHz, of the slowest processor with the number; memory: 512 MB, what the firmware usually sets aside, our estimate", "collected_at": "2026-12-26"},
+   "vendor": "amd",
+   "architecture": "gcn-5",
+   "sold_in": [
+    {"class": "desktop", "least_cores": 4, "least_memory_gb": 8, "no_screens": [], "reference": "memory: our estimate; processors: those of the graphics' own chips (2026-12-26)"},
+    {"class": "laptop", "least_cores": 4, "least_memory_gb": 4, "no_screens": [[1280, 1024], [2560, 1080], [3440, 1440]], "reference": "memory: 4 GB, our estimate of the smallest laptops with these processors. Screens: 5:4 and 21:9 were not built into laptops (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "AMD Radeon(TM) RX Vega 11 Graphics", "device_id": "0x15DD", "class": "desktop", "vram_mb": 512, "speed": 137, "share": 0.000709, "chip": {"cores": [8], "least_memory_gb": 4}},
+    {"name": "AMD Radeon(TM) RX Vega 11 Graphics", "device_id": "0x15D8", "class": "desktop", "vram_mb": 512, "speed": 154, "share": 0.000591, "chip": {"cores": [8], "least_memory_gb": 4}},
+    {"name": "AMD Radeon(TM) Vega 11 Graphics", "device_id": "0x15D8", "class": "desktop", "vram_mb": 512, "speed": 154, "share": 0.000355, "chip": {"cores": [8], "least_memory_gb": 4}},
+    {"name": "AMD Radeon(TM) Vega 8 Graphics", "device_id": "0x15D8", "class": "laptop", "vram_mb": 512, "speed": 96, "share": 0.006501, "chip": {"cores": [8], "least_memory_gb": 4}},
+    {"name": "AMD Radeon(TM) Vega 3 Graphics", "device_id": "0x15D8", "class": "laptop", "vram_mb": 512, "speed": 36, "share": 0.001064, "chip": {"cores": [4], "least_memory_gb": 4}},
+    {"name": "AMD Radeon(TM) RX Vega 10 Graphics", "device_id": "0x15D8", "class": "laptop", "vram_mb": 512, "speed": 140, "share": 0.000946, "chip": {"cores": [8], "least_memory_gb": 4}},
+    {"name": "AMD Radeon(TM) Vega 8 Graphics", "device_id": "0x15DD", "class": "laptop", "vram_mb": 512, "speed": 88, "share": 0.000946, "chip": {"cores": [8], "least_memory_gb": 4}},
+    {"name": "AMD Radeon(TM) Vega 3 Mobile Graphics", "device_id": "0x15DD", "class": "laptop", "vram_mb": 512, "speed": 33, "share": 0.000355, "chip": {"cores": [4], "least_memory_gb": 4}},
+    {"name": "AMD Radeon(TM) Vega 3 Graphics", "device_id": "0x15DD", "class": "laptop", "vram_mb": 512, "speed": 33, "share": 0.000236, "chip": {"cores": [4], "least_memory_gb": 4}},
+    {"name": "AMD Radeon(TM) Vega 6 Graphics", "device_id": "0x15DD", "class": "laptop", "vram_mb": 512, "speed": 66, "share": 0.000118, "chip": {"cores": [4], "least_memory_gb": 4}},
+    {"name": "AMD Radeon(TM) Vega 10 Graphics", "device_id": "0x15DD", "class": "laptop", "vram_mb": 512, "speed": 130, "share": 0.000118, "chip": {"cores": [8], "least_memory_gb": 4}}
+   ]
+  },
+  {
+   "id": "amd/rdna-2-chips",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz; architecture: as Dawn's gpu_info.json names these numbers; the processors of each number by their code name, their threads, compute units and clocks: https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors; speed: ten times compute units × the clock in GHz, of the slowest processor with the number; memory: 512 MB, what the firmware usually sets aside, our estimate", "collected_at": "2026-12-26"},
+   "vendor": "amd",
+   "architecture": "rdna-2",
+   "sold_in": [
+    {"class": "desktop", "least_cores": 4, "least_memory_gb": 8, "no_screens": [], "reference": "memory: our estimate; processors: those of the graphics' own chips (2026-12-26)"},
+    {"class": "laptop", "least_cores": 12, "least_memory_gb": 8, "no_screens": [[1280, 1024], [2560, 1080], [3440, 1440], [1366, 768], [1600, 900]], "reference": "memory: 8 GB, our estimate of the smallest laptops with these processors. Screens: 5:4 and 21:9 were not built into laptops; less than 1920×1080 no longer with these processors, our estimate (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "AMD Radeon(TM) Graphics", "device_id": "0x164E", "class": "desktop", "vram_mb": 512, "speed": 44, "share": 0.001064, "chip": {"cores": [12, 16, 24, 32], "least_memory_gb": 8}},
+    {"name": "AMD Radeon(TM) Graphics", "device_id": "0x13C0", "class": "desktop", "vram_mb": 512, "speed": 44, "share": 0.000591, "chip": {"cores": [12, 16, 24, 32], "least_memory_gb": 8}},
+    {"name": "AMD Radeon(TM) Graphics", "device_id": "0x1681", "class": "laptop", "vram_mb": 512, "speed": 114, "share": 0.009574, "chip": {"cores": [12, 16], "least_memory_gb": 8}},
+    {"name": "AMD Radeon(TM) 680M", "device_id": "0x1681", "class": "laptop", "vram_mb": 512, "speed": 264, "share": 0.000709, "chip": {"cores": [16], "least_memory_gb": 8}},
+    {"name": "AMD Radeon(TM) 610M", "device_id": "0x164E", "class": "laptop", "vram_mb": 512, "speed": 44, "share": 0.000709, "chip": {"cores": [12, 16, 24, 32], "least_memory_gb": 8}},
+    {"name": "AMD Radeon(TM) 660M", "device_id": "0x1681", "class": "laptop", "vram_mb": 512, "speed": 114, "share": 0.000355, "chip": {"cores": [12], "least_memory_gb": 8}},
+    {"name": "AMD RadeonT 660M", "device_id": "0x1681", "class": "laptop", "vram_mb": 512, "speed": 114, "share": 0.000236, "chip": {"cores": [12], "least_memory_gb": 8}}
+   ]
+  },
+  {
+   "id": "amd/mendocino",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz; architecture: as Dawn's gpu_info.json names these numbers; the processors of each number by their code name, their threads, compute units and clocks: https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors; speed: ten times compute units × the clock in GHz, of the slowest processor with the number; memory: 512 MB, what the firmware usually sets aside, our estimate", "collected_at": "2026-12-26"},
+   "vendor": "amd",
+   "architecture": "rdna-3",
+   "sold_in": [
+    {"class": "laptop", "least_cores": 8, "least_memory_gb": 4, "no_screens": [[1280, 1024], [2560, 1080], [3440, 1440]], "reference": "memory: 4 GB, our estimate of the smallest laptops with these processors. Screens: 5:4 and 21:9 were not built into laptops (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "AMD Radeon(TM) Graphics", "device_id": "0x1506", "class": "laptop", "vram_mb": 512, "speed": 38, "share": 0.007447, "chip": {"cores": [8], "least_memory_gb": 4}},
+    {"name": "AMD Radeon(TM) 610M", "device_id": "0x1506", "class": "laptop", "vram_mb": 512, "speed": 38, "share": 0.002482, "chip": {"cores": [8], "least_memory_gb": 4}},
+    {"name": "AMD RadeonT 610M", "device_id": "0x1506", "class": "laptop", "vram_mb": 512, "speed": 38, "share": 0.000946, "chip": {"cores": [8], "least_memory_gb": 4}}
+   ]
+  },
+  {
+   "id": "amd/rdna-3-chips",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz; architecture: as Dawn's gpu_info.json names these numbers; the processors of each number by their code name, their threads, compute units and clocks: https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors; speed: ten times compute units × the clock in GHz, of the slowest processor with the number; memory: 512 MB, what the firmware usually sets aside, our estimate", "collected_at": "2026-12-26"},
+   "vendor": "amd",
+   "architecture": "rdna-3",
+   "sold_in": [
+    {"class": "laptop", "least_cores": 8, "least_memory_gb": 8, "no_screens": [[1280, 1024], [2560, 1080], [3440, 1440], [1366, 768], [1600, 900]], "reference": "memory: 8 GB, our estimate of the smallest laptops with these processors. Screens: 5:4 and 21:9 were not built into laptops; less than 1920×1080 no longer with these processors, our estimate (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "AMD Radeon 780M Graphics", "device_id": "0x1900", "class": "laptop", "vram_mb": 512, "speed": 300, "share": 0.006619, "chip": {"cores": [16], "least_memory_gb": 8}},
+    {"name": "AMD Radeon 740M Graphics", "device_id": "0x1901", "class": "laptop", "vram_mb": 512, "speed": 92, "share": 0.001655, "chip": {"cores": [8, 12], "least_memory_gb": 8}},
+    {"name": "AMD Radeon(TM) Graphics", "device_id": "0x15BF", "class": "laptop", "vram_mb": 512, "speed": 192, "share": 0.001418, "chip": {"cores": [12, 16], "least_memory_gb": 8}},
+    {"name": "AMD Radeon(TM) Graphics", "device_id": "0x1900", "class": "laptop", "vram_mb": 512, "speed": 192, "share": 0.001182, "chip": {"cores": [12, 16], "least_memory_gb": 8}},
+    {"name": "AMD Radeon 780M Graphics", "device_id": "0x15BF", "class": "laptop", "vram_mb": 512, "speed": 300, "share": 0.001182, "chip": {"cores": [16], "least_memory_gb": 8}},
+    {"name": "AMD Radeon(TM) 780M", "device_id": "0x15BF", "class": "laptop", "vram_mb": 512, "speed": 300, "share": 0.000827, "chip": {"cores": [16], "least_memory_gb": 8}},
+    {"name": "AMD Radeon(TM) 780M Graphics", "device_id": "0x1900", "class": "laptop", "vram_mb": 512, "speed": 300, "share": 0.000709, "chip": {"cores": [16], "least_memory_gb": 8}},
+    {"name": "AMD Radeon 760M Graphics", "device_id": "0x1900", "class": "laptop", "vram_mb": 512, "speed": 192, "share": 0.000355, "chip": {"cores": [12], "least_memory_gb": 8}},
+    {"name": "AMD Radeon (TM) Graphics", "device_id": "0x1900", "class": "laptop", "vram_mb": 512, "speed": 192, "share": 0.000236, "chip": {"cores": [12, 16], "least_memory_gb": 8}},
+    {"name": "AMD RadeonT 780M", "device_id": "0x15BF", "class": "laptop", "vram_mb": 512, "speed": 300, "share": 0.000236, "chip": {"cores": [16], "least_memory_gb": 8}},
+    {"name": "AMD Radeon TM Graphics", "device_id": "0x1900", "class": "laptop", "vram_mb": 512, "speed": 192, "share": 0.000118, "chip": {"cores": [12, 16], "least_memory_gb": 8}},
+    {"name": "AMD Radeon(TM) 760M", "device_id": "0x15BF", "class": "laptop", "vram_mb": 512, "speed": 192, "share": 0.000118, "chip": {"cores": [12], "least_memory_gb": 8}}
+   ]
+  },
+  {
+   "id": "amd/rdna-3.5-chips",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz; architecture: as Dawn's gpu_info.json names these numbers; the processors of each number by their code name, their threads, compute units and clocks: https://en.wikipedia.org/wiki/List_of_AMD_Ryzen_processors; speed: ten times compute units × the clock in GHz, of the slowest processor with the number; memory: 512 MB, what the firmware usually sets aside, our estimate", "collected_at": "2026-12-26"},
+   "vendor": "amd",
+   "architecture": "rdna-3",
+   "sold_in": [
+    {"class": "laptop", "least_cores": 12, "least_memory_gb": 8, "no_screens": [[1280, 1024], [2560, 1080], [3440, 1440], [1366, 768], [1600, 900]], "reference": "memory: 8 GB, our estimate of the smallest laptops with these processors. Screens: 5:4 and 21:9 were not built into laptops; less than 1920×1080 no longer with these processors, our estimate (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "AMD Radeon(TM) 890M Graphics", "device_id": "0x150E", "class": "laptop", "vram_mb": 512, "speed": 464, "share": 0.002009, "chip": {"cores": [24], "least_memory_gb": 8}},
+    {"name": "AMD Radeon(TM) 860M Graphics", "device_id": "0x1114", "class": "laptop", "vram_mb": 512, "speed": 240, "share": 0.002009, "chip": {"cores": [16], "least_memory_gb": 8}},
+    {"name": "AMD Radeon(TM) 840M Graphics", "device_id": "0x1114", "class": "laptop", "vram_mb": 512, "speed": 116, "share": 0.001064, "chip": {"cores": [12], "least_memory_gb": 8}},
+    {"name": "AMD Radeon(TM) 840M Graphics", "device_id": "0x1902", "class": "laptop", "vram_mb": 512, "speed": 116, "share": 0.000946, "chip": {"cores": [12], "least_memory_gb": 8}},
+    {"name": "AMD Radeon(TM) 880M Graphics", "device_id": "0x150E", "class": "laptop", "vram_mb": 512, "speed": 348, "share": 0.000827, "chip": {"cores": [16, 20], "least_memory_gb": 8}},
+    {"name": "AMD Radeon(TM)  860M Graphics", "device_id": "0x1114", "class": "laptop", "vram_mb": 512, "speed": 240, "share": 0.000591, "chip": {"cores": [16], "least_memory_gb": 8}},
+    {"name": "AMD Radeon 860M Graphics", "device_id": "0x1114", "class": "laptop", "vram_mb": 512, "speed": 240, "share": 0.000118, "chip": {"cores": [16], "least_memory_gb": 8}},
+    {"name": "AMD Radeon(TM)  840M Graphics", "device_id": "0x1114", "class": "laptop", "vram_mb": 512, "speed": 116, "share": 0.000118, "chip": {"cores": [12], "least_memory_gb": 8}}
+   ]
+  },
+  {
+   "id": "amd/polaris",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz; architecture: as Dawn's gpu_info.json names these numbers; speed: tenths of a TFLOPS in single precision at the boost clock, and memory sizes: https://en.wikipedia.org/wiki/Radeon_500_series, Radeon_400_series, Radeon_RX_6000_series, Radeon_RX_7000_series; memory: a size less what Direct3D keeps back, our estimate", "collected_at": "2026-12-26"},
+   "vendor": "amd",
+   "architecture": "gcn-4",
+   "sold_in": [
+    {"class": "desktop", "least_cores": 4, "least_memory_gb": 8, "no_screens": [], "reference": "our estimate, as for nvidia/turing: the cards also went into older computers with 4 threads; 2 threads and less than 8 GB are left out (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "Radeon RX 580 Series", "device_id": "0x67DF", "class": "desktop", "vram_mb": 8156, "speed": 62, "share": 0.002719},
+    {"name": "AMD Radeon RX 580 2048SP", "device_id": "0x6FDF", "class": "desktop", "vram_mb": 8156, "speed": 51, "share": 0.002246},
+    {"name": "Radeon RX 570 Series", "device_id": "0x67DF", "class": "desktop", "vram_mb": 4060, "speed": 51, "share": 0.000946},
+    {"name": "Radeon RX 590 Series", "device_id": "0x67DF", "class": "desktop", "vram_mb": 8156, "speed": 71, "share": 0.000473},
+    {"name": "Radeon (TM) RX 470 Graphics", "device_id": "0x67DF", "class": "desktop", "vram_mb": 4060, "speed": 49, "share": 0.000236},
+    {"name": "Radeon (TM) RX 480 Graphics", "device_id": "0x67DF", "class": "desktop", "vram_mb": 8156, "speed": 58, "share": 0.000118},
+    {"name": "AMD Radeon RX590 GME", "device_id": "0x6FDF", "class": "desktop", "vram_mb": 8156, "speed": 64, "share": 0.000118}
+   ]
+  },
+  {
+   "id": "amd/navi-24",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz; architecture: as Dawn's gpu_info.json names these numbers; speed: tenths of a TFLOPS in single precision at the boost clock, and memory sizes: https://en.wikipedia.org/wiki/Radeon_500_series, Radeon_400_series, Radeon_RX_6000_series, Radeon_RX_7000_series; memory: a size less what Direct3D keeps back, our estimate", "collected_at": "2026-12-26"},
+   "vendor": "amd",
+   "architecture": "rdna-2",
+   "sold_in": [
+    {"class": "desktop", "least_cores": 4, "least_memory_gb": 8, "no_screens": [], "reference": "our estimate, as for nvidia/turing: the cards also went into older computers with 4 threads; 2 threads and less than 8 GB are left out (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "AMD Radeon RX 6400", "device_id": "0x743F", "class": "desktop", "vram_mb": 4060, "speed": 36, "share": 0.002128},
+    {"name": "AMD Radeon RX 6500 XT", "device_id": "0x743F", "class": "desktop", "vram_mb": 4060, "speed": 58, "share": 0.000236}
+   ]
+  },
+  {
+   "id": "amd/navi-2x",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz; architecture: as Dawn's gpu_info.json names these numbers; speed: tenths of a TFLOPS in single precision at the boost clock, and memory sizes: https://en.wikipedia.org/wiki/Radeon_500_series, Radeon_400_series, Radeon_RX_6000_series, Radeon_RX_7000_series; memory: a size less what Direct3D keeps back, our estimate", "collected_at": "2026-12-26"},
+   "vendor": "amd",
+   "architecture": "rdna-2",
+   "sold_in": [
+    {"class": "desktop", "least_cores": 4, "least_memory_gb": 8, "no_screens": [], "reference": "our estimate, as for nvidia/turing: the cards also went into older computers with 4 threads; 2 threads and less than 8 GB are left out (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "AMD Radeon RX 6600", "device_id": "0x73FF", "class": "desktop", "vram_mb": 8156, "speed": 89, "share": 0.001418},
+    {"name": "AMD Radeon RX 6650 XT", "device_id": "0x73EF", "class": "desktop", "vram_mb": 8156, "speed": 108, "share": 0.000946},
+    {"name": "AMD Radeon RX 6600 XT", "device_id": "0x73FF", "class": "desktop", "vram_mb": 8156, "speed": 106, "share": 0.000827},
+    {"name": "AMD Radeon RX 6700", "device_id": "0x73DF", "class": "desktop", "vram_mb": 10204, "speed": 113, "share": 0.000827},
+    {"name": "AMD Radeon RX 6700 XT", "device_id": "0x73DF", "class": "desktop", "vram_mb": 12252, "speed": 132, "share": 0.000709},
+    {"name": "AMD Radeon RX 6800 XT", "device_id": "0x73BF", "class": "desktop", "vram_mb": 16348, "speed": 207, "share": 0.000591},
+    {"name": "AMD Radeon RX 6750 XT", "device_id": "0x73DF", "class": "desktop", "vram_mb": 12252, "speed": 133, "share": 0.000118},
+    {"name": "AMD Radeon RX 6800", "device_id": "0x73BF", "class": "desktop", "vram_mb": 16348, "speed": 162, "share": 0.000118},
+    {"name": "AMD Radeon RX 6900 XT", "device_id": "0x73BF", "class": "desktop", "vram_mb": 16348, "speed": 230, "share": 0.000118}
+   ]
+  },
+  {
+   "id": "amd/navi-3x",
+   "version": 1,
+   "source": {"origin": "public", "reference": "names, device numbers and shares: Windows Chrome in https://github.com/apify/fingerprint-suite/blob/c4b0abb502cd18bfbe04d400a31f67135e332953/packages/fingerprint-generator/src/data_files/fingerprint-network-definition.zip (Apache-2.0), numbers checked with https://pci-ids.ucw.cz; architecture: as Dawn's gpu_info.json names these numbers; speed: tenths of a TFLOPS in single precision at the boost clock, and memory sizes: https://en.wikipedia.org/wiki/Radeon_500_series, Radeon_400_series, Radeon_RX_6000_series, Radeon_RX_7000_series; memory: a size less what Direct3D keeps back, our estimate", "collected_at": "2026-12-26"},
+   "vendor": "amd",
+   "architecture": "rdna-3",
+   "sold_in": [
+    {"class": "desktop", "least_cores": 4, "least_memory_gb": 8, "no_screens": [], "reference": "our estimate, as for nvidia/turing: the cards also went into older computers with 4 threads; 2 threads and less than 8 GB are left out (2026-12-26)"}
+   ],
+   "cards": [
+    {"name": "AMD Radeon RX 7600", "device_id": "0x7480", "class": "desktop", "vram_mb": 8156, "speed": 218, "share": 0.001537},
+    {"name": "AMD Radeon RX 7600 XT", "device_id": "0x7480", "class": "desktop", "vram_mb": 16348, "speed": 226, "share": 0.000473},
+    {"name": "AMD Radeon RX 7800 XT", "device_id": "0x747E", "class": "desktop", "vram_mb": 16348, "speed": 373, "share": 0.000473},
+    {"name": "AMD Radeon RX 7900 XTX", "device_id": "0x744C", "class": "desktop", "vram_mb": 24540, "speed": 614, "share": 0.000473},
+    {"name": "AMD Radeon RX 7900 GRE", "device_id": "0x744C", "class": "desktop", "vram_mb": 16348, "speed": 460, "share": 0.000355},
+    {"name": "AMD  Radeon RX 7800 XT", "device_id": "0x747E", "class": "desktop", "vram_mb": 16348, "speed": 373, "share": 0.000236},
+    {"name": "AMD Radeon RX 7700 XT", "device_id": "0x747E", "class": "desktop", "vram_mb": 12252, "speed": 352, "share": 0.000118},
+    {"name": "AMD Radeon RX 7900 XT", "device_id": "0x744C", "class": "desktop", "vram_mb": 20444, "speed": 516, "share": 0.000118}
+   ]
+  }
+ ]
+}

@@ -57,13 +57,13 @@ fn the_engine_reads_what_genuine_chrome_recorded() {
 
 #[test]
 fn a_card_nobody_recorded_gets_a_set_of_its_own() {
-    let name = "AMD Radeon(TM) Graphics";
-    let read = || reading_of("AMD", name, "(0x00001638)");
+    let name = "AMD Radeon(TM) R3 Graphics";
+    let read = || reading_of("AMD", name, "(0x000098E4)");
     let set = record(read(), &computer("laptop", name, 128)).expect("a set");
     assert!(
         set.id
             .0
-            .starts_with("this-computer/amd-radeon-tm-graphics-")
+            .starts_with("this-computer/amd-radeon-tm-r3-graphics-")
     );
     assert_eq!(set.source().origin, Origin::ThisComputer);
     assert_eq!(

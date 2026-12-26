@@ -19,6 +19,8 @@ pub struct Context {
     pub cookies: Vec<Cookie>,
     /// The profile's `user-data` folder.
     pub user_data: std::path::PathBuf,
+    /// Its databases were compacted.
+    pub compacted: bool,
     /// Kinds of storage present, by origin.
     pub storage: BTreeMap<String, Vec<StorageType>>,
     /// Clipboard text.
