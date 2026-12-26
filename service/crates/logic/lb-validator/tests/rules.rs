@@ -6,6 +6,7 @@ mod breakages;
 use std::path::Path;
 
 use breakages::{Case, broken, mac};
+use lb_catalog::records::Origin;
 use lb_catalog::{Catalog, builtin};
 use lb_platform::host::{HostFacts, HostGpu};
 use lb_profile_schema::device::os::OsName;
@@ -146,4 +147,26 @@ fn the_report_scores_and_orders_findings() {
         "errors first"
     );
     assert_eq!(report_of(profile(), &catalog).score, 100);
+}
+
+#[test]
+fn graphics_of_the_processor_come_with_its_threads() {
+    let mut catalog = catalogue();
+    let mut set = catalog.gpu_sets[0].clone();
+    set.id.0 = "this-computer/own-1a2b3c4d".into();
+    set.source.origin = Origin::ThisComputer;
+    set.unmasked_renderer =
+        "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 ps_5_0, D3D11)".into();
+    let own = set.reference();
+    catalog.gpu_sets.push(set);
+    catalog.own = Some(own.clone());
+    let mut case = case();
+    case.host = Some(OsName::Windows);
+    case.facts.gpus = vec![HostGpu::new("AMD Radeon(TM) Graphics", Some(512))];
+    case.facts.cores = 12;
+    case.profile["device"]["gpu"] = json!(own);
+    case.profile["device"]["cpu"]["cores"] = json!(12);
+    assert_eq!(findings_of(&case, &catalog, "gpu.sold_together"), 0);
+    case.profile["device"]["cpu"]["cores"] = json!(8);
+    assert_eq!(findings_of(&case, &catalog, "gpu.sold_together"), 1);
 }

@@ -31,6 +31,9 @@ Recording every card there is by hand is out of reach, and lists of other people
 - It is read once an engine is installed, by the first profile that is made if that comes earlier, and again when the
   adapters or Chrome's major version changed. A computer whose only card was recorded in genuine Chrome is not read.
   Software that draws in place of a missing card is refused.
+- Graphics that are a part of the processor (Intel's without memory of their own, AMD's "… Graphics") are sold with that
+  processor and no other, so a profile with them has this computer's number of logical processors. What the lists know of
+  the weakest computer with a card gives way to the computer at hand: it has its own card, however weak it is.
 - The set goes with a profile in a transfer file (`gpu-set.json`). There it serves this profile only: it is not offered
   to others, as it is not known to fit that computer.
 

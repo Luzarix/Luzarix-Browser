@@ -4,13 +4,16 @@
 //! catalogue has such a set, of its architecture, not faster and with no more video memory (ADR 0015). A card of laptops
 //! comes only with as many logical processors as the weakest laptop with it had: where the profile may not claim so many,
 //! another card or form is drawn. The set the service read of the computer's own card (ADR 0017) goes before all that:
-//! then it and the cards of its architecture are the choice.
+//! then it and the cards of its architecture are the choice, and what is known of the computers sold with a card gives way
+//! to the computer at hand.
 
 use lb_api::methods::fingerprint::generate::DeviceClass;
 use lb_catalog::Catalog;
+use lb_catalog::chip::AtHand;
 use lb_catalog::family;
 use lb_catalog::host_gpu::{draws_like, memory_fits, vendor_fits};
 use lb_catalog::records::Origin;
+use lb_catalog::records::cards::SoldIn;
 use lb_catalog::records::gpu::GpuSetRecord;
 use lb_platform::host::HostFacts;
 use lb_profile_schema::device::os::OsName;
@@ -63,9 +66,28 @@ fn like_the_gpu<'a>(from: &Choice<'a>, class: DeviceClass) -> Vec<&'a GpuSetReco
     sets
 }
 
+/// Processors and memory of the computer the profile runs on.
+fn at_hand(from: &Choice<'_>) -> AtHand {
+    AtHand {
+        cores: from.host.map_or(0, |h| h.cores),
+        memory_gb: from.host.map_or(0, |h| h.memory_gb),
+    }
+}
+
+/// What the weakest computer sold with the set's card had.
+pub fn sold(from: &Choice<'_>, set: &GpuSetRecord) -> Option<SoldIn> {
+    from.catalog.sold_with(set, at_hand(from))
+}
+
+/// The logical processors that go with the set's card, where one number is known and the profile can have it.
+pub fn chip_cores(from: &Choice<'_>, set: &GpuSetRecord) -> Option<u16> {
+    let cores = from.catalog.chip_cores(set, at_hand(from))?;
+    (cores <= from.most_cores).then_some(cores)
+}
+
 /// The logical processors of the weakest computer sold with the set's card.
 fn least_cores(from: &Choice<'_>, set: &GpuSetRecord) -> u16 {
-    family::sold_in(&from.catalog.gpu_cards, set).map_or(0, |sold| sold.least_cores)
+    sold(from, set).map_or(0, |sold| sold.least_cores)
 }
 
 fn candidates<'a>(from: &Choice<'a>, class: DeviceClass) -> Vec<&'a GpuSetRecord> {

@@ -1,7 +1,7 @@
 //! The whole generation: request + seed → device model and the profile's seed.
 
 use lb_api::methods::fingerprint::generate::{DeviceClass, FingerprintRequest};
-use lb_catalog::{Catalog, family};
+use lb_catalog::Catalog;
 use lb_platform::host::HostFacts;
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::noise::Noise;
@@ -72,12 +72,13 @@ fn sold_parts(
     let draws = |step: &str| Draws::new(seed, step);
     let (catalog, os) = (from.catalog, from.os);
     let gpu = steps::gpu::gpu(from, class, &mut draws("gpu"))?;
-    let sold = family::sold_in(&catalog.gpu_cards, gpu);
+    let sold = steps::gpu::sold(from, gpu);
+    let sold = sold.as_ref();
     let hardware = steps::hardware::hardware(
         from,
         class,
         &request.constraints,
-        sold,
+        (gpu, sold),
         &mut draws("hardware"),
     )?;
     let screen = steps::screen::screen(
