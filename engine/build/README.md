@@ -22,7 +22,7 @@ on an NTFS disk (one Chromium version at a time) and 32 GB of memory.
 | `fetch.py` | Source tarball (SHA-256 checked, resumable), ungoogled-chromium and ungoogled-chromium-windows at the pinned commits, unpacking, the optimisation profile (PGO) of the same Chrome |
 | `apply.py` | `--stage base` once per version: pruning, toolchain downloads, both ungoogled series, domain substitution, Rust toolchain; `--stage luzarix` on every change: the Luzarix series and `src/luzarix`, keeping modification times |
 | `configure.py` | `out/<config>/args.gn` (ungoogled flags + `gn_args/windows_x64_<config>.gn`), GN bootstrap, `gn gen`, bindgen and Crubit |
-| `build.py` | ninja; `--keep-going`, `--time-budget <minutes>` (resumable), every run logged |
+| `build.py`, `process_tree.py` | ninja; `--keep-going`, `--time-budget <minutes>` (resumable; compilers and the linker end with ninja, so the state can be packed), every run logged |
 | `package.py` | Reproducible engine zip, symbols zip, file map, signed release manifest (`docs/engines.md`) |
 | `probe.py` | Starts a built engine headless on a page served from memory; prints the full version, what it drew, the WebGL renderer, `navigator.webdriver` |
 | `fetch_artifact.py`, `symbols.py` | A released engine or its symbols, signature and hashes checked |
