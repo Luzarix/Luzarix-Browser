@@ -1,16 +1,3 @@
-diff --git a/chrome/browser/extensions/chrome_extensions_browser_client.cc b/chrome/browser/extensions/chrome_extensions_browser_client.cc
---- a/chrome/browser/extensions/chrome_extensions_browser_client.cc
-+++ b/chrome/browser/extensions/chrome_extensions_browser_client.cc
-@@ -290,7 +290,8 @@
-   static bool registered = RegisterTransformers();
-   CHECK(registered);
- 
--  SetCurrentChannel(chrome::GetChannel());
-+  // Luzarix: the extension APIs of Chrome's stable channel.
-+  SetCurrentChannel(version_info::Channel::STABLE);
- }
- 
- ChromeExtensionsBrowserClient::~ChromeExtensionsBrowserClient() = default;
 diff --git a/extensions/browser/DEPS b/extensions/browser/DEPS
 --- a/extensions/browser/DEPS
 +++ b/extensions/browser/DEPS
