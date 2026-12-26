@@ -224,7 +224,8 @@ type ProfileStateChanged struct {
 	Status RunStatus `json:"status"`
 	// Engine version of the run.
 	Engine *EngineVersion `json:"engine,omitzero"`
-	// Why a start failed or the engine stopped (`crashed`).
+	// Why a start failed or the engine stopped (`crashed`), or why nothing was started (`stopped`: the proxy of the
+	// profile does not answer).
 	Error *string `json:"error,omitzero"`
 	// Client whose call caused it; absent when the service itself did.
 	By *string `json:"by,omitzero"`

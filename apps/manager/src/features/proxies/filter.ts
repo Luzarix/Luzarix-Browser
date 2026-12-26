@@ -2,9 +2,10 @@
 
 import { EXIT_SYSTEMS } from "@/shared/api/proxy-types";
 import type { ProxyInfo } from "@/shared/api/types";
+import { looksLikeHome } from "@/shared/lib/proxy-home";
 
-/** Every proxy, those that worked at the last check, or those that did not. */
-export type StateChoice = "all" | "working" | "failed";
+/** Every proxy, those that worked at the last check, those of them that look like a home line, or those that did not work. */
+export type StateChoice = "all" | "working" | "home" | "failed";
 
 export interface ProxyFilter {
   search: string;
@@ -14,6 +15,7 @@ export interface ProxyFilter {
 export const NO_PROXY_FILTER: ProxyFilter = { search: "", state: "all" };
 
 function inState(proxy: ProxyInfo, state: StateChoice): boolean {
+  if (state === "home") return looksLikeHome(proxy.last_check);
   return state === "all" || (proxy.last_check !== undefined && proxy.last_check.ok === (state === "working"));
 }
 

@@ -4,7 +4,7 @@ import type { ProxyInfo } from "@/shared/api/types";
 import { Button } from "@/shared/ui/button";
 import { PageHeader } from "@/shared/ui/page-header";
 import { SearchInput } from "@/shared/ui/search-input";
-import { Segmented } from "@/shared/ui/segmented";
+import { Segmented, type SegmentedOption } from "@/shared/ui/segmented";
 import type { ProxyFilter, StateChoice } from "./filter";
 import { ServiceSelect } from "./service-select";
 import type { ProxiesState } from "./use-proxies";
@@ -46,9 +46,10 @@ function CheckAll({ state, shown, offline }: Pick<ToolbarProps, "state" | "shown
 export function Toolbar({ state, filter, onFilter, shown, offline, service, onService, onAdd }: ToolbarProps) {
   const { t, tp } = useI18n();
   const total = state.proxies.length;
-  const states: { value: StateChoice; label: string }[] = [
+  const states: SegmentedOption<StateChoice>[] = [
     { value: "all", label: t("filter.all") },
     { value: "working", label: t("proxies.state_working") },
+    { value: "home", label: t("proxies.state_home"), hint: t("proxies.home_hint") },
     { value: "failed", label: t("proxies.state_failed") },
   ];
   const count = shown.length === total ? tp("proxies.total", total) : t("proxies.count", { shown: shown.length, total });

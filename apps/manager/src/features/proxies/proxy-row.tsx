@@ -1,11 +1,12 @@
-import { Globe, LoaderCircle, Pencil, RefreshCw, Shuffle, Trash2, TriangleAlert } from "lucide-react";
+import { Globe, House, LoaderCircle, Pencil, RefreshCw, Shuffle, Trash2, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { EXIT_SYSTEMS } from "@/shared/api/proxy-types";
 import type { ProxyInfo } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
 import { relativeTime } from "@/shared/lib/format";
-import { movesByItself } from "@/shared/lib/proxy-moves";
 import { proxyFailure } from "@/shared/lib/proxy-failure";
+import { looksLikeHome, telltales } from "@/shared/lib/proxy-home";
+import { movesByItself } from "@/shared/lib/proxy-moves";
 import { Button } from "@/shared/ui/button";
 import { Chip } from "@/shared/ui/chip";
 import { Flag } from "@/shared/ui/flag";
@@ -38,7 +39,9 @@ function Exit({ proxy, checking }: { proxy: ProxyInfo; checking: boolean }) {
     );
   }
   if (!check.exit) return <span className="truncate text-text-2">{t("proxies.place_unknown")}</span>;
-  const place = [[check.exit.city, check.exit.country].filter(Boolean).join(", "), check.system && EXIT_SYSTEMS[check.system]].filter(Boolean).join(" · ");
+  const place = [check.exit.city, check.exit.country].filter(Boolean).join(", ");
+  const system = check.system && EXIT_SYSTEMS[check.system];
+  const foreign = telltales(check).includes("system");
   const moves = movesByItself(check);
   return (
     <span className="flex min-w-0 items-center gap-2" title={check.exit.ips.join(", ")}>
@@ -46,9 +49,17 @@ function Exit({ proxy, checking }: { proxy: ProxyInfo; checking: boolean }) {
       <span className="flex min-w-0 flex-col">
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate">{check.exit.ips[0]}</span>
-          {moves && <Chip tone="warning" className="shrink-0" title={t("proxies.moves_hint", { minutes: moves })}>{t("proxies.moves")}</Chip>}
+          {looksLikeHome(check) && <span title={t("proxies.home_hint")} className="shrink-0 text-success"><House className="size-3.5" /></span>}
+          {moves && (
+            <Chip tone="warning" className="shrink-0 max-[1100px]:size-5 max-[1100px]:justify-center max-[1100px]:p-0" title={t("proxies.moves_hint", { minutes: moves })}>
+              <Shuffle className="size-3 min-[1100px]:hidden" /><span className="max-[1100px]:sr-only">{t("proxies.moves")}</span>
+            </Chip>
+          )}
         </span>
-        {place && <span className="truncate text-[12px] text-text-2" title={check.system && t("proxies.system_hint", { system: EXIT_SYSTEMS[check.system] })}>{place}</span>}
+        <span className="truncate text-[12px] text-text-2">
+          {place}
+          {system && <span title={foreign ? t("proxies.system_hint", { system }) : undefined} className={cn(foreign && "text-warning")}>{place && " · "}{system}</span>}
+        </span>
       </span>
     </span>
   );
@@ -82,7 +93,7 @@ export function ProxyRow({ proxy, checking, actions }: { proxy: ProxyInfo; check
       <Chip className="w-fit px-2 text-[11px] uppercase">{proxy.protocol}</Chip>
       <Exit proxy={proxy} checking={checking} />
       <span className="text-text-2 tabular-nums">{check?.ok && check.latency_ms !== undefined ? t("proxies.milliseconds", { count: check.latency_ms }) : "—"}</span>
-      <span>{check?.ok && check.exit ? (check.exit.udp ? <Chip tone="success">UDP</Chip> : <Chip>TCP</Chip>) : "—"}</span>
+      <span>{check?.ok && check.exit ? (check.exit.udp ? <Chip tone="success">UDP</Chip> : <Chip tone="warning" title={t("proxies.no_udp_hint")}>TCP</Chip>) : "—"}</span>
       <span className="text-text-2 tabular-nums">{proxy.used_by}</span>
       <span className="truncate text-[12.5px] text-text-2">{when ?? "—"}</span>
       <span className="flex justify-end gap-0.5 [&_button]:size-7">

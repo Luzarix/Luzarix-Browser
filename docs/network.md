@@ -173,8 +173,13 @@ themselves never change. Code: `lb-service` `runtime/exit_values.rs`; test: `lb-
    as one without UDP: a run that begins without it has no HTTP/3 and no WebRTC address outside until its end. Code:
    `lb-proxy-check` `route.rs`, `lb-udp-relay` `probe.rs`.
 
-A failure leaves the values unresolved (the run uses `en-US` / `UTC`, the next start tries again) and raises
-`profile.warning` with the message key `network.geo_unresolved` (argument `reason`). Code: `lb-geo`; tests with a
+A proxy that says nothing is asked three times, 8 seconds each. When it stays silent, a profile without values yet does
+not run: it goes back to `stopped` with the reason and raises `profile.warning` with the message key `network.no_exit`
+(argument `reason`). Sites would see a clock and languages (`en-US` / `UTC`) of another place than its address, and a
+run that begins without knowing whether the proxy carries UDP stays without it. A stop during the wait ends it at once.
+A profile whose languages and time zone the user has set runs, and one whose values are known keeps them. Without a
+proxy, or when only the place of the address is not known, the profile runs with the fallbacks, raises
+`network.geo_unresolved` (argument `reason`), and the next start tries again. Code: `lb-geo`; tests with a
 generated database of documentation address ranges (`tools/geo/make_test_mmdb.py`).
 
 ## Proxy checks
@@ -201,9 +206,10 @@ address during the visit. It is not the only cause: genuine Chrome behind the sa
 WebRTC) was marked through Windows exits too, 6 of 6. The browser cannot change the handshake, only another proxy can.
 HTTP/3 has no such handshake, but sites open with TCP.
 
-`tls.peet.ws/api/all` shows a caller its own handshake; the check asks it through the proxy (`last_check.system`:
-`windows`, `linux`, `apple`), again only when the exit address changed. It learns the proxy's address and nothing of the
-profile. With `service` given, only that service is asked. Code: `lb-geo` `exit_system.rs`.
+`tls.peet.ws/api/all` and `tcpip.incolumitas.com/classify` show a caller its own handshake; the check asks the first of
+them through the proxy, the other when the first gives no answer within 2.5 seconds (`last_check.system`: `windows`,
+`linux`, `apple`), again only when the exit address changed. They learn the proxy's address and nothing of the profile.
+With `service` given, only that service is asked. Code: `lb-geo` `exit_system.rs`.
 
 ### Proxies that change their address
 

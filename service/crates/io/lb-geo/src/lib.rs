@@ -18,6 +18,6 @@ pub mod zones;
 
 pub use error::{GeoError, GeoResult};
 pub use exit_ip::{DEFAULT_SERVICES, ExitIps, Look, exit_ips, look};
-pub use exit_system::{SYSTEM_SERVICE, exit_system};
+pub use exit_system::{SYSTEM_SERVICES, exit_system};
 pub use geoip_db::{GeoIpDb, Place};
 pub use locate::{Located, locate};

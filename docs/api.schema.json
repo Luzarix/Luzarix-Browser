@@ -9524,7 +9524,7 @@
             "string",
             "null"
           ],
-          "description": "Why a start failed or the engine stopped (`crashed`)."
+          "description": "Why a start failed or the engine stopped (`crashed`), or why nothing was started (`stopped`: the proxy of the\nprofile does not answer)."
         },
         "by": {
           "type": [

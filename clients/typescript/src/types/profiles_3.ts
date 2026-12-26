@@ -141,7 +141,10 @@ export interface ProfileStateChanged {
   status: RunStatus;
   /** Engine version of the run. */
   engine?: EngineVersion | null;
-  /** Why a start failed or the engine stopped (`crashed`). */
+  /**
+   * Why a start failed or the engine stopped (`crashed`), or why nothing was started (`stopped`: the proxy of
+   * the profile does not answer).
+   */
   error?: string | null;
   /** Client whose call caused it; absent when the service itself did. */
   by?: string | null;
