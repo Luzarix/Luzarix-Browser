@@ -23,8 +23,10 @@ impl Catalog {
 
     /// What the weakest computer sold with the set's card had.
     pub fn sold_with(&self, set: &GpuSetRecord, at_hand: AtHand) -> Option<SoldIn> {
-        let mut sold = family::sold_in(&self.gpu_cards, set)?.clone();
-        if self.is_own(set) {
+        let listed = family::sold_in(&self.gpu_cards, set).cloned();
+        let own = self.is_own(set);
+        let mut sold = listed.or_else(|| unlisted(set).filter(|_| own))?;
+        if own {
             let least = |listed: u16, real: u16| if real == 0 { listed } else { listed.min(real) };
             sold.least_cores = least(sold.least_cores, at_hand.cores);
             sold.least_memory_gb = least(sold.least_memory_gb, at_hand.memory_gb);
@@ -42,6 +44,26 @@ impl Catalog {
 /// Intel's graphics in a processor have next to no memory of their own, in MiB; its cards have gigabytes, under names of
 /// the same kind.
 const OWN_MEMORY_MB: u32 = 1024;
+
+/// A card with more memory than this, in MiB, that no list knows: our estimate is that it is not paired with fewer
+/// logical processors and less memory (GB) than every generation that is listed.
+const UNLISTED_CARD_MB: u32 = 3 * 1024;
+const LEAST_WITH_A_CARD: AtHand = AtHand {
+    cores: 4,
+    memory_gb: 8,
+};
+
+/// What is assumed of the computers with a card nobody listed; nothing of a small or old one.
+fn unlisted(set: &GpuSetRecord) -> Option<SoldIn> {
+    let large = set.vram_mb.is_some_and(|mb| mb > UNLISTED_CARD_MB);
+    (large && !in_processor(set)).then(|| SoldIn {
+        class: set.classes.first().cloned().unwrap_or_default(),
+        least_cores: LEAST_WITH_A_CARD.cores,
+        least_memory_gb: LEAST_WITH_A_CARD.memory_gb,
+        no_screens: Vec::new(),
+        reference: "our estimate".into(),
+    })
+}
 
 /// Whether the set's card is a part of a processor. AMD's are told by name, as the memory set aside for them can be of
 /// any size: `AMD Radeon(TM) Graphics`, `AMD Radeon 780M Graphics`, but not `Radeon(TM) RX 460 Graphics`.

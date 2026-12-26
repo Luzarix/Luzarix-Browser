@@ -8,6 +8,7 @@ use lb_catalog::{Catalog, builtin};
 use lb_generator::generate;
 use lb_platform::host::{HostFacts, HostGpu, HostScreen};
 use lb_profile_schema::Seed;
+use lb_profile_schema::device::Device;
 use lb_profile_schema::device::battery::Battery;
 
 fn catalogue() -> Catalog {
@@ -187,6 +188,26 @@ fn a_card_of_a_listed_generation_has_sisters_and_its_computer_may_be_weak() {
     }
     assert!(seen.len() >= 2, "{seen:#?}");
     assert!(seen.keys().any(|r| r.contains("0x00002D59")), "{seen:#?}");
+}
+
+#[test]
+fn a_card_nobody_listed_is_in_no_weak_computer_but_its_own() {
+    let catalog = with_own("AMD, AMD Radeon RX 6600 (0x000073FF)", "desktop", 8156);
+    let models = |cores: u16, memory_gb: u16| {
+        let host = HostFacts {
+            os: "windows",
+            cores,
+            memory_gb,
+            gpus: vec![HostGpu::new("AMD Radeon RX 6600", Some(8156))],
+            ..Default::default()
+        };
+        let request = FingerprintRequest::default();
+        let model = |n| generate(&request, &seed(n), &catalog, false, Some(&host)).expect("model");
+        (0..300).map(|n| model(n).device).collect::<Vec<_>>()
+    };
+    let weak = |d: &Device| d.cpu.cores < 4 || d.memory_gb.0 < 8;
+    assert!(!models(12, 16).iter().any(weak));
+    assert!(models(2, 4).iter().all(|d| d.cpu.cores == 2));
 }
 
 fn with_screen(host: HostFacts) -> HostFacts {
