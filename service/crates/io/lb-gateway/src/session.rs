@@ -19,6 +19,7 @@ use crate::accounting::Counted;
 use crate::associate::associate;
 use crate::codes::reply_code;
 use crate::exit_move::{Pulse, left_behind};
+use crate::names::home::is_of_home;
 use crate::route::{Route, Routes, Way};
 use crate::{Limits, Shared};
 
@@ -111,6 +112,7 @@ async fn resolve(mut engine: TcpStream, route: &Route, target: &Destination) {
     };
     let resolved = match route.way() {
         Way::Upstream(_) if is_localhost(host) => Ok(vec![IpAddr::V4(Ipv4Addr::LOCALHOST)]),
+        Way::Upstream(_) if is_of_home(host) => route.names.addresses(route, host).await,
         Way::Upstream(upstream) => match upstream.resolve(host).await {
             Err(UpstreamError::ResolveUnsupported) => route.names.addresses(route, host).await,
             resolved => resolved,
