@@ -18,6 +18,7 @@ use crate::service::Service;
 const LIMIT: Duration = Duration::from_secs(20);
 
 /// Looks beside the start of a profile behind a proxy, and warns with `network.exit_system` when the systems differ.
+/// Asked once the exit is measured: the first datagrams of that may have moved the session to another device.
 pub(crate) fn compare(service: &Arc<Service>, id: &ProfileId, way: &Way) {
     if std::env::var_os(OFFLINE).is_some() {
         return;

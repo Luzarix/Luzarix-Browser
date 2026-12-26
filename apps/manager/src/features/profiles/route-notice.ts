@@ -6,8 +6,8 @@ import type { Notice } from "@/shared/api/types";
 import { useLatest } from "@/shared/lib/hooks";
 import { useToast } from "@/shared/ui/toaster";
 
-/** What the service tells about the route of a profile: its proxy leaves in another country or by another system, its place is unknown. */
-const TOLD = ["network.exit_moved", "network.exit_system", "network.geo_unresolved"];
+/** What the service tells about the route of a profile: its proxy leaves in another country or by another system, does not answer, its place is unknown. */
+const TOLD = ["network.exit_moved", "network.exit_system", "network.no_exit", "network.geo_unresolved"];
 
 export interface RouteWarning {
   id: string;
@@ -28,7 +28,7 @@ export function namedCountries(args: Record<string, string>, language: string): 
   return Object.fromEntries(Object.entries(args).map(([key, value]) => [key, /^[A-Z]{2}$/.test(value) ? (names.of(value) ?? value) : value]));
 }
 
-/** Tells in the corner of the window, on every screen, when the place of a profile's route changed or is not known. */
+/** Tells in the corner of the window, on every screen, when the place of a profile's route changed or is not known, or its proxy is silent. */
 export function useRouteNotice(): void {
   const { t, language } = useI18n();
   const toast = useToast();
