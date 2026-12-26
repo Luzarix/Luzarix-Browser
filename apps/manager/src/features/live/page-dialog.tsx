@@ -31,6 +31,7 @@ const ANSWERS: Record<PageDialog["kind"], { yes: string; no?: string }> = {
   beforeunload: { yes: "live.leave", no: "live.stay" },
   login: { yes: "live.sign_in", no: "confirm.cancel" },
   permission: { yes: "live.allow", no: "live.block" },
+  insecure_site: { yes: "live.go_on", no: "live.go_back" },
 };
 
 function DialogForm({ dialog, answer }: { dialog: PageDialog; answer: (answer: DialogAnswer) => void }) {

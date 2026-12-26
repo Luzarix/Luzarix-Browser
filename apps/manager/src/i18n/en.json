@@ -694,6 +694,8 @@
   "live.block": "Block",
   "live.leave": "Leave",
   "live.stay": "Stay",
+  "live.go_on": "Continue to site",
+  "live.go_back": "Go back",
   "live.leave_page": "Leave the page? Changes you made may not be saved.",
   "live.sign_in": "Sign in",
   "live.username": "Username",
