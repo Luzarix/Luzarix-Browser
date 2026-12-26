@@ -72,6 +72,7 @@ class HostDataKeyProvider : public os_crypt_async::KeyProvider {
 }  // namespace
 
 void ExpectHostDataKey() {
+  hooks::ExpectProfileKey();
   HostKey& state = State();
   base::AutoLock guard(state.lock);
   state.expected = true;

@@ -27,8 +27,10 @@ std::optional<std::vector<uint8_t>> UnwrapDbscKey(
 
 // Software-backed UnexportableKeyProvider whose wrapped keys are sealed under
 // the profile's data key ("l10", Conflict 31, plan §4.6 row 3, spike A-06).
-// Returns nullptr when the host runs without a profile data key so Chromium
-// falls back to its own platform provider.
+// A host has one before its first key arrives: whether session keys can be
+// made must not depend on a TPM of the computer, or a profile would lose its
+// bound sessions on one without. Returns nullptr when no profile data key is
+// there or expected, so Chromium falls back to its own platform provider.
 std::unique_ptr<crypto::UnexportableKeyProvider> MakeDbscKeyProvider();
 
 }  // namespace luzarix::hooks

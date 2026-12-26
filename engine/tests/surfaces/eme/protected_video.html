@@ -46,6 +46,7 @@ async function everything() {
   const first = await ask(SYSTEM);
   if (first.error) return {first: first.error};
   const report = {first: 'granted', name: first.keySystem, video: {}, audio: {}, systems: {}};
+  report.plain_hevc = MediaSource.isTypeSupported(VIDEO.hevc);
   const {distinctiveIdentifier, persistentState, sessionTypes} = first.getConfiguration();
   report.configuration = [distinctiveIdentifier, persistentState, ...sessionTypes];
   for (const [name, contentType] of Object.entries(VIDEO)) {

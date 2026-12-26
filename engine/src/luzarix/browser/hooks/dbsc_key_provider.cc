@@ -73,9 +73,8 @@ class SealedAttestationKey
 
 class SealedDbscProvider : public crypto::UnexportableKeyProvider {
  public:
-  explicit SealedDbscProvider(ProfileDataKey encryption_key)
-      : inner_(crypto::GetSoftwareUnsecureUnexportableKeyProvider()),
-        encryption_key_(encryption_key) {}
+  SealedDbscProvider()
+      : inner_(crypto::GetSoftwareUnsecureUnexportableKeyProvider()) {}
 
   std::optional<crypto::sign::SignatureKind> SelectAlgorithm(
       base::span<const crypto::sign::SignatureKind> algorithms) override {
@@ -84,12 +83,13 @@ class SealedDbscProvider : public crypto::UnexportableKeyProvider {
 
   std::unique_ptr<crypto::UnexportableSigningKey> GenerateSigningKeySlowly(
       base::span<const crypto::sign::SignatureKind> algorithms) override {
+    const std::vector<ProfileDataKey> keys = ActiveProfileKeys();
     auto key = inner_->GenerateSigningKeySlowly(algorithms);
-    if (!key) {
+    if (keys.empty() || !key) {
       return nullptr;
     }
     std::vector<uint8_t> wrapped =
-        WrapDbscKey(kSigningKind, key->GetWrappedKey(), encryption_key_);
+        WrapDbscKey(kSigningKind, key->GetWrappedKey(), keys.front());
     return std::make_unique<SealedSoftwareKey<crypto::UnexportableSigningKey>>(
         std::move(key), std::move(wrapped));
   }
@@ -113,12 +113,13 @@ class SealedDbscProvider : public crypto::UnexportableKeyProvider {
   std::unique_ptr<crypto::UnexportableAttestationKey>
   GenerateAttestationKeySlowly(
       base::span<const crypto::sign::SignatureKind> algorithms) override {
+    const std::vector<ProfileDataKey> keys = ActiveProfileKeys();
     auto key = inner_->GenerateAttestationKeySlowly(algorithms);
-    if (!key) {
+    if (keys.empty() || !key) {
       return nullptr;
     }
     std::vector<uint8_t> wrapped =
-        WrapDbscKey(kAttestationKind, key->GetWrappedKey(), encryption_key_);
+        WrapDbscKey(kAttestationKind, key->GetWrappedKey(), keys.front());
     return std::make_unique<SealedAttestationKey>(std::move(key),
                                                   std::move(wrapped));
   }
@@ -147,7 +148,6 @@ class SealedDbscProvider : public crypto::UnexportableKeyProvider {
 
  private:
   std::unique_ptr<crypto::UnexportableKeyProvider> inner_;
-  ProfileDataKey encryption_key_;
 };
 
 }  // namespace
@@ -196,11 +196,10 @@ std::optional<std::vector<uint8_t>> UnwrapDbscKey(
 }
 
 std::unique_ptr<crypto::UnexportableKeyProvider> MakeDbscKeyProvider() {
-  const std::vector<ProfileDataKey> keys = ActiveProfileKeys();
-  if (keys.empty()) {
+  if (!ProfileKeyExpected() && ActiveProfileKeys().empty()) {
     return nullptr;
   }
-  return std::make_unique<SealedDbscProvider>(keys.front());
+  return std::make_unique<SealedDbscProvider>();
 }
 
 }  // namespace luzarix::hooks
