@@ -22,17 +22,11 @@ struct Held {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct GeoDatabase {
     held: Arc<Mutex<Option<Held>>>,
-    fetching: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl GeoDatabase {
     fn held(&self) -> MutexGuard<'_, Option<Held>> {
         self.held.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
-    /// The turn to download the database: everybody who needs it at the same time waits for one download.
-    pub(crate) async fn fetching(&self) -> tokio::sync::MutexGuard<'_, ()> {
-        self.fetching.lock().await
     }
 
     /// The database in the file `path`, read outside the threads that serve everything else.

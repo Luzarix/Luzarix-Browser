@@ -1,6 +1,6 @@
 //! The built-in GeoIP database: DB-IP Lite City (CC BY 4.0 — attribution in `NOTICE` and the About screen),
-//! downloaded when first needed and replaced by the next month's edition; the newest copy on disk serves while a
-//! download fails. The user's own database (a setting) is used as it is.
+//! downloaded by [`ensure`] and replaced by the next month's edition; the newest copy on disk ([`kept`]) serves meanwhile
+//! and while a download fails. The user's own database (a setting) is used as it is.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -41,7 +41,7 @@ pub fn file_name(month: &str) -> String {
 }
 
 /// The newest edition in `folder`.
-fn newest(folder: &Path) -> Option<PathBuf> {
+pub fn kept(folder: &Path) -> Option<PathBuf> {
     let mut found: Vec<PathBuf> = std::fs::read_dir(folder)
         .ok()?
         .filter_map(|entry| entry.ok().map(|e| e.path()))
@@ -77,7 +77,7 @@ pub async fn ensure(folder: &Path, source: &str, today: Date) -> GeoResult<PathB
             Err(e) => problem = e,
         }
     }
-    newest(folder).ok_or(problem)
+    kept(folder).ok_or(problem)
 }
 
 async fn download(url: &str, target: &Path) -> GeoResult<()> {

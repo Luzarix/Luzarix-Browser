@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use flate2::Compression;
 use flate2::write::GzEncoder;
 use lb_geo::GeoIpDb;
-use lb_geo::update::{ensure, file_name};
+use lb_geo::update::{ensure, file_name, kept};
 use time::macros::date;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -130,4 +130,18 @@ async fn failed_downloads_fall_back_to_the_newest_copy_or_fail() {
         .await
         .expect("the newest copy");
     assert_eq!(path, kept.join(file_name("2026-09")));
+}
+
+#[test]
+fn the_newest_edition_on_disk_serves_meanwhile() {
+    let dir = folder("kept");
+    assert_eq!(kept(&dir), None);
+    std::fs::create_dir_all(&dir).expect("folder");
+    for name in ["2026-11", "2026-12", "2025-12"] {
+        std::fs::write(dir.join(file_name(name)), b"edition").expect("edition");
+    }
+    // One that is still being written does not count.
+    std::fs::write(dir.join("dbip-city-lite-2027-01.partial"), b"part").expect("part");
+    assert_eq!(kept(&dir), Some(dir.join(file_name("2026-12"))));
+    let _ = std::fs::remove_dir_all(&dir);
 }

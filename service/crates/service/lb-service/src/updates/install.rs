@@ -79,7 +79,7 @@ pub async fn install_release(
         .await?;
     let in_use: HashSet<EngineVersion> = service.runtime.engines_in_use().into_iter().collect();
     service.runtime.engines.prune(&in_use);
-    service.own_gpu.wake();
+    crate::components::engine_installed(service);
     Ok(engine_info(service, &install))
 }
 
@@ -89,6 +89,6 @@ pub fn install_dev(
     build_dir: &std::path::Path,
 ) -> Result<EngineInfo, UpdateError> {
     let install = service.runtime.engines.install_dev(build_dir)?;
-    service.own_gpu.wake();
+    crate::components::engine_installed(service);
     Ok(engine_info(service, &install))
 }
