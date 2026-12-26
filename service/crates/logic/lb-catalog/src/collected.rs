@@ -76,6 +76,8 @@ pub struct Device {
     pub classes: Vec<String>,
     /// A description of the device (no personal data).
     pub reference: String,
+    /// Chrome's major versions that gave the GPU's values: the collector's and later ones that were compared.
+    pub read_with: Vec<String>,
 }
 
 /// The records of one collector result.
@@ -115,6 +117,7 @@ fn gpu_record(collected: &Collected, device: &Device, source: &Source) -> GpuSet
         id: SetId(format!("{}-{backend}-{os_part}", slug(&name))),
         version: 1,
         source: source.clone(),
+        read_with: device.read_with.clone(),
         os: device.os,
         backend: backend.into(),
         classes: device.classes.clone(),

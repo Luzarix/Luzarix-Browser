@@ -12,9 +12,11 @@ fn computer(names: &[&str]) -> Vec<(String, Option<u32>)> {
 #[test]
 fn only_a_card_recorded_in_chrome_needs_no_reading() {
     let catalog = lb_catalog::builtin::catalog().expect("the built-in catalogue");
-    let known = |names: &[&str]| recorded(catalog, &computer(names));
+    let known = |names: &[&str]| recorded(catalog, &computer(names), "159");
     let own = "NVIDIA GeForce GTX 1660";
     assert!(known(&[own]));
+    let of_newer = recorded(catalog, &computer(&[own]), "160");
+    assert!(!of_newer, "another Chrome may answer differently");
     assert!(known(&[own, "Microsoft Basic Display Adapter"]));
     assert!(
         !known(&["NVIDIA GeForce GTX 1650"]),

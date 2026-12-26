@@ -1,5 +1,6 @@
-//! What the computer at hand tells about its own card (ADR 0017): it was sold with it, however weak it is, and when the
-//! graphics are a part of the processor both are sold as one, so the number of logical processors is known.
+//! What the computer at hand tells about its own card and the ones like it (ADR 0017): what the browser gives on it now; it
+//! was sold with it, however weak it is; and when the graphics are a part of the processor both are sold as one, so the
+//! number of logical processors is known.
 
 use crate::Catalog;
 use crate::family;
@@ -19,6 +20,22 @@ pub struct AtHand {
 impl Catalog {
     fn is_own(&self, set: &GpuSetRecord) -> bool {
         self.own.as_ref() == Some(&set.reference())
+    }
+
+    /// The set with the limits, extensions and features that the browser gives on the computer's own card now. They are
+    /// those of the architecture and of Chrome's version: a browser that was updated has the new ones, on whatever card of
+    /// that architecture. `None` when the set's card is another one, or nothing was read.
+    pub fn as_read(&self, set: &GpuSetRecord) -> Option<GpuSetRecord> {
+        let own = self.own_gpu()?;
+        let family = |set| family::card_of(&self.gpu_cards, set).map(|(family, _)| &family.id);
+        let same_card = set.unmasked_renderer == own.unmasked_renderer;
+        let one = same_card || family(own).is_some_and(|own| family(set) == Some(own));
+        one.then(|| GpuSetRecord {
+            webgl: own.webgl.clone(),
+            webgl2: own.webgl2.clone(),
+            webgpu: own.webgpu.clone(),
+            ..set.clone()
+        })
     }
 
     /// What the weakest computer sold with the set's card had.

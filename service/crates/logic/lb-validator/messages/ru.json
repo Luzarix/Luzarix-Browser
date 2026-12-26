@@ -2,6 +2,7 @@
  "validator.catalog.references_exist": "Набора {set} нет в каталоге устройств: профиль не собрать.",
  "validator.gpu.set_matches_os": "Видеокарта снята в {set_os}, а профиль изображает {os}.",
  "validator.gpu.angle_backend_matches_os": "Строка видеокарты «{renderer}» не похожа на графику этой ОС.",
+ "validator.gpu.drawn_by_a_card": "В этом компьютере нет видеокарты, страницы рисует программа: сайт может отличить это от {gpu}.",
  "validator.gpu.draws_like_host": "Профиль заявляет {gpu}: она быстрее или другого поколения, чем {host} этого компьютера; сайт, который измеряет отрисовку, может это заметить.",
  "validator.gpu.sold_together": "Компьютеров с {gpu} в таком составе не продавали: {value}.",
  "validator.memory.enough_for_os": "Windows 11 не работает с {memory_gb} ГБ памяти.",

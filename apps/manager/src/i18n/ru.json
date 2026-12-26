@@ -204,6 +204,7 @@
   "validator.catalog.references_exist": "Набора {set} нет в каталоге.",
   "validator.gpu.set_matches_os": "Набор видеокарты снят на {set_os}, а профиль показывает {os}.",
   "validator.gpu.angle_backend_matches_os": "Рендерер WebGL «{renderer}» не подходит к системе.",
+  "validator.gpu.drawn_by_a_card": "В этом компьютере нет видеокарты, страницы рисует программа: сайт может отличить это от {gpu}.",
   "validator.gpu.draws_like_host": "Профиль заявляет {gpu}: она быстрее или другого поколения, чем {host} этого компьютера; сайт, который измеряет отрисовку, может это заметить.",
   "validator.gpu.sold_together": "Компьютеров с {gpu} в таком составе не продавали: {value}.",
   "validator.memory.enough_for_os": "Windows 11 не работает с {memory_gb} ГБ памяти.",

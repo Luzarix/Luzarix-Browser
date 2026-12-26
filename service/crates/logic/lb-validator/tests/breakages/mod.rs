@@ -44,6 +44,9 @@ fn broken_os_sets() -> Vec<(&'static str, Breaker)> {
                 json!({"set": "nvidia-geforce-rtx-2080-1e87-d3d11-win11", "version": 1});
             c.facts.gpus[0].name = "NVIDIA GeForce GTX 1660".into();
         }),
+        ("gpu.drawn_by_a_card", |c| {
+            c.facts.gpus[0].name = "Microsoft Basic Render Driver".into();
+        }),
         ("gpu.sold_together", |c| {
             c.profile["device"]["gpu"] =
                 json!({"set": "nvidia-geforce-gtx-1650-1f82-d3d11-win11", "version": 1});

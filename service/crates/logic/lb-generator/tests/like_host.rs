@@ -19,7 +19,8 @@ fn this_computer_makes_a_valid_model() {
     let catalog = builtin::catalog().expect("catalogue");
     let model = match like_host(&facts, catalog, &Seed::from_bytes([3; 32])) {
         Ok(model) => model,
-        Err(problem) if problem.0.contains("run tools/collector") => {
+        // A computer without a card, or with one the service has to read first.
+        Err(problem) if problem.0.contains("graphics card") || problem.0.contains("reads it") => {
             eprintln!("skipped: {problem}");
             return;
         }

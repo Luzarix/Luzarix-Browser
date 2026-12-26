@@ -68,6 +68,11 @@ fn mark(set: &GpuSetRecord) -> String {
     digest.iter().take(4).map(|b| format!("{b:02x}")).collect()
 }
 
+/// Chrome's major version in a whole one.
+pub fn major(version: &str) -> Option<&str> {
+    version.split('.').next().filter(|major| !major.is_empty())
+}
+
 /// The set of what was read. Software that draws in place of a card is refused: a profile must not claim it.
 pub fn record(reading: GpuReading, computer: &Computer) -> Result<GpuSetRecord, CatalogError> {
     let webgl = reading
@@ -92,6 +97,10 @@ pub fn record(reading: GpuReading, computer: &Computer) -> Result<GpuSetRecord, 
             reference: format!("{name}, read by the engine {}", computer.browser),
             collected_at: computer.read_on.clone(),
         },
+        read_with: major(&computer.browser)
+            .map(Into::into)
+            .into_iter()
+            .collect(),
         os: computer.os,
         backend: backend.into(),
         classes: vec![computer.class.clone()],

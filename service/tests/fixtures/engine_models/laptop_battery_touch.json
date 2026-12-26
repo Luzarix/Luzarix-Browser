@@ -210,6 +210,10 @@
         "reference": "owner's PC: NVIDIA GeForce GTX 1660, Windows 11, Chrome for Testing 158.0.8127.107 (tools/collector)",
         "collected_at": "2026-12-04"
       },
+      "read_with": [
+        "158",
+        "159"
+      ],
       "os": "windows",
       "backend": "d3d11",
       "classes": [

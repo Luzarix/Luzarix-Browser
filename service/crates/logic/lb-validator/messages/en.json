@@ -2,6 +2,7 @@
  "validator.catalog.references_exist": "The {set} set is not in the device catalogue: the profile cannot be built.",
  "validator.gpu.set_matches_os": "The graphics card was collected on {set_os}, the profile presents {os}.",
  "validator.gpu.angle_backend_matches_os": "The graphics renderer “{renderer}” does not look like this OS's graphics stack.",
+ "validator.gpu.drawn_by_a_card": "This computer has no graphics card, so software draws the pages: a site can tell it from {gpu}.",
  "validator.gpu.draws_like_host": "The profile claims {gpu}, which is faster or of another generation than this computer's {host}: a site that measures the drawing can tell.",
  "validator.gpu.sold_together": "No computer with {gpu} was sold with this: {value}.",
  "validator.memory.enough_for_os": "Windows 11 does not run on {memory_gb} GB of memory.",

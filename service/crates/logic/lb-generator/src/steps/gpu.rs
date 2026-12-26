@@ -12,6 +12,7 @@ use lb_catalog::Catalog;
 use lb_catalog::chip::AtHand;
 use lb_catalog::family;
 use lb_catalog::host_gpu::{draws_like, memory_fits, vendor_fits};
+use lb_catalog::reading::same_limits;
 use lb_catalog::records::Origin;
 use lb_catalog::records::cards::SoldIn;
 use lb_catalog::records::gpu::GpuSetRecord;
@@ -58,7 +59,11 @@ fn like_the_gpu<'a>(from: &Choice<'a>, class: DeviceClass) -> Vec<&'a GpuSetReco
         .filter(|g| from.test_data || g.source.origin != Origin::Test)
         .filter(|g| catalog.own.is_some() || vendor_fits(g, &adapters))
         .collect();
-    let fits = |g: &GpuSetRecord| memory_fits(g, &adapters) && draws_like(g, catalog, &adapters);
+    // The values of an older Chrome are for the profiles that have them.
+    let of_now = |g: &GpuSetRecord| catalog.own_gpu().is_none_or(|own| same_limits(own, g));
+    let fits = |g: &GpuSetRecord| {
+        memory_fits(g, &adapters) && draws_like(g, catalog, &adapters) && of_now(g)
+    };
     // Once the computer's own card is known, a card like it is all there is to claim.
     if catalog.own.is_some() || sets.iter().any(|g| fits(g)) {
         sets.retain(|g| fits(g));

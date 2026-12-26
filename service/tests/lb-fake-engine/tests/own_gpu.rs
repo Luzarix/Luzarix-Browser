@@ -24,8 +24,10 @@ async fn findings(calls: &mut Client, profile: &Value) -> Vec<String> {
     let report = checked(calls, 8, "fingerprint.validate", validate, None).await;
     let all = report["result"]["findings"].as_array().cloned();
     let rules = all.into_iter().flatten().map(|f| f["rule"].to_string());
+    // The computers that run the checks have no card.
     rules
         .filter(|rule| rule.contains("gpu") || rule.contains("references"))
+        .filter(|rule| !rule.contains("drawn_by_a_card"))
         .collect()
 }
 
