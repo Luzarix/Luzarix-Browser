@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 from bound_session import RENEW, START, BoundSession
@@ -81,6 +82,13 @@ class Site:
         """Until so many reports came from the pages, in both runs together."""
         if not self.pages.wait(reports, 60):
             raise TimeoutError(f"report {reports} did not come; got {self.pages.reports}")
+
+    def wait_bound(self, seconds: float = 30) -> float:
+        """Until the browser has bound the session to its key, which it does beside the page; how long that took."""
+        began = time.monotonic()
+        while not self.bound.cookies and time.monotonic() - began < seconds:
+            time.sleep(0.1)
+        return round(time.monotonic() - began, 1)
 
     def close(self) -> None:
         self.pages.close()

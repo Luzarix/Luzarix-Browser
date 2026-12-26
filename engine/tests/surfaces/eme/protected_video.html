@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Row 17 (EME), PlayReady: what a page learns about it, each answer as Google Chrome 159 gives it on Windows 11. The
      first page asks for everything, makes the keys, has a license request refused and asks again; then it goes to
-     another site (localhost), which asks once. Reports one JSON object per page to POST /report. -->
+     another site (other.test), which asks once. Reports one JSON object per page to POST /report. -->
 <script>
 const SYSTEM = 'com.microsoft.playready.recommendation';
 const VIDEO = {avc: 'video/mp4; codecs="avc1.640028"', hevc: 'video/mp4; codecs="hvc1.1.6.L120.90"',
@@ -52,11 +52,12 @@ async function everything() {
     report.video[name] = await granted(SYSTEM, {videoCapabilities: [{contentType, robustness: '3000'}]});
   }
   for (const [name, contentType] of Object.entries(AUDIO)) {
-    report.audio[name] = await granted(SYSTEM, {audioCapabilities: [{contentType}]});
+    report.audio[name] = await granted(SYSTEM, {audioCapabilities: [{contentType, robustness: '3000'}]});
   }
   for (const name of ['com.microsoft.playready', 'com.microsoft.playready.hardware', `${SYSTEM}.3000`, `${SYSTEM}.2000`]) {
     report.systems[name] = await granted(name);
   }
+  report.audio.unprotected = await granted(SYSTEM, {audioCapabilities: [{contentType: AUDIO.aac}]});
   report.cbcs = await granted(SYSTEM, {videoCapabilities: [{...ONE, encryptionScheme: 'cbcs'}]});
   report.persistent = await granted(SYSTEM, {sessionTypes: ['persistent-license']});
   report.anonymous = await granted(SYSTEM, {distinctiveIdentifier: 'not-allowed'});
@@ -66,9 +67,9 @@ async function everything() {
 }
 
 (async () => {
-  const other = location.hostname === 'localhost';
+  const other = location.hostname === 'other.test';
   const report = other ? {other: (await ask(SYSTEM)).error || 'granted'} : await everything();
   await fetch('/report', {method: 'POST', body: JSON.stringify(report)});
-  if (!other) location.href = `http://localhost:${location.port}/`;
+  if (!other) location.href = 'https://other.test/';
 })();
 </script>
