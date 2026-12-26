@@ -234,11 +234,12 @@ of the page alone (`pages.screenshot`) do not show these windows, its frames do 
 `engine/build/menus_check.py`.
 
 **Windows nobody sees.** A page can open windows that are Chrome's or Windows' own: the print preview, the question
-whether a link may open a program, sharing, the choice of a screen to capture, a passkey, a payment. An offscreen host
-shows none of them. The page meets what it would meet with a person who closes the window: it loses the focus where it
-does in Chrome, and after 1.4 to 4.2 seconds gets it back with Chrome's own answer (`print()` returns, `share()` rejects
-with `AbortError`). No link starts a program of this computer, and a page is told only of the programs every Windows
-has: those the owner installed would be the same in all profiles. File dialogs are answered with `element.files`.
+whether a link may open a program, sharing, a passkey, a payment, and what it asks its user to choose: a device, a
+screen to capture or to cast to, a color of the screen, an identity document. An offscreen host shows none of them. The
+page meets what it would meet with a person who closes the window: it loses the focus where it does in Chrome, and after
+1.4 to 4.2 seconds gets it back with Chrome's own answer (`print()` returns, `share()` rejects with `AbortError`). No
+link starts a program of this computer, and a page is told only of the programs every Windows has: those the owner
+installed would be the same in all profiles. File dialogs are answered with `element.files`.
 
 **The owner's desktop.** An offscreen host leaves the computer it runs on alone and tells no page about its owner:
 

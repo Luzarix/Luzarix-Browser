@@ -51,6 +51,7 @@ luzarix/40-window/file-dialogs.patch
 luzarix/40-window/window-frame.patch
 luzarix/40-window/permission-prompts.patch
 luzarix/40-window/unseen-windows.patch
+luzarix/40-window/unseen-choosers.patch
 luzarix/40-window/quiet-host.patch
 luzarix/50-capture/page-cursors.patch
 luzarix/60-input/page-drags.patch

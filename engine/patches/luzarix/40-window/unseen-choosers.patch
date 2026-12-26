@@ -1,0 +1,210 @@
+diff --git a/chrome/browser/ui/views/permissions/chooser_bubble_ui.cc b/chrome/browser/ui/views/permissions/chooser_bubble_ui.cc
+--- a/chrome/browser/ui/views/permissions/chooser_bubble_ui.cc
++++ b/chrome/browser/ui/views/permissions/chooser_bubble_ui.cc
+@@ -25,6 +25,8 @@
+ #include "components/tabs/public/tab_interface.h"
+ #include "content/public/browser/weak_document_ptr.h"
+ #include "extensions/buildflags/buildflags.h"
++#include "luzarix/browser/hooks/unseen_windows.h"  // Luzarix
++#include "luzarix/browser/window/window_mode.h"  // Luzarix
+ #include "ui/base/metadata/metadata_impl_macros.h"
+ #include "ui/base/mojom/dialog_button.mojom.h"
+ #include "ui/display/types/display_constants.h"
+@@ -168,6 +170,11 @@
+ 
+ void ChooserBubbleUiViewDelegate::AddedToWidget() {
+   GetBubbleFrameView()->SetTitleView(CreateTitleOriginLabel(GetWindowTitle()));
++
++  // Luzarix: closed without a choice.
++  if (luzarix::window::IsOffscreen()) {
++    luzarix::hooks::CloseUnseen(MakeCloseClosure());
++  }
+ }
+ 
+ std::u16string ChooserBubbleUiViewDelegate::GetWindowTitle() const {
+diff --git a/chrome/browser/ui/views/permissions/BUILD.gn b/chrome/browser/ui/views/permissions/BUILD.gn
+--- a/chrome/browser/ui/views/permissions/BUILD.gn
++++ b/chrome/browser/ui/views/permissions/BUILD.gn
+@@ -165,6 +165,8 @@
+       "//components/favicon/content",
+       "//components/vector_icons",
+       "//content/public/browser",
++      "//luzarix/browser/hooks:unseen_windows",
++      "//luzarix/browser/window:mode",
+       "//skia",
+       "//third_party/blink/public:buildflags",
+       "//third_party/icu",
+diff --git a/chrome/browser/ui/views/eye_dropper/eye_dropper_aura.cc b/chrome/browser/ui/views/eye_dropper/eye_dropper_aura.cc
+--- a/chrome/browser/ui/views/eye_dropper/eye_dropper_aura.cc
++++ b/chrome/browser/ui/views/eye_dropper/eye_dropper_aura.cc
+@@ -4,13 +4,19 @@
+ 
+ #include <memory>
+ 
++#include "base/functional/bind.h"
++#include "base/memory/raw_ptr.h"
++#include "base/memory/weak_ptr.h"
+ #include "build/build_config.h"
+ #include "build/config/linux/dbus/buildflags.h"
+ #include "components/eye_dropper/eye_dropper_view.h"
+ #include "content/public/browser/eye_dropper.h"
++#include "content/public/browser/eye_dropper_listener.h"
+ #include "content/public/browser/render_frame_host.h"
+ #include "content/public/browser/render_widget_host_view.h"
+ #include "content/public/browser/web_contents.h"
++#include "luzarix/browser/hooks/unseen_windows.h"  // Luzarix
++#include "luzarix/browser/window/window_mode.h"  // Luzarix
+ #include "ui/base/ui_base_features.h"
+ 
+ #if BUILDFLAG(IS_LINUX)
+@@ -25,6 +31,28 @@
+ #include "ash/public/cpp/shell_window_ids.h"
+ #include "ui/aura/window.h"
+ #endif
++
++namespace {
++
++// Luzarix: in an offscreen host the screen is not the profile's; given up
++// without a color.
++class UnseenEyeDropper : public content::EyeDropper {
++ public:
++  explicit UnseenEyeDropper(content::EyeDropperListener* listener)
++      : listener_(listener) {
++    luzarix::hooks::CloseUnseen(base::BindOnce(
++        &UnseenEyeDropper::Cancel, weak_ptr_factory_.GetWeakPtr()));
++  }
++
++ private:
++  // Deletes this.
++  void Cancel() { listener_->ColorSelectionCanceled(); }
++
++  const raw_ptr<content::EyeDropperListener> listener_;
++  base::WeakPtrFactory<UnseenEyeDropper> weak_ptr_factory_{this};
++};
++
++}  // namespace
+ 
+ std::unique_ptr<content::EyeDropper> ShowEyeDropper(
+     content::RenderFrameHost* frame,
+@@ -47,6 +75,10 @@
+   }
+ #endif
+ 
++  if (luzarix::window::IsOffscreen()) {  // Luzarix
++    return std::make_unique<UnseenEyeDropper>(listener);
++  }
++
+   auto* web_contents = content::WebContents::FromRenderFrameHost(frame);
+   auto* parent = web_contents->GetNativeView();
+ #if BUILDFLAG(IS_CHROMEOS)
+diff --git a/chrome/browser/ui/views/eye_dropper/BUILD.gn b/chrome/browser/ui/views/eye_dropper/BUILD.gn
+--- a/chrome/browser/ui/views/eye_dropper/BUILD.gn
++++ b/chrome/browser/ui/views/eye_dropper/BUILD.gn
+@@ -36,6 +36,8 @@
+       "//build/config/linux/dbus:buildflags",
+       "//chrome/browser/ui/color:color_headers",
+       "//components/eye_dropper",
++      "//luzarix/browser/hooks:unseen_windows",
++      "//luzarix/browser/window:mode",
+       "//ui/base:features",
+     ]
+ 
+diff --git a/chrome/browser/ui/views/media_router/media_router_dialog_controller_views.cc b/chrome/browser/ui/views/media_router/media_router_dialog_controller_views.cc
+--- a/chrome/browser/ui/views/media_router/media_router_dialog_controller_views.cc
++++ b/chrome/browser/ui/views/media_router/media_router_dialog_controller_views.cc
+@@ -3,6 +3,9 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/views/media_router/media_router_dialog_controller_views.h"
++
++#include "luzarix/browser/hooks/unseen_windows.h"  // Luzarix
++#include "luzarix/browser/window/window_mode.h"  // Luzarix
+ 
+ #include <memory>
+ 
+@@ -355,6 +358,10 @@
+     MediaDialogView::HideDialog();
+     return;
+   }
++  // Luzarix: closed without a choice.
++  if (luzarix::window::IsOffscreen()) {
++    luzarix::hooks::CloseUnseen(base::BindOnce(&MediaDialogView::HideDialog));
++  }
+   scoped_widget_observations_.AddObservation(widget);
+   if (dialog_creation_callback_) {
+     dialog_creation_callback_.Run();
+diff --git a/chrome/browser/ui/views/media_router/BUILD.gn b/chrome/browser/ui/views/media_router/BUILD.gn
+--- a/chrome/browser/ui/views/media_router/BUILD.gn
++++ b/chrome/browser/ui/views/media_router/BUILD.gn
+@@ -103,6 +103,8 @@
+     "//components/tabs:public",
+     "//components/vector_icons",
+     "//content/public/browser",
++    "//luzarix/browser/hooks:unseen_windows",
++    "//luzarix/browser/window:mode",
+     "//ui/base",
+     "//ui/base/interaction",
+     "//ui/views",
+diff --git a/chrome/browser/digital_credentials/digital_identity_provider_desktop.cc b/chrome/browser/digital_credentials/digital_identity_provider_desktop.cc
+--- a/chrome/browser/digital_credentials/digital_identity_provider_desktop.cc
++++ b/chrome/browser/digital_credentials/digital_identity_provider_desktop.cc
+@@ -4,11 +4,15 @@
+ 
+ #include "chrome/browser/digital_credentials/digital_identity_provider_desktop.h"
+ 
++#include "luzarix/browser/hooks/unseen_windows.h"  // Luzarix
++#include "luzarix/browser/window/window_mode.h"  // Luzarix
++
+ #include <memory>
+ #include <variant>
+ 
+ #include "base/containers/span.h"
+ #include "base/functional/callback.h"
++#include "base/functional/callback_helpers.h"
+ #include "base/values.h"
+ #include "chrome/app/vector_icons/vector_icons.h"
+ #include "chrome/browser/digital_credentials/digital_identity_low_risk_origins.h"
+@@ -121,6 +125,15 @@
+     const url::Origin& origin,
+     content::DigitalIdentityInterstitialType interstitial_type,
+     DigitalIdentityInterstitialCallback callback) {
++  // Luzarix: declined in an offscreen host.
++  if (luzarix::window::IsOffscreen()) {
++    luzarix::hooks::OpenUnseen(
++        &web_contents,
++        base::BindOnce(std::move(callback),
++                       RequestStatusForMetrics::kErrorUserDeclined));
++    return base::DoNothing();
++  }
++
+   auto controller =
+       std::make_unique<DigitalIdentitySafetyInterstitialControllerDesktop>();
+   // Callback takes ownership of |controller|.
+@@ -155,6 +168,15 @@
+   web_contents_ = web_contents->GetWeakPtr();
+   rp_origin_ = rp_origin;
+   callback_ = std::move(callback);
++
++  // Luzarix: declined; the Bluetooth of the computer is not the profile's.
++  if (luzarix::window::IsOffscreen()) {
++    luzarix::hooks::OpenUnseen(
++        web_contents,
++        base::BindOnce(&DigitalIdentityProviderDesktop::OnCanceled,
++                       weak_ptr_factory_.GetWeakPtr()));
++    return;
++  }
+ 
+   RequestInfo request_info{request_type, rp_origin, request.ToValue()};
+ 
+diff --git a/chrome/browser/digital_credentials/BUILD.gn b/chrome/browser/digital_credentials/BUILD.gn
+--- a/chrome/browser/digital_credentials/BUILD.gn
++++ b/chrome/browser/digital_credentials/BUILD.gn
+@@ -60,6 +60,8 @@
+       "//components/constrained_window",
+       "//components/qr_code_generator:bitmap_generator",
+       "//device/fido",
++      "//luzarix/browser/hooks:unseen_windows",
++      "//luzarix/browser/window:mode",
+       "//ui/base",
+       "//ui/views",
+     ]

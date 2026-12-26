@@ -1,5 +1,6 @@
 """What a page can make Chrome or Windows open over it, in an offscreen host: printing, a link to a program of the
-computer, the share sheet, the picker of a screen, a passkey, a notification.
+computer, the share sheet, the picker of a screen, a passkey, the choice of a device, a color, a screen to cast to or a
+wallet, a notification.
 
 Pass: nothing appears on the desktop; every window ends as when a person closes it, after a person's time, with the
 error Chrome gives, and the page hears that its window was not the active one meanwhile; the scripts of a page that
@@ -45,6 +46,12 @@ const steps = {
   share: () => navigator.share({title: "title", url: location.href}),
   screen: () => navigator.mediaDevices.getDisplayMedia({video: true}),
   passkey: () => navigator.credentials.get({publicKey: {challenge: new Uint8Array(32), rpId: location.hostname}}),
+  device: () => navigator.usb.requestDevice({filters: []}),
+  port: () => navigator.serial.requestPort(),
+  color: () => new EyeDropper().open(),
+  cast: () => new PresentationRequest([`${location.origin}/cast`]).start(),
+  wallet: () => navigator.credentials.get({mediation: "required", digital: {requests: [
+    {protocol: "openid4vp-v1-unsigned", data: {response_type: "vp_token", nonce: "none", dcql_query: {}}}]}}),
   notification: async () => {
     await Notification.requestPermission();
     const worker = await navigator.serviceWorker.register("/worker.js");
@@ -75,17 +82,20 @@ addEventListener("click", async (event) => {
 });
 onload = () => fetch("/ready", {method: "POST", body: "{}"});
 </script></body>"""
-STEPS = ("print", "program", "stranger", "share", "screen", "passkey", "notification", "person")
+STEPS = ("print", "program", "stranger", "share", "screen", "passkey", "device", "port", "color", "cast", "wallet",
+         "notification", "person")
 # Steps that begin with a question the API answers.
 ASKED = ("notification", "person")
 PRINTING = ["beforeprint", "print: true", "afterprint", "print: false"]
 AWAY = ["blur", "focus"]
 # Step -> how it ends and what the page hears of its window.
 EXPECTED = {"print": (None, PRINTING), "program": (None, AWAY), "stranger": (None, []), "share": ("AbortError", AWAY),
-            "screen": ("NotAllowedError", AWAY), "passkey": ("NotAllowedError", AWAY)}
+            "screen": ("NotAllowedError", AWAY), "passkey": ("NotAllowedError", AWAY),
+            "device": ("NotFoundError", AWAY), "port": ("NotFoundError", AWAY), "color": ("AbortError", []),
+            "cast": ("NotAllowedError", AWAY), "wallet": ("NotAllowedError", AWAY)}
 # The time a person takes to close a window (UnseenDialog::TimeToClose), with a slow computer's delay.
 SHORTEST, LONGEST = 1300, 9000
-TIMED = ("print", "share", "screen", "passkey")
+TIMED = ("print", "share", "screen", "passkey", "device", "port", "color", "cast", "wallet")
 
 
 def take(host: Host, page: str, step: str) -> dict:
