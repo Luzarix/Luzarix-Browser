@@ -15,9 +15,9 @@ namespace luzarix::input {
 
 // A dialog of the system over a browser window, in an offscreen host, where
 // none may appear. As under a shown one, the page below hears that its window
-// is not the active one any more, and that it is again when the dialog closes
-// (unless another window of the profile was given the focus meanwhile). Nothing
-// for a shown window: its dialogs are real.
+// is not the active one any more, and that it is again when the dialog closes.
+// Another window of the profile is the active one meanwhile, if there is one.
+// Nothing for a shown window: its dialogs are real.
 class UnseenDialog {
  public:
   // Opens it over the window that holds |owner|, which may be null.

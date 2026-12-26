@@ -8,7 +8,8 @@ SIZE = (1920, 1080, 1)
 WINDOW = {"outer": [1920, 1032], "inner": [1920, 945], "at": [0, 0], "screen": [1920, 1080], "avail": [1920, 1032],
           "dpr": 1, "fullscreen": False, "click": None}
 MAXIMISED = {"window": WINDOW,
-             "fullscreen": {**WINDOW, "outer": [1920, 1080], "inner": [1920, 1080], "fullscreen": True},
+             "fullscreen": {**WINDOW, "outer": [1904, 1064], "inner": [1920, 1080], "at": [8, 8],
+                            "fullscreen": True},
              "after": {**WINDOW, "click": [0, 87]}}
 
 
@@ -31,6 +32,12 @@ def test_a_window_that_stays_small_after_fullscreen_fails():
     assert check.maximised_failures(SIZE, seen) == ["1920x1080@1: maximised again"]
 
 
+def test_a_fullscreen_window_as_large_as_the_screen_fails():
+    seen = copy.deepcopy(MAXIMISED)
+    seen["fullscreen"].update(outer=[1920, 1080], at=[0, 0])
+    assert check.maximised_failures(SIZE, seen) == ["1920x1080@1: the outer size in fullscreen"]
+
+
 def test_every_screen_has_a_measured_frame():
-    assert {scale for _, _, scale in check.SCREENS} == set(check.FRAMES)
+    assert {scale for _, _, scale in check.SCREENS} == set(check.FRAMES) == set(check.FRAME_PIXELS)
     assert check.model_of(1920, 1080, 1, None)["device"]["window"]["maximized"]

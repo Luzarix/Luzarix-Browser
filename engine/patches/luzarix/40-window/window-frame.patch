@@ -263,7 +263,29 @@ diff --git a/ui/views/win/hwnd_message_handler_headless.cc b/ui/views/win/hwnd_m
        return;
      }
  
-@@ -543,6 +665,14 @@
+@@ -508,9 +630,18 @@
+ 
+ void HWNDMessageHandlerHeadless::SetHeadlessWindowBounds(
+     const gfx::Rect& bounds) {
+-  if (bounds_ != bounds) {
+-    bounds_ = bounds;
+-    delegate_->HandleHeadlessWindowBoundsChanged(bounds);
++  bounds_ = bounds;
++
++  // Luzarix: Chromium takes the frame off the rectangle of a window that is
++  // maximized for Windows, and one that goes fullscreen from there still is,
++  // although it has no frame then.
++  gfx::Rect told = bounds;
++  if (IsFullscreen() && maximized_before_fullscreen_) {
++    told.Inset(ui::GetFrameThicknessFromScreenRect(bounds));
++  }
++  if (told_bounds_ != told) {
++    told_bounds_ = told;
++    delegate_->HandleHeadlessWindowBoundsChanged(told);
+   }
+ }
+ 
+@@ -543,6 +674,14 @@
  }
  
  gfx::Rect HWNDMessageHandlerHeadless::GetZoomedWindowBounds() {
@@ -308,3 +330,11 @@ diff --git a/ui/views/win/hwnd_message_handler_headless.h b/ui/views/win/hwnd_me
  
    enum class WindowState {
      kNormal,
+@@ -124,6 +133,7 @@
+   } window_state_ = WindowState::kNormal;
+ 
+   gfx::Rect bounds_;
++  gfx::Rect told_bounds_;  // Luzarix: what the upper layers know
+   std::optional<gfx::Rect> restored_bounds_;
+ };
+ 

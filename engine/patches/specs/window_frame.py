@@ -2,9 +2,9 @@
 monitor of the model's scale. Headless Chromium multiplies the frame of a 100 % monitor (8 px at 125 % is 10, Windows
 has 9), keeps a frame inside a maximised window (Windows puts it outside the screen), rounds the scaled screen up
 twice (1707 px become 1708), leaves the taskbar's strip free in fullscreen, forgets there that the window was
-maximised, asks Windows for no metric of the monitor's DPI (the frame stays 8 px at every scale), does not lay out a window again
-that was maximised at its start and takes the client area of a window without a frame (a menu, a list of suggestions)
-for one at the screen's corner.
+maximised (pages see the frame's width less of such a window than of the screen), asks Windows for no metric of the
+monitor's DPI (the frame stays 8 px at every scale), does not lay out a window again that was maximised at its start
+and takes the client area of a window without a frame (a menu, a list of suggestions) for one at the screen's corner.
 
 And one window of a desktop is active at a time, as Windows has it: headless Chromium lets each window believe it is
 the active one, so a page keeps the focus while the popup of an extension or a permission request has it too."""
@@ -147,6 +147,18 @@ EDITS = {
          "      SetBoundsInternal(GetZoomedWindowBounds(), /*force_size_changed=*/false);\n"
          "      return;\n    }\n\n"
          "    window_state_ = WindowState::kNormal;\n\n    RestoreBounds();\n  }\n}\n"),
+        ("  if (bounds_ != bounds) {\n    bounds_ = bounds;\n"
+         "    delegate_->HandleHeadlessWindowBoundsChanged(bounds);\n  }\n",
+         "  bounds_ = bounds;\n\n"
+         "  // Luzarix: Chromium takes the frame off the rectangle of a window that is\n"
+         "  // maximized for Windows, and one that goes fullscreen from there still is,\n"
+         "  // although it has no frame then.\n"
+         "  gfx::Rect told = bounds;\n"
+         "  if (IsFullscreen() && maximized_before_fullscreen_) {\n"
+         "    told.Inset(ui::GetFrameThicknessFromScreenRect(bounds));\n  }\n"
+         "  if (told_bounds_ != told) {\n"
+         "    told_bounds_ = told;\n"
+         "    delegate_->HandleHeadlessWindowBoundsChanged(told);\n  }\n"),
         ("gfx::Rect HWNDMessageHandlerHeadless::GetZoomedWindowBounds() {\n",
          "gfx::Rect HWNDMessageHandlerHeadless::GetZoomedWindowBounds() {\n"
          "  // Luzarix: the monitor's own pixels, all of them in fullscreen.\n"
@@ -170,5 +182,7 @@ EDITS = {
          "  bool was_active_before_minimize_ = false;\n"
          "  bool maximized_before_fullscreen_ = false;  // Luzarix\n"
          "  bool is_closing_ = false;                   // Luzarix\n"),
+        ("  gfx::Rect bounds_;\n",
+         "  gfx::Rect bounds_;\n  gfx::Rect told_bounds_;  // Luzarix: what the upper layers know\n"),
     ],
 }
