@@ -30,7 +30,7 @@ impl KillSwitch {
 }
 
 /// A session's watch of its route's switch.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Cut(watch::Receiver<u64>);
 
 impl Cut {

@@ -9,14 +9,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use common::{address, by_ip, echo_through, options, settings, table};
+use common::{address, by_ip, echo_through, engine, gateway, options, settings, table};
 use lb_api::methods::proxies::info::ProxyProtocol;
-use lb_gateway::{Gateway, Limits, Listener, Token, Way};
 use lb_socks::{Address, Destination};
 use lb_test_proxies::FAR;
 use lb_test_proxies::echo::{tcp_echo, udp_echo};
 use lb_test_proxies::socks5::socks5_proxy;
-use lb_upstream::proxy_url::ProxyAddress;
 use lb_upstream::{Associating, Connecting, Upstream, UpstreamError, direct, for_proxy};
 
 /// A way out like a proxy that counts what it is asked for and opens nothing.
@@ -36,25 +34,6 @@ impl Upstream for Counting {
     fn carries_udp(&self) -> bool {
         false
     }
-}
-
-async fn gateway(way: Arc<dyn Upstream>) -> (Gateway, Listener, Token) {
-    let gateway = Gateway::new(Limits::default());
-    let token = gateway.routes().add("profile", Way::Upstream(way));
-    let listener = gateway.listen().await.expect("listener");
-    (gateway, listener, token)
-}
-
-/// The engine's side: a SOCKS5 client of the gateway.
-fn engine(listener: &Listener, token: &Token) -> Arc<dyn Upstream> {
-    let gateway = ProxyAddress {
-        protocol: ProxyProtocol::Socks5,
-        host: "127.0.0.1".into(),
-        port: listener.address().port(),
-        username: Some(token.as_str().to_string()),
-        password: Some(String::new()),
-    };
-    for_proxy(&gateway, &settings(table())).expect("engine side")
 }
 
 fn named(name: &str) -> Address {

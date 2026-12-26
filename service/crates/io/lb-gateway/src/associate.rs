@@ -85,13 +85,18 @@ async fn open(
     Ok((upstream, association, side))
 }
 
-/// The relay socket for the engine; datagrams to this computer stay out of a proxy.
+/// The relay socket for the engine; datagrams to this computer stay out of a proxy, and those to IPv6 addresses out of
+/// one that opens no connections to such.
 async fn engine_side(declared: &Destination, upstream: &dyn Upstream) -> io::Result<EngineSide> {
     let side = EngineSide::bind(declared).await?;
-    Ok(if upstream.reaches_this_computer() {
+    if upstream.reaches_this_computer() {
+        return Ok(side);
+    }
+    let side = side.without_this_computer();
+    Ok(if upstream.carries_ipv6() {
         side
     } else {
-        side.without_this_computer()
+        side.without_ipv6()
     })
 }
 
