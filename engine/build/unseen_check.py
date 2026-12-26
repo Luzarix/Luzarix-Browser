@@ -88,8 +88,8 @@ addEventListener("click", async (event) => {
 });
 onload = () => fetch("/ready", {method: "POST", body: "{}"});
 </script></body>"""
-STEPS = ("print", "program", "stranger", "schemes", "share", "screen", "passkey", "device", "port", "color", "cast", "wallet",
-         "notification", "person")
+STEPS = ("print", "program", "stranger", "schemes", "share", "screen", "passkey", "device", "port", "color", "cast",
+         "wallet", "notification", "person")
 # Steps that begin with a question the API answers.
 ASKED = ("notification", "person")
 PRINTING = ["beforeprint", "print: true", "afterprint", "print: false"]
