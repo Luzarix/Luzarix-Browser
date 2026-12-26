@@ -109,6 +109,7 @@ async fn a_silent_proxy_times_out_and_an_absent_one_is_unreachable() {
     quick.timeouts = Timeouts {
         connect: Duration::from_secs(2),
         handshake: Duration::from_millis(300),
+        ..Timeouts::default()
     };
     for protocol in [
         ProxyProtocol::Http,

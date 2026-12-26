@@ -43,11 +43,13 @@ engine network service (closed)                lbd gateway                      
   | `0x01` | anything else: the connection broke, the answer is not the proxy's protocol | `ERR_CONNECTION_FAILED` |
 
   A target the proxy did not reach is asked for once more first: proxies whose exits are home connections lose one now
-  and then. When a route's way changes or the run ends, its open sessions close at once, so no stream goes on through
+  and then. A page that knows a closed port or a silent address can time the failure, so it comes as late as in Windows:
+  a closed port of a site after 2 s and four ways there and back (Windows asks three more times), a silent address
+  after 21 s. When a route's way changes or the run ends, its open sessions close at once, so no stream goes on through
   a way the profile no longer has; the service raises `proxy.health` and `profile.warning`. There is no fallback to a
   direct connection: a profile whose proxy is not in the list does not start.
 - **Direct mode** (a profile without a proxy) also goes through the gateway: the same protection, the same
-  accounting, one place to audit. A closed port of this computer is refused at once: Windows would ask it three more
+  accounting, one place to audit. Windows itself gives a silent address up. A closed port of this computer is refused at once: Windows would ask it three more
   times and take two seconds, Chrome switches that off for its own sockets, and a page can time the answer.
 - **This computer behind a proxy**: loopback, the unspecified addresses, their IPv4-mapped forms and the names
   `localhost` and `*.localhost` never go to the proxy. As Chrome asks no proxy for them, and the proxy would find its own
