@@ -86,6 +86,7 @@ fn every_model_is_valid_and_resolves() {
             catalog: &catalog,
             host_os: None,
             host: None,
+            twins: Default::default(),
         });
         let errors: Vec<_> = report
             .findings

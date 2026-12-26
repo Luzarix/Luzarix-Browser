@@ -171,18 +171,31 @@ fn look(created: &serde_json::Value) -> String {
     )
 }
 
+/// What a site knows a device by from any address.
+fn computer(created: &serde_json::Value) -> String {
+    let device = &created["result"]["profile"]["device"];
+    let screen = &device["screens"][0];
+    format!(
+        "{} {} {}x{}",
+        device["gpu"]["set"], device["cpu"]["cores"], screen["width"], screen["height"]
+    )
+}
+
 #[tokio::test]
 async fn profiles_do_not_look_alike() {
     let setup = setup("looks");
     let mut client = setup.client("manager", &[]).await;
     let mut looks = std::collections::BTreeSet::new();
+    let mut computers = std::collections::BTreeSet::new();
     for number in 1..=15 {
         let given = json!({"meta": {"name": format!("P{number}")}, "device": {"generate": {"os": "windows"}}});
         let created = client.call(number, "profiles.create", given).await;
         assert!(created["error"].is_null(), "{}", created["error"]);
         looks.insert(look(&created));
+        computers.insert(computer(&created));
     }
     assert_eq!(looks.len(), 15, "{looks:#?}");
+    assert_eq!(computers.len(), 15, "{computers:#?}");
 }
 
 #[tokio::test]

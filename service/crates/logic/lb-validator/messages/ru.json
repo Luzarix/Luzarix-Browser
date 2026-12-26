@@ -18,8 +18,10 @@
  "validator.voices.set_matches_os": "Набор голосов {set} не из {os}.",
  "validator.locale.matches_exit_country": "Язык {language} не подходит к стране прокси {country}.",
  "validator.window.fits_screen": "Окно не помещается на экран или с рамкой другой системы.",
+ "validator.network.one_computer_an_address": "С того же адреса и с тем же числом ядер работают ещё профили: {count}. Сайты, которые узнают компьютер без cookie, примут их за один: дайте им разные прокси.",
  "validator.network.webrtc_needs_udp": "Выбран WebRTC через UDP, но прокси не передаёт UDP.",
  "validator.os.foreign_os": "Профиль изображает {os} на компьютере с {host}; часть признаков останется другой: {signals}.",
+ "validator.device.one_of_a_kind": "Та же видеокарта, число ядер и экран есть ещё у профилей: {count}. Сайты, которые узнают компьютер без cookie, примут их за один.",
  "validator.device.battery_matches_screen": "Батарея и встроенный экран бывают вместе (ноутбук) — здесь батарея: {battery}, встроенный экран: {internal_screen}.",
  "validator.hardware.gpu_memory_within_host": "Профиль заявляет видеокарту с {memory_mb} МБ памяти, а у этого компьютера {host_mb} МБ; страница может это заметить.",
  "validator.hardware.within_host": "Профиль заявляет больше или другое железо, чем есть у этого компьютера; страница может измерить настоящее."

@@ -1,6 +1,7 @@
 //! What breaks each rule: the good profile, changed the way the rule describes.
 
 use lb_platform::host::HostFacts;
+use lb_profile_schema::device::look::Twins;
 use lb_profile_schema::device::os::OsName;
 use serde_json::{Value, json};
 
@@ -10,6 +11,7 @@ pub(crate) struct Case {
     pub(crate) state: Value,
     pub(crate) host: Option<OsName>,
     pub(crate) facts: HostFacts,
+    pub(crate) twins: Twins,
 }
 
 /// Makes the profile one of a Mac.
@@ -71,9 +73,20 @@ fn broken_os_sets() -> Vec<(&'static str, Breaker)> {
     ]
 }
 
+/// The rules that hold a profile against the other profiles.
+fn broken_company() -> Vec<(&'static str, Breaker)> {
+    vec![
+        ("device.one_of_a_kind", |c| c.twins.anywhere = 1),
+        ("network.one_computer_an_address", |c| {
+            c.twins.at_one_address = 1;
+        }),
+    ]
+}
+
 /// Every rule with its breakage.
 pub(crate) fn broken() -> Vec<(&'static str, Breaker)> {
     let mut cases = broken_os_sets();
+    cases.extend(broken_company());
     cases.extend::<Vec<(&'static str, Breaker)>>(vec![
         ("catalog.references_exist", |c| {
             c.profile["device"]["gpu"]["set"] = json!("no-such-gpu")

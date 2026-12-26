@@ -231,3 +231,7 @@ FieldPath = str
 
 # 32 random bytes, base64 (standard alphabet, padded).
 Seed = str
+
+
+# Identifier of a proxy in the service's proxy list (UUID).
+ProxyId = str

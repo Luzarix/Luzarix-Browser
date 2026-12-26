@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal, TypedDict
 
 from .common import Coordinates, Cursor, FilePath, KeyboardLayout, LanguageList, TimeZoneName
-from .common_2 import Device, Diagnostics, EngineChoice, EngineVersion, Exit, FieldPath
-from .common_3 import Locale, Network, Noise, ProfileId, ProfileSelector, ProxyId, Timestamp
+from .common_2 import Device, Diagnostics, EngineChoice, EngineVersion, Exit, FieldPath, ProxyId
+from .common_3 import Locale, Network, Noise, ProfileId, ProfileSelector, Timestamp
 from .profiles import Automation, Behavior, ContinuityReport, Counters, ExportInclude, RunStatus, TransferMode
 from .profiles_2 import Profile, ProfileMeta, ProfileSummary, Protection, Start, WindowMode
 

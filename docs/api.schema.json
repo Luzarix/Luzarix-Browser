@@ -3212,6 +3212,17 @@
           ],
           "description": "Seed of the generator, kept as the profile's seed; random when absent."
         },
+        "proxy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProxyId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The proxy the profile will use (absent: none): sites take computers with as many processors for one when they\ncome from one address, so another number is drawn than the profiles behind this proxy have. `profiles.create`\nand `profiles.clone` know the profile's own proxy and ignore this one."
+        },
         "constraints": {
           "$ref": "#/$defs/Constraints",
           "description": "Values the result must have.",
@@ -4370,6 +4381,17 @@
             }
           ],
           "description": "Exit country of the proxy, for the locale rules."
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProfileId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The profile the model belongs to: the others are held against it (`device.one_of_a_kind`). Absent: a profile\nstill to be made."
         }
       },
       "required": [
