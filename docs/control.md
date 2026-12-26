@@ -64,7 +64,7 @@ One browser context per profile, named by the **profile's id** in every later ca
 
 | Method | Params → result | Notes |
 |---|---|---|
-| `contexts.open` | `{profile, model, network, data_key, paths, settings}` → `{}` | Opens restored tabs and start pages |
+| `contexts.open` | `{profile, model, network, data_key, paths, settings}` → `{}` | Opens restored tabs and start pages (the first of these is the one seen, as in Chrome) |
 | `contexts.close` | `{profile, flush?}` → `{}` | `flush` (default) writes cookies, storage and the session first |
 | `contexts.flush` | `{profile}` → `{}` | Writes cookies, storage and the session now |
 | `contexts.compact` | `{profile}` → `{before_bytes, after_bytes}` | Writes the LevelDB databases of the open profile anew; see below |

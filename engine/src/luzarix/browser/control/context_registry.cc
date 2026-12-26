@@ -204,8 +204,8 @@ void ContextRegistry::LaunchContextTabs(
         tabs);
   } else {
     window = EnsureContextWindow(ctx);
-    for (const StartupTab& tab : tabs) {
-      chrome::AddTabAt(window, tab.url, -1, true);
+    for (bool first = true; const StartupTab& tab : tabs) {
+      chrome::AddTabAt(window, tab.url, -1, std::exchange(first, false));
     }
   }
   if (window && window->GetTabStripModel()->empty()) {

@@ -59,6 +59,17 @@ EDITS = {
          '    "//chrome/browser:browser_process",\n    "//chrome/browser:shell_integration",\n'
          '    "//chrome/browser/enterprise/isolated_mode",\n' + MODE_DEP),
     ],
+    # Windows starts the programs that ask for it again after a restart for an update; a host is started by its service.
+    # The target of chrome/browser depends on //luzarix/browser.
+    "chrome/browser/chrome_browser_main_win.cc": [
+        mode_after("chrome/browser/chrome_browser_main_win.h"),
+        ("    const base::CommandLine& parsed_command_line) {\n"
+         "  base::ScopedNativeLibrary library(base::FilePath(L\"kernel32.dll\"));\n",
+         "    const base::CommandLine& parsed_command_line) {\n"
+         "  if (parsed_command_line.HasSwitch(luzarix::window::kWindowSwitch)) {\n"
+         "    return;  // Luzarix: the service starts its hosts.\n  }\n"
+         "  base::ScopedNativeLibrary library(base::FilePath(L\"kernel32.dll\"));\n"),
+    ],
     # The personal certificates of Windows. Its target gets the mode by //luzarix/browser.
     "chrome/browser/net/profile_network_context_service.cc": [
         mode_after("chrome/browser/net/profile_network_context_service.h"),

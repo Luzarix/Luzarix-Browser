@@ -101,6 +101,28 @@ diff --git a/chrome/browser/win/BUILD.gn b/chrome/browser/win/BUILD.gn
      "//chrome/browser/favicon",
      "//chrome/browser/history",
      "//chrome/browser/policy:path_parser",
+diff --git a/chrome/browser/chrome_browser_main_win.cc b/chrome/browser/chrome_browser_main_win.cc
+--- a/chrome/browser/chrome_browser_main_win.cc
++++ b/chrome/browser/chrome_browser_main_win.cc
+@@ -4,6 +4,8 @@
+ 
+ 
+ #include "chrome/browser/chrome_browser_main_win.h"
++
++#include "luzarix/browser/window/window_mode.h"  // Luzarix
+ 
+ // windows.h must be included before shellapi.h
+ #include <windows.h>
+@@ -887,6 +889,9 @@
+ // static
+ void ChromeBrowserMainPartsWin::RegisterApplicationRestart(
+     const base::CommandLine& parsed_command_line) {
++  if (parsed_command_line.HasSwitch(luzarix::window::kWindowSwitch)) {
++    return;  // Luzarix: the service starts its hosts.
++  }
+   base::ScopedNativeLibrary library(base::FilePath(L"kernel32.dll"));
+   // Get the function pointer for RegisterApplicationRestart.
+   RegisterApplicationRestartProc register_application_restart =
 diff --git a/chrome/browser/net/profile_network_context_service.cc b/chrome/browser/net/profile_network_context_service.cc
 --- a/chrome/browser/net/profile_network_context_service.cc
 +++ b/chrome/browser/net/profile_network_context_service.cc
