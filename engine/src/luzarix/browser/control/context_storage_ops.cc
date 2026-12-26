@@ -47,15 +47,21 @@ void CloseProfileBrowsers(Profile* profile) {
   }
 }
 
+// Writes the session of the open windows anew. The reason is for Chrome's own
+// statistics only.
+void RewriteSession(Profile* profile) {
+  if (SessionService* ss =
+          SessionServiceFactory::GetForProfileIfExisting(profile);
+      ss && HasOpenWindows(profile)) {
+    ss->ResetFromCurrentBrowsers(SessionService::ResetReason::kServiceStartup);
+  }
+}
+
 // With no window open (the user closed the last one), Chrome keeps that
 // window as a pending close so the next start restores it: the session is
 // not rebuilt from the (absent) windows then.
 void FreezeSessionForStop(Profile* profile) {
-  if (SessionService* ss =
-          SessionServiceFactory::GetForProfileIfExisting(profile);
-      ss && HasOpenWindows(profile)) {
-    ss->ResetFromCurrentBrowsers();
-  }
+  RewriteSession(profile);
   if (auto* exit_svc = ExitTypeService::GetInstanceForProfile(profile)) {
     exit_svc->SetCurrentSessionExitType(ExitType::kClean);
   }
@@ -66,11 +72,7 @@ void FreezeSessionForStop(Profile* profile) {
 
 void ContextRegistry::FlushProfileState(Profile* profile,
                                         base::OnceClosure done) {
-  if (SessionService* ss =
-          SessionServiceFactory::GetForProfileIfExisting(profile);
-      ss && HasOpenWindows(profile)) {
-    ss->ResetFromCurrentBrowsers();
-  }
+  RewriteSession(profile);
   content::StoragePartition* partition = profile->GetDefaultStoragePartition();
   partition->Flush();
   auto barrier = base::BarrierClosure(2, std::move(done));
