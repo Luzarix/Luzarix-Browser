@@ -21,6 +21,7 @@ include_rules = [
   "+components/printing/common",
   "+components/services/storage/privileged/mojom",
   "+components/services/storage/public/mojom",
+  "+components/tabs/public",
   "+components/viz/common/frame_sinks",
   "+content/public/browser",
   "+content/public/common",

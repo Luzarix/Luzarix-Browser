@@ -3,8 +3,9 @@ context of a gateway route.
 
 Pass: a script's `confirm` and `prompt` are told with their texts and take the answer given; a request for a permission
 is told once with the site and the permission's name, stays open until it is answered, and the page gets what "Allow"
-and "Block" give; a server that asks for a name and a password gets the ones given, or none after "Cancel"; a page
-with nothing open refuses an answer.
+and "Block" give; a server that asks for a name and a password gets the ones given, or none after "Cancel"; a site
+without HTTPS is asked about each time until the answer is to go on, then the profile loads it without a question; a
+page with nothing open refuses an answer.
 
 Usage: python engine/build/prompts_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -21,7 +22,8 @@ from pathlib import Path
 
 import common
 from engine_session import Pages
-from lbc_host import EngineError, Host, Route
+from lbc_host import EngineError, Host
+from local_gateway import LocalRoute
 from tracer_check import MODEL
 
 PROFILE = "00000000-0000-4000-8000-00000000b422"
@@ -43,13 +45,15 @@ ASKED = {"confirm": {"accept": True}, "refuse": {"accept": False}, "prompt": {"a
 
 
 LOGIN = ("ann", "se:cret")
+# A name of a public domain: Chrome asks about no other. It answers at the port of HTTP only.
+PLAIN = "plain.example.com"
 
 
 class Site(Pages):
     """A site with the page `/login` for one name and password (Basic)."""
 
     def __init__(self):
-        super().__init__({"/": PAGE, "/login": b"in"})
+        super().__init__({"/": PAGE, "/login": b"in", "/plain": b"plain"})
         expected = "Basic " + base64.b64encode(":".join(LOGIN).encode()).decode()
         handler = self.server.RequestHandlerClass
         serve = handler.do_GET
@@ -97,11 +101,47 @@ def log_in(page: Page) -> dict:
     return seen
 
 
+def go(page: Page) -> dict | str:
+    """Status and state of the page at the site without HTTPS, or why it did not load."""
+    try:
+        status = page.ask("pages.navigate", url=f"http://{PLAIN}/plain").get("status")
+    except EngineError as error:
+        return str(error)
+    return {"status": status, "says": page.value("[document.body.innerText, document.hasFocus()]")}
+
+
+def comes(page: Page, state: str) -> bool:
+    """Whether the page gets where `state` is true; between two documents there is nothing to ask."""
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        try:
+            if page.value(state):
+                return True
+        except EngineError:
+            pass
+        time.sleep(0.2)
+    return False
+
+
+def visit_plain(page: Page, home: str) -> dict:
+    """The question before a site without HTTPS: refused (the page before it comes back), then answered to go on."""
+    seen = {"plain": go(page), "plain is told": told_of(page),
+            "plain is blank": comes(page, "document.body?.innerText === ''")}
+    page.ask("dialogs.answer", accept=False)
+    seen["plain refused"] = comes(page, f"location.href === {json.dumps(home)}")
+    seen["plain again"] = go(page)
+    seen["plain is told again"] = told_of(page).get("kind")
+    page.ask("dialogs.answer", accept=True)
+    seen["plain opened"] = comes(page, "document.body?.innerText === 'plain'")
+    seen["plain known"] = go(page)
+    return seen
+
+
 def told_of(page: Page) -> dict:
     return {key: value for key, value in (page.opened(15) or {}).items() if key not in ("profile", "page")}
 
 
-def play(page: Page) -> dict:
+def play(page: Page, home: str) -> dict:
     seen: dict = {}
     for name, answer in ASKED.items():
         page.value(f"void ask.{name}()")
@@ -119,11 +159,12 @@ def play(page: Page) -> dict:
         page.ask("dialogs.answer", accept=True)
     except EngineError as error:
         seen["nothing open"] = error.kind
-    return seen
+    return seen | visit_plain(page, home)
 
 
-def run(exe: Path, route: Route) -> dict:
+def run(exe: Path) -> dict:
     site = Site()
+    route = LocalRoute({PLAIN: {80: site.server.server_port}})
     host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-prompts-")), route=route)
     try:
         host.start()
@@ -131,9 +172,10 @@ def run(exe: Path, route: Route) -> dict:
         host.open(PROFILE, model, host.profile_dir, [site.url("/")], restore_session=False)
         page = Page(host, host.wait_event("page.created", 30)["page"]["id"])
         host.wait_event("page.loaded", 30)
-        return {"site": site.url(""), **play(page)}
+        return {"site": site.url(""), **play(page, site.url("/"))}
     finally:
         host.stop()
+        route.close()
         site.close()
 
 
@@ -143,7 +185,8 @@ def failures(seen: dict) -> list[str]:
         return (told.get("kind") == "permission" and told.get("permissions") == [name] and bool(told.get("message"))
                 and told.get("origin") == seen["site"].rstrip("/"))
 
-    login = seen["login"]
+    login, plain = seen["login"], seen["plain is told"]
+    loaded = {"status": 200, "says": ["plain", True]}
     checks = {
         "a confirm is told": seen["confirm"] == {"kind": "confirm", "message": "Sure?"},
         "a prompt is told": seen["prompt"] == {"kind": "prompt", "message": "Your name?", "default_text": "Ann"},
@@ -158,6 +201,11 @@ def failures(seen: dict) -> list[str]:
                                                          "midi": "NotAllowedError", "cancelled": 401, "entered": 200},
         "the location is allowed": seen["after"] == "granted",
         "nothing open": seen.get("nothing open") == "not_found",
+        "a site without HTTPS is told": (plain.get("kind") == "insecure_site" and bool(plain.get("message"))
+                                         and plain.get("origin") == f"http://{PLAIN}" and seen["plain is blank"]),
+        "the call says what waits": all("dialogs.answer" in str(seen[name]) for name in ("plain", "plain again")),
+        "no goes back, and it is asked again": seen["plain refused"] and seen["plain is told again"] == "insecure_site",
+        "yes opens it, for the profile too": seen["plain opened"] and seen["plain known"] == loaded,
     }
     return [name for name, passed in checks.items() if not passed]
 
@@ -168,11 +216,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
-    route = Route()
-    try:
-        seen = run(args.exe or common.dev_exe(), route)
-    finally:
-        route.close()
+    seen = run(args.exe or common.dev_exe())
     problems = failures(seen)
     (args.out / "prompts.json").write_text(json.dumps({"failures": problems, **seen}, indent=1), encoding="utf-8")
     for problem in problems:

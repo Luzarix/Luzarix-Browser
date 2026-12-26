@@ -233,6 +233,11 @@ question stays until it is answered (`dialogs.answer`), and an element under it 
 of the page alone (`pages.screenshot`) do not show these windows, its frames do ([`frames.md`](frames.md)). Check:
 `engine/build/menus_check.py`.
 
+**Sites without HTTPS.** Chrome tries HTTPS first and asks its user before it loads a public site that has none: a window
+of its own over a page that is blank meanwhile. `pages.navigate` fails with `navigation_failed` and says so,
+`dialog.opened` of kind `insecure_site` names the site, and `dialogs.answer` presses "Continue to site" (the page loads,
+and the profile remembers the site as Chrome does) or "Go back". Check: `engine/build/prompts_check.py`.
+
 **Windows nobody sees.** A page can open windows that are Chrome's or Windows' own: the print preview, the question
 whether a link may open a program, sharing, a passkey, a payment, and what it asks its user to choose: a device, a
 screen to capture or to cast to, a color of the screen, an identity document. An offscreen host shows none of them. The

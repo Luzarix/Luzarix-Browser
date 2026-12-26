@@ -48,6 +48,7 @@ luzarix/30-network/masked-names.patch
 luzarix/40-window/offscreen-window-host.patch
 luzarix/40-window/javascript-dialogs.patch
 luzarix/40-window/login-dialogs.patch
+luzarix/40-window/insecure-sites.patch
 luzarix/40-window/file-dialogs.patch
 luzarix/40-window/window-frame.patch
 luzarix/40-window/permission-prompts.patch

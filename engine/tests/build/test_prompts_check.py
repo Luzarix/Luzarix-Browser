@@ -7,6 +7,7 @@ import copy
 import prompts_check as check
 
 SITE = "http://127.0.0.1:5000"
+WAITS = "navigation_failed: the page asks whether to go on (dialogs.answer)"
 
 
 def permission(name: str) -> dict:
@@ -23,6 +24,10 @@ SEEN = {
     "login": {"kind": "login", "message": "Sign in", "origin": SITE}, "login again": "login",
     "login after a wrong one": "login",
     "nothing open": "not_found",
+    "plain": WAITS, "plain again": WAITS, "plain is blank": True, "plain refused": True,
+    "plain is told": {"kind": "insecure_site", "message": "No secure connection", "origin": "http://plain.example.com"},
+    "plain is told again": "insecure_site", "plain opened": True,
+    "plain known": {"status": 200, "says": ["plain", True]},
 }
 
 
@@ -37,5 +42,11 @@ def test_each_fault_is_named():
     seen["answers"]["confirm"] = False
     seen["after"] = "prompt"
     seen["login after a wrong one"] = None
+    seen["plain is told"] = {}
+    seen["plain"] = seen["plain known"]
+    seen["plain refused"] = False
+    seen["plain opened"] = False
     assert check.failures(seen) == ["a request for MIDI is told", "a login is told each time", "a request is told once",
-                                    "the page gets the answers", "the location is allowed"]
+                                    "the page gets the answers", "the location is allowed",
+                                    "a site without HTTPS is told", "the call says what waits",
+                                    "no goes back, and it is asked again", "yes opens it, for the profile too"]

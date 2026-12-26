@@ -63,4 +63,14 @@ void NotifyLoginDialog(content::WebContents* contents,
   }
 }
 
+void NotifyInsecureSite(content::WebContents* contents,
+                        const std::u16string& message,
+                        const std::string& origin) {
+  if (Sink()) {
+    Sink().Run(contents, {.kind = "insecure_site",
+                          .message = message,
+                          .origin = origin});
+  }
+}
+
 }  // namespace luzarix::hooks
