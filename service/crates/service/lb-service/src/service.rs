@@ -45,6 +45,8 @@ pub struct Service {
     pub(crate) target_names: Mutex<Option<crate::runtime::TargetNames>>,
     /// The GeoIP database, while it is needed.
     pub(crate) geoip: crate::runtime::geo_database::GeoDatabase,
+    /// Its editions on disk.
+    pub(crate) geoip_editions: crate::geoip::Editions,
     /// The device catalogue, with this computer's own card.
     pub catalog: crate::device_catalog::DeviceCatalog,
     /// The loop that reads this computer's card.
@@ -111,6 +113,7 @@ impl Service {
             gateway: lb_gateway::Gateway::new(lb_gateway::Limits::default()),
             target_names: Mutex::new(None),
             geoip: crate::runtime::geo_database::GeoDatabase::default(),
+            geoip_editions: crate::geoip::Editions::default(),
             catalog,
             own_gpu: crate::own_gpu::OwnGpu::default(),
             updates: Updates::from_build(),

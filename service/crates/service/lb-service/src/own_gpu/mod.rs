@@ -89,6 +89,9 @@ pub(crate) async fn known(service: &Service) {
 /// The loop of `lbd`.
 pub async fn run(service: Arc<Service>) {
     let service = service.as_ref();
+    if service.catalog.read_on().is_none() {
+        service.own_gpu.wake();
+    }
     service.own_gpu.rounds.run(|| round(service)).await;
 }
 

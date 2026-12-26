@@ -47,6 +47,11 @@ impl DefaultExtension {
         }
     }
 
+    /// Runs the loop's next round now (an engine was installed).
+    pub(crate) fn wake(&self) {
+        self.rounds.wake();
+    }
+
     fn library(&self) -> Library {
         Library::in_folder(self.root.clone())
     }
@@ -138,11 +143,11 @@ fn replace(user_data: &Path, id: &ProfileId, package: &Package) -> Result<(), Ex
 /// The loop of `lbd`.
 pub async fn run(service: Arc<Service>) {
     let service = service.as_ref();
-    service
-        .default_extension
-        .rounds
-        .run(|| round(service))
-        .await;
+    let own = &service.default_extension;
+    if own.package().is_none() {
+        own.wake();
+    }
+    own.rounds.run(|| round(service)).await;
 }
 
 /// One round: asks Google when a check is due. Returns whether nothing went wrong.

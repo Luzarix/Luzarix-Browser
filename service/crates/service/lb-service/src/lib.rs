@@ -3,7 +3,7 @@
 //! updates ([`updates`]); access over the network ([`remote_access`]); Google's Widevine module ([`widevine`]) and
 //! Chrome's on-device translation ([`translation_models`]) for the engines, and the extension every Chrome has
 //! ([`default_extension`]) for the profiles; the device catalogue ([`device_catalog`]) with the graphics card of this
-//! computer ([`own_gpu`]).
+//! computer ([`own_gpu`]); the GeoIP database on disk ([`geoip`]).
 
 #![forbid(unsafe_code)]
 
@@ -14,6 +14,7 @@ pub mod device_catalog;
 pub mod errors;
 mod extensions;
 pub mod fingerprint;
+pub mod geoip;
 pub mod handlers;
 pub mod holds;
 mod leaks;

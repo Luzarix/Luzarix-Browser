@@ -37,6 +37,13 @@ pub(crate) fn requester(service: &Service) -> Option<Requester> {
     })
 }
 
+/// An engine was installed: what its profiles need is fetched now, before the first of them waits for it.
+pub(crate) fn engine_installed(service: &Service) {
+    service.widevine.wake();
+    service.default_extension.wake();
+    service.own_gpu.wake();
+}
+
 /// What a loop has done so far.
 #[derive(Debug, Clone, Copy, Default)]
 struct Progress {
@@ -48,8 +55,8 @@ struct Progress {
     failed: bool,
 }
 
-/// The rounds of a component's loop. The first one comes a minute after the service's start, the next ones every hour
-/// or when somebody wakes the loop.
+/// The rounds of a component's loop. The first one comes a minute after the service's start, at once where the component
+/// is missing (its loop wakes itself), the next ones every hour or when somebody wakes the loop.
 #[derive(Debug, Default)]
 pub(crate) struct Rounds {
     wake: Notify,

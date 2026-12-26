@@ -87,6 +87,7 @@ async fn run() -> std::io::Result<()> {
     lb_service::remote_access::open(&service, server.clone()).await;
     let updates = tokio::spawn(lb_service::updates::run(service.clone()));
     let health = tokio::spawn(lb_service::proxy_health::run(service.clone()));
+    let geoip = tokio::spawn(lb_service::geoip::run(service.clone()));
     let widevine = tokio::spawn(lb_service::widevine::run(service.clone()));
     let extension = tokio::spawn(lb_service::default_extension::run(service.clone()));
     let card = tokio::spawn(lb_service::own_gpu::run(service.clone()));
@@ -96,6 +97,7 @@ async fn run() -> std::io::Result<()> {
     lb_service::remote_access::close(&service).await;
     updates.abort();
     health.abort();
+    geoip.abort();
     widevine.abort();
     extension.abort();
     card.abort();
