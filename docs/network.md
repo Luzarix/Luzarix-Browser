@@ -91,9 +91,10 @@ through the gateway and a UDP-capable test proxy in `service/tests/lb-test-proxi
   the relay, whose proxy would look for that address at its own end, or carries no UDP — which forwards each query
   unchanged through the route's way out to a public resolver over DNS over HTTPS (port 443; plain port 53 is blocked
   on many networks). All questions of a route travel in one lasting HTTP/2 connection; an answer is kept as long as it
-  says and the same question at the same time is asked once, as by a home router. When the connection fails, the
-  question is asked again on another one, up to four times, at the resolver's two addresses in turn; another way out
-  starts with nothing kept. Chrome often gives up an HTTPS record that takes longer than the addresses and closes the
+  says and the same question at the same time is asked once, as by a home router. Proxies whose exits are home
+  connections stall or refuse for seconds now and then (12 of 60 on 2026-12-26), so a connection that is not open after
+  1, 3 and 6 seconds gets another one beside it, at the resolver's two addresses in turn, and the first that stands is
+  taken; one that ends is replaced, and its questions are asked again. Another way out starts with nothing kept. Chrome often gives up an HTTPS record that takes longer than the addresses and closes the
   question's socket; the answer that comes later ends nothing for the other questions. (Until 2026-12-26 it ended the
   endpoint, and the engine went on with names from `RESOLVE` alone: no HTTPS record, so no ECH and no HTTP/3 at the
   first connection. `engine/build/leak_check.py` counts such names.) Chrome makes every protocol choice itself (Alt-Svc,
