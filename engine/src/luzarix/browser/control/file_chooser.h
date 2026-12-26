@@ -4,6 +4,7 @@
 #ifndef LUZARIX_BROWSER_CONTROL_FILE_CHOOSER_H_
 #define LUZARIX_BROWSER_CONTROL_FILE_CHOOSER_H_
 
+#include <optional>
 #include <vector>
 
 #include "base/files/file_path.h"
@@ -12,6 +13,7 @@
 #include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "content/public/browser/web_contents_user_data.h"
+#include "luzarix/browser/input/unseen_dialog.h"
 #include "third_party/blink/public/mojom/choosers/file_chooser.mojom.h"
 
 namespace content {
@@ -23,8 +25,8 @@ namespace luzarix::control {
 
 // The file dialog of one page, answered over the API (`element.files`). The
 // page gets the files the way Chrome's own dialog returns them. In an offscreen
-// host no dialog may appear on the user's desktop: there it stays open here
-// until files come, the page asks again or goes away.
+// host no dialog may appear on the user's desktop: there it stays open here,
+// unseen, until files come, the page asks again or goes away.
 class FileChooser : public content::WebContentsUserData<FileChooser> {
  public:
   using Answered = base::OnceCallback<void(bool answered)>;
@@ -64,6 +66,7 @@ class FileChooser : public content::WebContentsUserData<FileChooser> {
 
   // The open dialog.
   scoped_refptr<content::FileSelectListener> open_;
+  std::optional<input::UnseenDialog> unseen_;
   Mode mode_ = Mode::kOpen;
   // Files for it, or for the next one.
   std::vector<base::FilePath> prepared_;
