@@ -98,7 +98,7 @@ fn profiles_of_one_computer_have_different_cards_of_its_generation() {
 
 #[test]
 fn a_computer_without_a_recorded_card_has_its_own() {
-    let name = "AMD Radeon(TM) Graphics";
+    let name = "AMD Radeon(TM) R3 Graphics";
     let host = HostFacts {
         os: "windows",
         arch: "x86_64",
@@ -121,7 +121,7 @@ fn a_computer_without_a_recorded_card_has_its_own() {
     let why = refused.expect_err("nothing is known of the card").0;
     assert!(why.contains("once an engine is installed"), "{why}");
 
-    let catalog = with_own(&format!("AMD, {name} (0x00001638)"), "laptop", 496);
+    let catalog = with_own(&format!("AMD, {name} (0x000098E4)"), "laptop", 496);
     for n in 0..200 {
         let model = generate(&request, &seed(n), &catalog, false, Some(&host)).expect("model");
         assert_eq!(model.device.gpu.set.0, "this-computer/own-1a2b3c4d");
@@ -173,13 +173,13 @@ fn a_card_of_a_listed_generation_has_sisters_and_its_computer_may_be_weak() {
 
 #[test]
 fn a_card_nobody_listed_is_in_no_weak_computer_but_its_own() {
-    let catalog = with_own("AMD, AMD Radeon RX 6600 (0x000073FF)", "desktop", 8156);
+    let catalog = with_own("AMD, AMD Radeon RX 9060 XT (0x00007590)", "desktop", 8156);
     let models = |cores: u16, memory_gb: u16| {
         let host = HostFacts {
             os: "windows",
             cores,
             memory_gb,
-            gpus: vec![HostGpu::new("AMD Radeon RX 6600", Some(8156))],
+            gpus: vec![HostGpu::new("AMD Radeon RX 9060 XT", Some(8156))],
             ..Default::default()
         };
         let request = FingerprintRequest::default();

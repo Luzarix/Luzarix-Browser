@@ -26,7 +26,7 @@ fn only_a_card_recorded_in_chrome_needs_no_reading() {
         !known(&[own, "Intel(R) UHD Graphics 630"]),
         "which one draws?"
     );
-    assert!(!known(&["AMD Radeon(TM) Graphics"]));
+    assert!(!known(&["AMD Radeon(TM) R3 Graphics"]));
 }
 
 #[test]
