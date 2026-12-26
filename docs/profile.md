@@ -170,7 +170,8 @@ Examples of rules: on macOS the WebGL renderer must have the ANGLE Metal format;
 core and memory counts must be plausible for the device; DPR typical for the OS; the Client Hints platform version
 matches the OS build; time zone and languages match the exit country (`warning`); fonts and voices match the OS and
 language; the window fits the available area; the WebRTC mode fits the proxy's UDP support; a profile of an OS other
-than the host's gets a `warning` listing the weak signals.
+than the host's gets a `warning` listing the weak signals; another profile that sites can take for the same computer
+gives a `warning`, one with as many processors behind the same proxy an `info` (ADR 0018).
 
 ## Regenerating the schema
 

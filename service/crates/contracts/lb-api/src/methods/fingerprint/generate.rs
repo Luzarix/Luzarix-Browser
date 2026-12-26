@@ -2,6 +2,7 @@
 
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::locale::CountryCode;
+use lb_profile_schema::network::ProxyId;
 use lb_profile_schema::noise::Noise;
 use lb_profile_schema::{Device, Seed, ValidationReport};
 use schemars::JsonSchema;
@@ -35,6 +36,11 @@ pub struct FingerprintRequest {
     /// Seed of the generator, kept as the profile's seed; random when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seed: Option<Seed>,
+    /// The proxy the profile will use (absent: none): sites take computers with as many processors for one when they
+    /// come from one address, so another number is drawn than the profiles behind this proxy have. `profiles.create`
+    /// and `profiles.clone` know the profile's own proxy and ignore this one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proxy: Option<ProxyId>,
     /// Values the result must have.
     #[serde(default)]
     pub constraints: Constraints,

@@ -44,8 +44,11 @@ function useChoices(open: boolean, names: string[], folder: string | undefined) 
     }
   }
   const change = React.useCallback((patch: Partial<Form>) => setForm((current) => ({ ...current, ...patch })), []);
-  const { os, kind, country, likeHost } = form;
-  const request = React.useMemo(() => fingerprintRequest({ os, kind, country, likeHost }), [os, kind, country, likeHost]);
+  const { os, kind, country, likeHost, proxySource, savedProxy } = form;
+  const request = React.useMemo(
+    () => fingerprintRequest({ os, kind, country, likeHost, proxySource, savedProxy }),
+    [os, kind, country, likeHost, proxySource, savedProxy],
+  );
   const profile = useMaking({ request, open, models: form.mode === "single", onOs: (next) => change({ os: next }) });
   return { form, change, extensions, setExtensions, profile };
 }

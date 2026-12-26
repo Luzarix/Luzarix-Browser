@@ -54,6 +54,7 @@ fn case() -> Case {
         state: read("profile-state-windows11-desktop.json"),
         host: None,
         facts: windows_pc(),
+        twins: Default::default(),
     }
 }
 
@@ -66,6 +67,7 @@ fn findings_of(case: &Case, catalog: &Catalog, rule: &str) -> usize {
         catalog,
         host_os: case.host,
         host: Some(&case.facts),
+        twins: case.twins,
     };
     validate(&context)
         .findings
@@ -131,6 +133,7 @@ fn report_of(profile: Value, catalog: &Catalog) -> ValidationReport {
         catalog,
         host_os: None,
         host: None,
+        twins: Default::default(),
     })
 }
 

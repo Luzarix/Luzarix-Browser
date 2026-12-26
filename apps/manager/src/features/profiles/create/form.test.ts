@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DeviceModel, ProxyInfo } from "@/shared/api/types";
-import { buildDraft, emptyForm, fingerprintRequest, kindChoices, problem, withSavedProxy } from "./form";
+import { buildDraft, emptyForm, fingerprintRequest, kindChoices, problem, proxyOf, withSavedProxy } from "./form";
 import { NOTHING_MADE } from "./making";
 
 const MODEL = { cpu: { cores: 4 } } as unknown as DeviceModel;
@@ -8,12 +8,18 @@ const MADE = { ...NOTHING_MADE, device: MODEL };
 
 describe("new-profile form", () => {
   it("asks the service only for what the user chose", () => {
-    expect(fingerprintRequest({ os: "host", kind: "auto", country: "", likeHost: false })).toEqual({
-      os: undefined, class: undefined, country: undefined, like_host: false,
+    const untouched = emptyForm("Shop", "");
+    expect(fingerprintRequest(untouched)).toEqual({ os: undefined, class: undefined, country: undefined, like_host: false, proxy: undefined });
+    expect(fingerprintRequest({ ...untouched, os: "windows", kind: "laptop", country: "DE", likeHost: true })).toEqual({
+      os: "windows", class: "laptop", country: "DE", like_host: true, proxy: undefined,
     });
-    expect(fingerprintRequest({ os: "windows", kind: "laptop", country: "DE", likeHost: true })).toEqual({
-      os: "windows", class: "laptop", country: "DE", like_host: true,
-    });
+  });
+
+  it("tells the generator which profiles share the address", () => {
+    const form = emptyForm("Shop", "");
+    expect(proxyOf({ ...form, savedProxy: "p1" })).toBeUndefined();
+    expect(proxyOf({ ...form, proxySource: "saved", savedProxy: "p1" })).toBe("p1");
+    expect(proxyOf({ ...form, proxySource: "new" })).toMatch(/^0{8}-/);
   });
 
   it("offers the kinds of computers this one can be, every one while that is not known", () => {
