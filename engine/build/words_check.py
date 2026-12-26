@@ -1,14 +1,15 @@
 """What ungoogled-chromium takes out of Chromium and a page can tell, as Google Chrome 159 answers it: the addresses in
 messages of errors and in reports (`site_names.py`), the sites that may play sound at once (Chrome's list of them,
-`MEIPreload`), hyphenation (`hyphen-data`), a sign-in through the browser that asks the service of the sign-in (FedCM).
-Last, the program itself: no sentence of `chrome.dll` may hold a masked address.
+`MEIPreload`), hyphenation (`hyphen-data`), a sign-in through the browser that asks the service of the sign-in (FedCM), the names under
+which it masks addresses, looked up for a page like any other. Last, the program itself: no sentence of `chrome.dll` may
+hold a masked address.
 
 The engine runs as the service starts it, on a route that leads to this computer only (`local_gateway.py`), where the
 sites answer under their names.
 
 Usage: python engine/build/words_check.py --out <folder> [--exe <chrome.exe>] [--reference]
-`--reference`: `--exe` is an ordinary Chrome, the check of the check itself (hyphenation is left out: a new profile of
-Chrome has not downloaded its dictionaries yet).
+`--reference`: `--exe` is an ordinary Chrome, the check of the check itself (without the names asked for, which only the
+route sees, and without hyphenation: a new profile of Chrome has not downloaded its dictionaries yet).
 """
 
 from __future__ import annotations
@@ -65,6 +66,7 @@ if (location.hostname === "words.test") {
     {total: {label: "x", amount: {currency: "USD", value: "1"}}}).show());
   answers.hyphens = {en: broken("en", "incomprehensibilities"), de: broken("de", "Lebensversicherung"),
                      ru: broken("ru", "достопримечательность")};
+  await said(() => fetch("https://page.qjz9zk/"));
   void said(() => navigator.credentials.get({identity: {providers: [
     {configURL: "https://signin.test/config.json", clientId: "1"}]}}));
 }
@@ -85,7 +87,7 @@ NO_BILLING = ('NotSupportedError: The payment method "https://play.google.com/bi
               "https://play.google.com/billing is only supported in Trusted Web Activity.")
 VIBRATE = ("Blocked call to navigator.vibrate because user hasn't tapped on the frame or any embedded frame yet: "
            "https://www.chromestatus.com/feature/5644273861001216.")
-MASK = b"qjz9zk"
+MASK, MASKED_NAME = b"qjz9zk", "page.qjz9zk"
 # The sites Chromium's messages send people to, as ungoogled-chromium masks them.
 MASKED_SITES = re.compile(rb"(?:goo\.gle?|mestatus|developer\.ch40me|(?:issues|blog|dev)\.ch40m1um)\.qjz9zk")
 # Written to the console only, next to an address of a service of Google's that stays masked.
@@ -110,7 +112,8 @@ def masked_sentences(program: bytes) -> list[str]:
     return sorted(found)
 
 
-def run_engine(exe: Path, work: Path, switch: str, pages: Pages) -> None:
+def run_engine(exe: Path, work: Path, switch: str, pages: Pages) -> list[str]:
+    """The names the engine asked for."""
     port = pages.server.server_port
     route = LocalRoute({name: {443: port} for name in (SITE, LISTED, SIGN_IN)})
     host = Host(exe, work / "host", args=["--luzarix-window=offscreen", switch], route=route)
@@ -119,18 +122,20 @@ def run_engine(exe: Path, work: Path, switch: str, pages: Pages) -> None:
         host.open(PROFILE, json.loads(MODEL.read_text(encoding="utf-8")), host.profile_dir,
                   START_PAGES, restore_session=False)
         finish(pages)
+        return route.names
     finally:
         host.stop()
         route.close()
 
 
-def run_reference(exe: Path, work: Path, switch: str, pages: Pages) -> None:
+def run_reference(exe: Path, work: Path, switch: str, pages: Pages) -> list[str]:
     rules = ",".join(f"MAP {name}:443 127.0.0.1:{pages.server.server_port}" for name in (SITE, LISTED, SIGN_IN))
     subprocess.Popen([str(exe), f"--user-data-dir={work}", "--no-first-run", "--no-default-browser-check", switch,
                       f"--host-resolver-rules={rules}", *START_PAGES],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         finish(pages)
+        return []
     finally:
         end_processes(work.name)
 
@@ -148,7 +153,8 @@ def finish(pages: Pages) -> None:
         pages.wait(3, 0.5)
 
 
-def judged(answers: dict, sign_in: bool, masked: list[str], reference: bool = False) -> dict[str, bool]:
+def judged(answers: dict, sign_in: bool, masked: list[str], names: list[str],
+           reference: bool = False) -> dict[str, bool]:
     page, listed = answers.get(SITE, {}), answers.get(LISTED, {})
     checks = {"sound without a gesture is refused in Chrome's words": page.get("play") == NO_GESTURE,
               "a payment method is refused in Chrome's words": page.get("pay") == NO_BILLING,
@@ -158,6 +164,8 @@ def judged(answers: dict, sign_in: bool, masked: list[str], reference: bool = Fa
               "a sign-in through the browser asks its service": sign_in}
     if not reference:
         checks["words are hyphenated"] = page.get("hyphens") == {"en": True, "de": True, "ru": True}
+        checks["a masked name is looked up for a page, and for nobody else"] = (
+            {name for name in names if name.endswith(MASK.decode())} == {MASKED_NAME})
         checks["no sentence of the program holds a masked address"] = masked == []
     return checks
 
@@ -174,13 +182,13 @@ def main(argv: list[str] | None = None) -> int:
     tls, key = certificate(work)
     pages = Pages({"/": PAGE}, tls=tls)
     try:
-        (run_reference if args.reference else run_engine)(
+        names = (run_reference if args.reference else run_engine)(
             exe, work, f"--ignore-certificate-errors-spki-list={key}", pages)
     finally:
         pages.close()
     answers = {site: said for report in pages.reports for site, said in report.items()}
     masked = [] if args.reference else masked_sentences((exe.parent / "chrome.dll").read_bytes())
-    checks = judged(answers, asked_sign_in(pages), masked, args.reference)
+    checks = judged(answers, asked_sign_in(pages), masked, names, args.reference)
     (args.out / "words.json").write_text(json.dumps({"checks": checks, "answers": answers, "masked": masked}, indent=1,
                                                     ensure_ascii=False), encoding="utf-8")
     for name, passed in checks.items():

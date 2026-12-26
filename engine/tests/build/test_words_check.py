@@ -2,6 +2,8 @@
 
 import words_check as check
 
+NAMES = ["words.test", check.MASKED_NAME, "www.youtube.com", check.MASKED_NAME]
+
 
 def answers() -> dict:
     return {check.SITE: {"play": check.NO_GESTURE, "pay": check.NO_BILLING,
@@ -10,18 +12,25 @@ def answers() -> dict:
 
 
 def test_the_answers_of_chrome_pass():
-    assert all(check.judged(answers(), True, []).values())
+    assert all(check.judged(answers(), True, [], NAMES).values())
 
 
 def test_every_other_answer_is_named():
-    failed = [name for name, passed in check.judged({}, False, ["See goo.gl.qjz9zk/1"]).items() if not passed]
-    assert len(failed) == len(check.judged({}, False, [])) and "words are hyphenated" in failed
+    failed = [name for name, passed in check.judged({}, False, ["See goo.gl.qjz9zk/1"], []).items() if not passed]
+    assert len(failed) == len(check.judged({}, False, [], [])) and "words are hyphenated" in failed
+
+
+def test_a_masked_name_is_asked_for_by_the_page_only():
+    def rule(names):
+        return [passed for name, passed in check.judged(answers(), True, [], names).items() if "masked name" in name]
+    assert rule(NAMES) == [True] and rule(["words.test"]) == [False]
+    assert rule([*NAMES, "update.9oo91eapis.qjz9zk"]) == [False]
 
 
 def test_a_genuine_chrome_is_not_asked_for_dictionaries():
     chrome = answers()
     chrome[check.SITE]["hyphens"] = {"en": False, "de": False, "ru": False}
-    assert all(check.judged(chrome, True, [], reference=True).values())
+    assert all(check.judged(chrome, True, [], [], reference=True).values())
 
 
 def test_masked_sentences_are_found_in_a_program():

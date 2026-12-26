@@ -33,7 +33,7 @@ on an NTFS disk (one Chromium version at a time) and 32 GB of memory.
 | `surfaces_check.py`, `continuity_check.py`, `leak_check.py` | Device model surfaces in every context; a profile moved to another data folder (its sites in `continuity_pages.py`); network leaks over a browsing session |
 | `background_check.py`, `processes_check.py` | Chrome's own services ask for nothing; the numbers of a host's processes and what is told when one crashes |
 | `script_check.py` | A script of the API on a page that forbids `eval` and watches itself: every kind of answer, and nothing noticed |
-| `words_check.py` | What ungoogled-chromium takes out and a page can tell: addresses in messages, sound at once on the sites of Chrome's list, hyphenation, a sign-in through the browser; no masked sentence in `chrome.dll` |
+| `words_check.py` | What ungoogled-chromium takes out and a page can tell: addresses in messages, sound at once on the sites of Chrome's list, hyphenation, a sign-in through the browser, a masked name looked up for a page only; no masked sentence in `chrome.dll` |
 | `names_check.py` | A page opened by its name behind an HTTP proxy and behind a SOCKS5 proxy with UDP: resolved at the proxy's far side |
 | `local_gateway.py` | A route that leads only to test pages, under names and ports of their own, and writes down every name and address asked for |
 | `profile_report.py` | The surface report (`report.json`, `report.html`) of one profile ([`docs/surfaces.md`](../../docs/surfaces.md)) |
