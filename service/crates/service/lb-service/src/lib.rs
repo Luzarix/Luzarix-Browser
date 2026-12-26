@@ -2,19 +2,23 @@
 //! one handler file per `lba/1` method ([`handlers`]), registered in a [`lb_server::MethodTable`]; engine versions and
 //! updates ([`updates`]); access over the network ([`remote_access`]); Google's Widevine module ([`widevine`]) and
 //! Chrome's on-device translation ([`translation_models`]) for the engines, and the extension every Chrome has
-//! ([`default_extension`]) for the profiles.
+//! ([`default_extension`]) for the profiles; the device catalogue ([`device_catalog`]) with the graphics card of this
+//! computer ([`own_gpu`]); the GeoIP database on disk ([`geoip`]).
 
 #![forbid(unsafe_code)]
 
 pub mod components;
 pub mod convert;
 pub mod default_extension;
+pub mod device_catalog;
 pub mod errors;
 mod extensions;
 pub mod fingerprint;
+pub mod geoip;
 pub mod handlers;
 pub mod holds;
 mod leaks;
+pub mod own_gpu;
 pub mod ownership;
 pub mod proxy_checks;
 pub mod proxy_health;

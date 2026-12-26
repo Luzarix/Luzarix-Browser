@@ -11,6 +11,9 @@ use lb_profile_schema::device::look::Look;
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::{Device, Seed};
 
+/// Panels of laptops and tablets, which no desktop has as its only screen, in physical pixels.
+const NOT_IN_DESKTOPS: [[f64; 2]; 3] = [[1920.0, 1280.0], [2880.0, 1800.0], [2880.0, 1920.0]];
+
 /// Screens no laptop with a Turing card had, in physical pixels.
 const NOT_IN_LAPTOPS: [[f64; 2]; 7] = [
     [1366.0, 768.0],
@@ -56,9 +59,11 @@ fn is_laptop(device: &Device) -> bool {
     laptop
 }
 
-fn physical(device: &Device) -> [f64; 2] {
+fn is_one_of(device: &Device, sizes: &[[f64; 2]]) -> bool {
     let screen = &device.screens[0];
-    [screen.width, screen.height].map(|css| f64::from(css) * screen.dpr)
+    let physical = [screen.width, screen.height].map(|css| f64::from(css) * screen.dpr);
+    let same = |known: &[f64; 2]| (0..2).all(|i| (known[i] - physical[i]).abs() < 2.0);
+    sizes.iter().any(same)
 }
 
 /// What 3000 profiles made on a computer are: laptops, cards, different looks, different devices.
@@ -80,11 +85,17 @@ fn made_on(cores: u16) -> Made {
         if is_laptop(&device) {
             made.laptops += 1;
             assert!(claimed >= 8, "seed {n}: a laptop with {claimed}");
-            let size = physical(&device);
-            let same = |known: &[f64; 2]| (0..2).all(|i| (known[i] - size[i]).abs() < 2.0);
-            assert!(!NOT_IN_LAPTOPS.iter().any(same), "seed {n}: {size:?}");
+            assert!(!is_one_of(&device, &NOT_IN_LAPTOPS), "seed {n}");
+        } else {
+            assert!(
+                claimed >= 4.min(cores),
+                "seed {n}: a desktop with {claimed}"
+            );
+            assert!(!is_one_of(&device, &NOT_IN_DESKTOPS), "seed {n}");
         }
+        assert!(device.memory_gb.0 >= 8, "seed {n}: {:?}", device.memory_gb);
         let screen = &device.screens[0];
+        assert_eq!((screen.color_depth, screen.hdr), (24, false), "seed {n}");
         made.cards.insert(device.gpu.set.0.clone());
         made.looks.insert(format!("{:?}", Look::of(&device)));
         made.devices.insert(format!(
@@ -114,8 +125,40 @@ fn a_small_computer_makes_desktops_only() {
         assert_eq!(made.laptops, 0, "{cores} threads");
         assert_eq!(made.cards.len(), 7, "{cores} threads: {:?}", made.cards);
         assert!(made.looks.len() > 100, "{cores} threads");
-        assert!(made.devices.len() > 400, "{cores} threads");
+        assert!(made.devices.len() > 200, "{cores} threads");
     }
+}
+
+#[test]
+fn a_computer_with_fewer_processors_than_any_that_was_sold_still_makes_desktops() {
+    let made = made_on(2);
+    assert_eq!(made.laptops, 0);
+    assert_eq!(made.cards.len(), 7, "{:?}", made.cards);
+}
+
+#[test]
+fn a_computer_with_little_memory_claims_no_more_than_it_has() {
+    // 3: a computer with 4 GB whose graphics keep a part of them.
+    for memory_gb in [3, 4, 6] {
+        let host = HostFacts {
+            memory_gb,
+            ..host(4)
+        };
+        for n in 0..100 {
+            let device = device(&FingerprintRequest::default(), n, &host);
+            assert_eq!(device.memory_gb.0, 4, "seed {n}, {memory_gb} GB");
+        }
+    }
+}
+
+#[test]
+fn few_devices_have_much_memory_and_few_processors() {
+    let many = |cores: u16| {
+        let made = (0..2000).map(|n| device(&FingerprintRequest::default(), n, &host(cores)));
+        made.filter(|d| d.cpu.cores == 4 && d.memory_gb.0 >= 32)
+            .count()
+    };
+    assert!((1..120).contains(&many(4)), "{}", many(4));
 }
 
 #[test]
@@ -125,7 +168,7 @@ fn a_larger_computer_makes_laptops_that_were_sold() {
         assert!((300..1500).contains(&made.laptops), "{cores}: {made:?}");
         assert_eq!(made.cards.len(), 17, "{cores} threads: {:?}", made.cards);
         assert!(made.looks.len() > 150, "{cores} threads");
-        assert!(made.devices.len() > 700, "{cores} threads");
+        assert!(made.devices.len() > 600, "{cores} threads");
     }
 }
 

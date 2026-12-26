@@ -1,4 +1,4 @@
-//! Host facts on Windows: the registry for the OS, adapters, voices, languages, layouts and fonts; Win32 for memory
+//! Host facts on Windows: the registry for the OS, voices, languages, layouts and fonts; Win32 for memory
 //! and the monitors (enumerated per-monitor DPI aware, so sizes are physical and the scaling is real).
 
 use std::ptr;
@@ -6,6 +6,9 @@ use std::ptr;
 use windows_sys::Win32::Foundation::{LPARAM, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
     EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO,
+};
+use windows_sys::Win32::System::Power::{
+    POWER_PLATFORM_ROLE_V2, PlatformRoleMobile, PlatformRoleSlate, PowerDeterminePlatformRoleEx,
 };
 use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
 use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
@@ -15,10 +18,8 @@ use windows_sys::Win32::UI::HiDpi::{
 };
 
 use super::registry;
-use crate::host::{HostFacts, HostGpu, HostScreen};
+use crate::host::{HostFacts, HostScreen};
 
-const ADAPTERS: &str =
-    r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
 const VOICES: &str = r"SOFTWARE\Microsoft\Speech_OneCore\Voices\Tokens";
 const FONTS: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts";
 
@@ -33,9 +34,10 @@ pub(crate) fn facts() -> HostFacts {
         arch: "",
         os_version: version,
         os_build: build,
+        portable: portable(),
         cores: 0,
         memory_gb: memory_gb(),
-        gpus: gpus(),
+        gpus: super::adapters::all(),
         screens: screens(),
         languages: registry::strings(
             HKEY_CURRENT_USER,
@@ -48,6 +50,12 @@ pub(crate) fn facts() -> HostFacts {
     }
 }
 
+fn portable() -> bool {
+    // SAFETY: the call takes a version number and returns one of the roles.
+    let role = unsafe { PowerDeterminePlatformRoleEx(POWER_PLATFORM_ROLE_V2) };
+    [PlatformRoleMobile, PlatformRoleSlate].contains(&role)
+}
+
 fn memory_gb() -> u16 {
     // SAFETY: an all-zero MEMORYSTATUSEX with its length set is a valid argument.
     let mut status: MEMORYSTATUSEX = unsafe { std::mem::zeroed() };
@@ -57,25 +65,6 @@ fn memory_gb() -> u16 {
         return 0;
     }
     ((status.ullTotalPhys as f64) / (1u64 << 30) as f64).round() as u16
-}
-
-fn gpus() -> Vec<HostGpu> {
-    let mut found: Vec<HostGpu> = registry::subkeys(HKEY_LOCAL_MACHINE, ADAPTERS)
-        .into_iter()
-        .filter(|k| k.len() == 4 && k.bytes().all(|b| b.is_ascii_digit()))
-        .filter_map(|k| {
-            let key = format!(r"{ADAPTERS}\{k}");
-            let bytes =
-                registry::quad(HKEY_LOCAL_MACHINE, &key, "HardwareInformation.qwMemorySize");
-            Some(HostGpu {
-                name: registry::string(HKEY_LOCAL_MACHINE, &key, "DriverDesc")?,
-                memory_mb: bytes.and_then(|b| u32::try_from(b >> 20).ok()),
-            })
-        })
-        .collect();
-    found.sort_by_key(|gpu| gpu.name.starts_with("Microsoft"));
-    found.dedup();
-    found
 }
 
 fn voices() -> Vec<String> {

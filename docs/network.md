@@ -156,7 +156,7 @@ themselves never change. Code: `lb-service` `runtime/exit_values.rs`; test: `lb-
    IPv4 and IPv6 separately. A wrong or silent service changes nothing.
 2. **Place**: the exit IP in the GeoIP database — the user's own MaxMind-format file (`geoip_database`) or DB-IP
    Lite City (CC BY 4.0, attribution in `NOTICE` and the About screen), downloaded to `<data>/catalog/geoip/` when
-   first needed and replaced by each month's edition; while a download fails the newest copy on disk serves.
+   the service starts without one and replaced by each month's edition; the newest copy on disk serves meanwhile.
 3. **From the place**: `navigator.languages` and the keyboard of the country (`lb-locale`: what Chrome starts with on
    the usual computer there, e.g. `de-DE, de, en-US, en`), the font and voice sets of that language, the time zone (the
    database's own, else that of the nearest city of the country), and a position near the city centre — a random offset

@@ -90,12 +90,23 @@ pub(crate) async fn open(
         Way::Upstream(upstream) if !udp => Way::Upstream(lb_upstream::without_udp(upstream)),
         way => way,
     };
+    let lan_address = lb_generator::lan_address(&profile.noise.seed);
+    open_way(service, id.0.to_string(), way, Some(lan_address)).await
+}
+
+/// Opens a listener and a route `name` that goes `way`, for a device with `lan_address` in its home network.
+pub(crate) async fn open_way(
+    service: &Service,
+    name: String,
+    way: Way,
+    lan_address: Option<Ipv4Addr>,
+) -> Result<HostNetwork, String> {
     let listener = service
         .gateway
         .listen()
         .await
         .map_err(|e| format!("the gateway did not open: {e}"))?;
-    let token = service.gateway.routes().add(id.0.to_string(), way);
+    let token = service.gateway.routes().add(name, way);
     let dns = match service.gateway.dns_endpoint(&token).await {
         Ok(Some(dns)) => dns,
         Ok(None) | Err(_) => {
@@ -108,7 +119,7 @@ pub(crate) async fn open(
         listener,
         token,
         dns,
-        lan_address: lb_generator::lan_address(&profile.noise.seed),
+        lan_address: lan_address.unwrap_or(Ipv4Addr::LOCALHOST),
     })
 }
 

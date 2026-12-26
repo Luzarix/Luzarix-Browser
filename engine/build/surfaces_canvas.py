@@ -10,6 +10,8 @@ import base64
 
 from surfaces_expect import decode_png
 
+# How many times more pixels may differ where Chrome drew the letters with other settings.
+OTHER_TEXT = 3
 CONTEXTS = ["main", "iframe-same", "iframe-cross", "dedicated", "shared", "service"]
 
 
@@ -42,8 +44,10 @@ def moved_pixels(a: bytes, b: bytes) -> int:
 
 
 def check_canvas(checks, stock: dict, first: dict, again: dict, other_seed: dict | None = None,
-                 disabled: dict | None = None) -> dict:
-    """`other_seed` and `disabled`: runs of another seed and with the surface left native, when there are."""
+                 disabled: dict | None = None, same_text: bool = True) -> dict:
+    """`other_seed` and `disabled`: runs of another seed and with the surface left native, when there are. `same_text`:
+    Chrome drew its text with the model's settings; otherwise other pixels at the edges of letters differ, about as
+    many (noise would change thousands)."""
     views = {name: canvas_view(r) for name, r in
              [("stock", stock), ("a", first), ("a_again", again), ("b", other_seed or {"reports": {}}),
               ("disabled", disabled or {"reports": {}})]}
@@ -57,7 +61,9 @@ def check_canvas(checks, stock: dict, first: dict, again: dict, other_seed: dict
                       a["png_equals_pixels"] or (base and not base["png_equals_pixels"]))
         if base:
             for reads in ("repeat_differs", "region_differs"):
-                checks.expect(f"canvas {name}: {reads} only where Chrome itself differs", a[reads] <= base[reads],
+                like_chrome = a[reads] <= base[reads] if same_text else len(a[reads]) <= OTHER_TEXT * len(base[reads])
+                where = "only where Chrome itself differs" if same_text else "about as much as in Chrome itself"
+                checks.expect(f"canvas {name}: {reads} {where}", like_chrome,
                               [len(base[reads]), len(a[reads]), sorted(a[reads] - base[reads])[:10]])
         checks.expect(f"canvas {name}: pixels painted one by one read back exactly", a["painted"] == 0,
                       a["painted"])

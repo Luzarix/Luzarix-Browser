@@ -5,10 +5,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::load::CatalogError;
 use crate::records::Record;
-use crate::records::cards::GpuCardsRecord;
+use crate::records::cards::{Chip, GpuCardsRecord};
 use crate::records::fonts::FontSetRecord;
+use crate::records::gpu::GpuSetRecord;
 use crate::records::hardware::HardwareStatsRecord;
-use crate::records::screens::ScreenSetRecord;
+use crate::records::screens::{BuiltInPanels, ScreenSetRecord};
 
 /// The kinds of computers a card is built into.
 const CLASSES: [&str; 2] = ["desktop", "laptop"];
@@ -81,6 +82,24 @@ pub fn names(place: &str, names: &[String]) -> Result<(), CatalogError> {
     Ok(())
 }
 
+/// A GPU set: extensions and features are names, vendor and renderer single lines.
+pub fn gpu_set(set: &GpuSetRecord) -> Result<(), CatalogError> {
+    let place = format!("gpu_sets/{}", set.id.0);
+    names(&place, &set.webgl.extensions)?;
+    names(&place, &set.webgl2.extensions)?;
+    if let Some(webgpu) = &set.webgpu {
+        names(&place, &webgpu.features)?;
+    }
+    names(
+        &place,
+        &[set.unmasked_vendor.clone(), set.unmasked_renderer.clone()],
+    )?;
+    if set.classes.is_empty() || !set.classes.iter().all(|c| CLASSES.contains(&c.as_str())) {
+        return Err(error(place, format!("bad classes {:?}", set.classes)));
+    }
+    Ok(())
+}
+
 /// Font sets: names, and includes that exist (same OS version) without loops.
 pub fn font_sets(sets: &[FontSetRecord]) -> Result<(), CatalogError> {
     let by_id: BTreeMap<&str, &FontSetRecord> = sets.iter().map(|s| (s.id.0.as_str(), s)).collect();
@@ -122,7 +141,8 @@ pub fn font_sets(sets: &[FontSetRecord]) -> Result<(), CatalogError> {
 fn sold_in(place: &str, family: &GpuCardsRecord) -> Result<(), CatalogError> {
     let mut seen = BTreeSet::new();
     for sold in &family.sold_in {
-        let facts = sold.least_cores > 0 && !sold.reference.trim().is_empty();
+        let least = sold.least_cores > 0 && sold.least_memory_gb > 0;
+        let facts = least && !sold.reference.trim().is_empty();
         if !facts || !CLASSES.contains(&sold.class.as_str()) || !seen.insert(sold.class.as_str()) {
             return Err(error(
                 place.to_string(),
@@ -153,6 +173,11 @@ pub fn cards(families: &[GpuCardsRecord]) -> Result<(), CatalogError> {
             }
             if card.vram_mb == 0 || card.speed == 0 || !(0.0..=1.0).contains(&card.share) {
                 return Err(error(place, format!("{}: a value is missing", card.name)));
+            }
+            let empty = |c: &Chip| c.cores.iter().min().is_none_or(|n| *n == 0);
+            let bad = |c: &Chip| empty(c) || c.least_memory_gb == 0;
+            if card.chip.as_ref().is_some_and(bad) {
+                return Err(error(place, format!("{}: bad processors", card.name)));
             }
             if !seen.insert((&card.name, &card.device_id)) {
                 return Err(error(place, format!("{} listed twice", card.name)));
@@ -186,10 +211,21 @@ pub fn shares(
             format!("screens/{}", set.id.0),
             set.screens.iter().map(|s| s.share),
         )?;
+        let known = |panels: &BuiltInPanels| {
+            !panels.sizes.is_empty() && !panels.reference.trim().is_empty()
+        };
+        if !set.built_in.as_ref().is_none_or(known) {
+            let place = format!("screens/{}/built_in", set.id.0);
+            return Err(error(place, "no sizes or no source"));
+        }
     }
     for stats in hardware {
         let place = |what: &str| format!("hardware/{}/{what}", stats.id.0);
         sums_to_one(place("cores"), stats.cores.iter().map(|s| s.share))?;
+        let parts = stats.cores.iter().filter_map(|s| s.desktops);
+        if !parts.into_iter().all(|part| (0.0..=1.0).contains(&part)) {
+            return Err(error(place("cores"), "a part of desktops outside 0–1"));
+        }
         sums_to_one(
             place("device_memory"),
             stats.device_memory.iter().map(|s| s.share),

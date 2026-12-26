@@ -20,7 +20,12 @@ pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     let service = service.clone();
     table.register::<ProfilesCreate, _, _>(move |context, params| {
         let service = service.clone();
-        async move { handle(&service, &context, params) }
+        async move {
+            if matches!(params.device, DeviceSource::Generate(_)) {
+                crate::own_gpu::known(&service).await;
+            }
+            handle(&service, &context, params)
+        }
     });
 }
 

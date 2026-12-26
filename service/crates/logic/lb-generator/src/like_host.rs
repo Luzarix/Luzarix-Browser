@@ -1,10 +1,12 @@
 //! "Like this computer": the model takes this computer's real values (plan §5.3) — OS build, cores, memory, screens
-//! from the OS, the catalogue's GPU set of its display adapter (collected on it with `tools/collector`), font and
+//! from the OS, the GPU set of its card (read by the service, ADR 0017, or the catalogue's for its adapter), font and
 //! voice sets of its language. Only the seed is the profile's own: two such profiles draw alike, as two browsers of
 //! one PC.
 
+use lb_api::methods::fingerprint::generate::DeviceClass;
 use lb_catalog::Catalog;
 use lb_catalog::collected::gpu_name;
+use lb_catalog::host_gpu::no_card;
 use lb_platform::host::{HostFacts, HostGpu};
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::{Device, Seed};
@@ -20,6 +22,9 @@ fn gpu_set<'a>(
     os: OsName,
     adapters: &[HostGpu],
 ) -> GenerateResult<&'a lb_catalog::records::gpu::GpuSetRecord> {
+    if let Some(own) = catalog.own_gpu() {
+        return Ok(own);
+    }
     let wanted: Vec<String> = adapters.iter().map(|a| a.name.to_lowercase()).collect();
     catalog
         .gpu_sets
@@ -31,11 +36,13 @@ fn gpu_set<'a>(
                 .any(|a| a == &gpu_name(&g.unmasked_renderer).to_lowercase())
         })
         .ok_or_else(|| {
-            let adapter = adapters
-                .first()
-                .map_or("this computer's GPU", |adapter| adapter.name.as_str());
+            let named: Vec<_> = adapters.iter().map(|a| (a.name.as_str(), None)).collect();
+            if no_card(&named) {
+                return GenerateError("this computer has no graphics card".into());
+            }
+            let adapter = named.first().map_or("this computer's GPU", |(name, _)| name);
             GenerateError(format!(
-                "the catalogue has no GPU set of {adapter}: run tools/collector on this computer"
+                "nothing is known of {adapter} yet: the service reads it once an engine is installed"
             ))
         })
 }
@@ -82,7 +89,11 @@ pub fn like_host(facts: &HostFacts, catalog: &Catalog, seed: &Seed) -> GenerateR
         "voices": steps::sets::voices(catalog, os, language)?,
         "keyboard": "auto",
     });
-    let class = lb_api::methods::fingerprint::generate::DeviceClass::Desktop;
+    let class = if facts.portable {
+        DeviceClass::Laptop
+    } else {
+        DeviceClass::Desktop
+    };
     if let (Some(object), Some(rest)) = (
         device.as_object_mut(),
         steps::media::parts(class, &mut Draws::new(seed, "media")).as_object(),

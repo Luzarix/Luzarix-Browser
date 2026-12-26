@@ -2,6 +2,12 @@
 //! screens with their scaling, voices, languages, keyboard layouts and installed font families. Windows reads them
 //! from the OS; macOS reports what it can until stage E (Verified on macOS: no).
 
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
+/// How old the facts of [`recent_facts`] are at most.
+const RECENT: Duration = Duration::from_secs(5);
+
 /// One screen, in CSS pixels (physical pixels divided by the scaling).
 #[derive(Debug, Clone, PartialEq)]
 pub struct HostScreen {
@@ -57,6 +63,8 @@ pub struct HostFacts {
     pub os_version: Option<String>,
     /// Build (`26200`).
     pub os_build: Option<String>,
+    /// A laptop or a tablet, as its firmware says.
+    pub portable: bool,
     /// Logical cores.
     pub cores: u16,
     /// Memory, GB (rounded).
@@ -98,6 +106,21 @@ pub fn facts() -> HostFacts {
     } else {
         "x86_64"
     };
+    facts
+}
+
+/// The facts of this computer as they were some seconds ago at most: reading them takes milliseconds, and a hundred
+/// models are made at a time.
+pub fn recent_facts() -> Arc<HostFacts> {
+    static KEPT: Mutex<Option<(Instant, Arc<HostFacts>)>> = Mutex::new(None);
+    let mut kept = KEPT.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((read, facts)) = kept.as_ref()
+        && read.elapsed() < RECENT
+    {
+        return Arc::clone(facts);
+    }
+    let facts = Arc::new(facts());
+    *kept = Some((Instant::now(), Arc::clone(&facts)));
     facts
 }
 
@@ -157,5 +180,17 @@ mod sys {
 
     pub(super) fn os_build() -> Option<String> {
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recent_facts_are_those_of_this_computer_and_read_once() {
+        let first = recent_facts();
+        assert_eq!(*first, facts());
+        assert!(Arc::ptr_eq(&first, &recent_facts()));
     }
 }

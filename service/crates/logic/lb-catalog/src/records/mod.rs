@@ -20,6 +20,10 @@ pub enum Origin {
     Public,
     /// One of the owner's own devices, through the collector (`tools/collector`).
     OwnerDevice,
+    /// Read by the service on the computer it runs on (`reading`, ADR 0017).
+    ThisComputer,
+    /// Came with a profile from another computer: good for that profile, never offered to others.
+    Carried,
     /// Made from records of the kinds above (a sister card of a recorded one, `family`).
     Derived,
     /// Made up for tests; never offered by the generator.

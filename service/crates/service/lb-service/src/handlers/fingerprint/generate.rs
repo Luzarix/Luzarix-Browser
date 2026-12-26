@@ -15,7 +15,10 @@ pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     let service = service.clone();
     table.register::<FingerprintGenerate, _, _>(move |context, params| {
         let service = service.clone();
-        async move { handle(&service, &context, params) }
+        async move {
+            crate::own_gpu::known(&service).await;
+            handle(&service, &context, params)
+        }
     });
 }
 
@@ -27,7 +30,7 @@ fn handle(
     let _ = context;
     let generated = generate_distinct(service, &request)?;
     let profile = shell(generated.device.clone(), None, None);
-    let report = report(&profile, None, request.country.as_ref())?;
+    let report = report(service, &profile, None, request.country.as_ref())?;
     Ok(GeneratedFingerprint {
         device: generated.device,
         noise: generated.noise,

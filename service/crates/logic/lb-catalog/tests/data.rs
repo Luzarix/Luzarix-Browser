@@ -146,8 +146,7 @@ fn card_file(sold_in: &str) -> String {
 
 #[test]
 fn cards_of_laptops_come_with_what_is_known_of_the_laptops() {
-    let laptop =
-        r#"{"class": "laptop", "least_cores": 8, "no_screens": [[1280, 1024]], "reference": "x"}"#;
+    let laptop = r#"{"class": "laptop", "least_cores": 8, "least_memory_gb": 8, "no_screens": [[1280, 1024]], "reference": "x"}"#;
     let unsourced = laptop.replace(r#""x""#, r#"" ""#);
     let load = |sold_in: &str| {
         let file = card_file(sold_in);

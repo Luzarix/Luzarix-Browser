@@ -24,6 +24,9 @@ pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     table.register::<ProfilesClone, _, _>(move |context, params| {
         let service = service.clone();
         async move {
+            if params.fresh_fingerprint {
+                crate::own_gpu::known(&service).await;
+            }
             // A copy of the data of a big profile takes a while.
             tokio::task::spawn_blocking(move || handle(&service, &context, params))
                 .await

@@ -2,7 +2,7 @@
 //! computes the same, so a set recorded on one card holds for its sisters, which differ in name, device number, memory
 //! and speed.
 
-use crate::names::{gpu_name, slug};
+use crate::names::{gpu_name, id_name};
 use crate::records::cards::{GpuCard, GpuCardsRecord, SoldIn};
 use crate::records::gpu::GpuSetRecord;
 use crate::records::{Origin, Source};
@@ -33,27 +33,41 @@ pub fn card_of<'a>(
     })
 }
 
-/// What is known of the computers that were sold with the set's card.
-pub fn sold_in<'a>(families: &'a [GpuCardsRecord], set: &GpuSetRecord) -> Option<&'a SoldIn> {
+/// What is known of the computers that were sold with the set's card; of graphics in a processor, those with its
+/// processors.
+pub fn sold_in(families: &[GpuCardsRecord], set: &GpuSetRecord) -> Option<SoldIn> {
     let (family, card) = card_of(families, set)?;
-    family.sold_in.iter().find(|sold| sold.class == card.class)
+    let mut computers = family.sold_in.iter();
+    let mut sold = computers.find(|sold| sold.class == card.class)?.clone();
+    if let Some(chip) = &card.chip {
+        sold.least_cores = chip.cores.iter().copied().min().unwrap_or_default();
+        sold.least_memory_gb = chip.least_memory_gb;
+    }
+    Some(sold)
 }
 
-/// The architecture and the speed of a card the OS names; the slowest one where several cards share the name.
-pub fn named<'a>(families: &'a [GpuCardsRecord], name: &str) -> Option<(&'a GpuCardsRecord, u32)> {
-    families.iter().find_map(|family| {
+/// The architectures with a card the OS names so, each with the speed of the slowest one: `Intel(R) UHD Graphics` are
+/// chips of three generations.
+pub fn named<'a>(families: &'a [GpuCardsRecord], name: &str) -> Vec<(&'a GpuCardsRecord, u32)> {
+    let slowest = |family: &'a GpuCardsRecord| {
         let same = family.cards.iter().filter(|card| card.name == name);
         Some((family, same.map(|card| card.speed).min()?))
-    })
+    };
+    families.iter().filter_map(slowest).collect()
 }
 
 fn sister(recorded: &GpuSetRecord, family: &GpuCardsRecord, card: &GpuCard) -> GpuSetRecord {
     let name = gpu_name(&recorded.unmasked_renderer);
-    let suffix = recorded.id.0.strip_prefix(&slug(&name)).unwrap_or("");
+    let id = &recorded.id.0;
+    let (prefix, suffix) = id.split_once(&id_name(&name)).unwrap_or(("", ""));
     let digits = card.device_id.trim_start_matches("0x");
     let own = device_number(&recorded.unmasked_renderer).unwrap_or_default();
     let mut set = recorded.clone();
-    set.id.0 = format!("{}-{}{suffix}", slug(&card.name), digits.to_lowercase());
+    set.id.0 = format!(
+        "{prefix}{}-{}{suffix}",
+        id_name(&card.name),
+        digits.to_lowercase()
+    );
     set.source = Source {
         origin: Origin::Derived,
         reference: format!(
@@ -71,10 +85,12 @@ fn sister(recorded: &GpuSetRecord, family: &GpuCardsRecord, card: &GpuCard) -> G
     set
 }
 
-/// The sets of the other cards of every recorded set's architecture.
+/// The sets of the other cards of every recorded set's architecture (a derived one has its sisters already).
 pub fn sisters(sets: &[GpuSetRecord], families: &[GpuCardsRecord]) -> Vec<GpuSetRecord> {
     let mut made = Vec::new();
-    for recorded in sets.iter().filter(|set| set.source.origin != Origin::Test) {
+    let alone = [Origin::Test, Origin::Derived, Origin::Carried];
+    let recorded = |set: &&GpuSetRecord| !alone.contains(&set.source.origin);
+    for recorded in sets.iter().filter(recorded) {
         let Some((family, own)) = card_of(families, recorded) else {
             continue;
         };

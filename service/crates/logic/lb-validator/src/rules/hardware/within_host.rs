@@ -6,7 +6,7 @@
 use lb_profile_schema::device::os::CpuArch;
 use lb_profile_schema::validation::{Finding, Level, Rule};
 
-use lb_catalog::host_gpu::vendor_fits;
+use lb_catalog::host_gpu::{draws_like, vendor_fits};
 
 use crate::context::{Context, describe, finding};
 use crate::rules::Check;
@@ -54,6 +54,7 @@ impl Check for This {
         }
         if let Some(gpu) = context.catalog.gpu(&device.gpu)
             && !vendor_fits(gpu, &host.adapters())
+            && !draws_like(gpu, context.catalog, &host.adapters())
         {
             let host_gpu = host.gpus.first().map_or(String::new(), |g| g.name.clone());
             found.push(finding(

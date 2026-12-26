@@ -76,6 +76,8 @@ pub struct Device {
     pub classes: Vec<String>,
     /// A description of the device (no personal data).
     pub reference: String,
+    /// Chrome's major versions that gave the GPU's values: the collector's and later ones that were compared.
+    pub read_with: Vec<String>,
 }
 
 /// The records of one collector result.
@@ -89,6 +91,15 @@ pub struct Records {
     pub codecs: CodecSetRecord,
     /// Keyboard layout, when the browser answered.
     pub keyboard: Option<KeyboardLayoutRecord>,
+}
+
+/// What the features Chrome gives a page only with a flag (`--enable-unsafe-webgpu`) begin with.
+const EXPERIMENT: &str = "chromium-experimental-";
+
+/// WebGPU as a page of an unchanged Chrome sees it.
+pub(crate) fn without_experiments(mut view: WebGpuView) -> WebGpuView {
+    view.features.retain(|name| !name.starts_with(EXPERIMENT));
+    view
 }
 
 fn gpu_record(collected: &Collected, device: &Device, source: &Source) -> GpuSetRecord {
@@ -106,6 +117,7 @@ fn gpu_record(collected: &Collected, device: &Device, source: &Source) -> GpuSet
         id: SetId(format!("{}-{backend}-{os_part}", slug(&name))),
         version: 1,
         source: source.clone(),
+        read_with: device.read_with.clone(),
         os: device.os,
         backend: backend.into(),
         classes: device.classes.clone(),
@@ -114,7 +126,7 @@ fn gpu_record(collected: &Collected, device: &Device, source: &Source) -> GpuSet
         vram_mb: collected.vram_mb,
         webgl: collected.webgl.webgl.clone(),
         webgl2: collected.webgl.webgl2.clone(),
-        webgpu: collected.webgpu.clone(),
+        webgpu: collected.webgpu.clone().map(without_experiments),
     }
 }
 

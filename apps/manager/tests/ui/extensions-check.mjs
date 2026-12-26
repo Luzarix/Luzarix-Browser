@@ -47,6 +47,15 @@ async function profiles(cdp) {
 
 const installed = (cdp, id) => evaluate(cdp, invoke("extensions_list", { id }));
 
+// Whether a message lies on a button of a dialog or of the bar of selected profiles.
+const COVERED = `[...document.querySelectorAll('[data-testid=messages] > *')].some((card) => {
+  const a = card.getBoundingClientRect();
+  return [...document.querySelectorAll('[role=dialog] button, [data-testid^=bulk]')].some((button) => {
+    const b = button.getBoundingClientRect();
+    return b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  });
+})`;
+
 async function openEditor(cdp, id) {
   await evaluate(cdp, `(document.querySelector('[role=row][data-id="${id}"]').dispatchEvent(new MouseEvent('dblclick', {bubbles: true})), true)`);
   await until(cdp, `!!${DIALOG}?.querySelector('[data-testid=editor-summary]')`);
@@ -64,6 +73,7 @@ async function changeOne(cdp, id, shot) {
   const [added] = await installed(cdp, id);
   await until(cdp, `[...document.querySelectorAll('[data-testid=messages] span')].some((span) => span.textContent.includes(${JSON.stringify(SAMPLE_NAME)}))`);
   checks["the message names the extension"] = true;
+  checks["it lies on no button of the dialog"] = !(await evaluate(cdp, COVERED));
   checks["a dropped folder is added and on"] = added?.name === SAMPLE_NAME && added.enabled;
   await evaluate(cdp, `(${PIN}.click(), true)`);
   await until(cdp, `${PIN}?.getAttribute('aria-pressed') === 'true' && !${SWITCH}.disabled`);
@@ -91,7 +101,11 @@ async function addToSelected(cdp, id, shot) {
   await until(cdp, `!!${PICK}`);
   await evaluate(cdp, `(${PICK}.click(), true)`);
   await until(cdp, `!${DIALOG}`, 15000);
-  return { "the library gives it to a selected profile": (await installed(cdp, id))[0]?.enabled === true };
+  await until(cdp, `!!document.querySelector('[data-testid=messages] > *') && !!document.querySelector('[data-testid=bulk-extension]')`);
+  return {
+    "the library gives it to a selected profile": (await installed(cdp, id))[0]?.enabled === true,
+    "the message lies on no button of the bar": !(await evaluate(cdp, COVERED)),
+  };
 }
 
 async function removeFrom(cdp, id) {

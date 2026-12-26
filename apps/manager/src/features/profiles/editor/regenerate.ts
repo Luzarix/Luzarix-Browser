@@ -4,6 +4,7 @@
 import type { fingerprintApi } from "@/shared/api/fingerprint";
 import { asCommandError } from "@/shared/api/invoke";
 import type { DeviceModel, FingerprintRequest, GeneratedFingerprint, OsName, Profile } from "@/shared/api/types";
+import { gpuId } from "../create/describe";
 import { mayBeAbsent } from "./fields";
 import { getAt, isLocked, setAt } from "./paths";
 
@@ -11,7 +12,7 @@ const VENDORS = ["nvidia", "amd", "intel", "apple"];
 
 /** The vendor of a catalogue GPU set (`nvidia-geforce-gtx-1660-d3d11-win11` → `nvidia`). */
 export function gpuVendor(set: string): string | undefined {
-  const first = set.split("-")[0];
+  const first = gpuId(set).split("-")[0];
   return VENDORS.includes(first) ? first : undefined;
 }
 

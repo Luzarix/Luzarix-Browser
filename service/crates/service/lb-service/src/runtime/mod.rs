@@ -13,8 +13,8 @@ mod host_reports;
 mod host_task;
 pub(crate) mod in_use;
 mod language_sets;
-mod launch;
-mod model;
+pub(crate) mod launch;
+pub(crate) mod model;
 mod model_sets;
 pub(crate) mod network;
 pub(crate) mod page_models;
@@ -30,6 +30,7 @@ use std::sync::{Arc, Mutex};
 use lb_api::ErrorKind;
 use lb_api::methods::engines::choice::EngineChoice;
 use lb_api::methods::engines::info::EngineChannel;
+use lb_api::methods::profiles::info::RunStatus;
 use lb_engine_link::EngineLink;
 use lb_engine_store::{EngineInstall, EngineStore};
 use lb_platform::process_group::ProcessGroup;
@@ -110,10 +111,12 @@ impl Runtime {
             .collect()
     }
 
-    /// The link of a running profile, for calls passed through to its engine.
+    /// The link of a running profile, for calls passed through to its engine. A profile whose stop has begun takes none:
+    /// its data is being closed.
     pub fn link(&self, id: &ProfileId) -> ApiResult<EngineLink> {
         self.hosts()
             .get(id)
+            .filter(|h| !h.stopping.load(Ordering::SeqCst))
             .and_then(|h| h.link.clone())
             .ok_or_else(|| error(ErrorKind::InvalidState, "the profile is not running"))
     }
@@ -132,17 +135,6 @@ impl Runtime {
         host.stopping.store(true, Ordering::SeqCst);
         drop(host.group.take());
         Some(host.exited.clone())
-    }
-
-    /// Asks the host of a profile to close the context and exit; returns a receiver that turns `true` on exit.
-    pub fn request_stop(
-        &self,
-        id: &ProfileId,
-    ) -> Option<(Option<EngineLink>, watch::Receiver<bool>)> {
-        let hosts = self.hosts();
-        let host = hosts.get(id)?;
-        host.stopping.store(true, Ordering::SeqCst);
-        Some((host.link.clone(), host.exited.clone()))
     }
 }
 
@@ -223,13 +215,9 @@ pub fn start(service: &Arc<Service>, id: ProfileId, request: StartRequest) -> Ap
             install,
             way,
         };
+        let engine = Some(run.install.version.clone());
+        host_task::announce(service, &id, RunStatus::Starting, engine, None);
         tokio::spawn(host_task::run(service.clone(), id, run, sender));
     }
-    host_task::set_status(
-        service,
-        &id,
-        lb_api::methods::profiles::info::RunStatus::Starting,
-        None,
-    );
     Ok(())
 }
