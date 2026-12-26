@@ -32,7 +32,7 @@ export interface ProfileRow extends ProfileSummary {
   error?: string;
 }
 
-export type { ProxyCheck, ProxyExit, ProxyImportResult, ProxyInfo, ProxyProtocol } from "./proxy-types";
+export type { ExitSystem, ProxyCheck, ProxyExit, ProxyImportResult, ProxyInfo, ProxyProtocol } from "./proxy-types";
 export type { Draft } from "./draft";
 export type { LeakFinding, LeakReport, LeakVerdict } from "./leak-types";
 export type { RemoteAccessStatus } from "./remote-access-types";
