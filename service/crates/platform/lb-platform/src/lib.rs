@@ -11,7 +11,8 @@
 //! - [`protect`]: data protection bound to the user (DPAPI / Keychain);
 //! - [`session_end`]: the end of the user's session (sign-out, restart), heard before the program is ended;
 //! - [`single_instance`]: one copy of a program per user;
-//! - [`sockets`]: the sockets processes hold, the addresses of this computer, a refusal taken at once.
+//! - [`sockets`]: the sockets processes hold, the addresses of this computer, a refusal taken at once, loops that serve
+//!   many clients.
 //!
 //! Parts marked "Verified on macOS: no" compile for macOS but have not run there yet.
 

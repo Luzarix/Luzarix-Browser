@@ -3,8 +3,8 @@
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
-use std::time::Duration;
 
+use lb_platform::sockets::next_client;
 use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
 
@@ -39,15 +39,7 @@ pub(crate) async fn open(shared: Arc<Shared>) -> io::Result<Listener> {
 
 async fn accept(listener: TcpListener, shared: Arc<Shared>) {
     loop {
-        let (stream, peer) = match listener.accept().await {
-            Ok(accepted) => accepted,
-            Err(e) => {
-                // Out of handles or a connection reset before accept: wait a moment, keep listening.
-                tracing::debug!("gateway accept: {e}");
-                tokio::time::sleep(Duration::from_millis(50)).await;
-                continue;
-            }
-        };
+        let (stream, peer) = next_client(&listener).await;
         if !peer.ip().is_loopback() {
             continue;
         }

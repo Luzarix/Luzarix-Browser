@@ -15,6 +15,9 @@ use crate::request_ids::RequestCache;
 use crate::terms::{Ending, Terms};
 use crate::transport::{End, lines};
 
+/// The rest after the system gave no place for the next client.
+const REST: Duration = Duration::from_millis(100);
+
 /// State shared by every connection.
 #[derive(Debug)]
 pub struct Shared {
@@ -99,12 +102,20 @@ impl Server {
             .load(std::sync::atomic::Ordering::Relaxed)
     }
 
-    /// Accepts clients on `endpoint` forever, one task per connection.
-    pub async fn run(&self, mut endpoint: PipeServer) -> io::Result<()> {
+    /// Accepts clients on `endpoint` forever, one task per connection. The system may refuse another place for a
+    /// moment (no free handles): the service waits and goes on, since without this loop nobody reaches it any more.
+    pub async fn run(&self, mut endpoint: PipeServer) {
         loop {
-            let stream = endpoint.accept().await?;
-            let server = self.clone();
-            tokio::spawn(async move { server.serve_stream(stream).await });
+            match endpoint.accept().await {
+                Ok(stream) => {
+                    let server = self.clone();
+                    tokio::spawn(async move { server.serve_stream(stream).await });
+                }
+                Err(problem) => {
+                    tracing::warn!(%problem, "client not accepted");
+                    tokio::time::sleep(REST).await;
+                }
+            }
         }
     }
 }
