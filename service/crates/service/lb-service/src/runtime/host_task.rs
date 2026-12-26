@@ -65,6 +65,20 @@ fn announce_running(service: &Service, id: &ProfileId) {
     }
 }
 
+/// Why a profile does not run.
+enum Failure {
+    /// Its proxy does not answer: nothing was started, and another start now would find the same.
+    Route(String),
+    /// Everything else; the policy decides about another start.
+    Engine(String),
+}
+
+impl From<String> for Failure {
+    fn from(problem: String) -> Failure {
+        Failure::Engine(problem)
+    }
+}
+
 /// Runs a host from launch to exit, then restarts it when it crashed and the policy allows.
 pub(crate) async fn run(
     service: Arc<Service>,
@@ -78,7 +92,9 @@ pub(crate) async fn run(
         way,
     } = run;
     let outcome = match bring_up(&service, &id, &request, &install, way).await {
-        Ok(host) => watch_host(&service, &id, host).await,
+        Ok(host) => watch_host(&service, &id, host)
+            .await
+            .map_err(Failure::Engine),
         Err(problem) => Err(problem),
     };
     service.cdp.close(&id);
@@ -91,7 +107,10 @@ pub(crate) async fn run(
     match outcome {
         Ok(()) | Err(_) if stopping => set_status(&service, &id, RunStatus::Stopped, None),
         Ok(()) => set_status(&service, &id, RunStatus::Stopped, None),
-        Err(problem) => crashed(&service, id, request, problem),
+        Err(Failure::Route(problem)) => {
+            set_status(&service, &id, RunStatus::Stopped, Some(problem));
+        }
+        Err(Failure::Engine(problem)) => crashed(&service, id, request, problem),
     }
     // After the status: who waited for the end may start the profile, export it or delete it right away.
     let _ = exited.send(true);
@@ -126,9 +145,10 @@ async fn bring_up(
     request: &StartRequest,
     install: &EngineInstall,
     way: lb_gateway::Way,
-) -> Result<Host, String> {
+) -> Result<Host, Failure> {
+    let pinned = exit_values::pin(service, id, &way).await;
+    pinned.map_err(Failure::Route)?;
     exit_system::compare(service, id, &way);
-    exit_values::pin(service, id, &way).await;
     let network = network::open(service, id, way).await?;
     crate::default_extension::prepare_profile(service, id).await;
     let params = model::open_params(service, id, request, &install.version, network.route())

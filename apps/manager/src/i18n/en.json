@@ -707,6 +707,7 @@
   "transfer.site_excluded": "Without the data of {site}: you will most likely have to sign in there again.",
   "network.exit_moved": "{name}: its proxy now exits in {to}, before it was {from}. Its clock and language follow when the profile starts.",
   "network.exit_system": "{name}: its proxy leaves by a device on {exit}, the profile is {profile}. Sites see it and recognise the proxy. A proxy that leaves by {profile} is the better choice.",
+  "network.no_exit": "{name}: its proxy does not answer, so the profile was not started. Check the proxy or choose another one.",
   "network.geo_unresolved": "{name}: the place of its connection is not known, so the clock and language are the default ones. The next start tries again.",
   "continuity.title": "Transfer check",
   "continuity.complete": "Moved completely",
