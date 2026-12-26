@@ -89,12 +89,13 @@ fn unlisted(set: &GpuSetRecord) -> Option<SoldIn> {
 }
 
 /// Whether the set's card is a part of a processor. AMD's are told by name, as the memory set aside for them can be of
-/// any size: `AMD Radeon(TM) Graphics`, `AMD Radeon 780M Graphics`, but not `Radeon(TM) RX 460 Graphics`.
+/// any size: `AMD Radeon(TM) Graphics`, `AMD Radeon 780M Graphics`, `AMD Radeon(TM) 610M`, but not `Radeon(TM) RX 460
+/// Graphics`.
 pub fn in_processor(set: &GpuSetRecord) -> bool {
     let name = gpu_name(&set.unmasked_renderer);
     match gpu_vendor(&set.unmasked_renderer).as_str() {
         "intel" => set.vram_mb.is_none_or(|mb| mb <= OWN_MEMORY_MB),
-        "amd" => name.ends_with("Graphics") && !numbered_rx(&name),
+        "amd" => (name.ends_with("Graphics") || ends_in_a_chip(&name)) && !numbered_rx(&name),
         _ => false,
     }
 }
@@ -103,6 +104,13 @@ pub fn in_processor(set: &GpuSetRecord) -> bool {
 fn numbered_rx(name: &str) -> bool {
     let model = name.split_once("RX ").map(|(_, model)| model);
     model.is_some_and(|model| model.starts_with(|c: char| c.is_ascii_digit()))
+}
+
+/// `610M` to `890M`, not the cards of older laptops: `R7 M340`, `HD 8670M`.
+fn ends_in_a_chip(name: &str) -> bool {
+    let last = name.rsplit(' ').next().unwrap_or_default();
+    let number = last.strip_suffix('M').unwrap_or_default();
+    number.len() == 3 && number.bytes().all(|b| b.is_ascii_digit())
 }
 
 #[cfg(test)]
@@ -124,7 +132,9 @@ mod tests {
         assert!(is("AMD", "AMD Radeon(TM) Graphics", Some(2018)));
         assert!(is("AMD", "AMD Radeon 780M Graphics", Some(4066)));
         assert!(is("AMD", "AMD Radeon(TM) RX Vega 10 Graphics", None));
+        assert!(is("AMD", "AMD Radeon(TM) 610M", Some(485)));
         assert!(!is("AMD", "Radeon(TM) RX 460 Graphics", Some(2017)));
+        assert!(!is("AMD", "Radeon RX 550M", Some(2017)));
         assert!(!is("AMD", "AMD Radeon RX 6600", Some(8156)));
         assert!(!is("NVIDIA", "NVIDIA GeForce GT 1030", Some(1986)));
     }
