@@ -3,7 +3,8 @@ heights, the screen, the pointer's `screenX` against its `clientX`.
 
 Pass: the screen is the model's to the pixel; a maximised window fills the available area and has no frame at its
 sides, a normal one has the frame real Chrome has at that scale (`FRAMES`, Chrome for Testing 159 on Windows 11 with
-`--force-device-scale-factor`); fullscreen covers the whole screen and gives the maximised window back.
+`--force-device-scale-factor`); fullscreen covers the whole screen and gives the maximised window back. The outer size
+of a window that was maximised is smaller there by the frame it does not have, as Chrome has it.
 
 Usage: python engine/build/frame_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -12,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import tempfile
 from pathlib import Path
@@ -51,6 +53,8 @@ WINDOW = {"width": 900, "height": 500, "x": 20, "y": 10, "frame": "windows-11"}
 # Scale -> outer size of `WINDOW` and what its frame, tabs and toolbar take of it, in Chrome.
 FRAMES = {1: ([900, 500], [16, 95]), 1.25: ([900, 502], [14, 95]), 1.5: ([900, 500], [14, 94]),
           2: ([900, 500], [13, 93])}
+# Scale -> pixels of a sizeable frame (SM_CXSIZEFRAME + SM_CXPADDEDBORDER of that DPI in Windows 11).
+FRAME_PIXELS = {1: 8, 1.25: 9, 1.5: 11, 2: 13}
 # Tabs and toolbar of a maximised window: 87 at 100 %, the rounding of a scale around it.
 BARS = range(86, 89)
 
@@ -94,6 +98,14 @@ def look(exe: Path, route: Route, model: dict, fullscreen: bool) -> dict:
         site.close()
 
 
+def fullscreen_window(size: tuple) -> tuple[list[int], list[int]]:
+    """Place and outer size of a window that went fullscreen from maximised, rounded outwards as Chromium does."""
+    width, height, scale = size
+    frame = FRAME_PIXELS[scale]
+    at = math.floor(frame / scale)
+    return [at, at], [math.ceil((math.floor(side * scale) - frame) / scale) - at for side in (width, height)]
+
+
 def maximised_failures(size: tuple, seen: dict) -> list[str]:
     width, height, scale = size
     window, full, after = seen["window"], seen["fullscreen"], seen["after"]
@@ -105,7 +117,8 @@ def maximised_failures(size: tuple, seen: dict) -> list[str]:
         "no frame at the sides": window["inner"][0] == width,
         "tabs and toolbar": bars == 87 if scale == 1 else bars in BARS,
         "the pointer": after["click"] is not None and after["click"][0] == 0 and abs(after["click"][1] - bars) <= 1,
-        "fullscreen covers the screen": full["fullscreen"] and full["outer"] == full["inner"] == [width, height],
+        "fullscreen covers the screen": full["fullscreen"] and full["inner"] == [width, height],
+        "the outer size in fullscreen": (full["at"], full["outer"]) == fullscreen_window(size),
         "maximised again": [after["outer"], after["inner"]] == [window["outer"], window["inner"]],
     }
     return [f"{width}x{height}@{scale}: {name}" for name, passed in checks.items() if not passed]

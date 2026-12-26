@@ -35,7 +35,6 @@ source_set("input") {
     "//base",
     "//content/public/browser",
     "//luzarix/browser/hooks",
-    "//luzarix/browser/window:activation",
     "//luzarix/browser/window:mode",
     "//luzarix/browser/window:popups",
     "//luzarix/core",
