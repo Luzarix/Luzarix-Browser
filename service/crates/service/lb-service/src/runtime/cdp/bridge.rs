@@ -10,6 +10,7 @@ use lb_control::cdp::{
     CdpClose, CdpConnection, CdpConnectionParams, CdpOpen, CdpSend, CdpSendParams, MAX_PART,
 };
 use lb_engine_link::EngineLink;
+use lb_platform::sockets::next_client;
 use lb_profile_schema::ProfileId;
 use serde_json::{Value, json};
 use tokio::net::{TcpListener, TcpStream};
@@ -33,7 +34,8 @@ pub(super) async fn listen(service: Weak<Service>) -> std::io::Result<SocketAddr
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?;
     let address = listener.local_addr()?;
     tokio::spawn(async move {
-        while let Ok((socket, _)) = listener.accept().await {
+        loop {
+            let (socket, _) = next_client(&listener).await;
             tokio::spawn(serve(socket, service.clone()));
         }
     });
