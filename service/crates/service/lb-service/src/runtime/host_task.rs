@@ -164,7 +164,7 @@ async fn bring_up(
         .map_err(|e| format!("the host's folder could not be prepared: {e}"))?;
     crate::widevine::prepare_host(service, &host_data).await;
     in_use::until_free(&service.layout.user_data(id)).await?;
-    crate::translation_models::prepare_host(service, &host_data, &params.model.languages.0);
+    crate::components::give_to_host(service, &host_data, &params.model.languages.0);
     let launch = launch::spec(install, &host_data, &params, network.environment());
     let host = lb_launcher::launch(&launch)
         .await

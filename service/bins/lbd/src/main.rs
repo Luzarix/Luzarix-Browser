@@ -57,6 +57,20 @@ fn end_with_the_session(service: &Arc<Service>) {
     }
 }
 
+/// The loops that run beside the API: checks of the proxies, updates, and what the engines need from Google.
+fn background(service: &Arc<Service>) -> Vec<tokio::task::JoinHandle<()>> {
+    vec![
+        tokio::spawn(lb_service::updates::run(service.clone())),
+        tokio::spawn(lb_service::proxy_health::run(service.clone())),
+        tokio::spawn(lb_service::geoip::run(service.clone())),
+        tokio::spawn(lb_service::widevine::run(service.clone())),
+        tokio::spawn(lb_service::default_extension::run(service.clone())),
+        tokio::spawn(lb_service::own_gpu::run(service.clone())),
+        tokio::spawn(lb_service::translation_models::run(service.clone())),
+        tokio::spawn(lb_service::trust_tokens::run(service.clone())),
+    ]
+}
+
 async fn run() -> std::io::Result<()> {
     let data = lb_platform::paths::data_dir()?;
     let Some(_instance) = lb_platform::single_instance::acquire(&data.join("lbd.lock"))? else {
@@ -85,23 +99,13 @@ async fn run() -> std::io::Result<()> {
         tokio::spawn(async move { server.run(endpoint).await })
     };
     lb_service::remote_access::open(&service, server.clone()).await;
-    let updates = tokio::spawn(lb_service::updates::run(service.clone()));
-    let health = tokio::spawn(lb_service::proxy_health::run(service.clone()));
-    let geoip = tokio::spawn(lb_service::geoip::run(service.clone()));
-    let widevine = tokio::spawn(lb_service::widevine::run(service.clone()));
-    let extension = tokio::spawn(lb_service::default_extension::run(service.clone()));
-    let card = tokio::spawn(lb_service::own_gpu::run(service.clone()));
-    let translation = tokio::spawn(lb_service::translation_models::run(service.clone()));
+    let loops = background(&service);
     quiet::until_done(&service, &server).await;
     server.finish(LAST_ANSWERS).await;
     lb_service::remote_access::close(&service).await;
-    updates.abort();
-    health.abort();
-    geoip.abort();
-    widevine.abort();
-    extension.abort();
-    card.abort();
-    translation.abort();
+    for one in loops {
+        one.abort();
+    }
     serving.abort();
     let _ = std::fs::remove_file(data.join("lbd.pid"));
     tracing::info!("lbd stopped");
