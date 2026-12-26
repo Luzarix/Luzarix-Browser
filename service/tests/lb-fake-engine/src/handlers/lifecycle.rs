@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use super::{databases, parse, value};
 use crate::dispatch::{Outcome, not_found, unsupported};
 use crate::extensions::Extensions;
+use crate::faults::Faults;
 use crate::state::{Context, Engine};
 
 pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome {
@@ -31,10 +32,17 @@ pub(crate) fn call(engine: &mut Engine, method: &str, params: Value) -> Outcome 
                 .ok_or_else(|| not_found("context"))
         }),
         "contexts.flush" => target(engine, params).map(|_| json!({})),
-        "contexts.compact" => {
-            target(engine, params).map(|context| value(databases::compact(&context.user_data)))
+        "contexts.compact" => target(engine, params).map(|context| {
+            context.compacted = true;
+            value(databases::compact(&context.user_data))
+        }),
+        "contexts.digest" => {
+            let late = Faults::from_environment().late_digest;
+            target(engine, params).and_then(|context| match late && !context.compacted {
+                true => Err(not_found("digest yet")),
+                false => Ok(value(digest(context))),
+            })
         }
-        "contexts.digest" => target(engine, params).map(|context| value(digest(context))),
         _ => return unsupported(method),
     };
     Outcome::plain(result)

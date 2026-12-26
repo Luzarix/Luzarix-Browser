@@ -171,8 +171,9 @@ country); the first start compares, writes `profiles/<id>/continuity.json` (`com
 the expectation. `profiles.get` returns the result as `continuity`.
 
 At the recipient's first start the service takes a new digest and compares it with the one in the file, together
-with the network a site sees. No difference: "moved completely". Otherwise a `profile.warning` (source `engine`) per
-difference, with these message keys:
+with the network a site sees. A run that ended before that is compared with the digest its stop takes, and without any
+digest the expectation stays for the next run. No difference: "moved completely". Otherwise a `profile.warning`
+(source `engine`) per difference, with these message keys:
 
 | Key | Arguments | Meaning |
 |---|---|---|
