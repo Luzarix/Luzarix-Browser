@@ -55,6 +55,8 @@ source_set("control") {
     "file_chooser.h",
     "frames_handlers.cc",
     "frames_handlers.h",
+    "hidden_styles.cc",
+    "hidden_styles.h",
     "host_methods.cc",
     "host_methods.h",
     "host_stats.cc",

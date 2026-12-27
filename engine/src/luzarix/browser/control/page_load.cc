@@ -105,9 +105,13 @@ void PageLoad::DidFinishNavigation(content::NavigationHandle* handle) {
 }
 
 void PageLoad::DOMContentLoaded(content::RenderFrameHost* frame) {
-  if (until_ == Until::kDomContentLoaded && committed_ &&
-      frame->IsInPrimaryMainFrame()) {
+  if (!committed_ || !frame->IsInPrimaryMainFrame()) {
+    return;
+  }
+  if (until_ == Until::kDomContentLoaded) {
     Reached();
+  } else if (!loaded_) {
+    still_loading_.Start(FROM_HERE, kQuiet, this, &PageLoad::OnStillLoading);
   }
 }
 
@@ -132,6 +136,9 @@ void PageLoad::ResourceLoadComplete(
   if (quiet_.IsRunning()) {
     quiet_.Reset();
   }
+  if (still_loading_.IsRunning()) {
+    still_loading_.Reset();
+  }
 }
 
 void PageLoad::PrimaryMainFrameRenderProcessGone(
@@ -148,8 +155,15 @@ void PageLoad::WebContentsDestroyed() {
   Finish();
 }
 
+void PageLoad::OnStillLoading() {
+  if (web_contents()->GetVisibility() != content::Visibility::VISIBLE) {
+    hidden_styles_.Update(*web_contents());
+  }
+}
+
 void PageLoad::Loaded() {
   loaded_ = true;
+  still_loading_.Stop();
   if (until_ != Until::kNetworkIdle) {
     Reached();
   } else if (!quiet_.IsRunning()) {
@@ -194,6 +208,7 @@ void PageLoad::Finish() {
   timeout_.Stop();
   quiet_.Stop();
   drawing_.Stop();
+  still_loading_.Stop();
   // Not from inside the observer's call: the answer may close the page.
   base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
       FROM_HERE, base::BindOnce(

@@ -16,6 +16,7 @@
 #include "base/timer/timer.h"
 #include "base/values.h"
 #include "content/public/browser/web_contents_observer.h"
+#include "luzarix/browser/control/hidden_styles.h"
 #include "net/base/net_errors.h"
 
 namespace luzarix::control {
@@ -74,6 +75,9 @@ class PageLoad : public content::WebContentsObserver {
       base::TerminationStatus status) override;
   void WebContentsDestroyed() override;
 
+  // The document is there and its files have stopped coming, but not its
+  // `load`: a hidden page may wait for its styles.
+  void OnStillLoading();
   void Loaded();
   // The page got where the caller wanted it. A shown page then draws once:
   // until it has, Chrome drops the clicks and keys sent to it.
@@ -94,6 +98,9 @@ class PageLoad : public content::WebContentsObserver {
   // Restarted by every finished request once the page has loaded.
   base::OneShotTimer quiet_;
   base::OneShotTimer drawing_;
+  // Between the document and its `load`, restarted by every finished request.
+  base::RepeatingTimer still_loading_;
+  HiddenStyles hidden_styles_;
   base::WeakPtrFactory<PageLoad> weak_factory_{this};
 };
 
