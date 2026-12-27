@@ -4,6 +4,7 @@ use std::io;
 use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
 
+use lb_platform::sockets;
 use lb_socks::{Address, Destination};
 use socket2::{SockRef, TcpKeepalive};
 use tokio::net::{TcpSocket, TcpStream};
@@ -68,15 +69,30 @@ fn keep_alive(stream: &TcpStream) -> io::Result<()> {
 /// One connection. A closed port of this computer answers at once, as to Chrome's own sockets: a page can time it.
 async fn connect(address: SocketAddr) -> io::Result<TcpStream> {
     if !address.ip().to_canonical().is_loopback() {
-        return TcpStream::connect(address).await;
+        return from_random_port(address).await;
     }
-    let socket = match address {
-        SocketAddr::V4(_) => TcpSocket::new_v4()?,
-        SocketAddr::V6(_) => TcpSocket::new_v6()?,
-    };
+    let socket = unbound(address)?;
     // Without it the same answer comes, only later.
-    let _ = lb_platform::sockets::take_first_refusal(&socket);
+    let _ = sockets::take_first_refusal(&socket);
     socket.connect(address).await
+}
+
+/// A connection from a random port, as Chrome's own: a site sees the ports of a profile without a proxy, and one after
+/// another they are not Chrome's.
+async fn from_random_port(address: SocketAddr) -> io::Result<TcpStream> {
+    let socket = unbound(address)?;
+    let _ = sockets::take_random_port(SockRef::from(&socket));
+    match socket.connect(address).await {
+        Err(error) if sockets::is_refusal_of_port(&error) => TcpStream::connect(address).await,
+        done => done,
+    }
+}
+
+fn unbound(address: SocketAddr) -> io::Result<TcpSocket> {
+    match address {
+        SocketAddr::V4(_) => TcpSocket::new_v4(),
+        SocketAddr::V6(_) => TcpSocket::new_v6(),
+    }
 }
 
 #[cfg(test)]
@@ -101,6 +117,24 @@ mod tests {
             let took = begun.elapsed();
             assert!(took < Duration::from_millis(500), "{host}: {took:?}");
         }
+    }
+
+    #[tokio::test]
+    async fn connections_do_not_leave_from_one_port_after_another() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("a free port");
+        let address = listener.local_addr().expect("address");
+        let mut open = Vec::new();
+        for _ in 0..10 {
+            open.push(from_random_port(address).await.expect("connection"));
+        }
+        let ports = open
+            .iter()
+            .map(|stream| stream.local_addr().expect("address").port());
+        let ports: Vec<u16> = ports.collect();
+        let neighbours = ports.windows(2).filter(|two| two[0].abs_diff(two[1]) < 9);
+        assert!(neighbours.count() < 3, "{ports:?}");
     }
 
     #[tokio::test]

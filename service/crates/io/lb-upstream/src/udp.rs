@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use lb_socks::socks5::UdpHeader;
 use lb_socks::{Address, Destination};
-use socket2::{Domain, Protocol, Socket, Type};
+use socket2::{Domain, Protocol, SockRef, Socket, Type};
 use tokio::net::{TcpStream, UdpSocket};
 
 use crate::error::{UpstreamError, UpstreamResult};
@@ -36,9 +36,9 @@ enum Way {
 impl UdpAssociation {
     /// A direct association.
     pub async fn direct(names: Arc<dyn Resolve>) -> UpstreamResult<UdpAssociation> {
-        let (socket, dual) = match dual_stack() {
+        let (socket, dual) = match on_random_port(true) {
             Ok(socket) => (socket, true),
-            Err(_) => (UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).await?, false),
+            Err(_) => (on_random_port(false)?, false),
         };
         Ok(UdpAssociation {
             socket,
@@ -141,11 +141,25 @@ impl UdpAssociation {
     }
 }
 
-/// An IPv6 socket that also reaches IPv4 (`IPV6_V6ONLY` off).
-fn dual_stack() -> io::Result<UdpSocket> {
-    let socket = Socket::new(Domain::IPV6, Type::DGRAM, Some(Protocol::UDP))?;
-    socket.set_only_v6(false)?;
-    socket.bind(&SocketAddr::from((Ipv6Addr::UNSPECIFIED, 0)).into())?;
+/// A socket on a random port, as Chrome's own for QUIC; Windows refuses one now and then, and chooses itself then.
+fn on_random_port(dual: bool) -> io::Result<UdpSocket> {
+    bound(dual, true).or_else(|_| bound(dual, false))
+}
+
+/// A bound socket: `dual` is an IPv6 one that also reaches IPv4 (`IPV6_V6ONLY` off).
+fn bound(dual: bool, random: bool) -> io::Result<UdpSocket> {
+    let (domain, any): (Domain, IpAddr) = match dual {
+        true => (Domain::IPV6, Ipv6Addr::UNSPECIFIED.into()),
+        false => (Domain::IPV4, Ipv4Addr::UNSPECIFIED.into()),
+    };
+    let socket = Socket::new(domain, Type::DGRAM, Some(Protocol::UDP))?;
+    if dual {
+        socket.set_only_v6(false)?;
+    }
+    if random {
+        lb_platform::sockets::take_random_port(SockRef::from(&socket))?;
+    }
+    socket.bind(&SocketAddr::new(any, 0).into())?;
     socket.set_nonblocking(true)?;
     UdpSocket::from_std(socket.into())
 }
@@ -184,5 +198,25 @@ fn source(from: SocketAddr) -> Destination {
     Destination {
         address,
         port: from.port(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn associations_do_not_leave_from_one_port_after_another() {
+        for dual in [true, false] {
+            let open: Vec<UdpSocket> = (0..10)
+                .map(|_| on_random_port(dual).expect("socket"))
+                .collect();
+            let ports = open
+                .iter()
+                .map(|socket| socket.local_addr().expect("address").port());
+            let ports: Vec<u16> = ports.collect();
+            let neighbours = ports.windows(2).filter(|two| two[0].abs_diff(two[1]) < 9);
+            assert!(neighbours.count() < 3, "{ports:?}");
+        }
     }
 }
