@@ -49,6 +49,10 @@ renderer's main thread.
 `index`, `parent` (absent for the main frame), `owner` (the `<iframe>` node in the parent frame), `url`, `origin`,
 `cross_origin` (origin differs from the main frame's), `name`.
 
+A frame that is just being replaced, or whose scripts never pause, holds nothing up: the model comes without its nodes
+(after ten seconds at most for the second kind). When the page itself does not answer, the call fails with `timeout` and
+can be repeated.
+
 ## Nodes
 
 | Member | Meaning |

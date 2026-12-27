@@ -14,6 +14,10 @@
 #include "content/public/browser/weak_document_ptr.h"
 #include "luzarix/browser/tracer/content_tree.h"
 
+namespace content {
+class WebContents;
+}
+
 namespace luzarix::tracer {
 
 // DOM node ids per frame of the tree, in document order; nothing when the
@@ -21,9 +25,11 @@ namespace luzarix::tracer {
 using FrameFindsCallback =
     base::OnceCallback<void(std::optional<std::vector<std::vector<int32_t>>>)>;
 
-// Runs a CSS selector or an XPath expression in every frame of |tree|, in C++
-// (no script). A frame that goes away finds nothing.
+// Runs a CSS selector or an XPath expression in every frame of |tree|, the
+// page's, in C++ (no script). A frame that goes away or does not answer finds
+// nothing (FrameAnswers).
 void FindInFrames(
+    content::WebContents* page,
     const ContentTree& tree,
     const base::flat_map<std::string, content::WeakDocumentPtr>& documents,
     bool xpath,

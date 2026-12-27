@@ -123,6 +123,8 @@ class Browser:
             page = self.ask("pages.open", url=url, wait="load", timeout_ms=LOADED * 1000)["id"]
             self.ask("pages.close", page=page)
         except (EngineError, TimeoutError, OSError) as error:
+            if isinstance(error, EngineError) and error.kind == "timeout" and url not in NOT_FOR_A_TAB:
+                self.host.tell_stall(url)
             return str(error)
         return None
 

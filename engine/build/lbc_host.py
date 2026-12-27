@@ -117,6 +117,7 @@ class Host:
         try:
             message = answer.get(timeout=timeout)
         except queue.Empty:
+            self.tell_stall(method)
             raise TimeoutError(f"{method}: no answer in {timeout} s") from None
         if "error" in message:
             error = message["error"]
@@ -160,6 +161,14 @@ class Host:
             while time.monotonic() < deadline and self._alive():
                 time.sleep(0.25)
         end_processes(self.host_dir.name)
+
+    def tell_stall(self, question: str) -> None:
+        """Keeps where the engine's processes stand, when the check is asked for it (`stall_dump`)."""
+        import stall_dump  # noqa: PLC0415
+        from engine_session import processes  # noqa: PLC0415
+
+        if os.environ.get(stall_dump.FOLDER):
+            stall_dump.save(processes(self.host_dir.name), question)
 
     def _alive(self) -> bool:
         from engine_session import processes  # noqa: PLC0415

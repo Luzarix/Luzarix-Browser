@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -20,6 +21,7 @@ from pathlib import Path
 
 import check_parts
 import common
+import stall_dump
 
 BUILD = Path(__file__).resolve().parent
 
@@ -90,7 +92,8 @@ def run_check(name: str, exe: Path, out: Path, ci: bool = False) -> dict:
     started = time.monotonic()
     with (folder / "output.log").open("w", encoding="utf-8") as log:
         code = subprocess.run([sys.executable, str(BUILD / arguments[0]), *arguments[1:]], cwd=BUILD.parents[1],
-                              stdout=log, stderr=subprocess.STDOUT, check=False).returncode
+                              stdout=log, stderr=subprocess.STDOUT, check=False,
+                              env={**os.environ, stall_dump.FOLDER: str(folder)}).returncode
     return {"check": name, "passed": code == 0, "exit_code": code,
             "minutes": round((time.monotonic() - started) / 60, 1), "log": str(folder / "output.log")}
 

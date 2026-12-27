@@ -158,6 +158,9 @@ void ReportProblem(tracer::SnapshotProblem problem, RpcErrorCallback fail) {
     case tracer::SnapshotProblem::kNoSuchNode:
       std::move(fail).Run("not_found", "no such node");
       return;
+    case tracer::SnapshotProblem::kNoAnswer:
+      std::move(fail).Run("timeout", "the page does not answer");
+      return;
     case tracer::SnapshotProblem::kNoContent:
       std::move(fail).Run("internal_error",
                           "the page content could not be read");

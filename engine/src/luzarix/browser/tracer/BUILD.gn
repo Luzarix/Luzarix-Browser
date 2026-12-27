@@ -7,6 +7,8 @@ source_set("tracer") {
   sources = [
     "content_tree.cc",
     "content_tree.h",
+    "frame_answers.cc",
+    "frame_answers.h",
     "frame_details.cc",
     "frame_details.h",
     "frame_finds.cc",

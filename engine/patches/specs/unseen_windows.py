@@ -45,9 +45,22 @@ EDITS = {
          '    "//components/prefs",\n    "//components/url_matcher",\n' + HOOK_DEP + MODE_DEP
          + '    "//services/network/public/cpp",\n'),
     ],
-    # The print preview opens as always and is cancelled.
+    # The print preview opens as always and is cancelled once it shows the page. On a busy computer it still loads when a
+    # person's time is up; then it is looked at again.
     "chrome/browser/printing/print_preview_dialog_controller.cc": [
         both_after("chrome/browser/printing/print_preview_dialog_controller.h"),
+        ("  return web_ui ? web_ui->GetController()->GetAs<PrintPreviewUI>() : nullptr;\n}\n",
+         "  return web_ui ? web_ui->GetController()->GetAs<PrintPreviewUI>() : nullptr;\n}\n\n"
+         "// Luzarix: cancels the preview of an offscreen host once it shows the page;\n"
+         "// one that does not get there is closed as a window is.\n"
+         "void CancelUnseen(int looks_left, base::WeakPtr<WebContents> dialog) {\n"
+         "  if (!dialog) {\n    return;\n  }\n"
+         "  PrintPreviewUI* const preview = GetPrintPreviewUIForDialog(dialog.get());\n"
+         "  if (looks_left > 0 && (!preview || preview->page_size().IsEmpty())) {\n"
+         "    base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(\n"
+         "        FROM_HERE, base::BindOnce(&CancelUnseen, looks_left - 1, dialog),\n"
+         "        base::Milliseconds(250));\n    return;\n  }\n"
+         "  if (preview) {\n    preview->OnInitiatorClosed();\n  } else {\n    dialog->Close();\n  }\n}\n"),
         ("  web_contents_collection_.StartObserving(initiator);\n"
          "  web_contents_collection_.StartObserving(preview_dialog);\n\n  return preview_dialog;\n",
          "  web_contents_collection_.StartObserving(initiator);\n"
@@ -55,12 +68,9 @@ EDITS = {
          "  // Luzarix: the page's scripts stand until the preview closes; nobody sees it\n"
          "  // in an offscreen host.\n"
          "  if (luzarix::window::IsOffscreen()) {\n"
-         "    luzarix::hooks::CloseUnseen(base::BindOnce(\n"
-         "        [](base::WeakPtr<content::WebContents> dialog) {\n"
-         "          PrintPreviewUI* const preview =\n"
-         "              dialog ? GetPrintPreviewUIForDialog(dialog.get()) : nullptr;\n"
-         "          if (preview) {\n            preview->OnInitiatorClosed();\n          }\n"
-         "        },\n        preview_dialog->GetWeakPtr()));\n  }\n\n  return preview_dialog;\n"),
+         "    luzarix::hooks::CloseUnseen(\n"
+         "        base::BindOnce(&CancelUnseen, 40, preview_dialog->GetWeakPtr()));\n  }\n\n"
+         "  return preview_dialog;\n"),
     ],
     "chrome/browser/printing/BUILD.gn": [
         ('        "//components/pref_registry",\n        "//components/web_modal",\n        "//ui/web_dialogs",\n',

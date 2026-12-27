@@ -118,11 +118,14 @@ def take(host: Host, page: str, step: str) -> dict:
     if step in ASKED:
         host.wait_event("dialog.opened", 20)
         host.call("dialogs.answer", {"profile": PROFILE, "page": page, "accept": True})
-    shown, end, told = [], time.monotonic() + 20, None
-    while told is None and time.monotonic() < end:
+    shown, asked, told, late = [], time.monotonic(), None, False
+    while told is None and time.monotonic() < asked + 20:
         time.sleep(0.4)
         shown += on_screen(host)
         told = evaluate(f"window.done[{json.dumps(step)}] ?? null")
+        if told is None and not late and time.monotonic() > asked + LONGEST / 1000:
+            late = True
+            host.tell_stall(step)
     return {**(told or {"end": "nothing within 20 s"}), "shown": shown}
 
 

@@ -81,22 +81,42 @@ diff --git a/chrome/browser/printing/print_preview_dialog_controller.cc b/chrome
  
  #include <algorithm>
  #include <memory>
-@@ -526,6 +529,20 @@
+@@ -59,6 +62,26 @@
+   return web_ui ? web_ui->GetController()->GetAs<PrintPreviewUI>() : nullptr;
+ }
+ 
++// Luzarix: cancels the preview of an offscreen host once it shows the page;
++// one that does not get there is closed as a window is.
++void CancelUnseen(int looks_left, base::WeakPtr<WebContents> dialog) {
++  if (!dialog) {
++    return;
++  }
++  PrintPreviewUI* const preview = GetPrintPreviewUIForDialog(dialog.get());
++  if (looks_left > 0 && (!preview || preview->page_size().IsEmpty())) {
++    base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
++        FROM_HERE, base::BindOnce(&CancelUnseen, looks_left - 1, dialog),
++        base::Milliseconds(250));
++    return;
++  }
++  if (preview) {
++    preview->OnInitiatorClosed();
++  } else {
++    dialog->Close();
++  }
++}
++
+ #if BUILDFLAG(IS_CHROMEOS)
+ void CloseArcPrintSession(WebContents* initiator) {
+   WebContents* outermost_web_contents =
+@@ -526,6 +549,13 @@
    web_contents_collection_.StartObserving(initiator);
    web_contents_collection_.StartObserving(preview_dialog);
  
 +  // Luzarix: the page's scripts stand until the preview closes; nobody sees it
 +  // in an offscreen host.
 +  if (luzarix::window::IsOffscreen()) {
-+    luzarix::hooks::CloseUnseen(base::BindOnce(
-+        [](base::WeakPtr<content::WebContents> dialog) {
-+          PrintPreviewUI* const preview =
-+              dialog ? GetPrintPreviewUIForDialog(dialog.get()) : nullptr;
-+          if (preview) {
-+            preview->OnInitiatorClosed();
-+          }
-+        },
-+        preview_dialog->GetWeakPtr()));
++    luzarix::hooks::CloseUnseen(
++        base::BindOnce(&CancelUnseen, 40, preview_dialog->GetWeakPtr()));
 +  }
 +
    return preview_dialog;

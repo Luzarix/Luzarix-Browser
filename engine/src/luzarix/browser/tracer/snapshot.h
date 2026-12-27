@@ -64,6 +64,9 @@ enum class SnapshotProblem {
   kInvalidQuery,
   // The root is not in the page.
   kNoSuchNode,
+  // The page is there and does not answer: its scripts keep it busy, or it is
+  // just being replaced.
+  kNoAnswer,
 };
 
 using SnapshotCallback =
