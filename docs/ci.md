@@ -35,8 +35,9 @@ A GitHub job lives six hours at most and a Chromium build takes about a day on t
 so a build is a chain of runs of `engine-build`:
 
 1. `plan` (a cheap Linux job) decides whether the run goes on: of two runs started together the older goes on; the
-   nightly run builds only when the engine's inputs (`engine/patches`, `engine/src`, the pins, the build arguments)
-   differ from those of the newest release (`ci_plan.py`). A build from scratch drops the state of an unfinished chain.
+   nightly run builds a release, so it builds only while releases are published (`LB_PUBLISH_RELEASES`) and the engine's
+   inputs (`engine/patches`, `engine/src`, the pins, the build arguments) differ from those of the newest one
+   (`ci_plan.py`). A build from scratch drops the state of an unfinished chain.
    It also writes `chain.json` (what this chain is: commit, branch, options, number of the job) for the supervisor.
 2. `stage` fetches the sources, applies the series, configures and builds with ninja for as long as the job may
    (`ci_stage.py`; 5 h 55 min minus 45 min to pack). The first run builds the files of our own code first (the compile

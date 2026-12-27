@@ -74,6 +74,7 @@ jobs:
       MERGE: ${{ inputs.merge_branch || false }}
       SMOKE: ${{ inputs.smoke || false }}
       HOP: ${{ inputs.hop || '1' }}
+      PUBLISHING: ${{ vars.LB_PUBLISH_RELEASES }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -83,7 +84,7 @@ jobs:
         id: plan
         run: >-
           python engine/build/ci_plan.py plan --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID"
-          --event "$GITHUB_EVENT_NAME" --resume "$RESUME_RUN"
+          --event "$GITHUB_EVENT_NAME" --resume "$RESUME_RUN" --publishing "$PUBLISHING"
       - name: Write down what this chain is
         if: steps.plan.outputs.go == 'true'
         run: >-

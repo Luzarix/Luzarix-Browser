@@ -10,22 +10,28 @@ OTHER = "cd" * 32
 
 
 def test_a_run_that_continues_a_chain_always_goes_on():
-    assert ci_plan.decide("workflow_dispatch", "123", busy=True, inputs=SAME, released=SAME)[0]
+    assert ci_plan.decide("workflow_dispatch", "123", busy=True, inputs=SAME, released=SAME, publishing=True)[0]
 
 
 def test_a_started_run_waits_for_the_running_chain():
-    go, why = ci_plan.decide("workflow_dispatch", "", busy=True, inputs=SAME, released=None)
+    go, why = ci_plan.decide("workflow_dispatch", "", busy=True, inputs=SAME, released=None, publishing=True)
     assert not go and "another engine build" in why
 
 
 def test_a_hand_started_run_builds_even_when_nothing_changed():
-    assert ci_plan.decide("workflow_dispatch", "", busy=False, inputs=SAME, released=SAME)[0]
+    assert ci_plan.decide("workflow_dispatch", "", busy=False, inputs=SAME, released=SAME, publishing=True)[0]
 
 
 def test_the_nightly_run_builds_only_what_changed_since_the_release():
-    assert not ci_plan.decide("schedule", "", busy=False, inputs=SAME, released=SAME)[0]
-    assert ci_plan.decide("schedule", "", busy=False, inputs=SAME, released=OTHER)[0]
-    assert ci_plan.decide("schedule", "", busy=False, inputs=SAME, released=None)[0]
+    assert not ci_plan.decide("schedule", "", busy=False, inputs=SAME, released=SAME, publishing=True)[0]
+    assert ci_plan.decide("schedule", "", busy=False, inputs=SAME, released=OTHER, publishing=True)[0]
+    assert ci_plan.decide("schedule", "", busy=False, inputs=SAME, released=None, publishing=True)[0]
+
+
+def test_the_nightly_run_rests_while_releases_are_held_back():
+    go, why = ci_plan.decide("schedule", "", busy=False, inputs=SAME, released=None, publishing=False)
+    assert not go and "held back" in why
+    assert ci_plan.decide("workflow_dispatch", "", busy=False, inputs=SAME, released=None, publishing=False)[0]
 
 
 def test_the_newest_engine_release_is_found_by_version_and_build():
