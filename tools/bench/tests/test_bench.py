@@ -41,9 +41,9 @@ def samples(last: int) -> list[dict]:
 
 
 def test_a_long_run_fails_on_growth_crashes_and_orphans():
-    assert summary.long_run(samples(104), 0, 0)["faults"] == []
-    assert len(summary.long_run(samples(107), 2, 1)["faults"]) == 3
-    assert summary.long_run([], 0, 0)["faults"] == ["no samples"]
+    assert summary.long_run(samples(104), 0, 0, 0)["faults"] == []
+    assert len(summary.long_run(samples(107), 2, 1, 1)["faults"]) == 4
+    assert summary.long_run([], 0, 0, 0)["faults"] == ["no samples"]
 
 
 def test_only_younger_processes_below_the_service_count():
