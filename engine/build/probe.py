@@ -13,7 +13,6 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler
@@ -21,6 +20,7 @@ from pathlib import Path
 
 import common
 from page_server import PageServer
+from work_folder import work_folder
 
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>probe</title><h1 id="h">Luzarix probe</h1><script>
 (async () => {
@@ -72,7 +72,7 @@ def probe(exe: Path, extra: list[str]) -> dict:
     """Starts `exe` on the probe page; returns the page's report (`None` after a minute without one)."""
     reports: list = []
     server = serve(reports)
-    profile = Path(tempfile.mkdtemp(prefix="lb-probe-"))
+    profile = work_folder("lb-probe-")
     args = [str(exe), "--headless=new", "--no-first-run", f"--user-data-dir={profile}",
             f"http://127.0.0.1:{server.server_port}/", *extra]
     start = time.monotonic()

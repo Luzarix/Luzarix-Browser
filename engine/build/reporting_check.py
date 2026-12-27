@@ -20,7 +20,6 @@ import json
 import ssl
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 from cryptography import x509
@@ -30,6 +29,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 import common
 from engine_session import Pages, end_processes
 from lbc_host import Host, Route
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000b306"
@@ -102,7 +102,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     args.exe = args.exe or common.dev_exe()
     args.out.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="lb-reporting-"))
+    work = work_folder("lb-reporting-")
     tls, key_hash = certificate(work)
     pages = page_server(tls)
     try:

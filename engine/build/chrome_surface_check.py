@@ -18,12 +18,12 @@ import json
 import re
 import shutil
 import sys
-import tempfile
 from pathlib import Path
 
 import common
 from engine_session import Pages, Session
 from lbc_host import Host, Route
+from work_folder import work_folder
 
 FOLDER = common.ENGINE / "tests" / "surfaces" / "chrome_surface"
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
@@ -85,7 +85,7 @@ def record(cft: Path) -> int:
 
 def engine_report(exe: Path) -> dict | None:
     model = copy.deepcopy(json.loads(MODEL.read_text(encoding="utf-8")))
-    work = Path(tempfile.mkdtemp(prefix="lb-chrome-surface-"))
+    work = work_folder("lb-chrome-surface-")
     served, route = pages(), Route()
     host = Host(exe, work / "host", args=["--luzarix-window=offscreen", "--window-size=1280,800"], route=route)
     try:

@@ -1,5 +1,5 @@
 """Whether Google has switched a feature for every Chrome since the engine was made (ADR 0019). It needs no new version
-for that: the running Chromes of all people change within days, and an engine that stays as it was differs from every one
+for that: the running Chromes of all people change within days, and an engine that stays as it was differs from each
 of them. `chrome_launches.py` reads what is switched; this compares it with what the engine carries (`launches.h`) and,
 when they differ, writes the lines and what to do as the text of an issue. The change has an id of its content, so that
 it is told once.

@@ -17,7 +17,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -26,6 +25,7 @@ from engine_session import Pages
 from lbc_host import Host, Route
 from offscreen_popups import on_screen
 from tracer_check import MODEL
+from work_folder import work_folder
 
 PROFILE = "00000000-0000-4000-8000-00000000b40a"
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>unseen</title>
@@ -131,7 +131,7 @@ def take(host: Host, page: str, step: str) -> dict:
 
 def run(exe: Path, route: Route) -> dict:
     site = Pages({"/": PAGE, "/worker.js": b"onfetch = null;"})
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-unseen-")), route=route)
+    host = Host(exe, work_folder("lb-unseen-"), route=route)
     try:
         host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))

@@ -16,13 +16,13 @@ import argparse
 import json
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
 import common
 from engine_session import Pages
 from lbc_host import Host, Route
+from work_folder import work_folder
 
 REPO = common.ENGINE.parent
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
@@ -69,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
     model["device"]["screens"][0]["refresh_hz"] = args.refresh_rate
     pages = Pages({"/": PAGE})
     route = Route()
-    host = Host(args.exe, Path(tempfile.mkdtemp(prefix="lb-frames-")), route=route)
+    host = Host(args.exe, work_folder("lb-frames-"), route=route)
     try:
         host.start()
         started = time.monotonic()

@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -22,6 +21,7 @@ import common
 from engine_session import Pages
 from lbc_host import EngineError, Host, Route
 from tracer_check import MODEL
+from work_folder import work_folder
 
 PROFILE = "00000000-0000-4000-8000-00000000b407"
 ZONE = """zone.addEventListener("dragover", (e) => e.preventDefault());
@@ -134,7 +134,7 @@ def play(page: Page, out: Path) -> dict:
 
 def run(exe: Path, out: Path, route: Route) -> dict:
     site = Pages({"/": PAGE, "/inner.html": INNER})
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-drag-")), route=route)
+    host = Host(exe, work_folder("lb-drag-"), route=route)
     try:
         host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))

@@ -36,7 +36,8 @@ def write(pid: int, file: Path) -> bool:
         for attempt in range(TRIES):
             time.sleep(PAUSE_S if attempt else 0)
             with open(file, "wb") as out:
-                if dbghelp.MiniDumpWriteDump(process, pid, msvcrt.get_osfhandle(out.fileno()), STACKS, None, None, None):
+                target = msvcrt.get_osfhandle(out.fileno())
+                if dbghelp.MiniDumpWriteDump(process, pid, target, STACKS, None, None, None):
                     return True
     finally:
         kernel32.CloseHandle(wintypes.HANDLE(process))

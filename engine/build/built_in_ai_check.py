@@ -20,7 +20,6 @@ import copy
 import json
 import shutil
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -28,6 +27,7 @@ import common
 import widevine_fetch
 from engine_session import Pages
 from lbc_host import Host, Route
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROBE = common.ENGINE / "tests" / "built_in_ai" / "probe.html"
@@ -55,7 +55,7 @@ def models() -> dict[str, dict]:
 
 def run(exe: Path, model: dict, seed: Path, click: bool) -> list:
     """One host with the components in its folder: the load report and, after a trusted click, the click report."""
-    work = Path(tempfile.mkdtemp(prefix="lb-ai-"))
+    work = work_folder("lb-ai-")
     shutil.copytree(seed, work / "host")
     pages, route = Pages({"/": PROBE.read_bytes()}), Route()
     host = Host(exe, work / "host", args=["--luzarix-window=offscreen", "--window-size=1280,800"], route=route)

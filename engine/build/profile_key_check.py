@@ -15,12 +15,12 @@ import os
 import shutil
 import sqlite3
 import sys
-import tempfile
 from pathlib import Path
 
 import common
 from engine_session import Pages, Session
 from lbc_host import Host, Route
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000a04c"
@@ -37,7 +37,7 @@ def run_context(exe: Path, route: Route, user_data: Path, key: bytes, page: byte
     """Opens `user_data` over `lbc/1` with `key`; returns the cookie string the page saw (None: no report). The
     context is flushed before the host stops, so the cookie store is on disk."""
     pages = Pages({"/": page})
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-key-host-")), route=route)
+    host = Host(exe, work_folder("lb-key-host-"), route=route)
     try:
         host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))
@@ -66,7 +66,7 @@ def run_plain(exe: Path, user_data: Path) -> str | None:
 
 def stored_tag(user_data: Path) -> str | None:
     """The tag of the stored `lzx` cookie's encrypted value."""
-    copy = Path(tempfile.mkdtemp()) / "Cookies"
+    copy = work_folder() / "Cookies"
     shutil.copy(user_data / "Default" / "Network" / "Cookies", copy)
     with sqlite3.connect(copy) as connection:
         row = connection.execute("SELECT encrypted_value FROM cookies WHERE name = 'lzx'").fetchone()
@@ -74,7 +74,7 @@ def stored_tag(user_data: Path) -> str | None:
 
 
 def copy_profile(source: Path) -> Path:
-    target = Path(tempfile.mkdtemp(prefix="lb-moved-")) / "user-data"
+    target = work_folder("lb-moved-") / "user-data"
     shutil.copytree(source, target, ignore=lambda _, names: [n for n in names if n in LOCKS])
     return target
 
@@ -86,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     args.exe = args.exe or common.dev_exe()
     key, other_key, token = os.urandom(32), os.urandom(32), os.urandom(6).hex()
-    original = Path(tempfile.mkdtemp(prefix="lb-original-")) / "user-data"
+    original = work_folder("lb-original-") / "user-data"
     route = Route()
     try:
         result = {"set": run_context(args.exe, route, original, key, SET, token)}

@@ -15,7 +15,6 @@ import argparse
 import base64
 import json
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -23,6 +22,7 @@ import common
 from engine_session import Pages
 from lbc_host import EngineError, Host, Route
 from tracer_check import MODEL
+from work_folder import work_folder
 
 PROFILE = "00000000-0000-4000-8000-00000000b402"
 COLOUR = [10, 120, 200]
@@ -159,7 +159,7 @@ def printed(browser: Browser, page: str, out: Path) -> dict:
 def run(exe: Path, route: Route, out: Path) -> dict:
     site = Pages(SITE, {"/file": {"Content-Disposition": "attachment; filename=file.bin"}})
     site.delays["/slow"] = 3
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-pages-")), route=route)
+    host = Host(exe, work_folder("lb-pages-"), route=route)
     try:
         host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))

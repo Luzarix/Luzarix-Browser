@@ -15,7 +15,6 @@ import argparse
 import json
 import statistics
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -23,6 +22,7 @@ import common
 from engine_session import Pages
 from lbc_host import Host, Route
 from tracer_check import MODEL
+from work_folder import work_folder
 
 PROFILE = "00000000-0000-4000-8000-00000000b408"
 SCALE = 1.25
@@ -70,7 +70,7 @@ def schedule() -> list[dict]:
 
 
 def play(exe: Path, route: Route) -> dict:
-    pages, host = Pages({"/": PAGE}), Host(exe, Path(tempfile.mkdtemp(prefix="lb-pointer-")), route=route)
+    pages, host = Pages({"/": PAGE}), Host(exe, work_folder("lb-pointer-"), route=route)
     try:
         host.start()
         host.open(PROFILE, scaled_model(), host.profile_dir, [pages.url("/")], restore_session=False)

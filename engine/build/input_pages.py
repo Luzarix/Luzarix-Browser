@@ -7,12 +7,12 @@ from __future__ import annotations
 
 import base64
 import json
-import tempfile
 import time
 from pathlib import Path
 
 from engine_session import Pages
 from lbc_host import EngineError, Host, Route
+from work_folder import work_folder
 
 PROFILE = "00000000-0000-4000-8000-00000000a03c"
 PICTURE = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5E"
@@ -57,7 +57,7 @@ def checks(seen: dict[str, dict]) -> dict:
 def play(exe: Path, route: Route, model_file: Path) -> dict:
     """What every page did: {pages, checks}."""
     pages = Pages(SERVED)
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-input-pages-")), route=route)
+    host = Host(exe, work_folder("lb-input-pages-"), route=route)
     try:
         host.start()
         host.open(PROFILE, json.loads(model_file.read_text(encoding="utf-8")), host.profile_dir,

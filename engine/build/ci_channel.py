@@ -62,7 +62,8 @@ def channel_without(existing: dict, version: str, build: int, reason: str) -> di
     """The channel list with a release taken back: it stays listed, and the service moves no profile to it any more."""
     if not any(url.endswith("/" + manifest_name(version, build)) for url in existing.get("manifests", [])):
         raise SystemExit(f"the channel lists no {release_tag(version, build)}")
-    others = [entry for entry in existing.get("withdrawn", []) if (entry["version"], entry["build"]) != (version, build)]
+    others = [entry for entry in existing.get("withdrawn", [])
+              if (entry["version"], entry["build"]) != (version, build)]
     return {**existing, "withdrawn": [*others, {"version": version, "build": build, "reason": reason}]}
 
 

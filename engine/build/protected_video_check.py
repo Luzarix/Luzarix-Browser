@@ -13,7 +13,6 @@ import argparse
 import json
 import shutil
 import sys
-import tempfile
 from pathlib import Path
 
 import common
@@ -21,6 +20,7 @@ from engine_session import Pages, processes
 from lbc_host import Host
 from local_gateway import LocalRoute
 from reporting_check import certificate
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROBE = common.ENGINE / "tests" / "surfaces" / "eme" / "protected_video.html"
@@ -34,7 +34,7 @@ SERVICE = "media.mojom.MediaFoundationService"
 
 def run(exe: Path, windows: str) -> dict:
     """One host with a profile on `windows`: the reports of both sites and whether Windows' PlayReady ran."""
-    work = Path(tempfile.mkdtemp(prefix="lb-protected-video-"))
+    work = work_folder("lb-protected-video-")
     host_dir = work / "host"
     host_dir.mkdir()
     model = json.loads(MODEL.read_text(encoding="utf-8"))

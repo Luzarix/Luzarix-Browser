@@ -16,12 +16,12 @@ import copy
 import json
 import shutil
 import sys
-import tempfile
 from pathlib import Path
 
 import common
 from engine_session import Pages
 from lbc_host import EngineError, Host, Route
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 SCENES = common.ENGINE / "tests" / "surfaces" / "texture_filtering"
@@ -54,7 +54,7 @@ def host_env(level: int | None) -> dict[str, str]:
 
 def run(exe: Path, level: int | None, native: bool) -> dict | None:
     """One host with one context: what the page reported."""
-    work = Path(tempfile.mkdtemp(prefix="lb-filtering-"))
+    work = work_folder("lb-filtering-")
     pages = Pages({path: (SCENES / name).read_bytes() for path, name in FILES.items()})
     route = Route()
     host = Host(exe, work / "host", route=route, env=host_env(None if native else level))
@@ -71,7 +71,7 @@ def run(exe: Path, level: int | None, native: bool) -> dict | None:
 
 def refusal(exe: Path) -> str:
     """The error a host of 8x answers to a profile of 16x with; empty when it opens the profile."""
-    work = Path(tempfile.mkdtemp(prefix="lb-filtering-"))
+    work = work_folder("lb-filtering-")
     route = Route()
     host = Host(exe, work / "host", route=route, env=host_env(8))
     try:

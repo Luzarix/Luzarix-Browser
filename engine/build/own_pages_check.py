@@ -21,13 +21,13 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import common
 from lbc_host import EngineError, Host, Route
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000b332"
@@ -99,7 +99,7 @@ class Browser:
         self.exe, self.route, self.host = exe, route, None
 
     def start(self) -> None:
-        self.host = Host(self.exe, Path(tempfile.mkdtemp(prefix="lb-own-pages-")) / "host", route=self.route)
+        self.host = Host(self.exe, work_folder("lb-own-pages-") / "host", route=self.route)
         self.host.start()
         self.host.open(PROFILE, json.loads(MODEL.read_text(encoding="utf-8")), self.host.profile_dir, ["about:blank"],
                        restore_session=False)

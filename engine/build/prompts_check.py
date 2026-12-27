@@ -16,7 +16,6 @@ import argparse
 import base64
 import json
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -25,6 +24,7 @@ from engine_session import Pages
 from lbc_host import EngineError, Host
 from local_gateway import LocalRoute
 from tracer_check import MODEL
+from work_folder import work_folder
 
 PROFILE = "00000000-0000-4000-8000-00000000b422"
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>prompts</title><p>prompts</p><script>
@@ -165,7 +165,7 @@ def play(page: Page, home: str) -> dict:
 def run(exe: Path) -> dict:
     site = Site()
     route = LocalRoute({PLAIN: {80: site.server.server_port}})
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-prompts-")), route=route)
+    host = Host(exe, work_folder("lb-prompts-"), route=route)
     try:
         host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))

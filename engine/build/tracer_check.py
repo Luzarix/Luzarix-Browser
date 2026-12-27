@@ -22,7 +22,6 @@ import argparse
 import json
 import statistics
 import sys
-import tempfile
 import threading
 import time
 from pathlib import Path
@@ -32,6 +31,7 @@ import jsonschema
 import common
 from engine_session import Pages
 from lbc_host import Host, Route
+from work_folder import work_folder
 
 TESTS = common.ENGINE / "tests" / "tracer"
 SCHEMA = common.ENGINE.parent / "docs" / "tracer.schema.json"
@@ -55,7 +55,7 @@ class Context:
     """One host on the route with one context; `page` is its first tab."""
 
     def __init__(self, exe: Path, route: Route, url: str):
-        self.host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-tracer-")), route=route)
+        self.host = Host(exe, work_folder("lb-tracer-"), route=route)
         self.host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))
         self.host.open(PROFILE, model, self.host.profile_dir, [url], restore_session=False)

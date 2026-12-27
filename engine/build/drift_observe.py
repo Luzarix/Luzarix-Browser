@@ -10,7 +10,6 @@ import json
 import shutil
 import socket
 import struct
-import tempfile
 import threading
 import time
 from pathlib import Path
@@ -21,6 +20,7 @@ from engine_session import Pages, Session
 from lbc_host import Host, Route
 from report_rows import COVERAGE
 from surfaces_run import ACCEPT_CH, CONTEXTS, PROFILE, SURFACES, served_pages, tell_missing
+from work_folder import work_folder
 
 PROBES = common.ENGINE / "tests" / "drift"
 WINDOW = "--window-size=1280,800"
@@ -35,7 +35,7 @@ class ProfileSession:
     surface of it is switched off: the pages see Chrome's own values and all else a profile of ours has."""
 
     def __init__(self, exe: Path):
-        self.folder = Path(tempfile.mkdtemp(prefix="lb-drift-"))
+        self.folder = work_folder("lb-drift-")
         self.route = Route()
         self.host = Host(exe, self.folder / "host", args=["--luzarix-window=visible", WINDOW], route=self.route)
 

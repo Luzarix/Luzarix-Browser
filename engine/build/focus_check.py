@@ -16,7 +16,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -27,6 +26,7 @@ from lbc_host import Host, Route
 from menus_extension import write_extension
 from tracer_check import MODEL
 from visible_window import VisibleChrome
+from work_folder import work_folder
 
 PROFILE = "00000000-0000-4000-8000-00000000b424"
 SETTLE_SECONDS, STEP_SECONDS, EXTENSION_SECONDS = 1.5, 1.2, 30
@@ -155,7 +155,7 @@ def failures(seen: dict, reference: dict) -> list[str]:
 
 
 def run_visible(exe: Path, pages: Pages, names: list[str]) -> dict:
-    added = write_extension(Path(tempfile.mkdtemp(prefix="lb-focus-")) / "extension")
+    added = write_extension(work_folder("lb-focus-") / "extension")
     session = Session(exe, [*REFERENCE_ARGS, f"--load-extension={added}"])
     try:
         session.start(pages.url("/"))
@@ -169,7 +169,7 @@ def run_visible(exe: Path, pages: Pages, names: list[str]) -> dict:
 
 
 def run_offscreen(exe: Path, pages: Pages, names: list[str]) -> dict:
-    folder = Path(tempfile.mkdtemp(prefix="lb-focus-"))
+    folder = work_folder("lb-focus-")
     added = write_extension(folder.with_name(f"{folder.name}-extension"))
     route = Route()
     host = Host(exe, folder, ["--luzarix-window=offscreen", f"--load-extension={added}"], route=route)

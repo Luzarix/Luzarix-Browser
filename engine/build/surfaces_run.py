@@ -5,12 +5,12 @@ from __future__ import annotations
 
 import copy
 import json
-import tempfile
 from pathlib import Path
 
 import common
 from engine_session import Pages, Session
 from lbc_host import Host, Route
+from work_folder import work_folder
 
 SURFACES = common.ENGINE / "tests" / "surfaces"
 CONTEXTS = ["main", "iframe-same", "iframe-cross", "dedicated", "shared", "service"]
@@ -57,7 +57,7 @@ def run(exe: Path, model: dict | None, scaling: bool = False, via: str = "lbc", 
             route = Route()
             # A model with its own window places it; `--window-size` would override it (as for Chrome itself).
             args = ARGS[:1] if model["device"].get("window") else ARGS[:2]
-            host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-surfaces-")), args=args, env=driver_env(model),
+            host = Host(exe, work_folder("lb-surfaces-"), args=args, env=driver_env(model),
                         route=route)
             try:
                 host.start()
