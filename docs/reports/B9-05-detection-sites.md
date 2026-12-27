@@ -31,13 +31,13 @@ handshake). The proxy list shows both before a profile uses the proxy.
 
 ## The same from an address of a data centre
 
-Without a proxy, from a computer whose own way out is a VPN server (2026-12-27): two new profiles at anti.bot (engine
+Without a proxy, from a computer whose own way out is a VPN server (2026-12-27): three new profiles at anti.bot (engine
 `4a79702`), one visit of a new profile at each of the others (`e9ec603`). What changes is what a service says of the
 address:
 
 | Service | Of the browser | Of the address |
 |---|---|---|
-| anti.bot | anti-detect 0, automation 0, browser surface, graphics, sound, runtime and WebRTC 0 in 2 of 2 | hosting 54, VPN 44, so "elevated, 54 of 100"; genuine Chrome gets the same 54. "Changing fingerprints on one machine" 30: both profiles came from one address |
+| anti.bot | anti-detect 0, automation 0, browser surface, graphics, sound, runtime and WebRTC 0 in 3 of 3 | hosting 54, VPN 44, so "elevated, 54 of 100"; genuine Chrome gets the same 54. "Changing fingerprints on one machine" 30: the site has seen other browsers at this address since its first visit, and genuine Chrome gets the mark there, too; another number of processors does not change it |
 | iphey, BrowserScan | 100 of 100; 100 %, bot no | — |
 | reCAPTCHA v3 demo, deviceandbrowserinfo | 0.9; "human" | — |
 | CreepJS, Sannysoft, Rebrowser | 0 %, 0 %, 25 %; no finding | — |
