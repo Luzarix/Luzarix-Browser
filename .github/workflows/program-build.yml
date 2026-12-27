@@ -12,6 +12,7 @@ on:
       - .github/workflows/program-build.yml
       - .github/actions/program-env/**
       - ci/program_*.py
+      - ci/virus_check.py
       - apps/manager/src-tauri/installer/**
       - apps/manager/src-tauri/tauri*.conf.json
       - apps/manager/src-tauri/src/program/**
@@ -41,6 +42,11 @@ jobs:
         env:
           LB_RELEASE_SEED: ${{ inputs.publish && vars.LB_PUBLISH_RELEASES == 'true' && secrets.LB_RELEASE_SEED || '' }}
         run: python ci/program_build.py --out "$RUNNER_TEMP/program" --repository "$GITHUB_REPOSITORY"
+      - name: Ask Microsoft Defender about it
+        shell: bash
+        run: |
+          python ci/virus_check.py "$RUNNER_TEMP/program" apps/manager/src-tauri/programs \
+            "$CARGO_TARGET_DIR/release/luzarix-browser-manager.exe"
       - name: Install, start, remove
         shell: bash
         run: python ci/program_try.py install "$RUNNER_TEMP/program"
