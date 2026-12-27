@@ -23,20 +23,27 @@ function useDialogs(pages: Page[]): [Waiting[], (dialog: Waiting) => void] {
   return [dialogs.filter((dialog) => pages.some((page) => page.id === dialog.page)), forget];
 }
 
-/** The two answers a dialog offers, as Chrome words them; an alert has one. */
-const ANSWERS: Record<PageDialog["kind"], { yes: string; no?: string }> = {
+/** The two answers a dialog offers, as Chrome words them; an alert has one. `careful`: the second is the one to take. */
+const ANSWERS: Record<PageDialog["kind"], { yes: string; no?: string; careful?: boolean }> = {
   alert: { yes: "live.ok" },
   confirm: { yes: "live.ok", no: "confirm.cancel" },
   prompt: { yes: "live.ok", no: "confirm.cancel" },
   beforeunload: { yes: "live.leave", no: "live.stay" },
   login: { yes: "live.sign_in", no: "confirm.cancel" },
   permission: { yes: "live.allow", no: "live.block" },
-  insecure_site: { yes: "live.go_on", no: "live.go_back" },
+  insecure_site: { yes: "live.go_on", no: "live.go_back", careful: true },
 };
+
+/** Who asks, unless the message names the site itself. */
+export function asker({ origin, message }: Pick<PageDialog, "origin" | "message">): string | undefined {
+  const host = origin?.split("://").pop();
+  return host && message.includes(host) ? undefined : origin;
+}
 
 function DialogForm({ dialog, answer }: { dialog: PageDialog; answer: (answer: DialogAnswer) => void }) {
   const { t } = useI18n();
   const words = ANSWERS[dialog.kind];
+  const from = asker(dialog);
   const [text, setText] = React.useState(dialog.default_text ?? "");
   const [username, setUsername] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -46,11 +53,14 @@ function DialogForm({ dialog, answer }: { dialog: PageDialog; answer: (answer: D
     else if (dialog.kind === "login") answer({ accept: true, username, password });
     else answer({ accept: true });
   };
+  const refuse = words.no && (
+    <Button type="button" variant={words.careful ? "primary" : "ghost"} size="sm" onClick={() => answer({ accept: false })}>{t(words.no)}</Button>
+  );
   return (
     <form data-testid="live-dialog" onSubmit={accept}
       className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface-2 px-3 py-2 text-[13px]">
       <div className="max-h-24 min-w-40 flex-1 overflow-auto break-words whitespace-pre-line">
-        {dialog.origin && <span className="mr-1.5 text-text-2">{dialog.origin}</span>}
+        {from && <span className="mr-1.5 text-text-2">{from}</span>}
         {dialog.message || t("live.leave_page")}
       </div>
       {dialog.kind === "prompt" && <Input autoFocus value={text} className="h-8 w-56" onChange={(event) => setText(event.target.value)} />}
@@ -60,8 +70,9 @@ function DialogForm({ dialog, answer }: { dialog: PageDialog; answer: (answer: D
           <Input type="password" value={password} placeholder={t("live.password")} autoComplete="off" className="h-8 w-40" onChange={(event) => setPassword(event.target.value)} />
         </>
       )}
-      {words.no && <Button type="button" variant="ghost" size="sm" onClick={() => answer({ accept: false })}>{t(words.no)}</Button>}
-      <Button type="submit" size="sm">{t(words.yes)}</Button>
+      {!words.careful && refuse}
+      <Button type="submit" size="sm" variant={words.careful ? "ghost" : "primary"}>{t(words.yes)}</Button>
+      {words.careful && refuse}
     </form>
   );
 }
