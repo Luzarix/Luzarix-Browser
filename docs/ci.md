@@ -78,7 +78,8 @@ starts as soon as the older one has packaged its engine and only `engine-release
 
 - **Verdicts.** A failed job writes a verdict (`ci_verdict.py`, the artifact `verdict`): a compile error of ours, a patch
   that does not apply, or a restore that lost the earlier work gives the same result every time (no repeat, an issue
-  labelled `engine-build`); a download that broke, an upload that failed or a cut runner may pass on a repeat.
+  labelled `engine-build`); a download that broke, an upload that failed or a cut runner may pass on a repeat. The next
+  engine that passes all checks closes these issues.
 - **Supervisor.** Every job starts the next, but a job can die first; then the last state artifact is the only trace of
   a day of work. `engine-supervisor` finds such a chain and starts its next job from `chain.json` and the state
   (`ci_supervisor.py`). It leaves alone a chain stopped by a verdict, a run cancelled by hand, and a chain that has

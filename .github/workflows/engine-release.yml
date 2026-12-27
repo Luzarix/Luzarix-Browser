@@ -172,6 +172,12 @@ jobs:
             gh issue create --title "Engine $GITHUB_REF_NAME was released but cannot be merged" \
               --body "$DEFAULT_BRANCH has moved on since the branch was cut: merge $GITHUB_REF_NAME by hand."
           fi
+      - name: Close the issues of the builds this one replaces
+        shell: bash
+        run: |
+          for issue in $(gh issue list --label engine-build --state open --limit 100 --json number --jq '.[].number'); do
+            gh issue close "$issue" --comment "The engine of run ${{ inputs.package_run }} passed all checks."
+          done
       - name: Open an issue for the failure
         if: failure()
         shell: bash
