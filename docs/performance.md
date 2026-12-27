@@ -27,9 +27,10 @@ or correct them once, after that they only change by an ADR.
 `tools/bench/bench.py` runs an own service with five profiles on pages it serves itself and measures the start of a
 profile (its first one, which also looks up where its route comes out, apart from the later ones), the memory of a
 profile (private working set of every process of its engine, from one system snapshot), the latency of input, frames and
-the tracer, and what the service takes when idle, before and after the profiles. The targets are those of `isolated`,
-the process model in use. The throughput of the gateway, the frame ring and the validator is measured apart
-(`service/benches/`, criterion).
+the tracer, and what the service takes when idle, before and after the profiles. Memory is taken on Chrome's new tab,
+with which a profile starts, at `about:blank` and at a site; the new tab has no target, as it holds more than many a
+site in its first half minute. The targets are those of `isolated`, the process model in use. The throughput of the
+gateway, the frame ring and the validator is measured apart (`service/benches/`, criterion).
 
 ```
 python tools/bench/bench.py --out <folder> --hidden <folder>/bench.log --lbd <lbd.exe> --engine-exe <chrome.exe>
