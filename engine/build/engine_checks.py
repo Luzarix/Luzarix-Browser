@@ -3,9 +3,10 @@ each check runs as its own process into `<out>/<name>/`, its exit code and time 
 (`<out>/summary.json` and a Markdown table for the reports) says which passed.
 
 Usage: python engine/build/engine_checks.py --out <folder> [--exe <chrome.exe>] [--only name ...] [--skip name ...]
-                                            [--profile full|ci]
+                                            [--profile full|ci] [--part 1/3]
+       python engine/build/engine_checks.py --out <folder> --join
 The `ci` profile is for a hosted runner, which has no GPU: a check that needs a GPU texture is run and reported but
-does not fail the run.
+does not fail the run. `--part` runs one part of the checks (`check_parts.py`), `--join` sums the parts up.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import sys
 import time
 from pathlib import Path
 
+import check_parts
 import common
 
 BUILD = Path(__file__).resolve().parent
@@ -114,6 +116,14 @@ def local_exe() -> Path:
     return common.dev_exe()
 
 
+def report(out: Path, summary: dict, name: str = "summary") -> int:
+    """Writes the summary and its table; the exit code of the run."""
+    (out / f"{name}.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    text = table(summary["results"], summary["engine"], summary["profile"] == "ci")
+    (out / f"{name}.md").write_text(text, encoding="utf-8")
+    return 0 if not summary["failed"] else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--exe", type=Path, help="the engine to check (default: the dev build of the work root)")
@@ -121,9 +131,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--only", nargs="*", choices=sorted(CHECKS))
     parser.add_argument("--skip", nargs="*", choices=sorted(CHECKS), default=[])
     parser.add_argument("--profile", choices=("full", "ci"), default="full")
+    parser.add_argument("--part", type=check_parts.part_number, help="one part of the checks: 1/3, 2/3, 3/3")
+    parser.add_argument("--join", action="store_true", help="only sum up the parts that lie in the folder")
     args = parser.parse_args(argv)
-    exe = args.exe or local_exe()
     names = [n for n in (args.only or CHECKS) if n not in args.skip]
+    if args.join:
+        return report(args.out, check_parts.join(args.out, names))
+    names = check_parts.part(names, *args.part) if args.part else names
+    exe = args.exe or local_exe()
     ci = args.profile == "ci"
     results = []
     for name in names:
@@ -131,9 +146,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{'pass' if results[-1]['passed'] else 'FAIL'} {name} ({results[-1]['minutes']} min)", flush=True)
     summary = {"engine": common.Pins.read().chromium, "profile": args.profile, "results": results,
                "passed": sum(r["passed"] for r in results), "failed": blocking_failures(results, ci)}
-    (args.out / "summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
-    (args.out / "summary.md").write_text(table(results, summary["engine"], ci), encoding="utf-8")
-    return 0 if not summary["failed"] else 1
+    return report(args.out, summary, f"summary-{args.part[0]}" if args.part else "summary")
 
 
 if __name__ == "__main__":
