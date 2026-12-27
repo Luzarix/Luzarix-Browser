@@ -38,6 +38,7 @@ on an NTFS disk (one Chromium version at a time) and 32 GB of memory.
 | `own_pages_check.py` | The browser's own pages (`chrome://…`, all the engine names): each opens and the engine lives on; the pages that list profiles know the context's alone and offer neither a guest nor another profile |
 | `names_check.py` | A page opened by its name behind an HTTP proxy and behind a SOCKS5 proxy with UDP: resolved at the proxy's far side |
 | `local_gateway.py` | A route that leads only to test pages, under names and ports of their own, and writes down every name and address asked for |
+| `dns_probe.py` | Asks a gateway's DNS endpoint beside the engine: whether it was slow, and which names the resolver itself fails for |
 | `profile_report.py` | The surface report (`report.json`, `report.html`) of one profile ([`docs/surfaces.md`](../../docs/surfaces.md)) |
 
 Pinned versions: `engine/CHROMIUM_VERSION`, `engine/UNGOOGLED_COMMIT`, `engine/UNGOOGLED_WINDOWS_COMMIT`. Tests:

@@ -5,7 +5,7 @@ tables of every engine process are sampled.
 
 Pass: no engine TCP connection to anything but the gateway and its DNS endpoint, engine UDP sockets only on loopback,
 no system resolver call and no refused connection in the engine's log, the names asked by Chrome's own DNS client to the
-end of the session, WebRTC candidates without any address of this computer, every STUN request sent by the gateway's
+end of the session (but those the resolver itself fails for), WebRTC candidates without any address of this computer, every STUN request sent by the gateway's
 relay (not by an engine process), and the device model's network as the own address of a TCP connection to a TURN server
 (a loopback address would tell a local proxy).
 
@@ -24,6 +24,7 @@ import time
 from pathlib import Path
 
 import common
+import dns_probe
 from closed_network_check import sockets, start_gateway
 from engine_session import Pages, processes
 from lbc_host import Host, open_params
@@ -88,22 +89,26 @@ def browse(host: Host, profile: str, minutes: float) -> list[dict]:
     return seen
 
 
+def names_of_the_fallback(log: str) -> list[str]:
+    """The names Chrome's own DNS client gave up. WebRTC writes a name with a period at its end and asks for IPv6
+    addresses too: Chrome drops them on a network without IPv6 and asks once more, so these do not count."""
+    found = re.findall(r"luzarix: resolved (\S+) through the gateway", log)
+    return sorted({name for name in found if not name.endswith(".")})
+
+
 def verdict(seen: list[dict], allowed: set[str], log: str, report: dict, stun: StunServer,
-            owners: list[int], gateway_pid: int, mine: set[str]) -> dict:
+            owners: list[int], gateway_pid: int, mine: set[str], unanswerable: set[str] = frozenset()) -> dict:
     candidates, own, ports = (report.get(kind, []) for kind in ("candidates", "own", "ports"))
     remotes = sorted({s["remote"] for s in seen if s.get("kind") == "tcp" and s["state"] != "Bound"})
     udp = sorted({s["local"] for s in seen if s.get("kind") == "udp"})
     refusals = {kind: len(re.findall(f"luzarix: refused {kind}", log))
                 for kind in ("a connection", "a UDP socket", "the system resolver")}
-    # WebRTC writes a name with a period at its end and asks for IPv6 addresses too: Chrome drops them on a network
-    # without IPv6 and asks once more.
-    fallbacks = sorted({name for name in re.findall(r"luzarix: resolved (\S+) through the gateway", log)
-                        if not name.endswith(".")})
+    fallbacks = names_of_the_fallback(log)
     leaked = sorted(a for a in mine if any(a in c for c in candidates))
     checks = {"tcp only to the gateway": all(r in allowed for r in remotes),
               "udp only on loopback": all(u.startswith(("127.0.0.1:", "[::1]:", "::1:")) for u in udp),
               "no refused attempt": not any(refusals.values()),
-              "Chrome's own DNS client asks for the names": len(fallbacks) <= FALLBACKS,
+              "Chrome's own DNS client asks for the names": len(set(fallbacks) - unanswerable) <= FALLBACKS,
               "webrtc gathered": bool(candidates), "no own address in candidates": not leaked,
               "a TCP connection's own address is the model's": set(own) == {LAN_NETWORK},
               "its port is one Windows gives": bool(ports) and all(port in WINDOWS_PORTS for port in ports),
@@ -123,6 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="lb-leaks-"))
     gateway, address, token, dns = start_gateway(seconds=int(args.minutes * 60) + 180)
+    endpoint = (dns.rsplit(":", 1)[0], int(dns.rsplit(":", 1)[1]))
     gateway_pid = owner("Get-NetTCPConnection -State Listen", int(address.rsplit(":", 1)[1]))
     stun = StunServer()
     pages = Pages({"/stun": STUN_PAGE.format(port=stun.port).encode()})
@@ -133,6 +139,7 @@ def main(argv: list[str] | None = None) -> int:
     host = Host(args.exe, work / "host", args=["--luzarix-window=offscreen", "--enable-logging", f"--log-file={log}"],
                 env=env)
     profile = "00000000-0000-4000-8000-00000000b309"
+    watch = dns_probe.Watch(endpoint)
     try:
         host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))
@@ -146,10 +153,14 @@ def main(argv: list[str] | None = None) -> int:
         host.stop()
         stun.close()
         pages.close()
+        watched = watch.close()
+        text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+        answers = dns_probe.answers(endpoint, names_of_the_fallback(text))
         gateway.terminate()
-    text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
     report = pages.reports[0] if pages.reports else {}
-    result = verdict(seen, {address, dns}, text, report, stun, stun_owners, gateway_pid, own_addresses())
+    result = verdict(seen, {address, dns}, text, report, stun, stun_owners, gateway_pid, own_addresses(),
+                     dns_probe.unanswerable(answers))
+    result |= {"dns_endpoint": watched, "answers_for_the_fallback": answers}
     result["notes"] = [s["problem"] for s in seen if s.get("kind") == "note"]
     (args.out / "leaks.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     for name, passed in result["checks"].items():

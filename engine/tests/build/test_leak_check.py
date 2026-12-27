@@ -72,6 +72,13 @@ def test_names_that_all_take_the_fallback_are_named():
     assert not failed("."), "the names of WebRTC"
 
 
+def test_names_the_resolver_fails_for_do_not_count():
+    log = "".join(f"luzarix: resolved host{n}.test through the gateway\n" for n in range(9))
+    lost = {f"host{n}.test" for n in range(4)}
+    result = leak_check.verdict([], set(), log, CLEAN, NoStun(), [4242], 4242, set(), lost)
+    assert all(result["checks"].values())
+
+
 def test_stun_sent_by_the_gateway_passes():
     seen = [{"kind": "tcp", "remote": "127.0.0.1:9000", "state": "Established"}]
     result = leak_check.verdict(seen, {"127.0.0.1:9000"}, "", CLEAN, NoStun(), [4242], 4242, {"192.168.1.20"})
