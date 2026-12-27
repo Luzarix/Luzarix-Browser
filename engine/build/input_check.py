@@ -9,7 +9,8 @@ Pass: every event trusted; the text area holds what was typed in each layout and
 its own there; AltGr and the dead keys of the French layout and the keys of an input method come as from a real
 keyboard; the wheel scrolled; the click, the double click, the right and the middle button reached the target, a click
 with Control held says so; `page.cursor` tells the cursor over the text area and over the target; no engine window on
-the desktop; input that comes before the first paint waits for it (`input_early.py`).
+the desktop; input that comes before the first paint waits for it (`input_early.py`), and no kind of page holds it up
+(`input_pages.py`).
 
 Usage: python engine/build/input_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -25,6 +26,7 @@ from pathlib import Path
 
 import common
 import input_early
+import input_pages
 import input_methods
 from engine_session import Pages, processes, top_level_windows
 from input_layouts import STEPS_FR, TYPED_FR, by_value, document, french_checks, key
@@ -198,13 +200,13 @@ def main(argv: list[str] | None = None) -> int:
                 "fr-FR": play(args.exe, route, "fr-FR", [mouse("click", TEXT_AT), *STEPS_FR]),
                 "ja-JP": play(args.exe, route, "ja-JP", [mouse("click", TEXT_AT), *input_methods.STEPS]),
                 "values": play(args.exe, route, "en-US", STEPS_VALUES)}
-        early = input_early.play(args.exe, route, MODEL)
+        early, kinds = input_early.play(args.exe, route, MODEL), input_pages.play(args.exe, route, MODEL)
     finally:
         route.close()
     gaps = sorted(g for run in runs.values() for g in latencies(run["marks"], run["log"]))
-    checks = verdict(runs) | early["checks"]
+    checks = verdict(runs) | early["checks"] | kinds["checks"]
     summary = {layout: {"value": run["value"], "events": len(run["log"])} for layout, run in runs.items()}
-    summary.update({"scrollTop": runs["en-US"]["scrollTop"], "early": early, "checks": checks,
+    summary.update({"scrollTop": runs["en-US"]["scrollTop"], "early": early, "kinds": kinds["pages"], "checks": checks,
                     "latency_ms": {"p50": round(gaps[len(gaps) // 2], 1), "p95": round(gaps[int(len(gaps) * 0.95)], 1),
                                    "max": round(gaps[-1], 1)} if gaps else None})
     (args.out / "events.json").write_text(json.dumps({k: v["log"] for k, v in runs.items()}, indent=1,
