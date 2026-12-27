@@ -1,13 +1,16 @@
 """What one browser shows a page and a server (`drift_check.py`): every surface's probe and those of
 `engine/tests/drift` in every kind of page and worker, the headers of its requests, its TLS and QUIC client hellos. The
-same visit for Google's Chrome and for the engine, both without a profile's model, so whatever differs is the engine's
-doing.
+same visit for Google's Chrome and for the engine, which opens a profile as the service does but with every surface left
+to Chrome's own value, so whatever differs is the engine's doing.
 """
 
 from __future__ import annotations
 
+import json
+import shutil
 import socket
 import struct
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -15,7 +18,9 @@ from pathlib import Path
 import client_hello
 import common
 from engine_session import Pages, Session
-from surfaces_run import ACCEPT_CH, CONTEXTS, served_pages, tell_missing
+from lbc_host import Host, Route
+from report_rows import COVERAGE
+from surfaces_run import ACCEPT_CH, CONTEXTS, PROFILE, SURFACES, served_pages, tell_missing
 
 PROBES = common.ENGINE / "tests" / "drift"
 WINDOW = "--window-size=1280,800"
@@ -25,11 +30,32 @@ TRIES = 3
 HELLOS = 3   # over each of TCP and QUIC: a field Chrome draws anew each time shows itself
 
 
-def pages(exe: Path, switches: list[str]) -> dict:
+class ProfileSession:
+    """The engine with one new profile, started over `lbc/1` as the service does. Its model names a device, but every
+    surface of it is switched off: the pages see Chrome's own values and all else a profile of ours has."""
+
+    def __init__(self, exe: Path):
+        self.folder = Path(tempfile.mkdtemp(prefix="lb-drift-"))
+        self.route = Route()
+        self.host = Host(exe, self.folder / "host", args=["--luzarix-window=visible", WINDOW], route=self.route)
+
+    def start(self, url: str) -> None:
+        model = json.loads((SURFACES / "models" / "windows10-gtx1650.json").read_text(encoding="utf-8"))
+        model["disabled_surfaces"] = sorted(COVERAGE)
+        self.host.start()
+        self.host.open(PROFILE, model, self.folder / "user-data", [url], restore_session=False,
+                       settings={"window_mode": "visible"})
+
+    def stop(self) -> None:
+        self.host.stop()
+        self.route.close()
+        shutil.rmtree(self.folder, ignore_errors=True)
+
+
+def pages(session: Session | ProfileSession) -> dict:
     """The reports of all contexts and the requests of one visit on a new profile."""
     server = Pages(served_pages(tuple(sorted(PROBES.glob("*.js")))), headers={"/page.html": {"Accept-CH": ACCEPT_CH}})
     other = f"http://localhost:{server.server.server_port}"
-    session = Session(exe, [WINDOW, *switches])
     try:
         session.start(server.url(f"/page.html?other={other}"))
         server.wait(len(CONTEXTS), REPORT_WAIT_S)
@@ -45,8 +71,8 @@ def headers_of(requests: list[dict]) -> dict:
     """Per page the headers of its first request: their order and what stands in them."""
     found: dict[str, dict] = {}
     for request in requests:
-        if request["path"].endswith((".html", ".js")) and request["path"] not in found:
-            found[request["path"]] = {"order": list(request["headers"]), **request["headers"]}
+        if request["path"].endswith((".html", ".js")) and request["path"].lstrip("/") not in found:
+            found[request["path"].lstrip("/")] = {"order": list(request["headers"]), **request["headers"]}
     return found
 
 
@@ -135,12 +161,14 @@ def hellos(exe: Path, switches: list[str]) -> dict:
     return {**listener.hellos, "failed": listener.failed}
 
 
-def observe(exe: Path, switches: list[str], visits: int) -> list[dict]:
-    """Several visits: what differs between two visits of one browser says nothing about another one."""
+def observe(exe: Path, switches: list[str], visits: int, profile: bool = False) -> list[dict]:
+    """Several visits (`profile`: of the engine with a profile started as the service does): what differs between
+    two visits of one browser says nothing about another one."""
     seen: list[dict] = []
     for _ in range(visits * TRIES):
         started = time.monotonic()
-        visit = {**pages(exe, switches), "hellos": hellos(exe, switches)}
+        session = ProfileSession(exe) if profile else Session(exe, [WINDOW, *switches])
+        visit = {**pages(session), "hellos": hellos(exe, switches)}
         whole = len(visit["contexts"]) == len(CONTEXTS) and visit["hellos"]["tls"] and visit["hellos"]["quic"]
         common.log(f"{exe}: {len(visit['contexts'])} contexts, {len(visit['hellos']['tls'])} + "
                    f"{len(visit['hellos']['quic'])} hellos, failed {visit['hellos']['failed']}, "

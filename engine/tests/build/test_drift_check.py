@@ -136,4 +136,5 @@ def test_the_listener_takes_hellos_and_outlives_what_is_none():
 def test_the_headers_of_a_page_keep_their_order_and_the_first_request_counts():
     requests = [{"path": "/page.html", "headers": {"host": "a", "accept": "b"}},
                 {"path": "/page.html", "headers": {"host": "c"}}, {"path": "/favicon.ico", "headers": {"host": "a"}}]
-    assert drift_observe.headers_of(requests) == {"/page.html": {"order": ["host", "accept"], "host": "a", "accept": "b"}}
+    first = {"order": ["host", "accept"], "host": "a", "accept": "b"}
+    assert drift_observe.headers_of(requests) == {"page.html": first}

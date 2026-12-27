@@ -1,5 +1,5 @@
 """How a built engine behaves beside Google's own Chrome of the same version, before it is released (ADR 0019). Chrome
-for Testing and the engine, both without a profile's model, visit the same pages on the same computer
+for Testing and the engine, its profile left with Chrome's own values, visit the same pages on the same computer
 (`drift_observe.py`); Google's Chrome of the version profiles run on until now visits them too. Two kinds of findings:
 
 - `behaviour`: the engine answers otherwise than Chrome, and `engine/fingerprint/known.json` does not explain it. Every
@@ -32,7 +32,7 @@ from drift_observe import observe
 
 # A browser unpacked into a folder may not be read by the sandbox's processes; the launches are part of the engine.
 CHROME = ["--no-sandbox", "--disable-field-trial-config"]
-DIFFERS = "The engine without a profile's model answers otherwise than Google's Chrome of the same version."
+DIFFERS = "The engine, left with Chrome's own values, answers otherwise than Google's Chrome of the same version."
 MOVED = "Chrome answers otherwise than before where a profile's own value stands in its place."
 
 
@@ -66,7 +66,7 @@ def judge(chrome: list[Answers], engine: list[Answers], before: list[Answers] | 
 
 
 def seen_by(exe: Path, switches: list[str], visits: int, out: Path, name: str) -> list[Answers]:
-    seen = observe(exe, switches, visits)
+    seen = observe(exe, switches, visits, profile=name == "engine")
     answers = [answers_of(visit, chrome_for_testing.version_of(exe)) for visit in seen]
     (out / f"seen-{name}.json").write_text(json.dumps(answers, indent=0, sort_keys=True, ensure_ascii=False),
                                            encoding="utf-8")

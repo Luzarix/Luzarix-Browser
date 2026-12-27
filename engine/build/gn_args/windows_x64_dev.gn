@@ -27,4 +27,8 @@ enable_reporting = true
 # The component extension that gives `chrome.runtime` to Google Meet, off in ungoogled-chromium: the page would see that
 # this is not Chrome (engine/patches/luzarix/80-extensions/README.md).
 enable_hangout_services_extension = true
+# Without it a computer that has no graphics card, as most rented servers, has no WebGL at all: the switch also holds
+# Chrome's way to Windows' own software renderer (`EnableSwiftShaderIfNeeded`). SwiftShader itself stays off, as in
+# Chrome. Found by engine/build/drift_check.py, whose computers on GitHub have no card.
+enable_swiftshader = true
 target_cpu = "x64"

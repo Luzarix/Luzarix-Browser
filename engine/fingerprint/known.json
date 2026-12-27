@@ -7,7 +7,12 @@
     "values/navigator/*", "values/screen/*", "values/window/*", "headers/*", "tls/*", "quic/*"
   ],
   "measured": [
-    "timers*", "timing*", "storage_quota/usage"
+    "timers*", "timing*", "storage_quota/usage", "network_information/*", "values/navigator/connection/*"
   ],
-  "differences": []
+  "differences": [
+    {
+      "path": "answers/models/LanguageDetector", "chrome": "downloadable", "engine": "available",
+      "why": "The language model comes with the engine; Chrome loads it soon after its first start."
+    }
+  ]
 }
