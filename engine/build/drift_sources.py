@@ -2,8 +2,8 @@
 
 The version the engine is pinned to is compared with the last one that was compared: what profiles run on. Looked at are
 Chromium's own lists of everything a page can call (`drift_exposed.py`), the code behind the values of a profile
-(`drift_code.py`), the layers between Chromium and our series (`drift_layers.py`). Every change is a finding; each needs an
-answer in `engine/fingerprint/answers/<version>.json` (`drift_findings.py`).
+(`drift_code.py`), the layers between Chromium and our series (`drift_layers.py`). Every change is a finding; each needs
+an answer in `engine/fingerprint/answers/<version>.json` (`drift_findings.py`).
 
 `--record` writes that file: a place for the answer to each finding, and what the next version will be compared with.
 Without it the command only judges, and the exit code is 1 while a finding has no answer. The report goes to
@@ -15,7 +15,6 @@ Usage: python engine/build/drift_sources.py --out <folder> [--record] [--version
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -24,8 +23,7 @@ import chrome_launches
 from common import Pins, log, work_root
 from drift_code import code
 from drift_exposed import dictionaries, exposed, features
-from drift_findings import (Finding, Record, last_before, open_findings, read_record, report, with_findings,
-                            write_record)
+from drift_findings import Finding, Record, last_before, read_record, with_findings, write_outcome, write_record
 from drift_layers import launched, ungoogled
 from drift_tree import Tree
 
@@ -46,11 +44,11 @@ def compare(before: Record, version: str, base: dict, cache: Path) -> list[Findi
 
 
 def judge(version: str, base: dict, cache: Path, record: bool) -> tuple[str, list[Finding], Record]:
-    """The title of the report, the findings and the answers there are. The first version has nothing before it."""
+    """The report's title, the findings and the answers there are. The first version has nothing before it."""
     own, before = read_record(version), last_before(version)
     if own and not record and own.compared_with != (before.version if before else None):
-        raise SystemExit(f"{version} was compared with {own.compared_with}, but {before and before.version} is the last "
-                         f"version before it: run with --record")
+        raise SystemExit(f"{version} was compared with {own.compared_with}, but {before and before.version} is the "
+                         f"last version before it: run with --record")
     findings = compare(before, version, base, cache) if before else []
     if record:
         answers = own.answers if own else ()
@@ -76,13 +74,7 @@ def main(argv: list[str] | None = None) -> int:
         findings = compare(before, args.version, before.base, cache)
     else:
         title, findings, own = judge(pins.chromium, base_of(pins), cache, args.record)
-    held = open_findings(findings, own)
-    (args.out / "sources.md").write_text(report(title, findings, own), encoding="utf-8", newline="\n")
-    (args.out / "sources.json").write_text(json.dumps(
-        {"title": title, "findings": [{"id": f.id, "why": f.why, "lines": f.lines} for f in findings],
-         "open": [finding.id for finding, _ in held]}, indent=1), encoding="utf-8")
-    log(f"{title}: {len(findings)} findings, {len(held)} without an answer")
-    return 1 if held else 0
+    return 1 if write_outcome(args.out, "sources", title, findings, own) else 0
 
 
 if __name__ == "__main__":

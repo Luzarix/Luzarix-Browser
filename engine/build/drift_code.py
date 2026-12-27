@@ -1,6 +1,6 @@
-"""The source code behind the values of a profile, compared between two Chromium versions (`drift_sources.py`): the files
-`engine/fingerprint/watched.json` names, as a whole, and of the files our patches change the functions they work in. A
-patch that carries over without a conflict may still sit in a function that does something else by now.
+"""The source code behind the values of a profile, compared between two Chromium versions (`drift_sources.py`): the
+files `engine/fingerprint/watched.json` names, as a whole, and of the files our patches change the functions they work
+in. A patch that carries over without a conflict may still sit in a function that does something else by now.
 
 Comments, white space and `#include` lines do not count.
 """
@@ -32,8 +32,8 @@ Changes = list[tuple[Span, list[str]]]
 
 
 def changes(old: str, new: str) -> Changes:
-    """What changed: the lines of the old text concerned (1-based, inclusive; an insertion names the line before it) and
-    the removed and added lines that count."""
+    """What changed: the lines of the old text concerned (1-based, inclusive; an insertion names the line before it)
+    and the removed and added lines that count."""
     with tempfile.TemporaryDirectory(prefix="lb-drift-") as folder:
         paths = [Path(folder) / name for name in ("old", "new")]
         for path, text in zip(paths, (old, new)):
@@ -51,8 +51,8 @@ def changes(old: str, new: str) -> Changes:
 
 
 def function_around(lines: list[str], span: Span) -> Span:
-    """The function (at the outermost level, as Chromium formats them) the lines lie in; for a place outside of any, the
-    lines near it."""
+    """The function (at the outermost level, as Chromium formats them) the lines lie in; for a place outside of any,
+    the lines near it."""
     start, end = span
     first = next((n for n in range(min(start, len(lines)), 0, -1)
                   if re.match(r"[A-Za-z_~]", lines[n - 1]) and not lines[n - 1].startswith("namespace")), None)
@@ -64,8 +64,8 @@ def function_around(lines: list[str], span: Span) -> Span:
 
 
 def places(section: str, text: str) -> list[Span]:
-    """Where the hunks of one file's patch work in `text`, the file as Chromium has it: each hunk is looked for by its own
-    lines near the number it names, as the layers below it move it."""
+    """Where the hunks of one file's patch work in `text`, the file as Chromium has it: each hunk is looked for by its
+    own lines near the number it names, as the layers below it move it."""
     lines, found = text.splitlines(), []
     stripped = [line.strip() for line in lines]
     for number, old, changed in hunks(section):
@@ -126,7 +126,7 @@ def watched(old: Tree, new: Tree, surfaces: dict) -> list[Finding]:
 
 
 def patched(old: Tree, new: Tree, settings: dict, known: set[str]) -> list[Finding]:
-    """A finding per patch of the named folders whose functions changed; files in `known` are compared as a whole already."""
+    """A finding per patch of the named folders whose functions changed; files in `known` are compared as a whole."""
     sections = {patch.relative_to(PATCHES).as_posix(): file_sections(patch.read_text(encoding="utf-8"))
                 for patch in series_patches(PATCHES)}
     chosen = {name: files for name, files in sections.items() if name.startswith(tuple(settings["folders"]))}

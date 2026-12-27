@@ -24,9 +24,10 @@ ACCEPT_CH = ("Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA
              "Sec-CH-Device-Memory, Device-Memory")
 
 
-def served_pages() -> dict[str, bytes]:
+def served_pages(more: tuple[Path, ...] = ()) -> dict[str, bytes]:
+    """The pages of a run with every surface's probe (and those of `more`) in one bundle."""
     harness = SURFACES / "harness"
-    probes = [p / "probe.js" for p in sorted(SURFACES.iterdir()) if (p / "probe.js").exists()]
+    probes = [p / "probe.js" for p in sorted(SURFACES.iterdir()) if (p / "probe.js").exists()] + list(more)
     bundle = b"\n".join([(harness / "run.js").read_bytes(), *(p.read_bytes() for p in probes)])
     pages = {f"/{name}": (harness / name).read_bytes()
              for name in ["page.html", "frame.html", "worker.js", "shared.js", "sw.js", "scaling.js"]}

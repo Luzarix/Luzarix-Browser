@@ -1,0 +1,118 @@
+"""The engine beside Google's Chrome: whose answers differ, what chance and what is known explain, and the client hello."""
+
+from __future__ import annotations
+
+import json
+import socket
+import ssl
+
+import chrome_for_testing
+import client_hello
+import drift_check
+import drift_compare as dc
+import pytest
+from drift_findings import FINGERPRINT
+
+
+def visit(**answers) -> dc.Answers:
+    """Answers of one visit, the same in two contexts."""
+    return {path.replace("__", "/"): {"main": value, "shared": value} for path, value in answers.items()}
+
+
+def paths(found) -> list[str]:
+    return [difference.path for difference in found]
+
+
+def test_versions_and_ports_are_no_difference():
+    agent = "Mozilla/5.0 Chrome/{}.0.0.0 Safari"
+    brands = '[{{"brand": "Chromium", "version": "{}"}}, "\\"Chromium\\";v=\\"{}\\""]'
+    old, new = (dc.neutral(value, "159.0.8154.113", "50001") for value in (agent.format(159), brands.format(159, 159)))
+    assert old == dc.neutral(agent.format(160), "160.0.8195.45", "50002")
+    assert new == dc.neutral(brands.format(160, 160), "160.0.8195.45", "50002")
+    assert dc.neutral("http://localhost:50001/a 159.0.8154.112", "159.0.8154.113", "50001") == \
+        "http://localhost:<port>/a <version>"
+    assert dc.neutral("159", "159.0.8154.113", "50001") == "159"   # may be a width
+
+
+def test_what_differs_from_visit_to_visit_is_chance():
+    chrome = [visit(a="1", rtt="50", clock="1", noise="7"), visit(a="1", rtt="100", clock="2", noise="7")]
+    engine = [visit(a="2", rtt="100", clock="3", noise="8"), visit(a="2", rtt="100", clock="4", noise="9")]
+    found = dc.differences(chrome, engine, [])
+    # A value of the engine's that changes where Chrome's never does is no chance.
+    assert paths(found) == ["a", "noise"] and found[0].contexts == ("main", "shared")
+
+
+def test_what_is_measured_is_left_out_and_what_is_missing_is_told():
+    found = dc.differences([visit(timers__now="1", kept="1")], [visit(timers__now="2")], ["timers*"])
+    assert [(difference.path, difference.old, difference.new) for difference in found] == [("kept", "1", dc.ABSENT)]
+
+
+def test_of_two_lists_only_the_difference_is_told():
+    assert dc.told({'["a", "b"]'}, {'["a", "b", "c"]'}) == ('without "c"', '"c"')
+    assert dc.told({'["a", "b"]'}, {'["b", "a"]'}) == ("the same", "in another order")
+    assert dc.told({'["a"]'}, {'["b"]'}) == ('"a"', '"b"')
+    assert "characters" in dc.told({"x" * 500}, {"y"})[0]
+
+
+def test_a_known_difference_is_none_only_while_its_values_are_the_same():
+    known = {"measured": [], "replaced": [], "differences": [
+        {"path": "values/window/*", "chrome": "6*", "engine": "7*", "why": "w"}]}
+    chrome, same, other = ([visit(values__window__innerHeight=value)] for value in ("633", "713", "690"))
+    assert drift_check.judge(chrome, same, None, known) == []
+    found = drift_check.judge(chrome, other, None, known)
+    assert [(finding.kind, finding.name) for finding in found] == [("behaviour", "values window")]
+
+
+def test_a_changed_chrome_counts_where_the_profile_has_a_value_of_its_own():
+    known = {"measured": [], "differences": [], "replaced": ["webgl/*"]}
+    before, now = [visit(webgl__renderer="A (B)", css="1")], [visit(webgl__renderer="A", css="2")]
+    found = drift_check.judge(now, now, before, known)
+    assert [(finding.kind, finding.name, finding.lines) for finding in found] == [
+        ("moved", "webgl", ("webgl/renderer: A (B) -> A [main, shared]",))]
+
+
+def test_every_known_difference_says_why():
+    known = json.loads((FINGERPRINT / "known.json").read_text(encoding="utf-8"))
+    assert all(set(entry) == {"path", "chrome", "engine", "why"} for entry in known["differences"])
+
+
+def test_the_nearest_chrome_of_the_same_build_is_taken():
+    listed = ["159.0.8154.33", "159.0.8154.112", "159.0.8154.114", "160.0.8195.19"]
+    assert chrome_for_testing.nearest("159.0.8154.113", listed) == "159.0.8154.114"
+    assert chrome_for_testing.nearest("159.0.8154.112", listed) == "159.0.8154.112"
+    with pytest.raises(ValueError, match="no Chrome for Testing"):
+        chrome_for_testing.nearest("161.0.1.1", listed)
+
+
+def test_a_client_hello_is_read_field_by_field():
+    ours, theirs = socket.socketpair()
+    context = ssl.create_default_context()
+    context.set_alpn_protocols(["h2", "http/1.1"])
+    ours.setblocking(False)
+    tls = context.wrap_socket(ours, server_hostname="localhost", do_handshake_on_connect=False)
+    with pytest.raises(ssl.SSLWantReadError):
+        tls.do_handshake()
+    hello = client_hello.client_hello(theirs.recv(65536)[5:])
+    theirs.close()
+    tls.close()
+    assert hello["extensions"]["0"] == "present" and hello["extensions"]["16"] == "000c02683208687474702f312e31"
+    assert "0x0304" in hello["extensions"]["43"] and "0x1301" in hello["ciphers"]
+    assert hello["extensions"]["51"][0].endswith("bytes") and hello["compression"] == "00"
+
+
+def test_a_quic_hello_is_opened_with_the_keys_of_its_connection_id():
+    # RFC 9001, appendix A: the keys a client with this connection id protects its first packet with.
+    salt, prefix = client_hello.SALTS[b"\0\0\0\1"]
+    extract = client_hello.hmac.HMAC(salt, client_hello.hashes.SHA256())
+    extract.update(bytes.fromhex("8394c8f03e515708"))
+    secret = client_hello.expand(extract.finalize(), b"client in", 32)
+    assert client_hello.expand(secret, prefix + b"key", 16).hex() == "1f369613dd76d5467730efcbe3b1a22d"
+    assert client_hello.expand(secret, prefix + b"hp", 16).hex() == "9f50449e04a0e810283a1e9933adedd2"
+
+
+def test_the_pieces_of_a_hello_are_joined_when_all_are_there():
+    message = b"\x01\x00\x00\x04abcd"
+    assert client_hello.joined({4: b"abcd"}) is None and client_hello.joined({0: message[:6]}) is None
+    assert client_hello.joined({6: b"cd", 0: message[:6]}) == message
+    assert client_hello.transport_parameters(bytes.fromhex("0104800075300f0411223344")) == {"0x1": "30000",
+                                                                                          "0xf": "4 bytes"}

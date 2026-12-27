@@ -1,0 +1,13 @@
+{
+  "about": "What engine/build/drift_check.py need not report (docs/adr/0019). `*` stands for anything.",
+  "replaced": [
+    "user_agent/*", "client_hints/*", "hardware/*", "screen/*", "touch/*", "timezone*", "locale*", "geolocation*",
+    "webgl/*", "webgpu/*", "audio*", "fonts/*", "voices*", "media_devices*", "media_queries/*", "eme*",
+    "network_information*", "storage_quota*", "battery*", "keyboard*", "automation_signals*",
+    "values/navigator/*", "values/screen/*", "values/window/*", "headers/*", "tls/*", "quic/*"
+  ],
+  "measured": [
+    "timers*", "timing*", "storage_quota/usage"
+  ],
+  "differences": []
+}

@@ -1,0 +1,99 @@
+name: fingerprint-check
+run-name: fingerprint check of the package of run ${{ inputs.package_run || '52067017046' }}
+
+# Whether a new engine may reach profiles (ADR 0019): what its Chromium changed in the source since the version profiles
+# run on, and how the built engine answers beside Google's own Chrome. Every finding needs an answer in
+# `engine/fingerprint/answers/<version>.json`; without one this fails, and `engine-release` publishes nothing. Answers are
+# added on the engine's branch; then `engine-release` is run by hand with the same package and the commit of the answers.
+
+on:
+  workflow_call:
+    inputs:
+      package_run:
+        description: Run that holds the artifact engine-package
+        type: string
+        required: true
+      sha:
+        description: Commit with the scripts and the answers
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      package_run:
+        description: Run that holds the artifact engine-package
+        required: true
+      sha:
+        description: Commit with the scripts and the answers (default the branch's newest)
+        default: ''
+      against:
+        description: Another version of Chrome to look for changed answers in (default the last compared one)
+        default: ''
+  push:
+    branches: [task/fingerprint-gate]
+    paths: ['engine/**/drift*', 'engine/tests/drift/**', '.github/workflows/fingerprint-check.yml']
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+env:
+  PACKAGE: C:/lb-package
+  ENGINE_UNPACKED: C:/lb-engine
+  OUT: C:/lb-fingerprint
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  compare:
+    name: fingerprint
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+      - uses: ./.github/actions/engine-env
+      - name: Fetch the package
+        uses: actions/download-artifact@v8
+        with:
+          name: engine-package
+          path: ${{ env.PACKAGE }}
+          run-id: ${{ inputs.package_run || '52067017046' }}
+          github-token: ${{ github.token }}
+      - name: Unpack the engine as a user gets it
+        shell: bash
+        run: 7z x -y -bso0 -bsp0 "-o$ENGINE_UNPACKED" "$PACKAGE"/luzarix-browser-engine-*-windows-x86_64.zip
+      - name: What changed in the source of Chromium
+        id: sources
+        continue-on-error: true
+        shell: bash
+        run: python engine/build/drift_sources.py --out "$OUT" --cache C:/lb-drift
+      - name: How the engine answers beside Google's Chrome
+        id: behaviour
+        continue-on-error: true
+        shell: bash
+        env:
+          AGAINST: ${{ inputs.against || '160.0.8195.19' }}
+        run: |
+          python engine/build/drift_check.py --out "$OUT" --browsers C:/lb-chrome --exe "$ENGINE_UNPACKED/chrome.exe" \
+            ${AGAINST:+--against "$AGAINST"}
+      - name: Show the findings
+        if: always()
+        shell: bash
+        run: cat "$OUT"/*.md | head -c 900000 >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Keep the findings
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fingerprint
+          path: ${{ env.OUT }}
+          retention-days: 30
+          overwrite: true
+          if-no-files-found: ignore
+      - name: Hold the release while a finding has no answer
+        if: steps.sources.outcome != 'success' || steps.behaviour.outcome != 'success'
+        shell: bash
+        run: |
+          echo "A finding has no answer, or a comparison could not be made: see the summary of this run (docs/ci.md)."
+          exit 1

@@ -13,7 +13,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from common import ENGINE
+from common import ENGINE, log
 
 FINGERPRINT = ENGINE / "fingerprint"
 ANSWERS = FINGERPRINT / "answers"
@@ -118,3 +118,16 @@ def report(title: str, findings: list[Finding], record: Record | None) -> str:
     lines += [f"- `{finding.id}`: {given[finding.id]['answer']}. {given[finding.id]['why']}"
               for finding in findings if finding.id not in held_ids]
     return "\n".join(lines) + "\n"
+
+
+def write_outcome(folder: Path, name: str, title: str, findings: list[Finding], record: Record | None) -> int:
+    """Writes `<name>.md` and `<name>.json`; returns how many findings hold a release."""
+    held = [finding.id for finding, _ in open_findings(findings, record)]
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{name}.md").write_text(report(title, findings, record), encoding="utf-8", newline="\n")
+    value = {"title": title, "open": held,
+             "findings": [{"id": finding.id, "why": finding.why, "lines": finding.lines} for finding in findings]}
+    (folder / f"{name}.json").write_text(json.dumps(value, indent=1, ensure_ascii=False) + "\n", encoding="utf-8",
+                                         newline="\n")
+    log(f"{title}: {len(findings)} findings, {len(held)} without an answer")
+    return len(held)
