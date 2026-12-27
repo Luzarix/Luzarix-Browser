@@ -5,6 +5,7 @@
 use std::io;
 use std::net::{IpAddr, SocketAddr};
 
+use socket2::SockRef;
 use tokio::net::TcpSocket;
 
 mod serving;
@@ -51,6 +52,17 @@ pub fn own_addresses() -> io::Result<Vec<IpAddr>> {
 /// times, which takes two seconds; other systems never do.
 pub fn take_first_refusal(socket: &TcpSocket) -> io::Result<()> {
     sys::take_first_refusal(socket)
+}
+
+/// Lets the system choose the port of `socket`, not bound yet, at random, as Chrome does for its own. Windows gives one
+/// after another otherwise, through all programs; other systems never do.
+pub fn take_random_port(socket: SockRef<'_>) -> io::Result<()> {
+    sys::take_random_port(socket)
+}
+
+/// Whether Windows refused a socket for the random port alone: another one gets a port of its usual order.
+pub fn is_refusal_of_port(error: &io::Error) -> bool {
+    sys::is_refusal_of_port(error)
 }
 
 #[cfg(all(test, windows))]

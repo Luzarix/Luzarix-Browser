@@ -76,7 +76,9 @@ engine network service (closed)                lbd gateway                      
 - **The life of a connection** is the one of a direct connection: quiet ones are asked every 45 s whether they are still
   there, as Chrome asks its own (routers forget a connection that says nothing for some minutes, and the engine's
   questions reach only the gateway); one a site closed is closed for the engine, one that broke is reset. Closed in
-  order, half of an answer without a length would pass for a whole one. Tests: `lb-upstream` `dial.rs`,
+  order, half of an answer without a length would pass for a whole one. It leaves from a random port, as Chrome's own
+  sockets for connections and for QUIC: a server sees the ports of a profile without a proxy, and Windows gives other
+  programs one after another. Tests: `lb-upstream` `dial.rs`, `udp.rs`,
   `service/tests/lb-test-proxies/tests/broken_connections.rs`.
 - **Accounting**: bytes in and out, sessions open, opened and refused, per route (one route per profile run).
 - **Limits**: 8192 open sessions per service, 10 s for the engine's SOCKS5 handshake, one 64 KiB buffer per
