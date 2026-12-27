@@ -51,3 +51,9 @@ def test_a_late_answer_and_a_page_lost_beside_a_busy_frame_are_named():
     assert tracer_check.failures({"restless": calm}) == []
     assert tracer_check.failures({"restless": {"replaced_ms": 5100.0, "busy_ms": 10100.0, "button": False}}) == [
         "restless: replaced_ms answered after 5100.0 ms", "restless: the page beside a busy frame is missing"]
+
+
+def test_what_the_page_saw_is_compared_without_its_times():
+    seen = {"mutations": 0, "events": {}, "when": [["focus", 12]]}
+    assert tracer_check.same_seen(seen, seen | {"when": []})
+    assert not tracer_check.same_seen(seen, seen | {"events": {"focus": 2}}) and not tracer_check.same_seen(seen, None)

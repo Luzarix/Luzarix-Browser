@@ -23,6 +23,7 @@ import json
 import statistics
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -96,9 +97,17 @@ def local_run(exe: Path, route: Route, repeat: int) -> tuple[list[float], dict, 
     """One run on the local page: call times, the last model and what the page saw (DOM changes, events, globals)."""
     pages = Pages({f"/{p.name}": p.read_bytes() for p in TESTS.glob("*.html")})
     other = f"http://localhost:{pages.server.server_port}"
-    context = Context(exe, route, pages.url(f"/page.html?other={other}&report_ms=9000"))
+    ready = threading.Event()
+
+    def told(_) -> tuple[int, dict, bytes]:
+        ready.set()
+        return 204, {}, b""
+
+    pages.answers["/ready"] = told
+    context = Context(exe, route, pages.url(f"/page.html?tell=1&other={other}&report_ms=6000"))
     try:
-        time.sleep(2.5)
+        if not ready.wait(30):
+            raise RuntimeError("the page did not get ready: loaded and focused")
         times, model = context.snapshots("interactive", repeat) if repeat else ([], {})
         pages.wait(1, 30)
         if repeat:
@@ -111,6 +120,11 @@ def local_run(exe: Path, route: Route, repeat: int) -> tuple[list[float], dict, 
     return times, model, (pages.reports[0] if pages.reports else None)
 
 
+def same_seen(one: dict, other: dict | None) -> bool:
+    """Whether a page saw the same twice; `when` only says at what time, for whoever looks for the cause."""
+    return other is not None and {**one, "when": []} == {**other, "when": []}
+
+
 def local(exe: Path, route: Route, validator) -> dict:
     """The local page with 20 models taken, and once without the tracer: the page must see the same."""
     _, _, control = local_run(exe, route, 0)
@@ -118,7 +132,7 @@ def local(exe: Path, route: Route, validator) -> dict:
     by_text = {(n.get("role"), n.get("name")): n for n in model.get("nodes", [])}
     return {"summary": summary(model), "times_ms": times, "schema_errors": schema_errors(model, validator),
             "page_saw": seen, "page_saw_without_tracer": control,
-            "same_as_without_tracer": seen is not None and seen == control,
+            "same_as_without_tracer": seen is not None and same_seen(seen, control),
             "has": {"email": ("textbox", "Email") in by_text, "sign_in": ("button", "Sign in") in by_text,
                     "open_shadow_button": ("button", "Menu") in by_text,
                     "closed_shadow_input": ("textbox", "Code") in by_text,

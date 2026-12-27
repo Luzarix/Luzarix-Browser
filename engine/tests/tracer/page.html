@@ -34,19 +34,30 @@
   });
   document.getElementById('cross').src = new URLSearchParams(location.search).get('other') + '/cross.html';
 
-  // What a page could see of a tracer: DOM changes and events. Counted from now on.
-  const seen = {mutations: 0, events: {}, globals: Object.getOwnPropertyNames(window).length};
+  // What a page could see of a tracer: DOM changes and events. Counted from the moment the page is loaded and has the
+  // focus: on a busy computer that may come after this script, with or without a tracer.
+  const seen = {mutations: 0, events: {}, when: [], globals: Object.getOwnPropertyNames(window).length};
   new MutationObserver((records) => { seen.mutations += records.length; })
       .observe(document, {subtree: true, childList: true, attributes: true, characterData: true});
   for (const type of ['focus', 'blur', 'focusin', 'focusout', 'scroll', 'pointermove', 'mousemove', 'click',
                       'keydown', 'input', 'change', 'visibilitychange', 'selectionchange']) {
-    window.addEventListener(type, () => { seen.events[type] = (seen.events[type] || 0) + 1; }, true);
+    window.addEventListener(type, () => {
+      seen.events[type] = (seen.events[type] || 0) + 1;
+      seen.when.push([type, Math.round(performance.now())]);
+    }, true);
   }
   const query = new URLSearchParams(location.search);
-  setTimeout(() => {
+  const report = () => {
     seen.globals_after = Object.getOwnPropertyNames(window).length;
     seen.active = document.activeElement && document.activeElement.tagName;
     fetch('/report', {method: 'POST', body: JSON.stringify(seen)});
-  }, Number(query.get('report_ms') || 9000));
+  };
+  const begin = () => {
+    if (document.readyState !== 'complete' || !document.hasFocus()) return setTimeout(begin, 50);
+    Object.assign(seen, {mutations: 0, events: {}, when: []});
+    if (query.has('tell')) fetch('/ready', {method: 'POST', body: '{}'});
+    setTimeout(report, Number(query.get('report_ms') || 9000));
+  };
+  setTimeout(begin, 500);
 </script>
 </body>
