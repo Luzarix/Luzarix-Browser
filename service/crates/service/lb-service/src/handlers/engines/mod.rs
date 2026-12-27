@@ -1,5 +1,6 @@
 //! `engines.*`: installed engine builds, installs from the release channel or a local build, removal, update checks.
 
+mod cancel_install;
 mod check_updates;
 mod install;
 mod list;
@@ -17,6 +18,7 @@ use crate::service::Service;
 pub(super) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     list::register(table, service);
     install::register(table, service);
+    cancel_install::register(table, service);
     remove::register(table, service);
     check_updates::register(table, service);
 }
@@ -26,11 +28,15 @@ pub(crate) fn from_update(problem: UpdateError) -> ErrorObject {
     let kind = match problem.problem {
         UpdateProblem::NoChannel => ErrorKind::NotSupported,
         UpdateProblem::NotFound => ErrorKind::NotFound,
-        UpdateProblem::Network => ErrorKind::EngineUnavailable,
+        UpdateProblem::Network | UpdateProblem::Cancelled => ErrorKind::EngineUnavailable,
         UpdateProblem::Signature | UpdateProblem::Hash | UpdateProblem::Archive => {
             ErrorKind::Incompatible
         }
         UpdateProblem::Io => ErrorKind::InternalError,
     };
-    error(kind, problem.message)
+    let refused = error(kind, problem.message);
+    if problem.problem == UpdateProblem::Cancelled {
+        return refused.with_detail("cancelled");
+    }
+    refused
 }

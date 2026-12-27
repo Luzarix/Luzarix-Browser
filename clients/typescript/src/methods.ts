@@ -24,6 +24,7 @@ export const Methods = [
   'element.select',
   'element.type',
   'element.upload',
+  'engines.cancel_install',
   'engines.check_updates',
   'engines.install',
   'engines.list',

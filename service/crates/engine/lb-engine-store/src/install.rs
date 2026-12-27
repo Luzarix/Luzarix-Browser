@@ -29,6 +29,7 @@ impl EngineStore {
         channel: &ReleaseChannel,
         manifest: &EngineManifest,
         progress: impl FnMut(u64, Option<u64>),
+        stop: impl Future<Output = ()>,
     ) -> Result<EngineInstall, UpdateError> {
         let folder = self.folder_for(
             EngineChannel::Release,
@@ -45,7 +46,7 @@ impl EngineStore {
             )
         })?;
         let downloads = self.root().join(".downloads");
-        let archive = download(channel, asset, &downloads, progress).await?;
+        let archive = download(channel, asset, &downloads, progress, stop).await?;
         let staging = self.root().join(format!(
             ".staging-{}-lb{}",
             manifest.version.0, manifest.build

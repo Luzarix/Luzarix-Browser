@@ -52,6 +52,12 @@ class EngineInfo(TypedDict):
     withdrawn: NotRequired[EngineWithdrawal | None]
 
 
+# Result of `engines.cancel_install`.
+class EngineInstallCancelled(TypedDict):
+    # Whether a download was running.
+    cancelled: bool
+
+
 # Params of `engines.install`: at most one of `version` and `dev_path`. Neither means the newest release; on a
 # computer without an engine the newest one that has reached every profile (`engine_pace` of the settings), if there
 # is one.

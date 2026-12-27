@@ -1,5 +1,6 @@
 //! `lbctl engines ...`: one file per command.
 
+mod cancel_install;
 mod check_updates;
 mod install;
 mod list;
@@ -15,6 +16,8 @@ pub(crate) enum EngineCommand {
     List(list::ListArgs),
     /// Install a release (the newest by default) or a local development build.
     Install(install::InstallArgs),
+    /// End the download of the engine that is being installed.
+    CancelInstall(cancel_install::CancelInstallArgs),
     /// Remove an installed engine.
     Remove(remove::RemoveArgs),
     /// Ask the release channel for a newer engine.
@@ -27,6 +30,7 @@ impl EngineCommand {
         match self {
             EngineCommand::List(args) => args.request(),
             EngineCommand::Install(args) => args.request(),
+            EngineCommand::CancelInstall(args) => args.request(),
             EngineCommand::Remove(args) => args.request(),
             EngineCommand::CheckUpdates(args) => args.request(),
         }

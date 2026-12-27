@@ -5,16 +5,27 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 from .common_2 import Empty
+from .tracer import AtPointParams, DiffParams, DiffResult, NodeAtPoint, QueryParams
+from .tracer_2 import QueryResult, SnapshotParams, SnapshotResult, UnwatchParams, WatchParams, WatchResult
 from .transfer import Contact, ContactAddParams, ContactList, ContactRemoveParams, TransferIdentityInfo
 from .calls_async import (
     AsyncAutomationCalls, AsyncClipboardCalls, AsyncCookiesCalls, AsyncDialogsCalls, AsyncDownloadsCalls,
     AsyncElementCalls, AsyncEnginesCalls, AsyncExtensionsCalls, AsyncFingerprintCalls, AsyncFramesCalls,
     AsyncInputCalls, AsyncNetworkCalls, AsyncPagesCalls, AsyncPermissionsCalls, AsyncProfilesCalls, AsyncProxiesCalls,
-    AsyncScriptCalls, AsyncServiceCalls, AsyncSessionCalls, AsyncStorageCalls, AsyncStreamCalls, AsyncTracerCalls,
+    AsyncScriptCalls, AsyncServiceCalls, AsyncSessionCalls, AsyncStorageCalls, AsyncStreamCalls,
 )
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
+
+
+class AsyncTracerCalls(Protocol):
+    async def at_point(self, **params: Unpack[AtPointParams]) -> NodeAtPoint: ...
+    async def diff(self, **params: Unpack[DiffParams]) -> DiffResult: ...
+    async def query(self, **params: Unpack[QueryParams]) -> QueryResult: ...
+    async def snapshot(self, **params: Unpack[SnapshotParams]) -> SnapshotResult: ...
+    async def unwatch(self, **params: Unpack[UnwatchParams]) -> Empty: ...
+    async def watch(self, **params: Unpack[WatchParams]) -> WatchResult: ...
 
 
 class AsyncTransferContactsCalls(Protocol):
