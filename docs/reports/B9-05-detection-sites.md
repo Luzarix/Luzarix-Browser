@@ -29,6 +29,24 @@ What a proxy itself is remains visible, whatever the browser: a service that kno
 says so, and a proxy whose device runs Linux or Android under a Windows browser is marked by anti.bot (its TCP
 handshake). The proxy list shows both before a profile uses the proxy.
 
+## The same from an address of a data centre
+
+Without a proxy, from a computer whose own way out is a VPN server (2026-12-27): two new profiles at anti.bot (engine
+`4a79702`), one visit of a new profile at each of the others (`e9ec603`). What changes is what a service says of the
+address:
+
+| Service | Of the browser | Of the address |
+|---|---|---|
+| anti.bot | anti-detect 0, automation 0, browser surface, graphics, sound, runtime and WebRTC 0 in 2 of 2 | hosting 54, VPN 44, so "elevated, 54 of 100"; genuine Chrome gets the same 54. "Changing fingerprints on one machine" 30: both profiles came from one address |
+| iphey, BrowserScan | 100 of 100; 100 %, bot no | — |
+| reCAPTCHA v3 demo, deviceandbrowserinfo | 0.9; "human" | — |
+| CreepJS, Sannysoft, Rebrowser | 0 %, 0 %, 25 %; no finding | — |
+| whoer | Windows, no automation | 80 %: a data centre, packets as small as a VPN's |
+| Pixelscan | no automation, no masking | "inconsistent, proxy detected"; genuine Chrome gets this and "timezone spoofed" |
+
+A profile without a proxy of its own is judged by the computer's address, and several profiles behind one address can be
+told to belong together; the validator says so for every such profile (`network.one_computer_an_address`).
+
 ## One visitor or several
 
 Fingerprint's demo gives every visit the id of a visitor. A profile keeps its id after a restart and behind another
