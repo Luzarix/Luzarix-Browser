@@ -9,6 +9,9 @@ browser on purpose are no links there and stay out. After a page that ended the 
 And the pages that list profiles know the context's alone: the host's own start profile, a guest or a profile made in
 the browser have no device model, so a site in a window of theirs would see the real computer.
 
+Words typed into the address bar go to Google and a new tab is Chrome's own, as in a fresh Chrome: ungoogled-chromium
+has no search engine there and an empty page.
+
 Usage: python engine/build/own_pages_check.py --out <folder> [--exe <chrome.exe>] [--only <url> ...]
 """
 
@@ -66,6 +69,15 @@ PROFILES = """(async () => {
 OFFERS = """(async () => {
   const {loadTimeData} = await import("chrome://resources/js/load_time_data.js");
   return ["isGuestModeEnabled", "isProfileCreationAllowed"].filter((name) => loadTimeData.getBoolean(name));
+})()"""
+
+# Chrome's search engine and its new tab.
+SEARCH = "https://www.google.com/search?q=%s"
+NEW_TAB = "chrome://new-tab-page/"
+SEARCHES = """(async () => {
+  const {sendWithPromise} = await import("chrome://resources/js/cr.js");
+  const engines = await sendWithPromise("getSearchEnginesList");
+  return engines.defaults.filter((one) => one.default).map((one) => one.url).join(" ");
 })()"""
 
 
@@ -136,11 +148,18 @@ class Browser:
         unlisted = [] if len(listed) > len(others) else ["the context's profile is missing"]
         return urls, unlisted + others + self.read("chrome://profile-picker/", OFFERS)
 
+    def search(self) -> list[str]:
+        """What a search from the address bar and a new tab have that Chrome's do not."""
+        engine, new_tab = self.read("chrome://settings/search", SEARCHES), self.read("chrome://newtab/", "location.href")
+        wrong = [] if engine.startswith(SEARCH) else [f"the address bar searches with {engine or 'nothing'}"]
+        return wrong + ([] if new_tab == NEW_TAB else [f"a new tab is {new_tab}"])
 
-def failures(urls: list[str], problems: dict[str, str], others: list[str], every: bool = True) -> list[str]:
+
+def failures(urls: list[str], problems: dict[str, str], others: list[str], search: list[str],
+             every: bool = True) -> list[str]:
     few = [f"the engine names {len(urls)} pages only"] if every and len(urls) < FEWEST else []
     profiles = [f"profiles besides the context's: {', '.join(others)}"] if others else []
-    return few + profiles + [f"{url}: {problem}" for url, problem in problems.items() if url not in NOT_FOR_A_TAB]
+    return few + profiles + search + [f"{url}: {problem}" for url, problem in problems.items() if url not in NOT_FOR_A_TAB]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -155,13 +174,14 @@ def main(argv: list[str] | None = None) -> int:
     problems = {}
     try:
         urls, others = (args.only, []) if args.only else browser.own_pages()
+        search = [] if args.only else browser.search()
         wanted = [url for url in urls if url != ENDS_CHROME]
         for first in range(0, len(wanted), TOGETHER):
             problems |= browser.visit(wanted[first:first + TOGETHER])
     finally:
         browser.stop()
         route.close()
-    found = failures(urls, problems, others, args.only is None)
+    found = failures(urls, problems, others, search, args.only is None)
     report = {"failures": found, "pages": urls, "problems": problems}
     (args.out / "own_pages.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     print("\n".join(found))

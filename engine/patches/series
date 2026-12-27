@@ -12,6 +12,7 @@ luzarix/10-profile/portable-session-keys.patch
 luzarix/20-fingerprint/blink-component.patch
 luzarix/20-fingerprint/identity/user-agent.patch
 luzarix/20-fingerprint/identity/chrome-release.patch
+luzarix/20-fingerprint/identity/google-search.patch
 luzarix/20-fingerprint/identity/hardware-concurrency.patch
 luzarix/20-fingerprint/identity/device-memory.patch
 luzarix/20-fingerprint/identity/battery.patch
