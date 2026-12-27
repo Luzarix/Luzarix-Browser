@@ -6,6 +6,8 @@
 
 An anti-detect browser with engine-level fingerprint emulation and a local API for automation and embedding.
 
+![The manager: eight profiles with their proxies, two of them running](docs/pictures/profiles.png)
+
 - **Engine** — a Chromium fork (based on ungoogled-chromium). Every fingerprint surface is produced by the engine itself
   from one coherent device model per profile: no JavaScript injection, the same values in every frame, worker and
   HTTP header.
@@ -19,6 +21,8 @@ An anti-detect browser with engine-level fingerprint emulation and a local API f
   by, for another user to import.
 
 Platforms: Windows x64 first; macOS later.
+
+![A new profile: every value of the fingerprint can be seen, changed and drawn again](docs/pictures/fingerprint.png)
 
 Writing a program against it: [developer guides](docs/guides/README.md).
 What the program connects to by itself: [privacy](docs/privacy.md). It has no telemetry and no accounts.
