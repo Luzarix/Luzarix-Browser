@@ -12,6 +12,7 @@ use lb_server::{CallContext, MethodTable};
 
 use crate::convert::{profile_info, summary_of};
 use crate::errors::from_store;
+use crate::handlers::proxies;
 
 use crate::errors::ApiResult;
 use crate::service::Service;
@@ -37,7 +38,8 @@ fn handle(
     let locks = super::locks::checked(params.locks)?;
     let mut network = params.network;
     if let Some(url) = &params.proxy_url {
-        network.proxy = Some(crate::handlers::proxies::add_url(service, url, None, Vec::new())?.id);
+        network.proxy = Some(proxies::add_url(service, url, None, Vec::new())?.id);
+        proxies::announce_change(service, &context.client);
     }
     let (device, noise) = match params.device {
         DeviceSource::Model(device) => {

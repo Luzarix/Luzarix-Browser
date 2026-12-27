@@ -106,7 +106,7 @@ pub fn adopt(
         tracing::warn!(profile = %adopted.id.0, %problem, "the record of a profile's graphics card");
     }
     if let Some(document) = &staged.proxy_json {
-        add_proxy(service, document)?;
+        add_proxy(service, document, client)?;
     }
     service
         .registry
@@ -127,7 +127,7 @@ fn publish(service: &Service, profile: ProfileSummary, replaced: bool, client: &
     }
 }
 
-fn add_proxy(service: &Service, document: &Secret<Vec<u8>>) -> ApiResult<()> {
+fn add_proxy(service: &Service, document: &Secret<Vec<u8>>, client: &str) -> ApiResult<()> {
     let proxy: ProxyDocument = serde_json::from_slice(document.expose())
         .map_err(|e| error(ErrorKind::TransferRejected, format!("proxy.json: {e}")))?;
     if service
@@ -144,5 +144,7 @@ fn add_proxy(service: &Service, document: &Secret<Vec<u8>>) -> ApiResult<()> {
         .secrets
         .set_proxy_password(&proxy.record.id.to_string(), password.as_ref())
         .map_err(from_store)?;
-    service.proxies.put(proxy.record).map_err(from_store)
+    service.proxies.put(proxy.record).map_err(from_store)?;
+    crate::handlers::proxies::announce_change(service, client);
+    Ok(())
 }

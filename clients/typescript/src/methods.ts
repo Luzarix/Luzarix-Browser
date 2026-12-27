@@ -133,6 +133,7 @@ export const Events = [
   'profile.state',
   'profile.updated',
   'profile.warning',
+  'proxy.changed',
   'proxy.health',
   'tracer.changed',
 ] as const;

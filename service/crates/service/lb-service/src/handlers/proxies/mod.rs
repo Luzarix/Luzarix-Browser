@@ -10,6 +10,7 @@ mod update;
 
 use std::sync::Arc;
 
+use lb_api::events::proxy::ProxiesChanged;
 use lb_api::methods::proxies::info::{ProxyInfo, ProxyUrl};
 use lb_diag::Secret;
 use lb_server::MethodTable;
@@ -28,6 +29,13 @@ pub(super) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     check::register(table, service);
     rotate::register(table, service);
     import::register(table, service);
+}
+
+/// Tells every client that the list of proxies is another one now, after a call of `client`.
+pub(crate) fn announce_change(service: &Service, client: &str) {
+    service.events.publish(&ProxiesChanged {
+        by: Some(client.to_string()),
+    });
 }
 
 /// Stores a parsed address as a proxy with a new id (the password goes to the secrets).

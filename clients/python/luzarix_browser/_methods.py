@@ -134,6 +134,7 @@ EVENTS = frozenset({
     "profile.state",
     "profile.updated",
     "profile.warning",
+    "proxy.changed",
     "proxy.health",
     "tracer.changed",
 })
