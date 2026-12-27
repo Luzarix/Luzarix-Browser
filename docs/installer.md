@@ -14,6 +14,11 @@ updated together. Engines are not part of it: the service downloads them itself 
 The installer is Tauri's NSIS template with the additions of `apps/manager/src-tauri/installer/hooks.nsh`. The first of
 them is the program's folder: Tauri's default one is the folder of the profiles.
 
+The window of the manager is drawn by Microsoft's WebView2, which every updated Windows 10 and 11 has. Where it is
+missing (a clean Windows Sandbox, some servers) the installer downloads it, and says so when there is no internet. The
+texts of the installer are `installer/English.nsh` and `installer/Russian.nsh`: copies of Tauri's with that one message
+changed, to be compared with Tauri's own when `@tauri-apps/cli` is updated.
+
 Files `*.lbprofile` ([transfer.md](transfer.md)) open in the manager, which shows the import with the file chosen.
 
 ## Updates

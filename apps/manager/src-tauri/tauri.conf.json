@@ -48,6 +48,10 @@
       "nsis": {
         "installMode": "currentUser",
         "installerHooks": "./installer/hooks.nsh",
+        "customLanguageFiles": {
+          "English": "./installer/English.nsh",
+          "Russian": "./installer/Russian.nsh"
+        },
         "languages": ["English", "Russian"]
       }
     }
