@@ -5,6 +5,7 @@ pub mod about;
 pub mod data;
 pub mod downloads;
 pub mod editor;
+pub mod engines;
 pub mod extensions;
 pub mod fingerprint;
 pub mod operations;

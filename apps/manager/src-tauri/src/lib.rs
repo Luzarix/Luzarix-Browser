@@ -19,7 +19,7 @@ pub mod window;
 use tauri::ipc::Invoke;
 use tauri::{Manager, RunEvent};
 
-use crate::commands::extensions;
+use crate::commands::{engines, extensions};
 use crate::program::opened::{self, OpenedFiles};
 use crate::program::updates::{self, ProgramUpdates};
 use crate::service::ServiceLink;
@@ -61,15 +61,18 @@ pub fn run() {
     });
 }
 
-/// Every command the web interface may call; those of the live views and of the extensions are listed with them.
+/// Every command the web interface may call; those of the live views, the extensions and the engines are listed with them.
 fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
-    let (live, extensions, others) = (live::handlers(), extensions::handlers(), window_handlers());
+    let (live, extensions) = (live::handlers(), extensions::handlers());
+    let (engines, others) = (engines::handlers(), window_handlers());
     move |invoke| {
         let command = invoke.message.command();
         if command.starts_with(live::COMMANDS) {
             live(invoke)
         } else if command.starts_with(extensions::COMMANDS) {
             extensions(invoke)
+        } else if command.starts_with(engines::COMMANDS) {
+            engines(invoke)
         } else {
             others(invoke)
         }
@@ -80,7 +83,6 @@ fn window_handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         commands::about::about_info,
         commands::service::service_info,
-        commands::service::engines_list,
         commands::service::settings_get,
         commands::service::settings_set,
         commands::service::remote_access_status,

@@ -1,6 +1,5 @@
 //! The service itself.
 
-use lb_api::methods::engines::list::{EngineList, EnginesList};
 use lb_api::methods::service::info::{ServiceInfo, ServiceStatus};
 use lb_api::methods::service::remote_access::{
     RemoteAccessStatus, RemoteAccessToken, ServiceRemoteAccessReplaceToken,
@@ -39,12 +38,6 @@ pub async fn service_info(link: State<'_, ServiceLink>) -> AppResult<ServiceView
         hello,
         client: CLIENT,
     })
-}
-
-/// `engines.list`: the installed engines and how far each has come.
-#[tauri::command(rename_all = "snake_case")]
-pub async fn engines_list(link: State<'_, ServiceLink>) -> AppResult<EngineList> {
-    link.call::<EnginesList>(&Empty::default()).await
 }
 
 /// `service.settings.get`: the service's settings.
