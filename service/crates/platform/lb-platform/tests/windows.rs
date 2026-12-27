@@ -7,6 +7,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use lb_platform::pipe::{PipeServer, connect, current_user_sid, describe_access};
+use lb_platform::precedence::go_before_ordinary_programs;
 use lb_platform::process_group::ProcessGroup;
 use lb_platform::{protect, single_instance};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -134,6 +135,34 @@ fn a_group_that_is_to_end_goes_before_ordinary_programs() {
     assert_eq!(class, HIGH_PRIORITY_CLASS);
     drop(group);
     child.wait().expect("ended with its group");
+}
+
+#[test]
+fn a_process_that_goes_first_starts_ordinary_programs() {
+    use windows_sys::Win32::System::Threading::{
+        ABOVE_NORMAL_PRIORITY_CLASS, GetCurrentProcess, GetPriorityClass, NORMAL_PRIORITY_CLASS,
+        SetPriorityClass,
+    };
+
+    // SAFETY: the handle of the current process is always valid, and the child lives across its call.
+    let class = |process| unsafe { GetPriorityClass(process) };
+    // SAFETY: as above.
+    let this = unsafe {
+        let this = GetCurrentProcess();
+        SetPriorityClass(this, NORMAL_PRIORITY_CLASS);
+        this
+    };
+    go_before_ordinary_programs().expect("above the ordinary place");
+    assert_eq!(class(this), ABOVE_NORMAL_PRIORITY_CLASS);
+    let mut child = Command::new("ping")
+        .args(["-n", "60", "127.0.0.1"])
+        .stdout(Stdio::null())
+        .spawn()
+        .expect("spawn");
+    let of_child = class(child.as_raw_handle().cast());
+    child.kill().expect("kill");
+    child.wait().expect("wait");
+    assert_eq!(of_child, NORMAL_PRIORITY_CLASS);
 }
 
 #[test]
