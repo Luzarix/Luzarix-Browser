@@ -60,6 +60,8 @@ SHOWN = """(async () => {
   return [...new Set(links())].filter((url) => /^chrome(-untrusted)?:/.test(url));
 })()"""
 
+# The folder inside a context's `user_data` that Chrome's profile is.
+PROFILE_FOLDER = "Default"
 PROFILES = """(async () => {
   while (!document.querySelector("profile-internals-app")?.profilesList_?.length) {
     await new Promise((done) => setTimeout(done, 50));
@@ -149,15 +151,19 @@ class Browser:
         self.start()
         urls = self.read(LIST, SHOWN)
         listed = self.read("chrome://profile-internals/", PROFILES)
-        others = [Path(path).name for path in listed if Path(path) != self.host.profile_dir]
-        unlisted = [] if len(listed) > len(others) else ["the context's profile is missing"]
-        return urls, unlisted + others + self.read("chrome://profile-picker/", OFFERS)
+        return urls, besides(listed, self.host.profile_dir) + self.read("chrome://profile-picker/", OFFERS)
 
     def search(self) -> list[str]:
         """What a search from the address bar and a new tab have that Chrome's do not."""
         engine, new_tab = self.read("chrome://settings/search", SEARCHES), self.read("chrome://newtab/", "location.href")
         wrong = [] if engine.startswith(SEARCH) else [f"the address bar searches with {engine or 'nothing'}"]
         return wrong + ([] if new_tab == NEW_TAB else [f"a new tab is {new_tab}"])
+
+
+def besides(listed: list[str], user_data: Path) -> list[str]:
+    """What the engine's register of profiles, `listed`, has wrong for one open context with this `user_data`."""
+    others = [path for path in listed if Path(path) != user_data / PROFILE_FOLDER]
+    return others if len(listed) > len(others) else ["the context's profile is missing", *others]
 
 
 def failures(urls: list[str], problems: dict[str, str], others: list[str], search: list[str],

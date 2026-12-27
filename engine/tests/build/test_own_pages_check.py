@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import own_pages_check as check
 
 PAGES = [f"chrome://page-{number}/" for number in range(check.FEWEST)]
@@ -25,6 +27,13 @@ def test_a_short_list_and_other_profiles_are_named():
     assert check.failures(PAGES[:1], {}, [], [], every=False) == []
     assert check.failures(PAGES, {}, ["Default", "isGuestModeEnabled"], []) == [
         "profiles besides the context's: Default, isGuestModeEnabled"]
+
+
+def test_the_register_holds_the_contexts_profile_alone():
+    own, start = str(Path("run-profile") / "Default"), str(Path("host") / "Default")
+    assert check.besides([own], Path("run-profile")) == []
+    assert check.besides([own, start], Path("run-profile")) == [start]
+    assert check.besides([start], Path("run-profile")) == ["the context's profile is missing", start]
 
 
 def test_a_search_that_is_not_chromes_is_named():
