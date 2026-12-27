@@ -2,13 +2,19 @@
 
 use std::io;
 use std::net::{IpAddr, SocketAddr};
+use std::time::Duration;
 
 use lb_socks::{Address, Destination};
+use socket2::{SockRef, TcpKeepalive};
 use tokio::net::{TcpSocket, TcpStream};
 
 use crate::error::{UpstreamError, UpstreamResult};
 use crate::names::{Resolve, addresses};
 use crate::timeouts::{Timeouts, within};
+
+/// How often a quiet connection is asked whether it is still there, as Chrome asks its own. Routers forget a connection
+/// that says nothing for some minutes; the engine's own questions reach the gateway only, which is always there.
+const KEEP_ALIVE: Duration = Duration::from_secs(45);
 
 /// A connection to `host:port` (an IP address or a name resolved by `names`).
 pub async fn dial(
@@ -42,6 +48,7 @@ pub async fn dial_ips(ips: &[IpAddr], port: u16, timeouts: &Timeouts) -> Upstrea
         match tokio::time::timeout(timeouts.connect, connect(address)).await {
             Ok(Ok(stream)) => {
                 stream.set_nodelay(true)?;
+                keep_alive(&stream)?;
                 return Ok(stream);
             }
             Ok(Err(e)) => last = Some(UpstreamError::Unreachable(e)),
@@ -49,6 +56,13 @@ pub async fn dial_ips(ips: &[IpAddr], port: u16, timeouts: &Timeouts) -> Upstrea
         }
     }
     Err(last.unwrap_or_else(|| UpstreamError::Resolve("no addresses".into())))
+}
+
+fn keep_alive(stream: &TcpStream) -> io::Result<()> {
+    let every = TcpKeepalive::new()
+        .with_time(KEEP_ALIVE)
+        .with_interval(KEEP_ALIVE);
+    SockRef::from(stream).set_tcp_keepalive(&every)
 }
 
 /// One connection. A closed port of this computer answers at once, as to Chrome's own sockets: a page can time it.
@@ -90,15 +104,16 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_open_port_of_this_computer_is_reached() {
+    async fn an_open_port_is_reached_and_asked_whether_it_is_there() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("a free port");
         let address = listener.local_addr().expect("address");
-        let (stream, _) = tokio::join!(connect(address), listener.accept());
-        assert_eq!(
-            stream.expect("connection").peer_addr().expect("peer"),
-            address
-        );
+        let (ips, timeouts) = ([address.ip()], Timeouts::default());
+        let (stream, _) =
+            tokio::join!(dial_ips(&ips, address.port(), &timeouts), listener.accept());
+        let stream = stream.expect("connection");
+        assert_eq!(stream.peer_addr().expect("peer"), address);
+        assert!(SockRef::from(&stream).keepalive().expect("option"));
     }
 }
