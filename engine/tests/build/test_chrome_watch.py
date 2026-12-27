@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import chrome_watch
+import rebase
 
 LISTING = "\n".join([
     "aaaa\trefs/tags/158.0.8127.107-1",
@@ -56,3 +57,9 @@ def test_the_conflict_report_names_only_the_patches_that_fail():
     text = chrome_watch.conflict_report(report)
     assert "20-b.patch" in text and "2 failed hunk(s) of 5" in text and "Hunk #2 FAILED" in text
     assert "10-a.patch" not in text
+
+
+def test_a_version_only_a_few_have_is_left_alone():
+    given_out = [{"version": "160.0.8195.45", "fraction": 0}, {"version": "160.0.8195.44", "fraction": 0.005},
+                 {"version": "159.0.8154.109", "fraction": 0.99}, {"version": "159.0.8154.113", "fraction": 1}]
+    assert rebase.widespread(given_out) == "159.0.8154.113"

@@ -12,7 +12,7 @@ once to switch it on.
 | `engine-build` | every night, by hand, and from `chrome-watch` | Builds the engine (a chain of runs) and packages it; then calls `engine-release`. |
 | `engine-release` | after every finished build; by hand to repeat it | Checks the package; signs it and publishes the release and the update channel only when publishing is on (below). |
 | `engine-supervisor` | every half hour and after every build run | Starts the next job of a chain that died on the way. |
-| `chrome-watch` | every six hours | Moves the engine to every new stable Chrome. |
+| `chrome-watch` | every six hours | Moves the engine to every new stable Chrome as soon as most people have it. |
 | `program-build` | a push that changes how the installer is made; by hand | Builds the installer of the program ([installer.md](installer.md)), installs, updates and removes it on the temporary machine, keeps it as the artifact `program`; signs and publishes it only when asked to and publishing is on (below). |
 | `manager-ui` | a push that changes the manager; by hand | Opens the manager's real windows on the machine's desktop with the fake engine and runs every script of `apps/manager/tests/ui/`; pictures of the screen in the artifact `manager-ui`. |
 | `runner-probe` | by hand | Measures a runner image: drives, cores, memory. |
@@ -100,8 +100,9 @@ run `engine-release` by hand with `package_run` (the build run) and `sha`; the p
 
 ## New Chrome versions
 
-`chrome-watch` asks Chrome's release service for the newest stable version and looks for the same tag in
-ungoogled-chromium and ungoogled-chromium-windows (`chrome_watch.py`). With both it:
+`chrome-watch` asks Google's version history for the newest stable version that at least half of all installations have
+(Google gives a new one to a few in a thousand first, and a profile that claims it then stands out) and looks for the
+same tag in ungoogled-chromium and ungoogled-chromium-windows (`chrome_watch.py`). With both it:
 
 1. moves the three pins (`engine/CHROMIUM_VERSION`, `UNGOOGLED_COMMIT`, `UNGOOGLED_WINDOWS_COMMIT`),
 2. carries the series over onto the new sources without a full tree (`rebase.py sparse`, then `refresh` writes every
