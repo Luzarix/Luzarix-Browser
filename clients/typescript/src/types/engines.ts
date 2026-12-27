@@ -47,7 +47,11 @@ export interface EngineInfo {
   withdrawn?: EngineWithdrawal | null;
 }
 
-/** Params of `engines.install`: at most one of `version` and `dev_path`; neither means the latest release. */
+/**
+ * Params of `engines.install`: at most one of `version` and `dev_path`. Neither means the newest release; on a
+ * computer without an engine the newest one that has reached every profile (`engine_pace` of the settings), if
+ * there is one.
+ */
 export interface EngineInstallParams {
   /** A release version. */
   version?: EngineVersion | null;
