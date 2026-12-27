@@ -66,5 +66,12 @@ def long_run(legs: list[list[dict]], crashes: int, orphans: int, changed: int) -
     faults += [f"{orphans} engine processes left after the end"] if orphans else []
     faults += [f"{changed} profiles came back changed"] if changed else []
     faults += [] if legs else ["no samples"]
-    return {"growth_percent": {name: round(value, 2) for name, value in series.items()}, "crashes": crashes,
-            "orphans": orphans, "changed": changed, "faults": faults}
+    return {"growth_percent": {name: round(value, 2) for name, value in series.items()}, "took": took(legs),
+            "crashes": crashes, "orphans": orphans, "changed": changed, "faults": faults}
+
+
+def took(legs: list[list[dict]]) -> dict[str, dict[str, float]]:
+    """How long profiles took to stop and to start while the others worked: usually, and at the worst."""
+    values = {name: [sample[name] for leg in legs for sample in leg if sample.get(name)]
+              for name in ("stop_seconds", "start_seconds")}
+    return {name: {"median": median(seconds), "worst": max(seconds)} for name, seconds in values.items() if seconds}

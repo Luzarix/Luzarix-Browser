@@ -46,6 +46,7 @@ class Run:
         self.resting: deque[str] = deque()
         self.arriving: set[str] = set()   # started and not yet recognised: nobody else opens a page there
         self.faces: dict[str, dict] = record.faces
+        self.took = {"stop_seconds": 0.0, "start_seconds": 0.0}   # the last profile that stopped, and that started
         self.random = random.Random(7 + record.leg)   # the same walk every time
         self.stopping = threading.Event()
         self.broken_off = False
@@ -129,11 +130,15 @@ class Run:
 
     def change_over(self, leaving: str) -> None:
         """One profile stops and the one that has rested longest starts: the same one when all of them run."""
+        begun = time.monotonic()
         self.browser.call("profiles.stop", profile=leaving)
         if not self.wait_for(leaving, False):
             raise RuntimeError(f"{leaving} did not stop")
+        self.took["stop_seconds"] = round(time.monotonic() - begun, 1)
         self.resting.append(leaving)
+        begun = time.monotonic()
         self.start(self.resting.popleft())
+        self.took["start_seconds"] = round(time.monotonic() - begun, 1)
         self.restarts += 1
 
     def attempt(self, action, profile: str) -> None:
@@ -150,7 +155,7 @@ class Run:
                  "service_bytes": usage.service.private_bytes, "service_handles": usage.service.handles,
                  "engine_bytes": usage.engine.private_bytes, "engine_handles": usage.engine.handles,
                  "engine_processes": usage.engine.processes, "free_percent": free_memory_percent(),
-                 "met": len(self.faces)} | {name: getattr(self, name) for name in COUNTED}
+                 "met": len(self.faces)} | self.took | {name: getattr(self, name) for name in COUNTED}
         self.record.add(entry)
         if entry["free_percent"] < LEAST_FREE:
             print(f"only {entry['free_percent']} % of the memory is free: the run ends", flush=True)

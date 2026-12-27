@@ -46,6 +46,14 @@ def test_a_long_run_fails_on_growth_crashes_and_orphans():
     assert summary.long_run([], 0, 0, 0)["faults"] == ["no samples"]
 
 
+def test_a_long_run_says_how_long_profiles_took_to_stop_and_start():
+    legs = [[{"stop_seconds": 0.0, "start_seconds": 0.0}, {"stop_seconds": 0.3, "start_seconds": 1.2}],
+            [{"stop_seconds": 0.5, "start_seconds": 1.4}, {"stop_seconds": 9.0, "start_seconds": 1.3}, {}]]
+    assert summary.took(legs) == {"stop_seconds": {"median": 0.5, "worst": 9.0},
+                                  "start_seconds": {"median": 1.3, "worst": 1.4}}
+    assert summary.took([[{}]]) == {}
+
+
 def test_only_younger_processes_below_the_service_count():
     # 5 was started by an older process that had the id of the service before it.
     tree = [process(1, 0, 10), process(2, 1, 11), process(3, 2, 12), process(4, 9, 13), process(5, 1, 3)]

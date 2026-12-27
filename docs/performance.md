@@ -47,8 +47,8 @@ tabs, the tracer, and every minute one profile stops and another starts, the one
 comes back must find its data at the site and look like the same computer as the first time. A sample a minute goes to
 `samples.jsonl`; at the end `soak.json` says how much the service and the engines grew (last tenth of the run against the
 first, after ten minutes of warm-up), how many profiles crashed or came back changed, how many different computers the
-profiles look like, and whether an engine process stayed behind. It ends early when less than 10 % of the computer's
-memory is free.
+profiles look like, how long a profile took to stop and to start (usually and at the worst), and whether an engine
+process stayed behind. It ends early when less than 10 % of the computer's memory is free.
 
 `--pause-seconds` sets the pace: with 0.5 the profiles open three or four pages a second between them, which keeps the
 computer busy; with 5 about one, as twenty people would, and the computer stays usable.
