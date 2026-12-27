@@ -10,7 +10,7 @@
 
 pub(crate) mod home;
 mod line;
-mod message;
+pub(crate) mod message;
 
 use std::collections::HashMap;
 use std::io;

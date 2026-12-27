@@ -25,7 +25,7 @@ use tokio::net::{TcpStream, UdpSocket};
 
 const PATIENCE: Duration = Duration::from_secs(5);
 const SHOP: Ipv4Addr = Ipv4Addr::new(203, 0, 113, 7);
-/// A query for the IPv4 address of `shop.test` with an EDNS record, as Chrome sends it.
+/// A query for the IPv4 address of `shop.test` with an EDNS record, which Chrome's DNS client leaves out.
 const QUERY: &[u8] =
     b"\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x01\x04shop\x04test\x00\x00\x01\x00\x01\
     \x00\x00\x29\x04\xd0\x00\x00\x00\x00\x00\x00";
