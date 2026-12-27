@@ -1,7 +1,8 @@
 //! The names of a route: every question goes through the route's way out to the public resolver, over one lasting
 //! connection (`line`), and its answer is kept as long as it says (`message`) — as the name server of a home router
 //! does. Questions asked at the same time are asked once. A question whose connection ends is asked again on another
-//! one: proxies refuse now and then, and a name that is not found breaks the page.
+//! one: proxies refuse now and then, and a name that is not found breaks the page. A name whose own servers are slow is
+//! asked again on the same one.
 //!
 //! Chrome does not ask for the IPv6 addresses of names on a computer that has no IPv6; ungoogled-chromium, which does not
 //! look, always asks. A site can tell by its own name server, so behind a way without IPv6 these questions are answered
@@ -175,10 +176,14 @@ impl Names {
                 }
                 Err(_) => continue,
             };
+            let asked = Instant::now();
             match line.ask(&self.resolver, query).await {
                 Ok(message) => return Ok(message),
                 Err(error) => {
-                    known.leave(&line).await;
+                    // Every other name would wait for a new connection, and through a proxy that takes seconds.
+                    if !line.is_fine(&error, asked) {
+                        known.leave(&line).await;
+                    }
                     last = error;
                 }
             }

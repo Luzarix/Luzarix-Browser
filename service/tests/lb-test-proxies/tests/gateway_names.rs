@@ -175,6 +175,33 @@ async fn many_names_at_once_travel_in_one_tunnel() {
 }
 
 #[tokio::test]
+async fn a_name_without_an_answer_keeps_the_tunnel_for_the_others() {
+    let behind = Behind::a(ProxyProtocol::Socks5, options(None, false)).await;
+    let endpoint = behind.endpoint().await;
+    let silent = dns_wire::query("ad.silent.test", dns_wire::RecordType::A).expect("a name");
+    let asker = UdpSocket::bind(("127.0.0.1", 0)).await.expect("bind");
+    asker
+        .send_to(&silent, endpoint.address())
+        .await
+        .expect("send");
+    // Longer than an answer may take: then the silent name is asked again.
+    let begun = Instant::now();
+    for n in 0.. {
+        let name = format!("n{n}.test");
+        let query = dns_wire::query(&name, dns_wire::RecordType::A).expect("a name");
+        over_udp(endpoint.address(), &query).await;
+        if begun.elapsed() > Duration::from_secs(6) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    let asked = behind.resolver.seen.all();
+    let again = asked.iter().filter(|name| *name == "ad.silent.test A");
+    assert_eq!(again.count(), 2, "asked again");
+    assert_eq!(behind.proxy.seen.all().len(), 1, "tunnels");
+}
+
+#[tokio::test]
 async fn a_name_is_asked_again_when_the_proxy_refuses() {
     let options = options(None, false);
     options.refusals.store(2, Ordering::Relaxed);

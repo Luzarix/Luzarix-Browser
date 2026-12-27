@@ -1,6 +1,6 @@
 //! A DNS-over-HTTPS test server: RFC 8484 `POST /dns-query` over HTTP/2 or HTTP/1.1 and TLS (the test identity). It
-//! answers A and AAAA questions from a table (unknown names get "no such name") and records every question as
-//! `<name> A`, `<name> AAAA` or `<name> HTTPS`.
+//! answers A and AAAA questions from a table (unknown names get "no such name", names of `silent.test` no answer ever)
+//! and records every question as `<name> A`, `<name> AAAA` or `<name> HTTPS`.
 
 use std::collections::BTreeMap;
 use std::convert::Infallible;
@@ -20,6 +20,9 @@ use crate::serve::listen;
 use crate::{Seen, TestServer};
 
 type Table = BTreeMap<String, Vec<IpAddr>>;
+
+/// Names nobody answers for: the servers of such a domain are down, and the resolver goes on waiting for them.
+const SILENT: &str = "silent.test";
 
 /// A DoH server answering from `table`.
 pub async fn doh_server(table: Table) -> TestServer {
@@ -48,12 +51,17 @@ async fn answered(
     seen: &Seen,
 ) -> Result<Response<Full<Bytes>>, Infallible> {
     let query = request.into_body().collect().await;
-    let answer = query.ok().and_then(|query| {
-        let query = query.to_bytes();
-        let (name, kind, end) = question(&query).ok()?;
-        seen.push(format!("{name} {}", type_name(kind)));
+    let query = query.map(|query| query.to_bytes()).unwrap_or_default();
+    let asked = question(&query).ok();
+    if let Some((name, kind, _)) = &asked {
+        seen.push(format!("{name} {}", type_name(*kind)));
+        if name.ends_with(SILENT) {
+            std::future::pending::<()>().await;
+        }
+    }
+    let answer = asked.map(|(name, kind, end)| {
         let found = table.get(&name.to_ascii_lowercase());
-        Some(respond(&query[..end], kind, found.map(Vec::as_slice)))
+        respond(&query[..end], kind, found.map(Vec::as_slice))
     });
     let (status, body) = match answer {
         Some(answer) => (StatusCode::OK, answer),
