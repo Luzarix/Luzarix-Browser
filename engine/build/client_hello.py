@@ -1,6 +1,6 @@
 """What a browser tells a server before the first request: the fields of its TLS client hello, over TCP and in the first
-datagrams of QUIC (RFC 8446, 9000, 9001, 9369). Values that are random by design are kept as their length only; the
-order of the extensions is random in Chrome, so they are sorted.
+datagrams of QUIC (RFC 8446, 9000, 9001, 9369). Values that are random by design are kept as their length only, or as
+"present" where the length is random too; the order of the extensions is random in Chrome, so they are sorted.
 """
 
 from __future__ import annotations
@@ -42,8 +42,8 @@ def transport_parameters(data: bytes) -> dict[str, str]:
         key, at = number(data, at)
         size, at = number(data, at)
         value, at = data[at:at + size], at + size
-        if key % 31 == 27:   # reserved, to keep servers used to unknown ones
-            found["GREASE"] = f"{size} bytes"
+        if key % 31 == 27:   # reserved, to keep servers used to unknown ones: Chrome draws its id and its length
+            found["GREASE"] = "present"
         elif key in RANDOM_PARAMETERS:
             found[hex(key)] = f"{size} bytes"
         else:
