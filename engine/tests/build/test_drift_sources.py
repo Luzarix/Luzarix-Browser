@@ -48,7 +48,8 @@ def test_an_interface_that_changed_in_windows_and_workers_is_one_finding():
     head = "This test documents\n[INTERFACES]\ninterface Port\n    getter name\n"
     old = {WINDOW: head, WORKER: "[Worker] interface Port\n[Worker]     getter name\n", CSS: "color\n"}
     new = {WINDOW: head + "    getter speed\n[GLOBAL OBJECT]\n    attribute fence\n",
-           WORKER: "[Worker] interface Port\n[Worker]     getter name\n[Worker]     getter speed\n", CSS: "color\ncorner\n"}
+           WORKER: "[Worker] interface Port\n[Worker]     getter name\n[Worker]     getter speed\n",
+           CSS: "color\ncorner\n"}
     found = {finding.name: finding.lines for finding in drift_exposed.exposed(*trees(old, new))}
     assert found == {"Port": ("dedicated-worker:", "+   getter speed", "window:", "+   getter speed"),
                      "global object": ("window:", "+ [GLOBAL OBJECT]", "+   attribute fence"),
@@ -62,7 +63,8 @@ def test_listings_that_moved_elsewhere_are_an_error_and_not_no_change():
 
 def test_a_field_counts_from_the_version_its_switch_is_stable_in():
     idl = f"{drift_exposed.DEFINITIONS[1]}/webgpu/gpu.idl"
-    text = "dictionary Info { DOMString vendor; [RuntimeEnabled=Cores] long cores; }; // long gone;\nenum Kind { \"a\" };"
+    text = ("dictionary Info { DOMString vendor; [RuntimeEnabled=Cores] long cores; }; // long gone;\n"
+            "enum Kind { \"a\" };")
     old, new = ({idl: text, drift_exposed.FEATURES: switch("Cores", status)}
                 for status in ('{"Win": "test", "default": "stable"}', '"stable"'))
     found = drift_exposed.dictionaries(*trees(old, new))

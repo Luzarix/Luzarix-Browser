@@ -1,4 +1,5 @@
-"""The engine beside Google's Chrome: whose answers differ, what chance and what is known explain, and the client hello."""
+"""The engine beside Google's Chrome: whose answers differ, what chance and known differences explain, and the client
+hello."""
 
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ import chrome_for_testing
 import client_hello
 import drift_check
 import drift_compare as dc
+import drift_observe
 import pytest
 from drift_findings import FINGERPRINT
 
@@ -116,3 +118,22 @@ def test_the_pieces_of_a_hello_are_joined_when_all_are_there():
     assert client_hello.joined({6: b"cd", 0: message[:6]}) == message
     assert client_hello.transport_parameters(bytes.fromhex("0104800075300f0411223344")) == {"0x1": "30000",
                                                                                           "0xf": "4 bytes"}
+
+
+def test_the_listener_takes_hellos_and_outlives_what_is_none():
+    listener = drift_observe.Listener()
+    port = listener.tcp.getsockname()[1]
+    try:
+        with socket.create_connection(("127.0.0.1", port)) as plain:
+            plain.sendall(b"GET / HTTP/1.1\r\n\r\n")
+        with socket.create_connection(("127.0.0.1", port)) as client, pytest.raises(OSError):
+            ssl.create_default_context().wrap_socket(client, server_hostname="localhost")
+        assert len(listener.hellos["tls"]) == 1 and not listener.enough()
+    finally:
+        listener.close()
+
+
+def test_the_headers_of_a_page_keep_their_order_and_the_first_request_counts():
+    requests = [{"path": "/page.html", "headers": {"host": "a", "accept": "b"}},
+                {"path": "/page.html", "headers": {"host": "c"}}, {"path": "/favicon.ico", "headers": {"host": "a"}}]
+    assert drift_observe.headers_of(requests) == {"/page.html": {"order": ["host", "accept"], "host": "a", "accept": "b"}}

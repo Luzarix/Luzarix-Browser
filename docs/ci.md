@@ -11,6 +11,8 @@ once to switch it on.
 | `checks` | every push to `main`, every pull request, by hand on any branch | `ci/check.ps1`: Rust service (rustfmt, clippy for Windows and macOS, tests), the engine component's C++ core, code rules, documents, tests of the build scripts, the three client libraries. No Chromium. A failed run also keeps the contract schemas the code makes (artifact `contract-schemas`). |
 | `engine-build` | every night, by hand, and from `chrome-watch` | Builds the engine (a chain of runs) and packages it; then calls `engine-release`. |
 | `engine-release` | after every finished build; by hand to repeat it | Checks the package; signs it and publishes the release and the update channel only when publishing is on (below). |
+| `fingerprint-check` | part of `engine-release`; by hand | Compares the engine's Chromium with the version profiles run on, and the engine with Google's Chrome ([below](#what-a-new-chrome-changes-for-a-page)). A finding without an answer holds the release. |
+| `engine-withdraw` | by hand | Takes a released engine back: no profile moves to it any more. |
 | `engine-supervisor` | every half hour and after every build run | Starts the next job of a chain that died on the way. |
 | `chrome-watch` | every six hours | Moves the engine to every new stable Chrome as soon as most people have it. |
 | `program-build` | a push that changes how the installer is made; by hand | Builds the installer of the program ([installer.md](installer.md)), installs, updates and removes it on the temporary machine, keeps it as the artifact `program`; signs and publishes it only when asked to and publishing is on (below). |
@@ -52,7 +54,7 @@ so a build is a chain of runs of `engine-build`:
    the state volumes and the package all live on `D:`.
 4. The run in which ninja finishes packages the engine (`package.py`: zip, symbols, profile file map, manifest), keeps
    it as the artifact `engine-package`, and keeps the finished tree as the build cache (below).
-5. `engine-release` unpacks the package as a user gets it and runs the engine checks of the `ci` profile
+5. `engine-release` unpacks the package as a user gets it, compares it with Google's Chrome and runs the engine checks of the `ci` profile
    (`engine_checks.py --profile ci`), a third of them on each of three runners (`check_parts.py`), about a quarter of an
    hour in all: on a runner without a GPU, `frame_textures` is run and reported but does not fail the run. When all pass and publishing is on, it signs the manifest with the release key, creates the
    release `engine-<chromium version>-lb<build>` with the files (its tag names the commit the engine was built from), and
@@ -108,12 +110,50 @@ same tag in ungoogled-chromium and ungoogled-chromium-windows (`chrome_watch.py`
 1. moves the three pins (`engine/CHROMIUM_VERSION`, `UNGOOGLED_COMMIT`, `UNGOOGLED_WINDOWS_COMMIT`),
 2. carries the series over onto the new sources without a full tree (`rebase.py sparse`, then `refresh` writes every
    patch again as an exact diff),
-3. commits to the branch `engine/chromium-<version>` and starts `engine-build` on it with `release` and
+3. reads anew which features Google launched for every Chrome of the version (`chrome_launches.py`), and writes down what
+   the new Chromium changes for a page, with a place for each answer (next section),
+4. commits to the branch `engine/chromium-<version>` and starts `engine-build` on it with `release` and
    `merge_branch`; after the release the default branch is moved onto the branch.
 
 When a patch does not carry over, the branch still carries the new pins, an issue labelled `engine-move` lists the failed
 hunks, and the artifact `rebase` holds the base the patches were tried on. Resolve the patches on the branch (see
 `engine/build/rebase.py`), push, and run `engine-build` on the branch with `release` and `merge_branch` on.
+
+## What a new Chrome changes for a page
+
+An engine that follows Chrome by itself can mark every profile at once: when Chrome gives pages something new to look at,
+or writes a value another way while the profile's stays as it was. No check of ours fails then, as each expects what we
+know. So an engine is released only after two comparisons whose every finding has an answer
+([ADR 0019](adr/0019-a-new-chrome-is-compared-before-it-reaches-profiles.md)):
+
+- **The source** (`drift_sources.py`, a minute, no tree needed): the new Chromium against the version compared last. It
+  reads Chromium's own lists of what pages can call, the dictionaries and switches those lists leave out, the files
+  behind a profile's values (`engine/fingerprint/watched.json`), the functions our patches work in, the patches of
+  ungoogled-chromium and Google's launches.
+- **The behaviour** (`drift_check.py`, on the built engine): Google's Chrome of the same version and the engine visit the
+  same pages, and so does the Chrome before. It tells where the engine answers otherwise than Chrome, and where Chrome's
+  own answer changed at a place a profile's value stands in. What is known and explained is in
+  `engine/fingerprint/known.json`, with the values: another value is a finding again.
+
+A finding has an id made of its content. The answer goes into `engine/fingerprint/answers/<version>.json`:
+
+```json
+{"id": "api:WebTransport:7e9fe95a59", "answer": "follows", "why": "Statistics of the page's own connection; nothing of the computer."}
+```
+
+`answer` is `no effect` (no page can tell), `follows` (Chrome's own code does it in the engine as well, and it shows nothing
+of the computer) or `changed` (we had to do something; `commit` names it). Ask of each: does it show a page something of
+the real computer? Does a value of the profile stand in the place that changed, and is it still written as Chrome writes
+it? Does another surface now have to agree with it? Before a new major version goes out, the detection sites are visited
+with new profiles, and the answers name the report.
+
+Work goes on the branch of the move: `python engine/build/drift_sources.py --out <folder>` shows what is open (`--record`
+after another change of the pins or launches, `--version <version>` looks ahead at a Chrome that is not out yet). When the
+engine is built, `fingerprint-check` tells the rest. Add the answers, push, and run `engine-release` with `package_run`
+(the build) and `sha` (the commit of the answers): the engine is not built again.
+
+A release without any finding reaches all profiles in two days, any other in seven ([engines.md](engines.md)); the signed
+manifest says which. When an engine turns out to be recognisable all the same, `engine-withdraw` stops it at once.
 
 ## Switching it on (once)
 

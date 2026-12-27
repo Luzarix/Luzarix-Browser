@@ -2,8 +2,9 @@ name: engine-release
 run-name: engine release of the package of run ${{ inputs.package_run }}
 
 # The last part of an engine build: the package (artifact `engine-package` of a build run) is unpacked as a user gets it,
-# the engine checks of the `ci` profile run on it, the manifest is signed with the release key, and the release and the
-# update channel are published. Called by `engine-build`; run by hand to repeat it after a fix (the package artifact is
+# the engine checks of the `ci` profile run on it, it is compared with Google's Chrome (`fingerprint-check`: an engine
+# with a finding nobody answered is neither published nor merged), the manifest is signed with the release key, and the
+# release and the update channel are published. Called by `engine-build`; run by hand to repeat it after a fix (the package artifact is
 # kept for 14 days; `sha` is the commit whose scripts should do it).
 
 on:
@@ -54,6 +55,7 @@ env:
   PACKAGE: C:/lb-package
   ENGINE_UNPACKED: C:/lb-engine
   CHECKS_OUT: C:/lb-checks
+  FINGERPRINT: C:/lb-fingerprint
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
 
@@ -97,8 +99,18 @@ jobs:
           overwrite: true
           if-no-files-found: ignore
 
+  fingerprint:
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    uses: ./.github/workflows/fingerprint-check.yml
+    with:
+      package_run: ${{ inputs.package_run }}
+      sha: ${{ inputs.sha }}
+
   release:
-    needs: checks
+    needs: [checks, fingerprint]
     # Failed checks are summed up and reported as well.
     if: ${{ !cancelled() }}
     runs-on: windows-2025
@@ -133,6 +145,18 @@ jobs:
           retention-days: 14
           overwrite: true
           if-no-files-found: ignore
+      - name: Stop while a finding about fingerprints has no answer
+        id: fingerprint
+        if: needs.fingerprint.result != 'success'
+        shell: bash
+        run: |
+          echo "The engine passed its checks, but it is not known yet what it changes for a page: docs/ci.md, \"What a new Chrome changes for a page\"." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - name: Fetch what the comparisons found
+        uses: actions/download-artifact@v8
+        with:
+          name: fingerprint
+          path: ${{ env.FINGERPRINT }}
       - name: Fetch the package
         if: inputs.publish && vars.LB_PUBLISH_RELEASES == 'true'
         uses: actions/download-artifact@v8
@@ -153,7 +177,7 @@ jobs:
           LB_RELEASE_PUBLIC_KEY: ${{ vars.LB_RELEASE_PUBLIC_KEY }}
         run: |
           python engine/build/ci_release.py publish --package "$PACKAGE" --repository "$GITHUB_REPOSITORY" \
-            --commit "$(git rev-parse HEAD)" --notes notes.md
+            --commit "$(git rev-parse HEAD)" --fingerprint "$FINGERPRINT" --notes notes.md
       - name: Say why nothing was published
         if: inputs.publish && (vars.LB_PUBLISH_RELEASES != 'true' || vars.LB_RELEASE_PUBLIC_KEY == '')
         shell: bash
@@ -181,7 +205,7 @@ jobs:
             gh issue close "$issue" --comment "The engine of run ${{ inputs.package_run }} passed all checks."
           done
       - name: Open an issue for the failure
-        if: failure()
+        if: failure() && steps.fingerprint.outcome != 'failure'
         shell: bash
         run: |
           gh label create engine-build --color B60205 --description "An engine build failed" --force || true

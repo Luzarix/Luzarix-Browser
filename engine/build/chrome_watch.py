@@ -2,11 +2,14 @@
 people have (`rebase.widespread`) has an ungoogled-chromium tag (and one in ungoogled-chromium-windows) newer than the
 pinned version, the pins are changed, the Luzarix series is carried over (`rebase.py sparse`, then `refresh`: exact
 diffs), and the work folder holds the result for a commit. A patch that does not carry over is a conflict: the pins
-stay moved (the branch carries them) and a report is written for whoever resolves it.
+stay moved (the branch carries them) and a report is written for whoever resolves it. The features Google launched for
+the new version are read anew, and what the new Chromium changes for a page is written down with a place for the
+answers (`drift_sources.py`, ADR 0019): the build starts, but nothing is released while one is missing.
 
 Usage: python engine/build/chrome_watch.py check
        python engine/build/chrome_watch.py move --work <folder>      (LB_ENGINE_ROOT names the engine work root)
-Both print one JSON line and write `move`, `version`, `branch` to $GITHUB_OUTPUT; `move` exits with 3 on conflicts.
+Both print one JSON line and write `move`, `version`, `branch` to $GITHUB_OUTPUT (`move` also `conflicts` and `findings`,
+how many need an answer: `<work>/fingerprint/sources.md`); `move` exits with 3 on conflicts.
 """
 
 from __future__ import annotations
@@ -19,6 +22,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import chrome_launches
+import drift_sources
 import rebase
 from common import ENGINE, UNGOOGLED_URL, UNGOOGLED_WINDOWS_URL, Pins, layout_for, log
 from fetch import fetch_repo
@@ -106,6 +111,13 @@ def set_pins(decision: dict) -> None:
         (ENGINE / name).write_text(value + "\n", encoding="utf-8", newline="\n")
 
 
+def compare(work: Path) -> int:
+    """Records what the new Chromium changes for a page; returns how many findings wait for an answer."""
+    chrome_launches.main(["--remote"])
+    drift_sources.main(["--out", str(work / "fingerprint"), "--record"])
+    return len(json.loads((work / "fingerprint" / "sources.json").read_text(encoding="utf-8"))["open"])
+
+
 def move(work: Path) -> int:
     decision = decide()
     print(json.dumps(decision))
@@ -119,6 +131,7 @@ def move(work: Path) -> int:
     fetch_repo(layout.ungoogled_windows, UNGOOGLED_WINDOWS_URL, decision["ungoogled_windows"])
     report = rebase.sparse(decision["version"], work, False)
     (work / "report.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    write_output(findings=str(compare(work)))
     if all(patch["applies"] and not patch["failed"] for patch in report["patches"]):
         log(f"refreshed: {rebase.refresh(work) or 'nothing changed'}")
         return 0

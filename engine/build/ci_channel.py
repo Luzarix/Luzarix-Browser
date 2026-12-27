@@ -54,7 +54,16 @@ def channel_with(existing: dict | None, repository: str, version: str, build: in
     def newest(url: str) -> tuple[int, ...]:
         return version_key(url.rsplit("/", 2)[-2]) if "/" in url else ()
 
-    return {"format": "lbe/1", "manifests": sorted(urls, key=newest, reverse=True)[:MAX_MANIFESTS]}
+    return {**(existing or {}), "format": "lbe/1",
+            "manifests": sorted(urls, key=newest, reverse=True)[:MAX_MANIFESTS]}
+
+
+def channel_without(existing: dict, version: str, build: int, reason: str) -> dict:
+    """The channel list with a release taken back: it stays listed, and the service moves no profile to it any more."""
+    if not any(url.endswith("/" + manifest_name(version, build)) for url in existing.get("manifests", [])):
+        raise SystemExit(f"the channel lists no {release_tag(version, build)}")
+    others = [entry for entry in existing.get("withdrawn", []) if (entry["version"], entry["build"]) != (version, build)]
+    return {**existing, "withdrawn": [*others, {"version": version, "build": build, "reason": reason}]}
 
 
 def inputs_hash(engine: Path) -> str:

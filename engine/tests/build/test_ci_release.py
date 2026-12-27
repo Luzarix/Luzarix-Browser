@@ -34,9 +34,9 @@ def set_key(monkeypatch, seed, public=None):
 def test_the_signed_manifest_verifies_with_the_published_key(monkeypatch, seed, manifest_file):
     set_key(monkeypatch, seed)
     key, public = ci_release.release_seed()
-    signed = ci_release.sign_manifest(manifest_file, key, public)
+    signed = ci_release.sign_manifest(manifest_file, "quick", key, public)
     assert signing.verify(json.loads(manifest_file.read_text(encoding="utf-8")), public)
-    assert signed["signature"]["public_key"] == base64.b64encode(public).decode()
+    assert signed["signature"]["public_key"] == base64.b64encode(public).decode() and signed["pace"] == "quick"
 
 
 def test_a_secret_that_is_not_the_published_key_publishes_nothing(monkeypatch, seed):
@@ -64,9 +64,34 @@ def test_the_release_names_the_commit_and_comes_before_the_channel(monkeypatch, 
 
     monkeypatch.setattr(ci_release, "gh", gh)
     set_key(monkeypatch, seed)
-    assert ci_release.publish(package, "owner/name", "c0de", None) == "engine-159.0.8154.113-lb1"
+    compared(tmp_path, sources=["api:Screen:1"])
+    assert ci_release.publish(package, "owner/name", "c0de", tmp_path, None) == "engine-159.0.8154.113-lb1"
+    signed = json.loads((package / "engine-159.0.8154.113-lb1.json").read_text(encoding="utf-8"))
+    assert signed["pace"] == "careful"
     release, _, channel = asked
     assert release[:3] == ("release", "create", "engine-159.0.8154.113-lb1")
     assert release[release.index("--target") + 1] == "c0de"
     assert str(package / "engine.zip") in release and "--latest=false" in release
     assert channel[:3] == ("release", "create", "engine-channel")
+
+
+def compared(folder, sources=(), behaviour=(), held=()):
+    for name, found in (("sources", sources), ("behaviour", behaviour)):
+        outcome = {"title": name, "open": [one for one in found if one in held],
+                   "findings": [{"id": one} for one in found]}
+        (folder / f"{name}.json").write_text(json.dumps(outcome), encoding="utf-8")
+
+
+def test_an_engine_without_findings_goes_out_faster_than_one_with_answered_ones(tmp_path):
+    compared(tmp_path)
+    assert ci_release.pace_of(tmp_path) == "quick"
+    compared(tmp_path, behaviour=["moved:webgl:1"])
+    assert ci_release.pace_of(tmp_path) == "careful"
+
+
+def test_a_finding_without_an_answer_or_a_missing_comparison_publishes_nothing(tmp_path):
+    with pytest.raises(SystemExit, match="lacks a comparison"):
+        ci_release.pace_of(tmp_path)
+    compared(tmp_path, sources=["api:Screen:1"], behaviour=["moved:webgl:1"], held=["moved:webgl:1"])
+    with pytest.raises(SystemExit, match="1 findings have no answer: moved:webgl:1"):
+        ci_release.pace_of(tmp_path)

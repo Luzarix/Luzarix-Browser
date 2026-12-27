@@ -42,7 +42,8 @@ version before. Two kinds of findings:
 **Every finding needs an answer** in `engine/fingerprint/answers/<version>.json`: what it means for a profile (`no
 effect`, `follows` because Chrome's own code does it, or `changed` with the commit) and why. A finding without an answer
 holds the release: the engine is built and kept, an issue lists the findings, nobody gets it. There is no switch around
-this. A security update of the same Chrome mostly has no findings and passes by itself.
+this. Tried on real versions: a new major version (159 to 160) has 58 findings in the source, an update within Chrome 159
+(58 to 113) has three. One without any passes by itself.
 
 **3. Step by step.** The service gives a new engine to a few profiles first, chosen by the profile's id, and to all of them
 after a week; after two days when the comparison found nothing. The release says which pace it has, in its signed manifest.

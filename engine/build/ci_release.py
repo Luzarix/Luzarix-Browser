@@ -1,5 +1,7 @@
 """Publishes an engine on GitHub (plan §13.5): signs the manifest, creates the release of the build with its files and
-puts the release at the head of the rolling channel `engine-channel`, whose `channel.json` the service reads.
+puts the release at the head of the rolling channel `engine-channel`, whose `channel.json` the service reads. Only an
+engine whose fingerprint comparisons (ADR 0019) were made and answered is published; the manifest says how fast it
+reaches the profiles: `quick` when nothing at all was found, else `careful`. `withdraw` takes a release back.
 
 The release key is the 32-byte Ed25519 seed (base64) in the environment variable `LB_RELEASE_SEED` (a repository
 secret); the repository variable `LB_RELEASE_PUBLIC_KEY` (base64) says which key is the right one, so a wrong secret
@@ -7,7 +9,9 @@ stops the run before anything is published.
 
 Usage: python engine/build/ci_release.py next-build --version <chromium version> --repository <owner/name>
        python engine/build/ci_release.py publish --package <folder> --repository <owner/name> --commit <sha>
-                                                 [--notes <file>]
+                                                 --fingerprint <folder> [--notes <file>]
+       python engine/build/ci_release.py withdraw --version <chromium version> --build <n> --reason <sentence>
+                                                  --repository <owner/name>
 `--commit`: what the engine was built from; the release's tag names it.
 Needs the GitHub CLI (`gh`) and `GH_TOKEN` with write access to the repository's contents.
 """
@@ -21,6 +25,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 import ci_channel as channel
@@ -29,6 +34,7 @@ from signing import sign, verify
 
 SEED_VARIABLE = "LB_RELEASE_SEED"
 PUBLIC_VARIABLE = "LB_RELEASE_PUBLIC_KEY"
+COMPARISONS = ("sources", "behaviour")
 
 
 def gh(*arguments: str, check: bool = True) -> subprocess.CompletedProcess:
@@ -60,9 +66,20 @@ def release_seed() -> tuple[bytes, bytes]:
     return seed, public
 
 
-def sign_manifest(path: Path, seed: bytes, public: bytes) -> dict:
+def pace_of(folder: Path) -> str:
+    """How fast the engine reaches the profiles, by what its comparisons found (`drift_sources.py`, `drift_check.py`);
+    one that is missing or has a finding without an answer publishes nothing."""
+    outcomes = [read_json(folder / f"{name}.json") for name in COMPARISONS]
+    if None in outcomes:
+        raise SystemExit(f"nothing is published: {folder} lacks a comparison of {', '.join(COMPARISONS)}")
+    if held := [finding for outcome in outcomes for finding in outcome["open"]]:
+        raise SystemExit(f"nothing is published: {len(held)} findings have no answer: {', '.join(held[:5])}")
+    return "careful" if any(outcome["findings"] for outcome in outcomes) else "quick"
+
+
+def sign_manifest(path: Path, pace: str, seed: bytes, public: bytes) -> dict:
     """Signs the manifest file in place and proves the signature with the public key."""
-    manifest = read_json(path)
+    manifest = {**read_json(path), "pace": pace}
     signed = sign(manifest, seed)
     if not verify(signed, public):
         raise SystemExit(f"the signature of {path.name} does not verify")
@@ -70,15 +87,15 @@ def sign_manifest(path: Path, seed: bytes, public: bytes) -> dict:
     return signed
 
 
-def update_channel(repository: str, version: str, build: int) -> None:
-    """Puts the release at the head of `channel.json` of the `engine-channel` release (made when missing)."""
+def update_channel(repository: str, change: Callable[[dict | None], dict]) -> None:
+    """Changes `channel.json` of the `engine-channel` release (made when missing)."""
     with tempfile.TemporaryDirectory() as folder:
         target = Path(folder) / channel.CHANNEL_FILE
         exists = gh("release", "view", channel.CHANNEL_TAG, "--repo", repository, check=False).returncode == 0
         if exists:
             gh("release", "download", channel.CHANNEL_TAG, "--repo", repository, "--pattern", channel.CHANNEL_FILE,
                "--dir", folder, "--clobber", check=False)
-        write_json(target, channel.channel_with(read_json(target), repository, version, build))
+        write_json(target, change(read_json(target)))
         if exists:
             gh("release", "upload", channel.CHANNEL_TAG, str(target), "--repo", repository, "--clobber")
         else:
@@ -86,22 +103,29 @@ def update_channel(repository: str, version: str, build: int) -> None:
                "--title", "Engine channel", "--notes", "The list of engine releases the Luzarix Browser service reads.")
 
 
-def publish(package: Path, repository: str, commit: str, notes: Path | None) -> str:
+def withdraw(repository: str, version: str, build: int, reason: str) -> None:
+    """Takes a release back: no profile moves to it any more, and those on it leave with the next release."""
+    update_channel(repository, lambda listed: channel.channel_without(listed or {}, version, build, reason))
+    log(f"withdrawn {channel.release_tag(version, build)}: {reason}")
+
+
+def publish(package: Path, repository: str, commit: str, fingerprint: Path, notes: Path | None) -> str:
+    pace = pace_of(fingerprint)
     seed, public = release_seed()
     manifests = sorted(package.glob("engine-*-lb*.json"))
     if len(manifests) != 1:
         raise SystemExit(f"expected one manifest in {package}, found {len(manifests)}")
     found = channel.TAG.match(manifests[0].stem)
     version, build = found["version"], int(found["build"])
-    signed = sign_manifest(manifests[0], seed, public)
+    signed = sign_manifest(manifests[0], pace, seed, public)
     tag = channel.release_tag(version, build)
     files = [str(p) for p in sorted(package.iterdir()) if p.is_file() and p.suffix in (".zip", ".json")]
     arguments = ["release", "create", tag, *files, "--repo", repository, "--target", commit,
                  "--latest=false", "--title", f"Engine {version}-lb{build}"]
     arguments += ["--notes-file", str(notes)] if notes else ["--notes", tag]
     gh(*arguments)
-    update_channel(repository, version, build)
-    log(f"published {tag}: {len(signed['assets'])} assets, channel {channel.channel_url(repository)}")
+    update_channel(repository, lambda listed: channel.channel_with(listed, repository, version, build))
+    log(f"published {tag} ({pace}): {len(signed['assets'])} assets, channel {channel.channel_url(repository)}")
     return tag
 
 
@@ -113,14 +137,21 @@ def main(argv: list[str] | None = None) -> int:
     release = commands.add_parser("publish")
     release.add_argument("--package", type=Path, required=True)
     release.add_argument("--commit", required=True)
+    release.add_argument("--fingerprint", type=Path, required=True, help="the results of the two comparisons")
     release.add_argument("--notes", type=Path)
-    for step in (number, release):
+    back = commands.add_parser("withdraw")
+    back.add_argument("--version", required=True)
+    back.add_argument("--build", type=int, required=True)
+    back.add_argument("--reason", required=True)
+    for step in (number, release, back):
         step.add_argument("--repository", required=True)
     args = parser.parse_args(argv)
     if args.command == "next-build":
         print(channel.next_build(args.version, release_tags(args.repository)))
+    elif args.command == "withdraw":
+        withdraw(args.repository, args.version, args.build, args.reason)
     else:
-        publish(args.package, args.repository, args.commit, args.notes)
+        publish(args.package, args.repository, args.commit, args.fingerprint, args.notes)
     return 0
 
 
