@@ -1,13 +1,12 @@
 //! Setting up a Media Foundation encoder: finding the MFT, its media types, CODECAPI values.
 
 use windows::Win32::Media::MediaFoundation::{
-    IMFActivate, IMFMediaType, IMFTransform, MF_MT_AVG_BITRATE, MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE,
+    IMFMediaType, IMFTransform, MF_MT_AVG_BITRATE, MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE,
     MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE, MF_MT_MPEG2_PROFILE, MF_MT_SUBTYPE, MFMediaType_Video,
-    MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_HARDWARE, MFT_ENUM_FLAG_SORTANDFILTER,
-    MFT_ENUM_FLAG_SYNCMFT, MFT_FRIENDLY_NAME_Attribute, MFT_REGISTER_TYPE_INFO, MFVideoFormat_H264,
-    MFVideoFormat_NV12, MFVideoInterlace_Progressive, eAVEncH264VProfile_Main,
+    MFT_ENUM_FLAG_HARDWARE, MFT_ENUM_FLAG_SORTANDFILTER, MFT_ENUM_FLAG_SYNCMFT,
+    MFT_FRIENDLY_NAME_Attribute, MFT_REGISTER_TYPE_INFO, MFVideoFormat_H264, MFVideoFormat_NV12,
+    MFVideoInterlace_Progressive, eAVEncH264VProfile_Main,
 };
-use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::Variant::{VARIANT, VT_BOOL, VT_UI4};
 
 use super::library::library;
@@ -49,41 +48,26 @@ pub(super) fn find_encoder(hardware: bool) -> Result<(IMFTransform, String), Enc
         guidMajorType: MFMediaType_Video,
         guidSubtype: MFVideoFormat_H264,
     };
-    let mut list: *mut Option<IMFActivate> = std::ptr::null_mut();
-    let mut count = 0u32;
-    // SAFETY: MFTEnumEx fills `list` with `count` activation objects it allocated with CoTaskMemAlloc; each is
-    // taken out of the array (ownership moves to Rust, released when dropped) and the array freed after.
-    unsafe {
-        let kind = if hardware {
-            MFT_ENUM_FLAG_HARDWARE
-        } else {
-            MFT_ENUM_FLAG_SYNCMFT
-        };
-        let flags = kind | MFT_ENUM_FLAG_SORTANDFILTER;
-        (library()?.enumerate)(
-            MFT_CATEGORY_VIDEO_ENCODER,
-            flags.0 as u32,
-            &input,
-            &output,
-            std::ptr::from_mut(&mut list).cast(),
-            &mut count,
-        )
-        .ok()
-        .map_err(|e| error("MFTEnumEx", e))?;
-        let activations: Vec<Option<IMFActivate>> =
-            (0..count as usize).map(|i| (*list.add(i)).take()).collect();
-        CoTaskMemFree(Some(list as *const _));
-        for activation in activations.into_iter().flatten() {
-            let mut name = [0u16; 256];
-            let mut length = 0u32;
+    let kind = if hardware {
+        MFT_ENUM_FLAG_HARDWARE
+    } else {
+        MFT_ENUM_FLAG_SYNCMFT
+    };
+    let found = library()?.encoders(kind | MFT_ENUM_FLAG_SORTANDFILTER, &input, &output)?;
+    for activation in found {
+        let mut name = [0u16; 256];
+        let mut length = 0u32;
+        // SAFETY: plain calls on an activation object of ours; the name goes into a local buffer of the given size.
+        let transform = unsafe {
             let _ =
                 activation.GetString(&MFT_FRIENDLY_NAME_Attribute, &mut name, Some(&mut length));
-            if let Ok(transform) = activation.ActivateObject::<IMFTransform>() {
-                return Ok((
-                    transform,
-                    String::from_utf16_lossy(&name[..length as usize]),
-                ));
-            }
+            activation.ActivateObject::<IMFTransform>()
+        };
+        if let Ok(transform) = transform {
+            return Ok((
+                transform,
+                String::from_utf16_lossy(&name[..length as usize]),
+            ));
         }
     }
     Err(EncoderError::Unavailable(
