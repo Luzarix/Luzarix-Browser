@@ -27,6 +27,7 @@ MANY = "Many"
 # The first-run notice is there only before the other checks close it.
 CHECKS: dict[str, list[str]] = {
     "welcome": ["welcome-check.mjs"],
+    "pictures": ["pictures.mjs", "--shots"],
     "new profile": ["create-check.mjs", "--shots"],
     "editor": ["editor-check.mjs", "--shots"],
     "live": ["live-check.mjs", "--shots"],

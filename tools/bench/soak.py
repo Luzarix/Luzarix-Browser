@@ -26,7 +26,7 @@ from browser import Browser, ConnectionClosed
 from continuity import LOOKS
 from machine import free_memory_percent
 from pages import Site
-from processes import descendants, snapshot
+from processes import descendants, outlasting, snapshot
 from record import COUNTED, Record
 
 LEAST_FREE = 10
@@ -167,7 +167,7 @@ class Run:
 
     def gather(self) -> None:
         """The profiles of the run: those of its earlier legs, then those still missing."""
-        there = [profile["id"] for profile in self.browser.call("profiles.list")["profiles"]]
+        there = self.browser.profiles()
         lost = self.faces.keys() - set(there)
         if lost:
             self.changed += len(lost)
@@ -228,15 +228,15 @@ def main() -> int:
         record.port = site.port
         run = Run(settings, browser, site, record)
         run.go()
-        engines = {process.id for process in descendants(browser.service.process.pid, snapshot())}
-    time.sleep(5)
-    orphans = [process for process in snapshot() if process.id in engines and process.name == settings.exe.name]
+        engines = [process for process in descendants(browser.service.process.pid, snapshot())
+                   if process.name == settings.exe.name]
+    orphans, seconds = outlasting(engines)
     result = summary.long_run(legs(record.samples), run.crashes, len(orphans), run.changed)
     looks = {json.dumps(face | {"mark": ""}, sort_keys=True) for face in run.faces.values()}
     result |= {"engine": settings.version, "profiles": settings.profiles, "at once": settings.at_once,
                "met": len(run.faces), "different looks": len(looks), "visits": run.visits,
                "restarts": run.restarts, "errors": run.errors, "samples": len(record.samples), "legs": record.leg + 1,
-               "broken off": run.broken_off}
+               "last process gone after": seconds, "broken off": run.broken_off}
     (settings.out / "soak.json").write_text(json.dumps(result, indent=1), encoding="utf-8", newline="\n")
     print(json.dumps(result, indent=1))
     return BROKEN_OFF if run.broken_off else 1 if result["faults"] else 0

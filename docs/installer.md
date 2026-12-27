@@ -48,6 +48,17 @@ a running `lbd`, `lbctl` or `lb-mcp` to `<name>.<n>.old` and puts the new one in
 the old files. The older service keeps the profiles it started. When the manager starts, it asks an older service to
 end as soon as no profile runs, and the next connection starts the installed one.
 
+## Without a certificate
+
+The installer and the programs carry no certificate that Windows knows. The signature of the updates is another thing:
+the program checks it, Windows does not. Two parts of Windows look at certificates:
+
+- **SmartScreen** warns about an unknown publisher when a downloaded installer is opened. "More info", then "Run
+  anyway" goes on.
+- **Smart App Control**, on some computers with Windows 11, blocks every unsigned program that Microsoft does not know
+  yet, and has no exception for a single program. Where it is on, Luzarix Browser cannot be installed. Settings says
+  whether it is on: Windows Security, App & browser control.
+
 ## Removing it
 
 The uninstaller stops the running profiles with their data saved, ends the service and deletes the program. The folder

@@ -7,7 +7,7 @@ use lb_api::methods::proxies::list::ProxiesList;
 use lb_api::methods::proxies::list::{ProxyList, ProxyListParams};
 use lb_server::{CallContext, MethodTable};
 
-use crate::convert::proxy_info;
+use crate::convert::proxy_infos;
 use crate::errors::from_store;
 
 use crate::errors::ApiResult;
@@ -55,7 +55,7 @@ fn handle(
     let next = (start + page.len() < all.len())
         .then(|| Cursor(page.last().map(|r| r.id.to_string()).unwrap_or_default()));
     Ok(ProxyList {
-        proxies: page.iter().map(|r| proxy_info(service, r)).collect(),
+        proxies: proxy_infos(service, &page),
         total,
         next,
     })

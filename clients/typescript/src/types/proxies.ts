@@ -7,6 +7,12 @@ import type { ProxyUrl, Timestamp } from './common_3.ts';
 /** The family of systems whose TCP handshake a site sees. */
 export type ExitSystem = 'windows' | 'linux' | 'apple';
 
+/** `proxy.changed`: proxies were added, changed or removed (`proxies.list` has the list as it is now). */
+export interface ProxiesChanged {
+  /** Client whose call caused it; absent when the service itself did. */
+  by?: string | null;
+}
+
 /** Params of `proxies.add`. */
 export interface ProxyAddParams {
   /** The proxy. */

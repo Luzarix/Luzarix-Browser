@@ -17,6 +17,13 @@ const (
 	ExitSystemApple ExitSystem = "apple"
 )
 
+// ProxiesChanged: `proxy.changed`: proxies were added, changed or removed (`proxies.list` has the list as it is
+// now).
+type ProxiesChanged struct {
+	// Client whose call caused it; absent when the service itself did.
+	By *string `json:"by,omitzero"`
+}
+
 // ProxyAddParams: Params of `proxies.add`.
 type ProxyAddParams struct {
 	// The proxy.

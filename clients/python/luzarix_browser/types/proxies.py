@@ -16,6 +16,12 @@ if TYPE_CHECKING:
 ExitSystem = Literal["windows", "linux", "apple"]
 
 
+# `proxy.changed`: proxies were added, changed or removed (`proxies.list` has the list as it is now).
+class ProxiesChanged(TypedDict):
+    # Client whose call caused it; absent when the service itself did.
+    by: NotRequired[str | None]
+
+
 # Params of `proxies.add`.
 class ProxyAddParams(TypedDict):
     # The proxy.

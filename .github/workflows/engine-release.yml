@@ -123,8 +123,32 @@ jobs:
       package_run: ${{ inputs.package_run }}
       sha: ${{ inputs.sha }}
 
+  # An engine the antivirus of Windows deletes starts nobody's profile.
+  antivirus:
+    if: ${{ !inputs.only }}
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+      - uses: ./.github/actions/engine-env
+      - name: Fetch the package
+        uses: actions/download-artifact@v8
+        with:
+          name: engine-package
+          path: ${{ env.PACKAGE }}
+          run-id: ${{ inputs.package_run }}
+          github-token: ${{ github.token }}
+      - name: Unpack the engine as a user gets it
+        shell: bash
+        run: 7z x -y -bso0 -bsp0 "-o$ENGINE_UNPACKED" "$PACKAGE"/luzarix-browser-engine-*-windows-x86_64.zip
+      - name: Ask Microsoft Defender about it
+        shell: bash
+        run: python ci/virus_check.py "$ENGINE_UNPACKED"
+
   release:
-    needs: [checks, fingerprint]
+    needs: [checks, fingerprint, antivirus]
     concurrency: engine-channel
     # Failed checks are summed up and reported as well.
     if: ${{ !cancelled() && !inputs.only }}
@@ -166,6 +190,12 @@ jobs:
         shell: bash
         run: |
           echo "The engine passed its checks, but it is not known yet what it changes for a page: docs/ci.md, \"What a new Chrome changes for a page\"." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - name: Stop when an antivirus takes the engine for a virus
+        if: needs.antivirus.result != 'success'
+        shell: bash
+        run: |
+          echo "Microsoft Defender would delete this engine, or could not be asked: docs/ci.md, \"When an antivirus is wrong\"." >> "$GITHUB_STEP_SUMMARY"
           exit 1
       - name: Fetch what the comparisons found
         uses: actions/download-artifact@v8

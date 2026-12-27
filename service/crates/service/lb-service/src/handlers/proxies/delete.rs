@@ -52,5 +52,6 @@ fn handle(service: &Service, context: &CallContext, params: ProxyDeleteParams) -
         .secrets
         .set_proxy_password(&params.proxy.0.to_string(), None)
         .map_err(from_store)?;
+    super::announce_change(service, &context.client);
     Ok(Empty {})
 }

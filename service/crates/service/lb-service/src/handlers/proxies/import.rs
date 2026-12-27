@@ -9,7 +9,7 @@ use lb_api::methods::proxies::import::{ProxyImportParams, ProxyImportResult, Ski
 use lb_api::methods::proxies::info::{ProxyInfo, ProxyProtocol};
 use lb_diag::Secret;
 use lb_profile_schema::network::ProxyId;
-use lb_server::MethodTable;
+use lb_server::{CallContext, MethodTable};
 use lb_store::proxies::ProxyRecord;
 
 use crate::errors::{ApiResult, from_store};
@@ -18,9 +18,9 @@ use crate::service::Service;
 
 pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     let service = service.clone();
-    table.register::<ProxiesImport, _, _>(move |_context, params| {
+    table.register::<ProxiesImport, _, _>(move |context, params| {
         let service = service.clone();
-        async move { handle(&service, params) }
+        async move { handle(&service, &context, params) }
     });
 }
 
@@ -106,7 +106,11 @@ impl Batch {
     }
 }
 
-fn handle(service: &Service, params: ProxyImportParams) -> ApiResult<ProxyImportResult> {
+fn handle(
+    service: &Service,
+    context: &CallContext,
+    params: ProxyImportParams,
+) -> ApiResult<ProxyImportResult> {
     let default = params.default_protocol.unwrap_or(ProxyProtocol::Http);
     let known = service
         .proxies
@@ -133,6 +137,9 @@ fn handle(service: &Service, params: ProxyImportParams) -> ApiResult<ProxyImport
         .proxies
         .put_many(batch.records)
         .map_err(from_store)?;
+    if !batch.added.is_empty() {
+        super::announce_change(service, &context.client);
+    }
     Ok(ProxyImportResult {
         added: batch.added,
         skipped: batch.skipped,

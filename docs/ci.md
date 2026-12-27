@@ -184,6 +184,19 @@ manifest says which. When an engine turns out to be recognisable all the same, `
 4. Start the rehearsal (`engine-build`, option `smoke`), then the first build: run `engine-build` by hand. The nightly
    run, the supervisor and `chrome-watch` take over from there.
 
+## When an antivirus is wrong
+
+`ci/virus_check.py` asks Microsoft Defender, with the signatures of the day, about every engine (`engine-release`) and
+every installer with its programs (`program-build`). A file it takes for a virus is not released: Windows would delete
+it from people's computers.
+
+1. Look at what it names. A real finding (a changed file, a library with a history) is repaired.
+2. A false alarm is reported by the maker of the file, as a software developer, at
+   <https://www.microsoft.com/wdsi/filesubmission>. The answer takes some days and holds for these files only.
+3. Repeat the workflow on the same package (`package_run`) when Microsoft has taken the alarm back.
+
+Other antiviruses are not asked. When somebody reports one, its maker has a form of the same kind.
+
 ## Limits and what to expect
 
 - A free standard Windows runner shows 2 cores / 4 logical processors and 16 GB (measured with `runner-probe`); a full

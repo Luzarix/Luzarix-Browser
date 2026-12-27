@@ -120,6 +120,13 @@ def test_the_pieces_of_a_hello_are_joined_when_all_are_there():
                                                                                           "0xf": "4 bytes"}
 
 
+def test_the_reserved_parameter_reads_the_same_whatever_its_id_and_length():
+    # 27 + 31 * n are the reserved ids (RFC 9000, 18.1); Chrome draws one of them and up to 15 bytes for every hello.
+    short, long = bytes.fromhex("1b01aa010480007530"), bytes.fromhex("3a03aabbcc010480007530")
+    assert client_hello.transport_parameters(short) == client_hello.transport_parameters(long)
+    assert client_hello.transport_parameters(short) == {"GREASE": "present", "0x1": "30000"}
+
+
 def test_the_listener_takes_hellos_and_outlives_what_is_none():
     listener = drift_observe.Listener()
     port = listener.tcp.getsockname()[1]
