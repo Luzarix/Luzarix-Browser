@@ -13,6 +13,7 @@
 #include "content/public/browser/reload_type.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/referrer.h"
+#include "luzarix/browser/control/insecure_sites.h"
 #include "luzarix/browser/control/page_load.h"
 #include "luzarix/browser/control/page_lookup.h"
 #include "net/base/net_errors.h"
@@ -48,6 +49,12 @@ void Report(ContextRegistry* registry,
   }
   if (outcome.download) {
     std::move(fail).Run("navigation_failed", "the address is a download");
+    return;
+  }
+  if (AsksAboutInsecureSite(*outcome.page)) {
+    std::move(fail).Run("navigation_failed",
+                        "the site has no secure connection (HTTPS): the page "
+                        "asks whether to go on (dialogs.answer)");
     return;
   }
   if (outcome.error != net::OK) {

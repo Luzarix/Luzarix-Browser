@@ -18,11 +18,12 @@ import sys
 import tempfile
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 import common
 from lbc_host import EngineError, Host, Route
+from page_server import PageServer
 from tracer_check import MODEL
 
 PROFILE = "00000000-0000-4000-8000-00000000b406"
@@ -164,7 +165,7 @@ def permissions(ctx: Context, site: str) -> dict:
 
 
 def run(exe: Path, route: Route) -> dict:
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server = PageServer(Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     site = f"http://127.0.0.1:{server.server_port}"
     host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-context-")), route=route)

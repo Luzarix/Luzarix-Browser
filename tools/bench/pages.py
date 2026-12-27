@@ -79,11 +79,17 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+class PageServer(ThreadingHTTPServer):
+    """Room for every connection a browser opens at one moment: Python's own queue holds five and refuses the next."""
+
+    request_queue_size = 128
+
+
 class Site:
     """`with Site() as site: site.url("/shop/1")`."""
 
     def __enter__(self) -> "Site":
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server = PageServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
         self.server.clients = []
         threading.Thread(target=self.server.serve_forever, daemon=True).start()

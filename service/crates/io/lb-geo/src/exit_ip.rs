@@ -22,6 +22,10 @@ pub const DEFAULT_SERVICES: &[&str] = &[
     "https://ifconfig.me/ip",
 ];
 
+/// Tells its caller's address and is reached by an IPv6 address alone, as the engine reaches a site: the public resolver
+/// of Cloudflare.
+pub const IPV6_SERVICE: &str = "https://[2606:4700:4700::1111]/cdn-cgi/trace";
+
 /// The exit addresses found.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExitIps {
@@ -95,6 +99,20 @@ pub async fn exit_ips(
     })
 }
 
+/// The IPv6 address connections through `upstream` leave from, as `service` ([`IPV6_SERVICE`]) sees it; `None` when it
+/// opens none to an IPv6 address.
+pub async fn exit_ipv6(
+    upstream: Arc<dyn Upstream>,
+    service: &str,
+    extra_roots: &[Vec<u8>],
+    limit: Duration,
+) -> Option<IpAddr> {
+    let services = [service.to_string()];
+    let mut asking = ask_all(&upstream, &services, extra_roots, limit).ok()?;
+    let answer = asking.join_next().await?.ok()??;
+    answer.is_ipv6().then_some(answer)
+}
+
 /// Every service at once; dropping the set ends the questions still open.
 fn ask_all(
     upstream: &Arc<dyn Upstream>,
@@ -131,8 +149,12 @@ fn majority(answers: &[IpAddr], v4: bool) -> Option<IpAddr> {
         .map(|(ip, _)| ip)
 }
 
-/// One service's answer: the address it starts with.
+/// One service's answer: the address it starts with, or that of its line `ip=` (Cloudflare's `/cdn-cgi/trace`).
 async fn ask(upstream: &dyn Upstream, tls: &TlsConnector, url: &str) -> Option<IpAddr> {
     let answer = asking::get(upstream, tls, url).await?;
-    answer.split_whitespace().next()?.parse().ok()
+    let first = answer.split_whitespace().next()?.parse().ok();
+    first.or_else(|| {
+        let mut lines = answer.lines();
+        lines.find_map(|line| line.strip_prefix("ip=")?.trim().parse().ok())
+    })
 }

@@ -10,6 +10,7 @@
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "luzarix/network/closed_network.h"
+#include "luzarix/network/own_ports.h"
 #include "luzarix/network/relay_udp_socket.h"
 #include "net/base/address_list.h"
 #include "net/base/io_buffer.h"
@@ -67,10 +68,12 @@ int RelayUdpSocket::Listen(const net::IPEndPoint& address) {
       model_address_.AssignFromIPLiteral(ModelLanAddress())) {
     KnowLocalPort(local.port());
   }
-  control_ = std::make_unique<net::TCPClientSocket>(
+  auto control = std::make_unique<net::TCPClientSocket>(
       net::AddressList(net::IPEndPoint(gateway, port)), nullptr, nullptr,
       net_log_.net_log(), net_log_.source(),
       net::handles::kInvalidNetworkHandle);
+  BindToOwnPort(*control);
+  control_ = std::move(control);
   const int connected = control_->Connect(base::BindOnce(
       &RelayUdpSocket::OnControlConnected, weak_factory_.GetWeakPtr()));
   if (connected != net::ERR_IO_PENDING) {

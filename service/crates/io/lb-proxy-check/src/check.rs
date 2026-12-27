@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use lb_api::methods::proxies::info::{ProxyCheck, ProxyFailure, ProxyProtocol};
-use lb_geo::{GeoIpDb, SYSTEM_SERVICE, exit_system};
+use lb_geo::{GeoIpDb, IPV6_SERVICE, SYSTEM_SERVICES, exit_system};
 use lb_profile_schema::Timestamp;
 use lb_profile_schema::exit_system::ExitSystem;
 use lb_profile_schema::resolved::Exit;
@@ -24,8 +24,10 @@ use crate::route::{Asked, route_exit};
 pub struct Setup {
     /// "What is my IP" services.
     pub services: Vec<String>,
-    /// The service that shows a caller its TCP handshake (`None`: not asked).
-    pub system: Option<String>,
+    /// The service reached by an IPv6 address (empty: not asked).
+    pub ipv6: String,
+    /// The services that show a caller its TCP handshake (none: not asked).
+    pub system: Vec<String>,
     /// What an earlier check saw: the system is not asked for again while the exit address is the same.
     pub known: Option<(Vec<IpAddr>, ExitSystem)>,
     /// STUN servers that tell the address datagrams leave from.
@@ -41,7 +43,8 @@ impl Setup {
     pub fn new(services: Vec<String>) -> Setup {
         Setup {
             services,
-            system: Some(SYSTEM_SERVICE.into()),
+            ipv6: IPV6_SERVICE.into(),
+            system: SYSTEM_SERVICES.map(String::from).to_vec(),
             known: None,
             stun: stun_servers(),
             limit: Duration::from_secs(8),
@@ -54,7 +57,8 @@ impl Setup {
         let url = reqwest::Url::parse(service.trim()).ok()?;
         let usable = matches!(url.scheme(), "http" | "https") && url.has_host();
         usable.then(|| Setup {
-            system: None,
+            ipv6: String::new(),
+            system: Vec::new(),
             ..Setup::new(vec![url.into()])
         })
     }
@@ -149,7 +153,7 @@ fn placed(ips: &[IpAddr], udp: bool, database: &GeoIpDb) -> Option<Exit> {
     })
 }
 
-/// The system of the device behind `upstream`, when a service for it is set.
+/// The system of the device behind `upstream`, when services for it are set.
 async fn system_of(
     upstream: &Arc<dyn Upstream>,
     setup: &Setup,
@@ -158,8 +162,13 @@ async fn system_of(
     if let Some((_, system)) = setup.known.as_ref().filter(|(ips, _)| ips == exits) {
         return Some(*system);
     }
-    let service = setup.system.as_ref()?;
-    exit_system(upstream.clone(), service, &setup.extra_roots, setup.limit).await
+    exit_system(
+        upstream.clone(),
+        &setup.system,
+        &setup.extra_roots,
+        setup.limit,
+    )
+    .await
 }
 
 /// Checks the proxy behind `upstream` (of `protocol`); `database` is the GeoIP database (no place without one).
@@ -172,6 +181,7 @@ pub async fn check(
     let checked_at = now();
     let asked = Asked {
         services: &setup.services,
+        ipv6: &setup.ipv6,
         extra_roots: &setup.extra_roots,
         limit: setup.limit,
         stun: &setup.stun,

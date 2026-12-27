@@ -106,7 +106,7 @@ request ids for 10 minutes).
 | -32601 | `method_not_found` | no | No such method (`session.hello` lists the methods) |
 | -32602 | `invalid_params` | no | Params do not match the method's schema or break a rule outside it (`detail`: the member) |
 | -32603 | `internal_error` | no | A fault of the service; its log has the details |
-| -32001 | `invalid_state` | no | The profile's state does not allow it: not running, running, or handed over |
+| -32001 | `invalid_state` | no | The profile's state does not allow it: not running (its pages take no calls from the beginning of a stop on), running, or handed over |
 | -32002 | `not_supported` | no | This service, engine or computer cannot do it (yet); detail `local_only`: not over the network |
 | -32003 | `busy` | yes | Another operation holds the profile |
 | -32004 | `not_found` | no | No such profile, page, element, proxy, engine, download or contact |
@@ -205,7 +205,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `cookies` | `get`, `set`, `delete`, `import`, `export` | see schema | Running profile. Every attribute (partition, creation and access times); `set` counts the cookies stored (invalid ones are left out); import / export as JSON (`Cookie` objects; import also reads the exports of cookie extensions and automation tools: `expirationDate`, `httpOnly`, `sameSite`, `hostOnly`) or Netscape `cookies.txt` |
 | `storage` | `clear` | `{profile, types, origins?}` → `{count}` | `count`: the kinds cleared; session storage goes with local storage; with `origins`, cookies, HTTP cache and history of their registrable domains |
 | `downloads` | `list`, `set_dir`, `cancel` | `{profile}` / `{profile, path}` / `{profile, download}` | |
-| `dialogs` | `answer` | `{profile, page?, accept, text?, username?, password?}` → `{}` | After `dialog.opened`; `text` for a prompt, `username` and `password` for a login; for a permission `accept` is Allow or Block, kept for the site as Chrome keeps it |
+| `dialogs` | `answer` | `{profile, page?, accept, text?, username?, password?}` → `{}` | After `dialog.opened`; `text` for a prompt, `username` and `password` for a login; for a permission `accept` is Allow or Block, kept for the site as Chrome keeps it; for an `insecure_site` Continue or Go back: the profile remembers the site, so `pages.navigate` then loads it |
 | `permissions` | `set` | `{profile, origin, name, state}` → `{}` | The origin's site setting, as the user changes it in Chrome's settings; `prompt` returns it to the browser's default |
 | `network` | `log.subscribe` | `{profile, enabled, url_contains?}` → `{}` | `network.request` events of the profile's pages and workers: URL, method, status, timings — never bodies; ends with the connection |
 | | `rules.set` | `{profile, rules}` → `{count}` | Block, or set request headers |
@@ -223,13 +223,13 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 |---|---|---|
 | `profile.added`, `profile.updated` | `{profile: ProfileSummary, by?}` | Created, cloned, imported; changed |
 | `profile.removed` | `{id, by?}` | Deleted |
-| `profile.state` | `{id, status, engine?, error?, by?}` | `starting`, `running`, `stopping`, `stopped`, `crashed` |
+| `profile.state` | `{id, status, engine?, error?, by?}` | `starting`, `running`, `stopping`, `stopped`, `crashed`. A start ends in `running`, or in `crashed` or `stopped` with an `error`: `stopped` when its proxy does not answer ([network.md](network.md)), then nothing starts it again by itself |
 | `profile.warning` | `{id, source, message_key, args?}` | Validator, network protection, engine |
 | `profile.export_progress`, `profile.import_progress` | `{path, done_bytes, total_bytes?}` | During a transfer |
 | `page.created` | `{profile, page: PageInfo}` | A tab opened (by a call, a link or a script) |
 | `page.closed`, `page.navigated`, `page.loaded`, `page.title`, `page.cursor` | `{profile, page, ...}` | `cursor`: the CSS name of the cursor the page wants under the pointer (`url`: a picture of the page's own), told when it changes, for embedding applications that draw their own |
 | `page.crashed` | `{profile, page}` | A tab lost its document: its process crashed, ran out of memory or was ended from outside. The tab stays open; `pages.reload` or `pages.navigate` brings it back |
-| `dialog.opened` | `{profile, page, kind, message, default_text?, origin?, permissions?}` | Answer with `dialogs.answer`. `kind`: `alert`, `confirm`, `prompt`, `beforeunload`, `login` (the server `origin` asks for a name and a password; told again after a wrong one), or `permission`: `origin` asks for `permissions`; unanswered it stays open, as with a person who ignores it |
+| `dialog.opened` | `{profile, page, kind, message, default_text?, origin?, permissions?}` | Answer with `dialogs.answer`. `kind`: `alert`, `confirm`, `prompt`, `beforeunload`, `login` (the server `origin` asks for a name and a password; told again after a wrong one), `permission` (`origin` asks for `permissions`; unanswered it stays open, as with a person who ignores it), or `insecure_site`: Chrome asks before it loads the site `origin`, which has no HTTPS; the page is blank meanwhile, and the call that went there failed with `navigation_failed` |
 | `download.started`, `download.progress`, `download.finished` | `{profile, download \| id, ...}` | |
 | `extensions.changed` | `{profile, enabled}` | An extension was installed, removed, switched or pinned, by a call or by the user in the window; `enabled`: the ids that are on |
 | `tracer.changed` | `{profile, page, watch, revision}` | Watched model changed |

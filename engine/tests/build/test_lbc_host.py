@@ -44,6 +44,15 @@ def test_events_split_across_reads_arrive_whole():
     assert host.wait_event("page.created", 5)["page"]["id"] == "p1"
 
 
+def test_nobody_waits_for_an_engine_that_is_gone():
+    host = connected(lambda request: None)
+    threading.Timer(0.2, lambda: host._connection.incoming.put(None)).start()
+    for _ in range(2):  # the call that waits, and one that comes later
+        with pytest.raises(EngineError) as gone:
+            host.call("pages.list", {}, timeout=5)
+        assert gone.value.kind == "engine_gone"
+
+
 def test_a_request_from_the_engine_keeps_its_id():
     host = connected(lambda request: None, [b'{"jsonrpc":"2.0","id":1,"method":"host.hello","params":{"pid":7}}\n'])
     hello = host.wait_event("host.hello", 5)

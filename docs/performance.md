@@ -42,11 +42,13 @@ python tools/bench/bench.py --out <folder> --hidden <folder>/bench.log --lbd <lb
 
 ## Long run
 
-`tools/bench/soak.py` keeps many profiles browsing for hours (`--hours 24 --profiles 50`): pages, second tabs, the tracer,
-and every minute one profile that stops and starts again. A sample a minute goes to `samples.jsonl`; at the end `soak.json`
-says how much the service and the engines grew (last tenth of the run against the first, after ten minutes of warm-up),
-how many profiles crashed, and whether an engine process stayed behind. It ends early when less than 10 % of the
-computer's memory is free.
+`tools/bench/soak.py` keeps many profiles browsing for hours (`--hours 24 --profiles 120 --at-once 40`): pages, second
+tabs, the tracer, and every minute one profile stops and another starts, the one that has rested longest. A profile that
+comes back must find its data at the site and look like the same computer as the first time. A sample a minute goes to
+`samples.jsonl`; at the end `soak.json` says how much the service and the engines grew (last tenth of the run against the
+first, after ten minutes of warm-up), how many profiles crashed or came back changed, how many different computers the
+profiles look like, and whether an engine process stayed behind. It ends early when less than 10 % of the computer's
+memory is free.
 
 ## Failures
 

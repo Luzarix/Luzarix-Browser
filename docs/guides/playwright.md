@@ -56,3 +56,13 @@ somebody listens. What the client does inside the page is up to your script:
   at once.
 
 For many profiles or careful sites prefer the native API.
+
+## Sites without HTTPS
+
+Chrome asks its user before it loads a public site that has no HTTPS. The question is Chrome's own dialog, so
+`page.goto` fails with `ERR_BLOCKED_BY_CLIENT`. Answer it once with the native API; the profile remembers the site:
+
+```python
+browser.dialogs.answer(profile="Shop", accept=True)
+page.goto("http://plain.example.com/")
+```

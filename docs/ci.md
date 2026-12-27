@@ -12,7 +12,7 @@ once to switch it on.
 | `engine-build` | every night, by hand, and from `chrome-watch` | Builds the engine (a chain of runs) and packages it; then calls `engine-release`. |
 | `engine-release` | after every finished build; by hand to repeat it | Checks the package; signs it and publishes the release and the update channel only when publishing is on (below). |
 | `engine-supervisor` | every half hour and after every build run | Starts the next job of a chain that died on the way. |
-| `chrome-watch` | every six hours | Moves the engine to every new stable Chrome. |
+| `chrome-watch` | every six hours | Moves the engine to every new stable Chrome as soon as most people have it. |
 | `program-build` | a push that changes how the installer is made; by hand | Builds the installer of the program ([installer.md](installer.md)), installs, updates and removes it on the temporary machine, keeps it as the artifact `program`; signs and publishes it only when asked to and publishing is on (below). |
 | `manager-ui` | a push that changes the manager; by hand | Opens the manager's real windows on the machine's desktop with the fake engine and runs every script of `apps/manager/tests/ui/`; pictures of the screen in the artifact `manager-ui`. |
 | `runner-probe` | by hand | Measures a runner image: drives, cores, memory. |
@@ -35,8 +35,9 @@ A GitHub job lives six hours at most and a Chromium build takes about a day on t
 so a build is a chain of runs of `engine-build`:
 
 1. `plan` (a cheap Linux job) decides whether the run goes on: of two runs started together the older goes on; the
-   nightly run builds only when the engine's inputs (`engine/patches`, `engine/src`, the pins, the build arguments)
-   differ from those of the newest release (`ci_plan.py`). A build from scratch drops the state of an unfinished chain.
+   nightly run builds a release, so it builds only while releases are published (`LB_PUBLISH_RELEASES`) and the engine's
+   inputs (`engine/patches`, `engine/src`, the pins, the build arguments) differ from those of the newest one
+   (`ci_plan.py`). A build from scratch drops the state of an unfinished chain.
    It also writes `chain.json` (what this chain is: commit, branch, options, number of the job) for the supervisor.
 2. `stage` fetches the sources, applies the series, configures and builds with ninja for as long as the job may
    (`ci_stage.py`; 5 h 55 min minus 45 min to pack). The first run builds the files of our own code first (the compile
@@ -52,8 +53,8 @@ so a build is a chain of runs of `engine-build`:
 4. The run in which ninja finishes packages the engine (`package.py`: zip, symbols, profile file map, manifest), keeps
    it as the artifact `engine-package`, and keeps the finished tree as the build cache (below).
 5. `engine-release` unpacks the package as a user gets it and runs the engine checks of the `ci` profile
-   (`engine_checks.py --profile ci`): on a runner without a GPU, `frame_textures` is run and reported
-   but does not fail the run. When all pass and publishing is on, it signs the manifest with the release key, creates the
+   (`engine_checks.py --profile ci`), a third of them on each of three runners (`check_parts.py`), about a quarter of an
+   hour in all: on a runner without a GPU, `frame_textures` is run and reported but does not fail the run. When all pass and publishing is on, it signs the manifest with the release key, creates the
    release `engine-<chromium version>-lb<build>` with the files, and puts it at the head of `channel.json` in the release
    `engine-channel` (`ci_release.py`).
 
@@ -77,7 +78,8 @@ starts as soon as the older one has packaged its engine and only `engine-release
 
 - **Verdicts.** A failed job writes a verdict (`ci_verdict.py`, the artifact `verdict`): a compile error of ours, a patch
   that does not apply, or a restore that lost the earlier work gives the same result every time (no repeat, an issue
-  labelled `engine-build`); a download that broke, an upload that failed or a cut runner may pass on a repeat.
+  labelled `engine-build`); a download that broke, an upload that failed or a cut runner may pass on a repeat. The next
+  engine that passes all checks closes these issues.
 - **Supervisor.** Every job starts the next, but a job can die first; then the last state artifact is the only trace of
   a day of work. `engine-supervisor` finds such a chain and starts its next job from `chain.json` and the state
   (`ci_supervisor.py`). It leaves alone a chain stopped by a verdict, a run cancelled by hand, and a chain that has
@@ -98,8 +100,9 @@ run `engine-release` by hand with `package_run` (the build run) and `sha`; the p
 
 ## New Chrome versions
 
-`chrome-watch` asks Chrome's release service for the newest stable version and looks for the same tag in
-ungoogled-chromium and ungoogled-chromium-windows (`chrome_watch.py`). With both it:
+`chrome-watch` asks Google's version history for the newest stable version that at least half of all installations have
+(Google gives a new one to a few in a thousand first, and a profile that claims it then stands out) and looks for the
+same tag in ungoogled-chromium and ungoogled-chromium-windows (`chrome_watch.py`). With both it:
 
 1. moves the three pins (`engine/CHROMIUM_VERSION`, `UNGOOGLED_COMMIT`, `UNGOOGLED_WINDOWS_COMMIT`),
 2. carries the series over onto the new sources without a full tree (`rebase.py sparse`, then `refresh` writes every

@@ -1,9 +1,11 @@
 """A local STUN server (RFC 8489 Binding only) for the WebRTC leak test: it answers every Binding request with the
 address the request came from (XOR-MAPPED-ADDRESS) and remembers those addresses, so a check can tell which process
-sent them."""
+sent them. The answer takes the time of a way through the internet: one that comes at once can overtake the name the
+browser registers for the local address, and the candidates then come in an order no real server gives."""
 
 from __future__ import annotations
 
+import contextlib
 import socket
 import struct
 import threading
@@ -12,6 +14,7 @@ MAGIC = 0x2112A442
 BINDING_REQUEST = 0x0001
 BINDING_SUCCESS = 0x0101
 XOR_MAPPED_ADDRESS = 0x0020
+ROUND_TRIP_SECONDS = 0.03
 
 
 def binding_answer(request: bytes, source: tuple[str, int]) -> bytes | None:
@@ -48,7 +51,11 @@ class StunServer:
             answer = binding_answer(request, source)
             if answer is not None:
                 self.sources.append(source)
-                self.socket.sendto(answer, source)
+                threading.Timer(ROUND_TRIP_SECONDS, self._send, (answer, source)).start()
+
+    def _send(self, answer: bytes, source: tuple[str, int]) -> None:
+        with contextlib.suppress(OSError):
+            self.socket.sendto(answer, source)
 
     def close(self) -> None:
         self._open = False

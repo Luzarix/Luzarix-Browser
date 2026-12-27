@@ -16,7 +16,8 @@
 
 namespace content {
 class RenderFrameHost;
-}
+class WebContents;
+}  // namespace content
 
 namespace luzarix::tracer {
 
@@ -30,16 +31,18 @@ struct FrameDetails {
 using FrameDetailsCallback =
     base::OnceCallback<void(std::vector<FrameDetails> by_frame)>;
 
-// Asks the tracer helper of every frame of |tree| (found through
-// |documents|) for the details of its nodes — only the actionable ones when
-// |actionable_only| — and runs |done| with one entry per frame of |tree|.
 // The live frame behind tree.frames[|index|]; null when it went away.
 content::RenderFrameHost* FrameOf(
     const ContentTree& tree,
     const base::flat_map<std::string, content::WeakDocumentPtr>& documents,
     size_t index);
 
+// Asks the tracer helper of every frame of |tree|, the page's (found through
+// |documents|), for the details of its nodes — only the actionable ones when
+// |actionable_only| — and runs |done| with one entry per frame of |tree|; that
+// of a frame that went away or does not answer is empty (FrameAnswers).
 void CollectFrameDetails(
+    content::WebContents* page,
     const ContentTree& tree,
     const base::flat_map<std::string, content::WeakDocumentPtr>& documents,
     bool actionable_only,

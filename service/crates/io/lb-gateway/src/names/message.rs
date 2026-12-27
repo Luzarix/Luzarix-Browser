@@ -3,6 +3,8 @@
 
 use std::time::Duration;
 
+/// The type of an IPv6 address (AAAA).
+const IPV6_ADDRESS: u16 = 28;
 /// The record that carries options of the connection (EDNS), not data: its lifetime field means something else.
 const OPTIONS: u16 = 41;
 /// The longest an answer is kept, whatever it allows.
@@ -19,6 +21,46 @@ pub(super) fn numbered(mut message: Vec<u8>, query: &[u8]) -> Vec<u8> {
         place.copy_from_slice(number);
     }
     message
+}
+
+/// Whether `query` asks for the IPv6 addresses of a name.
+pub(super) fn asks_ipv6(query: &[u8]) -> bool {
+    let kind = after_name(query, 12).and_then(|at| u16_at(query, at));
+    u16_at(query, 4) == Some(1) && kind == Some(IPV6_ADDRESS)
+}
+
+/// The name `query` asks for.
+pub(super) fn host(query: &[u8]) -> Option<String> {
+    let mut labels = Vec::new();
+    let mut at = 12;
+    loop {
+        let length = usize::from(*query.get(at)?);
+        if length == 0 {
+            return Some(labels.join("."));
+        }
+        labels.push(String::from_utf8_lossy(query.get(at + 1..at + 1 + length)?).into_owned());
+        at += 1 + length;
+    }
+}
+
+/// The answer to `query` that there is no such name.
+pub(super) fn no_such_name(query: &[u8]) -> Vec<u8> {
+    let mut answer = none(query);
+    if let Some(code) = answer.get_mut(3) {
+        *code |= 3;
+    }
+    answer
+}
+
+/// The answer to `query` that its name has no such records.
+pub(super) fn none(query: &[u8]) -> Vec<u8> {
+    let end = after_name(query, 12).map_or(query.len(), |at| query.len().min(at + 4));
+    let mut answer = query[..end].to_vec();
+    if let Some(head) = answer.get_mut(2..12) {
+        // An answer (the wish for recursion stays), recursion available, no error; the question and nothing else.
+        head.copy_from_slice(&[0x80 | (head[0] & 0x01), 0x80, 0, 1, 0, 0, 0, 0, 0, 0]);
+    }
+    answer
 }
 
 fn u16_at(message: &[u8], at: usize) -> Option<u16> {
@@ -61,6 +103,21 @@ fn lifetimes(message: &[u8]) -> Option<Vec<usize>> {
         at += 10 + usize::from(u16_at(message, at + 8)?);
     }
     (at <= message.len()).then_some(found)
+}
+
+/// The largest answer whoever asked `query` takes over UDP: what the options of the query say, or else the 512 bytes of
+/// RFC 1035, which is Chrome's limit too.
+pub(crate) fn udp_room(query: &[u8]) -> usize {
+    let options = || {
+        let mut at = 12;
+        for _ in 0..u16_at(query, 4)? {
+            at = after_name(query, at)? + 4;
+        }
+        // A question has no other records before its options.
+        let at = after_name(query, at)?;
+        (u16_at(query, at)? == OPTIONS).then(|| u16_at(query, at + 2))?
+    };
+    usize::from(options().unwrap_or_default()).max(512)
 }
 
 /// How long `answer` may be kept: the shortest lifetime of its records. None for a failure, or an answer without any.
@@ -126,5 +183,32 @@ mod tests {
         assert_eq!(question(one), question(other));
         assert_eq!(numbered(b"\0\0answer".to_vec(), other), b"\x03\x04answer");
         assert_eq!(question(b"\x01"), b"");
+    }
+
+    #[test]
+    fn an_asker_says_how_much_it_takes_over_udp() {
+        let plain = b"\x12\x34\x01\0\0\x01\0\0\0\0\0\0\x04shop\x04test\0\0\x01\0\x01".to_vec();
+        assert_eq!(udp_room(&plain), 512, "Chrome");
+        let mut with_options = plain.clone();
+        with_options[11] = 1;
+        with_options.extend_from_slice(b"\0\0\x29\x04\xD0\0\0\0\0\0\0");
+        assert_eq!(udp_room(&with_options), 1232);
+        for end in 0..with_options.len() {
+            assert!(udp_room(&with_options[..end]) >= 512);
+        }
+    }
+
+    #[test]
+    fn a_question_for_ipv6_is_answered_with_none() {
+        let query = b"\x12\x34\x01\0\0\x01\0\0\0\0\0\x01\x04shop\x04test\0\0\x1C\0\x01\0\0\x29\x04\xD0\0\0\0\0\0\0";
+        assert!(asks_ipv6(query));
+        let expected = b"\x12\x34\x81\x80\0\x01\0\0\0\0\0\0\x04shop\x04test\0\0\x1C\0\x01";
+        assert_eq!(none(query), expected);
+        let mut other = query.to_vec();
+        other[24] = 0x01;
+        assert!(!asks_ipv6(&other), "the IPv4 address");
+        for end in 0..query.len() {
+            let _ = (asks_ipv6(&query[..end]), none(&query[..end]));
+        }
     }
 }

@@ -2,10 +2,12 @@
 
 `plan`: a run that continues a chain always goes on; a started one goes on unless an older engine build is still building
 (two chains would only compete for the runners; one that only checks its package does not count) and then drops the
-state of an unfinished chain; the nightly run goes on only when what makes an engine (`ci_channel.
-inputs_hash`) differs from the newest release's. `notes`: the release notes — the same hash and the checks table.
+state of an unfinished chain; the nightly run builds a release, so it goes on only while releases are published and
+what makes an engine (`ci_channel.inputs_hash`) differs from the newest one's.
+`notes`: the release notes — the same hash and the checks table.
 
 Usage: python engine/build/ci_plan.py plan --repository <owner/name> --run-id <id> --event <name> [--resume <run id>]
+                                          [--publishing true]
        python engine/build/ci_plan.py notes --checks <summary.md> --out <file>
 Writes `go` to $GITHUB_OUTPUT. Needs the GitHub CLI and `GH_TOKEN`.
 """
@@ -70,12 +72,15 @@ def drop_stale_states(repository: str) -> int:
     return len(stale)
 
 
-def decide(event: str, resume: str, busy: bool, inputs: str, released: str | None) -> tuple[bool, str]:
+def decide(event: str, resume: str, busy: bool, inputs: str, released: str | None,
+           publishing: bool) -> tuple[bool, str]:
     """Whether the run goes on, and why."""
     if resume:
         return True, f"continues the chain of run {resume}"
     if busy:
         return False, "another engine build is running"
+    if event == "schedule" and not publishing:
+        return False, "releases are held back: there is nothing to build at night"
     if event == "schedule" and inputs == released:
         return False, "the newest release was built from the same engine inputs"
     return True, "a new build"
@@ -102,6 +107,7 @@ def main(argv: list[str] | None = None) -> int:
     plan.add_argument("--run-id", type=int, required=True)
     plan.add_argument("--event", required=True)
     plan.add_argument("--resume", default="")
+    plan.add_argument("--publishing", default="", help="the variable LB_PUBLISH_RELEASES: anything but `true` is no")
     notes = commands.add_parser("notes")
     notes.add_argument("--checks", type=Path, required=True)
     notes.add_argument("--out", type=Path, required=True)
@@ -112,7 +118,8 @@ def main(argv: list[str] | None = None) -> int:
         args.out.write_text(notes_text(inputs, checks, Pins.read().chromium), encoding="utf-8", newline="\n")
         return 0
     go, why = decide(args.event, args.resume, bool(not args.resume and other_runs_active(args.repository, args.run_id)),
-                     inputs, released_inputs(args.repository) if args.event == "schedule" else None)
+                     inputs, released_inputs(args.repository) if args.event == "schedule" else None,
+                     args.publishing == "true")
     log(f"{'going on' if go else 'stopping'}: {why}")
     if go and not args.resume:
         log(f"{drop_stale_states(args.repository)} states of an earlier chain dropped")

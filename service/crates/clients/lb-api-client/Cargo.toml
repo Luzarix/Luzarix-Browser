@@ -12,8 +12,12 @@ workspace = true
 
 [dependencies]
 lb-api.workspace = true
+lb-calls.workspace = true
 lb-platform.workspace = true
 lb-rpc.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["io-util", "sync", "time", "rt"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "test-util"] }

@@ -144,6 +144,7 @@ class ContextRegistry {
                             std::vector<std::string> problems);
   void EmitExtensions(const std::string& profile_id,
                       std::vector<std::string> enabled);
+  // The first start page is seen, the others wait, as in Chrome.
   void LaunchContextTabs(OpenContext& ctx,
                          const std::vector<std::string>& start_urls);
   void FlushProfileState(Profile* profile, base::OnceClosure done);

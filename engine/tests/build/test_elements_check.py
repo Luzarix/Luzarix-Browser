@@ -16,7 +16,8 @@ SEEN = {
         "events": [["click", "half", True], ["click", "link", True]], "by ref": "free", "root": True,
         "no such node": "not_found", "at point": ["free", "cover", "inner"], "outside": {}},
     "files": {"no dialog": {"answered": False}, "open dialog": {"answered": True}, "chosen": ["one.txt", "two.txt"],
-              "change": ["change", "file", True]},
+              "change": ["change", "file", True], "heard below it": ["blur"], "heard": ["blur", "focus", "change"],
+              "picker": ["AbortError", True, "blur", "focus"]},
 }
 
 
@@ -29,7 +30,8 @@ def test_each_wrong_answer_is_named():
     seen["places"]["press"]["half"] = {"x": 60, "y": 160}
     seen["places"]["press"]["under"] = {"x": 60, "y": 100}
     seen["files"]["chosen"] = []
+    seen["files"]["picker"] = ["AbortError", False]
     assert elements_check.failures(seen) == [
         "half: pressed at {'x': 60, 'y': 160}, not in (150, 140, 220, 180)",
         "under: a place to press {'x': 60, 'y': 100}",
-        "the page reads the files"]
+        "the page reads the files", "a picker nobody answers is closed as by a person"]

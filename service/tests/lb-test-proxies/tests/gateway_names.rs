@@ -10,7 +10,7 @@ mod common;
 use std::collections::BTreeMap;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::atomic::Ordering;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use common::{address, options, server, settings, table};
 use lb_api::methods::proxies::info::ProxyProtocol;
@@ -25,7 +25,7 @@ use tokio::net::{TcpStream, UdpSocket};
 
 const PATIENCE: Duration = Duration::from_secs(5);
 const SHOP: Ipv4Addr = Ipv4Addr::new(203, 0, 113, 7);
-/// A query for the IPv4 address of `shop.test` with an EDNS record, as Chrome sends it.
+/// A query for the IPv4 address of `shop.test` with an EDNS record, which Chrome's DNS client leaves out.
 const QUERY: &[u8] =
     b"\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x01\x04shop\x04test\x00\x00\x01\x00\x01\
     \x00\x00\x29\x04\xd0\x00\x00\x00\x00\x00\x00";
@@ -137,6 +137,28 @@ async fn a_socks5_proxy_without_udp_leads_to_the_resolver_behind_it() {
 }
 
 #[tokio::test]
+async fn askers_that_do_not_wait_end_nothing_for_the_others() {
+    let behind = Behind::a(ProxyProtocol::Socks5, options(None, false)).await;
+    let endpoint = behind.endpoint().await;
+    for n in 0..5 {
+        let query = dns_wire::query(&format!("n{n}.test"), dns_wire::RecordType::A);
+        let gone = UdpSocket::bind(("127.0.0.1", 0)).await.expect("bind");
+        let query = query.expect("a name");
+        gone.send_to(&query, endpoint.address())
+            .await
+            .expect("send");
+    }
+    let all_asked = async {
+        while behind.resolver.seen.all().len() < 5 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    let asked = tokio::time::timeout(PATIENCE, all_asked).await;
+    asked.expect("every question went out");
+    is_the_shop(&over_udp(endpoint.address(), QUERY).await);
+}
+
+#[tokio::test]
 async fn many_names_at_once_travel_in_one_tunnel() {
     let behind = Behind::a(ProxyProtocol::Socks5, options(None, false)).await;
     let endpoint = behind.endpoint().await;
@@ -153,12 +175,54 @@ async fn many_names_at_once_travel_in_one_tunnel() {
 }
 
 #[tokio::test]
+async fn a_name_without_an_answer_keeps_the_tunnel_for_the_others() {
+    let behind = Behind::a(ProxyProtocol::Socks5, options(None, false)).await;
+    let endpoint = behind.endpoint().await;
+    let silent = dns_wire::query("ad.silent.test", dns_wire::RecordType::A).expect("a name");
+    let asker = UdpSocket::bind(("127.0.0.1", 0)).await.expect("bind");
+    asker
+        .send_to(&silent, endpoint.address())
+        .await
+        .expect("send");
+    // Longer than an answer may take: then the silent name is asked again.
+    let begun = Instant::now();
+    for n in 0.. {
+        let name = format!("n{n}.test");
+        let query = dns_wire::query(&name, dns_wire::RecordType::A).expect("a name");
+        over_udp(endpoint.address(), &query).await;
+        if begun.elapsed() > Duration::from_secs(6) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    let asked = behind.resolver.seen.all();
+    let again = asked.iter().filter(|name| *name == "ad.silent.test A");
+    assert_eq!(again.count(), 2, "asked again");
+    assert_eq!(behind.proxy.seen.all().len(), 1, "tunnels");
+}
+
+#[tokio::test]
 async fn a_name_is_asked_again_when_the_proxy_refuses() {
     let options = options(None, false);
     options.refusals.store(2, Ordering::Relaxed);
     let behind = Behind::a(ProxyProtocol::Socks5, options).await;
     is_the_shop(&over_udp(behind.endpoint().await.address(), QUERY).await);
     assert_eq!(behind.proxy.seen.all().len(), 3, "tries");
+}
+
+#[tokio::test]
+async fn a_connection_that_stalls_gets_another_beside_it() {
+    let options = options(None, false);
+    options.stalls.store(1, Ordering::Relaxed);
+    let behind = Behind::a(ProxyProtocol::Socks5, options).await;
+    let begun = Instant::now();
+    is_the_shop(&over_udp(behind.endpoint().await.address(), QUERY).await);
+    assert!(
+        begun.elapsed() < Duration::from_secs(3),
+        "{:?}",
+        begun.elapsed()
+    );
+    assert_eq!(behind.proxy.seen.all().len(), 2, "tries");
 }
 
 #[tokio::test]

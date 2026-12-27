@@ -48,11 +48,16 @@ COVERAGE: dict[str, Coverage] = {
     "clipboard": Coverage(checks=("clipboard",)),
     "chrome_surface": Coverage(checks=("chrome_surface",)),
     "built_in_ai": Coverage(checks=("built_in_ai",)),
+    "chrome_words": Coverage(checks=("words", "background")),
+    "owners_desktop": Coverage(checks=("unseen",)),
     "tls": Coverage(unseen="The TLS and HTTP/2 handshake is seen by the server only, not by a page's scripts; it is "
                            "compared with Chrome of the same version outside this report (WU-B9-05)."),
     "default_extension": Coverage(elsewhere="Not part of this report, which opens the engine without the service: the "
                                             "service puts the extension into a profile before its first start. "
                                             "Covered by the service's test `default_extension` (lb-fake-engine)."),
+    "trust_tokens": Coverage(elsewhere="Not part of this report, which opens the engine without the service: the "
+                                       "service fetches the keys and lays them into the host folder. "
+                                       "Covered by the service's test `trust_tokens` (lb-fake-engine)."),
 }
 
 _LINE = re.compile(r"^\|\s*(\d+)\s*\|\s*`(\w+)`\s*\|\s*(.*?)\s*\|")

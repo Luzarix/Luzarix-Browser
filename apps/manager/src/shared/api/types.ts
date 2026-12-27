@@ -32,7 +32,7 @@ export interface ProfileRow extends ProfileSummary {
   error?: string;
 }
 
-export type { ProxyCheck, ProxyExit, ProxyImportResult, ProxyInfo, ProxyProtocol } from "./proxy-types";
+export type { ExitSystem, ProxyCheck, ProxyExit, ProxyImportResult, ProxyInfo, ProxyProtocol } from "./proxy-types";
 export type { Draft } from "./draft";
 export type { LeakFinding, LeakReport, LeakVerdict } from "./leak-types";
 export type { RemoteAccessStatus } from "./remote-access-types";
@@ -87,6 +87,8 @@ export interface FingerprintRequest {
   /** Two-letter code of the country the device should fit (usually the proxy's exit). */
   country?: string;
   class?: DeviceClass;
+  /** The proxy the profile will use: those behind one get other numbers of processors. */
+  proxy?: string;
   /** Seed of the generator, kept as the profile's; random when absent. */
   seed?: string;
   /** Values the result must have. */

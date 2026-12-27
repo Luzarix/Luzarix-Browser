@@ -37,7 +37,7 @@ pub(crate) fn ip_services(settings: &ServiceSettings) -> Vec<String> {
     }
 }
 
-/// The user's own database when set, else the built-in DB-IP edition of this month (downloaded when missing).
+/// The user's own database when set, else the built-in DB-IP edition ([`crate::geoip`]).
 pub(crate) async fn database(
     service: &Service,
     settings: &ServiceSettings,
@@ -45,14 +45,7 @@ pub(crate) async fn database(
     let path = match &settings.geoip_database {
         Some(own) => PathBuf::from(&own.0),
         None if std::env::var_os(OFFLINE).is_some() => return Err("no lookups in tests".into()),
-        None => {
-            let _turn = service.geoip.fetching().await;
-            let folder = service.layout.root().join("catalog").join("geoip");
-            let today = time::OffsetDateTime::now_utc().date();
-            lb_geo::update::ensure(&folder, lb_geo::update::DBIP_SOURCE, today)
-                .await
-                .map_err(|e| e.to_string())?
-        }
+        None => crate::geoip::edition(service).await?,
     };
     service.geoip.read(path).await
 }

@@ -6,9 +6,10 @@
 #include <memory>
 #include <utility>
 
-#include "base/barrier_closure.h"
 #include "base/functional/bind.h"
+#include "base/memory/weak_ptr.h"
 #include "content/public/browser/render_frame_host.h"
+#include "luzarix/browser/tracer/frame_answers.h"
 #include "luzarix/browser/tracer/frame_details.h"
 #include "luzarix/common/mojom/tracer.mojom.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
@@ -19,25 +20,31 @@ namespace luzarix::tracer {
 
 namespace {
 
-// The answers so far; owned by the barrier's callback.
+// The answers so far; owned by the callback that runs once all came.
 struct Finds {
   std::vector<std::unique_ptr<mojo::AssociatedRemote<mojom::TracerAgent>>>
       remotes;
   std::vector<std::vector<int32_t>> by_frame;
   bool valid = true;
+  base::WeakPtrFactory<Finds> weak{this};
 };
 
-void OnFound(Finds* finds,
+void OnFound(base::WeakPtr<Finds> finds,
              size_t frame,
-             base::RepeatingClosure answered,
+             base::OnceClosure answered,
              bool valid,
              const std::vector<int32_t>& ids) {
+  if (!finds) {
+    return;
+  }
   finds->valid = finds->valid && valid;
   finds->by_frame[frame] = ids;
-  answered.Run();
+  std::move(answered).Run();
 }
 
 void OnAll(std::unique_ptr<Finds> finds, FrameFindsCallback done) {
+  // Whoever still owes an answer is no longer listened to.
+  finds->weak.InvalidateWeakPtrs();
   if (!finds->valid) {
     std::move(done).Run(std::nullopt);
     return;
@@ -48,6 +55,7 @@ void OnAll(std::unique_ptr<Finds> finds, FrameFindsCallback done) {
 }  // namespace
 
 void FindInFrames(
+    content::WebContents* page,
     const ContentTree& tree,
     const base::flat_map<std::string, content::WeakDocumentPtr>& documents,
     bool xpath,
@@ -57,15 +65,12 @@ void FindInFrames(
   const size_t frames = tree.frames.size();
   auto owned = std::make_unique<Finds>();
   owned->by_frame.resize(frames);
-  // Stays alive until the barrier's callback ran: after every answer.
-  Finds* finds = owned.get();
-  const base::RepeatingClosure answered = base::BarrierClosure(
-      static_cast<int>(frames),
-      base::BindOnce(&OnAll, std::move(owned), std::move(done)));
+  const base::WeakPtr<Finds> finds = owned->weak.GetWeakPtr();
+  auto* waiting = new FrameAnswers(
+      page, base::BindOnce(&OnAll, std::move(owned), std::move(done)));
   for (size_t index = 0; index < frames; ++index) {
     content::RenderFrameHost* frame = FrameOf(tree, documents, index);
     if (!frame) {
-      answered.Run();
       continue;
     }
     auto remote =
@@ -76,9 +81,10 @@ void FindInFrames(
     agent->FindElements(
         xpath, expression, limit,
         mojo::WrapCallbackWithDefaultInvokeIfNotRun(
-            base::BindOnce(&OnFound, base::Unretained(finds), index, answered),
+            base::BindOnce(&OnFound, finds, index, waiting->Expect(*frame)),
             true, std::vector<int32_t>()));
   }
+  waiting->AllAsked();
 }
 
 }  // namespace luzarix::tracer

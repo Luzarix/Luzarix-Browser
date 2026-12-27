@@ -80,6 +80,10 @@ void OnDetails(std::unique_ptr<Pending> pending,
     Fail(std::move(pending), SnapshotProblem::kNoContent);
     return;
   }
+  if (!details[0].frame) {
+    Fail(std::move(pending), SnapshotProblem::kNoAnswer);
+    return;
+  }
   const std::optional<NodeId>& root = pending->request.root;
   if (root && !details[root->frame].nodes.contains(root->dom_node_id)) {
     Fail(std::move(pending), SnapshotProblem::kNoSuchNode);
@@ -102,7 +106,7 @@ void Describe(std::unique_ptr<Pending> pending) {
   const bool selectors =
       raw->request.with_selectors && raw->request.scope != Scope::kText;
   CollectFrameDetails(
-      raw->tree, raw->content.document_identifiers,
+      raw->contents.get(), raw->tree, raw->content.document_identifiers,
       /*actionable_only=*/raw->request.scope == Scope::kInteractive &&
           !raw->request.root,
       selectors, base::BindOnce(&OnDetails, std::move(pending)));
@@ -145,13 +149,15 @@ void Find(std::unique_ptr<Pending> pending) {
   Pending* raw = pending.get();
   const NodeQuery& query = *raw->request.query;
   if (query.RunsInFrames()) {
-    FindInFrames(raw->tree, raw->content.document_identifiers,
+    FindInFrames(raw->contents.get(), raw->tree,
+                 raw->content.document_identifiers,
                  query.kind == NodeQuery::Kind::kXpath, query.value,
                  static_cast<uint32_t>(raw->request.max_nodes),
                  base::BindOnce(&OnFound, std::move(pending)));
     return;
   }
-  CollectFrameDetails(raw->tree, raw->content.document_identifiers,
+  CollectFrameDetails(raw->contents.get(), raw->tree,
+                      raw->content.document_identifiers,
                       /*actionable_only=*/false, /*with_selectors=*/false,
                       base::BindOnce(&OnAllDetails, std::move(pending)));
 }
@@ -180,7 +186,11 @@ void OnContent(std::unique_ptr<Pending> pending,
   if (!result.has_value() || !pending->contents) {
     LOG(ERROR) << "luzarix tracer: no page content"
                << (result.has_value() ? "" : ": " + result.error().message);
-    Fail(std::move(pending), SnapshotProblem::kNoContent);
+    using Status = optimization_guide::AIPageContentExtractionStatus;
+    const bool silent = !result.has_value() &&
+                        result.error().status == Status::kMainFrameTimeout;
+    Fail(std::move(pending),
+         silent ? SnapshotProblem::kNoAnswer : SnapshotProblem::kNoContent);
     return;
   }
   pending->extracted = base::TimeTicks::Now();

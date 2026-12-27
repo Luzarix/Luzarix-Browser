@@ -69,6 +69,9 @@ type FieldPath = string
 // Seed: 32 random bytes, base64 (standard alphabet, padded).
 type Seed = string
 
+// ProxyId: Identifier of a proxy in the service's proxy list (UUID).
+type ProxyId = string
+
 // FingerprintRequest: What to generate.
 type FingerprintRequest struct {
 	// Target OS; absent means the OS of this computer.
@@ -81,6 +84,10 @@ type FingerprintRequest struct {
 	Class *DeviceClass `json:"class,omitzero"`
 	// Seed of the generator, kept as the profile's seed; random when absent.
 	Seed *Seed `json:"seed,omitzero"`
+	// The proxy the profile will use (absent: none): sites take computers with as many processors for one when they
+	// come from one address, so another number is drawn than the profiles behind this proxy have. `profiles.create`
+	// and `profiles.clone` know the profile's own proxy and ignore this one.
+	Proxy *ProxyId `json:"proxy,omitzero"`
 	// Values the result must have.
 	Constraints *Constraints `json:"constraints,omitzero"`
 }
@@ -147,9 +154,6 @@ type Modifier = string
 
 // MouseButton: A mouse button.
 type MouseButton = string
-
-// ProxyId: Identifier of a proxy in the service's proxy list (UUID).
-type ProxyId = string
 
 // WebRtcMode: WebRTC behaviour. Local candidates are always masked by `.local` mDNS names, as in Chrome.
 type WebRtcMode string

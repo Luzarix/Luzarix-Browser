@@ -1,0 +1,60 @@
+diff --git a/third_party/search_engines_data/resources/definitions/prepopulated_engines.json b/third_party/search_engines_data/resources/definitions/prepopulated_engines.json
+--- a/third_party/search_engines_data/resources/definitions/prepopulated_engines.json
++++ b/third_party/search_engines_data/resources/definitions/prepopulated_engines.json
+@@ -173,14 +173,21 @@
+     },
+ 
+     "google": {
+-      "name": "No Search",
+-      "keyword": "nosearch",
+-      "favicon_url": "about:blank",
+-      "search_url": "http://{searchTerms}",
+-      "new_tab_url": "about:blank",
++      "name": "Google",
++      "keyword": "google.com",
++      "favicon_url": "https://www.google.com/images/branding/product/ico/googleg_alldp.ico",
++      "base_builtin_resource_id": "SEARCH_ENGINE_GOOGLE",
++      "search_url": "https://www.google.com/search?q={searchTerms}&{google:RLZ}{google:originalQueryForSuggestion}{google:assistedQueryStats}{google:searchFieldtrialParameter}{google:language}{google:prefetchSource}{google:searchClient}{google:sourceId}{google:searchSource}{google:contextualSearchVersion}ie={inputEncoding}",
++      "suggest_url": "https://www.google.com/complete/{google:suggestPath}?{google:searchFieldtrialParameter}client={google:suggestClient}&gs_ri={google:suggestRid}&xssi=t&q={searchTerms}&{google:inputType}{google:omniboxFocusType}{google:cursorPosition}{google:currentPageUrl}{google:pageClassification}{google:clientCacheTimeToLive}{google:searchVersion}{google:sessionToken}{google:prefetchQuery}sugkey={google:suggestAPIKeyParameter}",
++      "search_intent_params": ["si", "gs_ssp", "udm"],
++      "alternate_urls": [
++        "https://www.google.com/#q={searchTerms}",
++        "https://www.google.com/search#q={searchTerms}",
++        "https://www.google.com/webhp#q={searchTerms}",
++        "https://www.google.com/s#q={searchTerms}",
++        "https://www.google.com/s?q={searchTerms}"
++      ],
+       "type": "SEARCH_ENGINE_GOOGLE",
+-      "preconnect_to_search_url" : "ALLOWED",
+-      "prefetch_likely_navigations" : "ALLOWED",
+       "send_x_geo_header": true,
+       "id": 1
+     },
+diff --git a/components/search_engines/template_url.cc b/components/search_engines/template_url.cc
+--- a/components/search_engines/template_url.cc
++++ b/components/search_engines/template_url.cc
+@@ -1511,6 +1511,24 @@
+         break;
+ 
+       case GOOGLE_SEARCH_SOURCE: {
++        // Luzarix: as in Chrome.
++        DCHECK(!replacement.is_post_param);
++        using OEP = ::metrics::OmniboxEventProto;
++        std::string source_param;
++        const auto pc = search_terms_args.page_classification;
++        if (pc == OEP::NTP ||
++            pc == OEP::INSTANT_NTP_WITH_OMNIBOX_AS_STARTING_FOCUS ||
++            pc == OEP::SEARCH_RESULT_PAGE_NO_SEARCH_TERM_REPLACEMENT ||
++            pc == OEP::SEARCH_RESULT_PAGE_DOING_SEARCH_TERM_REPLACEMENT ||
++            pc == OEP::SEARCH_RESULT_PAGE_ON_CCT ||
++            pc == OEP::SRP_ZPS_PREFETCH || pc == OEP::OTHER) {
++          source_param = "chrome.ob";
++        } else if (pc == OEP::NTP_REALBOX) {
++          source_param = "chrome.rb";
++        }
++        if (!source_param.empty()) {
++          HandleReplacement("source", source_param, replacement, &url);
++        }
+         break;
+       }
+ 

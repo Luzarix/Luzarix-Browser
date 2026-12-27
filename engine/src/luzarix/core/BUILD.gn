@@ -20,6 +20,8 @@ source_set("core") {
     "audio/audio_output.h",
     "chrome/feature_switches.cc",
     "chrome/feature_switches.h",
+    "chrome/windows_programs.cc",
+    "chrome/windows_programs.h",
     "chrome/launches.h",
     "cpu/processors.cc",
     "cpu/processors.h",

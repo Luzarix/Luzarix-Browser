@@ -115,6 +115,25 @@ fn bytes_entry(
     }
 }
 
+/// What a profile has besides its data, in the order of the file.
+fn documents(source: &ProfileSource, with_proxy: bool) -> Vec<Planned> {
+    let proxy = source.proxy_json.as_ref().filter(|_| with_proxy);
+    let of = |kind, part, bytes: &[u8]| bytes_entry(source, kind, part, bytes.to_vec());
+    let mut all = vec![
+        of(
+            EntryKind::Passport,
+            TransferPart::Passport,
+            &source.profile_json,
+        ),
+        of(EntryKind::State, TransferPart::State, &source.state_json),
+        of(EntryKind::Key, TransferPart::Key, source.key.expose()),
+    ];
+    all.extend(proxy.map(|p| of(EntryKind::Proxy, TransferPart::Proxy, p.expose())));
+    let card = source.gpu_set_json.as_ref();
+    all.extend(card.map(|set| of(EntryKind::GpuSet, TransferPart::Passport, set)));
+    all
+}
+
 /// Plans every entry of `sources`.
 pub fn plan(
     request: &ExportRequest,
@@ -123,32 +142,8 @@ pub fn plan(
 ) -> TransferResult<Plan> {
     let mut plan = Plan::default();
     for (number, source) in sources.iter().enumerate() {
-        plan.entries.push(bytes_entry(
-            source,
-            EntryKind::Passport,
-            TransferPart::Passport,
-            source.profile_json.clone(),
-        ));
-        plan.entries.push(bytes_entry(
-            source,
-            EntryKind::State,
-            TransferPart::State,
-            source.state_json.clone(),
-        ));
-        plan.entries.push(bytes_entry(
-            source,
-            EntryKind::Key,
-            TransferPart::Key,
-            source.key.expose().to_vec(),
-        ));
-        if let Some(proxy) = source.proxy_json.as_ref().filter(|_| request.include.proxy) {
-            plan.entries.push(bytes_entry(
-                source,
-                EntryKind::Proxy,
-                TransferPart::Proxy,
-                proxy.expose().clone(),
-            ));
-        }
+        plan.entries
+            .extend(documents(source, request.include.proxy));
         let scratch = request.scratch.join(number.to_string());
         std::fs::create_dir_all(&scratch)
             .map_err(|e| TransferError::io("the scratch folder", &e))?;

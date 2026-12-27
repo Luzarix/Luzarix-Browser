@@ -3212,6 +3212,17 @@
           ],
           "description": "Seed of the generator, kept as the profile's seed; random when absent."
         },
+        "proxy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProxyId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The proxy the profile will use (absent: none): sites take computers with as many processors for one when they\ncome from one address, so another number is drawn than the profiles behind this proxy have. `profiles.create`\nand `profiles.clone` know the profile's own proxy and ignore this one."
+        },
         "constraints": {
           "$ref": "#/$defs/Constraints",
           "description": "Values the result must have.",
@@ -4370,6 +4381,17 @@
             }
           ],
           "description": "Exit country of the proxy, for the locale rules."
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProfileId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The profile the model belongs to: the others are held against it (`device.one_of_a_kind`). Absent: a profile\nstill to be made."
         }
       },
       "required": [
@@ -8898,7 +8920,7 @@
         },
         "accept": {
           "type": "boolean",
-          "description": "OK, Sign in or Allow (true); Cancel or Block (false)."
+          "description": "OK, Sign in, Allow or Continue to site (true); Cancel, Block or Go back (false)."
         },
         "text": {
           "type": [
@@ -9524,7 +9546,7 @@
             "string",
             "null"
           ],
-          "description": "Why a start failed or the engine stopped (`crashed`)."
+          "description": "Why a start failed or the engine stopped (`crashed`), or why nothing was started (`stopped`: the proxy of the\nprofile does not answer)."
         },
         "by": {
           "type": [
@@ -9822,7 +9844,7 @@
         },
         "message": {
           "type": "string",
-          "description": "Its message; what a `login` dialog or a `permission` prompt says, in the browser's language."
+          "description": "Its message; what Chrome's own dialog (`login`, `permission`, `insecure_site`) says, in the browser's language."
         },
         "default_text": {
           "type": [
@@ -9836,7 +9858,7 @@
             "string",
             "null"
           ],
-          "description": "Who asks for a `login` or a `permission` (`https://example.com`)."
+          "description": "Who asks for a `login` or a `permission` (`https://example.com`); the `insecure_site` (`http://example.com`)."
         },
         "permissions": {
           "type": "array",
@@ -9862,9 +9884,10 @@
         "prompt",
         "beforeunload",
         "login",
-        "permission"
+        "permission",
+        "insecure_site"
       ],
-      "description": "Kind of dialog."
+      "description": "Kind of dialog. `insecure_site`: Chrome asks, over a page that is blank meanwhile, before it loads a site without\nHTTPS."
     },
     "DownloadStarted": {
       "type": "object",

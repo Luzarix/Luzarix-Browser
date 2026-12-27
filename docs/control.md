@@ -64,7 +64,7 @@ One browser context per profile, named by the **profile's id** in every later ca
 
 | Method | Params → result | Notes |
 |---|---|---|
-| `contexts.open` | `{profile, model, network, data_key, paths, settings}` → `{}` | Opens restored tabs and start pages |
+| `contexts.open` | `{profile, model, network, data_key, paths, settings}` → `{}` | Opens restored tabs and start pages (the first of these is the one seen, as in Chrome) |
 | `contexts.close` | `{profile, flush?}` → `{}` | `flush` (default) writes cookies, storage and the session first |
 | `contexts.flush` | `{profile}` → `{}` | Writes cookies, storage and the session now |
 | `contexts.compact` | `{profile}` → `{before_bytes, after_bytes}` | Writes the LevelDB databases of the open profile anew; see below |
@@ -211,7 +211,7 @@ script runs in the page and nothing is scrolled, focused or chosen from outside.
 | `element.locate` | `{profile, page?, element}` → `{node, viewport, press?, scroller?, options}` | Where the element is now. `press`: a point a press reaches it at, by hit testing through frames, and the `area` around it where any press does (without a size only the point is sure); absent when it is out of view, covered or has no box. `scroller`: the visible box of the innermost scroller or frame around it. `options` of a `<select>`: `{value, label, selected, disabled}` |
 | `input.carry` | `{profile, page?, files, x, y}` → `{}` | The pointer comes into the page's window at this point with files, its left button held, as from a file manager: the moves of an `input.schedule` drag them on, the release drops them. `conflict` while something else is dragged |
 | `pages.marked` | `{profile, page?, marks: [{label, box}], format?, to?}` → `ImageResult` | The picture of `tracer.snapshot` with `marks`: the service names the boxes out of the page model, the engine draws them over its copy of the viewport |
-| `element.files` | `{profile, page?, files, wait_ms?, choosing_ms?}` → `{answered}` | Gives files to the file dialog the page has open or opens within `wait_ms`, `choosing_ms` after it opened. The service asks before the click, so the dialog never appears; without this call Chrome's own dialog opens in a visible window, and an offscreen page's waits unseen |
+| `element.files` | `{profile, page?, files, wait_ms?, choosing_ms?}` → `{answered}` | Gives files to the file dialog the page has open or opens within `wait_ms`, `choosing_ms` after it opened. The service asks before the click, so the dialog never appears; without this call Chrome's own dialog opens in a visible window, and an offscreen page's waits unseen. Under an offscreen dialog the page's window is not the active one (`blur`, then `focus` when it closes), as under a shown one; the pickers of the File System Access API, which this call does not answer, are cancelled after the time a person takes (1.4–4.2 s) |
 
 The service looks at the element until it stands ready (`timeout_ms`), looks once more when the pointer has arrived — an
 element that moved meanwhile is followed — and only then presses. A page too busy to answer at once keeps the pointer
@@ -233,6 +233,33 @@ question stays until it is answered (`dialogs.answer`), and an element under it 
 of the page alone (`pages.screenshot`) do not show these windows, its frames do ([`frames.md`](frames.md)). Check:
 `engine/build/menus_check.py`.
 
+**Sites without HTTPS.** Chrome tries HTTPS first and asks its user before it loads a public site that has none: a window
+of its own over a page that is blank meanwhile. `pages.navigate` fails with `navigation_failed` and says so,
+`dialog.opened` of kind `insecure_site` names the site, and `dialogs.answer` presses "Continue to site" (the page loads,
+and the profile remembers the site as Chrome does) or "Go back". Check: `engine/build/prompts_check.py`.
+
+**Windows nobody sees.** A page can open windows that are Chrome's or Windows' own: the print preview, the question
+whether a link may open a program, sharing, a passkey, a payment, and what it asks its user to choose: a device, a
+screen to capture or to cast to, a color of the screen, an identity document. An offscreen host shows none of them. The
+page meets what it would meet with a person who closes the window: it loses the focus where it does in Chrome, and after
+1.4 to 4.2 seconds gets it back with Chrome's own answer (`print()` returns, `share()` rejects with `AbortError`). No
+link starts a program of this computer, and a page is told only of the programs every Windows has: those the owner
+installed would be the same in all profiles. File dialogs are answered with `element.files`.
+
+**The owner's desktop.** An offscreen host leaves the computer it runs on alone and tells no page about its owner:
+
+| | Offscreen host |
+|---|---|
+| Notifications | kept as the Action Center keeps them (`getNotifications()` has them), none is shown |
+| Sound and speech | play at their pace, without volume |
+| Media keys, taskbar jump list | not taken, not written |
+| `IdleDetector` | the profile's user is at the computer, the screen is not locked |
+| Client certificates of Windows | none |
+| Screen wake lock | granted; the computer's own screen may go off |
+
+A visible host is a window of the owner's desktop and has all of these as Chrome does; only its notifications are shown
+by Chrome itself, because Windows shows none of a program that is not installed. Check: `engine/build/unseen_check.py`.
+
 **Focus.** One offscreen window of a profile is active at a time, as Windows has it, and its page alone has the focus;
 the focus of the computer's desktop is never touched, and the windows of another profile are not concerned. Keys go to
 the active window: to a bubble while it is open. A press, a key and `pages.activate` make the window of their page the
@@ -250,6 +277,13 @@ before (Chrome for Testing 159; `visibilitychange` never comes, `document.active
 `engine/build/focus_reference.json` has the events one by one, `engine/build/focus_check.py` compares an offscreen page
 with them. In a visible host the desktop says which window is active: input and `pages.activate` do not change it, so
 they never take the user's focus.
+
+**Input before the first paint.** Chrome drops a press, a key and a wheel as long as a page has drawn nothing: a person
+would not see what they press. Such input of the API waits, in its order, until the first drawing is on the screen
+(`PageInput`); after ten seconds without one it fails with `timeout`. A page therefore never sees a press ahead of its
+first paint, and no call gets lost without a word. Moves and releases do not wait. Every document tells of its first
+drawing as soon as it is there, so a press on a page that has long been shown comes when it was asked for. Checks:
+`engine/build/input_early.py`, `engine/build/pointer_check.py`.
 
 **Keys by value.** `input.key` and the keys of a schedule name a key by `code` or by `key`, the value it gives in the
 profile's keyboard layout (or else in the US one). The layouts are Windows' own (`tools/collector/keyboard_layouts.py`):

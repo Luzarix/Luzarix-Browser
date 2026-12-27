@@ -23,10 +23,12 @@ pub(super) fn follow(
     if profile.locale.languages.value().is_some() {
         return Ok(());
     }
-    let catalog = crate::fingerprint::catalog().map_err(|e| e.message)?;
+    let catalog = service.catalog.current();
     let language = lb_locale::computer(Some(country)).display;
     let mut device = profile.device.clone();
-    choose(&mut device, catalog, language, |path| locked(profile, path))?;
+    choose(&mut device, &catalog, language, |path| {
+        locked(profile, path)
+    })?;
     if device == profile.device {
         return Ok(());
     }
@@ -91,7 +93,7 @@ mod tests {
 
     #[test]
     fn sets_of_a_language_follow_the_country_unless_locked() {
-        let catalog = crate::fingerprint::catalog().expect("the built-in catalogue");
+        let catalog = lb_catalog::builtin::catalog().expect("the built-in catalogue");
         let mut german = device();
         choose(&mut german, catalog, "de-DE", |_| false).expect("sets");
         assert_eq!(german.fonts.set.0, "windows-11/de-DE");

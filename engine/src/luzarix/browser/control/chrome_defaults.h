@@ -10,9 +10,13 @@ namespace luzarix::control {
 
 // Gives the settings a page can notice Google Chrome's defaults again:
 // ungoogled-chromium turns them off, which breaks signing in with another
-// site's account and tells a page that this is not Chrome. A setting the user
-// changed stays as it is.
+// site's account and tells a page that this is not Chrome; and the address bar
+// looks as in Chrome. A setting the user changed stays as it is.
 void RestoreChromeDefaults(PrefService& preferences);
+
+// Nobody adds a profile or a guest in a window of the browser: only a context
+// has a device model (`local_state` is the host's).
+void RefuseOtherProfiles(PrefService& local_state);
 
 }  // namespace luzarix::control
 

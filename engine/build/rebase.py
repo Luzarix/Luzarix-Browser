@@ -36,13 +36,27 @@ from rebase_sparse import apply_ungoogled_layer, extract_files, substitute_domai
 from rebase_refresh import refreshed, write_series
 
 PATCHES = ENGINE / "patches"
-RELEASES = "https://chromiumdash.appspot.com/fetch_releases?channel=Stable&platform=Windows&num=1"
+RELEASES = ("https://versionhistory.googleapis.com/v1/chrome/platforms/win64/channels/stable/versions/all/releases"
+            "?filter=endtime=none&order_by=version%20desc&pageSize=50")
+# The share of all installations a version must have reached. Google gives a new one to a few in a thousand first, and a
+# profile that claims it then stands out.
+WIDESPREAD = 0.5
 HUNK = re.compile(r"Hunk #\d+ (succeeded|FAILED) at \d+(?: with fuzz (\d+))?(?: \(offset (-?\d+) lines?\))?")
 
 
-def next_versions() -> dict:
+def widespread(releases: list[dict]) -> str:
+    """The newest of the versions Google gives out now that most people have."""
+    return max((release["version"] for release in releases if release.get("fraction", 0) >= WIDESPREAD),
+               key=lambda version: [int(part) for part in version.split(".")])
+
+
+def stable_chrome() -> str:
     with urllib.request.urlopen(RELEASES) as response:
-        stable = json.loads(response.read().decode("utf-8"))[0]["version"]
+        return widespread(json.loads(response.read().decode("utf-8"))["releases"])
+
+
+def next_versions() -> dict:
+    stable = stable_chrome()
     tags = subprocess.run(["git", "ls-remote", "--tags", UNGOOGLED_URL], capture_output=True, text=True).stdout
     versions = sorted({m for m in re.findall(r"refs/tags/(\d+\.\d+\.\d+\.\d+-\d+)", tags)},
                       key=lambda tag: [int(part) for part in re.split(r"[.-]", tag)])

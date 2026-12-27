@@ -78,6 +78,7 @@ class Host:
         self._next_id = 100
         self._lock = threading.Lock()
         self._connection = None
+        self._closed = False
 
     def start(self, timeout: float = 60) -> dict:
         """Starts the engine and waits for `host.ready`; returns the `host.hello` params."""
@@ -107,6 +108,8 @@ class Host:
     def call(self, method: str, params: dict, timeout: float = 60):
         """Sends a request and waits for its answer; an error answer raises `EngineError`."""
         with self._lock:
+            if self._closed:
+                raise EngineError("engine_gone", "the engine closed its channel")
             request_id, self._next_id = self._next_id, self._next_id + 1
             answer: queue.Queue = queue.Queue()
             self._waiting[request_id] = answer
@@ -114,6 +117,7 @@ class Host:
         try:
             message = answer.get(timeout=timeout)
         except queue.Empty:
+            self.tell_stall(method)
             raise TimeoutError(f"{method}: no answer in {timeout} s") from None
         if "error" in message:
             error = message["error"]
@@ -158,6 +162,14 @@ class Host:
                 time.sleep(0.25)
         end_processes(self.host_dir.name)
 
+    def tell_stall(self, question: str) -> None:
+        """Keeps where the engine's processes stand, when the check is asked for it (`stall_dump`)."""
+        import stall_dump  # noqa: PLC0415
+        from engine_session import processes  # noqa: PLC0415
+
+        if os.environ.get(stall_dump.FOLDER):
+            stall_dump.save(processes(self.host_dir.name), question)
+
     def _alive(self) -> bool:
         from engine_session import processes  # noqa: PLC0415
 
@@ -172,17 +184,27 @@ class Host:
             try:
                 pending += self._connection.recv_bytes()
             except (EOFError, OSError):
-                self.events.put(("channel.closed", {}))
+                self._end()
                 return
             *lines, pending = pending.split(b"\n")
             for line in lines:
                 if line.strip():
                     self._dispatch(json.loads(line))
 
+    def _end(self) -> None:
+        """The engine is gone: nobody waits for its answers any longer."""
+        self.events.put(("channel.closed", {}))
+        gone = {"error": {"message": "the engine closed its channel", "data": {"kind": "engine_gone"}}}
+        with self._lock:
+            self._closed = True
+            for answer in self._waiting.values():
+                answer.put(gone)
+            self._waiting.clear()
+
     def _dispatch(self, message: dict) -> None:
         if "method" in message and "id" in message:
             self.events.put((message["method"], {**message.get("params", {}), "_id": message["id"]}))
         elif "method" in message:
             self.events.put((message["method"], message.get("params", {})))
-        elif message.get("id") in self._waiting:
-            self._waiting.pop(message["id"]).put(message)
+        elif answer := self._waiting.pop(message.get("id"), None):
+            answer.put(message)

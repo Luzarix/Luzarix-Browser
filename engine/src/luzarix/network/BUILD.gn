@@ -16,6 +16,19 @@ source_set("network") {
   deps = [ "//base" ]
 }
 
+# The engine's end of its connections to the gateway.
+source_set("own_ports") {
+  sources = [
+    "own_ports.cc",
+    "own_ports.h",
+  ]
+  public_deps = [ "//net" ]
+  deps = [
+    ":network",
+    "//base",
+  ]
+}
+
 # WebRTC's UDP sockets through the gateway's relay (//services/network uses
 # it; //net does not).
 source_set("relay_udp") {
@@ -28,6 +41,7 @@ source_set("relay_udp") {
   public_deps = [ "//net" ]
   deps = [
     ":network",
+    ":own_ports",
     "//base",
   ]
 }
@@ -62,6 +76,7 @@ source_set("transparent") {
   public_deps = [ "//net" ]
   deps = [
     ":network",
+    ":own_ports",
     ":relay_udp",
     "//base",
   ]

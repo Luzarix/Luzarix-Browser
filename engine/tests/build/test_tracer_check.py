@@ -44,3 +44,10 @@ def test_failures_name_missing_nodes_schema_errors_and_a_tracer_the_page_saw():
         "local: no sign_in", "https://a.example/ interactive schema: nodes: bad"]
     local["same_as_without_tracer"] = False
     assert "local: the page saw the tracer" in tracer_check.failures({"local": local})
+
+
+def test_a_late_answer_and_a_page_lost_beside_a_busy_frame_are_named():
+    calm = {"replaced_ms": 40.0, "busy_ms": 10100.0, "button": True}
+    assert tracer_check.failures({"restless": calm}) == []
+    assert tracer_check.failures({"restless": {"replaced_ms": 5100.0, "busy_ms": 10100.0, "button": False}}) == [
+        "restless: replaced_ms answered after 5100.0 ms", "restless: the page beside a busy frame is missing"]

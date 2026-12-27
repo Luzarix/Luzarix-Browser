@@ -1,6 +1,7 @@
 //! One engine connection: SOCKS5 with the route token as user name, then CONNECT, UDP ASSOCIATE or RESOLVE through the
 //! route's way. Unknown tokens, blocked routes and failing upstreams get a refusal; there is no other way out.
 
+use std::io::{self, ErrorKind};
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
 
@@ -10,8 +11,8 @@ use lb_socks::socks5::{
 };
 use lb_socks::{Address, Destination};
 use lb_upstream::wire::read_message;
-use lb_upstream::{Tunnel, Upstream, UpstreamError, UpstreamResult};
-use tokio::io::AsyncWriteExt;
+use lb_upstream::{UpstreamError, UpstreamResult};
+use tokio::io::{AsyncWriteExt, copy_bidirectional_with_sizes};
 use tokio::net::TcpStream;
 use tokio::sync::OwnedSemaphorePermit;
 
@@ -19,6 +20,8 @@ use crate::accounting::Counted;
 use crate::associate::associate;
 use crate::codes::reply_code;
 use crate::exit_move::{Pulse, left_behind};
+use crate::names::home::is_of_home;
+use crate::open::open;
 use crate::route::{Route, Routes, Way};
 use crate::{Limits, Shared};
 
@@ -111,6 +114,7 @@ async fn resolve(mut engine: TcpStream, route: &Route, target: &Destination) {
     };
     let resolved = match route.way() {
         Way::Upstream(_) if is_localhost(host) => Ok(vec![IpAddr::V4(Ipv4Addr::LOCALHOST)]),
+        Way::Upstream(_) if is_of_home(host) => route.names.addresses(route, host).await,
         Way::Upstream(upstream) => match upstream.resolve(host).await {
             Err(UpstreamError::ResolveUnsupported) => route.names.addresses(route, host).await,
             resolved => resolved,
@@ -139,19 +143,12 @@ async fn resolve(mut engine: TcpStream, route: &Route, target: &Destination) {
     }
 }
 
-/// A stream to `target`. A proxy is never asked for this computer: Chrome asks none either, and what is open on the
-/// proxy's computer would show in its place.
-async fn open(way: &dyn Upstream, target: &Destination) -> UpstreamResult<Tunnel> {
-    if target.address.is_this_computer() && !way.reaches_this_computer() {
-        return Err(UpstreamError::Refused(
-            "this computer is not behind the proxy".into(),
-        ));
-    }
-    match way.connect(target).await {
-        // Proxies whose exits are home connections lose one now and then: the next try takes another.
-        Err(UpstreamError::Unreached(_)) => way.connect(target).await,
-        opened => opened,
-    }
+/// Whether both sides came to an end of their own. HTTPS proxies often leave without the goodbye of TLS.
+fn in_order(copied: &io::Result<(u64, u64)>) -> bool {
+    copied
+        .as_ref()
+        .err()
+        .is_none_or(|broke| broke.kind() == ErrorKind::UnexpectedEof)
 }
 
 async fn connect(mut engine: TcpStream, route: &Route, target: &Destination, limits: &Limits) {
@@ -186,11 +183,15 @@ async fn connect(mut engine: TcpStream, route: &Route, target: &Destination, lim
     }
     let _open = route.traffic.open();
     let pulse = Pulse::default();
-    let mut engine = Counted::new(engine, &route.traffic, &pulse);
     let size = limits.buffer;
-    tokio::select! {
-        _ = tokio::io::copy_bidirectional_with_sizes(&mut engine, &mut tunnel, size, size) => {}
-        () = cut.cut() => {}
-        () = left_behind(&mut moves, &pulse) => {}
+    let mut counted = Counted::new(&mut engine, &route.traffic, &pulse);
+    let closed = tokio::select! {
+        copied = copy_bidirectional_with_sizes(&mut counted, &mut tunnel, size, size) => in_order(&copied),
+        () = cut.cut() => false,
+        () = left_behind(&mut moves, &pulse) => false,
+    };
+    if !closed {
+        // It broke: closed in order, half an answer would pass for a whole one.
+        let _ = engine.set_zero_linger();
     }
 }

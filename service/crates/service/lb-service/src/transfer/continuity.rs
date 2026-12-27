@@ -1,6 +1,6 @@
 //! Continuity of transferred profiles: the digest saved when a profile stops (`digest.json`, sent in the transfer
-//! file), the expected digest an import leaves (`expected-digest.json`), and the comparison at the recipient's first
-//! start — `profile.warning` per difference, the result in `continuity.json`.
+//! file), the expected digest an import leaves (`expected-digest.json`), and the comparison in the recipient's first
+//! run — `profile.warning` per difference, the result in `continuity.json`.
 
 use std::path::Path;
 
@@ -46,18 +46,24 @@ fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Option<T> {
     serde_json::from_slice(&std::fs::read(path).ok()?).ok()
 }
 
-/// Takes and saves the digest of a running profile (before it stops).
-pub async fn save_digest(service: &Service, id: &ProfileId, link: &EngineLink) {
+/// How long a digest is waited for: the engine answers within 15 s or says which part did not.
+const DIGEST_WAIT: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// The digest of a running profile, unless the engine cannot give it.
+async fn take_digest(id: &ProfileId, link: &EngineLink) -> Option<ContinuityDigest> {
     let target = ContextTarget { profile: *id };
     let call = link.call::<ContextsDigest>(&target);
-    // A stop never waits long for it: the engine answers within 15 s or says which part did not.
-    if let Ok(Ok(digest)) = tokio::time::timeout(DIGEST_WAIT, call).await {
-        write_json(&service.layout.profile(id).join(DIGEST), &digest);
-    }
+    tokio::time::timeout(DIGEST_WAIT, call).await.ok()?.ok()
 }
 
-/// How long a stop waits for the continuity digest.
-const DIGEST_WAIT: std::time::Duration = std::time::Duration::from_secs(20);
+/// Takes and saves the digest of a running profile (before it stops). A first run that ended before the comparison at
+/// its start is compared now.
+pub async fn save_digest(service: &Service, id: &ProfileId, link: &EngineLink) {
+    if let Some(digest) = take_digest(id, link).await {
+        write_json(&service.layout.profile(id).join(DIGEST), &digest);
+        settle(service, id, Some(&digest));
+    }
+}
 
 /// The digest saved at the last stop.
 pub fn saved_digest(service: &Service, id: &ProfileId) -> Option<ContinuityDigest> {
@@ -105,19 +111,27 @@ fn warn(service: &Service, id: &ProfileId, difference: &Difference) {
     });
 }
 
-/// At the first start after an import: compares and reports, then forgets the expectation.
+/// At the first start after an import: compares with what the profile has now.
 pub async fn check_first_start(service: &Service, id: &ProfileId, link: &EngineLink) {
+    let digest = take_digest(id, link).await;
+    settle(service, id, digest.as_ref());
+}
+
+/// Compares with the expectation of an import, reports, and forgets it. Without the digest that it asks for nothing is
+/// known, so it stays for the next one.
+fn settle(service: &Service, id: &ProfileId, now: Option<&ContinuityDigest>) {
     let folder = service.layout.profile(id);
     let Some(expected) = read_json::<Expected>(&folder.join(EXPECTED)) else {
         return;
     };
-    let mut differences = Vec::new();
-    if let Some(before) = &expected.digest
-        && let Ok(after) = link
-            .call::<ContextsDigest>(&ContextTarget { profile: *id })
-            .await
-    {
-        differences.extend(compare(before, &after, now_seconds()));
+    let mut differences = match (&expected.digest, now) {
+        (Some(before), Some(now)) => compare(before, now, now_seconds()),
+        (Some(_), None) => return,
+        (None, _) => Vec::new(),
+    };
+    // The digests of the start and of the stop may come at once: one of them is enough.
+    if std::fs::remove_file(folder.join(EXPECTED)).is_err() {
+        return;
     }
     if let Ok((profile, state)) = service.profiles.get(id) {
         let before = NetworkFacts {
@@ -138,10 +152,9 @@ pub async fn check_first_start(service: &Service, id: &ProfileId, link: &EngineL
         differences: differences.into_iter().map(|d| (d.key, d.args)).collect(),
     };
     write_json(&folder.join(OUTCOME), &outcome);
-    let _ = std::fs::remove_file(folder.join(EXPECTED));
 }
 
-/// The result of the first-start comparison, once there was one.
+/// The result of the comparison, once there was one.
 pub fn report(service: &Service, id: &ProfileId) -> Option<ContinuityReport> {
     let outcome: Outcome = read_json(&service.layout.profile(id).join(OUTCOME))?;
     let differences = outcome.differences.into_iter();
@@ -155,7 +168,7 @@ pub fn report(service: &Service, id: &ProfileId) -> Option<ContinuityReport> {
     })
 }
 
-/// Whether the profile still waits for its first-start comparison.
+/// Whether the profile still waits for its comparison.
 pub fn pending(service: &Service, id: &ProfileId) -> bool {
     service.layout.profile(id).join(EXPECTED).exists()
 }

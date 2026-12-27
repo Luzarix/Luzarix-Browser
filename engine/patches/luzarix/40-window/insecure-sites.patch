@@ -1,0 +1,42 @@
+diff --git a/chrome/browser/ssl/ask_before_http_dialog_controller.cc b/chrome/browser/ssl/ask_before_http_dialog_controller.cc
+--- a/chrome/browser/ssl/ask_before_http_dialog_controller.cc
++++ b/chrome/browser/ssl/ask_before_http_dialog_controller.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ssl/ask_before_http_dialog_controller.h"
++
++#include "luzarix/browser/hooks/dialog_events.h"  // Luzarix
+ 
+ #include <memory>
+ 
+@@ -33,6 +35,7 @@
+ #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
+ #include "ui/base/window_open_disposition_utils.h"
+ #include "ui/events/event.h"
++#include "url/origin.h"
+ 
+ #if !BUILDFLAG(IS_ANDROID)
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+@@ -253,6 +256,10 @@
+   views::View* focused_view = model_host->GetInitiallyFocusedView();
+   CHECK(focused_view);
+   focused_view->RequestFocus();
++  // Luzarix: lbc/1 `dialog.opened` (answered over the API).
++  luzarix::hooks::NotifyInsecureSite(
++      web_contents, l10n_util::GetStringUTF16(IDS_ABH_PROMPT_TITLE),
++      url::Origin::Create(request_url).Serialize());
+ #else
+   current_dialog_model_ = dialog_model.get();
+   ui::ModalDialogWrapper::ShowTabModal(std::move(dialog_model), window);
+diff --git a/chrome/browser/ssl/BUILD.gn b/chrome/browser/ssl/BUILD.gn
+--- a/chrome/browser/ssl/BUILD.gn
++++ b/chrome/browser/ssl/BUILD.gn
+@@ -139,6 +139,7 @@
+     "//components/password_manager/core/browser:metrics_util",
+     "//components/pref_registry",
+     "//components/safe_browsing/core/browser:safe_browsing_metrics_collector",
++    "//luzarix/browser/hooks:dialogs",
+   ]
+ 
+   if (enable_captive_portal_detection) {

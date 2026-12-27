@@ -6,12 +6,14 @@
   compared with a run that takes no model.
 - `sites`: reference sites over the network, one after another in one context; times of the interactive and the full
   scope, nodes, frames, cross-origin frames, shadow nodes.
+- `restless`: a page that is reloaded over and over, asked while its cross-site frame gets a process of its own, and one
+  whose cross-site frame never pauses: every question is answered, the first ones at once.
 Every model is validated against docs/tracer.schema.json.
 
 Pass: the local model holds every expected node, no model breaks the schema, the page saw the same with and without
-the tracer. Site times and sizes are reported.
+the tracer, no question stays without an answer. Site times and sizes are reported.
 
-Usage: python engine/build/tracer_check.py --out <folder> [--exe <chrome.exe>] [--only local|sites]
+Usage: python engine/build/tracer_check.py --out <folder> [--exe <chrome.exe>] [--only local|sites|restless]
 """
 
 from __future__ import annotations
@@ -41,6 +43,11 @@ SITES = ["https://en.wikipedia.org/wiki/Web_browser", "https://github.com/chromi
          "https://www.w3schools.com/html/html_iframe.asp", "https://www.microsoft.com/en-us/"]
 SETTLE_SECONDS = 8
 INTERACTIVE_REPEAT = 12
+# How often the page is reloaded (a frame is just being replaced in about one of ten); the longest answer (ms) then, and
+# with a frame that never pauses, which Chromium's extraction waits ten seconds for.
+RELOADS, AT_ONCE, WITH_A_BUSY_FRAME = 40, 3000, 17000
+RESTLESS = "<!doctype html><title>t</title><button>One</button><iframe src='{other}/{frame}'></iframe>"
+BUSY = b"<!doctype html><script>setTimeout(() => { while (true); }, 300);</script>"
 
 
 class Context:
@@ -119,6 +126,28 @@ def local(exe: Path, route: Route, validator) -> dict:
             "model": model}
 
 
+def restless(exe: Path, route: Route) -> dict:
+    """The longest answer in ms on a page that is replaced all the time and on one with a frame that never pauses."""
+    pages = Pages({"/cross.html": (TESTS / "cross.html").read_bytes(), "/busy.html": BUSY})
+    other = f"http://localhost:{pages.server.server_port}"
+    for name in ("cross", "busy"):
+        pages.pages[f"/{name}"] = RESTLESS.format(other=other, frame=f"{name}.html").encode()
+    context = Context(exe, route, pages.url("/cross"))
+    try:
+        longest = 0.0
+        for _ in range(RELOADS):
+            context.host.call("pages.reload", {"profile": PROFILE, "page": context.page, "wait": "commit"})
+            longest = max(longest, *context.snapshots("interactive", 1)[0])
+        context.host.call("pages.navigate", {"profile": PROFILE, "page": context.page, "url": pages.url("/busy")})
+        time.sleep(1)
+        times, model = context.snapshots("interactive", 1)
+        button = any(node.get("name") == "One" for node in model["nodes"])
+        return {"replaced_ms": longest, "busy_ms": times[0], "button": button}
+    finally:
+        context.close()
+        pages.close()
+
+
 def sites(exe: Path, route: Route, validator, urls: list[str]) -> list[dict]:
     results = []
     context = Context(exe, route, "about:blank")
@@ -150,6 +179,11 @@ def failures(result: dict) -> list[str]:
         found += [f"local schema: {e}" for e in result["local"]["schema_errors"]]
         if not result["local"]["same_as_without_tracer"]:
             found.append("local: the page saw the tracer")
+    if "restless" in result:
+        seen = result["restless"]
+        found += [f"restless: {name} answered after {seen[name]} ms"
+                  for name, most in (("replaced_ms", AT_ONCE), ("busy_ms", WITH_A_BUSY_FRAME)) if seen[name] > most]
+        found += [] if seen["button"] else ["restless: the page beside a busy frame is missing"]
     for entry in result.get("sites", []):
         for scope in ("interactive", "full"):
             found += [f"{entry['url']} {scope} schema: {e}" for e in entry.get(scope, {}).get("schema_errors", [])]
@@ -160,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--exe", type=Path, help="the engine (default: the dev build of the work root)")
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--only", choices=["local", "sites"])
+    parser.add_argument("--only", choices=["local", "sites", "restless"])
     args = parser.parse_args(argv)
     args.exe = args.exe or common.dev_exe()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -171,6 +205,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.only in (None, "local"):
             result["local"] = local(args.exe, route, validator)
             print(json.dumps({k: v for k, v in result["local"].items() if k != "model"}, indent=1), flush=True)
+        if args.only in (None, "restless"):
+            result["restless"] = restless(args.exe, route)
+            print(json.dumps(result["restless"]), flush=True)
         if args.only in (None, "sites"):
             result["sites"] = sites(args.exe, route, validator, SITES)
     finally:

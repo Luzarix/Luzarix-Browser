@@ -1,0 +1,13 @@
+diff --git a/chrome/browser/storage/persistent_storage_permission_context.cc b/chrome/browser/storage/persistent_storage_permission_context.cc
+--- a/chrome/browser/storage/persistent_storage_permission_context.cc
++++ b/chrome/browser/storage/persistent_storage_permission_context.cc
+@@ -119,6 +119,9 @@
+   std::set<std::string> installed_registerable_domains =
+       site_engagement::ImportantSitesUtil::GetInstalledRegisterableDomains(
+           Profile::FromBrowserContext(browser_context()));
++  // Luzarix: the web apps every Google Chrome comes with.
++  installed_registerable_domains.insert("google.com");
++  installed_registerable_domains.insert("youtube.com");
+   if (installed_registerable_domains.contains(registerable_domain)) {
+     NotifyPermissionSet(*request_data, std::move(callback),
+                         /*persist=*/true,

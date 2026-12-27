@@ -15,12 +15,13 @@ import json
 import sys
 import tempfile
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 import common
 from context_check import PROFILE, Context
 from lbc_host import Host, Route
+from page_server import PageServer
 from tracer_check import MODEL
 
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>rules</title><script>
@@ -98,7 +99,7 @@ def failures(seen: dict) -> list[str]:
 
 
 def run(exe: Path, route: Route) -> dict:
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server = PageServer(Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-rules-")), route=route)
     try:

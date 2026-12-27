@@ -58,14 +58,19 @@ env:
   GH_REPO: ${{ github.repository }}
 
 jobs:
-  release:
+  # The checks take half an hour one after another, so three runners share them (`engine/build/check_parts.py`).
+  checks:
+    name: checks ${{ matrix.part }}
     runs-on: windows-2025
-    timeout-minutes: 120
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-          fetch-depth: 0
       - uses: ./.github/actions/engine-env
       - name: Fetch the package
         uses: actions/download-artifact@v8
@@ -79,7 +84,42 @@ jobs:
         run: 7z x -y -bso0 -bsp0 "-o$ENGINE_UNPACKED" "$PACKAGE"/luzarix-browser-engine-*-windows-x86_64.zip
       - name: Engine checks
         shell: bash
-        run: python engine/build/engine_checks.py --profile ci --exe "$ENGINE_UNPACKED/chrome.exe" --out "$CHECKS_OUT"
+        run: |
+          python engine/build/engine_checks.py --profile ci --part "${{ matrix.part }}/3" \
+            --exe "$ENGINE_UNPACKED/chrome.exe" --out "$CHECKS_OUT"
+      - name: Keep the results and logs of this part
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: engine-checks-${{ matrix.part }}
+          path: ${{ env.CHECKS_OUT }}
+          retention-days: 1
+          overwrite: true
+          if-no-files-found: ignore
+
+  release:
+    needs: checks
+    # Failed checks are summed up and reported as well.
+    if: ${{ !cancelled() }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0
+      - uses: ./.github/actions/engine-env
+      - name: Fetch the results of all parts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: engine-checks-*
+          path: ${{ env.CHECKS_OUT }}
+          merge-multiple: true
+      - name: Sum the checks up
+        shell: bash
+        run: |
+          mkdir -p "$CHECKS_OUT"
+          python engine/build/engine_checks.py --out "$CHECKS_OUT" --join
       - name: Show the checks
         if: always()
         shell: bash
@@ -91,7 +131,16 @@ jobs:
           name: engine-checks
           path: ${{ env.CHECKS_OUT }}
           retention-days: 14
+          overwrite: true
           if-no-files-found: ignore
+      - name: Fetch the package
+        if: inputs.publish && vars.LB_PUBLISH_RELEASES == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: engine-package
+          path: ${{ env.PACKAGE }}
+          run-id: ${{ inputs.package_run }}
+          github-token: ${{ github.token }}
       - name: Release notes
         if: inputs.publish && vars.LB_PUBLISH_RELEASES == 'true'
         shell: bash
@@ -123,6 +172,12 @@ jobs:
             gh issue create --title "Engine $GITHUB_REF_NAME was released but cannot be merged" \
               --body "$DEFAULT_BRANCH has moved on since the branch was cut: merge $GITHUB_REF_NAME by hand."
           fi
+      - name: Close the issues of the builds this one replaces
+        shell: bash
+        run: |
+          for issue in $(gh issue list --label engine-build --state open --limit 100 --json number --jq '.[].number'); do
+            gh issue close "$issue" --comment "The engine of run ${{ inputs.package_run }} passed all checks."
+          done
       - name: Open an issue for the failure
         if: failure()
         shell: bash

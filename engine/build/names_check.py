@@ -108,9 +108,10 @@ def judged(seen: dict) -> dict[str, bool]:
             "the resolver behind the proxy was asked for the name": f"{site} A" in asked["resolver"],
             "the proxy saw tunnels to the resolver and to the page, no datagram":
             set(asked["proxy"]) == {seen["resolver"], seen["pages_at"]},
-            # null: this computer keeps no names (its DNS client service is off), so only the engine's log can tell.
+            # null: this computer keeps no names (its DNS client service is off), so only the engine's log can tell. A
+            # name Chrome's DNS client had no answer for in time is resolved "through the gateway": it stayed there.
             "this computer's resolver never heard the name": asked["system_resolver"] is not True
-            and not any(site in line for line in seen["log"])}
+            and not any(site in line and "through the gateway" not in line for line in seen["log"])}
 
 
 def main(argv: list[str] | None = None) -> int:

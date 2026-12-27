@@ -15,6 +15,7 @@
 #include "content/public/browser/javascript_dialog_manager.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_delegate.h"
+#include "luzarix/browser/control/insecure_sites.h"
 #include "luzarix/browser/control/login_prompts.h"
 #include "luzarix/browser/control/page_lookup.h"
 #include "luzarix/browser/control/permission_prompts.h"
@@ -102,6 +103,7 @@ void DispatchDialogMethod(ContextRegistry& registry,
   if (!answered &&
       !AnswerLoginPrompt(*page, *accept, params.FindString("username"),
                          params.FindString("password")) &&
+      !AnswerInsecureSite(*page, *accept) &&
       !AnswerPermissionPrompt(*page, *accept)) {
     std::move(fail).Run("not_found", "no dialog is open on the page");
     return;

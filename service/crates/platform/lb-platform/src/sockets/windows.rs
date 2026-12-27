@@ -6,6 +6,7 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::os::windows::io::AsRawSocket;
 use std::ptr;
 
+use socket2::SockRef;
 use tokio::net::TcpSocket;
 use windows_sys::Win32::Foundation::ERROR_INSUFFICIENT_BUFFER;
 use windows_sys::Win32::NetworkManagement::IpHelper::{
@@ -14,8 +15,9 @@ use windows_sys::Win32::NetworkManagement::IpHelper::{
     MIB_UDPROW_OWNER_PID, MIB_UNICASTIPADDRESS_TABLE, TCP_TABLE_OWNER_PID_ALL, UDP_TABLE_OWNER_PID,
 };
 use windows_sys::Win32::Networking::WinSock::{
-    AF_INET, AF_INET6, AF_UNSPEC, SIO_TCP_INITIAL_RTO, SOCKET, TCP_INITIAL_RTO_DEFAULT_RTT,
-    TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS, TCP_INITIAL_RTO_PARAMETERS, WSAIoctl,
+    AF_INET, AF_INET6, AF_UNSPEC, SIO_TCP_INITIAL_RTO, SO_RANDOMIZE_PORT, SOCKET, SOL_SOCKET,
+    TCP_INITIAL_RTO_DEFAULT_RTT, TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS,
+    TCP_INITIAL_RTO_PARAMETERS, WSAEADDRINUSE, WSAENOBUFS, WSAIoctl, setsockopt,
 };
 
 use super::Socket;
@@ -166,6 +168,28 @@ pub(super) fn take_first_refusal(socket: &TcpSocket) -> io::Result<()> {
         0 => Ok(()),
         _ => Err(io::Error::last_os_error()),
     }
+}
+
+pub(super) fn take_random_port(socket: SockRef<'_>) -> io::Result<()> {
+    let wanted = 1i32;
+    // SAFETY: the socket is open for the whole call; the option takes a number of four bytes, which is what is given.
+    let code = unsafe {
+        setsockopt(
+            socket.as_raw_socket() as SOCKET,
+            SOL_SOCKET,
+            SO_RANDOMIZE_PORT,
+            (&raw const wanted).cast(),
+            std::mem::size_of::<i32>() as i32,
+        )
+    };
+    match code {
+        0 => Ok(()),
+        _ => Err(io::Error::last_os_error()),
+    }
+}
+
+pub(super) fn is_refusal_of_port(error: &io::Error) -> bool {
+    matches!(error.raw_os_error(), Some(WSAENOBUFS | WSAEADDRINUSE))
 }
 
 fn address_of(

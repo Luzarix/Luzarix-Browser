@@ -30,17 +30,26 @@ and the speed.
   (factory clocks, coolers, power limits of laptops). A computer whose card is not listed is treated as before: any set of
   its vendor.
 - A claimed device is one that was sold. The cards of an architecture come with what is known of the computers sold with
-  them (`sold_in`): the logical processors of the weakest laptop, and screens no such laptop had. The generator puts
-  only such parts together. Where the profile may not claim that many processors, because the computer has fewer or fewer
+  them (`sold_in`): the logical processors and the memory of the weakest one, and screens none of them had. The generator
+  puts only such parts together. Where the profile may not claim that many processors, because the computer has fewer or fewer
   are wished for, it draws a desktop; it never raises the number. Only pairs that were not sold are closed, as far as data
   sheets show it (one custom-built laptop with a desktop processor is left out on purpose); what is not certain stays
-  possible, and a desktop card goes with everything.
+  possible.
+- The public statistics know every value alone, over desktops and laptops together. Drawn one by one they made desktops
+  with the panel of a Surface, two processors beside a GTX 1660, or 30 bits of colour without HDR: every value common, the
+  computer unheard of. So the weights ask how many of the computers with a value are of the class: for the screens by
+  their scale and shape, for the processors by an estimate kept beside the statistics (`desktops`); panels only laptops
+  have (`built_in`) do not go into a desktop, and memory grows with the processors. The validator warns about the same in
+  profiles changed by hand (`gpu.sold_together`, `screen.size_of_a_monitor`, `screen.color_depth_fits_hdr`,
+  `memory.enough_for_os`, `hardware.memory_within_host`).
 - Another card can still be chosen by hand. The validator then warns (`gpu.draws_like_host`), and refuses another vendor as
   before (`hardware.within_host`).
 - A profile "like this computer" keeps the computer's own card.
 
 ## Consequences
 
+- 3000 models on a computer with 6 logical processors have 265 different looks (what a site ties visits together by), and
+  100 profiles made there one after another have 100: a new profile looks at the existing ones first.
 - On a computer with a GTX 1660 profiles name seven desktop cards and, with 8 logical processors or more, ten of laptops.
   A computer with fewer makes desktops only, and refuses a laptop that is asked for.
 - Existing profiles keep their pinned set.
@@ -49,4 +58,4 @@ and the speed.
 - That two cards of one generation draw the same bit for bit rests on their common design, not on a measurement of each
   card. Where a detection site disagrees for a card, that card leaves the list.
 - Only NVIDIA's Turing cards are listed, because only one of them is recorded. A computer with another card needs a record
-  of its own first (`tools/collector`); its sisters then come from the table of its architecture.
+  of its own first, which the service makes since ADR 0017; its sisters then come from the table of its architecture.

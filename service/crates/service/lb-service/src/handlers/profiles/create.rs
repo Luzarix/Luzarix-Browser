@@ -20,7 +20,12 @@ pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     let service = service.clone();
     table.register::<ProfilesCreate, _, _>(move |context, params| {
         let service = service.clone();
-        async move { handle(&service, &context, params) }
+        async move {
+            if matches!(params.device, DeviceSource::Generate(_)) {
+                crate::own_gpu::known(&service).await;
+            }
+            handle(&service, &context, params)
+        }
     });
 }
 
@@ -30,20 +35,21 @@ fn handle(
     params: ProfileCreateParams,
 ) -> ApiResult<ProfileInfo> {
     let locks = super::locks::checked(params.locks)?;
+    let mut network = params.network;
+    if let Some(url) = &params.proxy_url {
+        network.proxy = Some(crate::handlers::proxies::add_url(service, url, None, Vec::new())?.id);
+    }
     let (device, noise) = match params.device {
         DeviceSource::Model(device) => {
             let seed = crate::fingerprint::seed(&Default::default())?;
             (*device, lb_generator::steps::seeds::noise(&seed))
         }
         DeviceSource::Generate(request) => {
-            let generated = crate::fingerprint::generate_distinct(service, &request)?;
+            let generated =
+                crate::fingerprint::generate_distinct(service, &request, network.proxy.as_ref())?;
             (generated.device, generated.noise)
         }
     };
-    let mut network = params.network;
-    if let Some(url) = &params.proxy_url {
-        network.proxy = Some(crate::handlers::proxies::add_url(service, url, None, Vec::new())?.id);
-    }
     let profile = Profile {
         schema: ProfileFormat::Lbp1,
         id: ProfileId(uuid::Uuid::new_v4()),

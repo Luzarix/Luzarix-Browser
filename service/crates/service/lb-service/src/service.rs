@@ -45,6 +45,12 @@ pub struct Service {
     pub(crate) target_names: Mutex<Option<crate::runtime::TargetNames>>,
     /// The GeoIP database, while it is needed.
     pub(crate) geoip: crate::runtime::geo_database::GeoDatabase,
+    /// Its editions on disk.
+    pub(crate) geoip_editions: crate::geoip::Editions,
+    /// The device catalogue, with this computer's own card.
+    pub catalog: crate::device_catalog::DeviceCatalog,
+    /// The loop that reads this computer's card.
+    pub own_gpu: crate::own_gpu::OwnGpu,
     /// Engine versions and updates.
     pub updates: Updates,
     /// Google's Widevine module for the engines.
@@ -53,6 +59,8 @@ pub struct Service {
     pub default_extension: crate::default_extension::DefaultExtension,
     /// Chrome's on-device translation for the engines.
     pub translation_models: crate::translation_models::TranslationModels,
+    /// The keys of the sites that give out Private State Tokens.
+    pub trust_tokens: crate::trust_tokens::TrustTokens,
     /// Video streams of pages.
     pub(crate) streams: crate::runtime::streams::Streams,
     /// DevTools endpoints of the running profiles.
@@ -86,16 +94,21 @@ impl Service {
                 "ended {orphans} engine hosts left by an earlier run"
             ));
         }
+        let (catalog, left_out) = crate::device_catalog::DeviceCatalog::open(layout.catalog())?;
+        problems.extend(left_out);
         let registry = Registry::open(layout.root().join("owners.json")).map_err(from_store)?;
         let settings = read_settings(&layout);
         let engines = layout.engines();
-        let widevine = crate::widevine::Widevine::new(layout.widevine());
-        let default_extension =
-            crate::default_extension::DefaultExtension::new(layout.default_extension());
-        let translation_models =
-            crate::translation_models::TranslationModels::new(layout.translate_kit());
         let (shutdown, _) = watch::channel(false);
         let service = Service {
+            widevine: crate::widevine::Widevine::new(layout.widevine()),
+            default_extension: crate::default_extension::DefaultExtension::new(
+                layout.default_extension(),
+            ),
+            translation_models: crate::translation_models::TranslationModels::new(
+                layout.translate_kit(),
+            ),
+            trust_tokens: crate::trust_tokens::TrustTokens::new(layout.trust_tokens()),
             proxies: ProxyStore::new(layout.clone()),
             secrets: SecretStore::new(layout.clone()),
             layout,
@@ -105,10 +118,10 @@ impl Service {
             gateway: lb_gateway::Gateway::new(lb_gateway::Limits::default()),
             target_names: Mutex::new(None),
             geoip: crate::runtime::geo_database::GeoDatabase::default(),
+            geoip_editions: crate::geoip::Editions::default(),
+            catalog,
+            own_gpu: crate::own_gpu::OwnGpu::default(),
             updates: Updates::from_build(),
-            widevine,
-            default_extension,
-            translation_models,
             streams: crate::runtime::streams::Streams::default(),
             cdp: crate::runtime::cdp::CdpEndpoints::default(),
             pointers: crate::runtime::pointers::Pointers::default(),
@@ -121,6 +134,7 @@ impl Service {
             shutdown,
         };
         crate::transfer::clean_scratch(&service);
+        crate::own_gpu::clean_scratch(&service);
         Ok((Arc::new(service), problems))
     }
 

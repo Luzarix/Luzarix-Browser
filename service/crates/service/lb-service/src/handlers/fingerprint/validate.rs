@@ -23,10 +23,13 @@ fn handle(
     context: &CallContext,
     params: ValidateParams,
 ) -> ApiResult<ValidationReport> {
-    let _ = (service, context);
+    let _ = context;
     let mut profile = shell(params.device, params.locale, params.network);
+    if let Some(id) = params.profile {
+        profile.id = id;
+    }
     if let Some(diagnostics) = params.diagnostics {
         profile.diagnostics = diagnostics;
     }
-    report(&profile, None, params.exit_country.as_ref())
+    report(service, &profile, None, params.exit_country.as_ref())
 }

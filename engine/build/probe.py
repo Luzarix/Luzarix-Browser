@@ -16,10 +16,11 @@ import sys
 import tempfile
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 import common
+from page_server import PageServer
 
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>probe</title><h1 id="h">Luzarix probe</h1><script>
 (async () => {
@@ -37,7 +38,7 @@ PAGE = b"""<!doctype html><meta charset="utf-8"><title>probe</title><h1 id="h">L
 WAIT_SECONDS = 60
 
 
-def serve(reports: list) -> HTTPServer:
+def serve(reports: list) -> PageServer:
     """A loopback server: the page for GET, the report for POST."""
 
     class Handler(BaseHTTPRequestHandler):
@@ -55,7 +56,7 @@ def serve(reports: list) -> HTTPServer:
         def log_message(self, *args):
             pass
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server = PageServer(Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 

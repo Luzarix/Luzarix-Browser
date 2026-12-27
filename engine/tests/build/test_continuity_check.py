@@ -1,5 +1,7 @@
 """`continuity_check.py`: the rules about the digests and the compaction."""
 
+import contextlib
+import sqlite3
 from types import SimpleNamespace
 
 import continuity_check as check
@@ -12,7 +14,7 @@ def fact(kind: str) -> dict:
 
 def judged(monkeypatch, before: dict, after: dict, compacted=(3_000_000, 10_000), plain=(), outside=(),
            bound=("b1", "b2")) -> dict[str, bool]:
-    monkeypatch.setattr(check, "stored_tags", lambda folder: {"l10"})
+    monkeypatch.setattr(check, "stored", lambda folder, database, question: [b"l10 sealed"])
     monkeypatch.setattr(check, "preferences_reset", lambda folder: False)
     monkeypatch.setattr(check, "model_seen", lambda report: True)
     monkeypatch.setattr(check.file_map, "unmapped", lambda folder: list(outside))
@@ -33,6 +35,25 @@ BOTH = (fact("strict_transport"), fact("alternative_service"))
 
 def test_facts_written_after_the_first_digest_are_no_difference(monkeypatch):
     assert all(judged(monkeypatch, digest(BOTH[0]), digest(*BOTH)).values())
+
+
+def test_values_sealed_by_the_computer_are_found(tmp_path):
+    network = tmp_path / "Default" / "Network"
+    network.mkdir(parents=True)
+
+    def fill(name: str, table: str, column: str, value: bytes) -> None:
+        with contextlib.closing(sqlite3.connect(network / name)) as database:
+            database.execute(f"CREATE TABLE {table} ({column} BLOB)")
+            database.execute(f"INSERT INTO {table} VALUES (?)", (value,))
+            database.commit()
+
+    fill("Cookies", "cookies", "encrypted_value", b"l10 sealed")
+    assert failed(check.under_the_data_key(tmp_path)) == ["the session's key under the data key"]
+    fill("Device Bound Sessions", "dbsc_session_tbl", "proto", b"\x0a\x04 a key of the TPM")
+    assert failed(check.under_the_data_key(tmp_path)) == ["the session's key under the data key"]
+    (network / "Device Bound Sessions").unlink()
+    fill("Device Bound Sessions", "dbsc_session_tbl", "proto", b"\x0a\x04l10 sealed")
+    assert failed(check.under_the_data_key(tmp_path)) == []
 
 
 def failed(checks: dict[str, bool]) -> list[str]:

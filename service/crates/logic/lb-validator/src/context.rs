@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use lb_catalog::Catalog;
 use lb_platform::host::HostFacts;
+use lb_profile_schema::device::look::Twins;
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::validation::{FieldPath, Finding, MessageKey, Rule};
 use lb_profile_schema::{Profile, ProfileState};
@@ -21,6 +22,8 @@ pub struct Context<'a> {
     pub host_os: Option<OsName>,
     /// Facts of that computer, when the check runs on it.
     pub host: Option<&'a HostFacts>,
+    /// The other profiles a site can take for the same computer.
+    pub twins: Twins,
 }
 
 impl Context<'_> {

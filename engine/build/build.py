@@ -15,6 +15,7 @@ import time
 from datetime import datetime
 
 from common import Layout, layout_for, log, read_json, write_json
+from process_tree import ProcessTree
 from vs_env import build_env
 
 STATS = "build-runs.json"
@@ -30,16 +31,15 @@ def ninja_command(layout: Layout, config: str, targets: list[str], keep_going: b
 
 
 def run_with_budget(command: list[str], cwd, env: dict, budget_minutes: float | None, log_path) -> int:
-    """Runs ninja, logging to `log_path`; ends it when the time budget is spent (exit code 124)."""
+    """Runs ninja, logging to `log_path`; ends it, with every compiler and linker it started, when the time budget is
+    spent (exit code 124)."""
     log(" ".join(command))
-    with open(log_path, "a", encoding="utf-8", errors="replace") as log_file:
-        process = subprocess.Popen(command, cwd=cwd, env=env, stdout=log_file, stderr=subprocess.STDOUT)
+    with (open(log_path, "a", encoding="utf-8", errors="replace") as log_file,
+          ProcessTree(command, cwd=cwd, env=env, stdout=log_file, stderr=subprocess.STDOUT) as ninja):
         try:
-            return process.wait(timeout=budget_minutes * 60 if budget_minutes else None)
+            return ninja.wait(budget_minutes * 60 if budget_minutes else None)
         except subprocess.TimeoutExpired:
-            process.terminate()
-            process.wait()
-            log("time budget spent; run again to continue")
+            log(f"time budget spent; ending {ninja.running()} processes; run again to continue")
             return 124
 
 

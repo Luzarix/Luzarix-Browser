@@ -50,6 +50,10 @@ async fn a_direct_route_resolves_names_for_the_engine() {
     );
     // An unknown name: host unreachable.
     assert_eq!(resolve(port, token.as_str(), "nowhere.test").await[1], 0x04);
+    // A name of the home network: the same, after the time Windows looks for it there.
+    let begun = std::time::Instant::now();
+    assert_eq!(resolve(port, token.as_str(), "printer").await[1], 0x04);
+    assert!(begun.elapsed() > std::time::Duration::from_secs(2));
     // No route token, no answer.
     assert!(resolve(port, "guess", ECHO).await.is_empty());
 }

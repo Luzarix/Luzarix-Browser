@@ -1,0 +1,46 @@
+diff --git a/net/url_request/url_request.cc b/net/url_request/url_request.cc
+--- a/net/url_request/url_request.cc
++++ b/net/url_request/url_request.cc
+@@ -69,6 +69,13 @@
+ // True if cookies are accepted by default.
+ bool g_default_can_use_cookies = true;
+ 
++// Luzarix: a site's own request, not one the browser makes by itself.
++bool AskedByASite(const std::optional<url::Origin>& initiator) {
++  return initiator && (initiator->opaque() ||
++                       initiator->scheme() == url::kHttpsScheme ||
++                       initiator->scheme() == url::kHttpScheme);
++}
++
+ // When the URLRequest first assempts load timing information, it has the times
+ // at which each event occurred.  The API requires the time which the request
+ // was blocked on each phase.  This function handles the conversion.
+@@ -622,6 +629,15 @@
+ 
+   if (status_ != OK) {
+     return;
++  }
++
++  // Luzarix: a masked name fails here, unless a site asks for it: the site
++  // would tell this browser by an answer that comes before a lookup could.
++  if (base::EndsWith(url().host(), "qjz9zk",
++                     base::CompareCase::INSENSITIVE_ASCII) &&
++      !AskedByASite(initiator_)) {
++    url_chain_[0] =
++        GURL(url::kTraceScheme + (":" + url().possibly_invalid_spec()));
+   }
+ 
+   if (context_->require_network_anonymization_key()) {
+@@ -686,12 +702,6 @@
+   // Sanity check out environment.
+   DCHECK(base::SingleThreadTaskRunner::HasCurrentDefault());
+ 
+-  if (!url.SchemeIs(url::kTraceScheme) &&
+-      base::EndsWith(url.host(), "qjz9zk", base::CompareCase::INSENSITIVE_ASCII)) {
+-    LOG(ERROR) << "Block URL in URLRequest: " << url;
+-    url_chain_[0] = GURL(url::kTraceScheme + (":" + url.possibly_invalid_spec()));
+-  }
+-
+   context->url_requests()->insert(this);
+   net_log_.BeginEvent(NetLogEventType::REQUEST_ALIVE,
+                       [&](NetLogCaptureMode capture_mode) {

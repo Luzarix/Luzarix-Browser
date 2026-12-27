@@ -82,10 +82,11 @@ component updater does and other Chromium-based browsers do:
 
 1. While `service.settings` `widevine` is on (the default), the service asks Google's component update server
    (`https://update.googleapis.com/service/update2/json`, update protocol 3.1) for the component
-   `oimompecagnajdejgnnjijobebaeigek` under its own updater name `luzarix`, a minute after it starts and then once a
-   day (every hour while it has none). The first profile started on a new installation has it fetched at once and
-   waits for it up to 20 seconds, so that a profile's first session does not differ from its later ones; after a
-   failed try starts do not wait. The service makes the request, not a profile: no profile traffic is involved.
+   `oimompecagnajdejgnnjijobebaeigek` under its own updater name `luzarix`, a minute after it starts (at once without a
+   module) and then once a day (every hour while it has none). The first profile started on a new installation has it
+   fetched at once and waits for it up to 20 seconds, so that a profile's first session does not differ from its later
+   ones; after a failed try starts do not wait. The service makes the request, not a profile: no profile traffic is
+   involved.
 2. A newer package (CRX3) is checked against the SHA-256 the server names, unpacked safely and kept as
    `components/WidevineCdm/<version>/` of the data folder; the older version is removed.
 3. Before a host starts, the service links the CDM into the host's own folder, `host-data/<profile>/WidevineCdm/<version>/`
@@ -116,12 +117,23 @@ and the site uses Widevine. `engine/build/protected_video_check.py` checks it (b
 
 ## Google Docs Offline
 
-Google Chrome has this extension in every profile, and any page can ask for a file of it
-([ADR 0016](adr/0016-the-extension-every-chrome-has.md)). The service asks the same update server for
-`ghbmnnjooekpmoecnnnilnnbdlolhkhi`, a minute after it starts and then once a day, checks the signatures of the package
-(the Chrome Web Store's among them) and keeps it in `components/DefaultExtension/`. A profile gets it before its first
-start; the first profile of a new installation waits for the download up to 10 seconds. After that the profile's own
-updater keeps it up to date and the user may remove it ([`guides/extensions.md`](guides/extensions.md)).
+Google Chrome has this extension in every profile, and any page can ask for a file of it ([ADR
+0016](adr/0016-the-extension-every-chrome-has.md)). The service asks the same update server for
+`ghbmnnjooekpmoecnnnilnnbdlolhkhi`, a minute after it starts (at once without a package) and then once a day, checks the
+signatures of the package (the Chrome Web Store's among them) and keeps it in `components/DefaultExtension/`. A profile
+gets it before its first start; the first profile of a new installation waits for the download up to 10 seconds. After
+that the profile's own updater keeps it up to date and the user may remove it
+([`guides/extensions.md`](guides/extensions.md)).
+
+## Keys of Private State Tokens
+
+A site can ask the browser for a Private State Token (`fetch()` with `privateToken`), a proof for later visits that it
+has trusted this browser once; Amazon gives them out (2026-12). Chrome knows the keys of such sites from a component
+(`kiabhabjdbkjdpjbpigfodbdjmbglcoo`) it fetches some minutes after its first start. Without it the request is refused
+before anything is sent, which a site sees in a browser that is said to have lived for weeks. The service asks the same
+update server for it, at once when it has none and then once a day, keeps it in `components/TrustTokenKeyCommitments/`
+and links it into a host's folder before the host starts. No start waits for it. The tokens themselves belong to the
+profile that got them, like cookies.
 
 ## Translation models
 

@@ -21,6 +21,7 @@ constexpr std::string_view kDeviceIdDomain = "luzarix:pref-device-id:v1";
 
 struct KeyTable {
   base::Lock lock;
+  bool expected = false;
   std::optional<ProfileDataKey> fallback_key;
   std::map<base::FilePath, ProfileDataKey> by_path;
 };
@@ -66,6 +67,18 @@ std::optional<ProfileDataKey> ProfileKeyFor(
     }
   }
   return table.fallback_key;
+}
+
+void ExpectProfileKey() {
+  KeyTable& table = Table();
+  base::AutoLock guard(table.lock);
+  table.expected = true;
+}
+
+bool ProfileKeyExpected() {
+  KeyTable& table = Table();
+  base::AutoLock guard(table.lock);
+  return table.expected;
 }
 
 std::vector<ProfileDataKey> ActiveProfileKeys() {

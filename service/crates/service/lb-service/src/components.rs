@@ -1,11 +1,12 @@
 //! What the loops of Google's components share ([`crate::widevine`], [`crate::translation_models`],
-//! [`crate::default_extension`]): how often they ask Google's update server, what the request says about this
-//! computer, and how a start waits for a component that is not there yet ([`Rounds`]).
+//! [`crate::trust_tokens`], [`crate::default_extension`]): how often they ask Google's update server, what the request
+//! says about this computer, and how a start waits for a component that is not there yet ([`Rounds`]).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use lb_engine_store::component::Requester;
+use lb_profile_schema::locale::LanguageTag;
 use tokio::sync::{Notify, watch};
 
 use crate::service::Service;
@@ -37,6 +38,20 @@ pub(crate) fn requester(service: &Service) -> Option<Requester> {
     })
 }
 
+/// An engine was installed: what its profiles need is fetched now, before the first of them waits for it.
+pub(crate) fn engine_installed(service: &Service) {
+    service.widevine.wake();
+    service.default_extension.wake();
+    service.trust_tokens.wake();
+    service.own_gpu.wake();
+}
+
+/// Before a host starts: what is there of the components no start waits for.
+pub(crate) fn give_to_host(service: &Service, host_data: &Path, languages: &[LanguageTag]) {
+    crate::translation_models::prepare_host(service, host_data, languages);
+    crate::trust_tokens::prepare_host(service, host_data);
+}
+
 /// What a loop has done so far.
 #[derive(Debug, Clone, Copy, Default)]
 struct Progress {
@@ -48,8 +63,8 @@ struct Progress {
     failed: bool,
 }
 
-/// The rounds of a component's loop. The first one comes a minute after the service's start, the next ones every hour
-/// or when somebody wakes the loop.
+/// The rounds of a component's loop. The first one comes a minute after the service's start, at once where the component
+/// is missing (its loop wakes itself), the next ones every hour or when somebody wakes the loop.
 #[derive(Debug, Default)]
 pub(crate) struct Rounds {
     wake: Notify,

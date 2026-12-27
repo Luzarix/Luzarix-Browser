@@ -1,0 +1,39 @@
+diff --git a/chrome/browser/new_tab_page/one_google_bar/one_google_bar_loader_impl.cc b/chrome/browser/new_tab_page/one_google_bar/one_google_bar_loader_impl.cc
+--- a/chrome/browser/new_tab_page/one_google_bar/one_google_bar_loader_impl.cc
++++ b/chrome/browser/new_tab_page/one_google_bar/one_google_bar_loader_impl.cc
+@@ -291,7 +291,11 @@
+ OneGoogleBarLoaderImpl::~OneGoogleBarLoaderImpl() = default;
+ 
+ void OneGoogleBarLoaderImpl::Load(OneGoogleCallback callback) {
+-  if ((true)) return;
++  // Luzarix: the page waits for an answer to this.
++  if ((true)) {
++    std::move(callback).Run(Status::TRANSIENT_ERROR, std::nullopt);
++    return;
++  }
+   callbacks_.push_back(std::move(callback));
+ 
+   // Note: If there is an ongoing request, abandon it. It's possible that
+diff --git a/components/themes/ntp_background_service.cc b/components/themes/ntp_background_service.cc
+--- a/components/themes/ntp_background_service.cc
++++ b/components/themes/ntp_background_service.cc
+@@ -31,7 +31,7 @@
+ constexpr char kCollectionsBaseUrlCmdlineSwitch[] = "collections-base-url";
+ 
+ // The default base URL to download prod collections.
+-constexpr char kCollectionsBaseUrl[] = "https://clients3.9oo91e.qjz9zk";
++constexpr char kCollectionsBaseUrl[] = "https://clients3.google.com";
+ 
+ // The default base URL to download alpha collections.
+ constexpr char kAlphaCollectionsBaseUrl[] = "https://clients5.9oo91e.qjz9zk";
+@@ -91,7 +91,9 @@
+ void NtpBackgroundService::FetchCollectionInfo(
+     const std::string& filtering_label) {
+   // If a request is currently in progress, drop the new request.
+-  if ((true)) return;
++  if (collections_loader_ != nullptr) {
++    return;
++  }
+   collection_error_info_.ClearError();
+ 
+   net::NetworkTrafficAnnotationTag traffic_annotation =

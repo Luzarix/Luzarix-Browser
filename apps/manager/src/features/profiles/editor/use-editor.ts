@@ -76,7 +76,7 @@ export function useEditor(id: string | null): Editor {
   }, [id, update]);
   // The service writes the extensions that are on into the profile, which gives it a new revision.
   useExtensionChanges(id, () => void reread());
-  const report = useReport(current?.draft ?? null, current?.info?.state.resolved?.exit?.country);
+  const report = useReport(current?.draft ?? null, current?.info?.state.resolved?.exit?.country, current?.info?.profile.id);
   const actions = editorActions(current, update, setWorking);
   const { info = null, draft = null, error = null } = current ?? {};
   const dirty = !!info && !!draft && Object.keys(changedSections(info.profile, draft)).length > 0;

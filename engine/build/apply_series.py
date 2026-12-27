@@ -5,7 +5,8 @@ The series is applied to a temporary copy of the files it touches, taken from pr
 were before Luzarix touched them, kept in `<state>/pristine/`). A file of the tree is written only when its content
 differs from the result, so every other file keeps its modification time. Files a previous series touched and the
 current one does not are restored. `apply-state.json` remembers what was touched. A conflicting patch fails with its
-name before anything in the tree changes.
+name before anything in the tree changes. Last, the files of `site-names.list` get the real names of sites back
+(`site_names.py`).
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import tempfile
 from pathlib import Path
 
 from common import read_json, write_json
+from site_names import SiteNames
 
 OWN_PREFIX = "luzarix/"
 STATE_FILE = "apply-state.json"
@@ -63,7 +65,7 @@ def pristine(tree: Path, pristine_dir: Path, rel: str) -> bytes | None:
 
 
 def render(tree: Path, pristine_dir: Path, patches: list[Path], touched: set[str], patch_bin: str) -> dict:
-    """Content of every touched file after the series, computed in a temporary folder."""
+    """Content of every file the patches touch after the series, computed in a temporary folder."""
     with tempfile.TemporaryDirectory(prefix="luzarix-apply-") as temporary:
         work = Path(temporary)
         for rel in touched:
@@ -116,13 +118,25 @@ def series_digest(patches: list[Path]) -> str:
     return digest.hexdigest()
 
 
-def apply_series(tree: Path, patches_dir: Path, component: Path, state_dir: Path, patch_bin: str) -> list[str]:
-    """Brings the tree to the current series and component; returns the files that changed."""
+def restore_names(rendered: dict, names: SiteNames, tree: Path, pristine_dir: Path) -> None:
+    """Puts the real names into the listed files, patched or not."""
+    for rel in names.files:
+        content = rendered[rel] if rel in rendered else pristine(tree, pristine_dir, rel)
+        if content is None:
+            raise SystemExit(f"site-names.list: {rel} is not in the tree")
+        rendered[rel] = names.restored(rel, content)
+
+
+def apply_series(tree: Path, patches_dir: Path, component: Path, state_dir: Path, patch_bin: str,
+                 names: SiteNames | None = None) -> list[str]:
+    """Brings the tree to the current series, names and component; returns the files that changed."""
     state = read_json(state_dir / STATE_FILE, {"touched": []})
     patches = series_patches(patches_dir)
-    current = touched_files(patches)
     pristine_dir = state_dir / "pristine"
-    rendered = render(tree, pristine_dir, patches, current, patch_bin)
+    rendered = render(tree, pristine_dir, patches, touched_files(patches), patch_bin)
+    if names is not None:
+        restore_names(rendered, names, tree, pristine_dir)
+    current = set(rendered)
     changed = []
     for rel in sorted(set(state["touched"]) - current):
         if write_if_changed(tree / rel, pristine(tree, pristine_dir, rel)):

@@ -20,13 +20,14 @@ import json
 import sys
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 import common
 from engine_session import Pages
 from extensions_check import ID, KEY, Profile
 from lbc_host import Route
+from page_server import PageServer
 
 # The members of Chrome's request (components/update_client/protocol_serializer_json.cc) on a computer of its stable
 # channel; the one of a managed computer is there in either case.
@@ -65,7 +66,7 @@ class Store:
             def log_message(self, *args):
                 pass
 
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server = PageServer(Handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     @property

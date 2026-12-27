@@ -15,14 +15,15 @@ class WebContents;
 
 namespace luzarix::hooks {
 
-// A dialog a page waits for: `alert`, `confirm`, `prompt`, `beforeunload` or
-// `login` (a server asks for a name and a password).
+// A dialog a page waits for: `alert`, `confirm`, `prompt`, `beforeunload`,
+// `login` (a server asks for a name and a password) or `insecure_site` (Chrome
+// asks before it loads a site without HTTPS).
 struct PageDialog {
   std::string_view kind;
   std::u16string message;
   // Of a prompt.
   std::u16string default_text;
-  // Who asks for a login.
+  // Who asks for a login; the site without HTTPS.
   std::string origin;
 };
 
@@ -48,6 +49,12 @@ void NotifyLoginDialog(content::WebContents* contents,
                        const std::u16string& authority,
                        const std::u16string& explanation,
                        const std::string& origin);
+
+// Chrome asks over a blank page, saying |message|, whether to go on to
+// |origin|, which has no secure connection.
+void NotifyInsecureSite(content::WebContents* contents,
+                        const std::u16string& message,
+                        const std::string& origin);
 
 }  // namespace luzarix::hooks
 

@@ -30,6 +30,12 @@ void ClearProfileKey(const base::FilePath& profile_path);
 // The data key of |profile_path|, or the fallback key when one was set.
 std::optional<ProfileDataKey> ProfileKeyFor(const base::FilePath& profile_path);
 
+// Says before any profile exists that its key will come (a host gets it with
+// `contexts.open`). Chromium asks once, for the first profile of the process,
+// whether session keys can be made at all and keeps the answer.
+void ExpectProfileKey();
+bool ProfileKeyExpected();
+
 // Every active data key in this host (per-profile keys first, fallback last).
 std::vector<ProfileDataKey> ActiveProfileKeys();
 

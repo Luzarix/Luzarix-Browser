@@ -92,6 +92,13 @@ impl StoreLayout {
         self.root.join("components").join("DefaultExtension")
     }
 
+    /// The keys of the sites that give out Private State Tokens (fetched by the service too).
+    pub fn trust_tokens(&self) -> PathBuf {
+        self.root
+            .join("components")
+            .join("TrustTokenKeyCommitments")
+    }
+
     /// Google's TranslateKit library and language packs (never part of a release: the service fetches them).
     pub fn translate_kit(&self) -> PathBuf {
         self.root.join("components").join("TranslateKit")

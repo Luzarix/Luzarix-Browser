@@ -24,6 +24,9 @@ pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     table.register::<ProfilesClone, _, _>(move |context, params| {
         let service = service.clone();
         async move {
+            if params.fresh_fingerprint {
+                crate::own_gpu::known(&service).await;
+            }
             // A copy of the data of a big profile takes a while.
             tokio::task::spawn_blocking(move || handle(&service, &context, params))
                 .await
@@ -54,7 +57,11 @@ fn handle(
             os: Some(profile.device.os.name),
             ..Default::default()
         };
-        let generated = crate::fingerprint::generate_distinct(service, &request)?;
+        let generated = crate::fingerprint::generate_distinct(
+            service,
+            &request,
+            profile.network.proxy.as_ref(),
+        )?;
         profile.device = generated.device;
         profile.noise = generated.noise;
     }

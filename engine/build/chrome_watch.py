@@ -1,8 +1,8 @@
-"""Watches for a new stable Chrome and moves the engine onto it (plan §13.6): when the newest stable Chrome has an
-ungoogled-chromium tag (and one in ungoogled-chromium-windows) newer than the pinned version, the pins are changed,
-the Luzarix series is carried over (`rebase.py sparse`, then `refresh`: exact diffs), and the work folder holds the
-result for a commit. A patch that does not carry over is a conflict: the pins stay moved (the branch carries them)
-and a report is written for whoever resolves it.
+"""Watches for a new stable Chrome and moves the engine onto it (plan §13.6): when the newest stable Chrome that most
+people have (`rebase.widespread`) has an ungoogled-chromium tag (and one in ungoogled-chromium-windows) newer than the
+pinned version, the pins are changed, the Luzarix series is carried over (`rebase.py sparse`, then `refresh`: exact
+diffs), and the work folder holds the result for a commit. A patch that does not carry over is a conflict: the pins
+stay moved (the branch carries them) and a report is written for whoever resolves it.
 
 Usage: python engine/build/chrome_watch.py check
        python engine/build/chrome_watch.py move --work <folder>      (LB_ENGINE_ROOT names the engine work root)
@@ -17,7 +17,6 @@ import os
 import re
 import subprocess
 import sys
-import urllib.request
 from pathlib import Path
 
 import rebase
@@ -60,11 +59,6 @@ def remote_tags(url: str) -> dict[str, str]:
                                      check=True).stdout)
 
 
-def stable_chrome() -> str:
-    with urllib.request.urlopen(rebase.RELEASES) as response:
-        return json.loads(response.read().decode("utf-8"))[0]["version"]
-
-
 def branch_name(version: str) -> str:
     return f"engine/chromium-{version}"
 
@@ -99,7 +93,7 @@ def write_output(**values: str) -> None:
 
 
 def decide() -> dict:
-    decision = choose(stable_chrome(), Pins.read().chromium, remote_tags(UNGOOGLED_URL),
+    decision = choose(rebase.stable_chrome(), Pins.read().chromium, remote_tags(UNGOOGLED_URL),
                       remote_tags(UNGOOGLED_WINDOWS_URL))
     if decision["move"] and branch_exists(decision["version"]):
         decision = {"move": False, "reason": f"{branch_name(decision['version'])} exists: the move is under way"}

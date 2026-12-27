@@ -22,7 +22,7 @@ export interface Page {
 /** A dialog a page waits for (`dialog.opened`). */
 export interface PageDialog {
   page: string;
-  kind: "alert" | "confirm" | "prompt" | "beforeunload" | "login" | "permission";
+  kind: "alert" | "confirm" | "prompt" | "beforeunload" | "login" | "permission" | "insecure_site";
   message: string;
   default_text?: string;
   origin?: string;

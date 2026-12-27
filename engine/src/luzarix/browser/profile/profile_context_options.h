@@ -18,11 +18,17 @@ void UnregisterExternalProfile(const base::FilePath& profile_path);
 
 bool IsAllowedExternalProfilePath(const base::FilePath& profile_path);
 
-// True for a registered profile folder outside |user_data_dir|: Chrome's
-// profile attributes storage, which keys its entries by the folder's name
-// inside the user data folder, must not list it.
-bool IsExternalProfilePath(const base::FilePath& profile_path,
-                           const base::FilePath& user_data_dir);
+// From now on the contexts are the only profiles of this host: the service
+// controls it. The host's own start profile has no device model, and neither
+// would a guest or a profile made in the browser: a site would see the real
+// computer. Chrome lists none of them and opens no window for them.
+void ServeContextsOnly();
+bool ServesContextsOnly();
+
+// Whether somebody uses |profile_path|: a context's folder, or any profile of
+// a host nobody controls.
+bool IsInUse(const base::FilePath& profile_path);
+
 std::optional<bool> RestoreSessionFor(const base::FilePath& profile_path);
 
 // The folder of the open context, if any. Chrome's "last used profile" is this

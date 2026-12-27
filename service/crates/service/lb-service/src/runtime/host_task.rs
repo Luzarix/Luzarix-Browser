@@ -9,7 +9,7 @@ use lb_api::methods::profiles::info::RunStatus;
 use lb_control::contexts::ContextsOpen;
 use lb_engine_store::EngineInstall;
 use lb_launcher::Host;
-use lb_profile_schema::ProfileId;
+use lb_profile_schema::{EngineVersion, ProfileId};
 use tokio::sync::watch;
 
 use super::{
@@ -33,8 +33,19 @@ pub(crate) fn set_status(
     status: RunStatus,
     problem: Option<String>,
 ) {
-    service.registry.set_status(id, status);
     let engine = service.runtime.describe(id).0;
+    announce(service, id, status, engine, problem);
+}
+
+/// The same with the engine at hand, for a caller that holds the lock of the hosts.
+pub(crate) fn announce(
+    service: &Service,
+    id: &ProfileId,
+    status: RunStatus,
+    engine: Option<EngineVersion>,
+    problem: Option<String>,
+) {
+    service.registry.set_status(id, status);
     service.events.publish(&ProfileStateChanged {
         id: *id,
         status,
@@ -42,6 +53,30 @@ pub(crate) fn set_status(
         error: problem,
         by: None,
     });
+}
+
+/// Says that the profile runs, unless its stop has begun while it started.
+fn announce_running(service: &Service, id: &ProfileId) {
+    let hosts = service.runtime.hosts();
+    if let Some(host) = hosts.get(id)
+        && !host.stopping.load(Ordering::SeqCst)
+    {
+        announce(service, id, RunStatus::Running, host.engine.clone(), None);
+    }
+}
+
+/// Why a profile does not run.
+enum Failure {
+    /// Its proxy does not answer: nothing was started, and another start now would find the same.
+    Route(String),
+    /// Everything else; the policy decides about another start.
+    Engine(String),
+}
+
+impl From<String> for Failure {
+    fn from(problem: String) -> Failure {
+        Failure::Engine(problem)
+    }
 }
 
 /// Runs a host from launch to exit, then restarts it when it crashed and the policy allows.
@@ -57,7 +92,9 @@ pub(crate) async fn run(
         way,
     } = run;
     let outcome = match bring_up(&service, &id, &request, &install, way).await {
-        Ok(host) => watch_host(&service, &id, host).await,
+        Ok(host) => watch_host(&service, &id, host)
+            .await
+            .map_err(Failure::Engine),
         Err(problem) => Err(problem),
     };
     service.cdp.close(&id);
@@ -70,7 +107,10 @@ pub(crate) async fn run(
     match outcome {
         Ok(()) | Err(_) if stopping => set_status(&service, &id, RunStatus::Stopped, None),
         Ok(()) => set_status(&service, &id, RunStatus::Stopped, None),
-        Err(problem) => crashed(&service, id, request, problem),
+        Err(Failure::Route(problem)) => {
+            set_status(&service, &id, RunStatus::Stopped, Some(problem));
+        }
+        Err(Failure::Engine(problem)) => crashed(&service, id, request, problem),
     }
     // After the status: who waited for the end may start the profile, export it or delete it right away.
     let _ = exited.send(true);
@@ -105,13 +145,14 @@ async fn bring_up(
     request: &StartRequest,
     install: &EngineInstall,
     way: lb_gateway::Way,
-) -> Result<Host, String> {
+) -> Result<Host, Failure> {
+    let pinned = exit_values::pin(service, id, &way).await;
+    pinned.map_err(Failure::Route)?;
     exit_system::compare(service, id, &way);
-    exit_values::pin(service, id, &way).await;
     let network = network::open(service, id, way).await?;
     crate::default_extension::prepare_profile(service, id).await;
-    let params =
-        model::open_params(service, id, request, network.route()).map_err(|e| e.message)?;
+    let params = model::open_params(service, id, request, &install.version, network.route())
+        .map_err(|e| e.message)?;
     let host_data = service.layout.host_data(id);
     let language = params
         .model
@@ -123,7 +164,7 @@ async fn bring_up(
         .map_err(|e| format!("the host's folder could not be prepared: {e}"))?;
     crate::widevine::prepare_host(service, &host_data).await;
     in_use::until_free(&service.layout.user_data(id)).await?;
-    crate::translation_models::prepare_host(service, &host_data, &params.model.languages.0);
+    crate::components::give_to_host(service, &host_data, &params.model.languages.0);
     let launch = launch::spec(install, &host_data, &params, network.environment());
     let host = lb_launcher::launch(&launch)
         .await
@@ -171,7 +212,7 @@ async fn watch_host(service: &Arc<Service>, id: &ProfileId, host: Host) -> Resul
         host_events::publish(service, id, event);
     }
     open_cdp(service, id).await;
-    set_status(service, id, RunStatus::Running, None);
+    announce_running(service, id);
     host_events::forward(service.clone(), *id, events);
     first_start_check(service, id);
     let status = process.wait().await;
