@@ -121,9 +121,11 @@ fn nobody_moves_to_a_withdrawn_release() {
     check(&[
         "160-1@old 159-1@old            | 160-1 |     | first | 159-1 | a new profile",
         "160-1@old 159-1@old            | 160-1 | 159 | first | 159-1 | a profile of the one before",
-        "160-1@old 159-1@old            | 160-1 | 160 | last  | 160-1 | a profile that ran on it stays",
-        "161-1@1h 160-1@old 159-1@old   | 160-1 | 160 | last  | 160-1 | until a newer one reaches it",
-        "161-1@1h 160-1@old 159-1@old   | 160-1 | 160 | first | 161-1 | a newer one, its turn",
+        "160-1@old 159-1@old            | 160-1 | 160 | last  | 160-1 | it ran on it: only an older one is left",
+        "162-1@1h 161-1@72h 160-1@old   | 160-1 | 160 | last  | 161-1 | two newer ones: the one proven longer",
+        "161-1@1h 160-1@old             | 160-1 161-1 | 160 | last | 160-1 | the newer one was taken back too",
+        "161-1@1h 160-1@old 159-1@old   | 160-1 | 160 | last  | 161-1 | a newer one, at once",
+        "161-1@1h 160-1@old 159-1@old   | 160-1 | 159 | last  | 159-1 | it never ran on it: not yet",
         "161-1@168h 160-1@old 159-1@old | 160-1 | 160 | last  | 161-1 | a newer one for everybody",
         "161-1@1h 160-1@1h              | 160-1 |     | last  | 161-1 | a fresh one is all there is",
         "160-1@1h                       | 160-1 | 160 | last  | 160-1 | the only one, the profile ran on it",
@@ -156,7 +158,7 @@ fn beside_a_fresh_one(rollout: &Rollout, turn: std::ops::Range<u8>, used: &str) 
 }
 
 #[test]
-fn a_wrong_clock_neither_stops_nor_hurries_a_release() {
+fn a_slow_clock_does_not_stop_a_release() {
     let slow = Rollout {
         now: NOW - Duration::days(4000),
         ..rollout(&[])
@@ -165,6 +167,16 @@ fn a_wrong_clock_neither_stops_nor_hurries_a_release() {
     assert_eq!(gets(0..5, "159"), "160.0.1.1", "as on the first day");
     assert_eq!(gets(70..100, "159"), "159.0.1.1");
     assert_eq!(gets(70..100, "160"), "160.0.1.1", "set back later on");
+}
+
+/// Nothing on the computer tells a clock that is ahead from a release that is old.
+#[test]
+fn a_clock_ahead_brings_a_release_sooner() {
+    let ahead = Rollout {
+        now: NOW + Duration::days(7),
+        ..rollout(&[])
+    };
+    assert_eq!(beside_a_fresh_one(&ahead, 70..100, "159"), "160.0.1.1");
 }
 
 #[test]

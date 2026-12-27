@@ -98,13 +98,15 @@ share. The order is another one for the next version, so that the first profiles
 Which release a start on `latest` gets (`lb-engine-store/src/rollout/`), the newest first:
 
 1. One older than `highest_engine` of the profile never.
-2. One that was withdrawn (below) never, unless the profile ran on this version and no other one may take it.
+2. One that was [withdrawn](#withdrawn-releases) never, unless the profile ran on this version and there is no other.
 3. The first one that has reached the profile: by its share, or because the profile ran on this Chromium version before.
    Another build of a version is therefore a repair, which the profiles of that version get at their next start.
-4. When there is none, the oldest one that points 1 and 2 allow: a computer with a single engine starts every profile.
+4. When there is none, the oldest one that points 1 and 2 allow: a computer with a single engine starts every profile,
+   and a profile leaves a withdrawn release at once.
 
-A profile that got a release once keeps it, whatever the clock says; a release from the future (a slow clock) is one of
-the first day. A release without a release time (`install.json` of an older service) has reached everybody.
+A profile that got a release once keeps it, whatever the clock says. The computer's clock decides: a release from the
+future (a slow clock) is one of the first day, and a clock that is ahead brings a release sooner. A release without a
+release time (`install.json` of an older service) has reached everybody.
 
 `service.settings` `engine_pace` is `step_by_step` or `at_once`: then every profile gets the newest release at its next
 start, but never a withdrawn one. `profiles.start` with `engine` set to a version moves one profile by hand, and it stays
@@ -118,14 +120,18 @@ that list on the disk (`engines/withdrawn.json`) after every reading of the chan
 too:
 
 - No profile moves to the release any more, and it is not installed any more, not by hand either. An update passes over it.
-- A profile that ran on it stays there until a newer release, or another build of the same version, reaches it: a browser
-  never gets younger.
+- A profile that ran on it moves at its next start to a newer release or another build of the same version, before its
+  turn: a release that is known to be bad is worse than one that is not proven yet. Without one it stays where it is, as
+  a browser never gets younger. With automatic updates the next check installs what the channel has.
+- A start that names the version (`engine`, or `default_engine` of the settings) still gets it.
 - When it is installed, clients get `engine.withdrawn` once, and `engines.list` says it (`withdrawn`, with the reason).
 - When it is the only engine that a profile could run on, the start fails with `engine_unavailable` (detail
   `engine_withdrawn`) until there is another one. The next check installs the newest release that was not withdrawn.
 
 A release that is no longer named there counts again: an entry goes only when it was a mistake, for a computer may come
-back after years. With `engine_updates` `off` the service does not read the channel and does not learn of a withdrawal.
+back after years. The list is not signed: whoever can change `channel.json` can hide a withdrawal or make one up, but
+never bring an engine onto a computer that the release key did not sign. With `engine_updates` `off` the service does not
+read the channel and does not learn of a withdrawal.
 
 ## Widevine
 

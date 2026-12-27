@@ -95,13 +95,6 @@ impl EngineStore {
         found
     }
 
-    /// The newest installed release.
-    pub fn newest_release(&self) -> Option<EngineInstall> {
-        self.installs()
-            .into_iter()
-            .find(|i| i.channel == EngineChannel::Release)
-    }
-
     /// The engine `choice` names. For `latest` that is the newest release: which one a profile runs on is decided by
     /// [`crate::rollout::Rollout::choose`]. A build that was taken back comes only when there is no other.
     pub fn resolve(&self, choice: &EngineChoice) -> Result<EngineInstall, NoEngine> {

@@ -26,8 +26,8 @@ pub struct EngineInfo {
     /// How many profiles a release has reached; absent for a withdrawn release and a development build.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rollout: Option<EngineRollout>,
-    /// Set when the release was taken back: no profile moves to it any more, those that ran on it stay there until a
-    /// newer one reaches them.
+    /// Set when the release was taken back: no profile moves to it any more, and those that ran on it move to a newer
+    /// one at their next start, or stay when there is none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub withdrawn: Option<EngineWithdrawal>,
 }

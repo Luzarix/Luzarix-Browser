@@ -16,6 +16,7 @@ use support::{Client, client};
 
 const SETTLED: &str = "158.0.8127.100";
 const FRESH: &str = "158.0.8127.107";
+const NEWER: &str = "158.0.8127.110";
 const REASON: &str = "Sites can tell this engine by its video formats.";
 
 /// The settled engine is installed, the fresh one came out now and was installed by the update policy.
@@ -144,6 +145,21 @@ async fn a_withdrawn_engine_is_told_once_and_takes_nobody() {
         FRESH,
         "a profile never gets a younger browser"
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_newer_engine_takes_the_profiles_of_a_withdrawn_one_at_once() {
+    let (bench, mut events, mut calls) = taken_back("newer").await;
+    set_pace(&bench, EnginePace::StepByStep);
+    assert_eq!(apply_policy(&bench.service).await, Ok(None));
+    let channel = &bench.channel;
+    publish_now(&channel.folder, &channel.base, NEWER, 1, "careful");
+    let installed = apply_policy(&bench.service).await.expect("installs");
+    assert_eq!(installed.map(|v| v.0).as_deref(), Some(NEWER));
+    let list = ok(&mut calls, 20, "engines.list", json!({})).await;
+    let newer = &list["engines"][0];
+    assert_eq!(newer["rollout"]["percent"], 5, "its first day: {newer}");
+    assert_eq!(runs_on(&mut events, &mut calls, "Used").await, NEWER);
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -47,8 +47,8 @@ class EngineInfo(TypedDict):
     running_profiles: int
     # How many profiles a release has reached; absent for a withdrawn release and a development build.
     rollout: NotRequired[EngineRollout | None]
-    # Set when the release was taken back: no profile moves to it any more, those that ran on it stay there until a
-    # newer one reaches them.
+    # Set when the release was taken back: no profile moves to it any more, and those that ran on it move to a newer
+    # one at their next start, or stay when there is none.
     withdrawn: NotRequired[EngineWithdrawal | None]
 
 

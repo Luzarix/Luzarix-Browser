@@ -85,9 +85,10 @@ impl Rollout {
     /// The release `profile` runs on now; `used` is the highest version it ever ran on.
     ///
     /// The newest one that is not older than `used`, was not taken back and has reached the profile: by its share, or
-    /// because the profile ran on this version already (another build of it is a repair). When there is none, the profile
-    /// stays on the withdrawn release it ran on; else it takes the oldest one it may take, so that a computer with a
-    /// single engine starts every profile.
+    /// because the profile ran on this version already (another build of it is a repair). When there is none, it takes the
+    /// oldest one that is young enough and was not taken back: a computer with a single engine starts every profile, and a
+    /// profile leaves a withdrawn release at once, as one that is known to be bad is worse than one that is not proven yet.
+    /// Only when there is no other does it stay on the withdrawn release it ran on.
     pub fn choose<'i>(
         &self,
         installs: &'i [EngineInstall],
@@ -110,8 +111,8 @@ impl Rollout {
                 oldest = Some(release);
             }
         }
-        stays
-            .or(oldest)
+        oldest
+            .or(stays)
             .ok_or_else(|| self.why_none(&releases, used))
     }
 

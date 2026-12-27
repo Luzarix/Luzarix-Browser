@@ -777,7 +777,7 @@
               "type": "null"
             }
           ],
-          "description": "Set when the release was taken back: no profile moves to it any more, those that ran on it stay there until a\nnewer one reaches them."
+          "description": "Set when the release was taken back: no profile moves to it any more, and those that ran on it move to a newer\none at their next start, or stay when there is none."
         }
       },
       "required": [

@@ -13,7 +13,7 @@ use lb_diag::Secret;
 use lb_engine_store::store::engines_managed;
 use lb_engine_store::versions::older;
 use lb_extensions::Package;
-use lb_profile_schema::{EngineVersion, ProfileState};
+use lb_profile_schema::{EngineVersion, ProfileId, ProfileState};
 use lb_server::{CallContext, MethodTable};
 use lb_transfer::import::{Opened, StagedProfile, unpack};
 
@@ -34,11 +34,15 @@ pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     });
 }
 
-/// The newest installed release when it is older than `needed`.
+/// Whether no installed release may run a profile that ran on `needed` (which one it gets depends on its id, whether
+/// there is one does not).
 pub(crate) fn needs_engine(service: &Service, needed: &EngineVersion) -> bool {
     let known = needed.parts().is_some_and(|parts| parts != [0; 4]);
-    let newest = service.runtime.engines.newest_release().map(|i| i.version);
-    known && engines_managed() && newest.is_none_or(|v| older(&v, needed))
+    let installs = service.runtime.engines.installs();
+    let anybody = ProfileId(uuid::Uuid::nil());
+    let rollout = crate::updates::rollout(service);
+    let served = rollout.choose(&installs, &anybody, Some(needed)).is_ok();
+    known && engines_managed() && !served
 }
 
 /// Updates the engine before the profiles come in (sites must never see Chrome get younger).

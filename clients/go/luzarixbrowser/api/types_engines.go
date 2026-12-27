@@ -46,8 +46,8 @@ type EngineInfo struct {
 	RunningProfiles uint32 `json:"running_profiles"`
 	// How many profiles a release has reached; absent for a withdrawn release and a development build.
 	Rollout *EngineRollout `json:"rollout,omitzero"`
-	// Set when the release was taken back: no profile moves to it any more, those that ran on it stay there until a
-	// newer one reaches them.
+	// Set when the release was taken back: no profile moves to it any more, and those that ran on it move to a
+	// newer one at their next start, or stay when there is none.
 	Withdrawn *EngineWithdrawal `json:"withdrawn,omitzero"`
 }
 
