@@ -51,6 +51,12 @@ type EngineInfo struct {
 	Withdrawn *EngineWithdrawal `json:"withdrawn,omitzero"`
 }
 
+// EngineInstallCancelled: Result of `engines.cancel_install`.
+type EngineInstallCancelled struct {
+	// Whether a download was running.
+	Cancelled bool `json:"cancelled"`
+}
+
 // EngineInstallParams: Params of `engines.install`: at most one of `version` and `dev_path`. Neither means the
 // newest release; on a computer without an engine the newest one that has reached every profile (`engine_pace`
 // of the settings), if there is one.

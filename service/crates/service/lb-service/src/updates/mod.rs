@@ -15,6 +15,7 @@ use lb_engine_store::release_keys::{RELEASE_KEYS, channel_url};
 use lb_engine_store::versions::engine_key;
 use lb_engine_store::{ReleaseChannel, Rollout, UpdateError, UpdateProblem};
 use lb_profile_schema::{EngineVersion, Timestamp};
+use tokio::sync::oneshot;
 
 pub use install::{Wanted, engine_infos, install_dev, install_release, tidy};
 
@@ -31,6 +32,8 @@ pub const FIRST_CHECK: Duration = Duration::from_secs(60);
 pub struct Updates {
     channel: Mutex<Option<ReleaseChannel>>,
     pub(crate) installing: tokio::sync::Mutex<()>,
+    /// Ends the download that runs now.
+    stop_download: Mutex<Option<oneshot::Sender<()>>>,
     /// Held while the list of withdrawn releases is compared and kept.
     withdrawing: Mutex<()>,
     notified: Mutex<HashSet<(EngineVersion, Option<u32>)>>,
@@ -66,6 +69,25 @@ impl Updates {
                     "this build has no release channel",
                 )
             })
+    }
+
+    /// What ends the next download when [`Updates::cancel_download`] is called; without a call it never completes.
+    fn download_stop(&self) -> impl Future<Output = ()> + use<> {
+        let (stop, stopped) = oneshot::channel();
+        if let Ok(mut current) = self.stop_download.lock() {
+            *current = Some(stop);
+        }
+        async move {
+            if stopped.await.is_err() {
+                std::future::pending::<()>().await;
+            }
+        }
+    }
+
+    /// Ends the download that runs now; false when none does (what has arrived is installed).
+    pub fn cancel_download(&self) -> bool {
+        let stop = self.stop_download.lock().ok().and_then(|mut s| s.take());
+        stop.is_some_and(|stop| stop.send(()).is_ok())
     }
 
     fn first_notice(&self, version: &EngineVersion, build: Option<u32>) -> bool {

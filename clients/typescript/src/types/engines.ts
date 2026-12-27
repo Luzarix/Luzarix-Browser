@@ -47,6 +47,12 @@ export interface EngineInfo {
   withdrawn?: EngineWithdrawal | null;
 }
 
+/** Result of `engines.cancel_install`. */
+export interface EngineInstallCancelled {
+  /** Whether a download was running. */
+  cancelled: boolean;
+}
+
 /**
  * Params of `engines.install`: at most one of `version` and `dev_path`. Neither means the newest release; on a
  * computer without an engine the newest one that has reached every profile (`engine_pace` of the settings), if

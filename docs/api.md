@@ -153,6 +153,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `shutdown` | `{stop_profiles?}` → `{}` | `busy` while profiles run, unless `stop_profiles`: they stop as with `profiles.stop`, all at once, and the answer comes when they have (30 s at most); nothing starts meanwhile |
 | `engines` | `list` | — → `EngineList` | Installed engines, newest first; for a release how many profiles it has reached and when it reaches all of them (`rollout`), or that it was withdrawn and why ([engines.md](engines.md#step-by-step)) |
 | | `install` | `{version? \| dev_path?}` → `EngineInfo` | A signed release (latest by default) or a local development build as `dev`; `engine.install_progress` |
+| | `cancel_install` | — → `{cancelled}` | Ends the download of the engine that is being installed; whoever waits for the installation gets `engine_unavailable` with the detail `cancelled`. `false` when no download runs: an engine that has arrived is installed |
 | | `remove` | `{version, channel?}` → `{}` | `conflict` while profiles run on it |
 | | `check_updates` | — → `EngineUpdates` | The newest release installed and the newest one published, withdrawn ones left out |
 | `profiles` | `list` | `{status?, labels?, folder?, tags?, search?, after?, limit?}` → `ProfileList` | Summaries, paged |

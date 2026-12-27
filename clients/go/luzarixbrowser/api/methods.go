@@ -65,6 +65,9 @@ var MethodElementType = Method[TypeParams, Empty]{"element.type"}
 // MethodElementUpload is `element.upload`.
 var MethodElementUpload = Method[UploadParams, Empty]{"element.upload"}
 
+// MethodEnginesCancelInstall is `engines.cancel_install`.
+var MethodEnginesCancelInstall = Method[Empty, EngineInstallCancelled]{"engines.cancel_install"}
+
 // MethodEnginesCheckUpdates is `engines.check_updates`.
 var MethodEnginesCheckUpdates = Method[Empty, EngineUpdates]{"engines.check_updates"}
 
@@ -238,6 +241,3 @@ var MethodProxiesList = Method[ProxyListParams, ProxyList]{"proxies.list"}
 
 // MethodProxiesRotate is `proxies.rotate`.
 var MethodProxiesRotate = Method[ProxyRotateParams, ProxyCheck]{"proxies.rotate"}
-
-// MethodProxiesUpdate is `proxies.update`.
-var MethodProxiesUpdate = Method[ProxyUpdateParams, ProxyInfo]{"proxies.update"}

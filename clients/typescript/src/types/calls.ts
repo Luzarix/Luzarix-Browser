@@ -14,7 +14,9 @@ import type {
   ClickParams, ElementBox, ElementScreenshotParams, ElementTarget, SelectParams, SelectResult, TypeParams,
   UploadParams,
 } from './element.ts';
-import type { EngineInfo, EngineInstallParams, EngineList, EngineRemoveParams, EngineUpdates } from './engines.ts';
+import type {
+  EngineInfo, EngineInstallCancelled, EngineInstallParams, EngineList, EngineRemoveParams, EngineUpdates,
+} from './engines.ts';
 import type {
   ExtensionInfo, ExtensionList, ExtensionUpdateParams, InstallParams, PackageList, PackageTarget, RemoveParams,
 } from './extensions.ts';
@@ -97,6 +99,7 @@ export interface ElementCalls {
 }
 
 export interface EnginesCalls {
+  cancel_install(): Promise<EngineInstallCancelled>;
   check_updates(): Promise<EngineUpdates>;
   install(params?: EngineInstallParams): Promise<EngineInfo>;
   list(): Promise<EngineList>;

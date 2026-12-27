@@ -28,6 +28,7 @@ const (
 	MethodElementSelect                   = "element.select"
 	MethodElementType                     = "element.type"
 	MethodElementUpload                   = "element.upload"
+	MethodEnginesCancelInstall            = "engines.cancel_install"
 	MethodEnginesCheckUpdates             = "engines.check_updates"
 	MethodEnginesInstall                  = "engines.install"
 	MethodEnginesList                     = "engines.list"

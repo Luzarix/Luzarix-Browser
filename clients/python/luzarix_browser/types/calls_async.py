@@ -16,7 +16,9 @@ from .element import (
     ClickParams, ElementBox, ElementScreenshotParams, ElementTarget, SelectParams, SelectResult, TypeParams,
     UploadParams,
 )
-from .engines import EngineInfo, EngineInstallParams, EngineList, EngineRemoveParams, EngineUpdates
+from .engines import (
+    EngineInfo, EngineInstallCancelled, EngineInstallParams, EngineList, EngineRemoveParams, EngineUpdates,
+)
 from .extensions import (
     ExtensionInfo, ExtensionList, ExtensionUpdateParams, InstallParams, PackageList, PackageTarget, RemoveParams,
 )
@@ -47,8 +49,6 @@ from .service import (
 from .session import HelloParams, HelloResult
 from .storage import StorageClearParams
 from .stream import StreamHandle, StreamStartParams, StreamStopParams, StreamTotals
-from .tracer import AtPointParams, DiffParams, DiffResult, NodeAtPoint, QueryParams
-from .tracer_2 import QueryResult, SnapshotParams, SnapshotResult, UnwatchParams, WatchParams, WatchResult
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
@@ -97,6 +97,7 @@ class AsyncElementCalls(Protocol):
 
 
 class AsyncEnginesCalls(Protocol):
+    async def cancel_install(self) -> EngineInstallCancelled: ...
     async def check_updates(self) -> EngineUpdates: ...
     async def install(self, **params: Unpack[EngineInstallParams]) -> EngineInfo: ...
     async def list(self) -> EngineList: ...
@@ -232,12 +233,3 @@ class AsyncStorageCalls(Protocol):
 class AsyncStreamCalls(Protocol):
     async def start(self, **params: Unpack[StreamStartParams]) -> StreamHandle: ...
     async def stop(self, **params: Unpack[StreamStopParams]) -> StreamTotals: ...
-
-
-class AsyncTracerCalls(Protocol):
-    async def at_point(self, **params: Unpack[AtPointParams]) -> NodeAtPoint: ...
-    async def diff(self, **params: Unpack[DiffParams]) -> DiffResult: ...
-    async def query(self, **params: Unpack[QueryParams]) -> QueryResult: ...
-    async def snapshot(self, **params: Unpack[SnapshotParams]) -> SnapshotResult: ...
-    async def unwatch(self, **params: Unpack[UnwatchParams]) -> Empty: ...
-    async def watch(self, **params: Unpack[WatchParams]) -> WatchResult: ...

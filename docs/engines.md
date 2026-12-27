@@ -75,7 +75,8 @@ manifest, not from the connection.
 5. Automatic updates are on by default (`service.settings`: `engine_updates` `auto`, `notify` or `off`). The service
    asks the channel a minute after it starts and then every six hours; `notify` sends `engine.update_available` once
    per release. A higher build of the installed version is an update too. Installs run one at a time and report
-   `engine.install_progress`.
+   `engine.install_progress`. `engines.cancel_install` ends the download that runs now, whoever asked for it; nothing of
+   it stays, and an update the service wants itself is tried again at its next check.
 
 A local development build is installed as the channel `dev` (`engines.install {dev_path}`, `lbctl engines install
 --dev-path out/Default`); it is never signed and never offered to other users. The service registers the build where
