@@ -82,7 +82,9 @@ jobs:
           cache-directories: ${{ runner.temp }}/cargo-target
       - name: Build
         shell: bash
-        run: cargo build --locked --release --manifest-path service/Cargo.toml -p lbd
+        # Cargo reads the settings (`service/.cargo/config.toml`) of the folder it is started in.
+        working-directory: service
+        run: cargo build --locked --release -p lbd
       - uses: actions/upload-artifact@v7
         with:
           name: service

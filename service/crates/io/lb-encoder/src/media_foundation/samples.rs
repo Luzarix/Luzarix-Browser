@@ -2,10 +2,10 @@
 //! the sample's time.
 
 use windows::Win32::Media::MediaFoundation::{
-    IMFSample, IMFTransform, MF_E_TRANSFORM_NEED_MORE_INPUT, MFCreateMemoryBuffer, MFCreateSample,
-    MFT_OUTPUT_DATA_BUFFER,
+    IMFSample, IMFTransform, MF_E_TRANSFORM_NEED_MORE_INPUT, MFT_OUTPUT_DATA_BUFFER,
 };
 
+use super::library::library;
 use super::mft::error;
 use crate::error::EncoderError;
 
@@ -16,8 +16,8 @@ pub(super) type Output = (Vec<u8>, i64);
 pub(super) fn sample(data: &[u8], time: i64, duration: i64) -> Result<IMFSample, EncoderError> {
     // SAFETY: a memory buffer of `data.len()` bytes is locked, filled with exactly that many and unlocked.
     unsafe {
-        let buffer = MFCreateMemoryBuffer(data.len() as u32)
-            .map_err(|e| error("MFCreateMemoryBuffer", e))?;
+        let library = library()?;
+        let buffer = library.create_buffer(data.len() as u32)?;
         let mut at: *mut u8 = std::ptr::null_mut();
         buffer
             .Lock(&mut at, None, None)
@@ -27,7 +27,7 @@ pub(super) fn sample(data: &[u8], time: i64, duration: i64) -> Result<IMFSample,
         buffer
             .SetCurrentLength(data.len() as u32)
             .map_err(|e| error("SetCurrentLength", e))?;
-        let sample = MFCreateSample().map_err(|e| error("MFCreateSample", e))?;
+        let sample = library.create_sample()?;
         sample
             .AddBuffer(&buffer)
             .map_err(|e| error("AddBuffer", e))?;

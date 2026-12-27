@@ -4,7 +4,8 @@ offscreen context of a gateway route.
 Pass: every way of waiting ends, a page opened from an empty tab has the keyboard and gets the first key; history goes
 back and forward and says when it cannot, a failed and a slow load are told apart; tabs open, activate and close with
 their events; the window takes the asked size and the page sees it; a picture holds the page's own pixels at the
-screen's density, of a tab in the background too; the PDF is one.
+screen's density, of a tab in the background too; the PDF is one. A tab in the background loads to its end though its
+icon lies in another file: Chrome holds the `load` of such a page back until it is shown.
 
 Usage: python engine/build/pages_check.py --out <folder> [--exe <chrome.exe>]
 """
@@ -32,6 +33,11 @@ SITE = {f"/{name}": f"""<!doctype html><meta charset="utf-8"><title>{name}</titl
 SITE["/slow"] = b"<!doctype html><title>slow</title>"
 SITE["/file"] = b"a file to download"
 SITE["/keys"] = b"<!doctype html><title>keys</title><script>let keys = 0; onkeydown = () => { keys += 1; };</script>"
+SITE["/icon"] = b"""<!doctype html><title>icon</title>
+<svg width="20" height="20"><use href="/icons.svg#dot"></use></svg><iframe src="/icon-inside"></iframe>"""
+SITE["/icon-inside"] = b'<!doctype html><svg width="20" height="20"><use href="/icons.svg#dot"></use></svg>'
+SITE["/icons.svg"] = (b'<svg xmlns="http://www.w3.org/2000/svg"><symbol id="dot" viewBox="0 0 9 9">'
+                      b'<circle r="4"/></symbol></svg>')
 WAITS = ("commit", "dom_content_loaded", "load", "network_idle")
 SIZE = (900, 700)
 CLIP = {"x": 20, "y": 200, "width": 100, "height": 50}
@@ -126,6 +132,8 @@ def tabs(browser: Browser, site: Pages, first: str) -> dict:
     active = False
     seen["left"] = listed() == [first]
     seen["closed page"] = browser.refusal("pages.activate", page=page)
+    seen["hidden icon"] = browser.refusal("pages.open", url=site.url("/icon"), background=True, wait="load",
+                                          timeout_ms=5000)
     return seen
 
 
@@ -188,7 +196,8 @@ def failures(seen: dict) -> list[str]:
                        "failed load": "navigation_failed", "a download": "navigation_failed"},
         "keyboard": {"focus": True, "keys": 1},
         "tabs": {"opened": ["third", False], "background picture": COLOUR, "events": True, "listed": True,
-                 "activated": True, "active one": True, "left": True, "closed page": "not_found"},
+                 "activated": True, "active one": True, "left": True, "closed page": "not_found",
+                 "hidden icon": None},
         "pictures": {"size": [round(side * density) for side in sizes[2:]], "colour": COLOUR,
                      "clip size": [round(CLIP[side] * density) for side in ("width", "height")],
                      "clip colour": COLOUR, "files": dict.fromkeys(MAGIC, True), "clip outside": "invalid_params"},

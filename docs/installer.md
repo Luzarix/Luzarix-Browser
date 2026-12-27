@@ -19,6 +19,10 @@ missing (a clean Windows Sandbox, some servers) the installer downloads it, and 
 texts of the installer are `installer/English.nsh` and `installer/Russian.nsh`: copies of Tauri's with that one message
 changed, to be compared with Tauri's own when `@tauri-apps/cli` is updated.
 
+Nothing else has to be there. The programs carry the Visual C++ runtime in themselves, because a clean Windows has none,
+and the service loads Media Foundation only for a video stream, because Windows Server and the "N" editions come without
+it (`ci/program_libraries.py` ends a build whose programs need either to start).
+
 Files `*.lbprofile` ([transfer.md](transfer.md)) open in the manager, which shows the import with the file chosen.
 
 ## Updates

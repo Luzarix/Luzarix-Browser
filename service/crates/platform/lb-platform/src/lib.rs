@@ -7,6 +7,7 @@
 //! - [`host`]: facts about this computer for "like this computer" models;
 //! - [`paths`]: the data folder and endpoint names;
 //! - [`pipe`]: local endpoints open to the current user only (named pipes on Windows, Unix sockets on macOS);
+//! - [`precedence`]: the place of this process among the programs that want a processor;
 //! - [`process_group`]: a group of processes that ends with its owner (job object / process group);
 //! - [`protect`]: data protection bound to the user (DPAPI / Keychain);
 //! - [`session_end`]: the end of the user's session (sign-out, restart), heard before the program is ended;
@@ -23,6 +24,7 @@ pub mod dns_cache;
 pub mod host;
 pub mod paths;
 pub mod pipe;
+pub mod precedence;
 pub mod process_check;
 pub mod process_group;
 pub mod protect;

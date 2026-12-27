@@ -92,6 +92,9 @@ async fn run() -> std::io::Result<()> {
         events,
     );
     let endpoint = lb_platform::pipe::PipeServer::bind(&lb_platform::paths::api_endpoint()?)?;
+    if let Err(problem) = lb_platform::precedence::go_before_ordinary_programs() {
+        tracing::warn!(%problem, "the profiles' network waits its turn like any program");
+    }
     tracing::info!(data = %data.display(), "lbd started");
     end_with_the_session(&service);
     let serving = {

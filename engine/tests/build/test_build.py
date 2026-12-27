@@ -23,9 +23,12 @@ def run(tmp_path, seconds, budget_minutes, code=0):
 
 
 def test_a_spent_budget_ends_the_linker_too_and_frees_its_files(tmp_path):
-    started = time.monotonic()
-    assert run(tmp_path, seconds=120, budget_minutes=3 / 60) == 124
-    assert time.monotonic() - started < 60
+    for budget in (3, 20):  # a busy computer may need more than three seconds to start the stand-ins
+        started = time.monotonic()
+        assert run(tmp_path, seconds=120, budget_minutes=budget / 60) == 124
+        assert time.monotonic() - started < 60
+        if (tmp_path / "held.obj").exists():
+            break
     assert (tmp_path / "held.obj").exists(), "the stand-in for the linker never ran"
     (tmp_path / "held.obj").unlink()   # Windows refuses this while a process holds the file
     (tmp_path / "build.log").unlink()  # the linker inherits the log as its output
