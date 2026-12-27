@@ -54,6 +54,13 @@ def test_a_long_run_says_how_long_profiles_took_to_stop_and_start():
     assert summary.took([[{}]]) == {}
 
 
+def test_a_process_that_goes_late_is_not_one_that_stays():
+    late, stays, reused = process(2, 1, 11), process(3, 1, 12), process(2, 1, 99)
+    looks = iter([[late, stays], [stays, reused], [reused]])
+    assert processes.outlasting([late, stays], 60, lambda: next(looks), pause=0)[0] == []
+    assert processes.outlasting([late, stays], 0, lambda: [stays, reused], pause=0)[0] == [stays]
+
+
 def test_only_younger_processes_below_the_service_count():
     # 5 was started by an older process that had the id of the service before it.
     tree = [process(1, 0, 10), process(2, 1, 11), process(3, 2, 12), process(4, 9, 13), process(5, 1, 3)]
