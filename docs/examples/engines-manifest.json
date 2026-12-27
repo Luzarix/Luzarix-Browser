@@ -3,6 +3,7 @@
   "version": "158.0.8127.107",
   "build": 1,
   "released_at": "2026-12-20T12:00:00Z",
+  "pace": "careful",
   "min_service": "0.2.0",
   "assets": [
     {

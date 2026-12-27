@@ -21,6 +21,9 @@ pub struct EngineManifest {
     pub build: u32,
     /// Release time.
     pub released_at: Timestamp,
+    /// How fast it reaches the profiles of a computer.
+    #[serde(default)]
+    pub pace: ReleasePace,
     /// Oldest service version that may install it (semver).
     pub min_service: String,
     /// Files of the release.
@@ -30,15 +33,43 @@ pub struct EngineManifest {
     pub signature: Signature,
 }
 
+/// How fast a release reaches the profiles of a computer: a few of them first, chosen by their ids, and more every day.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ReleasePace {
+    /// All profiles after 7 days: the comparison with the Chrome of the same version found something that was answered.
+    #[default]
+    Careful,
+    /// All profiles after 2 days: the comparison found nothing.
+    Quick,
+}
+
 /// The list of releases of a channel (`channel.json`): manifest URLs, relative to the list or absolute. The list is
-/// not signed: every manifest carries its own signature.
+/// not signed: every manifest carries its own signature. Members a service does not know are passed over: installed
+/// services read lists that are written years later.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
 pub struct EngineChannelIndex {
     /// Always `"lbe/1"`.
     pub format: EngineManifestFormat,
     /// Manifest URLs, newest first by convention (the service sorts them itself).
     pub manifests: Vec<String>,
+    /// Releases that were taken back: no profile moves to them any more, installed or not. A release that is no longer
+    /// named here counts again.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub withdrawn: Vec<WithdrawnRelease>,
+}
+
+/// A release that was taken back.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct WithdrawnRelease {
+    /// Its Chromium version.
+    pub version: EngineVersion,
+    /// Its Luzarix build number.
+    #[schemars(range(min = 1))]
+    pub build: u32,
+    /// Why, in one English sentence for the user.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
 }
 
 /// Format tag of an engine manifest.

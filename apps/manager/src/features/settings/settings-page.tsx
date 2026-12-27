@@ -10,9 +10,10 @@ import { AboutSection } from "./about-section";
 import { isComplete } from "./access";
 import { AccessSection } from "./access-section";
 import { ComputerSection } from "./computer-section";
+import { EngineSection } from "./engine-section";
 import { NetworkSection } from "./network-sections";
 import { ProgramSection } from "./program-section";
-import { EngineSection, ProcessSection } from "./sections";
+import { ProcessSection } from "./sections";
 import { useSettings } from "./use-settings";
 
 /** The service's settings (engine updates and default, processes, network, API access; Save replaces them all) and
@@ -21,7 +22,6 @@ export function SettingsPage() {
   const { t } = useI18n();
   const toast = useToast();
   const state = useSettings();
-  const engines = state.engines;
   if (!state.draft) {
     if (state.error) return <FailedState error={state.error} onRetry={state.reload} />;
     return <LoadingState text={t("settings.loading")} />;
@@ -41,7 +41,7 @@ export function SettingsPage() {
       <PageHeader icon={Settings} title={t("settings.title")} actions={actions} />
       <div key={state.round} className="grid min-h-0 flex-1 auto-rows-min grid-cols-1 gap-4 overflow-y-auto px-5 pt-1 pb-6 min-[1100px]:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4">
-          <EngineSection draft={state.draft} change={state.change} engines={engines} components={state.components} />
+          <EngineSection draft={state.draft} change={state.change} versions={state.engines} components={state.components} round={state.round} />
           <NetworkSection draft={state.draft} change={state.change} />
           <ProgramSection />
         </div>

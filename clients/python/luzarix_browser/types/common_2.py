@@ -205,7 +205,8 @@ EngineAlias = Literal["latest", "dev"]
 EngineVersion = str
 
 
-# An engine: `"latest"` (the newest installed release), `"dev"` (the local development build) or a version.
+# An engine: `"latest"` (the newest installed release that has reached the profile, see `engine_pace` of the
+# settings), `"dev"` (the local development build) or a version.
 EngineChoice = Union[EngineAlias, EngineVersion]
 
 

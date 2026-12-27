@@ -10,8 +10,25 @@ use serde::{Deserialize, Serialize};
 pub struct EngineUpdateAvailable {
     /// The version.
     pub version: EngineVersion,
+    /// Its Luzarix build number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build: Option<u32>,
 }
 lb_rpc::event!(EngineUpdateAvailable, "engine.update_available");
+
+/// `engine.withdrawn`: an installed release was taken back, told once per release. No profile moves to it any more.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EngineWithdrawn {
+    /// The version.
+    pub version: EngineVersion,
+    /// Its Luzarix build number.
+    pub build: u32,
+    /// Why, in English.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+lb_rpc::event!(EngineWithdrawn, "engine.withdrawn");
 
 /// `engine.install_progress`: progress of `engines.install` or of an automatic update.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

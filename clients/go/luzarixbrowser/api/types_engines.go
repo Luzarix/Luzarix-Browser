@@ -15,10 +15,27 @@ const (
 	EngineChannelDev EngineChannel = "dev"
 )
 
+// EngineRollout: How many profiles a release has reached.
+type EngineRollout struct {
+	// The part of the profiles that may take it now, in per cent. 100 for the oldest installed release too: it
+	// takes every profile that no newer one has reached.
+	Percent uint8 `json:"percent"`
+	// When it reaches every profile; absent once it does.
+	EverybodyAt *Timestamp `json:"everybody_at,omitzero"`
+}
+
+// EngineWithdrawal: A release that was taken back.
+type EngineWithdrawal struct {
+	// Why, in English.
+	Reason *string `json:"reason,omitzero"`
+}
+
 // EngineInfo: An installed engine build.
 type EngineInfo struct {
 	// Its Chromium version.
 	Version EngineVersion `json:"version"`
+	// Luzarix build number of a release (`158.0.8127.107-lb2` is build 2).
+	Build *uint32 `json:"build,omitzero"`
 	// Release or local development build.
 	Channel EngineChannel `json:"channel"`
 	// When it was installed.
@@ -27,6 +44,11 @@ type EngineInfo struct {
 	SizeBytes uint64 `json:"size_bytes"`
 	// Profiles running on it now.
 	RunningProfiles uint32 `json:"running_profiles"`
+	// How many profiles a release has reached; absent for a withdrawn release and a development build.
+	Rollout *EngineRollout `json:"rollout,omitzero"`
+	// Set when the release was taken back: no profile moves to it any more, and those that ran on it move to a
+	// newer one at their next start, or stay when there is none.
+	Withdrawn *EngineWithdrawal `json:"withdrawn,omitzero"`
 }
 
 // EngineInstallParams: Params of `engines.install`: at most one of `version` and `dev_path`; neither means the
@@ -66,14 +88,31 @@ type EngineRemoveParams struct {
 type EngineUpdateAvailable struct {
 	// The version.
 	Version EngineVersion `json:"version"`
+	// Its Luzarix build number.
+	Build *uint32 `json:"build,omitzero"`
 }
 
 // EngineUpdates: Result of `engines.check_updates`.
 type EngineUpdates struct {
-	// Newest installed release.
+	// Newest installed release that was not withdrawn.
 	Installed *EngineVersion `json:"installed,omitzero"`
-	// Newest published release.
+	// Its Luzarix build number.
+	InstalledBuild *uint32 `json:"installed_build,omitzero"`
+	// Newest published release that was not withdrawn and that this service may install.
 	Available *EngineVersion `json:"available,omitzero"`
+	// Its Luzarix build number: a higher one of the same version is an update too.
+	AvailableBuild *uint32 `json:"available_build,omitzero"`
 	// When the channel was asked.
 	CheckedAt Timestamp `json:"checked_at"`
+}
+
+// EngineWithdrawn: `engine.withdrawn`: an installed release was taken back, told once per release. No profile
+// moves to it any more.
+type EngineWithdrawn struct {
+	// The version.
+	Version EngineVersion `json:"version"`
+	// Its Luzarix build number.
+	Build uint32 `json:"build"`
+	// Why, in English.
+	Reason *string `json:"reason,omitzero"`
 }

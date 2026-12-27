@@ -159,7 +159,10 @@ export type EngineAlias = 'latest' | 'dev';
  */
 export type EngineVersion = string;
 
-/** An engine: `"latest"` (the newest installed release), `"dev"` (the local development build) or a version. */
+/**
+ * An engine: `"latest"` (the newest installed release that has reached the profile, see `engine_pace` of the
+ * settings), `"dev"` (the local development build) or a version.
+ */
 export type EngineChoice = EngineAlias | EngineVersion;
 
 /** The exit of the profile's route as seen from the internet. */

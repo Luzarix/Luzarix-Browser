@@ -28,6 +28,13 @@ export function dateTime(iso: string, language: string): string {
   return new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(then);
 }
 
+/** A local day without its year: `January 3`, `3 января`. */
+export function dayAndMonth(iso: string, language: string): string {
+  const then = Date.parse(iso);
+  if (Number.isNaN(then)) return iso;
+  return new Intl.DateTimeFormat(language, { day: "numeric", month: "long" }).format(then);
+}
+
 /** The flag emoji of a two-letter country code (`DE` → 🇩🇪); empty for anything else. */
 export function flag(country: string): string {
   if (!/^[A-Za-z]{2}$/.test(country)) return "";

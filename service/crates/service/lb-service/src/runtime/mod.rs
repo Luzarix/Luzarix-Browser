@@ -2,6 +2,7 @@
 
 pub(crate) mod cdp;
 mod counters;
+mod engine_choice;
 mod exit_measure;
 mod exit_system;
 pub(crate) mod exit_values;
@@ -30,7 +31,6 @@ use std::sync::{Arc, Mutex};
 
 use lb_api::ErrorKind;
 use lb_api::methods::engines::choice::EngineChoice;
-use lb_api::methods::engines::info::EngineChannel;
 use lb_api::methods::profiles::info::RunStatus;
 use lb_engine_link::EngineLink;
 use lb_engine_store::{EngineInstall, EngineStore};
@@ -53,6 +53,8 @@ pub(crate) struct RunningHost {
     pub(crate) stopping: Arc<AtomicBool>,
     pub(crate) exited: watch::Receiver<bool>,
     pub(crate) engine: Option<EngineVersion>,
+    /// Luzarix build number of the engine, when it is a release.
+    pub(crate) build: Option<u32>,
     pub(crate) started_by: String,
     /// The gateway listener and route of the run (ended with it).
     pub(crate) network: Option<network::HostNetwork>,
@@ -121,6 +123,15 @@ impl Runtime {
             .collect()
     }
 
+    /// How many profiles run on this build.
+    pub(crate) fn running_on(&self, install: &EngineInstall) -> usize {
+        let hosts = self.hosts();
+        let on_it = |h: &&RunningHost| {
+            h.engine.as_ref() == Some(&install.version) && h.build == install.build
+        };
+        hosts.values().filter(on_it).count()
+    }
+
     /// The link of a running profile, for calls passed through to its engine. A profile whose stop has begun takes none:
     /// its data is being closed.
     pub fn link(&self, id: &ProfileId) -> ApiResult<EngineLink> {
@@ -157,45 +168,9 @@ impl Runtime {
     }
 }
 
-/// The engine a profile may start on: not handed over, and never an engine older than one it already used.
-fn engine_for(
-    service: &Service,
-    id: &ProfileId,
-    choice: &EngineChoice,
-) -> ApiResult<EngineInstall> {
-    let (_, state) = service
-        .profiles
-        .get(id)
-        .map_err(crate::errors::from_store)?;
-    if state.transferred.is_some() {
-        return Err(error(
-            ErrorKind::InvalidState,
-            "the profile was handed over; reclaim it first",
-        ));
-    }
-    let install = service
-        .runtime
-        .engines
-        .resolve(choice)
-        .map_err(|problem| error(ErrorKind::EngineUnavailable, problem.0))?;
-    if install.channel == EngineChannel::Release
-        && let Some(highest) = &state.highest_engine
-        && lb_engine_store::versions::older(&install.version, highest)
-    {
-        return Err(error(
-            ErrorKind::Incompatible,
-            format!(
-                "the profile ran on engine {}; it never runs on an older one ({})",
-                highest.0, install.version.0
-            ),
-        ));
-    }
-    Ok(install)
-}
-
 /// Starts a profile: checks, marks it `starting` and hands the rest to a background task.
 pub fn start(service: &Arc<Service>, id: ProfileId, request: StartRequest) -> ApiResult<()> {
-    let install = engine_for(service, &id, &request.engine)?;
+    let install = engine_choice::engine_for(service, &id, &request.engine)?;
     let (profile, _) = service
         .profiles
         .get(&id)
@@ -225,6 +200,7 @@ pub fn start(service: &Arc<Service>, id: ProfileId, request: StartRequest) -> Ap
                 stopping: Arc::new(AtomicBool::new(false)),
                 exited,
                 engine: Some(install.version.clone()),
+                build: install.build,
                 started_by: request.client.clone(),
                 network: None,
             },

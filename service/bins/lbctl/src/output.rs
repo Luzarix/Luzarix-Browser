@@ -98,13 +98,38 @@ fn proxies(result: &Value) {
 }
 
 fn engines(result: &Value) {
+    let mut reached = 0;
     for engine in result["engines"].as_array().into_iter().flatten() {
-        let running = &engine["running_profiles"];
+        let version = text(&engine["version"]);
+        let name = match engine["build"].as_u64() {
+            Some(build) => format!("{version}-lb{build}"),
+            None => version.to_string(),
+        };
         println!(
-            "{}  {:<7}  {running} running",
-            text(&engine["version"]),
-            text(&engine["channel"])
+            "{name:<20}  {:<7}  {} running  {}",
+            text(&engine["channel"]),
+            engine["running_profiles"],
+            reach(engine, reached)
         );
+        reached = reached.max(engine["rollout"]["percent"].as_u64().unwrap_or(0));
+    }
+}
+
+/// Which profiles a release is for, when newer ones have `reached` that share of them.
+fn reach(engine: &Value, reached: u64) -> String {
+    if engine["withdrawn"].is_object() {
+        return format!("withdrawn  {}", text(&engine["withdrawn"]["reason"]));
+    }
+    let rollout = &engine["rollout"];
+    match (rollout["percent"].as_u64(), reached) {
+        (None, _) => String::new(),
+        (Some(_), 100) => "kept to go back to".to_string(),
+        (Some(100), 0) => "all profiles".to_string(),
+        (Some(100), _) => "all other profiles".to_string(),
+        (Some(percent), _) => {
+            let whole = text(&rollout["everybody_at"]);
+            format!("{percent} % of the profiles, all of them from {whole}")
+        }
     }
 }
 
