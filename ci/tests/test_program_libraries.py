@@ -14,8 +14,9 @@ import program_libraries  # noqa: E402
 BEGINS, STORED, SIZE = 0x1000, 0x400, 0x400
 
 
-def program(imported: list[str], delayed: list[str]) -> bytes:
+def program(imported: list[str], delayed: list[str] | None = None) -> bytes:
     """A 64-bit executable of one section that holds nothing but its import tables."""
+    delayed = delayed or []
     names = b"".join(name.encode() + b"\0" for name in imported + delayed)
     at = [BEGINS + sum(len(name) + 1 for name in (imported + delayed)[:number])
           for number in range(len(imported + delayed))]
@@ -31,21 +32,23 @@ def program(imported: list[str], delayed: list[str]) -> bytes:
     return head + (names + ordinary + late).ljust(SIZE, b"\0")
 
 
-def test_every_library_is_read():
+def test_the_libraries_of_the_start_are_read():
     assert program_libraries.libraries(program(["KERNEL32.dll", "ws2_32.dll"], ["d3d11.dll"])) == [
-        "KERNEL32.dll", "ws2_32.dll", "d3d11.dll"]
-    assert program_libraries.libraries(program([], [])) == []
+        "KERNEL32.dll", "ws2_32.dll"]
+    assert program_libraries.libraries(program([])) == []
 
 
-@pytest.mark.parametrize("name", ["VCRUNTIME140.dll", "vcruntime140_1.dll", "MSVCP140.dll", "ucrtbased.dll"])
-def test_a_program_that_needs_the_runtime_ends_the_build(tmp_path: Path, name: str):
-    (tmp_path / "one.exe").write_bytes(program(["KERNEL32.dll", name], []))
-    with pytest.raises(SystemExit, match=f"one.exe does not start on a clean Windows: it needs {name}"):
+@pytest.mark.parametrize("name", ["VCRUNTIME140.dll", "vcruntime140_1.dll", "MSVCP140.dll", "ucrtbased.dll", "MFPlat.DLL",
+                                  "mf.dll", "MFReadWrite.dll"])
+def test_a_library_that_is_not_everywhere_ends_the_build(tmp_path: Path, name: str):
+    (tmp_path / "one.exe").write_bytes(program(["KERNEL32.dll", name]))
+    with pytest.raises(SystemExit, match=f"one.exe does not start on every Windows: it needs {name}"):
         program_libraries.check([tmp_path / "one.exe"])
 
 
-def test_what_windows_has_is_fine(tmp_path: Path):
-    (tmp_path / "one.exe").write_bytes(program(["api-ms-win-crt-heap-l1-1-0.dll", "msvcrt.dll", "ucrtbase.dll"], []))
+def test_what_every_windows_has_is_fine(tmp_path: Path):
+    imported = ["api-ms-win-crt-heap-l1-1-0.dll", "msvcrt.dll", "ucrtbase.dll"]
+    (tmp_path / "one.exe").write_bytes(program(imported, ["mfplat.dll"]))
     program_libraries.check([tmp_path / "one.exe"])
 
 

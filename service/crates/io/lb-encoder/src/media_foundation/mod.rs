@@ -5,6 +5,7 @@
 
 mod async_mft;
 mod d3d;
+mod library;
 mod mft;
 mod samples;
 mod setup;
@@ -14,9 +15,8 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 use windows::Win32::Media::MediaFoundation::{
     CODECAPI_AVEncVideoForceKeyFrame, ICodecAPI, IMFDXGIDeviceManager, IMFShutdown, IMFTransform,
-    MF_VERSION, MFSTARTUP_LITE, MFStartup, MFT_MESSAGE_COMMAND_FLUSH,
-    MFT_MESSAGE_NOTIFY_END_OF_STREAM, MFT_MESSAGE_NOTIFY_END_STREAMING,
-    MFT_OUTPUT_STREAM_PROVIDES_SAMPLES,
+    MF_VERSION, MFSTARTUP_LITE, MFT_MESSAGE_COMMAND_FLUSH, MFT_MESSAGE_NOTIFY_END_OF_STREAM,
+    MFT_MESSAGE_NOTIFY_END_STREAMING, MFT_OUTPUT_STREAM_PROVIDES_SAMPLES,
 };
 
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
@@ -26,6 +26,7 @@ use crate::annexb;
 use crate::encoder::{EncodedUnit, EncoderSettings};
 use crate::error::EncoderError;
 use async_mft::AsyncPump;
+use library::library;
 use mft::{error, variant_u32};
 use samples::{sample, take_output};
 use setup::{Parts, hardware, software};
@@ -149,9 +150,12 @@ impl Encoder {
 /// Starts Media Foundation once for the process. It is never shut down: no work queue of an encoder may outlive it.
 fn start_media_foundation() -> Result<(), EncoderError> {
     static STARTED: OnceLock<Result<(), String>> = OnceLock::new();
+    let startup = library()?.startup;
     let started = STARTED.get_or_init(|| {
         // SAFETY: the process-wide start of Media Foundation, done once.
-        unsafe { MFStartup(MF_VERSION, MFSTARTUP_LITE) }.map_err(|e| e.to_string())
+        unsafe { startup(MF_VERSION, MFSTARTUP_LITE) }
+            .ok()
+            .map_err(|e| e.to_string())
     });
     started
         .clone()

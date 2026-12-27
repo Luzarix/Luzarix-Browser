@@ -2,15 +2,15 @@
 
 use windows::Win32::Media::MediaFoundation::{
     IMFActivate, IMFMediaType, IMFTransform, MF_MT_AVG_BITRATE, MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE,
-    MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE, MF_MT_MPEG2_PROFILE, MF_MT_SUBTYPE, MFCreateMediaType,
-    MFMediaType_Video, MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_HARDWARE,
-    MFT_ENUM_FLAG_SORTANDFILTER, MFT_ENUM_FLAG_SYNCMFT, MFT_FRIENDLY_NAME_Attribute,
-    MFT_REGISTER_TYPE_INFO, MFTEnumEx, MFVideoFormat_H264, MFVideoFormat_NV12,
-    MFVideoInterlace_Progressive, eAVEncH264VProfile_Main,
+    MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE, MF_MT_MPEG2_PROFILE, MF_MT_SUBTYPE, MFMediaType_Video,
+    MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_HARDWARE, MFT_ENUM_FLAG_SORTANDFILTER,
+    MFT_ENUM_FLAG_SYNCMFT, MFT_FRIENDLY_NAME_Attribute, MFT_REGISTER_TYPE_INFO, MFVideoFormat_H264,
+    MFVideoFormat_NV12, MFVideoInterlace_Progressive, eAVEncH264VProfile_Main,
 };
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::Variant::{VARIANT, VT_BOOL, VT_UI4};
 
+use super::library::library;
 use crate::encoder::EncoderSettings;
 use crate::error::EncoderError;
 
@@ -60,14 +60,15 @@ pub(super) fn find_encoder(hardware: bool) -> Result<(IMFTransform, String), Enc
             MFT_ENUM_FLAG_SYNCMFT
         };
         let flags = kind | MFT_ENUM_FLAG_SORTANDFILTER;
-        MFTEnumEx(
+        (library()?.enumerate)(
             MFT_CATEGORY_VIDEO_ENCODER,
-            flags,
-            Some(&input),
-            Some(&output),
-            &mut list,
+            flags.0 as u32,
+            &input,
+            &output,
+            std::ptr::from_mut(&mut list).cast(),
             &mut count,
         )
+        .ok()
         .map_err(|e| error("MFTEnumEx", e))?;
         let activations: Vec<Option<IMFActivate>> =
             (0..count as usize).map(|i| (*list.add(i)).take()).collect();
@@ -89,7 +90,7 @@ pub(super) fn find_encoder(hardware: bool) -> Result<(IMFTransform, String), Enc
         if hardware {
             "no hardware H.264 encoder"
         } else {
-            "no H.264 encoder (Media Foundation missing?)"
+            "no H.264 encoder"
         }
         .into(),
     ))
@@ -102,7 +103,7 @@ pub(super) fn media_type(
 ) -> Result<IMFMediaType, EncoderError> {
     // SAFETY: plain attribute setters on a media type this function owns.
     unsafe {
-        let t = MFCreateMediaType().map_err(|e| error("MFCreateMediaType", e))?;
+        let t = library()?.create_media_type()?;
         t.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)
             .map_err(|e| error("major type", e))?;
         t.SetGUID(&MF_MT_SUBTYPE, subtype)

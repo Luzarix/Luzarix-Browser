@@ -8,9 +8,10 @@ use windows::Win32::Graphics::Direct3D11::{
     D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_CREATE_DEVICE_VIDEO_SUPPORT, D3D11_SDK_VERSION,
     D3D11CreateDevice,
 };
-use windows::Win32::Media::MediaFoundation::{IMFDXGIDeviceManager, MFCreateDXGIDeviceManager};
+use windows::Win32::Media::MediaFoundation::IMFDXGIDeviceManager;
 use windows::core::Interface;
 
+use super::library::library;
 use super::mft::error;
 use crate::error::EncoderError;
 
@@ -36,12 +37,7 @@ pub(super) fn device_manager() -> Result<IMFDXGIDeviceManager, EncoderError> {
         if let Ok(multithread) = device.cast::<ID3D10Multithread>() {
             let _ = multithread.SetMultithreadProtected(true);
         }
-        let mut token = 0u32;
-        let mut manager = None;
-        MFCreateDXGIDeviceManager(&mut token, &mut manager)
-            .map_err(|e| error("MFCreateDXGIDeviceManager", e))?;
-        let manager =
-            manager.ok_or_else(|| EncoderError::Media("no DXGI device manager".into()))?;
+        let (manager, token) = library()?.create_device_manager()?;
         manager
             .ResetDevice(&device, token)
             .map_err(|e| error("ResetDevice", e))?;
