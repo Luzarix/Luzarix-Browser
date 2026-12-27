@@ -10,11 +10,21 @@ def test_a_given_engine_needs_no_work_root(monkeypatch, tmp_path):
     monkeypatch.delenv("LB_ENGINE_ROOT", raising=False)
     monkeypatch.setattr(engine_checks.common, "LOCAL_CONFIG", tmp_path / "absent.json")
     checked = []
+    passed = {"check": "tracer", "passed": True, "minutes": 0}
     monkeypatch.setattr(engine_checks, "run_check",
-                        lambda name, exe, out, ci: checked.append(exe) or {"check": name, "passed": True, "minutes": 0})
+                        lambda name, exe, out, ci, turn: checked.append(exe) or passed)
     exe = tmp_path / "chrome.exe"
     assert engine_checks.main(["--exe", str(exe), "--out", str(tmp_path), "--only", "tracer", "--profile", "ci"]) == 0
     assert checked == [exe]
+
+
+def test_a_repeated_check_keeps_the_results_of_every_round(monkeypatch, tmp_path):
+    codes = iter([0, 1, 0])
+    monkeypatch.setattr(engine_checks.subprocess, "run",
+                        lambda command, **kwargs: type("Done", (), {"returncode": next(codes)})())
+    asked = ["--exe", str(tmp_path / "chrome.exe"), "--out", str(tmp_path), "--only", "own_pages", "--times", "3"]
+    assert engine_checks.main(asked) == 1
+    assert sorted(one.name for one in tmp_path.iterdir() if one.is_dir()) == ["own_pages", "own_pages-2", "own_pages-3"]
 
 
 def test_no_check_looks_for_a_work_root_while_it_reads_its_arguments():

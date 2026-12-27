@@ -4,8 +4,9 @@ run-name: engine release of the package of run ${{ inputs.package_run }}
 # The last part of an engine build: the package (artifact `engine-package` of a build run) is unpacked as a user gets it,
 # the engine checks of the `ci` profile run on it, it is compared with Google's Chrome (`fingerprint-check`: an engine
 # with a finding nobody answered is neither published nor merged), the manifest is signed with the release key, and the
-# release and the update channel are published. Called by `engine-build`; run by hand to repeat it after a fix (the package artifact is
-# kept for 14 days; `sha` is the commit whose scripts should do it).
+# release and the update channel are published. Called by `engine-build`; run by hand to repeat it after a fix (the
+# package artifact is kept for 14 days; `sha` is the commit whose scripts should do it). With `only` the named checks run
+# `times` times on each of the three runners and nothing else happens: for a failure that comes now and then.
 
 on:
   workflow_call:
@@ -45,6 +46,12 @@ on:
         description: After the release, move the default branch onto the built branch
         type: boolean
         default: false
+      only:
+        description: Run only these checks (names of engine_checks.py), and release nothing
+        default: ''
+      times:
+        description: How often each of them runs on each runner
+        default: '1'
 
 permissions:
   contents: write
@@ -86,8 +93,14 @@ jobs:
         run: 7z x -y -bso0 -bsp0 "-o$ENGINE_UNPACKED" "$PACKAGE"/luzarix-browser-engine-*-windows-x86_64.zip
       - name: Engine checks
         shell: bash
+        env:
+          ONLY: ${{ inputs.only }}
+          TIMES: ${{ inputs.times }}
         run: |
-          python engine/build/engine_checks.py --profile ci --part "${{ matrix.part }}/3" \
+          read -ra only <<< "$ONLY"
+          which=(--part "${{ matrix.part }}/3")
+          [ -z "$ONLY" ] || which=(--only "${only[@]}" --times "$TIMES")
+          python engine/build/engine_checks.py --profile ci "${which[@]}" \
             --exe "$ENGINE_UNPACKED/chrome.exe" --out "$CHECKS_OUT"
       - name: Keep the results and logs of this part
         if: always()
@@ -100,6 +113,7 @@ jobs:
           if-no-files-found: ignore
 
   fingerprint:
+    if: ${{ !inputs.only }}
     permissions:
       contents: read
       issues: write
@@ -113,7 +127,7 @@ jobs:
     needs: [checks, fingerprint]
     concurrency: engine-channel
     # Failed checks are summed up and reported as well.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !inputs.only }}
     runs-on: windows-2025
     timeout-minutes: 60
     steps:

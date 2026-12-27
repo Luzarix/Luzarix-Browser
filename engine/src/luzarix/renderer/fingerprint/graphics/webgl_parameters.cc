@@ -16,6 +16,9 @@ namespace luzarix::fingerprint {
 
 namespace {
 
+// GL_MAX_SAMPLES (GLES3/gl3.h).
+constexpr uint32_t kMaxSamples = 0x8D57;
+
 const core::WebGlView* View(bool webgl2) {
   const core::DeviceModel* model = ModelFor("webgl");
   if (!model) {
@@ -85,6 +88,15 @@ void WebGlFloatLimits(bool webgl2, uint32_t pname, base::span<float> real) {
 bool WebGlWithinLimit(bool webgl2, uint32_t pname, int64_t value) {
   const double asked = static_cast<double>(value);
   return Claimed(webgl2, pname, 0, asked) == asked;
+}
+
+base::span<const int32_t> WebGlSampleCounts(base::span<const int32_t> real) {
+  size_t above = 0;
+  while (above < real.size() &&
+         !WebGlWithinLimit(/*webgl2=*/true, kMaxSamples, real[above])) {
+    ++above;
+  }
+  return real.subspan(above);
 }
 
 bool WebGlExtensionOn(bool webgl2, std::string_view name) {

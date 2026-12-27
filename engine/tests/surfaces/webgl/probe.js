@@ -1,7 +1,8 @@
 // Copyright 2026 The Luzarix Browser Authors
 // SPDX-License-Identifier: Apache-2.0
 // Row 8: what WebGL 1 and 2 report of the GPU, in windows and workers (OffscreenCanvas): the vendor and renderer
-// strings, every limit a GPU set may claim, the extensions, the shader precisions and the context attributes.
+// strings, every limit a GPU set may claim, the extensions, the shader precisions, the sample counts of renderbuffers
+// and the context attributes.
 
 (() => {
   // The limits of the catalogue's GPU sets (lb-catalog gpu_sets), by their WebGL names.
@@ -51,6 +52,11 @@
     return out;
   };
 
+  // How many samples a renderbuffer of a format can have; WebGL 2 alone tells.
+  const FORMATS = ['RGBA8', 'RGB8', 'RGB565', 'DEPTH_COMPONENT24', 'DEPTH24_STENCIL8'];
+  const samples = (gl) => (gl.getInternalformatParameter ? Object.fromEntries(FORMATS.map((name) =>
+    [name, plain(gl.getInternalformatParameter(gl.RENDERBUFFER, gl[name], gl.SAMPLES))])) : {});
+
   (self.LUZARIX_PROBES ||= {}).webgl = async () => {
     const out = {};
     for (const kind of ['webgl', 'webgl2']) {
@@ -70,6 +76,7 @@
         extensions,
         parameters: parameters(gl),
         precisions: precisions(gl),
+        samples: samples(gl),
         attributes: gl.getContextAttributes(),
       };
     }

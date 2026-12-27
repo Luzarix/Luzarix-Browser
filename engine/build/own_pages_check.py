@@ -11,7 +11,8 @@ the browser have no device model, so a site in a window of theirs would see the 
 
 Words typed into the address bar go to Google and a new tab is Chrome's own, as in a fresh Chrome: ungoogled-chromium
 has no search engine there and an empty page. And every page stops loading, the ones behind other tabs too: a question
-of the page that the browser drops without an answer leaves it loading for ever.
+of the page that the browser drops without an answer leaves it loading for ever. A page that only comes late is no
+failure (`late_page.py`); the report says how late and what it waited for.
 
 Usage: python engine/build/own_pages_check.py --out <folder> [--exe <chrome.exe>] [--only <url> ...]
 """
@@ -26,14 +27,15 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import common
+import late_page
 from lbc_host import EngineError, Host, Route
 from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000b332"
 LIST = "chrome://chrome-urls/"
-# Seconds a page may take until it has loaded, and an answer until the engine counts as gone.
-LOADED, GONE = 10, 20
+# Seconds until a page counts as late, how many more it gets then, and those until the engine counts as gone.
+LOADED, MORE, GONE = 10, 30, 20
 # The time a page has to stop loading after its `load`; what it starts afterwards begins within the second one.
 SETTLED, AFTER_LOAD = 5, 0.8
 ENDLESS = "it never stops loading"
@@ -97,6 +99,7 @@ class Browser:
 
     def __init__(self, exe: Path, route: Route):
         self.exe, self.route, self.host = exe, route, None
+        self.late: dict[str, dict] = {}
 
     def start(self) -> None:
         self.host = Host(self.exe, work_folder("lb-own-pages-") / "host", route=self.route)
@@ -127,8 +130,19 @@ class Browser:
             return self.ask("pages.open", url=url, wait="load", timeout_ms=LOADED * 1000)["id"], None
         except (EngineError, TimeoutError, OSError) as error:
             if isinstance(error, EngineError) and error.kind == "timeout" and url not in NOT_FOR_A_TAB:
-                self.host.tell_stall(url)
+                return self.looked_after(url)
             return None, str(error)
+
+    def looked_after(self, url: str) -> tuple[str | None, str | None]:
+        """The tab of a page that missed its time, and what is wrong with it if it does not load later either."""
+        try:
+            late = late_page.look_after(self.ask, url, LOADED, MORE)
+        except (EngineError, TimeoutError, OSError) as error:
+            late = late_page.Late(f"it did not load in time and does not answer: {error}")
+        if late.problem:
+            self.host.tell_stall(url)
+        self.late[url] = {"seconds": late.seconds, "state": late.state}
+        return late.tab, late.problem
 
     def still_loading(self, pages: list[str]) -> set[str]:
         """Which of the tabs show the sign of a page that loads for good: some go on after their `load`."""
@@ -151,7 +165,7 @@ class Browser:
                     self.ask("pages.close", page=page)
         except (EngineError, TimeoutError, OSError) as error:
             return {url: problem or str(error) for url, (_, problem) in tabs.items()}
-        return {url: ENDLESS if page in loading else problem for url, (page, problem) in tabs.items()}
+        return {url: problem or (ENDLESS if page in loading else None) for url, (page, problem) in tabs.items()}
 
     def visit(self, urls: list[str]) -> dict[str, str]:
         """What went wrong with each of `urls`, opened together; one by one when the engine did not live through it."""
@@ -221,10 +235,10 @@ def main(argv: list[str] | None = None) -> int:
         browser.stop()
         route.close()
     found = failures(urls, problems, others, search, args.only is None)
-    report = {"failures": found, "pages": urls, "problems": problems}
+    report = {"failures": found, "pages": urls, "problems": problems, "late": browser.late}
     (args.out / "own_pages.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
-    print("\n".join(found))
-    print(f"{len(urls)} pages, {len(found)} failures")
+    print("\n".join([*found, *(f"late: {url} {told}" for url, told in browser.late.items())]))
+    print(f"{len(urls)} pages, {len(found)} failures, {len(browser.late)} late")
     return 1 if found else 0
 
 

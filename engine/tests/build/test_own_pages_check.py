@@ -58,6 +58,23 @@ class Tabs(check.Browser):
         return {"pages": [{"id": url, "loading": url == self.endless} for url in self.open]}
 
 
+def test_a_page_that_is_late_is_told_and_one_that_hangs_fails(monkeypatch):
+    class Slow(Tabs):
+        def ask(self, method: str, **params):
+            if method == "pages.open" and params["url"] in ("chrome://late/", "chrome://hung/"):
+                raise check.EngineError("timeout", "the page did not load in time")
+            return super().ask(method, **params)
+
+    problems = {"chrome://late/": None, "chrome://hung/": "it has not loaded after 40 s"}
+    monkeypatch.setattr(check.late_page, "look_after",
+                        lambda ask, url, waited, more: check.late_page.Late(problems[url], 12.5))
+    monkeypatch.setattr(check, "AFTER_LOAD", 0)
+    tabs = Slow(endless="", refused="")
+    tabs.host = type("Host", (), {"tell_stall": lambda self, url: None})()
+    assert tabs.opened_and_closed([*problems, "chrome://one/"]) == {**problems, "chrome://one/": None}
+    assert tabs.late["chrome://late/"]["seconds"] == 12.5 and set(tabs.late) == set(problems)
+
+
 def test_a_page_that_loads_for_ever_is_named_and_closed(monkeypatch):
     monkeypatch.setattr(check, "SETTLED", 0.1)
     monkeypatch.setattr(check, "AFTER_LOAD", 0)

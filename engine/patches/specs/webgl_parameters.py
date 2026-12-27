@@ -154,6 +154,17 @@ EDITS = {
                 "max_transform_feedback_separate_attribs_", "GL_MAX_TRANSFORM_FEEDBACK_SEPARATE_ATTRIBS"),
         lowered("                           &max_uniform_buffer_bindings);\n",
                 "max_uniform_buffer_bindings", "GL_MAX_UNIFORM_BUFFER_BINDINGS"),
+        # WebGL 2 has a reader of its own for the 64-bit limits, beside the one of the base class.
+        after("  GLint64 value = 0;\n"
+              "  if (!isContextLost())\n"
+              "    ContextGL()->GetInteger64v(pname, &value);\n",
+              "  value = luzarix::fingerprint::WebGlInt64Limit(IsWebGL2(), pname, value);\n"),
+        ("      return WebGLAny(script_state, DOMInt32Array::Create(values));\n",
+         "      // Luzarix: no more samples than the device model's GPU set claims\n"
+         "      // (row 34).\n"
+         "      return WebGLAny(script_state,\n"
+         "                      DOMInt32Array::Create(\n"
+         "                          luzarix::fingerprint::WebGlSampleCounts(values)));\n"),
         ("    const char* function_name) {\n"
          "  if (!samples) {\n",
          "    const char* function_name) {\n"

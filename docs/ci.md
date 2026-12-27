@@ -100,7 +100,9 @@ starts as soon as the older one has packaged its engine and only `engine-release
 
 If packaging itself fails, the finished tree is kept as `engine-state` too: after a fix, run `engine-build` with
 `resume_run` and `sha` (the fixed commit) and it packages again without compiling. If the checks or the release fail,
-run `engine-release` by hand with `package_run` (the build run) and `sha`; the package is kept 14 days.
+run `engine-release` by hand with `package_run` (the build run) and `sha`; the package is kept 14 days. A check that
+fails now and then is repeated on the same package with `only=<its name>` and `times=<number>`: each of the three
+runners runs it that often, and nothing is compared or released.
 
 ## New Chrome versions
 

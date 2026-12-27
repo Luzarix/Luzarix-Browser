@@ -58,6 +58,9 @@ def expected_webgl(view: dict | None, stock: dict) -> dict:
             if key in precisions:
                 precisions[key] = [min(v, r) for v, r in zip(value, precisions[key])]
         out["precisions"] = precisions
+        most = out["parameters"].get("MAX_SAMPLES")
+        out["samples"] = {name: [count for count in counts if most is None or count <= most]
+                          for name, counts in stock["samples"].items()}
     return out
 
 
@@ -82,7 +85,7 @@ def check_gpu_values(checks, label: str, run_: dict, stock: dict, model: dict) -
                 continue
             exp = expected_webgl(gpu.get(kind), real)
             checks.surface = "webgl"
-            for part in ("parameters", "extensions", "precisions", "attributes"):
+            for part in ("parameters", "extensions", "precisions", "samples", "attributes"):
                 checks.expect(f"{label}: {context} {kind} {part} from the GPU set", got.get(part) == exp.get(part),
                               [exp.get(part), got.get(part)])
         checks.surface = "webgpu"
@@ -129,7 +132,7 @@ def reduced_gpu(model: dict) -> dict:
         parameters.update(MAX_TEXTURE_SIZE=8192, MAX_RENDERBUFFER_SIZE=8192, MAX_CUBE_MAP_TEXTURE_SIZE=8192,
                           MAX_VIEWPORT_DIMS=[16384, 16384], MAX_VERTEX_ATTRIBS=12)
         if kind == "webgl2":
-            parameters.update(MAX_3D_TEXTURE_SIZE=1024, MAX_SAMPLES=4)
+            parameters.update(MAX_3D_TEXTURE_SIZE=1024, MAX_SAMPLES=4, MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS=200704)
         gpu[kind]["extensions"] = [e for e in gpu[kind]["extensions"]
                                    if e not in ("EXT_texture_filter_anisotropic", "WEBGL_polygon_mode")]
     gpu["webgpu"]["limits"].update(maxBufferSize=1 << 30, maxTextureDimension2D=8192)

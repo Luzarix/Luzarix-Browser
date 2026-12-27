@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -120,3 +121,15 @@ def test_the_trial_refuses_to_run_outside_a_github_job(monkeypatch: pytest.Monke
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     with pytest.raises(SystemExit, match="temporary machine"):
         program_try.main(["install", "."])
+
+
+def test_the_installer_names_the_same_texts_in_every_language():
+    folder = program_build.MANAGER / "src-tauri"
+    nsis = json.loads((folder / "tauri.conf.json").read_text(encoding="utf-8"))["bundle"]["windows"]["nsis"]
+    files = nsis["customLanguageFiles"]
+    assert sorted(files) == sorted(nsis["languages"])
+    texts = {language: dict(re.findall(rf'^LangString (\w+) \${{LANG_{language.upper()}}} "(.+)"$',
+                                       (folder / file).read_text(encoding="utf-8"), re.MULTILINE))
+             for language, file in files.items()}
+    assert set(texts["English"]) == set(texts["Russian"]) and len(texts["English"]) == 28
+    assert "internet" in texts["English"]["webview2AbortError"] and "интернет" in texts["Russian"]["webview2AbortError"]
