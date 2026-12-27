@@ -281,7 +281,9 @@ they never take the user's focus.
 **Input before the first paint.** Chrome drops a press, a key and a wheel as long as a page has drawn nothing: a person
 would not see what they press. Such input of the API waits, in its order, until the first drawing is on the screen
 (`PageInput`); after ten seconds without one it fails with `timeout`. A page therefore never sees a press ahead of its
-first paint, and no call gets lost without a word. Moves and releases do not wait. Check: `engine/build/input_early.py`.
+first paint, and no call gets lost without a word. Moves and releases do not wait. Every document tells of its first
+drawing as soon as it is there, so a press on a page that has long been shown comes when it was asked for. Checks:
+`engine/build/input_early.py`, `engine/build/pointer_check.py`.
 
 **Keys by value.** `input.key` and the keys of a schedule name a key by `code` or by `key`, the value it gives in the
 profile's keyboard layout (or else in the US one). The layouts are Windows' own (`tools/collector/keyboard_layouts.py`):

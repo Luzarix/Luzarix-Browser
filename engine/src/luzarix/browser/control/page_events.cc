@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "base/functional/bind.h"
+#include "base/functional/callback_helpers.h"
 #include "base/strings/utf_string_conversions.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
@@ -19,6 +20,7 @@
 #include "content/public/browser/web_contents_observer.h"
 #include "luzarix/browser/control/context_registry.h"
 #include "luzarix/browser/control/cursor_names.h"
+#include "luzarix/browser/control/drawn_document.h"
 #include "luzarix/browser/control/network_log.h"
 #include "luzarix/browser/control/permission_prompts.h"
 #include "luzarix/browser/control/tracer_watch.h"
@@ -38,7 +40,9 @@ class PageEvents::Watcher : public content::WebContentsObserver {
         id_(std::move(id)),
         prompts_(
             *page,
-            base::BindRepeating(&Watcher::OnPrompt, base::Unretained(this))) {}
+            base::BindRepeating(&Watcher::OnPrompt, base::Unretained(this))) {
+    NoteDrawing();
+  }
 
   const std::string& id() const { return id_; }
 
@@ -58,6 +62,7 @@ class PageEvents::Watcher : public content::WebContentsObserver {
   void DidFinishNavigation(content::NavigationHandle* handle) override {
     if (handle->IsInPrimaryMainFrame() && handle->HasCommitted() &&
         !handle->IsSameDocument()) {
+      NoteDrawing();
       Emit("page.navigated", "url", handle->GetURL().spec());
     }
   }
@@ -88,6 +93,12 @@ class PageEvents::Watcher : public content::WebContentsObserver {
 
   // Deletes |this|.
   void WebContentsDestroyed() override { owner_->OnClosed(web_contents()); }
+
+  // Has the page's document tell when it draws for the first time: a press that
+  // comes later must not wait for the answer (PageInput).
+  void NoteDrawing() {
+    WhenDrawn(*web_contents()->GetPrimaryMainFrame(), base::DoNothing());
+  }
 
   void OnPrompt(base::DictValue prompt) {
     prompt.Set("profile", owner_->ctx_->profile_id);
