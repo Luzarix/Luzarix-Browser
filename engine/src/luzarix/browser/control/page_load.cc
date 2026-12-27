@@ -12,6 +12,7 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/visibility.h"
 #include "content/public/browser/web_contents.h"
+#include "luzarix/browser/control/drawn_document.h"
 #include "net/http/http_response_headers.h"
 
 namespace luzarix::control {
@@ -19,7 +20,8 @@ namespace luzarix::control {
 namespace {
 
 constexpr base::TimeDelta kQuiet = base::Milliseconds(500);
-// Chrome itself takes input after half a second without a first paint.
+// Chrome itself draws after half a second without a first paint; input waits
+// for that by itself (PageInput).
 constexpr base::TimeDelta kLongestDrawing = base::Milliseconds(700);
 constexpr int kDefaultTimeoutMs = 30000;
 
@@ -168,14 +170,14 @@ void PageLoad::Reached() {
   }
   drawing_.Start(FROM_HERE, kLongestDrawing,
                  base::BindOnce(&PageLoad::Finish, base::Unretained(this)));
-  web_contents()->GetPrimaryMainFrame()->InsertVisualStateCallback(
-      base::BindOnce(
-          [](base::WeakPtr<PageLoad> load, bool drawn) {
-            if (load) {
-              load->Finish();
-            }
-          },
-          weak_factory_.GetWeakPtr()));
+  WhenDrawn(*web_contents()->GetPrimaryMainFrame(),
+            base::BindOnce(
+                [](base::WeakPtr<PageLoad> load, bool drawn) {
+                  if (load) {
+                    load->Finish();
+                  }
+                },
+                weak_factory_.GetWeakPtr()));
 }
 
 void PageLoad::OnTimeout() {
