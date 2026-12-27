@@ -8,6 +8,7 @@
 #include "components/autofill/core/common/autofill_prefs.h"
 #include "components/content_settings/core/browser/cookie_settings.h"
 #include "components/content_settings/core/common/pref_names.h"
+#include "components/omnibox/browser/omnibox_pref_names.h"
 #include "components/payments/core/payment_prefs.h"
 #include "components/prefs/pref_service.h"
 
@@ -40,6 +41,9 @@ void RestoreChromeDefaults(PrefService& preferences) {
   // Speculation rules, prerendering, early connections.
   preferences.SetDefaultPrefValue(prefs::kNetworkPredictionOptions,
                                   base::Value(kStandardPreloading));
+  // The address bar leaves out "https://www." until somebody clicks into it.
+  preferences.SetDefaultPrefValue(omnibox::kPreventUrlElisionsInOmnibox,
+                                  base::Value(false));
 }
 
 void RefuseOtherProfiles(PrefService& local_state) {

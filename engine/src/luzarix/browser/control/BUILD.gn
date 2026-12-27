@@ -170,6 +170,7 @@ source_set("control") {
     "//components/keep_alive_registry",
     "//components/language/core/browser",
     "//components/page_content_annotations/content",
+    "//components/omnibox/browser:pref_names",
     "//components/payments/core",
     "//components/permissions",
     "//components/prefs",
