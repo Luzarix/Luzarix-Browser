@@ -3,10 +3,11 @@ each check runs as its own process into `<out>/<name>/`, its exit code and time 
 (`<out>/summary.json` and a Markdown table for the reports) says which passed.
 
 Usage: python engine/build/engine_checks.py --out <folder> [--exe <chrome.exe>] [--only name ...] [--skip name ...]
-                                            [--profile full|ci] [--part 1/3]
+                                            [--profile full|ci] [--part 1/3] [--times N]
        python engine/build/engine_checks.py --out <folder> --join
 The `ci` profile is for a hosted runner, which has no GPU: a check that needs a GPU texture is run and reported but
-does not fail the run. `--part` runs one part of the checks (`check_parts.py`), `--join` sums the parts up.
+does not fail the run. `--part` runs one part of the checks (`check_parts.py`), `--join` sums the parts up. `--times`
+repeats the checks, for a failure that comes now and then: the second round is `<out>/<name>-2`, and so on.
 """
 
 from __future__ import annotations
@@ -85,8 +86,8 @@ REPORT_ONLY_IN_CI = {"frame_textures"}
 CI_ARGS = {"parity": ["--on-desktop"]}
 
 
-def run_check(name: str, exe: Path, out: Path, ci: bool = False) -> dict:
-    folder = out / name
+def run_check(name: str, exe: Path, out: Path, ci: bool = False, turn: int = 1) -> dict:
+    folder = out / (name if turn == 1 else f"{name}-{turn}")
     folder.mkdir(parents=True, exist_ok=True)
     arguments = [part.format(exe=exe, out=folder) for part in CHECKS[name]] + (CI_ARGS.get(name, []) if ci else [])
     started = time.monotonic()
@@ -135,6 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip", nargs="*", choices=sorted(CHECKS), default=[])
     parser.add_argument("--profile", choices=("full", "ci"), default="full")
     parser.add_argument("--part", type=check_parts.part_number, help="one part of the checks: 1/3, 2/3, 3/3")
+    parser.add_argument("--times", type=int, default=1, help="how often every check runs")
     parser.add_argument("--join", action="store_true", help="only sum up the parts that lie in the folder")
     args = parser.parse_args(argv)
     names = [n for n in (args.only or CHECKS) if n not in args.skip]
@@ -144,8 +146,8 @@ def main(argv: list[str] | None = None) -> int:
     exe = args.exe or local_exe()
     ci = args.profile == "ci"
     results = []
-    for name in names:
-        results.append(run_check(name, exe, args.out, ci))
+    for turn, name in ((turn, name) for turn in range(1, args.times + 1) for name in names):
+        results.append(run_check(name, exe, args.out, ci, turn))
         print(f"{'pass' if results[-1]['passed'] else 'FAIL'} {name} ({results[-1]['minutes']} min)", flush=True)
     summary = {"engine": common.Pins.read().chromium, "profile": args.profile, "results": results,
                "passed": sum(r["passed"] for r in results), "failed": blocking_failures(results, ci)}
