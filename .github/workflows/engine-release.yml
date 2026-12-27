@@ -111,6 +111,7 @@ jobs:
 
   release:
     needs: [checks, fingerprint]
+    concurrency: engine-channel
     # Failed checks are summed up and reported as well.
     if: ${{ !cancelled() }}
     runs-on: windows-2025

@@ -11,7 +11,9 @@ import stall_dump
 
 @pytest.fixture
 def sleeper():
-    process = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    process = subprocess.Popen([sys.executable, "-c", "import time; print('up', flush=True); time.sleep(60)"],
+                               stdout=subprocess.PIPE)
+    process.stdout.readline()   # it runs: what is just starting cannot be read
     yield process
     process.kill()
     process.wait()

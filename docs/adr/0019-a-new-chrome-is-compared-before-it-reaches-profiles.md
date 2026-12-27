@@ -34,8 +34,8 @@ every kind of worker, CSS properties), the switches of web features, and the wat
 **2. How the built engine behaves.** `engine/build/drift_check.py` runs Google's own Chrome of the same version (Chrome
 for Testing) and the engine side by side on one machine, with the same probes in every context, and Google's Chrome of the
 version before. Two kinds of findings:
-   - the engine without a device model answers otherwise than Google's Chrome, and `engine/fingerprint/known.json` does
-     not explain it;
+   - the engine, opened with a profile whose surfaces are all left to Chrome's own values, answers otherwise than Google's
+     Chrome, and `engine/fingerprint/known.json` does not explain it;
    - Chrome answers otherwise than its last version **where the engine puts a value of the profile in place of Chrome's**.
      This is the second case above, and the reason for running the older Chrome as well.
 
@@ -43,7 +43,8 @@ version before. Two kinds of findings:
 effect`, `follows` because Chrome's own code does it, or `changed` with the commit) and why. A finding without an answer
 holds the release: the engine is built and kept, an issue lists the findings, nobody gets it. There is no switch around
 this. Tried on real versions: a new major version (159 to 160) has 58 findings in the source, an update within Chrome 159
-(58 to 113) has three. One without any passes by itself.
+(58 to 113) has three. One without any passes by itself. The first comparison of behaviour found a fault nobody had
+looked for: no WebGL on a computer without a graphics card, where every Chrome has it.
 
 **3. Step by step.** The service gives a new engine to a few profiles first, chosen by the profile's id, and to all of them
 after a week; after two days when the comparison found nothing. The release says which pace it has, in its signed manifest.
@@ -51,7 +52,7 @@ A user never has more than that share of profiles on an engine that may be recog
 for a profile or for all.
 
 **4. Taken back.** The channel can name a release as withdrawn. No profile moves to it any more, installed or not. A
-profile that ran on it stays there until a newer one comes, as a browser never gets younger.
+profile that ran on it moves to the next one at once, or stays there until one comes, as a browser never gets younger.
 
 ## Consequences
 

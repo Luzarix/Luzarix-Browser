@@ -1,5 +1,5 @@
 name: fingerprint-check
-run-name: fingerprint check of the package of run ${{ inputs.package_run || '52067017046' }}
+run-name: fingerprint check of the package of run ${{ inputs.package_run }}
 
 # Whether a new engine may reach profiles (ADR 0019): what its Chromium changed in the source since the version profiles
 # run on, and how the built engine answers beside Google's own Chrome. Every finding needs an answer in
@@ -28,9 +28,6 @@ on:
       against:
         description: Another version of Chrome to look for changed answers in (default the last compared one)
         default: ''
-  push:
-    branches: [task/fingerprint-gate]
-    paths: ['engine/**/drift*', 'engine/tests/drift/**', '.github/workflows/fingerprint-check.yml']
 
 permissions:
   contents: read
@@ -59,7 +56,7 @@ jobs:
         with:
           name: engine-package
           path: ${{ env.PACKAGE }}
-          run-id: ${{ inputs.package_run || '52067017046' }}
+          run-id: ${{ inputs.package_run }}
           github-token: ${{ github.token }}
       - name: Unpack the engine as a user gets it
         shell: bash
@@ -74,7 +71,7 @@ jobs:
         continue-on-error: true
         shell: bash
         env:
-          AGAINST: ${{ inputs.against || '160.0.8195.19' }}
+          AGAINST: ${{ inputs.against }}
         run: |
           python engine/build/drift_check.py --out "$OUT" --browsers C:/lb-chrome --exe "$ENGINE_UNPACKED/chrome.exe" \
             ${AGAINST:+--against "$AGAINST"}

@@ -21,7 +21,8 @@ def seed():
 def manifest_file(tmp_path):
     path = tmp_path / "engine-159.0.8154.58-lb1.json"
     path.write_text(json.dumps({"format": "lbe/1", "version": "159.0.8154.58", "build": 1, "assets": [],
-                                "signature": signing.UNSIGNED}), encoding="utf-8")
+                                "released_at": "2020-01-01T00:00:00Z", "signature": signing.UNSIGNED}),
+                    encoding="utf-8")
     return path
 
 
@@ -37,6 +38,7 @@ def test_the_signed_manifest_verifies_with_the_published_key(monkeypatch, seed, 
     signed = ci_release.sign_manifest(manifest_file, "quick", key, public)
     assert signing.verify(json.loads(manifest_file.read_text(encoding="utf-8")), public)
     assert signed["signature"]["public_key"] == base64.b64encode(public).decode() and signed["pace"] == "quick"
+    assert signed["released_at"] > "2026"   # when it comes out, not when it was built
 
 
 def test_a_secret_that_is_not_the_published_key_publishes_nothing(monkeypatch, seed):
@@ -68,11 +70,28 @@ def test_the_release_names_the_commit_and_comes_before_the_channel(monkeypatch, 
     assert ci_release.publish(package, "owner/name", "c0de", tmp_path, None) == "engine-159.0.8154.113-lb1"
     signed = json.loads((package / "engine-159.0.8154.113-lb1.json").read_text(encoding="utf-8"))
     assert signed["pace"] == "careful"
-    release, _, channel = asked
+    _, release, _, channel = asked
     assert release[:3] == ("release", "create", "engine-159.0.8154.113-lb1")
     assert release[release.index("--target") + 1] == "c0de"
     assert str(package / "engine.zip") in release and "--latest=false" in release
     assert channel[:3] == ("release", "create", "engine-channel")
+
+
+def test_a_channel_that_cannot_be_read_stops_the_run_before_anything_is_out(monkeypatch, seed, tmp_path):
+    asked = []
+
+    def gh(*arguments, check=True):
+        asked.append(arguments[1])
+        return subprocess.CompletedProcess(arguments, 1 if arguments[1] == "download" else 0)
+
+    monkeypatch.setattr(ci_release, "gh", gh)
+    set_key(monkeypatch, seed)
+    compared(tmp_path)
+    with pytest.raises(SystemExit, match="could not be read: nothing is changed"):
+        ci_release.publish(tmp_path, "owner/name", "c0de", tmp_path, None)
+    with pytest.raises(SystemExit, match="nothing is changed"):
+        ci_release.withdraw("owner/name", "159.0.8154.113", 1, "Recognised.")
+    assert set(asked) == {"view", "download"}
 
 
 def compared(folder, sources=(), behaviour=(), held=()):

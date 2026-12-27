@@ -131,8 +131,10 @@ know. So an engine is released only after two comparisons whose every finding ha
   behind a profile's values (`engine/fingerprint/watched.json`), the functions our patches work in, the patches of
   ungoogled-chromium and Google's launches.
 - **The behaviour** (`drift_check.py`, on the built engine): Google's Chrome of the same version and the engine visit the
-  same pages, and so does the Chrome before. It tells where the engine answers otherwise than Chrome, and where Chrome's
-  own answer changed at a place a profile's value stands in. What is known and explained is in
+  same pages, and so does the Chrome before. The engine has a profile whose every surface is left to Chrome's own value.
+  It tells where the engine answers otherwise than Chrome, and where Chrome's own answer changed at a place a profile's
+  value stands in. GitHub's computers have no graphics card, so WebGL is Windows' software renderer in both: how a real
+  card draws is compared by the engine checks on a computer that has one. What is known and explained is in
   `engine/fingerprint/known.json`, with the values: another value is a finding again.
 
 A finding has an id made of its content. The answer goes into `engine/fingerprint/answers/<version>.json`:

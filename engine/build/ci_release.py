@@ -26,6 +26,7 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Callable
+from datetime import datetime, timezone
 from pathlib import Path
 
 import ci_channel as channel
@@ -78,8 +79,10 @@ def pace_of(folder: Path) -> str:
 
 
 def sign_manifest(path: Path, pace: str, seed: bytes, public: bytes) -> dict:
-    """Signs the manifest file in place and proves the signature with the public key."""
-    manifest = {**read_json(path), "pace": pace}
+    """Signs the manifest file in place and proves the signature with the public key. It comes out now, whenever it was
+    built: its share of the profiles grows from this time on (docs/engines.md)."""
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    manifest = {**read_json(path), "released_at": now, "pace": pace}
     signed = sign(manifest, seed)
     if not verify(signed, public):
         raise SystemExit(f"the signature of {path.name} does not verify")
@@ -87,16 +90,26 @@ def sign_manifest(path: Path, pace: str, seed: bytes, public: bytes) -> dict:
     return signed
 
 
+def channel_list(repository: str) -> dict | None:
+    """`channel.json` as it is; `None` before the first release. One that is there and cannot be read stops the run:
+    made anew it would forget which releases were taken back."""
+    if gh("release", "view", channel.CHANNEL_TAG, "--repo", repository, check=False).returncode != 0:
+        return None
+    with tempfile.TemporaryDirectory() as folder:
+        gh("release", "download", channel.CHANNEL_TAG, "--repo", repository, "--pattern", channel.CHANNEL_FILE,
+           "--dir", folder, check=False)
+        listed = read_json(Path(folder) / channel.CHANNEL_FILE)
+    if not listed:
+        raise SystemExit(f"{channel.CHANNEL_FILE} of {repository} could not be read: nothing is changed")
+    return listed
+
+
 def update_channel(repository: str, change: Callable[[dict | None], dict]) -> None:
     """Changes `channel.json` of the `engine-channel` release (made when missing)."""
     with tempfile.TemporaryDirectory() as folder:
-        target = Path(folder) / channel.CHANNEL_FILE
-        exists = gh("release", "view", channel.CHANNEL_TAG, "--repo", repository, check=False).returncode == 0
-        if exists:
-            gh("release", "download", channel.CHANNEL_TAG, "--repo", repository, "--pattern", channel.CHANNEL_FILE,
-               "--dir", folder, "--clobber", check=False)
-        write_json(target, change(read_json(target)))
-        if exists:
+        target, listed = Path(folder) / channel.CHANNEL_FILE, channel_list(repository)
+        write_json(target, change(listed))
+        if listed:
             gh("release", "upload", channel.CHANNEL_TAG, str(target), "--repo", repository, "--clobber")
         else:
             gh("release", "create", channel.CHANNEL_TAG, str(target), "--repo", repository, "--latest=false",
@@ -112,6 +125,7 @@ def withdraw(repository: str, version: str, build: int, reason: str) -> None:
 def publish(package: Path, repository: str, commit: str, fingerprint: Path, notes: Path | None) -> str:
     pace = pace_of(fingerprint)
     seed, public = release_seed()
+    channel_list(repository)   # a release the channel cannot name would be out and reach nobody
     manifests = sorted(package.glob("engine-*-lb*.json"))
     if len(manifests) != 1:
         raise SystemExit(f"expected one manifest in {package}, found {len(manifests)}")
