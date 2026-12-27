@@ -167,6 +167,7 @@ source_set("control") {
     "//chrome/browser/ui/tabs:tab_strip",
     "//chrome/common:constants",
     "//components/autofill/core/common",
+    "//components/bookmarks/common",
     "//components/content_settings/core/browser",
     "//components/content_settings/core/common",
     "//components/download/content/public",

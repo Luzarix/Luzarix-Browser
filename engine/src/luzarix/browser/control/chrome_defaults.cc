@@ -6,6 +6,7 @@
 #include "base/values.h"
 #include "chrome/common/pref_names.h"
 #include "components/autofill/core/common/autofill_prefs.h"
+#include "components/bookmarks/common/bookmark_pref_names.h"
 #include "components/content_settings/core/browser/cookie_settings.h"
 #include "components/content_settings/core/common/pref_names.h"
 #include "components/omnibox/browser/omnibox_pref_names.h"
@@ -43,6 +44,10 @@ void RestoreChromeDefaults(PrefService& preferences) {
                                   base::Value(kStandardPreloading));
   // The address bar leaves out "https://www." until somebody clicks into it.
   preferences.SetDefaultPrefValue(omnibox::kPreventUrlElisionsInOmnibox,
+                                  base::Value(false));
+  // The bar of bookmarks stands on the new tab page only: on every page it
+  // would take its height from `innerHeight`.
+  preferences.SetDefaultPrefValue(bookmarks::prefs::kShowBookmarkBar,
                                   base::Value(false));
 }
 
