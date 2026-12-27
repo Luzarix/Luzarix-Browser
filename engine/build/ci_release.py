@@ -6,7 +6,9 @@ secret); the repository variable `LB_RELEASE_PUBLIC_KEY` (base64) says which key
 stops the run before anything is published.
 
 Usage: python engine/build/ci_release.py next-build --version <chromium version> --repository <owner/name>
-       python engine/build/ci_release.py publish --package <folder> --repository <owner/name> [--notes <file>]
+       python engine/build/ci_release.py publish --package <folder> --repository <owner/name> --commit <sha>
+                                                 [--notes <file>]
+`--commit`: what the engine was built from; the release's tag names it.
 Needs the GitHub CLI (`gh`) and `GH_TOKEN` with write access to the repository's contents.
 """
 
@@ -84,7 +86,7 @@ def update_channel(repository: str, version: str, build: int) -> None:
                "--title", "Engine channel", "--notes", "The list of engine releases the Luzarix Browser service reads.")
 
 
-def publish(package: Path, repository: str, notes: Path | None) -> str:
+def publish(package: Path, repository: str, commit: str, notes: Path | None) -> str:
     seed, public = release_seed()
     manifests = sorted(package.glob("engine-*-lb*.json"))
     if len(manifests) != 1:
@@ -94,8 +96,8 @@ def publish(package: Path, repository: str, notes: Path | None) -> str:
     signed = sign_manifest(manifests[0], seed, public)
     tag = channel.release_tag(version, build)
     files = [str(p) for p in sorted(package.iterdir()) if p.is_file() and p.suffix in (".zip", ".json")]
-    arguments = ["release", "create", tag, *files, "--repo", repository, "--latest=false",
-                 "--title", f"Engine {version}-lb{build}"]
+    arguments = ["release", "create", tag, *files, "--repo", repository, "--target", commit,
+                 "--latest=false", "--title", f"Engine {version}-lb{build}"]
     arguments += ["--notes-file", str(notes)] if notes else ["--notes", tag]
     gh(*arguments)
     update_channel(repository, version, build)
@@ -110,6 +112,7 @@ def main(argv: list[str] | None = None) -> int:
     number.add_argument("--version", required=True)
     release = commands.add_parser("publish")
     release.add_argument("--package", type=Path, required=True)
+    release.add_argument("--commit", required=True)
     release.add_argument("--notes", type=Path)
     for step in (number, release):
         step.add_argument("--repository", required=True)
@@ -117,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "next-build":
         print(channel.next_build(args.version, release_tags(args.repository)))
     else:
-        publish(args.package, args.repository, args.notes)
+        publish(args.package, args.repository, args.commit, args.notes)
     return 0
 
 

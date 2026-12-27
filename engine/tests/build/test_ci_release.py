@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import subprocess
 
 import pytest
 
@@ -49,3 +50,23 @@ def test_without_a_key_the_run_says_what_to_set(monkeypatch):
     monkeypatch.delenv(ci_release.PUBLIC_VARIABLE, raising=False)
     with pytest.raises(SystemExit, match="LB_RELEASE_SEED"):
         ci_release.release_seed()
+
+
+def test_the_release_names_the_commit_and_comes_before_the_channel(monkeypatch, seed, manifest_file, tmp_path):
+    asked, package = [], tmp_path / "package"
+    package.mkdir()
+    (package / "engine-159.0.8154.113-lb1.json").write_bytes(manifest_file.read_bytes())
+    (package / "engine.zip").write_bytes(b"PK")
+
+    def gh(*arguments, check=True):
+        asked.append(arguments)
+        return subprocess.CompletedProcess(arguments, 1 if arguments[1] == "view" else 0)
+
+    monkeypatch.setattr(ci_release, "gh", gh)
+    set_key(monkeypatch, seed)
+    assert ci_release.publish(package, "owner/name", "c0de", None) == "engine-159.0.8154.113-lb1"
+    release, _, channel = asked
+    assert release[:3] == ("release", "create", "engine-159.0.8154.113-lb1")
+    assert release[release.index("--target") + 1] == "c0de"
+    assert str(package / "engine.zip") in release and "--latest=false" in release
+    assert channel[:3] == ("release", "create", "engine-channel")

@@ -1,7 +1,8 @@
 """Publishes the program on GitHub: the release `program-<version>` with its installer, then `latest.json` in the rolling
-release `program-channel`, which installed programs ask for updates.
+release `program-channel`, which installed programs ask for updates. A version below 1.0.0 is marked as a pre-release.
 
-Usage: python ci/program_release.py --folder <out of ci/program_build.py> --repository <owner/name> [--notes <file>]
+Usage: python ci/program_release.py --folder <out of ci/program_build.py> --repository <owner/name> --commit <sha>
+The text of the release is `docs/releases/<version>.md` when there is one. `--commit`: what the program was built from.
 Needs the GitHub CLI (`gh`) and `GH_TOKEN` with write access to the repository's contents. Run by the workflow
 `program-build` when `LB_PUBLISH_RELEASES` is `true` (`docs/ci.md`).
 """
@@ -15,6 +16,7 @@ import sys
 from pathlib import Path
 
 from program_build import MANIFEST, PLATFORM, installer_name, release_url
+from program_version import REPO
 
 CHANNEL_TAG = "program-channel"
 
@@ -36,12 +38,13 @@ def ready(folder: Path, repository: str) -> tuple[str, Path]:
     return version, installer
 
 
-def publish(folder: Path, repository: str, notes: Path | None) -> None:
+def publish(folder: Path, repository: str, commit: str, texts: Path = REPO / "docs" / "releases") -> None:
     version, installer = ready(folder, repository)
-    tag = f"program-{version}"
-    text = ["--notes-file", str(notes)] if notes else ["--notes", f"Luzarix Browser {version}"]
-    gh("release", "create", tag, str(installer), "--repo", repository, "--latest", "--title",
-       f"Luzarix Browser {version}", *text)
+    notes = texts / f"{version}.md"
+    text = ["--notes-file", str(notes)] if notes.exists() else ["--notes", f"Luzarix Browser {version}"]
+    mark = "--prerelease" if version.startswith("0.") else "--latest"
+    gh("release", "create", f"program-{version}", str(installer), "--repo", repository, "--target", commit, mark,
+       "--title", f"Luzarix Browser {version}", *text)
     manifest = str(folder / MANIFEST)
     if gh("release", "view", CHANNEL_TAG, "--repo", repository, "--json", "tagName", check=False) == 0:
         gh("release", "upload", CHANNEL_TAG, manifest, "--repo", repository, "--clobber")
@@ -54,9 +57,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--folder", type=Path, required=True)
     parser.add_argument("--repository", required=True)
-    parser.add_argument("--notes", type=Path)
+    parser.add_argument("--commit", required=True)
     args = parser.parse_args()
-    publish(args.folder, args.repository, args.notes)
+    publish(args.folder, args.repository, args.commit)
     return 0
 
 

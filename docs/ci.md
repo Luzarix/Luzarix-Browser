@@ -55,7 +55,8 @@ so a build is a chain of runs of `engine-build`:
 5. `engine-release` unpacks the package as a user gets it and runs the engine checks of the `ci` profile
    (`engine_checks.py --profile ci`), a third of them on each of three runners (`check_parts.py`), about a quarter of an
    hour in all: on a runner without a GPU, `frame_textures` is run and reported but does not fail the run. When all pass and publishing is on, it signs the manifest with the release key, creates the
-   release `engine-<chromium version>-lb<build>` with the files, and puts it at the head of `channel.json` in the release
+   release `engine-<chromium version>-lb<build>` with the files (its tag names the commit the engine was built from), and
+   puts it at the head of `channel.json` in the release
    `engine-channel` (`ci_release.py`).
 
 The build number `lbN` counts the releases of one Chromium version; a Chromium version never rebuilt is `lb1`.

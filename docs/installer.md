@@ -51,5 +51,7 @@ workflow `program-build` ([ci.md](ci.md)) does it on GitHub and tries the result
 start, update from an older version while its service runs, remove. The script installs programs for the current user,
 so it refuses to run outside a GitHub job.
 
-A new version: `python ci/program_version.py set <version>`, commit, then run `program-build` with `publish`. It
-signs and publishes only when `LB_PUBLISH_RELEASES` is `true`.
+A new version: `python ci/program_version.py set <version>`, write what is in it into `docs/releases/<version>.md`,
+commit, then run `program-build` with `publish`. It signs and publishes only when `LB_PUBLISH_RELEASES` is `true`. A
+version below 1.0.0 appears on GitHub as a pre-release; installed programs are offered it like any other. An engine has
+to be published first ([ci.md](ci.md)): without one an installed program has nothing to start.

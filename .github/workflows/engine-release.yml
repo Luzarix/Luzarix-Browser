@@ -151,7 +151,9 @@ jobs:
         env:
           LB_RELEASE_SEED: ${{ secrets.LB_RELEASE_SEED }}
           LB_RELEASE_PUBLIC_KEY: ${{ vars.LB_RELEASE_PUBLIC_KEY }}
-        run: python engine/build/ci_release.py publish --package "$PACKAGE" --repository "$GITHUB_REPOSITORY" --notes notes.md
+        run: |
+          python engine/build/ci_release.py publish --package "$PACKAGE" --repository "$GITHUB_REPOSITORY" \
+            --commit "$(git rev-parse HEAD)" --notes notes.md
       - name: Say why nothing was published
         if: inputs.publish && (vars.LB_PUBLISH_RELEASES != 'true' || vars.LB_RELEASE_PUBLIC_KEY == '')
         shell: bash
