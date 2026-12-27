@@ -118,7 +118,7 @@ class Run:
             ready = sorted(self.running - self.arriving)
             for profile in self.random.sample(ready, min(4, len(ready))):
                 self.attempt(self.visit, profile)
-            time.sleep(0.5)
+            self.stopping.wait(self.settings.pause_seconds)
 
     def restart(self) -> None:
         while self.going_on():
@@ -212,6 +212,7 @@ def extra(parser) -> None:
     parser.add_argument("--at-once", type=int, default=50, help="how many of them run at the same time")
     parser.add_argument("--sample-seconds", type=float, default=60)
     parser.add_argument("--restart-seconds", type=float, default=60, help="how often one profile stops and starts")
+    parser.add_argument("--pause-seconds", type=float, default=0.5, help="between two rounds of four pages")
     parser.add_argument("--go-on", action="store_true", help="continue the run in --out that broke off")
 
 

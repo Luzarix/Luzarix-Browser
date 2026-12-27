@@ -50,6 +50,9 @@ first, after ten minutes of warm-up), how many profiles crashed or came back cha
 profiles look like, and whether an engine process stayed behind. It ends early when less than 10 % of the computer's
 memory is free.
 
+`--pause-seconds` sets the pace: with 0.5 the profiles open three or four pages a second between them, which keeps the
+computer busy; with 5 about one, as twenty people would, and the computer stays usable.
+
 A run may be broken off: a file named `stop` in its folder ends it within a minute (exit code 2), and a power cut ends it
 at once. The same command with `--go-on` continues it with the same profiles for the rest of its hours. They must be
 recognised then, too, and growth is judged for every part of an hour or more by itself, as each has a service of its own.
