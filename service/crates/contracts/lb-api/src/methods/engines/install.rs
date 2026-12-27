@@ -13,7 +13,8 @@ lb_rpc::method!(
     EnginesInstall, "engines.install", EngineInstallParams => EngineInfo
 );
 
-/// Params of `engines.install`: at most one of `version` and `dev_path`; neither means the latest release.
+/// Params of `engines.install`: at most one of `version` and `dev_path`. Neither means the newest release; on a computer
+/// without an engine the newest one that has reached every profile (`engine_pace` of the settings), if there is one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[derive(Default)]

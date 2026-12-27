@@ -99,6 +99,25 @@ async fn a_fresh_engine_reaches_a_few_profiles_first() {
     assert_eq!(runs_on(&mut events, &mut calls, "Later").await, FRESH);
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_computer_without_an_engine_starts_with_the_settled_one() {
+    let bench = bench("first").await;
+    let mut calls = client(&bench.server, &[]).await;
+    let channel = &bench.channel;
+    bench.publish(SETTLED);
+    publish_now(&channel.folder, &channel.base, FRESH, 1, "careful");
+    let first = ok(&mut calls, 1, "engines.install", json!({})).await;
+    assert_eq!(first["version"], SETTLED, "every profile will run on it");
+    let next = apply_policy(&bench.service).await.expect("installs");
+    assert_eq!(next.map(|v| v.0).as_deref(), Some(FRESH));
+    let of_one = json!({"version": FRESH});
+    ok(&mut calls, 2, "engines.remove", of_one).await;
+    ok(&mut calls, 3, "engines.remove", json!({"version": SETTLED})).await;
+    set_pace(&bench, EnginePace::AtOnce);
+    let newest = ok(&mut calls, 4, "engines.install", json!({})).await;
+    assert_eq!(newest["version"], FRESH, "who wants everything at once");
+}
+
 /// Everything at once, one profile on the fresh engine, which is then taken back.
 async fn taken_back(name: &str) -> (Bench, Client, Client) {
     let (bench, mut events, mut calls) = updated(name, "careful").await;

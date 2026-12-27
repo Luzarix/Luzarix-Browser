@@ -10,7 +10,7 @@ use lb_server::MethodTable;
 use super::from_update;
 use crate::errors::{ApiResult, invalid};
 use crate::service::Service;
-use crate::updates::{install_dev, install_release};
+use crate::updates::{Wanted, install_dev, install_release};
 
 pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     let service = service.clone();
@@ -24,8 +24,11 @@ async fn handle(service: &Arc<Service>, params: EngineInstallParams) -> ApiResul
     match (params.version, params.dev_path) {
         (Some(_), Some(_)) => Err(invalid("dev_path", "give either version or dev_path")),
         (None, Some(path)) => install_dev(service, Path::new(&path.0)).map_err(from_update),
-        (version, None) => install_release(service, version.as_ref())
-            .await
-            .map_err(from_update),
+        (version, None) => {
+            let latest = Wanted::Latest { used: None };
+            let wanted = version.as_ref().map_or(latest, Wanted::Version);
+            let installed = install_release(service, wanted).await;
+            installed.map_err(from_update)
+        }
     }
 }

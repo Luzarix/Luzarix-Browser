@@ -16,7 +16,7 @@ use lb_engine_store::versions::engine_key;
 use lb_engine_store::{ReleaseChannel, Rollout, UpdateError, UpdateProblem};
 use lb_profile_schema::{EngineVersion, Timestamp};
 
-pub use install::{engine_infos, install_dev, install_release, tidy};
+pub use install::{Wanted, engine_infos, install_dev, install_release, tidy};
 
 use crate::service::Service;
 
@@ -126,9 +126,16 @@ pub async fn apply_policy(service: &Arc<Service>) -> Result<Option<EngineVersion
         return Ok(None);
     }
     match policy {
-        UpdatePolicy::Auto => install_release(service, Some(&available))
-            .await
-            .map(|info| Some(info.version)),
+        UpdatePolicy::Auto => {
+            if updates.installed.is_none() {
+                let first = install_release(service, Wanted::Latest { used: None }).await?;
+                if engine_key(&first.version, first.build) >= engine_key(&available, build) {
+                    return Ok(Some(first.version));
+                }
+            }
+            let info = install_release(service, Wanted::Version(&available)).await?;
+            Ok(Some(info.version))
+        }
         _ => {
             if service.updates.first_notice(&available, build) {
                 service

@@ -63,6 +63,8 @@ manifest, not from the connection.
    `size`), checks size and SHA-256, and unpacks it into a staging folder, which is renamed to
    `engines/release-<version>-lb<build>/` — next to the installed versions, never over them. Every archive entry must
    stay inside the folder (no `..`, no absolute names); at most 50 000 entries and 16 GiB.
+   A computer without an engine starts with the newest release that has reached every profile, as all of its profiles run
+   on the first one, and gets the newest after it. While no release has come that far, the newest is the first.
 3. New starts use the new version once it has reached the profile ([Step by step](#step-by-step)); running profiles stay
    on theirs until they restart. A release stays installed as long as a profile may still need it: until a newer one has
    reached every profile. One more is always kept to go back to (`engines.remove` of the newest makes `latest` the

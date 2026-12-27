@@ -25,6 +25,7 @@ use crate::transfer::continuity::{Expected, expect};
 use crate::transfer::progress::hundredths;
 use crate::transfer::sources::ProxyDocument;
 use crate::transfer::{from_transfer, identity, scratch};
+use crate::updates::{Wanted, install_release};
 
 pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     let service = service.clone();
@@ -50,7 +51,8 @@ async fn engine_for(service: &Arc<Service>, needed: &EngineVersion) -> Option<En
     if !needs_engine(service, needed) {
         return None;
     }
-    match crate::updates::install_release(service, None).await {
+    let wanted = Wanted::Latest { used: Some(needed) };
+    match install_release(service, wanted).await {
         Ok(info) if !older(&info.version, needed) => Some(info.version),
         Ok(info) => {
             tracing::warn!(installed = %info.version.0, needed = %needed.0, "the channel has no engine new enough");

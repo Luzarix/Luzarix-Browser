@@ -9,8 +9,9 @@ use lb_profile_schema::device::os::{CpuArch, OsName};
 use serde_json::Value;
 
 use crate::error::{UpdateError, UpdateProblem};
+use crate::rollout::{EVERYBODY, Rollout};
 use crate::store::PublicKey;
-use crate::versions::{engine_key, service_allows};
+use crate::versions::{engine_key, older, service_allows};
 use crate::withdrawn::entry;
 
 /// Most manifests read from one channel.
@@ -138,16 +139,37 @@ pub fn engine_asset(manifest: &EngineManifest) -> Option<&EngineAsset> {
         .find(|a| a.kind == AssetKind::Engine && a.os == os && a.arch == arch)
 }
 
-/// The newest release this service may install (or the newest build of the given version); one that was taken back never.
+/// The releases this service may install, newest first; one that was taken back never.
+fn installable<'a>(
+    releases: &'a ChannelReleases,
+    service_version: &str,
+) -> impl Iterator<Item = &'a EngineManifest> {
+    releases.manifests.iter().filter(move |m| {
+        service_allows(service_version, &m.min_service)
+            && engine_asset(m).is_some()
+            && entry(&releases.withdrawn, &m.version, Some(m.build)).is_none()
+    })
+}
+
+/// The newest release this service may install (or the newest build of the given version).
 pub fn choose<'a>(
     releases: &'a ChannelReleases,
     service_version: &str,
     version: Option<&EngineVersion>,
 ) -> Option<&'a EngineManifest> {
-    releases.manifests.iter().find(|m| {
-        version.is_none_or(|v| m.version == *v)
-            && service_allows(service_version, &m.min_service)
-            && engine_asset(m).is_some()
-            && entry(&releases.withdrawn, &m.version, Some(m.build)).is_none()
-    })
+    installable(releases, service_version).find(|m| version.is_none_or(|v| m.version == *v))
+}
+
+/// The first release of a computer: every profile will run on it, so the newest one that has reached every profile, and
+/// that a profile which `used` an engine may take. While there is none, the newest one.
+pub fn choose_first<'a>(
+    releases: &'a ChannelReleases,
+    service_version: &str,
+    rollout: &Rollout,
+    used: Option<&EngineVersion>,
+) -> Option<&'a EngineManifest> {
+    installable(releases, service_version)
+        .filter(|m| used.is_none_or(|used| !older(&m.version, used)))
+        .find(|m| rollout.share(Some(m.released_at), m.pace) == EVERYBODY)
+        .or_else(|| choose(releases, service_version, None))
 }

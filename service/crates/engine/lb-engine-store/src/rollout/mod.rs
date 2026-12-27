@@ -9,7 +9,7 @@ mod tests;
 use lb_api::methods::engines::info::EngineChannel;
 use lb_api::methods::engines::rollout::EngineRollout;
 use lb_api::methods::service::settings::EnginePace;
-use lb_formats::engine_manifest::WithdrawnRelease;
+use lb_formats::engine_manifest::{ReleasePace, WithdrawnRelease};
 use lb_profile_schema::{EngineVersion, ProfileId, Timestamp};
 use time::OffsetDateTime;
 
@@ -105,7 +105,7 @@ impl Rollout {
                 if ran {
                     stays = stays.or(Some(release));
                 }
-            } else if ran || place(profile, &release.version) < self.share(release) {
+            } else if ran || place(profile, &release.version) < self.share_of(release) {
                 return Ok(release);
             } else {
                 oldest = Some(release);
@@ -145,7 +145,7 @@ impl Rollout {
         }
         let percent = match usable.last() == Some(&install) {
             true => EVERYBODY,
-            false => self.share(install),
+            false => self.share_of(install),
         };
         let everybody_at = match percent {
             EVERYBODY => None,
@@ -164,7 +164,7 @@ impl Rollout {
         let usable = |release: &&EngineInstall| self.taken_back(release).is_none();
         let settled = releases
             .iter()
-            .position(|release| usable(release) && self.share(release) == EVERYBODY);
+            .position(|release| usable(release) && self.share_of(release) == EVERYBODY);
         let mut spare = KEPT_RELEASES;
         let mut kept = Vec::new();
         for (index, release) in releases.into_iter().enumerate() {
@@ -183,13 +183,15 @@ impl Rollout {
         entry(&self.withdrawn, &install.version, install.build)
     }
 
-    /// The share of the profiles `install` has reached by its age. One without a release time was installed before
+    fn share_of(&self, install: &EngineInstall) -> u8 {
+        self.share(install.released_at, install.pace.unwrap_or_default())
+    }
+
+    /// The share of the profiles a release has reached by its age. One without a release time was installed before
     /// releases came step by step.
-    fn share(&self, install: &EngineInstall) -> u8 {
-        match (self.pace, install.released_at) {
-            (EnginePace::StepByStep, Some(released)) => {
-                share(install.pace.unwrap_or_default(), self.now - released.0)
-            }
+    pub(crate) fn share(&self, released_at: Option<Timestamp>, pace: ReleasePace) -> u8 {
+        match (self.pace, released_at) {
+            (EnginePace::StepByStep, Some(released)) => share(pace, self.now - released.0),
             _ => EVERYBODY,
         }
     }

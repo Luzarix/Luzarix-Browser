@@ -8,14 +8,15 @@ use lb_api::events::engine::EngineInstallProgress;
 use lb_api::methods::engines::choice::EngineChoice;
 use lb_api::methods::engines::info::EngineInfo;
 use lb_api::methods::engines::rollout::EngineWithdrawal;
-use lb_engine_store::channel::ChannelReleases;
+use lb_engine_store::channel::{ChannelReleases, choose, choose_first};
 use lb_engine_store::rollout::NoRelease;
 use lb_engine_store::store::folder_size;
 use lb_engine_store::withdrawn::entry;
 use lb_engine_store::{EngineInstall, Rollout, UpdateError, UpdateProblem};
+use lb_formats::engine_manifest::EngineManifest;
 use lb_profile_schema::EngineVersion;
 
-use crate::service::Service;
+use crate::service::{SERVICE_VERSION, Service};
 
 /// The installed engines for the API, newest first.
 pub fn engine_infos(service: &Service) -> Vec<EngineInfo> {
@@ -106,17 +107,50 @@ fn nothing_to_install(releases: &ChannelReleases, version: Option<&EngineVersion
     )
 }
 
-/// Installs the release `version` (or the newest one) from the channel.
+/// The release an install asks for.
+#[derive(Debug, Clone, Copy)]
+pub enum Wanted<'a> {
+    /// The newest build of this version.
+    Version(&'a EngineVersion),
+    /// The newest one. A computer without an engine takes the newest that has reached every profile, as all of its
+    /// profiles will run on it; `used`: one that a profile which ran on this version may take.
+    Latest {
+        /// The highest version the profile ran on.
+        used: Option<&'a EngineVersion>,
+    },
+}
+
+/// The manifest of the release that is wanted, or why there is none.
+fn wanted_manifest<'r>(
+    service: &Service,
+    releases: &'r ChannelReleases,
+    wanted: Wanted<'_>,
+) -> Result<&'r EngineManifest, UpdateError> {
+    let first = service.runtime.engines.newest_usable().is_none();
+    let (manifest, version) = match wanted {
+        Wanted::Version(version) => {
+            let named = choose(releases, SERVICE_VERSION, Some(version));
+            (named, Some(version))
+        }
+        Wanted::Latest { used } if first => {
+            let rollout = super::rollout(service);
+            let manifest = choose_first(releases, SERVICE_VERSION, &rollout, used);
+            (manifest, None)
+        }
+        Wanted::Latest { .. } => (choose(releases, SERVICE_VERSION, None), None),
+    };
+    manifest.ok_or_else(|| nothing_to_install(releases, version))
+}
+
+/// Installs a release from the channel.
 pub async fn install_release(
     service: &Arc<Service>,
-    version: Option<&EngineVersion>,
+    wanted: Wanted<'_>,
 ) -> Result<EngineInfo, UpdateError> {
     let channel = service.updates.channel()?;
     let _one_at_a_time = service.updates.installing.lock().await;
     let releases = super::releases::read(service).await?;
-    let manifest =
-        lb_engine_store::channel::choose(&releases, crate::service::SERVICE_VERSION, version)
-            .ok_or_else(|| nothing_to_install(&releases, version))?;
+    let manifest = wanted_manifest(service, &releases, wanted)?;
     let mut last_reported = 0u64;
     let events = service.events.clone();
     let reported = manifest.version.clone();
