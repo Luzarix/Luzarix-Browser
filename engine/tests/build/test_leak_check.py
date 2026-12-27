@@ -74,7 +74,7 @@ def test_names_that_all_take_the_fallback_are_named():
 
 def test_names_the_resolver_fails_for_do_not_count():
     log = "".join(f"luzarix: resolved host{n}.test through the gateway\n" for n in range(9))
-    lost = {f"host{n}.test" for n in range(4)}
+    lost = {f"host{n}.test" for n in range(7)}
     result = leak_check.verdict([], set(), log, CLEAN, NoStun(), [4242], 4242, set(), lost)
     assert all(result["checks"].values())
 
