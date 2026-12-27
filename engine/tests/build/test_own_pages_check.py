@@ -1,0 +1,27 @@
+"""Pure parts of the check of the browser's own pages."""
+
+from __future__ import annotations
+
+import own_pages_check as check
+
+PAGES = [f"chrome://page-{number}/" for number in range(check.FEWEST)]
+
+
+def test_pages_that_open_pass():
+    assert check.failures(PAGES, {}, []) == []
+
+
+def test_a_page_that_ends_the_engine_is_named():
+    gone = {"chrome://version/": "the engine is gone"}
+    assert check.failures(PAGES, gone, []) == ["chrome://version/: the engine is gone"]
+
+
+def test_pages_chrome_does_not_open_either_are_no_failure():
+    assert check.failures(PAGES, {"chrome://dino/": "net::ERR_INTERNET_DISCONNECTED"}, []) == []
+
+
+def test_a_short_list_and_other_profiles_are_named():
+    assert check.failures(PAGES[1:], {}, []) == ["the engine names 59 pages only"]
+    assert check.failures(PAGES[:1], {}, [], every=False) == []
+    assert check.failures(PAGES, {}, ["Default", "isGuestModeEnabled"]) == [
+        "profiles besides the context's: Default, isGuestModeEnabled"]

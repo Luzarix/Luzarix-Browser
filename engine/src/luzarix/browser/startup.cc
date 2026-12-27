@@ -32,6 +32,7 @@
 #include "luzarix/browser/model/renderer_delivery.h"
 #include "luzarix/browser/model/text_rendering.h"
 #include "luzarix/browser/model/user_agent.h"
+#include "luzarix/browser/profile/profile_context_options.h"
 #include "luzarix/browser/protected_video/claimed_computer.h"
 
 namespace luzarix {
@@ -62,6 +63,7 @@ void OnBrowserProcessStarting() {
   hooks::SetKeyboardLayoutSource(&KeyboardLayoutOfContext);
   hooks::SetLocationProviderSource(&model::MakeModelLocationProvider);
   if (control::IsControlledHost()) {
+    profile::ServeContextsOnly();
     model::AllowSystemLocation();
   }
   hooks::SetWebPreferencesSource(&model::ApplyModelWebPreferences);

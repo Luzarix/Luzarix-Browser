@@ -42,4 +42,9 @@ void RestoreChromeDefaults(PrefService& preferences) {
                                   base::Value(kStandardPreloading));
 }
 
+void RefuseOtherProfiles(PrefService& local_state) {
+  local_state.SetBoolean(prefs::kBrowserAddPersonEnabled, false);
+  local_state.SetBoolean(prefs::kBrowserGuestModeEnabled, false);
+}
+
 }  // namespace luzarix::control

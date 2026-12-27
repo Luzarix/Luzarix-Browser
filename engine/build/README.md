@@ -34,6 +34,7 @@ on an NTFS disk (one Chromium version at a time) and 32 GB of memory.
 | `background_check.py`, `processes_check.py` | Chrome's own services ask for nothing; the numbers of a host's processes and what is told when one crashes |
 | `script_check.py` | A script of the API on a page that forbids `eval` and watches itself: every kind of answer, and nothing noticed |
 | `words_check.py` | What ungoogled-chromium takes out and a page can tell: addresses in messages, sound at once on the sites of Chrome's list, hyphenation, lasting storage for the sites of Chrome's own web apps, a sign-in through the browser, a masked name looked up for a page only; no masked sentence in `chrome.dll` |
+| `own_pages_check.py` | The browser's own pages (`chrome://…`, all the engine names): each opens and the engine lives on; the pages that list profiles know the context's alone and offer neither a guest nor another profile |
 | `names_check.py` | A page opened by its name behind an HTTP proxy and behind a SOCKS5 proxy with UDP: resolved at the proxy's far side |
 | `local_gateway.py` | A route that leads only to test pages, under names and ports of their own, and writes down every name and address asked for |
 | `profile_report.py` | The surface report (`report.json`, `report.html`) of one profile ([`docs/surfaces.md`](../../docs/surfaces.md)) |

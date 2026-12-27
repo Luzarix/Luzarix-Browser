@@ -69,6 +69,7 @@ CHECKS: dict[str, list[str]] = {
     "names": ["names_check.py", "--exe", "{exe}", "--out", "{out}"],
     "network_errors": ["network_errors_check.py", "--exe", "{exe}", "--out", "{out}"],
     "own_ports": ["own_ports_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "own_pages": ["own_pages_check.py", "--exe", "{exe}", "--out", "{out}"],
     "http3": ["http3_check.py", "--mode", "transparent", "--exe", "{exe}", "--out", "{out}"],
     "webrtc": ["webrtc_check.py", "--exe", "{exe}", "--out", "{out}"],
     "reporting": ["reporting_check.py", "--exe", "{exe}", "--out", "{out}"],

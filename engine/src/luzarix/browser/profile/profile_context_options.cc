@@ -3,6 +3,7 @@
 
 #include "luzarix/browser/profile/profile_context_options.h"
 
+#include <atomic>
 #include <map>
 
 #include "base/no_destructor.h"
@@ -11,6 +12,8 @@
 namespace luzarix::profile {
 
 namespace {
+
+constinit std::atomic<bool> g_contexts_only{false};
 
 struct Options {
   // The folder as it was given: Chrome finds a loaded profile by it.
@@ -53,11 +56,16 @@ bool IsAllowedExternalProfilePath(const base::FilePath& profile_path) {
   return table.by_path.contains(CanonicalPath(profile_path));
 }
 
-bool IsExternalProfilePath(const base::FilePath& profile_path,
-                           const base::FilePath& user_data_dir) {
-  return CanonicalPath(profile_path).DirName() !=
-             CanonicalPath(user_data_dir) &&
-         IsAllowedExternalProfilePath(profile_path);
+void ServeContextsOnly() {
+  g_contexts_only.store(true, std::memory_order_relaxed);
+}
+
+bool ServesContextsOnly() {
+  return g_contexts_only.load(std::memory_order_relaxed);
+}
+
+bool IsInUse(const base::FilePath& profile_path) {
+  return !ServesContextsOnly() || IsAllowedExternalProfilePath(profile_path);
 }
 
 std::optional<bool> RestoreSessionFor(const base::FilePath& profile_path) {

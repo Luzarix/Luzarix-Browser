@@ -1,5 +1,5 @@
 """The anchored edits of `10-profile/profile-context.patch`: a profile folder that `contexts.open` names lives outside
-the host's own user data folder, is Chrome's last used profile, keeps its session cookies by the context's choice and
+the host's own user data folder, is a profile Chrome knows and its last used one, keeps its session cookies by the context's choice and
 encrypts its cookies with its own data key."""
 
 import sys
@@ -32,11 +32,28 @@ EDITS = {
          "  TRACE_EVENT0(\"browser\", \"ProfileManager::AddProfileToCache\");\n"
          "  if (profile->IsGuestSession() || profile->IsSystemProfile())\n"
          "    return;\n"
-         "  // Luzarix: the storage keys its entries by the folder's name inside the\n"
-         "  // user data folder; a context's profile outside it gets no entry.\n"
-         "  if (luzarix::profile::IsExternalProfilePath(profile->GetPath(),\n"
-         "                                              user_data_dir())) {\n"
+         "  // Luzarix: the start profile of a host the service controls is nobody's.\n"
+         "  if (!luzarix::profile::IsInUse(profile->GetPath())) {\n"
          "    return;\n"
+         "  }\n"),
+    ],
+    # Chrome's register of profiles, which its menus, sign-ins and pages expect every profile in.
+    "chrome/browser/profiles/profile_attributes_storage.cc": [
+        ("    const base::FilePath& profile_path) const {\n"
+         "  CHECK_EQ(user_data_dir_, profile_path.DirName(), base::NotFatalUntil::M162);\n",
+         "    const base::FilePath& profile_path) const {\n"
+         "  // Luzarix: a profile elsewhere (lbc/1 `contexts.open`) has its whole path\n"
+         "  // for a key.\n"
+         "  if (profile_path.IsAbsolute() && profile_path.DirName() != user_data_dir_) {\n"
+         "    return profile_path.AsUTF8Unsafe();\n"
+         "  }\n"
+         "  CHECK_EQ(user_data_dir_, profile_path.DirName(), base::NotFatalUntil::M162);\n"),
+        ("  base::FilePath path =\n"
+         "      user_data_dir_.Append(base::FilePath::FromUTF8Unsafe(key));\n",
+         "  // Luzarix: see StorageKeyFromProfilePath().\n"
+         "  base::FilePath path = base::FilePath::FromUTF8Unsafe(key);\n"
+         "  if (!path.IsAbsolute()) {\n"
+         "    path = user_data_dir_.Append(path);\n"
          "  }\n"),
     ],
     "chrome/browser/profiles/profile_impl.cc": [

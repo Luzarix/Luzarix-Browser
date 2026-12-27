@@ -14,9 +14,11 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/time.h"
 #include "base/version_info/version_info.h"
+#include "chrome/browser/browser_process.h"
 #include "chrome/browser/lifetime/application_lifetime.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/keep_alive_registry/scoped_keep_alive.h"
+#include "luzarix/browser/control/chrome_defaults.h"
 #include "luzarix/browser/control/dialog_handlers.h"
 #include "luzarix/browser/control/file_chooser.h"
 #include "luzarix/browser/control/host_methods.h"
@@ -66,6 +68,7 @@ ControlServer::ControlServer()
                                             KeepAliveRestartOption::DISABLED)),
       contexts_(base::BindRepeating(&ControlServer::SendEvent,
                                     base::Unretained(this))) {
+  RefuseOtherProfiles(*g_browser_process->local_state());
   FileChooser::TakeOver();
   if (window::IsOffscreen()) {
     KeepWindowsUnseen();

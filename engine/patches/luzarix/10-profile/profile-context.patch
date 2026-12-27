@@ -33,19 +33,46 @@ diff --git a/chrome/browser/profiles/profile_manager.cc b/chrome/browser/profile
  }
  
  bool ProfileManager::CanCreateProfileAtPath(const base::FilePath& path) const {
-@@ -2035,6 +2044,12 @@
+@@ -2035,6 +2044,10 @@
    TRACE_EVENT0("browser", "ProfileManager::AddProfileToCache");
    if (profile->IsGuestSession() || profile->IsSystemProfile())
      return;
-+  // Luzarix: the storage keys its entries by the folder's name inside the
-+  // user data folder; a context's profile outside it gets no entry.
-+  if (luzarix::profile::IsExternalProfilePath(profile->GetPath(),
-+                                              user_data_dir())) {
++  // Luzarix: the start profile of a host the service controls is nobody's.
++  if (!luzarix::profile::IsInUse(profile->GetPath())) {
 +    return;
 +  }
    if (!IsAllowedProfilePath(profile->GetPath())) {
      LOG(WARNING) << "Failed to add to storage a profile at invalid path: "
                   << profile->GetPath().AsUTF8Unsafe();
+diff --git a/chrome/browser/profiles/profile_attributes_storage.cc b/chrome/browser/profiles/profile_attributes_storage.cc
+--- a/chrome/browser/profiles/profile_attributes_storage.cc
++++ b/chrome/browser/profiles/profile_attributes_storage.cc
+@@ -972,6 +972,11 @@
+ 
+ std::string ProfileAttributesStorage::StorageKeyFromProfilePath(
+     const base::FilePath& profile_path) const {
++  // Luzarix: a profile elsewhere (lbc/1 `contexts.open`) has its whole path
++  // for a key.
++  if (profile_path.IsAbsolute() && profile_path.DirName() != user_data_dir_) {
++    return profile_path.AsUTF8Unsafe();
++  }
+   CHECK_EQ(user_data_dir_, profile_path.DirName(), base::NotFatalUntil::M162);
+   return profile_path.BaseName().AsUTF8Unsafe();
+ }
+@@ -1069,8 +1074,11 @@
+ ProfileAttributesEntry* ProfileAttributesStorage::InitEntryWithKey(
+     const std::string& key,
+     bool is_omitted) {
+-  base::FilePath path =
+-      user_data_dir_.Append(base::FilePath::FromUTF8Unsafe(key));
++  // Luzarix: see StorageKeyFromProfilePath().
++  base::FilePath path = base::FilePath::FromUTF8Unsafe(key);
++  if (!path.IsAbsolute()) {
++    path = user_data_dir_.Append(path);
++  }
+ 
+   CHECK(!profile_attributes_entries_.contains(path.value()),
+         base::NotFatalUntil::M162);
 diff --git a/chrome/browser/profiles/profile_impl.cc b/chrome/browser/profiles/profile_impl.cc
 --- a/chrome/browser/profiles/profile_impl.cc
 +++ b/chrome/browser/profiles/profile_impl.cc

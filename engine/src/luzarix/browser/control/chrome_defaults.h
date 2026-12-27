@@ -14,6 +14,10 @@ namespace luzarix::control {
 // changed stays as it is.
 void RestoreChromeDefaults(PrefService& preferences);
 
+// Nobody adds a profile or a guest in a window of the browser: only a context
+// has a device model (`local_state` is the host's).
+void RefuseOtherProfiles(PrefService& local_state);
+
 }  // namespace luzarix::control
 
 #endif  // LUZARIX_BROWSER_CONTROL_CHROME_DEFAULTS_H_

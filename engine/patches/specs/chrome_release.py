@@ -12,6 +12,11 @@ EDITS = {
          "#endif\n\n  // Luzarix: a stable release, as the Chrome it claims to be.\n"
          "  return version_info::Channel::STABLE;\n"),
     ],
+    # The picture of the browser's own pages; without Google's branding it holds a release for a test and ends the browser.
+    "chrome/browser/ui/webui/current_channel_logo.cc": [
+        ("    case version_info::Channel::STABLE:\n      CHECK_IS_TEST();\n      [[fallthrough]];\n#endif\n",
+         "    // Luzarix: this build is a stable release.\n    case version_info::Channel::STABLE:\n#endif\n"),
+    ],
     # The addresses Windows starts Chrome with: refused to a page here, unwrapped by the browser there. The installer
     # keeps its own name, so the scheme of a Chrome on this computer stays with it.
     "chrome/renderer/chrome_content_renderer_client.cc": [

@@ -1,0 +1,173 @@
+"""The browser's own pages (`chrome://version`, `chrome://extensions`, …): each one opens, and the engine lives on. The
+profiles of a host share one browser process, so a page that ends it takes every open profile with it. Chromium holds
+some pages to what a build is (`CHECK`s on the release channel, on Google's branding), and a patch elsewhere may break
+such an agreement: 2026-12-27 the version page ended the engine, since it had become a stable release.
+
+The engine itself names its pages (`chrome://chrome-urls`), the ones for debugging included. Those that end or hang a
+browser on purpose are no links there and stay out. After a page that ended the engine the check goes on with another.
+
+And the pages that list profiles know the context's alone: the host's own start profile, a guest or a profile made in
+the browser have no device model, so a site in a window of theirs would see the real computer.
+
+Usage: python engine/build/own_pages_check.py --out <folder> [--exe <chrome.exe>] [--only <url> ...]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import common
+from lbc_host import EngineError, Host, Route
+
+MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
+PROFILE = "00000000-0000-4000-8000-00000000b332"
+LIST = "chrome://chrome-urls/"
+# Seconds a page may take until it has loaded, and an answer until the engine counts as gone.
+LOADED, GONE = 10, 20
+TOGETHER = 6
+# An engine that names fewer pages than this has not shown its list.
+FEWEST = 60
+# No pages for a tab: Google Chrome 159.0.8154.113 shows an error there too, or a page that never loads.
+NOT_FOR_A_TAB = {
+    "chrome://app-settings/", "chrome://chrome-signin/", "chrome://constrained-test/", "chrome://dino/",
+    "chrome://internals/", "chrome://signin-error/", "chrome-untrusted://glic/", "chrome-untrusted://print/",
+    "chrome-untrusted://read-anything-side-panel.top-chrome/",
+    # Google's search with its AI there, and nothing without Google's services.
+    "chrome://contextual-tasks/",
+}
+# This one ends Google Chrome as well: a page of a dialog that expects its dialog.
+ENDS_CHROME = "chrome://history-sync-optin/"
+# The debugging pages are off until somebody presses the button of the list.
+SHOWN = """(async () => {
+  const wait = (test) => new Promise((done) => {
+    const look = () => test() ? done(test()) : setTimeout(look, 50);
+    look();
+  });
+  const root = (await wait(() => document.querySelector("chrome-urls-app")?.shadowRoot));
+  const links = () => [...root.querySelectorAll("a")].map((link) => link.href);
+  await wait(() => links().length);
+  root.querySelector("cr-button, button")?.click();
+  await new Promise((done) => setTimeout(done, 500));
+  return [...new Set(links())].filter((url) => /^chrome(-untrusted)?:/.test(url));
+})()"""
+
+PROFILES = """(async () => {
+  while (!document.querySelector("profile-internals-app")?.profilesList_?.length) {
+    await new Promise((done) => setTimeout(done, 50));
+  }
+  return document.querySelector("profile-internals-app").profilesList_.map((one) => one.profileState.profilePath);
+})()"""
+OFFERS = """(async () => {
+  const {loadTimeData} = await import("chrome://resources/js/load_time_data.js");
+  return ["isGuestModeEnabled", "isProfileCreationAllowed"].filter((name) => loadTimeData.getBoolean(name));
+})()"""
+
+
+class Browser:
+    """An engine with one profile that is started again whenever a page has ended it."""
+
+    def __init__(self, exe: Path, route: Route):
+        self.exe, self.route, self.host = exe, route, None
+
+    def start(self) -> None:
+        self.host = Host(self.exe, Path(tempfile.mkdtemp(prefix="lb-own-pages-")) / "host", route=self.route)
+        self.host.start()
+        self.host.open(PROFILE, json.loads(MODEL.read_text(encoding="utf-8")), self.host.profile_dir, ["about:blank"],
+                       restore_session=False)
+
+    def stop(self) -> None:
+        if self.host is not None:
+            self.host.stop()
+            self.host = None
+
+    def ask(self, method: str, **params):
+        return self.host.call(method, {"profile": PROFILE, **params}, timeout=GONE)
+
+    def lives(self) -> bool:
+        """Whether the engine still answers; it is given the moment its end takes."""
+        time.sleep(0.2)
+        try:
+            self.ask("pages.list")
+            return True
+        except (EngineError, TimeoutError, OSError):
+            return False
+
+    def opened(self, url: str) -> str | None:
+        """Opens `url` in a tab of its own and closes it; what went wrong."""
+        try:
+            page = self.ask("pages.open", url=url, wait="load", timeout_ms=LOADED * 1000)["id"]
+            self.ask("pages.close", page=page)
+        except (EngineError, TimeoutError, OSError) as error:
+            return str(error)
+        return None
+
+    def visit(self, urls: list[str]) -> dict[str, str]:
+        """What went wrong with each of `urls`, opened together; one by one when the engine did not live through it."""
+        if self.host is None:
+            self.start()
+        with ThreadPoolExecutor(len(urls)) as together:
+            problems = dict(zip(urls, together.map(self.opened, urls)))
+        if self.lives():
+            return {url: problem for url, problem in problems.items() if problem}
+        self.stop()
+        if len(urls) == 1:
+            return {urls[0]: "the engine is gone"}
+        return {url: problem for one in urls for url, problem in self.visit([one]).items()}
+
+    def read(self, url: str, expression: str):
+        """What `expression` gives on the page `url`."""
+        page = self.ask("pages.open", url=url, wait="load")["id"]
+        answer = self.ask("script.evaluate", page=page, expression=expression, world="main", await_promise=True)
+        self.ask("pages.close", page=page)
+        return answer.get("value")
+
+    def own_pages(self) -> tuple[list[str], list[str]]:
+        """The pages the engine names, and the profiles it knows or offers besides the context's."""
+        self.start()
+        urls = self.read(LIST, SHOWN)
+        listed = self.read("chrome://profile-internals/", PROFILES)
+        others = [Path(path).name for path in listed if Path(path) != self.host.profile_dir]
+        unlisted = [] if len(listed) > len(others) else ["the context's profile is missing"]
+        return urls, unlisted + others + self.read("chrome://profile-picker/", OFFERS)
+
+
+def failures(urls: list[str], problems: dict[str, str], others: list[str], every: bool = True) -> list[str]:
+    few = [f"the engine names {len(urls)} pages only"] if every and len(urls) < FEWEST else []
+    profiles = [f"profiles besides the context's: {', '.join(others)}"] if others else []
+    return few + profiles + [f"{url}: {problem}" for url, problem in problems.items() if url not in NOT_FOR_A_TAB]
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--exe", type=Path, help="the engine (default: the dev build of the work root)")
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--only", nargs="*", help="these pages, instead of all the engine names")
+    args = parser.parse_args(argv)
+    args.out.mkdir(parents=True, exist_ok=True)
+    route = Route()
+    browser = Browser(args.exe or common.dev_exe(), route)
+    problems = {}
+    try:
+        urls, others = (args.only, []) if args.only else browser.own_pages()
+        wanted = [url for url in urls if url != ENDS_CHROME]
+        for first in range(0, len(wanted), TOGETHER):
+            problems |= browser.visit(wanted[first:first + TOGETHER])
+    finally:
+        browser.stop()
+        route.close()
+    found = failures(urls, problems, others, args.only is None)
+    report = {"failures": found, "pages": urls, "problems": problems}
+    (args.out / "own_pages.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    print("\n".join(found))
+    print(f"{len(urls)} pages, {len(found)} failures")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
