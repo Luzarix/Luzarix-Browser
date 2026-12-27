@@ -35,14 +35,16 @@ fn kill(pid: u32) {
     assert!(status.is_ok_and(|o| o.status.success()), "kills {pid}");
 }
 
-/// Neither a question nor a mistyped argument starts a service in the user's data folder.
+/// Neither a question nor a mistyped argument starts a service in the user's data folder or a server that waits.
 #[test]
-fn lbd_with_an_argument_only_says_what_it_is() {
+fn programs_without_arguments_only_say_what_they_are() {
     let env = Environment::new("usage", 30);
-    let help = env.run(&sibling("lbd"), &["--help"]);
-    assert!(help.status.success());
-    assert!(String::from_utf8_lossy(&help.stdout).contains("takes no arguments"));
-    assert!(!env.run(&sibling("lbd"), &["--port"]).status.success());
+    for name in ["lbd", "lb-mcp"] {
+        let help = env.run(&sibling(name), &["--help"]);
+        assert!(help.status.success(), "{name}");
+        assert!(String::from_utf8_lossy(&help.stdout).contains("takes no arguments"));
+        assert!(!env.run(&sibling(name), &["--port"]).status.success());
+    }
 }
 
 #[test]
