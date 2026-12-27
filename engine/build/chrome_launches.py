@@ -203,6 +203,20 @@ def listed(text_of_header: str) -> list[str]:
     return sorted(found)
 
 
+def current_seed(version: str) -> bytes:
+    return urllib.request.urlopen(SEED_URL.format(version.split(".")[0]), timeout=60).read()
+
+
+def made_from(seed: bytes, version: str, source: Callable[[str], str]) -> str:
+    """The header for what `seed` launches in Chrome `version`; `source` reads a file of its Chromium."""
+    launched = launches(seed, version)
+    visible = web_visible(source) | server_visible(source("net/base/features.cc"), launched)
+    found = {name: launch for name, launch in launched.items() if name in visible}
+    for name, launch in sorted(found.items()):
+        print(f"{'on ' if launch.enabled else 'off'} {entry(name, launch)}  ({launch.source})")
+    return header(found, version, text(message(seed), 1))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", help="engine work root (the Chromium tree names the web-visible features)")
@@ -211,20 +225,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true", help="exit 1 when the header differs from the seed")
     args = parser.parse_args(argv)
     layout = common.layout_for(args.root)
-    version = layout.version
-    seed = args.seed.read_bytes() if args.seed else urllib.request.urlopen(
-        SEED_URL.format(version.split(".")[0]), timeout=60).read()
-    launched = launches(seed, version)
-    remote = Tree(version, layout.root / "drift")
+    remote = Tree(layout.version, layout.root / "drift")
 
     def source(path: str) -> str:
         return (remote.text(path) or "") if args.remote else (layout.src / path).read_text(encoding="utf-8")
 
-    visible = web_visible(source) | server_visible(source("net/base/features.cc"), launched)
-    found = {name: launch for name, launch in launched.items() if name in visible}
-    made = header(found, version, text(message(seed), 1))
-    for name, launch in sorted(found.items()):
-        print(f"{'on ' if launch.enabled else 'off'} {entry(name, launch)}  ({launch.source})")
+    made = made_from(args.seed.read_bytes() if args.seed else current_seed(layout.version), layout.version, source)
     if args.check:
         same = OUT.exists() and body(OUT.read_text(encoding="utf-8")) == body(made)
         print(f"{OUT.name}: {'current' if same else 'differs from the seed: run without --check'}")

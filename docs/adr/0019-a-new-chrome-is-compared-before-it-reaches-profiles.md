@@ -39,6 +39,9 @@ version before. Two kinds of findings:
    - Chrome answers otherwise than its last version **where the engine puts a value of the profile in place of Chrome's**.
      This is the second case above, and the reason for running the older Chrome as well.
 
+Google changes running Chromes without a new version too, through its field trials. The workflow `launch-watch` compares
+them with the engine once a day and opens an issue when every Chrome has something the engine lacks.
+
 **Every finding needs an answer** in `engine/fingerprint/answers/<version>.json`: what it means for a profile (`no
 effect`, `follows` because Chrome's own code does it, or `changed` with the commit) and why. A finding without an answer
 holds the release: the engine is built and kept, an issue lists the findings, nobody gets it. There is no switch around

@@ -15,6 +15,7 @@ once to switch it on.
 | `engine-withdraw` | by hand | Takes a released engine back: no profile moves to it any more. |
 | `engine-supervisor` | every half hour and after every build run | Starts the next job of a chain that died on the way. |
 | `chrome-watch` | every six hours | Moves the engine to every new stable Chrome as soon as most people have it. |
+| `launch-watch` | every day | Opens an issue when Google has switched a feature for every Chrome that the engine does not carry yet. |
 | `program-build` | a push that changes how the installer is made; by hand | Builds the installer of the program ([installer.md](installer.md)), installs, updates and removes it on the temporary machine, keeps it as the artifact `program`; signs and publishes it only when asked to and publishing is on (below). |
 | `manager-ui` | a push that changes the manager; by hand | Opens the manager's real windows on the machine's desktop with the fake engine and runs every script of `apps/manager/tests/ui/`; pictures of the screen in the artifact `manager-ui`. |
 | `runner-probe` | by hand | Measures a runner image: drives, cores, memory. |
@@ -118,6 +119,10 @@ same tag in ungoogled-chromium and ungoogled-chromium-windows (`chrome_watch.py`
 When a patch does not carry over, the branch still carries the new pins, an issue labelled `engine-move` lists the failed
 hunks, and the artifact `rebase` holds the base the patches were tried on. Resolve the patches on the branch (see
 `engine/build/rebase.py`), push, and run `engine-build` on the branch with `release` and `merge_branch` on.
+
+Google also switches features for every running Chrome **without a new version**. `launch-watch` looks once a day whether
+the engine still carries what every Chrome of its version has (`launch_watch.py`), and opens an issue that says how to
+follow: a new build of the same version, which the profiles of that version get at their next start.
 
 ## What a new Chrome changes for a page
 
