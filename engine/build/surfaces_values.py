@@ -113,9 +113,10 @@ def check_native(checks: Checks, stock: dict, model_run: dict, exp: dict) -> Non
     host = results(stock, "main")
     host_gl = (host.get("webgl") or {}).get("webgl") or {}
     checks.surface = "webgl"
-    # A computer without a GPU (a CI runner) shows no WebGL of its own: nothing to compare with.
+    # On a computer without a graphics card (a CI runner) Windows draws in its place: no vendor to compare with.
+    drawn_by_windows = "Basic Render Driver" in (host_gl.get("unmasked_renderer") or "")
     checks.expect("claimed GPU of the host GPU's vendor",
-                  not host_gl or host_gl.get("unmasked_vendor") == exp["webgl_vendor"], host_gl)
+                  not host_gl or drawn_by_windows or host_gl.get("unmasked_vendor") == exp["webgl_vendor"], host_gl)
     checks.surface = "webgpu"
     host_gpu = (host.get("webgpu") or {}).get("info", {})
     checks.expect("claimed WebGPU adapter of the host GPU's vendor",

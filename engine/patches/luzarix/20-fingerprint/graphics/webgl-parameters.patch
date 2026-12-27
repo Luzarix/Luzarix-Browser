@@ -331,7 +331,20 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_b
    bound_indexed_uniform_buffers_.clear();
    bound_indexed_uniform_buffers_.resize(max_uniform_buffer_bindings);
  
-@@ -936,6 +950,14 @@
+@@ -665,7 +679,11 @@
+       auto values = base::HeapArray<GLint>::WithSize(length);
+       ContextGL()->GetInternalformativ(target, internalformat, GL_SAMPLES,
+                                        length, values.data());
+-      return WebGLAny(script_state, DOMInt32Array::Create(values));
++      // Luzarix: no more samples than the device model's GPU set claims
++      // (row 34).
++      return WebGLAny(script_state,
++                      DOMInt32Array::Create(
++                          luzarix::fingerprint::WebGlSampleCounts(values)));
+     }
+     default:
+       SynthesizeGLError(GL_INVALID_ENUM, "getInternalformatParameter",
+@@ -936,6 +954,14 @@
      GLsizei width,
      GLsizei height,
      const char* function_name) {
@@ -346,7 +359,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_b
    if (!samples) {
      ContextGL()->RenderbufferStorage(target, internalformat, width, height);
    } else {
-@@ -3203,6 +3225,11 @@
+@@ -3203,6 +3229,11 @@
                                                   GLint w) {
    if (isContextLost())
      return;
@@ -358,7 +371,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_b
    ContextGL()->VertexAttribI4i(index, x, y, z, w);
    SetVertexAttribType(index, kInt32ArrayType);
  }
-@@ -3213,6 +3240,11 @@
+@@ -3213,6 +3244,11 @@
      return;
    if (v.size() < 4) {
      SynthesizeGLError(GL_INVALID_VALUE, "vertexAttribI4iv", "invalid array");
@@ -370,7 +383,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_b
      return;
    }
    ContextGL()->VertexAttribI4iv(index, v.data());
-@@ -3226,6 +3258,11 @@
+@@ -3226,6 +3262,11 @@
                                                    GLuint w) {
    if (isContextLost())
      return;
@@ -382,7 +395,7 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_b
    ContextGL()->VertexAttribI4ui(index, x, y, z, w);
    SetVertexAttribType(index, kUint32ArrayType);
  }
-@@ -3236,6 +3273,11 @@
+@@ -3236,6 +3277,11 @@
      return;
    if (v.size() < 4) {
      SynthesizeGLError(GL_INVALID_VALUE, "vertexAttribI4uiv", "invalid array");
@@ -394,3 +407,12 @@ diff --git a/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_b
      return;
    }
    ContextGL()->VertexAttribI4uiv(index, v.data());
+@@ -5067,6 +5113,8 @@
+   GLint64 value = 0;
+   if (!isContextLost())
+     ContextGL()->GetInteger64v(pname, &value);
++  // Luzarix: the limits of the device model's GPU set (rows 8, 34).
++  value = luzarix::fingerprint::WebGlInt64Limit(IsWebGL2(), pname, value);
+   return WebGLAny(script_state, value);
+ }
+ 

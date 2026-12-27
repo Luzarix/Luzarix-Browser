@@ -1,7 +1,7 @@
 diff --git a/content/browser/BUILD.gn b/content/browser/BUILD.gn
 --- a/content/browser/BUILD.gn
 +++ b/content/browser/BUILD.gn
-@@ -2537,7 +2537,8 @@
+@@ -2538,7 +2538,8 @@
      deps += [ "//media/mojo/mojom" ]
    }
  

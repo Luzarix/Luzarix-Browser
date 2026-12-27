@@ -23,7 +23,7 @@ diff --git a/net/socket/socks5_client_socket.h b/net/socket/socks5_client_socket
 diff --git a/net/socket/socks5_client_socket.cc b/net/socket/socks5_client_socket.cc
 --- a/net/socket/socks5_client_socket.cc
 +++ b/net/socket/socks5_client_socket.cc
-@@ -428,6 +428,7 @@
+@@ -430,6 +430,7 @@
      if (read_data[1] != 0x00) {
        net_log_.AddEventWithIntParams(NetLogEventType::SOCKS_SERVER_ERROR,
                                       "error_code", read_data[1]);

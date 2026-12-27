@@ -28,7 +28,7 @@ diff --git a/chrome/browser/ui/webui/current_channel_logo.cc b/chrome/browser/ui
 diff --git a/chrome/renderer/chrome_content_renderer_client.cc b/chrome/renderer/chrome_content_renderer_client.cc
 --- a/chrome/renderer/chrome_content_renderer_client.cc
 +++ b/chrome/renderer/chrome_content_renderer_client.cc
-@@ -595,8 +595,9 @@
+@@ -597,8 +597,9 @@
      WebSecurityPolicy::RegisterURLSchemeAsDirectLaunch(
          WebString::FromAscii("google-chrome"));
  #else

@@ -133,9 +133,9 @@ diff --git a/chrome/browser/net/profile_network_context_service.cc b/chrome/brow
 +
 +#include "luzarix/browser/window/window_mode.h"  // Luzarix
  
- #include <memory>
- #include <optional>
-@@ -1259,7 +1261,9 @@
+ #include "luzarix/browser/profile/data_key_provider.h"  // Luzarix
+ 
+@@ -1262,7 +1264,9 @@
  
  std::unique_ptr<net::ClientCertStore>
  ProfileNetworkContextService::CreateClientCertStore() {
@@ -172,7 +172,7 @@ diff --git a/content/public/browser/media_keys_listener_manager.cc b/content/pub
 diff --git a/content/public/browser/BUILD.gn b/content/public/browser/BUILD.gn
 --- a/content/public/browser/BUILD.gn
 +++ b/content/public/browser/BUILD.gn
-@@ -639,6 +639,7 @@
+@@ -640,6 +640,7 @@
      "//content/browser",  # Must not be public_deps!
      "//device/fido",
      "//gpu/command_buffer/service:gles2",

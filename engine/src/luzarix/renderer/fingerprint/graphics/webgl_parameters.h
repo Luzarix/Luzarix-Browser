@@ -30,6 +30,10 @@ void WebGlFloatLimits(bool webgl2, uint32_t pname, base::span<float> real);
 // |pname|; the real GPU's own limit is checked by Chrome.
 bool WebGlWithinLimit(bool webgl2, uint32_t pname, int64_t value);
 
+// getInternalformatParameter(): the sample counts the real GPU has for a
+// format, highest first, without those above the set's MAX_SAMPLES.
+base::span<const int32_t> WebGlSampleCounts(base::span<const int32_t> real);
+
 // Whether an extension the real GPU offers is in the set: one the set leaves
 // out is unavailable (not listed, getExtension() null, its enums invalid).
 bool WebGlExtensionOn(bool webgl2, std::string_view name);

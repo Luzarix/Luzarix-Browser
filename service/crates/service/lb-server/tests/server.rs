@@ -31,7 +31,9 @@ fn table(counter: Arc<AtomicU32>) -> MethodTable {
         let checked_at = Timestamp(time::OffsetDateTime::UNIX_EPOCH);
         Ok(EngineUpdates {
             installed: None,
+            installed_build: None,
             available: None,
+            available_build: None,
             checked_at,
         })
     });

@@ -10,7 +10,7 @@ diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink
  
  #include <algorithm>
  #include <memory>
-@@ -7279,8 +7281,9 @@
+@@ -7293,8 +7295,9 @@
  // https://html.spec.whatwg.org/C#dom-document-lastmodified
  String Document::lastModified() const {
    base::Time time = lastModifiedTime().value_or(base::Time::Now());
