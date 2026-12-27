@@ -147,6 +147,13 @@ impl Line {
         Arc::ptr_eq(&self.heard, &other.heard)
     }
 
+    /// Whether `error`, the end of a question asked at `asked`, is about its name only: the resolver was still waiting
+    /// for that name's servers while it answered others.
+    pub(super) fn is_fine(&self, error: &io::Error, asked: Instant) -> bool {
+        error.kind() == io::ErrorKind::TimedOut
+            && self.heard.lock().is_ok_and(|heard| *heard > asked)
+    }
+
     /// The resolver's answer to `query`.
     pub(super) async fn ask(&self, resolver: &Resolver, query: &[u8]) -> io::Result<Vec<u8>> {
         let quiet = self.heard.lock().is_ok_and(|heard| heard.elapsed() > QUIET);

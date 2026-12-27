@@ -105,6 +105,21 @@ fn lifetimes(message: &[u8]) -> Option<Vec<usize>> {
     (at <= message.len()).then_some(found)
 }
 
+/// The largest answer whoever asked `query` takes over UDP: what the options of the query say, or else the 512 bytes of
+/// RFC 1035, which is Chrome's limit too.
+pub(crate) fn udp_room(query: &[u8]) -> usize {
+    let options = || {
+        let mut at = 12;
+        for _ in 0..u16_at(query, 4)? {
+            at = after_name(query, at)? + 4;
+        }
+        // A question has no other records before its options.
+        let at = after_name(query, at)?;
+        (u16_at(query, at)? == OPTIONS).then(|| u16_at(query, at + 2))?
+    };
+    usize::from(options().unwrap_or_default()).max(512)
+}
+
 /// How long `answer` may be kept: the shortest lifetime of its records. None for a failure, or an answer without any.
 pub(super) fn lasts(answer: &[u8]) -> Option<Duration> {
     let known = matches!(answer.get(3)? & 0x0F, 0 | 3);
@@ -168,6 +183,19 @@ mod tests {
         assert_eq!(question(one), question(other));
         assert_eq!(numbered(b"\0\0answer".to_vec(), other), b"\x03\x04answer");
         assert_eq!(question(b"\x01"), b"");
+    }
+
+    #[test]
+    fn an_asker_says_how_much_it_takes_over_udp() {
+        let plain = b"\x12\x34\x01\0\0\x01\0\0\0\0\0\0\x04shop\x04test\0\0\x01\0\x01".to_vec();
+        assert_eq!(udp_room(&plain), 512, "Chrome");
+        let mut with_options = plain.clone();
+        with_options[11] = 1;
+        with_options.extend_from_slice(b"\0\0\x29\x04\xD0\0\0\0\0\0\0");
+        assert_eq!(udp_room(&with_options), 1232);
+        for end in 0..with_options.len() {
+            assert!(udp_room(&with_options[..end]) >= 512);
+        }
     }
 
     #[test]

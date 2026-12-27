@@ -25,7 +25,7 @@ use tokio::net::{TcpStream, UdpSocket};
 
 const PATIENCE: Duration = Duration::from_secs(5);
 const SHOP: Ipv4Addr = Ipv4Addr::new(203, 0, 113, 7);
-/// A query for the IPv4 address of `shop.test` with an EDNS record, as Chrome sends it.
+/// A query for the IPv4 address of `shop.test` with an EDNS record, which Chrome's DNS client leaves out.
 const QUERY: &[u8] =
     b"\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x01\x04shop\x04test\x00\x00\x01\x00\x01\
     \x00\x00\x29\x04\xd0\x00\x00\x00\x00\x00\x00";
@@ -171,6 +171,33 @@ async fn many_names_at_once_travel_in_one_tunnel() {
     for answer in asked.collect::<Vec<_>>() {
         assert_eq!(answer.await.expect("answered")[3] & 0x0F, 3, "no such name");
     }
+    assert_eq!(behind.proxy.seen.all().len(), 1, "tunnels");
+}
+
+#[tokio::test]
+async fn a_name_without_an_answer_keeps_the_tunnel_for_the_others() {
+    let behind = Behind::a(ProxyProtocol::Socks5, options(None, false)).await;
+    let endpoint = behind.endpoint().await;
+    let silent = dns_wire::query("ad.silent.test", dns_wire::RecordType::A).expect("a name");
+    let asker = UdpSocket::bind(("127.0.0.1", 0)).await.expect("bind");
+    asker
+        .send_to(&silent, endpoint.address())
+        .await
+        .expect("send");
+    // Longer than an answer may take: then the silent name is asked again.
+    let begun = Instant::now();
+    for n in 0.. {
+        let name = format!("n{n}.test");
+        let query = dns_wire::query(&name, dns_wire::RecordType::A).expect("a name");
+        over_udp(endpoint.address(), &query).await;
+        if begun.elapsed() > Duration::from_secs(6) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    let asked = behind.resolver.seen.all();
+    let again = asked.iter().filter(|name| *name == "ad.silent.test A");
+    assert_eq!(again.count(), 2, "asked again");
     assert_eq!(behind.proxy.seen.all().len(), 1, "tunnels");
 }
 
