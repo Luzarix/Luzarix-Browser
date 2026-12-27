@@ -1,6 +1,8 @@
 # Luzarix Browser
 
-> **Status: in development.** Nothing here is ready for use yet; there are no releases.
+> **Status: preview.** The first version, for Windows, is on the
+> [releases page](https://github.com/Luzarix/Luzarix-Browser/releases). Try it, but keep nothing in it that you cannot
+> lose.
 
 An anti-detect browser with engine-level fingerprint emulation and a local API for automation and embedding.
 
@@ -20,6 +22,16 @@ Platforms: Windows x64 first; macOS later.
 
 Writing a program against it: [developer guides](docs/guides/README.md).
 What the program connects to by itself: [privacy](docs/privacy.md). It has no telemetry and no accounts.
+
+## Install
+
+1. Download `luzarix-browser-<version>-windows-x86_64-setup.exe` from the newest "Luzarix Browser" release and run it.
+   It needs no administrator rights.
+2. Windows warns about an unknown publisher, because the installer has no Microsoft certificate yet: "More info", then
+   "Run anyway" ([more about it](docs/installer.md#without-a-certificate)).
+3. Open the manager and create a profile. The first start downloads the browser engine, about 210 MB.
+
+Updates come by themselves; Settings has the choice. Removing the program leaves your profiles where they are.
 
 ## Layout
 
