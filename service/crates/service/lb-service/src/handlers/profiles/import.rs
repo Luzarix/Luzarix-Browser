@@ -10,6 +10,7 @@ use lb_api::events::profile::ProfileImportProgress;
 use lb_api::methods::profiles::import::{ImportParams, ImportResult, OnConflict, ProfilesImport};
 use lb_api::methods::profiles::info::ProfileSummary;
 use lb_diag::Secret;
+use lb_engine_store::store::engines_managed;
 use lb_engine_store::versions::older;
 use lb_extensions::Package;
 use lb_profile_schema::{EngineVersion, ProfileState};
@@ -31,11 +32,6 @@ pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
         let service = service.clone();
         async move { handle(&service, &context, params).await }
     });
-}
-
-/// Whether this service picks engines itself (no single development executable for every profile).
-fn engines_managed() -> bool {
-    std::env::var_os(lb_engine_store::EXECUTABLE_OVERRIDE).is_none()
 }
 
 /// The newest installed release when it is older than `needed`.

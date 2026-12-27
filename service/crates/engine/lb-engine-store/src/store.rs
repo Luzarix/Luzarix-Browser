@@ -4,10 +4,12 @@ use std::path::{Path, PathBuf};
 
 use lb_api::methods::engines::choice::{EngineAlias, EngineChoice};
 use lb_api::methods::engines::info::EngineChannel;
+use lb_formats::engine_manifest::ReleasePace;
 use lb_profile_schema::{EngineVersion, Timestamp};
 use serde::{Deserialize, Serialize};
 
 use crate::versions::engine_key;
+use crate::withdrawn::entry;
 
 /// A public key, 32 bytes.
 pub type PublicKey = [u8; 32];
@@ -38,9 +40,20 @@ pub struct EngineInstall {
     /// When it was installed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub installed_at: Option<Timestamp>,
+    /// When the release was published; its share of the profiles grows from then on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub released_at: Option<Timestamp>,
+    /// How fast the release reaches the profiles.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pace: Option<ReleasePace>,
     /// The install folder (not stored).
     #[serde(skip)]
     pub folder: PathBuf,
+}
+
+/// Whether the service picks the engines itself: no single executable for every profile is named.
+pub fn engines_managed() -> bool {
+    std::env::var_os(EXECUTABLE_OVERRIDE).is_none()
 }
 
 /// Why no engine can run.
@@ -89,7 +102,8 @@ impl EngineStore {
             .find(|i| i.channel == EngineChannel::Release)
     }
 
-    /// The engine a profile runs on.
+    /// The engine `choice` names. For `latest` that is the newest release: which one a profile runs on is decided by
+    /// [`crate::rollout::Rollout::choose`]. A build that was taken back comes only when there is no other.
     pub fn resolve(&self, choice: &EngineChoice) -> Result<EngineInstall, NoEngine> {
         if let Some(executable) = std::env::var_os(EXECUTABLE_OVERRIDE) {
             let version = EngineVersion(
@@ -101,19 +115,22 @@ impl EngineStore {
                 executable: PathBuf::from(executable),
                 build: None,
                 installed_at: None,
+                released_at: None,
+                pace: None,
                 folder: PathBuf::new(),
             });
         }
-        let installs = self.installs();
-        let found = match choice {
-            EngineChoice::Alias(EngineAlias::Latest) => installs
-                .into_iter()
-                .find(|i| i.channel == EngineChannel::Release),
-            EngineChoice::Alias(EngineAlias::Dev) => installs
-                .into_iter()
-                .find(|i| i.channel == EngineChannel::Dev),
-            EngineChoice::Version(version) => installs.into_iter().find(|i| i.version == *version),
+        let named = |install: &EngineInstall| match choice {
+            EngineChoice::Alias(EngineAlias::Latest) => install.channel == EngineChannel::Release,
+            EngineChoice::Alias(EngineAlias::Dev) => install.channel == EngineChannel::Dev,
+            EngineChoice::Version(version) => install.version == *version,
         };
+        let withdrawn = self.withdrawn();
+        let found = self
+            .installs()
+            .into_iter()
+            .filter(named)
+            .min_by_key(|install| entry(&withdrawn, &install.version, install.build).is_some());
         found.ok_or_else(|| NoEngine(no_engine_text(choice)))
     }
 

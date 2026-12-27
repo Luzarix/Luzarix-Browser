@@ -80,6 +80,7 @@ fn window_handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         commands::about::about_info,
         commands::service::service_info,
+        commands::service::engines_list,
         commands::service::settings_get,
         commands::service::settings_set,
         commands::service::remote_access_status,

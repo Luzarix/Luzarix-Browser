@@ -28,6 +28,10 @@ class DohServer(TypedDict):
     addresses: NotRequired[list[str]]
 
 
+# How an installed release reaches the profiles.
+EnginePace = Literal["step_by_step", "at_once"]
+
+
 # How profiles share engine processes.
 HostMode = Literal["auto", "isolated", "pooled"]
 
@@ -100,6 +104,8 @@ class ServiceSettings(TypedDict):
     pool_size: NotRequired[int]
     # How engine updates are installed.
     engine_updates: NotRequired[UpdatePolicy]
+    # How an installed release reaches the profiles that run on `latest`.
+    engine_pace: NotRequired[EnginePace]
     # Engine of profiles that do not name one at start.
     default_engine: NotRequired[EngineChoice]
     # Access to the API over WebSocket.

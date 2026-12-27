@@ -22,6 +22,9 @@ pub struct ServiceSettings {
     /// How engine updates are installed.
     #[serde(default)]
     pub engine_updates: UpdatePolicy,
+    /// How an installed release reaches the profiles that run on `latest`.
+    #[serde(default)]
+    pub engine_pace: EnginePace,
     /// Engine of profiles that do not name one at start.
     #[serde(default)]
     pub default_engine: EngineChoice,
@@ -58,6 +61,7 @@ impl Default for ServiceSettings {
             host_mode: HostMode::default(),
             pool_size: default_pool_size(),
             engine_updates: UpdatePolicy::default(),
+            engine_pace: EnginePace::default(),
             default_engine: EngineChoice::default(),
             remote_access: RemoteAccess::default(),
             ip_check_services: Vec::new(),
@@ -132,6 +136,17 @@ pub enum UpdatePolicy {
     Notify,
     /// Never checked.
     Off,
+}
+
+/// How an installed release reaches the profiles.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum EnginePace {
+    /// A few profiles first, chosen by their ids, and all of them after some days (the release says how many).
+    #[default]
+    StepByStep,
+    /// Every profile at its next start.
+    AtOnce,
 }
 
 /// Access to the API over WebSocket. Off until the user turns it on; beyond loopback only with TLS.

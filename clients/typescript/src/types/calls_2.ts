@@ -8,7 +8,7 @@ import type {
 import type { Empty } from './common_2.ts';
 import type { DialogOpened } from './dialogs.ts';
 import type { DownloadFinished, DownloadProgress, DownloadStarted } from './downloads.ts';
-import type { EngineInstallProgress, EngineUpdateAvailable } from './engines.ts';
+import type { EngineInstallProgress, EngineUpdateAvailable, EngineWithdrawn } from './engines.ts';
 import type { ExtensionsChanged } from './extensions.ts';
 import type { FramesStats } from './frames.ts';
 import type { NetworkRequest } from './network.ts';
@@ -80,6 +80,7 @@ export interface EventParams {
   'download.started': DownloadStarted;
   'engine.install_progress': EngineInstallProgress;
   'engine.update_available': EngineUpdateAvailable;
+  'engine.withdrawn': EngineWithdrawn;
   'extensions.changed': ExtensionsChanged;
   'frames.stats': FramesStats;
   'network.request': NetworkRequest;

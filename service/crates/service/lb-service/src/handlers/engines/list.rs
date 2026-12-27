@@ -7,7 +7,7 @@ use lb_server::MethodTable;
 
 use crate::errors::ApiResult;
 use crate::service::Service;
-use crate::updates::engine_info;
+use crate::updates::engine_infos;
 
 pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     let service = service.clone();
@@ -18,12 +18,7 @@ pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
 }
 
 fn handle(service: &Service) -> ApiResult<EngineList> {
-    let engines = service
-        .runtime
-        .engines
-        .installs()
-        .iter()
-        .map(|install| engine_info(service, install))
-        .collect();
-    Ok(EngineList { engines })
+    Ok(EngineList {
+        engines: engine_infos(service),
+    })
 }

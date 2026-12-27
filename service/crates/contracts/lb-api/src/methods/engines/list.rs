@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use super::info::EngineInfo;
 
 lb_rpc::method!(
-    /// Installed engines, newest first.
+    /// Installed engines, newest first: how many profiles each has reached, and which ones were taken back.
     EnginesList, "engines.list", Empty => EngineList
 );
 

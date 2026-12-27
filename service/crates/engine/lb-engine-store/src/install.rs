@@ -1,5 +1,5 @@
 //! Putting a build in place: a release unpacked into a staging folder and renamed, a development build registered
-//! where it was built; removing builds and keeping the previous release for a rollback.
+//! where it was built; removing builds that nobody needs any more.
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -11,10 +11,8 @@ use lb_profile_schema::{EngineVersion, Timestamp};
 use crate::channel::{ReleaseChannel, engine_asset};
 use crate::download::download;
 use crate::error::{UpdateError, UpdateProblem};
+use crate::rollout::Rollout;
 use crate::store::{ENGINE_EXECUTABLE, EngineInstall, EngineStore};
-
-/// Releases kept: the newest and the one before it (for a rollback), plus any in use.
-pub const KEPT_RELEASES: usize = 2;
 
 fn now() -> Timestamp {
     Timestamp(
@@ -88,6 +86,8 @@ impl EngineStore {
             executable: ENGINE_EXECUTABLE.into(),
             build: Some(manifest.build),
             installed_at: Some(now()),
+            released_at: Some(manifest.released_at),
+            pace: Some(manifest.pace),
             folder: folder.to_path_buf(),
         };
         self.register(staging, &install)
@@ -117,6 +117,8 @@ impl EngineStore {
             executable,
             build: None,
             installed_at: Some(now()),
+            released_at: None,
+            pace: None,
             folder: self.folder_for(EngineChannel::Dev, &EngineVersion(String::new()), None),
         };
         self.register(&install.folder, &install)
@@ -147,19 +149,17 @@ impl EngineStore {
         Ok(doomed.len())
     }
 
-    /// Removes releases beyond the newest [`KEPT_RELEASES`] that no running profile uses; returns the removed ones.
-    pub fn prune(&self, in_use: &HashSet<EngineVersion>) -> Vec<EngineVersion> {
-        let releases = self
-            .installs()
-            .into_iter()
-            .filter(|i| i.channel == EngineChannel::Release);
-        let mut removed = Vec::new();
-        for install in releases.skip(KEPT_RELEASES) {
-            if !in_use.contains(&install.version) && remove_folder(self.root(), &install).is_ok() {
-                removed.push(install.version);
-            }
-        }
-        removed
+    /// Removes the releases no profile may need any more ([`Rollout::kept`]) and no running one uses; returns them.
+    pub fn prune(&self, rollout: &Rollout, in_use: &HashSet<EngineVersion>) -> Vec<EngineVersion> {
+        let installs = self.installs();
+        let kept = rollout.kept(&installs);
+        installs
+            .iter()
+            .filter(|install| install.channel == EngineChannel::Release)
+            .filter(|install| !kept.contains(install) && !in_use.contains(&install.version))
+            .filter(|install| remove_folder(self.root(), install).is_ok())
+            .map(|install| install.version.clone())
+            .collect()
     }
 }
 

@@ -16,10 +16,27 @@ if TYPE_CHECKING:
 EngineChannel = Literal["release", "dev"]
 
 
+# How many profiles a release has reached.
+class EngineRollout(TypedDict):
+    # The part of the profiles that may take it now, in per cent. 100 for the oldest installed release too: it takes
+    # every profile that no newer one has reached.
+    percent: int
+    # When it reaches every profile; absent once it does.
+    everybody_at: NotRequired[Timestamp | None]
+
+
+# A release that was taken back.
+class EngineWithdrawal(TypedDict):
+    # Why, in English.
+    reason: NotRequired[str | None]
+
+
 # An installed engine build.
 class EngineInfo(TypedDict):
     # Its Chromium version.
     version: EngineVersion
+    # Luzarix build number of a release (`158.0.8127.107-lb2` is build 2).
+    build: NotRequired[int | None]
     # Release or local development build.
     channel: EngineChannel
     # When it was installed.
@@ -28,6 +45,11 @@ class EngineInfo(TypedDict):
     size_bytes: int
     # Profiles running on it now.
     running_profiles: int
+    # How many profiles a release has reached; absent for a withdrawn release and a development build.
+    rollout: NotRequired[EngineRollout | None]
+    # Set when the release was taken back: no profile moves to it any more, those that ran on it stay there until a
+    # newer one reaches them.
+    withdrawn: NotRequired[EngineWithdrawal | None]
 
 
 # Params of `engines.install`: at most one of `version` and `dev_path`; neither means the latest release.
@@ -66,13 +88,29 @@ class EngineRemoveParams(TypedDict):
 class EngineUpdateAvailable(TypedDict):
     # The version.
     version: EngineVersion
+    # Its Luzarix build number.
+    build: NotRequired[int | None]
 
 
 # Result of `engines.check_updates`.
 class EngineUpdates(TypedDict):
-    # Newest installed release.
+    # Newest installed release that was not withdrawn.
     installed: NotRequired[EngineVersion | None]
-    # Newest published release.
+    # Its Luzarix build number.
+    installed_build: NotRequired[int | None]
+    # Newest published release that was not withdrawn and that this service may install.
     available: NotRequired[EngineVersion | None]
+    # Its Luzarix build number: a higher one of the same version is an update too.
+    available_build: NotRequired[int | None]
     # When the channel was asked.
     checked_at: Timestamp
+
+
+# `engine.withdrawn`: an installed release was taken back, told once per release. No profile moves to it any more.
+class EngineWithdrawn(TypedDict):
+    # The version.
+    version: EngineVersion
+    # Its Luzarix build number.
+    build: int
+    # Why, in English.
+    reason: NotRequired[str | None]

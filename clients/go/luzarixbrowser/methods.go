@@ -119,6 +119,7 @@ const (
 	EventDownloadStarted       = "download.started"
 	EventEngineInstallProgress = "engine.install_progress"
 	EventEngineUpdateAvailable = "engine.update_available"
+	EventEngineWithdrawn       = "engine.withdrawn"
 	EventExtensionsChanged     = "extensions.changed"
 	EventFramesStats           = "frames.stats"
 	EventNetworkRequest        = "network.request"

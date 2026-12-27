@@ -20,6 +20,17 @@ type DohServer struct {
 	Addresses []string `json:"addresses,omitzero"`
 }
 
+// EnginePace: How an installed release reaches the profiles.
+type EnginePace string
+
+// Values of EnginePace.
+const (
+	// A few profiles first, chosen by their ids, and all of them after some days (the release says how many).
+	EnginePaceStepByStep EnginePace = "step_by_step"
+	// Every profile at its next start.
+	EnginePaceAtOnce EnginePace = "at_once"
+)
+
 // HostMode: How profiles share engine processes.
 type HostMode string
 
@@ -124,6 +135,8 @@ type ServiceSettings struct {
 	PoolSize *uint8 `json:"pool_size,omitzero"`
 	// How engine updates are installed.
 	EngineUpdates UpdatePolicy `json:"engine_updates,omitzero"`
+	// How an installed release reaches the profiles that run on `latest`.
+	EnginePace EnginePace `json:"engine_pace,omitzero"`
 	// Engine of profiles that do not name one at start.
 	DefaultEngine EngineChoice `json:"default_engine,omitzero"`
 	// Access to the API over WebSocket.

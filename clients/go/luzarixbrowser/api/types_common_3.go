@@ -34,7 +34,7 @@ type EngineAlias string
 
 // Values of EngineAlias.
 const (
-	// The newest installed release.
+	// The newest installed release that has reached the profile.
 	EngineAliasLatest EngineAlias = "latest"
 	// The local development build.
 	EngineAliasDev EngineAlias = "dev"
@@ -44,8 +44,8 @@ const (
 // claimed browser version of a profile always equals it.
 type EngineVersion = string
 
-// EngineChoice: An engine: `"latest"` (the newest installed release), `"dev"` (the local development build) or a
-// version.
+// EngineChoice: An engine: `"latest"` (the newest installed release that has reached the profile, see
+// `engine_pace` of the settings), `"dev"` (the local development build) or a version.
 type EngineChoice = string
 
 // Exit: The exit of the profile's route as seen from the internet.

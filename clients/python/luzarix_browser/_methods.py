@@ -116,6 +116,7 @@ EVENTS = frozenset({
     "download.started",
     "engine.install_progress",
     "engine.update_available",
+    "engine.withdrawn",
     "extensions.changed",
     "frames.stats",
     "network.request",
