@@ -74,9 +74,14 @@ OFFERS = """(async () => {
 # Chrome's search engine and its new tab.
 SEARCH = "https://www.google.com/search?q=%s"
 NEW_TAB = "chrome://new-tab-page/"
+# The browser leaves the question without an answer while it still loads its list of engines.
 SEARCHES = """(async () => {
   const {sendWithPromise} = await import("chrome://resources/js/cr.js");
-  const engines = await sendWithPromise("getSearchEnginesList");
+  const soon = () => new Promise((done) => setTimeout(done, 300));
+  let engines;
+  while (!engines) {
+    engines = await Promise.race([sendWithPromise("getSearchEnginesList"), soon()]);
+  }
   return engines.defaults.filter((one) => one.default).map((one) => one.url).join(" ");
 })()"""
 
