@@ -1,7 +1,8 @@
-//! Every program that shows the list of proxies hears of a change another one made: `proxy.changed`.
+//! The list of proxies: every program that shows it hears of a change another one made (`proxy.changed`).
 
 mod support;
 
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -51,4 +52,28 @@ async fn a_change_of_the_list_is_announced_to_everybody() {
         events.try_receive_within(Duration::from_millis(200)).await,
         None
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_list_says_which_proxies_have_a_password() {
+    let (_service, server) = service("proxy-passwords");
+    let mut calls = client(&server, &[]).await;
+    let lines =
+        "http://ann:secret@192.0.2.1:8080\nhttp://ben@192.0.2.2:8080\nhttp://192.0.2.3:8080";
+    calls
+        .call(1, "proxies.import", json!({"text": lines}))
+        .await;
+    let list = calls.call(2, "proxies.list", json!({})).await;
+    let found: BTreeMap<&str, bool> = list["result"]["proxies"]
+        .as_array()
+        .expect("proxies")
+        .iter()
+        .filter_map(|proxy| Some((proxy["host"].as_str()?, proxy["has_password"] == true)))
+        .collect();
+    let wanted = [
+        ("192.0.2.1", true),
+        ("192.0.2.2", false),
+        ("192.0.2.3", false),
+    ];
+    assert_eq!(found, BTreeMap::from(wanted));
 }

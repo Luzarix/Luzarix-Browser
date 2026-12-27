@@ -4,6 +4,7 @@ import { asCommandError } from "@/shared/api/invoke";
 import { operationsApi } from "@/shared/api/operations";
 import { proxiesApi } from "@/shared/api/proxies";
 import type { CommandError, Outcome, Progress, ProxyInfo } from "@/shared/api/types";
+import { coalesced } from "@/shared/lib/coalesced";
 import { useReconnect } from "@/shared/lib/use-reconnect";
 
 export interface Checking {
@@ -62,12 +63,12 @@ export function useProxies(service: string): ProxiesState {
   }, [reload]);
   useReconnect(reload);
   // Another program may change the list as well (`proxy.changed`), and proxies in use begin and cease to answer.
-  React.useEffect(
-    () => subscribe(() => serviceEvents.batch((notices) => {
-      if (notices.some((notice) => notice.method.startsWith("proxy."))) void reload();
-    })),
-    [reload],
-  );
+  React.useEffect(() => {
+    const follow = coalesced(reload);
+    return subscribe(() => serviceEvents.batch((notices) => {
+      if (notices.some((notice) => notice.method.startsWith("proxy."))) follow();
+    }));
+  }, [reload]);
   useCheckProgress(setChecking);
 
   const check = async (ids: string[]) => {
