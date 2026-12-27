@@ -21,6 +21,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import program_key
+import program_libraries
 import program_version
 from program_version import REPO
 
@@ -68,8 +69,10 @@ def build_programs(debug: bool) -> None:
                    check=True)
     target = MANAGER / "src-tauri" / "programs"
     target.mkdir(exist_ok=True)
-    for name in PROGRAMS:
-        shutil.copyfile(built(REPO / "service", debug) / f"{name}.exe", target / f"{name}-{TRIPLE}.exe")
+    programs = [built(REPO / "service", debug) / f"{name}.exe" for name in PROGRAMS]
+    program_libraries.check(programs)
+    for program in programs:
+        shutil.copyfile(program, target / f"{program.stem}-{TRIPLE}.exe")
 
 
 def build_installer(configuration: dict, debug: bool) -> Path:
@@ -81,6 +84,7 @@ def build_installer(configuration: dict, debug: bool) -> Path:
         command = ["npx.cmd" if os.name == "nt" else "npx", "tauri", "build", "--ci", "--bundles", "nsis",
                    "--config", "src-tauri/tauri.bundle.conf.json", "--config", str(extra)]
         subprocess.run([*command, *(["--debug"] if debug else []), "--", "--locked"], cwd=MANAGER, check=True)
+    program_libraries.check([built(MANAGER / "src-tauri", debug) / "luzarix-browser-manager.exe"])
     found = list(bundle.glob("*-setup.exe"))
     if len(found) != 1:
         raise SystemExit(f"expected one installer in {bundle}, found {len(found)}")

@@ -3,3 +3,8 @@
 # `.cargo/config.toml` at the root of the repository (that file is not committed).
 [build]
 incremental = false
+
+# The programs carry the Visual C++ runtime in themselves: it is no part of Windows, and on a computer where no other
+# program brought it they would not start (`ci/program_libraries.py` looks).
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
