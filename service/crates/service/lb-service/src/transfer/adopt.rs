@@ -3,6 +3,7 @@
 
 use lb_api::ErrorKind;
 use lb_api::events::profile::{ProfileAdded, ProfileUpdated};
+use lb_api::events::proxy::ProxiesChanged;
 use lb_api::methods::profiles::import::OnConflict;
 use lb_api::methods::profiles::info::ProfileSummary;
 use lb_diag::Secret;
@@ -145,6 +146,8 @@ fn add_proxy(service: &Service, document: &Secret<Vec<u8>>, client: &str) -> Api
         .set_proxy_password(&proxy.record.id.to_string(), password.as_ref())
         .map_err(from_store)?;
     service.proxies.put(proxy.record).map_err(from_store)?;
-    crate::handlers::proxies::announce_change(service, client);
+    service.events.publish(&ProxiesChanged {
+        by: Some(client.to_string()),
+    });
     Ok(())
 }
