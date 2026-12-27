@@ -38,3 +38,30 @@ def test_the_register_holds_the_contexts_profile_alone():
 
 def test_a_search_that_is_not_chromes_is_named():
     assert check.failures(PAGES, {}, [], ["a new tab is about:blank"]) == ["a new tab is about:blank"]
+
+
+class Tabs(check.Browser):
+    """A browser whose tabs load as `endless` and `refused` say."""
+
+    def __init__(self, endless: str, refused: str):
+        super().__init__(Path("chrome.exe"), route=None)
+        self.endless, self.refused, self.open = endless, refused, set()
+
+    def ask(self, method: str, **params):
+        if method == "pages.open":
+            if params["url"] == self.refused:
+                raise OSError("refused")
+            self.open.add(params["url"])
+            return {"id": params["url"]}
+        if method == "pages.close":
+            self.open.remove(params["page"])
+        return {"pages": [{"id": url, "loading": url == self.endless} for url in self.open]}
+
+
+def test_a_page_that_loads_for_ever_is_named_and_closed(monkeypatch):
+    monkeypatch.setattr(check, "SETTLED", 0.1)
+    monkeypatch.setattr(check, "AFTER_LOAD", 0)
+    tabs = Tabs(endless="chrome://one/", refused="chrome://two/")
+    assert tabs.opened_and_closed(["chrome://one/", "chrome://two/", "chrome://three/"]) == {
+        "chrome://one/": check.ENDLESS, "chrome://two/": "refused", "chrome://three/": None}
+    assert not tabs.open

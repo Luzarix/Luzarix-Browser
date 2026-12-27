@@ -10,7 +10,8 @@ And the pages that list profiles know the context's alone: the host's own start 
 the browser have no device model, so a site in a window of theirs would see the real computer.
 
 Words typed into the address bar go to Google and a new tab is Chrome's own, as in a fresh Chrome: ungoogled-chromium
-has no search engine there and an empty page.
+has no search engine there and an empty page. And every page stops loading, the ones behind other tabs too: a question
+of the page that the browser drops without an answer leaves it loading for ever.
 
 Usage: python engine/build/own_pages_check.py --out <folder> [--exe <chrome.exe>] [--only <url> ...]
 """
@@ -33,6 +34,9 @@ PROFILE = "00000000-0000-4000-8000-00000000b332"
 LIST = "chrome://chrome-urls/"
 # Seconds a page may take until it has loaded, and an answer until the engine counts as gone.
 LOADED, GONE = 10, 20
+# The time a page has to stop loading after its `load`; what it starts afterwards begins within the second one.
+SETTLED, AFTER_LOAD = 5, 0.8
+ENDLESS = "it never stops loading"
 TOGETHER = 6
 # An engine that names fewer pages than this has not shown its list.
 FEWEST = 60
@@ -117,23 +121,43 @@ class Browser:
         except (EngineError, TimeoutError, OSError):
             return False
 
-    def opened(self, url: str) -> str | None:
-        """Opens `url` in a tab of its own and closes it; what went wrong."""
+    def opened(self, url: str) -> tuple[str | None, str | None]:
+        """Opens `url` in a tab of its own: the tab, or what went wrong."""
         try:
-            page = self.ask("pages.open", url=url, wait="load", timeout_ms=LOADED * 1000)["id"]
-            self.ask("pages.close", page=page)
+            return self.ask("pages.open", url=url, wait="load", timeout_ms=LOADED * 1000)["id"], None
         except (EngineError, TimeoutError, OSError) as error:
             if isinstance(error, EngineError) and error.kind == "timeout" and url not in NOT_FOR_A_TAB:
                 self.host.tell_stall(url)
-            return str(error)
-        return None
+            return None, str(error)
+
+    def still_loading(self, pages: list[str]) -> set[str]:
+        """Which of the tabs show the sign of a page that loads for good: some go on after their `load`."""
+        end = time.monotonic() + SETTLED
+        time.sleep(AFTER_LOAD)
+        while loading := {one["id"] for one in self.ask("pages.list")["pages"] if one["loading"]} & set(pages):
+            if time.monotonic() > end:
+                return loading
+            time.sleep(0.2)
+        return set()
+
+    def opened_and_closed(self, urls: list[str]) -> dict[str, str | None]:
+        """What went wrong with each of `urls`, opened together."""
+        with ThreadPoolExecutor(len(urls)) as together:
+            tabs = dict(zip(urls, together.map(self.opened, urls)))
+        try:
+            loading = self.still_loading([page for page, _ in tabs.values() if page])
+            for page, _ in tabs.values():
+                if page:
+                    self.ask("pages.close", page=page)
+        except (EngineError, TimeoutError, OSError) as error:
+            return {url: problem or str(error) for url, (_, problem) in tabs.items()}
+        return {url: ENDLESS if page in loading else problem for url, (page, problem) in tabs.items()}
 
     def visit(self, urls: list[str]) -> dict[str, str]:
         """What went wrong with each of `urls`, opened together; one by one when the engine did not live through it."""
         if self.host is None:
             self.start()
-        with ThreadPoolExecutor(len(urls)) as together:
-            problems = dict(zip(urls, together.map(self.opened, urls)))
+        problems = self.opened_and_closed(urls)
         if self.lives():
             return {url: problem for url, problem in problems.items() if problem}
         self.stop()
@@ -157,7 +181,8 @@ class Browser:
 
     def search(self) -> list[str]:
         """What a search from the address bar and a new tab have that Chrome's do not."""
-        engine, new_tab = self.read("chrome://settings/search", SEARCHES), self.read("chrome://newtab/", "location.href")
+        engine = self.read("chrome://settings/search", SEARCHES)
+        new_tab = self.read("chrome://newtab/", "location.href")
         wrong = [] if engine.startswith(SEARCH) else [f"the address bar searches with {engine or 'nothing'}"]
         return wrong + ([] if new_tab == NEW_TAB else [f"a new tab is {new_tab}"])
 
@@ -172,7 +197,8 @@ def failures(urls: list[str], problems: dict[str, str], others: list[str], searc
              every: bool = True) -> list[str]:
     few = [f"the engine names {len(urls)} pages only"] if every and len(urls) < FEWEST else []
     profiles = [f"profiles besides the context's: {', '.join(others)}"] if others else []
-    return few + profiles + search + [f"{url}: {problem}" for url, problem in problems.items() if url not in NOT_FOR_A_TAB]
+    pages = [f"{url}: {problem}" for url, problem in problems.items() if url not in NOT_FOR_A_TAB]
+    return few + profiles + search + pages
 
 
 def main(argv: list[str] | None = None) -> int:
