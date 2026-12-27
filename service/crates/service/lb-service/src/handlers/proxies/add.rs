@@ -25,7 +25,6 @@ fn handle(
     context: &CallContext,
     params: ProxyAddParams,
 ) -> ApiResult<ProxyInfo> {
-    let _ = context;
     let mut info = super::add_url(service, &params.url, params.name, params.tags)?;
     if params.rotate_url.is_some() {
         let mut records = service.proxies.all().map_err(from_store)?;
@@ -35,5 +34,6 @@ fn handle(
         }
         info.rotate_url = params.rotate_url;
     }
+    super::announce_change(service, &context.client);
     Ok(info)
 }

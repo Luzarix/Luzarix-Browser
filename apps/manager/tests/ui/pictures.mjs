@@ -17,7 +17,7 @@ const PROFILES = [
   { name: "Support Lisbon", tag: "support", country: "PT", proxy: ["socks5://pt-1.example.net:1080", "Lisbon, home line"] },
   { name: "Research Paris", tag: "research", country: "FR", proxy: ["http://fr-1.example.net:8080", "Paris, office"] },
   { name: "Personal", tag: "own", country: "DE" },
-  { name: "Tests on this computer", tag: "own", country: "DE" },
+  { name: "Local tests", tag: "own", country: "DE" },
 ];
 const invoke = (command, args = {}) => `window.__TAURI_INTERNALS__.invoke(${JSON.stringify(command)}, ${JSON.stringify(args)})`;
 const DIALOG = `document.querySelector('[role=dialog]')`;
@@ -45,6 +45,9 @@ async function main() {
   const ids = made.filter(({ name }) => PROFILES.some((wanted) => wanted.name === name && !wanted.proxy)).map(({ id }) => id);
   await evaluate(cdp, invoke("profiles_start", { ids, confirm_errors: true, window_mode: "offscreen" }));
   await until(cdp, `${invoke("profiles_all")}.then((all) => all.filter((p) => p.status === "running").length >= ${ids.length})`);
+  // The names came from outside the window: it follows the service, and the pointer lies on no row.
+  await until(cdp, `document.body.textContent.includes("Berlin, home line")`);
+  await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 });
   await sleep(2000);
   await shot("profiles");
   await evaluate(cdp, `(document.querySelector('header button[title="Ctrl+N"]').click(), true)`);

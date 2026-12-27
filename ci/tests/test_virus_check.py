@@ -22,47 +22,55 @@ Resources               : 1 total
 """
 
 
-def antivirus(answers: dict[str, str], sample: str = ALARM):
-    """A Defender that says `sample` about the test file and `answers` about the files of these names."""
+def antivirus(alarms: tuple[str, ...] = (), sees: bool = True, fails: bool = False):
+    """A Defender that names the files `alarms`, alone or in their folder, and the test file when it `sees`."""
     def ask(arguments: list[str]) -> str:
         if arguments[0] == "-SignatureUpdate":
             return "Signature update finished."
-        name = Path(arguments[arguments.index("-File") + 1]).name
-        return sample if name == "sample.txt" else answers[name]
+        if fails:
+            return "CmdTool: Failed with hr = 0x800106ba."
+        path = Path(arguments[arguments.index("-File") + 1])
+        names = {file.name for file in [path, *path.rglob("*")]}
+        return ALARM if names & {*alarms, *([virus_check.SAMPLE] if sees else [])} else CLEAN
     return ask
 
 
 @pytest.fixture
-def files(tmp_path: Path) -> list[Path]:
-    paths = [tmp_path / "setup.exe", tmp_path / "engine"]
-    for path in paths:
+def given(tmp_path: Path) -> list[Path]:
+    """An installer and an engine as they are given to people."""
+    engine = tmp_path / "engine"
+    (engine / "locales" / "deep").mkdir(parents=True)
+    for path in (tmp_path / "setup.exe", engine / "chrome.exe", engine / "chrome.dll", engine / "locales" / "de.pak"):
         path.write_bytes(b"MZ")
-    return paths
+    return [tmp_path / "setup.exe", engine]
 
 
-def test_clean_files_pass(files: list[Path]):
-    assert virus_check.check(files, antivirus({"setup.exe": CLEAN, "engine": CLEAN})) == 0
-
-
-def test_an_alarm_is_named_and_the_rest_is_still_looked_at(files: list[Path], capsys: pytest.CaptureFixture[str]):
-    assert virus_check.check(files, antivirus({"setup.exe": ALARM, "engine": CLEAN})) == 1
+def test_clean_files_pass_and_nothing_is_left_behind(given: list[Path], capsys: pytest.CaptureFixture[str]):
+    assert virus_check.check(given, antivirus()) == 0
     said = capsys.readouterr().out
-    assert "setup.exe: Trojan:Win32/Wacatac.B!ml" in said and "engine: clean" in said
+    assert all(f"{name}: clean" in said for name in ("setup.exe", "chrome.exe", "chrome.dll", "engine"))
+    assert not list(given[1].rglob(virus_check.SAMPLE))
 
 
-def test_an_antivirus_that_sees_nothing_proves_nothing(files: list[Path]):
-    with pytest.raises(SystemExit, match="does not recognise the test file"):
-        virus_check.check(files, antivirus({"setup.exe": CLEAN, "engine": CLEAN}, sample=CLEAN))
+def test_an_alarm_is_named_and_the_rest_is_still_looked_at(given: list[Path], capsys: pytest.CaptureFixture[str]):
+    assert virus_check.check(given, antivirus(alarms=("chrome.dll",))) == 1
+    said = capsys.readouterr().out
+    assert "chrome.dll: Trojan:Win32/Wacatac.B!ml" in said and "chrome.exe: clean" in said
 
 
-def test_a_scan_that_failed_is_not_a_clean_one(files: list[Path]):
+def test_an_antivirus_that_sees_nothing_proves_nothing(given: list[Path]):
+    with pytest.raises(SystemExit, match="does not find the test file"):
+        virus_check.check(given, antivirus(sees=False))
+
+
+def test_a_scan_that_failed_is_not_a_clean_one(given: list[Path]):
     with pytest.raises(SystemExit, match="did not look at"):
-        virus_check.check(files, antivirus({"setup.exe": "CmdTool: Failed with hr = 0x800106ba."}))
+        virus_check.check(given, antivirus(fails=True))
 
 
 def test_a_path_that_is_not_there_is_an_error(tmp_path: Path):
     with pytest.raises(SystemExit, match="nothing to look at"):
-        virus_check.check([tmp_path / "gone.exe"], antivirus({}))
+        virus_check.check([tmp_path / "gone.exe"], antivirus())
 
 
 def test_the_newest_defender_is_taken_by_number(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

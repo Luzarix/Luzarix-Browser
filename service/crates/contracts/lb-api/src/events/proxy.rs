@@ -25,3 +25,13 @@ pub struct ProxyHealth {
     pub error: Option<String>,
 }
 lb_rpc::event!(ProxyHealth, "proxy.health");
+
+/// `proxy.changed`: proxies were added, changed or removed (`proxies.list` has the list as it is now).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProxiesChanged {
+    /// Client whose call caused it; absent when the service itself did.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
+}
+lb_rpc::event!(ProxiesChanged, "proxy.changed");

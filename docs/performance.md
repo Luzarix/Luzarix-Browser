@@ -19,7 +19,7 @@ or correct them once, after that they only change by an ADR.
 | Network leaks | 0 connections of engine processes around the gateway; 0 system DNS calls | socket audit ([`network.md`](network.md)) | WU-B3-09 |
 | Fingerprint checks | CreepJS without "lies"; BrowserScan 100 %; Pixelscan "consistent"; sannysoft-style page all green; fingerprint.com visitor id stable per profile and different between profiles | detection suite | WU-B9-05 |
 | Parity of `offscreen` and `visible` | 0 differences in the signal set | parity check | WU-B4-01 |
-| Reliability | 24 h × 50 profiles: service memory growth ≤ 5 %; 1000 start/stop cycles without orphan processes | long run, failure tests | WU-B9-01 |
+| Reliability | 70 dense minutes with 120 profiles, up to 20 at once: service memory growth ≤ 5 %, no crash, none changed; 100 start/stop cycles without orphan processes ([ADR 0020](adr/0020-a-dense-hour-instead-of-a-day.md)) | long run, failure tests | WU-B9-01 |
 | Idle | service < 0.5 % CPU and < 40 MB (the GeoIP database, 130 MB, leaves the memory a minute after its last use) | bench | WU-B9-02 |
 
 ## Bench
@@ -43,13 +43,14 @@ python tools/bench/bench.py --out <folder> --hidden <folder>/bench.log --lbd <lb
 
 ## Long run
 
-`tools/bench/soak.py` keeps many profiles browsing for hours (`--hours 24 --profiles 120 --at-once 40`): pages, second
-tabs, the tracer, and every minute one profile stops and another starts, the one that has rested longest. A profile that
-comes back must find its data at the site and look like the same computer as the first time. A sample a minute goes to
-`samples.jsonl`; at the end `soak.json` says how much the service and the engines grew (last tenth of the run against the
-first, after ten minutes of warm-up), how many profiles crashed or came back changed, how many different computers the
-profiles look like, how long a profile took to stop and to start (usually and at the worst), and whether an engine
-process stayed behind. It ends early when less than 10 % of the computer's memory is free.
+`tools/bench/soak.py` keeps many profiles browsing (`--hours 1.17 --profiles 120 --at-once 20 --restart-seconds 10
+--pause-seconds 3` before a release): pages, second tabs, the tracer, and all the time one profile stops and another
+starts, the one that has rested longest. A profile that comes back must find its data at the site and look like the same
+computer as the first time. A sample a minute goes to `samples.jsonl`; at the end `soak.json` says how much the service
+and the engines grew (last tenth of the run against the first, after ten minutes of warm-up), how many profiles crashed
+or came back changed, how many different computers the profiles look like, how long a profile took to stop and to start
+(usually and at the worst), and whether an engine process stayed behind. It ends early when less than 10 % of the
+computer's memory is free.
 
 `--pause-seconds` sets the pace: with 0.5 the profiles open three or four pages a second between them, which keeps the
 computer busy; with 5 about one, as twenty people would, and the computer stays usable.

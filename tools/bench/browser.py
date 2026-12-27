@@ -37,8 +37,8 @@ class Browser:
             self.service.connect().close()   # it listens now
             self.client = Client.connect(CLIENT_NAME, events=EVENTS, start_service=False, endpoint=self.settings.pipe)
             wait_for_widevine(self.client, self.settings.widevine_seconds)
-            for left in [] if self.keep else self.call("profiles.list")["profiles"]:   # by a run that broke off
-                self.call("profiles.delete", profile=left["id"])
+            for left in [] if self.keep else self.profiles():   # by a run that broke off
+                self.call("profiles.delete", profile=left)
         except BaseException:
             self.service.__exit__()
             raise
@@ -57,6 +57,10 @@ class Browser:
 
     def usage(self) -> processes.Sample:
         return processes.sample(self.service.process.pid)
+
+    def profiles(self) -> list[str]:
+        """The ids of all profiles: without a limit the service names the first hundred."""
+        return [profile["id"] for profile in self.call("profiles.list", limit=1000)["profiles"]]
 
     def create(self, name: str, **network) -> str:
         return self.call("profiles.create", meta={"name": name}, **network)["profile"]["id"]

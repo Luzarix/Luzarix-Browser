@@ -10210,6 +10210,20 @@
       ],
       "description": "`proxy.health`: a proxy in use stopped or started answering."
     },
+    "ProxiesChanged": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Client whose call caused it; absent when the service itself did."
+        }
+      },
+      "description": "`proxy.changed`: proxies were added, changed or removed (`proxies.list` has the list as it is now)."
+    },
     "EngineUpdateAvailable": {
       "type": "object",
       "additionalProperties": false,
@@ -11658,6 +11672,11 @@
     "proxy.health": {
       "params": {
         "$ref": "#/$defs/ProxyHealth"
+      }
+    },
+    "proxy.changed": {
+      "params": {
+        "$ref": "#/$defs/ProxiesChanged"
       }
     },
     "engine.update_available": {

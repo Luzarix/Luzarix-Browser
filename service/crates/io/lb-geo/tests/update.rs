@@ -134,7 +134,7 @@ async fn failed_downloads_fall_back_to_the_newest_copy_or_fail() {
 
 #[test]
 fn the_newest_edition_on_disk_serves_meanwhile() {
-    let dir = folder("kept");
+    let dir = folder("meanwhile");
     assert_eq!(kept(&dir), None);
     std::fs::create_dir_all(&dir).expect("folder");
     for name in ["2026-11", "2026-12", "2025-12"] {

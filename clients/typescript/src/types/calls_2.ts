@@ -17,7 +17,7 @@ import type {
 } from './pages.ts';
 import type { ProfileAdded, ProfileExportProgress, ProfileImportProgress } from './profiles_2.ts';
 import type { ProfileRemoved, ProfileStateChanged, ProfileUpdated, ProfileWarning } from './profiles_3.ts';
-import type { ProxyHealth } from './proxies.ts';
+import type { ProxiesChanged, ProxyHealth } from './proxies.ts';
 import type { AtPointParams, DiffParams, DiffResult, NodeAtPoint, QueryParams, QueryResult } from './tracer.ts';
 import type {
   SnapshotParams, SnapshotResult, TracerChanged, UnwatchParams, WatchParams, WatchResult,
@@ -98,6 +98,7 @@ export interface EventParams {
   'profile.state': ProfileStateChanged;
   'profile.updated': ProfileUpdated;
   'profile.warning': ProfileWarning;
+  'proxy.changed': ProxiesChanged;
   'proxy.health': ProxyHealth;
   'tracer.changed': TracerChanged;
 }

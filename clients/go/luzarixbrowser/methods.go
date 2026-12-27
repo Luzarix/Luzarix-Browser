@@ -137,6 +137,7 @@ const (
 	EventProfileState          = "profile.state"
 	EventProfileUpdated        = "profile.updated"
 	EventProfileWarning        = "profile.warning"
+	EventProxyChanged          = "proxy.changed"
 	EventProxyHealth           = "proxy.health"
 	EventTracerChanged         = "tracer.changed"
 )

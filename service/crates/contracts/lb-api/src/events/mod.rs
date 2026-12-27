@@ -37,6 +37,7 @@ pub const EVENTS: &[CatalogEntry] = &[
     CatalogEntry::event::<tracer::TracerChanged>(),
     CatalogEntry::event::<frames::FramesStats>(),
     CatalogEntry::event::<proxy::ProxyHealth>(),
+    CatalogEntry::event::<proxy::ProxiesChanged>(),
     CatalogEntry::event::<engine::EngineUpdateAvailable>(),
     CatalogEntry::event::<engine::EngineWithdrawn>(),
     CatalogEntry::event::<engine::EngineInstallProgress>(),

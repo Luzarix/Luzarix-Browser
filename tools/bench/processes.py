@@ -6,6 +6,8 @@ from __future__ import annotations
 import ctypes
 import struct
 import sys
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 SYSTEM_PROCESS_INFORMATION = 5
@@ -95,6 +97,20 @@ def descendants(root: int, processes: list[Process]) -> list[Process]:
         found += below
         waiting += [process.id for process in below]
     return found
+
+
+def outlasting(ended: list[Process], patience: float = 60, look: Callable[[], list[Process]] = snapshot,
+               pause: float = 1) -> tuple[list[Process], float]:
+    """Those of `ended` that are still there after `patience` seconds, and how long the last one took to go. Windows
+    takes the graphics memory from a process before it lets it go, half a minute and more when the memory is full
+    (2026-12-27: the processes had one thread left and no parent)."""
+    begun, there = time.monotonic(), {(process.id, process.created) for process in ended}
+    while True:
+        left = [process for process in look() if (process.id, process.created) in there]
+        seconds = time.monotonic() - begun
+        if not left or seconds >= patience:
+            return left, round(seconds, 1)
+        time.sleep(pause)
 
 
 def sample(service: int) -> Sample:

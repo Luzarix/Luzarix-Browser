@@ -235,6 +235,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `tracer.changed` | `{profile, page, watch, revision}` | Watched model changed |
 | `frames.stats` | `{profile, frames, fps, dropped, latency_ms}` | Once a second per frame delivery |
 | `proxy.health` | `{proxy, ok, latency_ms?, error?}` | A proxy in use stopped or started answering |
+| `proxy.changed` | `{by?}` | Proxies were added, changed or removed, by themselves or with a profile; `proxies.list` has the list as it is now |
 | `engine.update_available` | `{version, build}` | Update policy `notify`, once per release |
 | `engine.withdrawn` | `{version, build, reason?}` | An installed release was taken back: no profile moves to it any more ([engines.md](engines.md#withdrawn-releases)); once per release |
 | `engine.install_progress` | `{version, done_bytes, total_bytes?}` | |

@@ -56,13 +56,21 @@ pub fn summary_of(service: &Service, profile: &Profile) -> ProfileSummary {
 
 /// The view of a stored proxy.
 pub fn proxy_info(service: &Service, record: &ProxyRecord) -> ProxyInfo {
+    let password = service.secrets.proxy_password(&record.id.to_string());
+    proxy_view(service, record, password.is_ok_and(|known| known.is_some()))
+}
+
+/// The views of many stored proxies: the secrets are opened once for all of them, not once for each.
+pub fn proxy_infos(service: &Service, records: &[&ProxyRecord]) -> Vec<ProxyInfo> {
+    let secured = service.secrets.proxies_with_password().unwrap_or_default();
+    records
+        .iter()
+        .map(|record| proxy_view(service, record, secured.contains(&record.id.to_string())))
+        .collect()
+}
+
+fn proxy_view(service: &Service, record: &ProxyRecord, has_password: bool) -> ProxyInfo {
     let id = ProxyId(record.id);
-    let has_password = service
-        .secrets
-        .proxy_password(&record.id.to_string())
-        .ok()
-        .flatten()
-        .is_some();
     ProxyInfo {
         id,
         name: record.name.clone(),

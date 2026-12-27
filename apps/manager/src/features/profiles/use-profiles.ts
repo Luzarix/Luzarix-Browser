@@ -4,6 +4,7 @@ import { asCommandError } from "@/shared/api/invoke";
 import { profilesApi } from "@/shared/api/profiles";
 import { proxiesApi } from "@/shared/api/proxies";
 import type { CommandError, Notice, ProfileRow, ProxyInfo } from "@/shared/api/types";
+import { coalesced } from "@/shared/lib/coalesced";
 import { useLatest } from "@/shared/lib/hooks";
 import { useReconnect } from "@/shared/lib/use-reconnect";
 import { applyNotices, fromList, namesUnknownProxy, sortedRows, type ProfileMap } from "./store";
@@ -64,20 +65,19 @@ export function useProfiles(): ProfilesData {
     void load();
   }, [load]);
 
-  React.useEffect(
-    () =>
-      subscribe(() =>
-        serviceEvents.batch((notices) => {
-          if (buffered.current) {
-            buffered.current.push(...notices);
-            return;
-          }
-          setProfiles((current) => applyNotices(current, notices).profiles);
-          if (notices.some((notice) => notice.method.startsWith("proxy.")) || namesUnknownProxy(notices, known.current)) void loadProxies();
-        }),
-      ),
-    [loadProxies, known],
-  );
+  React.useEffect(() => {
+    const follow = coalesced(loadProxies);
+    return subscribe(() =>
+      serviceEvents.batch((notices) => {
+        if (buffered.current) {
+          buffered.current.push(...notices);
+          return;
+        }
+        setProfiles((current) => applyNotices(current, notices).profiles);
+        if (notices.some((notice) => notice.method.startsWith("proxy.")) || namesUnknownProxy(notices, known.current)) follow();
+      }),
+    );
+  }, [loadProxies, known]);
 
   useReconnect(load);
 
