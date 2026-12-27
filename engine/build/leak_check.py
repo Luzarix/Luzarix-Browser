@@ -35,8 +35,9 @@ SITES = ["https://www.wikipedia.org/", "https://example.com/", "https://www.clou
          "https://www.bbc.com/", "https://www.youtube.com/", "https://www.google.com/", "https://www.amazon.com/",
          "https://www.reddit.com/", "https://www.mozilla.org/", "https://stackoverflow.com/", "https://www.yahoo.com/"]
 # Names Chrome's own DNS client may leave to its fallback in a whole session, on a slow computer. More means that the
-# gateway's DNS endpoint stopped answering: such an engine learns no HTTPS record (ECH, HTTP/3).
-FALLBACKS = 5
+# gateway's DNS endpoint stopped answering or answered in a way Chrome does not take (2026-12-27: more than 512 bytes
+# over UDP): such an engine learns no HTTPS record (ECH, HTTP/3).
+FALLBACKS = 2
 LAN_NETWORK = "192.168.1.x"  # the engine's default address as Chrome writes it in an ICE error
 WINDOWS_PORTS = range(49152, 65536)  # what Windows gives the connections of a computer
 STUN_PAGE = """<!doctype html><script>(async () => {{
