@@ -58,6 +58,15 @@ pub(crate) struct RunningHost {
     pub(crate) network: Option<network::HostNetwork>,
 }
 
+impl RunningHost {
+    /// Lets the engine go before other programs, to its end.
+    fn hurry(&self, id: &ProfileId) {
+        if let Some(Err(problem)) = self.group.as_ref().map(ProcessGroup::hurry) {
+            tracing::debug!(profile = %id.0, %problem, "the engine ends without hurry");
+        }
+    }
+}
+
 /// How a start was asked for.
 #[derive(Debug, Clone)]
 pub struct StartRequest {
@@ -142,6 +151,7 @@ impl Runtime {
         let mut hosts = self.hosts();
         let host = hosts.get_mut(id)?;
         host.stopping.store(true, Ordering::SeqCst);
+        host.hurry(id);
         drop(host.group.take());
         Some(host.exited.clone())
     }
