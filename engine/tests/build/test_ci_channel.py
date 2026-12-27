@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ci_channel as channel
+import pytest
 from common import ENGINE
 
 REPO = "owner/lb"
@@ -38,6 +39,23 @@ def test_the_channel_keeps_what_the_service_reads():
         listed = channel.channel_with(listed, REPO, "159.0.8154.58", build)
     assert len(listed["manifests"]) == channel.MAX_MANIFESTS
     assert listed["manifests"][0].endswith(f"lb{channel.MAX_MANIFESTS + 9}.json")
+
+
+def test_a_release_taken_back_stays_listed_and_is_named_with_its_reason():
+    listed = channel.channel_with(None, REPO, "159.0.8154.58", 1)
+    back = channel.channel_without(listed, "159.0.8154.58", 1, "Sites could tell it from Chrome.")
+    assert back["manifests"] == listed["manifests"]
+    entry = {"version": "159.0.8154.58", "build": 1, "reason": "Sites could tell it from Chrome."}
+    assert back["withdrawn"] == [entry]
+    assert channel.channel_without(back, "159.0.8154.58", 1, "Said better.")["withdrawn"] == [
+        {**entry, "reason": "Said better."}]
+    # The next release does not bring it back.
+    assert channel.channel_with(back, REPO, "159.0.8154.113", 1)["withdrawn"] == [entry]
+
+
+def test_only_a_listed_release_is_taken_back():
+    with pytest.raises(SystemExit, match="lists no engine-159.0.8154.58-lb2"):
+        channel.channel_without(channel.channel_with(None, REPO, "159.0.8154.58", 1), "159.0.8154.58", 2, "x")
 
 
 def test_urls_point_at_the_release_download_of_the_repository():

@@ -25,7 +25,8 @@ libraries) has its own semver version; `min_service` names the oldest service th
 |---|---|
 | `format` | `"lbe/1"` |
 | `version`, `build` | Chromium version and Luzarix build number |
-| `released_at` | Release time |
+| `released_at` | When the release came out (not when it was built): its share of the profiles grows from then on |
+| `pace` | How fast it reaches the profiles: `careful` (the default when missing) or `quick`; see [Step by step](#step-by-step) |
 | `min_service` | Oldest service version (semver) |
 | `assets` | `name`, `kind` (`engine`, `symbols`, `file_map`), `os`, `arch`, `size`, `sha256`, `url` |
 | `signature` | Ed25519 signature of the release key, over the canonical JSON without `signature` (as in [`transfer.md`](transfer.md)) |
@@ -44,6 +45,9 @@ assets by absolute URL.
 |---|---|
 | `format` | `"lbe/1"` |
 | `manifests` | Manifest URLs, relative to `channel.json` or absolute |
+| `withdrawn` | Optional: releases that were taken back, each `{version, build, reason?}`; the reason is one English sentence for the user |
+
+A service passes over members of the list it does not know: installed services read lists that are written years later.
 
 The list is not signed: every manifest carries its own signature, and a manifest that fails its check is skipped
 (its URL and reason are reported). At most 64 manifests are read; a list or manifest larger than 1 MiB is refused.
@@ -59,20 +63,77 @@ manifest, not from the connection.
    `size`), checks size and SHA-256, and unpacks it into a staging folder, which is renamed to
    `engines/release-<version>-lb<build>/` — next to the installed versions, never over them. Every archive entry must
    stay inside the folder (no `..`, no absolute names); at most 50 000 entries and 16 GiB.
-3. New starts use the new version; running profiles stay on theirs until they restart. The two newest releases are
-   kept (the previous one for a rollback: `engines.remove` of the newest makes `latest` the previous one again);
-   older releases are removed once no running profile uses them. `engines.remove` answers `conflict` while profiles
-   run on the engine.
+   A computer without an engine starts with the newest release that has reached every profile, as all of its profiles run
+   on the first one, and gets the newest after it. While no release has come that far, the newest is the first.
+3. New starts use the new version once it has reached the profile ([Step by step](#step-by-step)); running profiles stay
+   on theirs until they restart. A release stays installed as long as a profile may still need it: until a newer one has
+   reached every profile. One more is always kept to go back to (`engines.remove` of the newest makes `latest` the
+   previous one again). The others are removed after the next check or install, unless a running profile or the setting
+   `default_engine` uses them. `engines.remove` answers `conflict` while profiles run on the engine.
 4. A profile never runs on an engine release older than the highest one it has used (`state.json`,
    `highest_engine`): sites must not see the browser get younger. Such a start answers `incompatible`.
 5. Automatic updates are on by default (`service.settings`: `engine_updates` `auto`, `notify` or `off`). The service
    asks the channel a minute after it starts and then every six hours; `notify` sends `engine.update_available` once
-   per version. Installs run one at a time and report `engine.install_progress`.
+   per release. A higher build of the installed version is an update too. Installs run one at a time and report
+   `engine.install_progress`.
 
 A local development build is installed as the channel `dev` (`engines.install {dev_path}`, `lbctl engines install
 --dev-path out/Default`); it is never signed and never offered to other users. The service registers the build where
 it was built (nothing is copied) and reads its version from the `<version>.manifest` file a Windows build writes next
 to `chrome.exe`; removing it removes only the registration.
+
+## Step by step
+
+An engine that sites can recognise marks every profile that runs on it. So a release does not reach all profiles of a
+computer at once ([ADR 0019](adr/0019-a-new-chrome-is-compared-before-it-reaches-profiles.md)): a start on `latest` gets
+it when the profile's turn has come. The share grows with the time since `released_at`:
+
+| `pace` | first day | second day | until day 4 | until day 7 | then |
+|---|---|---|---|---|---|
+| `careful` | 5 % | 15 % | 40 % | 70 % | all |
+| `quick` | 25 % | 60 % | all | all | all |
+
+Every profile has a place in the order, 0 to 99: the first eight bytes of the SHA-256 of its id (16 bytes) and the
+Chromium version (text), as a big-endian number, modulo 100. A release takes the profiles whose place is below its
+share. The order is another one for the next version, so that the first profiles are not always the same.
+
+Which release a start on `latest` gets (`lb-engine-store/src/rollout/`), the newest first:
+
+1. One older than `highest_engine` of the profile never.
+2. One that was [withdrawn](#withdrawn-releases) never, unless the profile ran on this version and there is no other.
+3. The first one that has reached the profile: by its share, or because the profile ran on this Chromium version before.
+   Another build of a version is therefore a repair, which the profiles of that version get at their next start.
+4. When there is none, the oldest one that points 1 and 2 allow: a computer with a single engine starts every profile,
+   and a profile leaves a withdrawn release at once.
+
+A profile that got a release once keeps it, whatever the clock says. The computer's clock decides: a release from the
+future (a slow clock) is one of the first day, and a clock that is ahead brings a release sooner. A release without a
+release time (`install.json` of an older service) has reached everybody.
+
+`service.settings` `engine_pace` is `step_by_step` or `at_once`: then every profile gets the newest release at its next
+start, but never a withdrawn one. `profiles.start` with `engine` set to a version moves one profile by hand, and it stays
+there. `engines.list` says for each release the share it has reached now (`rollout.percent`) and when it reaches every
+profile (`rollout.everybody_at`).
+
+## Withdrawn releases
+
+A release that turns out to be recognisable is taken back by naming it in `withdrawn` of `channel.json`. The service keeps
+that list on the disk (`engines/withdrawn.json`) after every reading of the channel, so that it counts without a network
+too:
+
+- No profile moves to the release any more, and it is not installed any more, not by hand either. An update passes over it.
+- A profile that ran on it moves at its next start to a newer release or another build of the same version, before its
+  turn: a release that is known to be bad is worse than one that is not proven yet. Without one it stays where it is, as
+  a browser never gets younger. With automatic updates the next check installs what the channel has.
+- A start that names the version (`engine`, or `default_engine` of the settings) still gets it.
+- When it is installed, clients get `engine.withdrawn` once, and `engines.list` says it (`withdrawn`, with the reason).
+- When it is the only engine that a profile could run on, the start fails with `engine_unavailable` (detail
+  `engine_withdrawn`) until there is another one. The next check installs the newest release that was not withdrawn.
+
+A release that is no longer named there counts again: an entry goes only when it was a mistake, for a computer may come
+back after years. The list is not signed: whoever can change `channel.json` can hide a withdrawal or make one up, but
+never bring an engine onto a computer that the release key did not sign. With `engine_updates` `off` the service does not
+read the channel and does not learn of a withdrawal.
 
 ## Widevine
 

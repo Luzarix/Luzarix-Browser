@@ -15,7 +15,6 @@ import argparse
 import base64
 import json
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -23,6 +22,7 @@ import common
 from engine_session import Pages
 from lbc_host import Host, Route
 from tracer_check import MODEL
+from work_folder import work_folder
 
 PROFILE = "00000000-0000-4000-8000-00000000b505"
 HEIGHT = 5000
@@ -100,7 +100,7 @@ def marked(page: Page, out: Path) -> dict:
 
 def run(exe: Path, route: Route, out: Path) -> dict:
     site = Pages({"/": PAGE, "/frame.html": INNER, "/plain.html": b"<!doctype html><title>plain</title>"})
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-pictures-")), route=route)
+    host = Host(exe, work_folder("lb-pictures-"), route=route)
     try:
         host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))

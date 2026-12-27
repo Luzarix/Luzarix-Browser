@@ -1,0 +1,42 @@
+name: engine-withdraw
+run-name: take back engine ${{ inputs.version }}-lb${{ inputs.build }}
+
+# Takes a released engine back (ADR 0019): the update channel names it as withdrawn, no profile moves to it any more, and
+# the services learn of it at their next look at the channel. The release and its files stay. For an engine that sites can
+# tell from Chrome, or that breaks profiles; a corrected one is released as the next build.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Chromium version of the engine, e.g. 159.0.8154.113
+        required: true
+      build:
+        description: Its Luzarix build number, e.g. 1 for lb1
+        required: true
+      reason:
+        description: One sentence for the users, in English
+        required: true
+
+permissions:
+  contents: write
+
+concurrency: engine-channel
+
+jobs:
+  withdraw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+      BUILD: ${{ inputs.build }}
+      REASON: ${{ inputs.reason }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/engine-env
+      - name: Name the release as withdrawn in the update channel
+        shell: bash
+        run: |
+          python engine/build/ci_release.py withdraw --repository "$GITHUB_REPOSITORY" --version "$VERSION" \
+            --build "$BUILD" --reason "$REASON"

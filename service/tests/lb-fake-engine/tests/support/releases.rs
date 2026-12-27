@@ -3,6 +3,7 @@
 use std::io::Write;
 use std::path::Path;
 
+use lb_profile_schema::Timestamp;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -43,6 +44,28 @@ pub fn manifest(folder: &Path, base: &str, version: &str, build: u32) -> Value {
         "assets": [{"name": name, "kind": "engine", "os": "windows", "arch": "x86_64", "size": bytes.len(),
             "sha256": sha256, "url": format!("{base}{name}")}]
     })
+}
+
+/// Publishes a release of the test key that comes out now and reaches the profiles at `pace`.
+pub fn publish_now(folder: &Path, base: &str, version: &str, build: u32, pace: &str) {
+    engine_zip(&folder.join(zip_name(version, build)));
+    let mut release = manifest(folder, base, version, build);
+    let now = Timestamp(time::OffsetDateTime::now_utc());
+    release["released_at"] = json!(now);
+    release["pace"] = json!(pace);
+    let signed = lb_signing::sign(&release, &RELEASE_SEED);
+    write_manifest(folder, version, build, &signed);
+}
+
+/// Takes a release back: `channel.json` names it as withdrawn (beside a member this service does not know).
+pub fn withdraw(folder: &Path, version: &str, build: u32, reason: &str) {
+    let list = folder.join("channel.json");
+    let bytes = std::fs::read(&list).expect("channel.json");
+    let mut channel: Value = serde_json::from_slice(&bytes).expect("json");
+    channel["withdrawn"] =
+        json!([{"version": version, "build": build, "reason": reason, "since": "2030-01-01"}]);
+    channel["written_by"] = json!("a later pipeline");
+    std::fs::write(list, serde_json::to_vec_pretty(&channel).expect("json")).expect("channel");
 }
 
 /// Publishes a release signed with `seed` and lists it in `channel.json`; returns the manifest file name.

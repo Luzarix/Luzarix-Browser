@@ -15,6 +15,7 @@ lb-api.workspace = true
 lb-formats.workspace = true
 lb-profile-schema.workspace = true
 lb-signing.workspace = true
+lb-store.workspace = true
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -24,4 +25,6 @@ tokio = { workspace = true, features = ["fs", "io-util", "rt"] }
 zip.workspace = true
 
 [dev-dependencies]
+time = { workspace = true, features = ["macros"] }
 tokio = { workspace = true, features = ["macros", "net", "rt"] }
+uuid.workspace = true

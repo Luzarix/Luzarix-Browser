@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -21,6 +20,7 @@ import common
 from engine_session import Pages
 from lbc_host import EngineError, Host, Route
 from tracer_check import MODEL
+from work_folder import work_folder
 
 PROFILE = "00000000-0000-4000-8000-00000000b503"
 INTERVAL_MS = 400
@@ -83,7 +83,7 @@ def play(page: Watched, second: str) -> dict:
 
 def run(exe: Path, route: Route) -> dict:
     site = Pages({"/": PAGE, "/inner.html": INNER, "/second.html": b"<!doctype html><title>second</title><p>second"})
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-watch-")), route=route)
+    host = Host(exe, work_folder("lb-watch-"), route=route)
     try:
         host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))

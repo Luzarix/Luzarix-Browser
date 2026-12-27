@@ -42,20 +42,24 @@ def idle(browser: Browser) -> dict:
 
 
 def first_starts_and_memory(browser: Browser, site: Site) -> tuple[list[str], dict]:
-    """The first start of a profile also finds out where its route comes out."""
+    """The first start of a profile also finds out where its route comes out. It opens Chrome's new tab, a page of its
+    own with more in it than many a site: the target of an empty profile is that of `about:blank`."""
     profiles = [browser.create(f"bench-{number}") for number in range(PROFILES)]
     times = [browser.start(profile) for profile in profiles]
+    memory = {"profile_new_tab_mb": memory_of_one(browser)}
+    for name, addresses in (("profile_blank_mb", ["about:blank"] * PROFILES),
+                            ("profile_site_mb", [site.url(f"/shop/{number}") for number in range(1, PROFILES + 1)])):
+        for profile, address in zip(profiles, addresses):
+            browser.call("pages.navigate", profile=profile, url=address)
+        memory[name] = memory_of_one(browser)
+    return profiles, memory | {"first_start_ms": summary.median(times),
+                               "engine_processes": browser.usage().engine.processes}
+
+
+def memory_of_one(browser: Browser) -> float:
+    """What each of the profiles holds once its page has settled, in MB."""
     time.sleep(SETTLE)
-    blank = browser.usage().engine
-    for number, profile in enumerate(profiles, 1):
-        browser.call("pages.navigate", profile=profile, url=site.url(f"/shop/{number}"))
-    time.sleep(SETTLE)
-    shop = browser.usage().engine
-    return profiles, {
-        "first_start_ms": summary.median(times),
-        "profile_blank_mb": blank.private_bytes / PROFILES / summary.MB,
-        "profile_site_mb": shop.private_bytes / PROFILES / summary.MB,
-        "engine_processes": shop.processes}
+    return browser.usage().engine.private_bytes / PROFILES / summary.MB
 
 
 def later_starts(browser: Browser, profiles: list[str]) -> dict:

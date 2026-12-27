@@ -6,6 +6,7 @@ use lb_api::methods::service::info::ServiceInfo;
 use lb_api::methods::service::info::{ConnectedClient, ServiceStatus};
 use lb_api::session::ClientName;
 use lb_platform::capabilities::{HostCapabilities, HostOs};
+use lb_profile_schema::EngineVersion;
 use lb_profile_schema::device::os::{CpuArch, OsName};
 use lb_server::{CallContext, MethodTable};
 
@@ -47,7 +48,7 @@ fn handle(
         data_dir: service.layout.root().to_string_lossy().into_owned(),
         profiles: service.profiles.len() as u64,
         running,
-        engines: Vec::new(),
+        engines: installed_versions(service),
         clients: service
             .registry
             .clients()
@@ -61,4 +62,12 @@ fn handle(
         widevine: crate::widevine::version(service),
         translation_models: crate::translation_models::status(service),
     })
+}
+
+/// The installed Chromium versions, each once however many builds of it there are.
+fn installed_versions(service: &Service) -> Vec<EngineVersion> {
+    let installs = service.runtime.engines.installs();
+    let mut versions: Vec<EngineVersion> = installs.into_iter().map(|i| i.version).collect();
+    versions.dedup();
+    versions
 }

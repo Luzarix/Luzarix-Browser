@@ -1,0 +1,201 @@
+{
+  "about": "Places in Chromium where a value of the profile stands in place of Chrome's, or where the list of what a site may ask is kept (docs/adr/0019). engine/build/drift_sources.py compares them with every new version. A name ending in / is a whole folder.",
+  "patches": {
+    "why": "A patch of ours works inside this function. Carried over, it may not do any more what it did.",
+    "folders": ["luzarix/10-profile/", "luzarix/20-fingerprint/", "luzarix/30-network/", "luzarix/60-input/", "luzarix/90-automation/"]
+  },
+  "layers": {
+    "why": "What ungoogled-chromium takes out or changes here, a page or a server may tell from Chrome.",
+    "folders": ["chrome/common/", "chrome/renderer/", "components/client_hints/", "components/embedder_support/", "components/permissions/", "content/", "extensions/renderer/", "gpu/", "media/", "net/", "services/", "third_party/angle/", "third_party/blink/", "third_party/dawn/", "third_party/webrtc/", "ui/gfx/", "v8/"]
+  },
+  "surfaces": {
+    "user_agent": {
+      "why": "How Chrome writes its name, version and system; the profile's own stand in their place.",
+      "files": [
+        "components/embedder_support/user_agent_utils.cc",
+        "third_party/blink/common/user_agent/user_agent_metadata.cc",
+        "third_party/blink/renderer/core/frame/navigator.cc",
+        "third_party/blink/renderer/core/frame/navigator_id.cc",
+        "third_party/blink/renderer/core/frame/navigator_ua.cc",
+        "third_party/blink/renderer/core/frame/navigator_ua_data.cc",
+        "third_party/blink/renderer/core/workers/worker_navigator.cc"
+      ]
+    },
+    "client_hints": {
+      "why": "The headers a server may ask for and what stands in them.",
+      "files": [
+        "content/browser/client_hints/client_hints.cc",
+        "services/network/public/cpp/client_hints.cc",
+        "services/network/public/mojom/web_client_hints_types.mojom",
+        "third_party/blink/common/client_hints/client_hints.cc",
+        "third_party/blink/common/client_hints/enabled_client_hints.cc"
+      ]
+    },
+    "request_headers": {
+      "why": "Which headers go with a request, with what words and in which order.",
+      "files": [
+        "net/http/http_request_headers.cc",
+        "net/http/http_util.cc",
+        "services/network/sec_header_helpers.cc",
+        "third_party/blink/common/loader/network_utils.cc"
+      ]
+    },
+    "hardware": {
+      "why": "Processors, memory and how they are rounded.",
+      "files": [
+        "third_party/blink/common/device_memory/approximated_device_memory.cc",
+        "third_party/blink/renderer/core/frame/navigator_concurrent_hardware.cc",
+        "third_party/blink/renderer/core/frame/navigator_cpu_performance.cc",
+        "third_party/blink/renderer/core/frame/navigator_device_memory.cc",
+        "third_party/blink/renderer/core/timing/memory_info.cc",
+        "third_party/blink/renderer/modules/compute_pressure/pressure_observer.cc"
+      ]
+    },
+    "screen": {
+      "why": "Screens, windows and the media queries about them.",
+      "files": [
+        "third_party/blink/renderer/core/css/media_feature_names.json5",
+        "third_party/blink/renderer/core/css/media_query_evaluator.cc",
+        "third_party/blink/renderer/core/css/media_values.cc",
+        "third_party/blink/renderer/core/frame/screen.cc",
+        "third_party/blink/renderer/modules/screen_details/screen_detailed.cc",
+        "third_party/blink/renderer/modules/screen_details/screen_details.cc"
+      ]
+    },
+    "locale": {
+      "why": "Time zone and languages of the profile.",
+      "files": [
+        "third_party/blink/renderer/core/frame/navigator_language.cc",
+        "third_party/blink/renderer/core/timezone/timezone_controller.cc",
+        "third_party/blink/renderer/platform/language.cc"
+      ]
+    },
+    "webgl": {
+      "why": "Names and limits of the graphics card; the profile's own stand in their place.",
+      "files": [
+        "third_party/angle/src/libANGLE/renderer/d3d/d3d11/Renderer11.cpp",
+        "third_party/blink/renderer/modules/webgl/webgl2_rendering_context_base.cc",
+        "third_party/blink/renderer/modules/webgl/webgl_debug_renderer_info.cc",
+        "third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc"
+      ]
+    },
+    "webgpu": {
+      "why": "Names, features and limits of the graphics card.",
+      "files": [
+        "third_party/blink/renderer/modules/webgpu/gpu.cc",
+        "third_party/blink/renderer/modules/webgpu/gpu_adapter.cc",
+        "third_party/blink/renderer/modules/webgpu/gpu_adapter_info.cc",
+        "third_party/blink/renderer/modules/webgpu/gpu_supported_features.cc",
+        "third_party/blink/renderer/modules/webgpu/gpu_supported_limits.cc"
+      ]
+    },
+    "audio": {
+      "why": "The sound card of the profile.",
+      "files": [
+        "third_party/blink/renderer/modules/webaudio/audio_context.cc",
+        "third_party/blink/renderer/modules/webaudio/realtime_audio_destination_handler.cc"
+      ]
+    },
+    "fonts": {
+      "why": "The ways to a font of the computer: each has to pass the profile's list.",
+      "files": [
+        "content/browser/font_access/font_access_manager.cc",
+        "content/child/dwrite_font_proxy/dwrite_font_proxy_win.cc",
+        "content/child/dwrite_font_proxy/font_fallback_win.cc",
+        "third_party/blink/public/mojom/dwrite_font_proxy/dwrite_font_proxy.mojom",
+        "third_party/blink/public/mojom/font_access/font_access.mojom"
+      ]
+    },
+    "voices": {
+      "why": "The voices of the profile.",
+      "files": [
+        "content/browser/speech/speech_synthesis_impl.cc",
+        "content/browser/speech/tts_controller_impl.cc",
+        "third_party/blink/public/mojom/speech/speech_synthesis.mojom",
+        "third_party/blink/renderer/modules/speech/speech_synthesis.cc"
+      ]
+    },
+    "media_devices": {
+      "why": "Cameras, microphones and speakers of the profile.",
+      "files": [
+        "content/browser/renderer_host/media/media_devices_dispatcher_host.cc",
+        "content/browser/renderer_host/media/media_devices_manager.cc",
+        "third_party/blink/renderer/modules/mediastream/media_devices.cc"
+      ]
+    },
+    "media_capabilities": {
+      "why": "Which formats play, and how well.",
+      "files": [
+        "media/base/supported_types.cc",
+        "third_party/blink/renderer/modules/media_capabilities/media_capabilities.cc"
+      ]
+    },
+    "eme": {
+      "why": "The protection systems a site is told.",
+      "files": [
+        "content/browser/media/key_system_support_impl.cc",
+        "third_party/blink/renderer/modules/encryptedmedia/media_key_system_access.cc",
+        "third_party/blink/renderer/platform/media/key_system_config_selector.cc"
+      ]
+    },
+    "network_information": {
+      "why": "What a site is told about the connection.",
+      "files": [
+        "third_party/blink/renderer/modules/netinfo/network_information.cc",
+        "third_party/blink/renderer/platform/network/network_state_notifier.cc"
+      ]
+    },
+    "webrtc": {
+      "why": "Addresses a call may give away.",
+      "files": [
+        "services/network/p2p/socket_manager.cc",
+        "third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc",
+        "third_party/blink/renderer/platform/p2p/filtering_network_manager.cc"
+      ]
+    },
+    "storage_quota": {
+      "why": "The size of the disk as a site may work it out.",
+      "files": [
+        "storage/browser/quota/quota_device_info_helper.cc",
+        "storage/browser/quota/quota_settings.cc",
+        "third_party/blink/renderer/modules/quota/storage_manager.cc"
+      ]
+    },
+    "battery": {
+      "why": "The battery of the profile.",
+      "files": [
+        "services/device/battery/battery_status_service.cc",
+        "third_party/blink/renderer/modules/battery/battery_manager.cc"
+      ]
+    },
+    "keyboard": {
+      "why": "The keyboard layout of the profile.",
+      "files": [
+        "content/browser/keyboard_lock/keyboard_lock_service_impl.cc",
+        "third_party/blink/renderer/modules/keyboard/keyboard_layout_map.cc"
+      ]
+    },
+    "geolocation": {
+      "why": "The place of the profile.",
+      "files": [
+        "services/device/geolocation/geolocation_provider_impl.cc",
+        "third_party/blink/renderer/core/geolocation/geolocation.cc"
+      ]
+    },
+    "automation": {
+      "why": "What tells a page that a program works the browser.",
+      "files": [
+        "v8/src/inspector/injected-script.cc",
+        "v8/src/inspector/v8-console.cc",
+        "v8/src/inspector/value-mirror.cc"
+      ]
+    },
+    "ai": {
+      "why": "When Chrome says its own language model can be had on this computer.",
+      "files": [
+        "chrome/browser/ai/ai_manager.cc",
+        "components/optimization_guide/core/model_execution/performance_class.cc"
+      ]
+    }
+  }
+}

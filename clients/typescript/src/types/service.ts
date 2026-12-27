@@ -20,6 +20,9 @@ export interface DohServer {
   addresses?: string[];
 }
 
+/** How an installed release reaches the profiles. */
+export type EnginePace = 'step_by_step' | 'at_once';
+
 /** How profiles share engine processes. */
 export type HostMode = 'auto' | 'isolated' | 'pooled';
 
@@ -99,6 +102,8 @@ export interface ServiceSettings {
   pool_size?: number;
   /** How engine updates are installed. */
   engine_updates?: UpdatePolicy;
+  /** How an installed release reaches the profiles that run on `latest`. */
+  engine_pace?: EnginePace;
   /** Engine of profiles that do not name one at start. */
   default_engine?: EngineChoice;
   /** Access to the API over WebSocket. */

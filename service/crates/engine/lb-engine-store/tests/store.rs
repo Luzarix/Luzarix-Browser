@@ -6,9 +6,12 @@ use std::path::{Path, PathBuf};
 
 use lb_api::methods::engines::choice::{EngineAlias, EngineChoice};
 use lb_api::methods::engines::info::EngineChannel;
+use lb_api::methods::service::settings::EnginePace;
 use lb_engine_store::unpack::unpack;
-use lb_engine_store::{ENGINE_EXECUTABLE, EngineInstall, EngineStore, UpdateProblem};
+use lb_engine_store::{ENGINE_EXECUTABLE, EngineInstall, EngineStore, Rollout, UpdateProblem};
+use lb_formats::engine_manifest::WithdrawnRelease;
 use lb_profile_schema::EngineVersion;
+use time::OffsetDateTime;
 
 fn scratch(name: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!("lb-engine-store-{name}-{}", std::process::id()));
@@ -86,6 +89,8 @@ fn release(store: &EngineStore, version: &str) -> EngineInstall {
         executable: ENGINE_EXECUTABLE.into(),
         build: Some(1),
         installed_at: None,
+        released_at: None,
+        pace: None,
         folder: folder.clone(),
     };
     store.register(&folder, &install).expect("register");
@@ -100,10 +105,47 @@ fn pruning_keeps_the_newest_two_and_those_in_use() {
         release(&store, version);
     }
     let in_use: HashSet<EngineVersion> = [EngineVersion("156.0.1.1".into())].into();
-    let removed: Vec<String> = store.prune(&in_use).into_iter().map(|v| v.0).collect();
-    assert_eq!(removed, ["157.0.1.1"]);
+    let rollout = Rollout {
+        withdrawn: Vec::new(),
+        pace: EnginePace::StepByStep,
+        now: OffsetDateTime::now_utc(),
+    };
+    let removed = store.prune(&rollout, &in_use);
+    assert_eq!(removed, [EngineVersion("157.0.1.1".into())]);
     let left: Vec<String> = store.installs().into_iter().map(|i| i.version.0).collect();
     assert_eq!(left, ["158.0.2.1", "158.0.1.1", "156.0.1.1"]);
     let latest = store.resolve(&EngineChoice::default()).expect("latest");
     assert_eq!(latest.version.0, "158.0.2.1");
+}
+
+#[test]
+fn withdrawn_releases_are_kept_and_told_once() {
+    let root = scratch("withdrawn");
+    let store = EngineStore::new(root.join("engines"));
+    assert_eq!(store.keep_withdrawn(&[]), Ok(Vec::new()));
+    assert!(!store.root().exists(), "nothing to write");
+    for version in ["158.0.1.1", "159.0.1.1"] {
+        release(&store, version);
+    }
+    let taken_back = |version: &str| WithdrawnRelease {
+        version: EngineVersion(version.into()),
+        build: 1,
+        reason: Some("sites can tell it".into()),
+    };
+    let one = [taken_back("159.0.1.1")];
+    assert_eq!(store.keep_withdrawn(&one), Ok(one.to_vec()));
+    assert_eq!(store.keep_withdrawn(&one), Ok(Vec::new()), "known already");
+    let two = [one[0].clone(), taken_back("157.0.1.1")];
+    assert_eq!(store.keep_withdrawn(&two), Ok(vec![two[1].clone()]));
+    let later = EngineStore::new(root.join("engines"));
+    assert_eq!(later.withdrawn(), two);
+    let usable = later.newest_usable().expect("the other release");
+    assert_eq!(usable.version.0, "158.0.1.1");
+    let latest = later.resolve(&EngineChoice::default()).expect("latest");
+    assert_eq!(latest.version.0, "158.0.1.1");
+    let named = EngineChoice::Version(EngineVersion("159.0.1.1".into()));
+    let named = later.resolve(&named).expect("by its version");
+    assert_eq!(named.version.0, "159.0.1.1");
+    assert_eq!(store.keep_withdrawn(&[]), Ok(Vec::new()), "a mistake");
+    assert_eq!(store.withdrawn(), []);
 }

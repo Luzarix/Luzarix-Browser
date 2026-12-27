@@ -41,9 +41,17 @@ def samples(last: int) -> list[dict]:
 
 
 def test_a_long_run_fails_on_growth_crashes_and_orphans():
-    assert summary.long_run(samples(104), 0, 0, 0)["faults"] == []
-    assert len(summary.long_run(samples(107), 2, 1, 1)["faults"]) == 4
+    assert summary.long_run([samples(104)], 0, 0, 0)["faults"] == []
+    assert len(summary.long_run([samples(100), samples(107)], 2, 1, 1)["faults"]) == 4
     assert summary.long_run([], 0, 0, 0)["faults"] == ["no samples"]
+
+
+def test_a_long_run_says_how_long_profiles_took_to_stop_and_start():
+    legs = [[{"stop_seconds": 0.0, "start_seconds": 0.0}, {"stop_seconds": 0.3, "start_seconds": 1.2}],
+            [{"stop_seconds": 0.5, "start_seconds": 1.4}, {"stop_seconds": 9.0, "start_seconds": 1.3}, {}]]
+    assert summary.took(legs) == {"stop_seconds": {"median": 0.5, "worst": 9.0},
+                                  "start_seconds": {"median": 1.3, "worst": 1.4}}
+    assert summary.took([[{}]]) == {}
 
 
 def test_only_younger_processes_below_the_service_count():

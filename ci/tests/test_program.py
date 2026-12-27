@@ -94,6 +94,28 @@ def test_only_the_announced_release_is_published(tmp_path: Path):
         program_release.ready(tmp_path, "somebody/else")
 
 
+def announced(folder: Path, version: str) -> Path:
+    url = program_build.release_url(REPOSITORY, version)
+    content = program_build.manifest(version, url, "signature", "", datetime(2027, 1, 15, tzinfo=UTC))
+    (folder / program_build.MANIFEST).write_text(json.dumps(content))
+    (folder / program_build.installer_name(version)).write_bytes(b"MZ")
+    return folder
+
+
+def test_a_version_below_one_is_a_pre_release_of_its_commit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    asked = []
+    monkeypatch.setattr(program_release, "gh", lambda *arguments, check=True: asked.append(arguments) or 1)
+    (tmp_path / "0.1.0.md").write_text("What is in it.")
+    program_release.publish(announced(tmp_path, "0.1.0"), REPOSITORY, "c0de", tmp_path)
+    program_release.publish(announced(tmp_path, "1.0.0"), REPOSITORY, "c0de", tmp_path)
+    first, final = (one for one in asked if one[:2] == ("release", "create") and one[2].startswith("program-") and
+                    one[2] != program_release.CHANNEL_TAG)
+    assert first[2] == "program-0.1.0" and "--prerelease" in first and "--latest" not in first
+    assert first[first.index("--notes-file") + 1] == str(tmp_path / "0.1.0.md")
+    assert first[first.index("--target") + 1] == "c0de"
+    assert "--latest" in final and "--prerelease" not in final and "--notes" in final
+
+
 def test_the_trial_refuses_to_run_outside_a_github_job(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     with pytest.raises(SystemExit, match="temporary machine"):

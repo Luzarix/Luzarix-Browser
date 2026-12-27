@@ -20,6 +20,11 @@
       "$ref": "#/$defs/Timestamp",
       "description": "Release time."
     },
+    "pace": {
+      "$ref": "#/$defs/ReleasePace",
+      "description": "How fast it reaches the profiles of a computer.",
+      "default": "careful"
+    },
     "min_service": {
       "type": "string",
       "description": "Oldest service version that may install it (semver)."
@@ -52,7 +57,6 @@
   "$defs": {
     "EngineChannelIndex": {
       "type": "object",
-      "additionalProperties": false,
       "properties": {
         "format": {
           "$ref": "#/$defs/EngineManifestFormat",
@@ -64,13 +68,20 @@
             "type": "string"
           },
           "description": "Manifest URLs, newest first by convention (the service sorts them itself)."
+        },
+        "withdrawn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WithdrawnRelease"
+          },
+          "description": "Releases that were taken back: no profile moves to them any more, installed or not. A release that is no longer\nnamed here counts again."
         }
       },
       "required": [
         "format",
         "manifests"
       ],
-      "description": "The list of releases of a channel (`channel.json`): manifest URLs, relative to the list or absolute. The list is\nnot signed: every manifest carries its own signature."
+      "description": "The list of releases of a channel (`channel.json`): manifest URLs, relative to the list or absolute. The list is\nnot signed: every manifest carries its own signature. Members a service does not know are passed over: installed\nservices read lists that are written years later."
     },
     "EngineManifestFormat": {
       "oneOf": [
@@ -82,6 +93,33 @@
       ],
       "description": "Format tag of an engine manifest."
     },
+    "WithdrawnRelease": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/EngineVersion",
+          "description": "Its Chromium version."
+        },
+        "build": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "description": "Its Luzarix build number."
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why, in one English sentence for the user."
+        }
+      },
+      "required": [
+        "version",
+        "build"
+      ],
+      "description": "A release that was taken back."
+    },
     "EngineVersion": {
       "type": "string",
       "pattern": "^[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,6}\\.[0-9]{1,6}$",
@@ -91,6 +129,21 @@
       "description": "A point in time, RFC 3339.",
       "type": "string",
       "format": "date-time"
+    },
+    "ReleasePace": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "careful",
+          "description": "All profiles after 7 days: the comparison with the Chrome of the same version found something that was answered."
+        },
+        {
+          "type": "string",
+          "const": "quick",
+          "description": "All profiles after 2 days: the comparison found nothing."
+        }
+      ],
+      "description": "How fast a release reaches the profiles of a computer: a few of them first, chosen by their ids, and more every day."
     },
     "EngineAsset": {
       "type": "object",

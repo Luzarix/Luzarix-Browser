@@ -13,13 +13,13 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 from pathlib import Path
 
 import common
 from engine_session import Pages
 from lbc_host import Host
 from local_gateway import LocalRoute
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000b331"
@@ -41,7 +41,7 @@ await fetch("/report", {{method: "POST", body: JSON.stringify(failed)}});
 def run(exe: Path) -> tuple[list[int] | None, list[tuple[str, int]]]:
     """The requests that failed (none when the page never reported) and the ends of all connections."""
     pages, route = Pages({"/": PAGE, "/small": b"ok"}), LocalRoute({})
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-own-ports-")), route=route)
+    host = Host(exe, work_folder("lb-own-ports-"), route=route)
     try:
         host.start()
         host.open(PROFILE, json.loads(MODEL.read_text(encoding="utf-8")), host.profile_dir, [pages.url("/")],

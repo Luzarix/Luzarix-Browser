@@ -19,7 +19,6 @@ import json
 import re
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import common
@@ -27,6 +26,7 @@ from engine_session import Pages, end_processes
 from lbc_host import Host
 from local_gateway import LocalRoute
 from reporting_check import certificate
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000b30b"
@@ -182,7 +182,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     exe = args.exe or common.dev_exe()
     args.out.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="lb-words-"))
+    work = work_folder("lb-words-")
     tls, key = certificate(work)
     pages = Pages({"/": PAGE}, tls=tls)
     try:

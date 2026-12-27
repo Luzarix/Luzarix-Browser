@@ -1,7 +1,9 @@
-//! Engine versions of the service: the release channel, installs one at a time, and the update check that runs by
-//! the `engine_updates` policy (`auto` installs, `notify` tells clients once per version, `off` never asks).
+//! Engine versions of the service: the release channel, installs one at a time, the update check that runs by the
+//! `engine_updates` policy (`auto` installs, `notify` tells clients once per release, `off` never asks), and what
+//! decides which release a profile gets.
 
 mod install;
+mod releases;
 
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
@@ -10,10 +12,11 @@ use std::time::Duration;
 use lb_api::methods::engines::check_updates::EngineUpdates;
 use lb_api::methods::service::settings::UpdatePolicy;
 use lb_engine_store::release_keys::{RELEASE_KEYS, channel_url};
-use lb_engine_store::{ReleaseChannel, UpdateError, UpdateProblem};
+use lb_engine_store::versions::engine_key;
+use lb_engine_store::{ReleaseChannel, Rollout, UpdateError, UpdateProblem};
 use lb_profile_schema::{EngineVersion, Timestamp};
 
-pub use install::{engine_info, install_dev, install_release};
+pub use install::{Wanted, engine_infos, install_dev, install_release, tidy};
 
 use crate::service::Service;
 
@@ -28,7 +31,9 @@ pub const FIRST_CHECK: Duration = Duration::from_secs(60);
 pub struct Updates {
     channel: Mutex<Option<ReleaseChannel>>,
     pub(crate) installing: tokio::sync::Mutex<()>,
-    notified: Mutex<HashSet<EngineVersion>>,
+    /// Held while the list of withdrawn releases is compared and kept.
+    withdrawing: Mutex<()>,
+    notified: Mutex<HashSet<(EngineVersion, Option<u32>)>>,
 }
 
 impl Updates {
@@ -63,10 +68,10 @@ impl Updates {
             })
     }
 
-    fn first_notice(&self, version: &EngineVersion) -> bool {
+    fn first_notice(&self, version: &EngineVersion, build: Option<u32>) -> bool {
         self.notified
             .lock()
-            .map(|mut seen| seen.insert(version.clone()))
+            .map(|mut seen| seen.insert((version.clone(), build)))
             .unwrap_or(false)
     }
 }
@@ -79,17 +84,26 @@ fn now() -> Timestamp {
     )
 }
 
+/// What decides which release a profile gets, as things are now.
+pub(crate) fn rollout(service: &Service) -> Rollout {
+    Rollout {
+        withdrawn: service.runtime.engines.withdrawn(),
+        pace: service.settings().engine_pace,
+        now: time::OffsetDateTime::now_utc(),
+    }
+}
+
 /// Asks the channel for the newest release this service may install.
 pub async fn check(service: &Service) -> Result<EngineUpdates, UpdateError> {
-    let channel = service.updates.channel()?;
-    let releases = channel.releases().await?;
-    let installed = service.runtime.engines.newest_release().map(|i| i.version);
+    let releases = releases::read(service).await?;
+    let installed = service.runtime.engines.newest_usable();
     let available =
-        lb_engine_store::channel::choose(&releases, crate::service::SERVICE_VERSION, None)
-            .map(|m| m.version.clone());
+        lb_engine_store::channel::choose(&releases, crate::service::SERVICE_VERSION, None);
     Ok(EngineUpdates {
-        installed,
-        available,
+        installed_build: installed.as_ref().and_then(|install| install.build),
+        installed: installed.map(|install| install.version),
+        available: available.map(|manifest| manifest.version.clone()),
+        available_build: available.map(|manifest| manifest.build),
         checked_at: now(),
     })
 }
@@ -104,23 +118,31 @@ pub async fn apply_policy(service: &Arc<Service>) -> Result<Option<EngineVersion
     let Some(available) = updates.available else {
         return Ok(None);
     };
-    let newer = updates
-        .installed
-        .as_ref()
-        .is_none_or(|installed| lb_engine_store::versions::older(installed, &available));
+    let build = updates.available_build;
+    let newer = updates.installed.as_ref().is_none_or(|installed| {
+        engine_key(installed, updates.installed_build) < engine_key(&available, build)
+    });
     if !newer {
         return Ok(None);
     }
     match policy {
-        UpdatePolicy::Auto => install_release(service, Some(&available))
-            .await
-            .map(|info| Some(info.version)),
+        UpdatePolicy::Auto => {
+            if updates.installed.is_none() {
+                let first = install_release(service, Wanted::Latest { used: None }).await?;
+                if engine_key(&first.version, first.build) >= engine_key(&available, build) {
+                    return Ok(Some(first.version));
+                }
+            }
+            let info = install_release(service, Wanted::Version(&available)).await?;
+            Ok(Some(info.version))
+        }
         _ => {
-            if service.updates.first_notice(&available) {
+            if service.updates.first_notice(&available, build) {
                 service
                     .events
                     .publish(&lb_api::events::engine::EngineUpdateAvailable {
                         version: available.clone(),
+                        build,
                     });
             }
             Ok(Some(available))
@@ -128,7 +150,8 @@ pub async fn apply_policy(service: &Arc<Service>) -> Result<Option<EngineVersion
     }
 }
 
-/// The update loop of `lbd`: the first check a minute after the start, then every six hours.
+/// The update loop of `lbd`: the first check a minute after the start, then every six hours. Each round also removes the
+/// engines a newer one has replaced for every profile meanwhile.
 pub async fn run(service: Arc<Service>) {
     tokio::time::sleep(FIRST_CHECK).await;
     loop {
@@ -137,6 +160,7 @@ pub async fn run(service: Arc<Service>) {
         {
             tracing::warn!(%problem, "engine update check");
         }
+        tidy(&service).await;
         tokio::time::sleep(CHECK_INTERVAL).await;
     }
 }

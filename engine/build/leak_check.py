@@ -20,7 +20,6 @@ import json
 import re
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -31,6 +30,7 @@ from closed_network_check import sockets, start_gateway
 from engine_session import Pages, processes
 from lbc_host import Host, open_params
 from stun_server import StunServer
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 SITES = ["https://www.wikipedia.org/", "https://example.com/", "https://www.cloudflare.com/", "https://github.com/",
@@ -129,7 +129,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     args.exe = args.exe or common.dev_exe()
     args.out.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="lb-leaks-"))
+    work = work_folder("lb-leaks-")
     gateway, address, token, dns = start_gateway(seconds=int(args.minutes * 60) + 180)
     endpoint = (dns.rsplit(":", 1)[0], int(dns.rsplit(":", 1)[1]))
     gateway_pid = owner("Get-NetTCPConnection -State Listen", int(address.rsplit(":", 1)[1]))

@@ -318,6 +318,11 @@
           "description": "How engine updates are installed.",
           "default": "auto"
         },
+        "engine_pace": {
+          "$ref": "#/$defs/EnginePace",
+          "description": "How an installed release reaches the profiles that run on `latest`.",
+          "default": "step_by_step"
+        },
         "default_engine": {
           "$ref": "#/$defs/EngineChoice",
           "description": "Engine of profiles that do not name one at start.",
@@ -422,6 +427,21 @@
       ],
       "description": "How engine updates are installed."
     },
+    "EnginePace": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "step_by_step",
+          "description": "A few profiles first, chosen by their ids, and all of them after some days (the release says how many)."
+        },
+        {
+          "type": "string",
+          "const": "at_once",
+          "description": "Every profile at its next start."
+        }
+      ],
+      "description": "How an installed release reaches the profiles."
+    },
     "EngineChoice": {
       "anyOf": [
         {
@@ -433,14 +453,14 @@
           "description": "An installed release."
         }
       ],
-      "description": "An engine: `\"latest\"` (the newest installed release), `\"dev\"` (the local development build) or a version."
+      "description": "An engine: `\"latest\"` (the newest installed release that has reached the profile, see `engine_pace` of the\nsettings), `\"dev\"` (the local development build) or a version."
     },
     "EngineAlias": {
       "oneOf": [
         {
           "type": "string",
           "const": "latest",
-          "description": "The newest installed release."
+          "description": "The newest installed release that has reached the profile."
         },
         {
           "type": "string",
@@ -708,6 +728,15 @@
           "$ref": "#/$defs/EngineVersion",
           "description": "Its Chromium version."
         },
+        "build": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Luzarix build number of a release (`158.0.8127.107-lb2` is build 2)."
+        },
         "channel": {
           "$ref": "#/$defs/EngineChannel",
           "description": "Release or local development build."
@@ -727,6 +756,28 @@
           "format": "uint32",
           "minimum": 0,
           "description": "Profiles running on it now."
+        },
+        "rollout": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EngineRollout"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How many profiles a release has reached; absent for a withdrawn release and a development build."
+        },
+        "withdrawn": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EngineWithdrawal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set when the release was taken back: no profile moves to it any more, and those that ran on it move to a newer\none at their next start, or stay when there is none."
         }
       },
       "required": [
@@ -752,6 +803,48 @@
         }
       ],
       "description": "Where an engine build comes from."
+    },
+    "EngineRollout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "percent": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "The part of the profiles that may take it now, in per cent. 100 for the oldest installed release too: it takes\nevery profile that no newer one has reached."
+        },
+        "everybody_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it reaches every profile; absent once it does."
+        }
+      },
+      "required": [
+        "percent"
+      ],
+      "description": "How many profiles a release has reached."
+    },
+    "EngineWithdrawal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why, in English."
+        }
+      },
+      "description": "A release that was taken back."
     },
     "EngineInstallParams": {
       "type": "object",
@@ -780,7 +873,7 @@
           "description": "Folder of a local development build."
         }
       },
-      "description": "Params of `engines.install`: at most one of `version` and `dev_path`; neither means the latest release."
+      "description": "Params of `engines.install`: at most one of `version` and `dev_path`. Neither means the newest release; on a computer\nwithout an engine the newest one that has reached every profile (`engine_pace` of the settings), if there is one."
     },
     "EngineRemoveParams": {
       "type": "object",
@@ -814,7 +907,16 @@
               "type": "null"
             }
           ],
-          "description": "Newest installed release."
+          "description": "Newest installed release that was not withdrawn."
+        },
+        "installed_build": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Its Luzarix build number."
         },
         "available": {
           "anyOf": [
@@ -825,7 +927,16 @@
               "type": "null"
             }
           ],
-          "description": "Newest published release."
+          "description": "Newest published release that was not withdrawn and that this service may install."
+        },
+        "available_build": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Its Luzarix build number: a higher one of the same version is an update too."
         },
         "checked_at": {
           "$ref": "#/$defs/Timestamp",
@@ -10106,12 +10217,49 @@
         "version": {
           "$ref": "#/$defs/EngineVersion",
           "description": "The version."
+        },
+        "build": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Its Luzarix build number."
         }
       },
       "required": [
         "version"
       ],
       "description": "`engine.update_available`: a newer engine was published (update policy `notify`)."
+    },
+    "EngineWithdrawn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/EngineVersion",
+          "description": "The version."
+        },
+        "build": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Its Luzarix build number."
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why, in English."
+        }
+      },
+      "required": [
+        "version",
+        "build"
+      ],
+      "description": "`engine.withdrawn`: an installed release was taken back, told once per release. No profile moves to it any more."
     },
     "EngineInstallProgress": {
       "type": "object",
@@ -11515,6 +11663,11 @@
     "engine.update_available": {
       "params": {
         "$ref": "#/$defs/EngineUpdateAvailable"
+      }
+    },
+    "engine.withdrawn": {
+      "params": {
+        "$ref": "#/$defs/EngineWithdrawn"
       }
     },
     "engine.install_progress": {

@@ -1,0 +1,41 @@
+name: launch-watch
+
+# Google switches features for every running Chrome without a new version (ADR 0019). This looks once a day whether the
+# engine still carries what every Chrome of its version has, and opens an issue when it does not (`launch_watch.py`).
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TEXT: ${{ github.workspace }}/launches.md
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/engine-env
+      - name: Compare what Google has switched with what the engine carries
+        id: look
+        shell: bash
+        run: python engine/build/launch_watch.py --out "$TEXT"
+      - name: Open an issue, once for each change
+        if: steps.look.outputs.id != ''
+        shell: bash
+        env:
+          ID: ${{ steps.look.outputs.id }}
+          CHROME: ${{ steps.look.outputs.chrome }}
+        run: |
+          told=$(gh issue list --state all --label fingerprint --limit 200 --json title --jq '.[].title')
+          case "$told" in *"$ID"*) echo "Told already: $ID"; exit 0 ;; esac
+          gh label create fingerprint --color 5319E7 --description "A new Chrome shows a page something else" --force || true
+          gh issue create --label fingerprint --body-file "$TEXT" \
+            --title "Google switched features for every Chrome $CHROME ($ID)"

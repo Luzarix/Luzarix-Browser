@@ -1,0 +1,26 @@
+{
+  "about": "What engine/build/drift_check.py need not report (docs/adr/0019). `*` stands for anything.",
+  "replaced": [
+    "user_agent/*", "client_hints/*", "hardware/*", "screen/*", "touch/*", "timezone*", "locale*", "geolocation*",
+    "webgl/*", "webgpu/*", "audio*", "fonts/*", "voices*", "media_devices*", "media_queries/*", "eme*",
+    "network_information*", "storage_quota*", "battery*", "keyboard*", "automation_signals*",
+    "values/navigator/*", "values/screen/*", "values/window/*", "headers/*", "tls/*", "quic/*"
+  ],
+  "measured": [
+    "timers*", "timing*", "storage_quota/usage", "network_information/*", "values/navigator/connection/*"
+  ],
+  "differences": [
+    {
+      "path": "answers/models/LanguageDetector", "chrome": "downloadable", "engine": "available",
+      "why": "The language model comes with the engine; Chrome loads it soon after its first start."
+    },
+    {
+      "path": "values/viewport/height", "chrome": "580", "engine": "693",
+      "why": "Bars over the page: Chrome for Testing says what it is, and that it runs without its sandbox."
+    },
+    {
+      "path": "values/window/innerHeight", "chrome": "580", "engine": "693",
+      "why": "Bars over the page: Chrome for Testing says what it is, and that it runs without its sandbox."
+    }
+  ]
+}

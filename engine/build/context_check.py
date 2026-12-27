@@ -15,7 +15,6 @@ import argparse
 import json
 import queue
 import sys
-import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler
@@ -25,6 +24,7 @@ import common
 from lbc_host import EngineError, Host, Route
 from page_server import PageServer
 from tracer_check import MODEL
+from work_folder import work_folder
 
 PROFILE = "00000000-0000-4000-8000-00000000b406"
 FILE = bytes(range(256)) * 400
@@ -168,7 +168,7 @@ def run(exe: Path, route: Route) -> dict:
     server = PageServer(Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     site = f"http://127.0.0.1:{server.server_port}"
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-context-")), route=route)
+    host = Host(exe, work_folder("lb-context-"), route=route)
     try:
         host.start()
         host.open(PROFILE, json.loads(MODEL.read_text(encoding="utf-8")), host.profile_dir, ["about:blank"],

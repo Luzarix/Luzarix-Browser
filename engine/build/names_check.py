@@ -20,7 +20,6 @@ import re
 import secrets
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -28,6 +27,7 @@ import common
 from engine_session import Pages
 from lbc_host import EngineError, Host
 from reporting_check import certificate
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000b30a"
@@ -120,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="lb-names-"))
+    work = work_folder("lb-names-")
     seen = {proxy: visit(args.exe or common.dev_exe(), proxy, work / proxy, args.out / f"engine-{proxy}.log")
             for proxy in PROXIES}
     checks = {f"{PROXIES[proxy]}: {name}": passed

@@ -16,7 +16,6 @@ import json
 import os
 import signal
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -24,6 +23,7 @@ import common
 from engine_session import Pages
 from lbc_host import EngineError, Host
 from local_gateway import LocalRoute
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000b310"
@@ -128,7 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
-    seen = run(args.exe or common.dev_exe(), Path(tempfile.mkdtemp(prefix="lb-processes-")))
+    seen = run(args.exe or common.dev_exe(), work_folder("lb-processes-"))
     checks = judged(seen)
     (args.out / "processes.json").write_text(json.dumps({"checks": checks, **seen}, indent=1), encoding="utf-8")
     for name, passed in checks.items():

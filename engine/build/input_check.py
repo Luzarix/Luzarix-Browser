@@ -20,7 +20,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -31,6 +30,7 @@ import input_methods
 from engine_session import Pages, processes, top_level_windows
 from input_layouts import STEPS_FR, TYPED_FR, by_value, document, french_checks, key
 from lbc_host import Host, Route
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000a03a"
@@ -124,7 +124,7 @@ def play(exe: Path, route: Route, layout: str, steps: list) -> dict:
     model["keyboard"] = model["device"]["keyboard"] = layout
     model["keyboard_keys"] = document(layout)
     pages = Pages({"/": PAGE})
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-input-")), route=route)
+    host = Host(exe, work_folder("lb-input-"), route=route)
     marks: list[float] = []
     try:
         host.start()

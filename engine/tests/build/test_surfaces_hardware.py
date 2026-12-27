@@ -46,3 +46,22 @@ def test_scaling_must_stop_at_the_model_cores():
     hardware.check_scaling(checks, "flat", scaling((1, 1.0), (4, 3.9), (6, 4.1), (8, 4.0)), model)
     hardware.check_scaling(checks, "grows", scaling((1, 1.0), (4, 3.9), (6, 5.6), (8, 5.7)), model)
     assert [ok for _, ok in checks.items] == [True, False]
+
+
+def test_a_gain_in_one_measurement_is_judged_by_the_median_of_three():
+    model = {"device": {"cpu": {"cores": 4}}}
+    noisy = scaling((1, 1.0), (4, 2.0), (8, 4.0))
+    flat = scaling((1, 1.0), (4, 3.9), (8, 4.0))
+    taken = []
+
+    def measure():
+        taken.append(1)
+        return flat
+
+    checks = Checks()
+    hardware.check_scaling(checks, "flat at once", flat, model, measure)
+    assert taken == []
+    hardware.check_scaling(checks, "noisy once", noisy, model, measure)
+    assert len(taken) == hardware.REPEATS
+    hardware.check_scaling(checks, "grows every time", noisy, model, lambda: noisy)
+    assert [ok for _, ok in checks.items] == [True, True, False]

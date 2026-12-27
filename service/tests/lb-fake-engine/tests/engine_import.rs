@@ -11,6 +11,7 @@ use lb_service::Service;
 use lb_store::StoreLayout;
 use serde_json::json;
 use support::engine_bench::{Bench, bench, ok};
+use support::releases::publish_now;
 use support::{Client, client};
 
 #[tokio::test(flavor = "multi_thread")]
@@ -48,6 +49,25 @@ async fn an_import_updates_an_older_engine_first() {
         json!({"path": file.to_string_lossy()}),
     )
     .await;
+    assert_eq!(imported["engine_installed"], "158.0.8127.107", "{imported}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_import_on_a_computer_without_an_engine_gets_one_that_is_not_older() {
+    let recipient = bench("import-first").await;
+    let channel = &recipient.channel;
+    recipient.publish("158.0.8127.100");
+    publish_now(
+        &channel.folder,
+        &channel.base,
+        "158.0.8127.107",
+        1,
+        "careful",
+    );
+    let mut there = client(&recipient.server, &[]).await;
+    let file = exported_by_a_newer_sender(&recipient, &mut there).await;
+    let from = json!({"path": file.to_string_lossy()});
+    let imported = ok(&mut there, 6, "profiles.import", from).await;
     assert_eq!(imported["engine_installed"], "158.0.8127.107", "{imported}");
 }
 

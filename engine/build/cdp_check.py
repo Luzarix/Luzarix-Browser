@@ -14,7 +14,6 @@ import argparse
 import itertools
 import json
 import sys
-import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler
@@ -25,6 +24,7 @@ from context_check import PROFILE, Context
 from lbc_host import Host, Route
 from page_server import PageServer
 from tracer_check import MODEL
+from work_folder import work_folder
 
 PART = 512 * 1024
 LONG = 3_000_000
@@ -168,7 +168,7 @@ def failures(seen: dict) -> list[str]:
 def run(exe: Path, route: Route) -> dict:
     server = PageServer(Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-cdp-")), route=route)
+    host = Host(exe, work_folder("lb-cdp-"), route=route)
     try:
         host.start()
         host.open(PROFILE, json.loads(MODEL.read_text(encoding="utf-8")), host.profile_dir, ["about:blank"],

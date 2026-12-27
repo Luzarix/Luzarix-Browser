@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import ctypes
 import os
+import time
 from ctypes import wintypes
 from pathlib import Path
 
 FOLDER = "LB_STALLS"
 # PROCESS_QUERY_INFORMATION | PROCESS_VM_READ | PROCESS_DUP_HANDLE; MiniDumpNormal | MiniDumpWithThreadInfo.
 ACCESS, STACKS = 0x0400 | 0x0010 | 0x0040, 0x1000
+# A process that is just loading its libraries cannot be read for a moment.
+TRIES, PAUSE_S = 5, 0.3
 
 
 def write(pid: int, file: Path) -> bool:
@@ -30,12 +33,15 @@ def write(pid: int, file: Path) -> bool:
     # msvcrt gives the handle of a file Python has opened.
     import msvcrt  # noqa: PLC0415 (Windows only)
     try:
-        with open(file, "wb") as out:
-            written = dbghelp.MiniDumpWriteDump(process, pid, msvcrt.get_osfhandle(out.fileno()), STACKS, None, None,
-                                                None)
+        for attempt in range(TRIES):
+            time.sleep(PAUSE_S if attempt else 0)
+            with open(file, "wb") as out:
+                target = msvcrt.get_osfhandle(out.fileno())
+                if dbghelp.MiniDumpWriteDump(process, pid, target, STACKS, None, None, None):
+                    return True
     finally:
         kernel32.CloseHandle(wintypes.HANDLE(process))
-    return bool(written)
+    return False
 
 
 def save(processes: list[dict], question: str) -> list[Path]:

@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
@@ -25,6 +24,7 @@ from context_check import PROFILE, Context
 from lbc_host import Host, Route
 from page_server import PageServer
 from tracer_check import MODEL
+from work_folder import work_folder
 
 KINDS = ("dedicated", "shared", "service")
 # Every worker answers {ask: path} with what `fetch` got, {socket: path} when the socket is closed.
@@ -160,7 +160,7 @@ def run(exe: Path, route: Route) -> tuple[dict, str]:
     server = PageServer(Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     site = f"http://127.0.0.1:{server.server_port}"
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-workers-")), route=route)
+    host = Host(exe, work_folder("lb-workers-"), route=route)
     try:
         host.start()
         host.open(PROFILE, json.loads(MODEL.read_text(encoding="utf-8")), host.profile_dir, ["about:blank"],

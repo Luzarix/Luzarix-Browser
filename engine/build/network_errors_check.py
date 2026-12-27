@@ -11,12 +11,12 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 from pathlib import Path
 
 import common
 from lbc_host import EngineError, Host
 from local_gateway import LocalRoute
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000b330"
@@ -41,7 +41,7 @@ def error_of(host: Host, page: str, site: str) -> str:
 
 def run(exe: Path) -> dict[str, str]:
     route = LocalRoute(dict.fromkeys(SITES, {}), refusals={site: reply for site, (reply, _) in SITES.items()})
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-network-errors-")), route=route)
+    host = Host(exe, work_folder("lb-network-errors-"), route=route)
     try:
         host.start()
         host.open(PROFILE, json.loads(MODEL.read_text(encoding="utf-8")), host.profile_dir, ["about:blank"],

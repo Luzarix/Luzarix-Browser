@@ -223,6 +223,8 @@ export interface ServiceSettings {
   host_mode: "auto" | "isolated" | "pooled";
   pool_size: number;
   engine_updates: "auto" | "notify" | "off";
+  /** How an installed engine reaches the profiles. */
+  engine_pace: "step_by_step" | "at_once";
   /** `"latest"`, `"dev"` or an installed version. */
   default_engine: string;
   remote_access: { enabled: boolean; port?: number; all_interfaces: boolean; address?: string; origins?: string[] };

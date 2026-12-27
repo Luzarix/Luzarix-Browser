@@ -15,13 +15,13 @@ import argparse
 import json
 import math
 import sys
-import tempfile
 from pathlib import Path
 
 import common
 from engine_session import Pages
 from lbc_host import Host, Route
 from tracer_check import MODEL
+from work_folder import work_folder
 
 PROFILE = "00000000-0000-4000-8000-00000000b401"
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>frame</title><style>body{margin:0;height:100vh}</style><script>
@@ -71,7 +71,7 @@ def model_of(width: int, height: int, scale: float, window: dict | None) -> dict
 def look(exe: Path, route: Route, model: dict, fullscreen: bool) -> dict:
     """What the page reads, and with `fullscreen` what it reads there and afterwards."""
     site = Pages({"/": PAGE})
-    work = Path(tempfile.mkdtemp(prefix="lb-frame-"))
+    work = work_folder("lb-frame-")
     host = Host(exe, work / "host", route=route)
     try:
         host.start()

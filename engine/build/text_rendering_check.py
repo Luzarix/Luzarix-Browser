@@ -15,13 +15,13 @@ import hashlib
 import json
 import shutil
 import sys
-import tempfile
 from pathlib import Path
 
 import common
 from engine_session import Pages
 from lbc_host import Host, Route
 from surfaces_expect import decode_png
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PAGE = common.ENGINE / "tests" / "surfaces" / "text_rendering" / "page.html"
@@ -42,7 +42,7 @@ def model_with(text: dict | None) -> dict:
 
 def run(exe: Path, model: dict) -> dict | None:
     """One host with one context of `model`: the page's read-backs as SHA-256 of their pixels."""
-    work = Path(tempfile.mkdtemp(prefix="lb-text-"))
+    work = work_folder("lb-text-")
     pages = Pages({"/": PAGE.read_bytes()})
     route = Route()
     host = Host(exe, work / "host", route=route)

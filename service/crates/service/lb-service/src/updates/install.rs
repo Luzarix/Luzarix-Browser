@@ -1,27 +1,47 @@
-//! Installing engines for the API and the update policy: one install at a time, progress as events, old releases
-//! pruned (the previous one stays for a rollback).
+//! Installing engines for the API and the update policy: one install at a time, progress as events, and the releases
+//! no profile may need any more removed (one stays to go back to).
 
 use std::collections::HashSet;
 use std::sync::Arc;
 
 use lb_api::events::engine::EngineInstallProgress;
+use lb_api::methods::engines::choice::EngineChoice;
 use lb_api::methods::engines::info::EngineInfo;
+use lb_api::methods::engines::rollout::EngineWithdrawal;
+use lb_engine_store::channel::{ChannelReleases, choose, choose_first};
+use lb_engine_store::rollout::NoRelease;
 use lb_engine_store::store::folder_size;
-use lb_engine_store::{EngineInstall, UpdateError, UpdateProblem};
+use lb_engine_store::withdrawn::entry;
+use lb_engine_store::{EngineInstall, Rollout, UpdateError, UpdateProblem};
+use lb_formats::engine_manifest::EngineManifest;
 use lb_profile_schema::EngineVersion;
 
-use crate::service::Service;
+use crate::service::{SERVICE_VERSION, Service};
 
-/// The API view of an install.
-pub fn engine_info(service: &Service, install: &EngineInstall) -> EngineInfo {
-    let running = service
-        .runtime
-        .engines_in_use()
-        .into_iter()
-        .filter(|v| *v == install.version)
-        .count();
+/// The installed engines for the API, newest first.
+pub fn engine_infos(service: &Service) -> Vec<EngineInfo> {
+    let installs = service.runtime.engines.installs();
+    let rollout = super::rollout(service);
+    let info = |install| engine_info(service, &rollout, &installs, install);
+    installs.iter().map(info).collect()
+}
+
+/// One of the installed engines, as it is now.
+fn installed(service: &Service, install: &EngineInstall) -> EngineInfo {
+    let installs = service.runtime.engines.installs();
+    engine_info(service, &super::rollout(service), &installs, install)
+}
+
+fn engine_info(
+    service: &Service,
+    rollout: &Rollout,
+    installs: &[EngineInstall],
+    install: &EngineInstall,
+) -> EngineInfo {
+    let withdrawn = entry(&rollout.withdrawn, &install.version, install.build);
     EngineInfo {
         version: install.version.clone(),
+        build: install.build,
         channel: install.channel,
         installed_at: install.installed_at.unwrap_or_else(super::now),
         size_bytes: if install.folder.as_os_str().is_empty() {
@@ -29,37 +49,108 @@ pub fn engine_info(service: &Service, install: &EngineInstall) -> EngineInfo {
         } else {
             folder_size(&install.folder)
         },
-        running_profiles: u32::try_from(running).unwrap_or(u32::MAX),
+        running_profiles: u32::try_from(service.runtime.running_on(install)).unwrap_or(u32::MAX),
+        rollout: rollout.reach(installs, install),
+        withdrawn: withdrawn.map(|release| EngineWithdrawal {
+            reason: release.reason.clone(),
+        }),
     }
 }
 
-/// Installs the release `version` (or the newest one) from the channel.
+/// Removes the engines no profile may need any more; those that run or that the settings name stay.
+fn prune(service: &Service) {
+    let mut in_use: HashSet<EngineVersion> = service.runtime.engines_in_use().into_iter().collect();
+    if let EngineChoice::Version(named) = service.settings().default_engine {
+        in_use.insert(named);
+    }
+    let removed = service
+        .runtime
+        .engines
+        .prune(&super::rollout(service), &in_use);
+    for version in removed {
+        tracing::info!(version = %version.0, "an engine no profile needs any more was removed");
+    }
+}
+
+/// [`prune`] between two installs.
+pub async fn tidy(service: &Service) {
+    let _one_at_a_time = service.updates.installing.lock().await;
+    prune(service);
+}
+
+/// Why the channel has nothing to install: the release was taken back, refused, or is not there.
+fn nothing_to_install(releases: &ChannelReleases, version: Option<&EngineVersion>) -> UpdateError {
+    let taken_back = releases
+        .withdrawn
+        .iter()
+        .find(|release| Some(&release.version) == version);
+    if let Some(release) = taken_back {
+        return UpdateError::new(
+            UpdateProblem::NotFound,
+            NoRelease::Withdrawn(release.clone()).to_string(),
+        );
+    }
+    let what = version.map_or("release".to_string(), |v| format!("release {}", v.0));
+    let refused = releases
+        .refused
+        .first()
+        .map(|r| format!(" (refused: {r})"))
+        .unwrap_or_default();
+    let problem = if releases.refused.is_empty() {
+        UpdateProblem::NotFound
+    } else {
+        UpdateProblem::Signature
+    };
+    UpdateError::new(
+        problem,
+        format!("the channel has no {what} for this computer and service{refused}"),
+    )
+}
+
+/// The release an install asks for.
+#[derive(Debug, Clone, Copy)]
+pub enum Wanted<'a> {
+    /// The newest build of this version.
+    Version(&'a EngineVersion),
+    /// The newest one. A computer without an engine takes the newest that has reached every profile, as all of its
+    /// profiles will run on it; `used`: one that a profile which ran on this version may take.
+    Latest {
+        /// The highest version the profile ran on.
+        used: Option<&'a EngineVersion>,
+    },
+}
+
+/// The manifest of the release that is wanted, or why there is none.
+fn wanted_manifest<'r>(
+    service: &Service,
+    releases: &'r ChannelReleases,
+    wanted: Wanted<'_>,
+) -> Result<&'r EngineManifest, UpdateError> {
+    let first = service.runtime.engines.newest_usable().is_none();
+    let (manifest, version) = match wanted {
+        Wanted::Version(version) => {
+            let named = choose(releases, SERVICE_VERSION, Some(version));
+            (named, Some(version))
+        }
+        Wanted::Latest { used } if first => {
+            let rollout = super::rollout(service);
+            let manifest = choose_first(releases, SERVICE_VERSION, &rollout, used);
+            (manifest, None)
+        }
+        Wanted::Latest { .. } => (choose(releases, SERVICE_VERSION, None), None),
+    };
+    manifest.ok_or_else(|| nothing_to_install(releases, version))
+}
+
+/// Installs a release from the channel.
 pub async fn install_release(
     service: &Arc<Service>,
-    version: Option<&EngineVersion>,
+    wanted: Wanted<'_>,
 ) -> Result<EngineInfo, UpdateError> {
     let channel = service.updates.channel()?;
     let _one_at_a_time = service.updates.installing.lock().await;
-    let releases = channel.releases().await?;
-    let manifest =
-        lb_engine_store::channel::choose(&releases, crate::service::SERVICE_VERSION, version)
-            .ok_or_else(|| {
-                let what = version.map_or("release".to_string(), |v| format!("release {}", v.0));
-                let refused = releases
-                    .refused
-                    .first()
-                    .map(|r| format!(" (refused: {r})"))
-                    .unwrap_or_default();
-                let problem = if releases.refused.is_empty() {
-                    UpdateProblem::NotFound
-                } else {
-                    UpdateProblem::Signature
-                };
-                UpdateError::new(
-                    problem,
-                    format!("the channel has no {what} for this computer and service{refused}"),
-                )
-            })?;
+    let releases = super::releases::read(service).await?;
+    let manifest = wanted_manifest(service, &releases, wanted)?;
     let mut last_reported = 0u64;
     let events = service.events.clone();
     let reported = manifest.version.clone();
@@ -77,10 +168,9 @@ pub async fn install_release(
             }
         })
         .await?;
-    let in_use: HashSet<EngineVersion> = service.runtime.engines_in_use().into_iter().collect();
-    service.runtime.engines.prune(&in_use);
+    prune(service);
     crate::components::engine_installed(service);
-    Ok(engine_info(service, &install))
+    Ok(installed(service, &install))
 }
 
 /// Registers a local development build.
@@ -90,5 +180,5 @@ pub fn install_dev(
 ) -> Result<EngineInfo, UpdateError> {
     let install = service.runtime.engines.install_dev(build_dir)?;
     crate::components::engine_installed(service);
-    Ok(engine_info(service, &install))
+    Ok(installed(service, &install))
 }

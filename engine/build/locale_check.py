@@ -13,13 +13,13 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 from pathlib import Path
 
 import common
 from engine_session import Pages
 from lbc_host import Host, Route
 from tracer_check import MODEL
+from work_folder import work_folder
 
 PROFILE = "00000000-0000-4000-8000-00000000b223"
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>locale</title><form><input required id="field"></form><script>
@@ -50,7 +50,7 @@ CHROME = {
 def read(exe: Path, route: Route, locale: str) -> dict:
     """What the page reads in a context of `locale`."""
     site = Pages({"/": PAGE})
-    work = Path(tempfile.mkdtemp(prefix="lb-locale-"))
+    work = work_folder("lb-locale-")
     state = {"intl": {"app_locale": locale}}
     host_dir = work / "host"
     host_dir.mkdir()

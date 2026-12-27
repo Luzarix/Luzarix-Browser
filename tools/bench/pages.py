@@ -86,10 +86,14 @@ class PageServer(ThreadingHTTPServer):
 
 
 class Site:
-    """`with Site() as site: site.url("/shop/1")`."""
+    """`with Site() as site: site.url("/shop/1")`. `port`: that of an earlier site, whose storage the profiles have."""
+
+    def __init__(self, port: int = 0):
+        self.port = port
 
     def __enter__(self) -> "Site":
-        self.server = PageServer(("127.0.0.1", 0), Handler)
+        self.server = PageServer(("127.0.0.1", self.port), Handler)
+        self.port = self.server.server_port
         self.server.daemon_threads = True
         self.server.clients = []
         threading.Thread(target=self.server.serve_forever, daemon=True).start()

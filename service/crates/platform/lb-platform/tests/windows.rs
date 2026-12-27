@@ -2,6 +2,7 @@
 
 #![cfg(windows)]
 
+use std::os::windows::io::AsRawHandle;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -114,6 +115,25 @@ fn closing_the_group_ends_its_processes() {
         assert!(Instant::now() < deadline, "the child outlived its group");
         std::thread::sleep(Duration::from_millis(50));
     }
+}
+
+#[test]
+fn a_group_that_is_to_end_goes_before_ordinary_programs() {
+    use windows_sys::Win32::System::Threading::{GetPriorityClass, HIGH_PRIORITY_CLASS};
+
+    let group = ProcessGroup::new().expect("job");
+    let mut child = Command::new("ping")
+        .args(["-n", "60", "127.0.0.1"])
+        .stdout(Stdio::null())
+        .spawn()
+        .expect("spawn");
+    group.assign(&child).expect("assign");
+    group.hurry().expect("hurry");
+    // SAFETY: the handle belongs to `child`, which lives across the call.
+    let class = unsafe { GetPriorityClass(child.as_raw_handle().cast()) };
+    assert_eq!(class, HIGH_PRIORITY_CLASS);
+    drop(group);
+    child.wait().expect("ended with its group");
 }
 
 #[test]

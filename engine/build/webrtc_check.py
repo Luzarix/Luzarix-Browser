@@ -20,7 +20,6 @@ import json
 import re
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -29,6 +28,7 @@ from engine_session import Pages, end_processes
 from lbc_host import Host, Route
 from leak_check import own_addresses
 from stun_server import StunServer
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROBE = common.ENGINE / "tests" / "webrtc" / "probe.html"
@@ -93,7 +93,7 @@ def profile_folder(folder: Path, allowed: bool) -> Path:
 
 
 def engine_report(exe: Path, url: str, pages: Pages, allowed: bool) -> dict:
-    work = Path(tempfile.mkdtemp(prefix="lb-webrtc-"))
+    work = work_folder("lb-webrtc-")
     route = Route(300)
     host = Host(exe, work / "host", route=route)
     try:
@@ -108,7 +108,7 @@ def engine_report(exe: Path, url: str, pages: Pages, allowed: bool) -> dict:
 
 
 def chrome_report(exe: Path, url: str, pages: Pages, allowed: bool) -> dict:
-    work = Path(tempfile.mkdtemp(prefix="lb-webrtc-ref-"))
+    work = work_folder("lb-webrtc-ref-")
     profile_folder(work / "Default", allowed)
     subprocess.Popen([str(exe), f"--user-data-dir={work}", "--no-first-run", "--no-default-browser-check",
                       "--disable-field-trial-config", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

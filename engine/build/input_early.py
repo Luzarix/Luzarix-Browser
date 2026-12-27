@@ -9,12 +9,12 @@ The style sheet of the page comes late, which holds up its first paint for as lo
 from __future__ import annotations
 
 import json
-import tempfile
 import time
 from pathlib import Path
 
 from engine_session import Pages
 from lbc_host import EngineError, Host, Route
+from work_folder import work_folder
 
 PROFILE = "00000000-0000-4000-8000-00000000a03b"
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>early</title><script>
@@ -43,7 +43,7 @@ def run(exe: Path, route: Route, model: dict, late: float, steps: list) -> dict:
     """One page whose style sheet takes `late` seconds; the steps follow as soon as its first script ran."""
     pages = Pages({"/": PAGE, "/late.css": b"body{margin:0}"})
     pages.delays["/late.css"] = late
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-input-early-")), route=route)
+    host = Host(exe, work_folder("lb-input-early-"), route=route)
     try:
         host.start()
         host.open(PROFILE, model, host.profile_dir, [pages.url("/")], restore_session=False)

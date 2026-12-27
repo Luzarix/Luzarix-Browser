@@ -30,7 +30,6 @@ import secrets
 import shutil
 import sqlite3
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -40,6 +39,7 @@ import file_map
 from continuity_pages import FILLER_BYTES, FRAME, SHOP, Site
 from lbc_host import Host
 from surfaces_expect import expected
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000b206"
@@ -100,7 +100,7 @@ def model_seen(report: dict) -> bool:
 
 def stored(user_data: Path, database: str, question: str) -> list[bytes]:
     """The first column of every row that `question` finds in a database of the profile's network folder."""
-    folder = Path(tempfile.mkdtemp())
+    folder = work_folder()
     for part in (user_data / "Default" / "Network").glob(f"{database}*"):
         shutil.copy(part, folder)
     try:
@@ -167,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     args.exe = args.exe or common.dev_exe()
     args.out.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="lb-continuity-"))
+    work = work_folder("lb-continuity-")
     first, moved = work / "a" / "user-data", work / "b" / "user-data"
     key, site = secrets.token_bytes(32), Site(work)
     try:

@@ -110,7 +110,7 @@ request ids for 10 minutes).
 | -32002 | `not_supported` | no | This service, engine or computer cannot do it (yet); detail `local_only`: not over the network |
 | -32003 | `busy` | yes | Another operation holds the profile |
 | -32004 | `not_found` | no | No such profile, page, element, proxy, engine, download or contact |
-| -32005 | `engine_unavailable` | no | No engine can run the profile, or the engine stopped answering |
+| -32005 | `engine_unavailable` | no | No engine can run the profile, or the engine stopped answering; detail `engine_withdrawn`: the only one there is was taken back |
 | -32006 | `timeout` | yes | The operation did not finish in time |
 | -32007 | `resource` | no | Not enough disk space, memory or handles; also a result above the message limit |
 | -32008 | `incompatible` | no | API versions do not match, or the engine is older than the profile has used |
@@ -147,14 +147,14 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 |---|---|---|---|
 | `session` | `hello` | `HelloParams` → `HelloResult` | First on every connection |
 | `service` | `info` | — → `ServiceStatus` | Version, OS, data folder, counts, engines, clients, the Widevine module and the translation models the engines get |
-| | `settings.get`, `settings.set` | — / `{settings}` → `ServiceSettings` | Host mode, pool size, engine updates, default engine, remote access, IP-check services, GeoIP database, idle exit, Widevine, translation models |
+| | `settings.get`, `settings.set` | — / `{settings}` → `ServiceSettings` | Host mode, pool size, engine updates and how they reach the profiles (`engine_pace`), default engine, remote access, IP-check services, GeoIP database, idle exit, Widevine, translation models |
 | | `remote_access.status` | — → `RemoteAccessStatus` | Where the service listens to the network and with which certificate, or why it does not; its clients |
 | | `remote_access.token`, `remote_access.replace_token` | — → `{token}` | Local clients only; the first call makes the token, replacing it disconnects network clients |
 | | `shutdown` | `{stop_profiles?}` → `{}` | `busy` while profiles run, unless `stop_profiles`: they stop as with `profiles.stop`, all at once, and the answer comes when they have (30 s at most); nothing starts meanwhile |
-| `engines` | `list` | — → `EngineList` | Installed engines, newest first |
+| `engines` | `list` | — → `EngineList` | Installed engines, newest first; for a release how many profiles it has reached and when it reaches all of them (`rollout`), or that it was withdrawn and why ([engines.md](engines.md#step-by-step)) |
 | | `install` | `{version? \| dev_path?}` → `EngineInfo` | A signed release (latest by default) or a local development build as `dev`; `engine.install_progress` |
 | | `remove` | `{version, channel?}` → `{}` | `conflict` while profiles run on it |
-| | `check_updates` | — → `EngineUpdates` | |
+| | `check_updates` | — → `EngineUpdates` | The newest release installed and the newest one published, withdrawn ones left out |
 | `profiles` | `list` | `{status?, labels?, folder?, tags?, search?, after?, limit?}` → `ProfileList` | Summaries, paged |
 | | `get` | `{profile}` → `ProfileInfo` | `profile.json` + `state.json` + run status, creator, engine, CDP URL; `continuity` of an imported profile after its first start |
 | | `create` | `{meta, device?, locale?, network?, proxy_url?, behavior?, start?, automation?}` → `ProfileInfo` | `device`: `{"generate": {...}}` (default: like this computer) or `{"model": {...}}`; a fresh seed; `conflict` on a taken name |
@@ -235,7 +235,8 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `tracer.changed` | `{profile, page, watch, revision}` | Watched model changed |
 | `frames.stats` | `{profile, frames, fps, dropped, latency_ms}` | Once a second per frame delivery |
 | `proxy.health` | `{proxy, ok, latency_ms?, error?}` | A proxy in use stopped or started answering |
-| `engine.update_available` | `{version}` | Update policy `notify` |
+| `engine.update_available` | `{version, build}` | Update policy `notify`, once per release |
+| `engine.withdrawn` | `{version, build, reason?}` | An installed release was taken back: no profile moves to it any more ([engines.md](engines.md#withdrawn-releases)); once per release |
 | `engine.install_progress` | `{version, done_bytes, total_bytes?}` | |
 | `network.request` | `{profile, page?, worker?: {kind, url}, url, method, status?, resource_type, started_at, duration_ms?, from_cache, error?}` | After `network.log.subscribe` |
 

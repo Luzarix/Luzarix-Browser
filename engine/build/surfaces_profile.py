@@ -53,7 +53,8 @@ def text_as_in_chrome(model: dict) -> bool:
     return text.get("smoothing", "cleartype") == "cleartype" and text.get("pixel_structure", "rgb") == "rgb"
 
 
-def judge_values(checks: Checks, model: dict, exp: dict, stock: dict, mine: dict, again: dict) -> None:
+def judge_values(checks: Checks, model: dict, exp: dict, stock: dict, mine: dict, again: dict, measure) -> None:
+    """`measure`: a further run with the worker scaling, should the first one need repeating."""
     for label, run_ in [(LABEL, mine), (f"{LABEL} after a restart", again)]:
         check_values(checks, label, run_, exp)
         check_headers(checks, label, run_, stock, exp)
@@ -62,7 +63,7 @@ def judge_values(checks: Checks, model: dict, exp: dict, stock: dict, mine: dict
     check_page(checks, LABEL, mine, model)
     check_chrome_values(checks, LABEL, mine)
     check_hardware(checks, CONTEXTS, LABEL, mine, stock, model)
-    check_scaling(checks, LABEL, mine, model)
+    check_scaling(checks, LABEL, mine, model, measure)
     check_reported_quota(checks, model["device"].get("storage_gb"),
                          results(mine, "main").get("storage_quota") or {})
 
@@ -106,7 +107,7 @@ def judge(exe: Path, model: dict) -> dict:
     again = run(exe, model)
     position = run_geolocation(exe, model)
     checks = Checks()
-    judge_values(checks, model, exp, stock, mine, again)
+    judge_values(checks, model, exp, stock, mine, again, lambda: run(exe, model, scaling=True))
     judge_device(checks, model, stock, mine, again)
     check_geolocation(checks, model, position)
     items = left_native(checks.items, checks, model, stock, mine)

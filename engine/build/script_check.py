@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -23,6 +22,7 @@ import common
 from engine_session import Pages
 from lbc_host import Host, Route
 from tracer_check import MODEL
+from work_folder import work_folder
 
 PROFILE = "00000000-0000-4000-8000-00000000b423"
 POLICY = {"Content-Security-Policy": "default-src 'self'; script-src 'self'; report-uri /violation"}
@@ -136,7 +136,7 @@ def play(page: Page) -> dict:
 
 def run(exe: Path, route: Route) -> dict:
     site = Pages(SITE, {"/": POLICY})
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-script-")), route=route)
+    host = Host(exe, work_folder("lb-script-"), route=route)
     try:
         host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))

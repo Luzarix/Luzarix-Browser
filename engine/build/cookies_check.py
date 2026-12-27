@@ -11,13 +11,13 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 import time
 from pathlib import Path
 
 import common
 from engine_session import Pages
 from lbc_host import EngineError, Host, Route
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000c00c"
@@ -92,12 +92,12 @@ def main(argv: list[str] | None = None) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     pages = Pages({"/": FIRST, "/read": READ})
     route = Route()
-    host = Host(args.exe, Path(tempfile.mkdtemp(prefix="lb-cookies-host-")), route=route)
+    host = Host(args.exe, work_folder("lb-cookies-host-"), route=route)
     out: dict = {}
     try:
         host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))
-        user_data = Path(tempfile.mkdtemp(prefix="lb-cookies-")) / "user-data"
+        user_data = work_folder("lb-cookies-") / "user-data"
         host.open(PROFILE, model, user_data, [pages.url("/")], restore_session=False)
         page = host.wait_event("page.created", 60)["page"]["id"]
         if pages.wait(1, 60):

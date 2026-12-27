@@ -7,10 +7,29 @@ import type { Timestamp } from './common_3.ts';
 /** Where an engine build comes from. */
 export type EngineChannel = 'release' | 'dev';
 
+/** How many profiles a release has reached. */
+export interface EngineRollout {
+  /**
+   * The part of the profiles that may take it now, in per cent. 100 for the oldest installed release too: it
+   * takes every profile that no newer one has reached.
+   */
+  percent: number;
+  /** When it reaches every profile; absent once it does. */
+  everybody_at?: Timestamp | null;
+}
+
+/** A release that was taken back. */
+export interface EngineWithdrawal {
+  /** Why, in English. */
+  reason?: string | null;
+}
+
 /** An installed engine build. */
 export interface EngineInfo {
   /** Its Chromium version. */
   version: EngineVersion;
+  /** Luzarix build number of a release (`158.0.8127.107-lb2` is build 2). */
+  build?: number | null;
   /** Release or local development build. */
   channel: EngineChannel;
   /** When it was installed. */
@@ -19,9 +38,20 @@ export interface EngineInfo {
   size_bytes: number;
   /** Profiles running on it now. */
   running_profiles: number;
+  /** How many profiles a release has reached; absent for a withdrawn release and a development build. */
+  rollout?: EngineRollout | null;
+  /**
+   * Set when the release was taken back: no profile moves to it any more, and those that ran on it move to a
+   * newer one at their next start, or stay when there is none.
+   */
+  withdrawn?: EngineWithdrawal | null;
 }
 
-/** Params of `engines.install`: at most one of `version` and `dev_path`; neither means the latest release. */
+/**
+ * Params of `engines.install`: at most one of `version` and `dev_path`. Neither means the newest release; on a
+ * computer without an engine the newest one that has reached every profile (`engine_pace` of the settings), if
+ * there is one.
+ */
 export interface EngineInstallParams {
   /** A release version. */
   version?: EngineVersion | null;
@@ -57,14 +87,33 @@ export interface EngineRemoveParams {
 export interface EngineUpdateAvailable {
   /** The version. */
   version: EngineVersion;
+  /** Its Luzarix build number. */
+  build?: number | null;
 }
 
 /** Result of `engines.check_updates`. */
 export interface EngineUpdates {
-  /** Newest installed release. */
+  /** Newest installed release that was not withdrawn. */
   installed?: EngineVersion | null;
-  /** Newest published release. */
+  /** Its Luzarix build number. */
+  installed_build?: number | null;
+  /** Newest published release that was not withdrawn and that this service may install. */
   available?: EngineVersion | null;
+  /** Its Luzarix build number: a higher one of the same version is an update too. */
+  available_build?: number | null;
   /** When the channel was asked. */
   checked_at: Timestamp;
+}
+
+/**
+ * `engine.withdrawn`: an installed release was taken back, told once per release. No profile moves to it any
+ * more.
+ */
+export interface EngineWithdrawn {
+  /** The version. */
+  version: EngineVersion;
+  /** Its Luzarix build number. */
+  build: number;
+  /** Why, in English. */
+  reason?: string | null;
 }

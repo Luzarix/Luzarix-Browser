@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
@@ -23,6 +22,7 @@ from context_check import PROFILE, Context
 from lbc_host import Host, Route
 from page_server import PageServer
 from tracer_check import MODEL
+from work_folder import work_folder
 
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>rules</title><script>
 const ask = (path) => fetch(path, {cache: "no-store"}).then((r) => r.json(), () => "failed");
@@ -101,7 +101,7 @@ def failures(seen: dict) -> list[str]:
 def run(exe: Path, route: Route) -> dict:
     server = PageServer(Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-rules-")), route=route)
+    host = Host(exe, work_folder("lb-rules-"), route=route)
     try:
         host.start()
         host.open(PROFILE, json.loads(MODEL.read_text(encoding="utf-8")), host.profile_dir, ["about:blank"],

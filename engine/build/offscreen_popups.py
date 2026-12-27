@@ -16,7 +16,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -24,6 +23,7 @@ import common
 from engine_session import Pages, processes, top_level_windows
 from lbc_host import Host, Route
 from ring_picture import newest
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000a010"
@@ -92,7 +92,7 @@ def run(exe: Path, route: Route, name: str, out: Path) -> dict:
     folder = out / name
     folder.mkdir(parents=True, exist_ok=True)
     pages = Pages({"/": PAGE})
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-popups-")), route=route)
+    host = Host(exe, work_folder("lb-popups-"), route=route)
     shown: list[dict] = []
     dialogs: list[dict] = []
     looks: dict[str, bool] = {}

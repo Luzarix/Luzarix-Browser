@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -26,6 +25,7 @@ from menus_extension import EXTENSION_COLOUR, write_extension
 from offscreen_popups import on_screen
 from ring_picture import RingPicture, is_colour, middle_of, newest
 from tracer_check import MODEL
+from work_folder import work_folder
 
 PROFILE = "00000000-0000-4000-8000-00000000b423"
 PAGE_COLOUR = [10, 90, 200]
@@ -176,7 +176,7 @@ def extension(stage: Stage) -> dict:
 def run(exe: Path, route: Route, out: Path) -> dict:
     pages = Pages({"/": PAGE})
     # The host's processes are told by this folder's name.
-    folder = Path(tempfile.mkdtemp(prefix="lb-menus-"))
+    folder = work_folder("lb-menus-")
     added = write_extension(folder.with_name(f"{folder.name}-extension"))
     host = Host(exe, folder, ["--luzarix-window=offscreen", f"--load-extension={added}"], route=route)
     try:

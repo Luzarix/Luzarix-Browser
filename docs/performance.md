@@ -27,9 +27,10 @@ or correct them once, after that they only change by an ADR.
 `tools/bench/bench.py` runs an own service with five profiles on pages it serves itself and measures the start of a
 profile (its first one, which also looks up where its route comes out, apart from the later ones), the memory of a
 profile (private working set of every process of its engine, from one system snapshot), the latency of input, frames and
-the tracer, and what the service takes when idle, before and after the profiles. The targets are those of `isolated`,
-the process model in use. The throughput of the gateway, the frame ring and the validator is measured apart
-(`service/benches/`, criterion).
+the tracer, and what the service takes when idle, before and after the profiles. Memory is taken on Chrome's new tab,
+with which a profile starts, at `about:blank` and at a site; the new tab has no target, as it holds more than many a
+site in its first half minute. The targets are those of `isolated`, the process model in use. The throughput of the
+gateway, the frame ring and the validator is measured apart (`service/benches/`, criterion).
 
 ```
 python tools/bench/bench.py --out <folder> --hidden <folder>/bench.log --lbd <lbd.exe> --engine-exe <chrome.exe>
@@ -47,8 +48,15 @@ tabs, the tracer, and every minute one profile stops and another starts, the one
 comes back must find its data at the site and look like the same computer as the first time. A sample a minute goes to
 `samples.jsonl`; at the end `soak.json` says how much the service and the engines grew (last tenth of the run against the
 first, after ten minutes of warm-up), how many profiles crashed or came back changed, how many different computers the
-profiles look like, and whether an engine process stayed behind. It ends early when less than 10 % of the computer's
-memory is free.
+profiles look like, how long a profile took to stop and to start (usually and at the worst), and whether an engine
+process stayed behind. It ends early when less than 10 % of the computer's memory is free.
+
+`--pause-seconds` sets the pace: with 0.5 the profiles open three or four pages a second between them, which keeps the
+computer busy; with 5 about one, as twenty people would, and the computer stays usable.
+
+A run may be broken off: a file named `stop` in its folder ends it within a minute (exit code 2), and a power cut ends it
+at once. The same command with `--go-on` continues it with the same profiles for the rest of its hours. They must be
+recognised then, too, and growth is judged for every part of an hour or more by itself, as each has a service of its own.
 
 ## Failures
 

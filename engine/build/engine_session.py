@@ -14,7 +14,6 @@ import os
 import shutil
 import ssl
 import subprocess
-import tempfile
 import threading
 import time
 from collections.abc import Callable
@@ -26,6 +25,7 @@ from pathlib import Path
 
 import desktop_rights
 from page_server import PageServer
+from work_folder import work_folder
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -204,7 +204,7 @@ class Session:
     exe: Path
     args: list[str]
     desktop: str | None = None
-    profile: Path = field(default_factory=lambda: Path(tempfile.mkdtemp(prefix="lb-session-")))
+    profile: Path = field(default_factory=lambda: work_folder("lb-session-"))
     # Extra environment variables of the engine (the caller's environment plus these).
     env: dict[str, str] | None = None
     _desktop_handle: int = 0

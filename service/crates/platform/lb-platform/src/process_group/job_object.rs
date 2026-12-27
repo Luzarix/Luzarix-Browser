@@ -10,6 +10,9 @@ use windows_sys::Win32::System::JobObjects::{
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectBasicProcessIdList,
     JobObjectExtendedLimitInformation, QueryInformationJobObject, SetInformationJobObject,
 };
+use windows_sys::Win32::System::Threading::{
+    HIGH_PRIORITY_CLASS, OpenProcess, PROCESS_SET_INFORMATION, SetPriorityClass,
+};
 
 /// A group of processes; dropping it ends every process in it (and every process they started).
 #[derive(Debug)]
@@ -82,6 +85,22 @@ impl ProcessGroup {
         }
         let count = (list[0] >> 32).min(MOST_PROCESSES);
         Ok(list[1..=count].iter().map(|&pid| pid as u32).collect())
+    }
+
+    /// Lets the processes in the group now go before every ordinary program: for a group that is asked to end. Without
+    /// it a computer with no free processor takes a minute for the little work of ending; with it, a second.
+    pub fn hurry(&self) -> io::Result<()> {
+        for pid in self.pids()? {
+            // SAFETY: the handle is closed here; a process that has ended meanwhile gives none.
+            unsafe {
+                let process = OpenProcess(PROCESS_SET_INFORMATION, 0, pid);
+                if !process.is_null() {
+                    SetPriorityClass(process, HIGH_PRIORITY_CLASS);
+                    CloseHandle(process);
+                }
+            }
+        }
+        Ok(())
     }
 }
 

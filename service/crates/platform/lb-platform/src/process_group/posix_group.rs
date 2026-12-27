@@ -30,6 +30,11 @@ impl ProcessGroup {
     pub fn pids(&self) -> io::Result<Vec<u32>> {
         Err(io::ErrorKind::Unsupported.into())
     }
+
+    /// Lets a group that is asked to end go before other programs: not without the rights of root here.
+    pub fn hurry(&self) -> io::Result<()> {
+        Ok(())
+    }
 }
 
 impl Drop for ProcessGroup {

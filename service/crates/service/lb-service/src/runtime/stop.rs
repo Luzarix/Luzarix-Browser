@@ -52,13 +52,15 @@ pub(crate) async fn stop(service: &Arc<Service>, id: &ProfileId, timeout_ms: u32
     }
 }
 
-/// Marks a profile as stopping: its pages take no calls from now on. Gives the link of its engine, unless that is still
-/// starting, and a receiver that turns `true` on its exit; nothing when the profile does not run.
+/// Marks a profile as stopping: its pages take no calls from now on, and its engine goes before other programs, so that
+/// it ends in time on a busy computer too. Gives the link of its engine, unless that is still starting, and a receiver
+/// that turns `true` on its exit; nothing when the profile does not run.
 fn begin(service: &Service, id: &ProfileId) -> Option<(Option<EngineLink>, watch::Receiver<bool>)> {
     let hosts = service.runtime.hosts();
     let host = hosts.get(id)?;
     if !host.stopping.swap(true, Ordering::SeqCst) {
         announce(service, id, RunStatus::Stopping, host.engine.clone(), None);
+        host.hurry(id);
     }
     Some((host.link.clone(), host.exited.clone()))
 }

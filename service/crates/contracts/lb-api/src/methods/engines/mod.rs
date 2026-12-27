@@ -6,6 +6,7 @@ pub mod info;
 pub mod install;
 pub mod list;
 pub mod remove;
+pub mod rollout;
 
 use lb_rpc::CatalogEntry;
 

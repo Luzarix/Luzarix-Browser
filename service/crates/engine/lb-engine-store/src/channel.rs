@@ -1,14 +1,18 @@
 //! The release channel: `channel.json` lists manifest URLs (relative to it or absolute); each manifest must carry a
 //! valid signature of a release key. The list itself is not signed.
 
-use lb_formats::engine_manifest::{AssetKind, EngineAsset, EngineChannelIndex, EngineManifest};
+use lb_formats::engine_manifest::{
+    AssetKind, EngineAsset, EngineChannelIndex, EngineManifest, WithdrawnRelease,
+};
 use lb_profile_schema::EngineVersion;
 use lb_profile_schema::device::os::{CpuArch, OsName};
 use serde_json::Value;
 
 use crate::error::{UpdateError, UpdateProblem};
+use crate::rollout::{EVERYBODY, Rollout};
 use crate::store::PublicKey;
-use crate::versions::{engine_key, service_allows};
+use crate::versions::{engine_key, older, service_allows};
+use crate::withdrawn::entry;
 
 /// Most manifests read from one channel.
 pub const MAX_MANIFESTS: usize = 64;
@@ -31,6 +35,8 @@ pub struct ChannelReleases {
     pub manifests: Vec<EngineManifest>,
     /// `url: reason` of refused manifests.
     pub refused: Vec<String>,
+    /// Releases that were taken back.
+    pub withdrawn: Vec<WithdrawnRelease>,
 }
 
 fn network(what: &str, error: impl std::fmt::Display) -> UpdateError {
@@ -83,7 +89,10 @@ impl ReleaseChannel {
         }
         let index: EngineChannelIndex = serde_json::from_value(self.document(&self.index).await?)
             .map_err(|e| network("the channel list", e))?;
-        let mut releases = ChannelReleases::default();
+        let mut releases = ChannelReleases {
+            withdrawn: index.withdrawn,
+            ..ChannelReleases::default()
+        };
         for entry in index.manifests.iter().take(MAX_MANIFESTS) {
             let url = self.index.join(entry).map_err(|e| network(entry, e))?;
             match self.checked(&url).await {
@@ -130,15 +139,37 @@ pub fn engine_asset(manifest: &EngineManifest) -> Option<&EngineAsset> {
         .find(|a| a.kind == AssetKind::Engine && a.os == os && a.arch == arch)
 }
 
-/// The newest release this service may install (or the given version).
+/// The releases this service may install, newest first; one that was taken back never.
+fn installable<'a>(
+    releases: &'a ChannelReleases,
+    service_version: &str,
+) -> impl Iterator<Item = &'a EngineManifest> {
+    releases.manifests.iter().filter(move |m| {
+        service_allows(service_version, &m.min_service)
+            && engine_asset(m).is_some()
+            && entry(&releases.withdrawn, &m.version, Some(m.build)).is_none()
+    })
+}
+
+/// The newest release this service may install (or the newest build of the given version).
 pub fn choose<'a>(
     releases: &'a ChannelReleases,
     service_version: &str,
     version: Option<&EngineVersion>,
 ) -> Option<&'a EngineManifest> {
-    releases.manifests.iter().find(|m| {
-        version.is_none_or(|v| m.version == *v)
-            && service_allows(service_version, &m.min_service)
-            && engine_asset(m).is_some()
-    })
+    installable(releases, service_version).find(|m| version.is_none_or(|v| m.version == *v))
+}
+
+/// The first release of a computer: every profile will run on it, so the newest one that has reached every profile, and
+/// that a profile which `used` an engine may take. While there is none, the newest one.
+pub fn choose_first<'a>(
+    releases: &'a ChannelReleases,
+    service_version: &str,
+    rollout: &Rollout,
+    used: Option<&EngineVersion>,
+) -> Option<&'a EngineManifest> {
+    installable(releases, service_version)
+        .filter(|m| used.is_none_or(|used| !older(&m.version, used)))
+        .find(|m| rollout.share(Some(m.released_at), m.pace) == EVERYBODY)
+        .or_else(|| choose(releases, service_version, None))
 }

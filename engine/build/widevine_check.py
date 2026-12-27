@@ -17,13 +17,13 @@ import argparse
 import json
 import shutil
 import sys
-import tempfile
 from pathlib import Path
 
 import common
 import widevine_fetch
 from engine_session import Pages
 from lbc_host import Host, Route
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROBE = common.ENGINE / "tests" / "surfaces" / "eme" / "probe.html"
@@ -33,7 +33,7 @@ CERTIFICATE_REQUEST = 2  # bytes of a SignedMessage of the type SERVICE_CERTIFIC
 
 def run(exe: Path, cdm: Path | None) -> dict | None:
     """One host (with the CDM placed in its folder, or none): the probe page's report."""
-    work = Path(tempfile.mkdtemp(prefix="lb-widevine-"))
+    work = work_folder("lb-widevine-")
     host_dir = work / "host"
     host_dir.mkdir()
     if cdm:

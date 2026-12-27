@@ -6,12 +6,12 @@ from __future__ import annotations
 
 import copy
 import shutil
-import tempfile
 from pathlib import Path
 
 from engine_session import Pages
 from lbc_host import Host, Route
 from surfaces_run import ARGS, PROFILE, SURFACES, driver_env
+from work_folder import work_folder
 
 # A position for check models that carry none.
 SAMPLE = {"latitude": 40.7128, "longitude": -74.006, "accuracy_m": 35}
@@ -29,7 +29,7 @@ def run_geolocation(exe: Path, model: dict) -> dict | None:
     """What the probe page reported (None when it did not report)."""
     pages = Pages({"/": (SURFACES / "geolocation" / "probe.html").read_bytes()})
     route = Route()
-    work = Path(tempfile.mkdtemp(prefix="lb-geolocation-"))
+    work = work_folder("lb-geolocation-")
     host = Host(exe, work, args=ARGS[:2], env=driver_env(model), route=route)
     try:
         host.start()

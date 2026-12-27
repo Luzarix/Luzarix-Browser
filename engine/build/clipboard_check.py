@@ -13,13 +13,13 @@ import argparse
 import ctypes
 import json
 import sys
-import tempfile
 import time
 from pathlib import Path
 
 import common
 from engine_session import Pages
 from lbc_host import Host, Route
+from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000b406"
@@ -87,7 +87,7 @@ def play(host: Host, page: Page) -> dict:
 
 def run(exe: Path, route: Route) -> dict:
     pages = Pages({"/": PAGE})
-    host = Host(exe, Path(tempfile.mkdtemp(prefix="lb-clipboard-")), route=route)
+    host = Host(exe, work_folder("lb-clipboard-"), route=route)
     try:
         host.start()
         model = json.loads(MODEL.read_text(encoding="utf-8"))
