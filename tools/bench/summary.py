@@ -54,17 +54,17 @@ def regressions(measured: dict[str, float], before: dict[str, float]) -> list[st
             if name in measured and before.get(name) and measured[name] > before[name] * (1 + GROWTH_PERCENT / 100)]
 
 
-def long_run(samples: list[dict], crashes: int, orphans: int, changed: int) -> dict:
-    """The verdict of a long run. `samples`: {service_bytes, service_handles, engine_bytes, engine_handles, running},
-    taken while the wanted number of profiles ran; `changed`: profiles that came back without their data or with other
-    looks."""
-    series = {name: growth([sample[name] for sample in samples])
-              for name in ("service_bytes", "service_handles", "engine_bytes", "engine_handles")} if samples else {}
+def long_run(legs: list[list[dict]], crashes: int, orphans: int, changed: int) -> dict:
+    """The verdict of a long run. `legs`: for each part of it that ran without a break the samples {service_bytes,
+    service_handles, engine_bytes, engine_handles, running}, taken while the wanted number of profiles ran; the part
+    that grew most counts. `changed`: profiles that came back without their data or with other looks."""
+    series = {name: max(growth([sample[name] for sample in leg]) for leg in legs)
+              for name in ("service_bytes", "service_handles", "engine_bytes", "engine_handles")} if legs else {}
     faults = [f"{name} grew by {value:.1f} %" for name, value in series.items()
               if name.startswith("service") and value > GROWTH_PERCENT]
     faults += [f"{crashes} crashes"] if crashes else []
     faults += [f"{orphans} engine processes left after the end"] if orphans else []
     faults += [f"{changed} profiles came back changed"] if changed else []
-    faults += [] if samples else ["no samples"]
+    faults += [] if legs else ["no samples"]
     return {"growth_percent": {name: round(value, 2) for name, value in series.items()}, "crashes": crashes,
             "orphans": orphans, "changed": changed, "faults": faults}
