@@ -1,0 +1,22 @@
+{
+  "version": "159.0.8154.113",
+  "compared_with": null,
+  "base": {
+    "ungoogled": "f14b2da7fafc8546ae2b303fcbb5df360ecb04a3",
+    "ungoogled_windows": "605b889833622c8886334b148c7719ddaef1b856",
+    "launches": [
+      "off FencedFrames",
+      "off FencedFramesAPIChanges",
+      "off FencedFramesLocalUnpartitionedDataAccess",
+      "on AdjustIPv6FallbackTime:IPv6FallbackMax/1500ms/IPv6FallbackMin/50ms/IPv6FallbackRTTMultiplier/1%2E1/fallback_time/100ms/use_stale_connectors/true",
+      "on ConfigureQuicHints:quic_hints/google%2Ecom%2C443%2C443%2Cwww%2Egoogle%2Ecom%2C443%2C443",
+      "on EnableIntermediateDnsResults:IPv6FallbackMax/1500ms/IPv6FallbackMin/50ms/IPv6FallbackRTTMultiplier/1%2E1/fallback_time/100ms/use_stale_connectors/true",
+      "on GlobalPrivacyControlApi",
+      "on IPv6FallbackBasedOnRTT:IPv6FallbackMax/1500ms/IPv6FallbackMin/50ms/IPv6FallbackRTTMultiplier/1%2E1/fallback_time/100ms/use_stale_connectors/true",
+      "on InitialDelayForBrokenAlternativeService:InitialDelayForBrokenAlternativeServiceParam/10s/MaxDelayForBrokenAlternativeServiceParam/30m",
+      "on MaxDelayForBrokenAlternativeService:InitialDelayForBrokenAlternativeServiceParam/10s/MaxDelayForBrokenAlternativeServiceParam/30m",
+      "on OptimisticDnsForTcp:IPv6FallbackMax/1500ms/IPv6FallbackMin/50ms/IPv6FallbackRTTMultiplier/1%2E1/fallback_time/100ms/use_stale_connectors/true"
+    ]
+  },
+  "answers": []
+}

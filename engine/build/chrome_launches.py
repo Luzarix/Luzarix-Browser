@@ -7,8 +7,9 @@ country, locale, hardware, enterprise, Google-group or layer filter) and their e
 those the features pages can see (Blink's runtime features and the base features content maps onto them) and those servers
 can see (the network stack's, with their parameters). It writes `engine/src/luzarix/core/chrome/launches.h`, which the
 engine adds to its feature switches at start; `--check` says whether the file still lists what the seed launches.
+Three files of Chromium name those features: from the checked-out tree, or with `--remote` from Chromium's repository.
 
-Usage: python engine/build/chrome_launches.py [--root <work root>] [--seed <file>] [--check]
+Usage: python engine/build/chrome_launches.py [--root <work root>] [--seed <file>] [--remote] [--check]
 """
 
 from __future__ import annotations
@@ -19,10 +20,12 @@ import re
 import sys
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
 import common
+from drift_tree import Tree
 
 OUT = common.ENGINE / "src" / "luzarix" / "core" / "chrome" / "launches.h"
 SEED_URL = "https://clientservices.googleapis.com/chrome-variations/seed?osname=win&channel=stable&milestone={}"
@@ -134,12 +137,12 @@ def launches(seed: bytes, version: str) -> dict[str, Launch]:
     return found
 
 
-def web_visible(src: Path) -> set[str]:
+def web_visible(source: Callable[[str], str]) -> set[str]:
     """Blink's runtime features (and their base features) and the base features content maps onto them."""
-    blink = (src / "third_party/blink/renderer/platform/runtime_enabled_features.json5").read_text(encoding="utf-8")
+    blink = source("third_party/blink/renderer/platform/runtime_enabled_features.json5")
     names = set(re.findall(r'\bname:\s*"([A-Za-z0-9_]+)"', blink))
     names |= set(re.findall(r'\bbase_feature:\s*"([A-Za-z0-9_]+)"', blink))
-    content = (src / "content/child/runtime_features.cc").read_text(encoding="utf-8")
+    content = source("content/child/runtime_features.cc")
     return names | {name[1:] for name in re.findall(r"features::(k[A-Za-z0-9_]+)", content)}
 
 
@@ -190,10 +193,21 @@ def body(text_of_header: str) -> str:
     return text_of_header[text_of_header.index("#ifndef"):]
 
 
+def listed(text_of_header: str) -> list[str]:
+    """The features a written header names, as `on Name:param/value` or `off Name`."""
+    found = []
+    for state, part in zip(("on", "off"), re.split(r"\bkLaunchedO(?:n|ff)\b", text_of_header)[1:]):
+        # An entry may be several literals; the last one of it has the comma (one inside is written %2C).
+        rows = "".join(piece + end for piece, end in re.findall(r'"([^"]*)"(,?)', part))
+        found += [f"{state} {name}" for name in rows.split(",") if name]
+    return sorted(found)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", help="engine work root (the Chromium tree names the web-visible features)")
     parser.add_argument("--seed", type=Path, help="a seed file instead of downloading the current one")
+    parser.add_argument("--remote", action="store_true", help="read Chromium's files from its repository")
     parser.add_argument("--check", action="store_true", help="exit 1 when the header differs from the seed")
     args = parser.parse_args(argv)
     layout = common.layout_for(args.root)
@@ -201,8 +215,12 @@ def main(argv: list[str] | None = None) -> int:
     seed = args.seed.read_bytes() if args.seed else urllib.request.urlopen(
         SEED_URL.format(version.split(".")[0]), timeout=60).read()
     launched = launches(seed, version)
-    network = (layout.src / "net/base/features.cc").read_text(encoding="utf-8")
-    visible = web_visible(layout.src) | server_visible(network, launched)
+    remote = Tree(version, layout.root / "drift")
+
+    def source(path: str) -> str:
+        return (remote.text(path) or "") if args.remote else (layout.src / path).read_text(encoding="utf-8")
+
+    visible = web_visible(source) | server_visible(source("net/base/features.cc"), launched)
     found = {name: launch for name, launch in launched.items() if name in visible}
     made = header(found, version, text(message(seed), 1))
     for name, launch in sorted(found.items()):
