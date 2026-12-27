@@ -167,7 +167,7 @@ class Run:
 
     def gather(self) -> None:
         """The profiles of the run: those of its earlier legs, then those still missing."""
-        there = [profile["id"] for profile in self.browser.call("profiles.list")["profiles"]]
+        there = self.browser.profiles()
         lost = self.faces.keys() - set(there)
         if lost:
             self.changed += len(lost)

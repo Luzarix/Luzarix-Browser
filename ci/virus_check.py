@@ -2,9 +2,10 @@
 computers without a question. Run on GitHub's computers, before anything is published.
 
 Usage: python ci/virus_check.py <file or folder> ...
-Microsoft Defender gets its newest signatures, has to recognise the harmless test file every antivirus knows (a scan
-that finds nothing there proves nothing), and then looks at each path without changing it. Exit code 1 when it names a
-threat. A false alarm is reported to Microsoft as the maker of the file: docs/ci.md, "When an antivirus is wrong".
+Microsoft Defender gets its newest signatures and has to find the harmless test file every antivirus knows, laid into
+the deepest folder of what it is asked about: a scan that misses it proves nothing. Then it looks at each program by
+itself and at the whole path, without changing them. Exit code 1 when it names a threat. A false alarm is reported to
+Microsoft as the maker of the file: docs/ci.md, "When an antivirus is wrong".
 """
 
 from __future__ import annotations
@@ -23,6 +24,8 @@ HARMLESS = ("X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-", "ANTIVIRUS-TEST-FILE
 THREAT = re.compile(r"^\s*Threat\s*:\s*(.+?)\s*$", re.MULTILINE)
 CLEAN = "found no threats"
 SCAN_SECONDS = 20 * 60
+PROGRAMS = (".exe", ".dll")
+SAMPLE = "antivirus-sample.txt"
 
 Runner = Callable[[list[str]], str]
 
@@ -57,11 +60,28 @@ def threats(path: Path, ask: Runner) -> list[str]:
     return named
 
 
-def sees_viruses(ask: Runner) -> bool:
-    with tempfile.TemporaryDirectory() as folder:
-        sample = Path(folder) / "sample.txt"
+def sees_viruses(folder: Path, ask: Runner) -> bool:
+    """Whether a scan of `folder` finds the test file in the deepest folder below it."""
+    inside = [path for path in folder.rglob("*") if path.is_dir()]
+    sample = max([folder, *inside], key=lambda path: len(path.parts)) / SAMPLE
+    try:
         sample.write_text("".join(HARMLESS), encoding="ascii")
-        return bool(threats(sample, ask))
+        return bool(threats(folder, ask))
+    finally:
+        sample.unlink(missing_ok=True)
+
+
+def proven(path: Path, ask: Runner) -> bool:
+    if path.is_dir():
+        return sees_viruses(path, ask)
+    with tempfile.TemporaryDirectory() as folder:
+        return sees_viruses(Path(folder), ask)
+
+
+def parts(path: Path) -> list[Path]:
+    """What is asked about one by one: the programs of a folder, the largest first, and the folder as a whole."""
+    programs = [file for file in path.rglob("*") if file.suffix.lower() in PROGRAMS] if path.is_dir() else []
+    return [*sorted(programs, key=lambda file: -file.stat().st_size), path]
 
 
 def check(paths: list[Path], ask: Runner = run) -> int:
@@ -69,14 +89,15 @@ def check(paths: list[Path], ask: Runner = run) -> int:
     if missing or not paths:
         raise SystemExit(f"nothing to look at: {', '.join(missing) or 'no path given'}")
     print(ask(["-SignatureUpdate"]).strip().splitlines()[-1:], flush=True)
-    if not sees_viruses(ask):
-        raise SystemExit("Defender does not recognise the test file: its answers mean nothing here")
     alarms = 0
     for path in paths:
-        begun = time.monotonic()
-        named = threats(path, ask)
-        alarms += bool(named)
-        print(f"{path.name}: {', '.join(named) or 'clean'} ({time.monotonic() - begun:.0f} s)", flush=True)
+        if not proven(path, ask):
+            raise SystemExit(f"Defender does not find the test file in {path}: its answers mean nothing here")
+        for part in parts(path):
+            begun = time.monotonic()
+            named = threats(part, ask)
+            alarms += bool(named)
+            print(f"{part.name}: {', '.join(named) or 'clean'} ({time.monotonic() - begun:.1f} s)", flush=True)
     return 1 if alarms else 0
 
 

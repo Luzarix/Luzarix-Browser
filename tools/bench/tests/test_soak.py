@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import soak
+from browser import Browser
 from record import Record
 
 
@@ -18,9 +19,10 @@ class Engines:
     def create(self, name: str) -> str:
         return name
 
+    def profiles(self) -> list[str]:
+        return list(self.there)
+
     def call(self, method: str, profile: str = "", **_: object) -> dict | None:
-        if method == "profiles.list":
-            return {"profiles": [{"id": name} for name in self.there]}
         if method == "profiles.start":
             self.run.running.add(profile)
         if method == "profiles.stop":
@@ -102,3 +104,9 @@ def test_every_long_part_of_a_run_is_judged_after_its_warm_up():
     last = [sample(2, seconds) for seconds in range(7800, 14400, 600)]
     assert soak.legs(first + short + last) == [first[1:], last[1:]]
     assert soak.legs(short) == [short[1:]] and soak.legs([]) == []
+
+
+def test_a_run_of_more_than_a_page_of_profiles_goes_on_with_all_of_them():
+    asked = {}
+    browser = SimpleNamespace(call=lambda method, **params: asked.update(params) or {"profiles": [{"id": "a"}]})
+    assert Browser.profiles(browser) == ["a"] and asked == {"limit": 1000}
