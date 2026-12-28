@@ -28,6 +28,8 @@ function useFresh(arrived: boolean): boolean {
   return arrived && !passed;
 }
 
+const ofIndicator = (target: Element) => target.closest("[data-testid=downloads], [data-testid=downloads-details]") !== null;
+
 /** The engine and the program's updates, on every screen: a pill in the title bar, and its details under the pointer or by
  * a click. A failure somebody waits for opens them by itself. `engines`: the installed ones, newest first. */
 export function DownloadsIndicator({ engines, className }: { engines: string[]; className?: string }) {
@@ -35,7 +37,7 @@ export function DownloadsIndicator({ engines, className }: { engines: string[]; 
   const view = useEngineInstall();
   const { view: program } = useProgram();
   const now = standing(view, program?.update, useFresh(view.arrived), engines);
-  const peek = usePeek(view.failures);
+  const peek = usePeek(view.failures, ofIndicator);
   const pill = React.useRef<HTMLButtonElement>(null);
   if (!now) return null;
   return (

@@ -55,6 +55,7 @@ async function cancelling(cdp, shot) {
   await sleep(300);
   await shot("cancelled");
   await away(cdp);
+  passed("the details leave with the pointer, although the button under it is gone");
 }
 
 async function failing(cdp, shot, id) {
