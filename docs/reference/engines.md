@@ -6,13 +6,14 @@ is described by a signed manifest; the service trusts nothing that the release k
 - Schema: [`engines.schema.json`](engines.schema.json) — generated from the Rust crate `lb-formats`.
 - How releases are built, signed and published: [`ci.md`](../development/ci.md).
 - Examples: [`engines-manifest.json`](examples/engines-manifest.json),
-  [`engines-channel.json`](examples/engines-channel.json).
+  [`updates.json`](examples/updates.json).
 
 ## Version
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0 | 2026-12-04 | First version; channel list `channel.json`. |
+| 1.0 | 2026-12-04 | First version; channel list `channel.json` with the addresses of the manifests. |
+| 1.1 | 2026-12-28 | `updates.json` with the manifests themselves in place of `channel.json` ([ADR 0023](../development/adr/0023-one-release-for-a-version.md)). |
 
 ## Versions of an engine
 
@@ -29,7 +30,7 @@ libraries) has its own semver version; `min_service` names the oldest service th
 | `released_at` | When the release came out (not when it was built): its share of the profiles grows from then on |
 | `pace` | How fast it reaches the profiles: `careful` (the default when missing) or `quick`; see [Step by step](#step-by-step) |
 | `min_service` | Oldest service version (semver) |
-| `assets` | `name`, `kind` (`engine`, `symbols`, `file_map`), `os`, `arch`, `size`, `sha256`, `url` |
+| `assets` | `name`, `kind` (`engine`, `symbols`; `file_map` in the first release only), `os`, `arch`, `size`, `sha256`, `url` |
 | `signature` | Ed25519 signature of the release key, over the canonical JSON without `signature` (as in [`transfer.md`](transfer.md)) |
 
 The release key lives only in the project's secret store and in the release pipeline; its public half is built into
@@ -39,26 +40,29 @@ is never a signer. A release no built-in key signed is refused.
 
 ## Channel
 
-A channel is a folder of files on any HTTPS server: `channel.json` lists the manifests, the manifests name their
-assets by absolute URL.
+`updates.json` is the one document an installed program asks for newer versions: a file of the latest release at
+`https://github.com/Luzarix/Luzarix-Browser/releases/latest/download/updates.json`. At its top it holds the update of the
+program itself, as Tauri's updater reads it (`version`, `notes`, `pub_date`, `platforms`;
+[installer.md](../development/installer.md)); the updater passes over the rest. The service reads the member `engine`:
 
 | Member | Meaning |
 |---|---|
 | `format` | `"lbe/1"` |
-| `manifests` | Manifest URLs, relative to `channel.json` or absolute |
-| `withdrawn` | Optional: releases that were taken back, each `{version, build, reason?}`; the reason is one English sentence for the user |
+| `manifests` | The signed manifests of the engines on offer. An engine that did not change with a version stays in the release it came with, and its manifest names it there |
+| `withdrawn` | Optional: engines that were taken back, each `{version, build, reason?}`; the reason is one English sentence for the user |
+| `source` | Optional, for the pipeline: what the newest engine was built from (`commit`, `inputs`) |
 
-A service passes over members of the list it does not know: installed services read lists that are written years later.
+A service passes over members it does not know: installed services read documents that are written years later.
 
-The list is not signed: every manifest carries its own signature, and a manifest that fails its check is skipped
-(its URL and reason are reported). At most 64 manifests are read; a list or manifest larger than 1 MiB is refused.
-`LB_ENGINE_CHANNEL` names another channel (a mirror); its manifests still need a built-in release key. Downloads use
-the TLS of the OS (SChannel, Security.framework) with the system proxy settings: integrity comes from the signed
-manifest, not from the connection.
+The document is not signed: every manifest carries its own signature, and a manifest that fails its check is skipped (its
+engine and the reason are reported). At most 64 manifests are read; a document larger than 1 MiB is refused.
+`LB_ENGINE_CHANNEL` names another address (a mirror on any HTTPS server); its manifests still need a built-in release
+key. Downloads use the TLS of the OS (SChannel, Security.framework) with the system proxy settings: integrity comes from
+the signed manifest, not from the connection.
 
 ## Installation and updates
 
-1. The service fetches the channel's list of manifests, checks each signature, and picks the newest engine for its
+1. The service reads `updates.json`, checks the signature of each manifest, and picks the newest engine for its
    OS and architecture that its own version may install.
 2. It downloads the `engine` asset into `engines/.downloads/<name>.part` (never more bytes than the manifest's
    `size`), checks size and SHA-256, and unpacks it into a staging folder, which is renamed to
@@ -119,7 +123,7 @@ every profile (`rollout.everybody_at`).
 
 ## Withdrawn releases
 
-A release that turns out to be recognisable is taken back by naming it in `withdrawn` of `channel.json`. The service
+A release that turns out to be recognisable is taken back by naming it in `withdrawn` of `updates.json`. The service
 keeps that list on the disk (`engines/withdrawn.json`) after every reading of the channel, so that it counts without a
 network too:
 
@@ -134,7 +138,7 @@ network too:
   `engine_withdrawn`) until there is another one. The next check installs the newest release that was not withdrawn.
 
 A release that is no longer named there counts again: an entry goes only when it was a mistake, for a computer may come
-back after years. The list is not signed: whoever can change `channel.json` can hide a withdrawal or make one up, but
+back after years. The list is not signed: whoever can change `updates.json` can hide a withdrawal or make one up, but
 never bring an engine onto a computer that the release key did not sign. With `engine_updates` `off` the service does
 not read the channel and does not learn of a withdrawal.
 

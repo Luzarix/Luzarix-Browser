@@ -13,10 +13,9 @@ pub const RELEASE_KEYS: &[PublicKey] = &[[
     0x37, 0x1c, 0xee, 0xc1, 0xf2, 0x3a, 0x81, 0x64, 0x69, 0x40, 0x0a, 0x5f, 0xe0, 0xdb, 0x5e, 0xe5,
 ]];
 
-/// URL of the release channel's `channel.json`: the rolling release `engine-channel` of the project's repository.
-pub const RELEASE_CHANNEL_URL: Option<&str> = Some(
-    "https://github.com/Luzarix/Luzarix-Browser/releases/download/engine-channel/channel.json",
-);
+/// URL of the release channel: `updates.json` of the newest release of the project's repository.
+pub const RELEASE_CHANNEL_URL: Option<&str> =
+    Some("https://github.com/Luzarix/Luzarix-Browser/releases/latest/download/updates.json");
 
 /// Environment variable with another channel URL (a mirror or a test channel); manifests still need a release key.
 pub const CHANNEL_VARIABLE: &str = "LB_ENGINE_CHANNEL";

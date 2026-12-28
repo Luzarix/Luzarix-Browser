@@ -29,3 +29,4 @@ supersedes them.
 | [0020](0020-a-dense-hour-instead-of-a-day.md) | Before a release: every failure case with 100 starts and stops, then 70 dense minutes with 120 profiles, instead of 24 hours |
 | [0021](0021-an-engine-download-can-be-ended.md) | `engines.cancel_install` ends the download of an engine that runs now; the leaving of a client does not, because others may wait for the same one |
 | [0022](0022-a-visible-window-has-the-profile-s-screen.md) | Pages of a window on the desktop see the profile's screen too: the generator draws one the monitor can be, the service starts the host at its scale, the engine tells pages of it and keeps the window to it |
+| [0023](0023-one-release-for-a-version.md) | A version is one release on GitHub with the installer, its engine and `updates.json`, which the program and the service both read; its text is a section of `CHANGELOG.md` |

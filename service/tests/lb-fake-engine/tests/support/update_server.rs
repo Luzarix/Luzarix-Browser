@@ -39,9 +39,9 @@ impl UpdateServer {
         }
     }
 
-    /// The URL of the channel list.
+    /// The URL of the list of releases.
     pub fn channel_url(&self) -> String {
-        format!("{}channel.json", self.base)
+        format!("{}updates.json", self.base)
     }
 }
 

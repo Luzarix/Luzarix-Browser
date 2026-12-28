@@ -51,11 +51,24 @@
     "assets",
     "signature"
   ],
-  "description": "The manifest of one engine release (`engine-<version>.json` in the release channel).",
+  "description": "The manifest of one engine release.",
   "title": "lbe/1 — Luzarix Browser engine release manifest",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
-    "EngineChannelIndex": {
+    "ReleaseUpdates": {
+      "type": "object",
+      "properties": {
+        "engine": {
+          "$ref": "#/$defs/EngineReleases",
+          "description": "The engine releases."
+        }
+      },
+      "required": [
+        "engine"
+      ],
+      "description": "`updates.json`, the one document an installed program asks for newer versions. Its other members belong to the update\nof the program itself (Tauri's static format)."
+    },
+    "EngineReleases": {
       "type": "object",
       "properties": {
         "format": {
@@ -65,9 +78,9 @@
         "manifests": {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/EngineManifest"
           },
-          "description": "Manifest URLs, newest first by convention (the service sorts them itself)."
+          "description": "The signed manifests, newest first by convention (the service sorts them itself). They stay as they came until\ntheir signature is checked: one that is not valid does not spoil the others."
         },
         "withdrawn": {
           "type": "array",
@@ -81,7 +94,7 @@
         "format",
         "manifests"
       ],
-      "description": "The list of releases of a channel (`channel.json`): manifest URLs, relative to the list or absolute. The list is\nnot signed: every manifest carries its own signature. Members a service does not know are passed over: installed\nservices read lists that are written years later."
+      "description": "The engine releases a service may choose from. The list is not signed: every manifest carries its own signature.\nMembers a service does not know are passed over: installed services read lists that are written years later."
     },
     "EngineManifestFormat": {
       "oneOf": [
@@ -93,32 +106,60 @@
       ],
       "description": "Format tag of an engine manifest."
     },
-    "WithdrawnRelease": {
+    "EngineManifest": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
+        "format": {
+          "$ref": "#/$defs/EngineManifestFormat",
+          "description": "Always `\"lbe/1\"`."
+        },
         "version": {
           "$ref": "#/$defs/EngineVersion",
-          "description": "Its Chromium version."
+          "description": "Chromium version of the build."
         },
         "build": {
           "type": "integer",
           "format": "uint32",
           "minimum": 1,
-          "description": "Its Luzarix build number."
+          "description": "Luzarix build number for this Chromium version (`158.0.8127.107-lb2` is build 2)."
         },
-        "reason": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Why, in one English sentence for the user."
+        "released_at": {
+          "$ref": "#/$defs/Timestamp",
+          "description": "Release time."
+        },
+        "pace": {
+          "$ref": "#/$defs/ReleasePace",
+          "description": "How fast it reaches the profiles of a computer.",
+          "default": "careful"
+        },
+        "min_service": {
+          "type": "string",
+          "description": "Oldest service version that may install it (semver)."
+        },
+        "assets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EngineAsset"
+          },
+          "description": "Files of the release.",
+          "minItems": 1
+        },
+        "signature": {
+          "$ref": "#/$defs/Signature",
+          "description": "Signature of the release key."
         }
       },
       "required": [
+        "format",
         "version",
-        "build"
+        "build",
+        "released_at",
+        "min_service",
+        "assets",
+        "signature"
       ],
-      "description": "A release that was taken back."
+      "description": "The manifest of one engine release."
     },
     "EngineVersion": {
       "type": "string",
@@ -206,7 +247,7 @@
         {
           "type": "string",
           "const": "file_map",
-          "description": "The profile file map of this version (`profile-files.json`)."
+          "description": "The profile file map of the engine: a file of the first release only, since then a part of the service."
         }
       ],
       "description": "Kind of release file."
@@ -281,6 +322,33 @@
         }
       ],
       "description": "Signature algorithm."
+    },
+    "WithdrawnRelease": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/EngineVersion",
+          "description": "Its Chromium version."
+        },
+        "build": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "description": "Its Luzarix build number."
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why, in one English sentence for the user."
+        }
+      },
+      "required": [
+        "version",
+        "build"
+      ],
+      "description": "A release that was taken back."
     }
   },
   "$id": "urn:luzarix-browser:lbe:1"

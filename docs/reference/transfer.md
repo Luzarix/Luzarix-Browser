@@ -82,7 +82,7 @@ shows who signed (key fingerprint; a known or trusted contact) and that nothing 
 
 ## File map
 
-`engine/profile-files.json` (`lbx-files/1`) is published with every engine version: rules (first match wins) that
+`engine/profile-files.json` (`lbx-files/1`) is part of the service: rules (first match wins) that
 put each file of a Chromium profile into a **class** and a transfer **part**. Globs are relative to the profile's
 `user-data` folder (the browser profile is `Default/`); `*` matches within a name, `**` across folders.
 
