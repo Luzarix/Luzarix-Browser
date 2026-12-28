@@ -1,0 +1,27 @@
+# Changelog
+
+What changes in each version of Luzarix Browser. An installed program updates itself.
+
+## Unreleased
+
+### New
+
+- Folders in the list of profiles: create, rename and delete them, and drag profiles into them.
+- Progress of the browser engine's download. A profile started meanwhile opens by itself when it is done.
+- Messages of the manager can be copied.
+
+### Improved
+
+- The browser uses Chrome's built-in key pins and lists of revoked certificates.
+- The client libraries find the installed program by themselves.
+
+## 0.1.0 - 2026-12-28
+
+### New
+
+- First public version: a manager for browser profiles, each with its own fingerprint, cookies, storage and proxy.
+- Fingerprints are set in the browser engine itself, Chromium 159. No scripts are added to pages.
+- HTTP and SOCKS proxies, with a check of the address, the country and the delay.
+- Profiles move to another computer in an encrypted file, with their signed-in sites.
+- A local API with clients for Python, TypeScript, Go and Rust, support for Playwright and Puppeteer, and an MCP server.
+- The program and the browser engine update themselves.

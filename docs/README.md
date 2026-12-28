@@ -6,7 +6,7 @@
 |---|---|
 | [First steps](guides/first-steps.md) | Install, create a profile, add a proxy, move a profile, uninstall |
 | [Privacy](privacy.md) | Every connection the program makes by itself |
-| [Release notes](releases/) | What is in each version |
+| [Changelog](../CHANGELOG.md) | What is new in each version |
 
 ## Using it from your own program
 
@@ -27,7 +27,7 @@
 | [Page model](reference/tracer.md) | How a page is read, `lbt/1` |
 | [Frames](reference/frames.md) | Shared memory, GPU textures and the video stream |
 | [Transfer](reference/transfer.md) | The `.lbprofile` file, `lbx/1` |
-| [Engines](reference/engines.md) | Versions, updates, the release channel |
+| [Engines](reference/engines.md) | Versions, updates, `updates.json` |
 | [Engine control](reference/control.md) | The channel between the service and the engine, `lbc/1` |
 
 The JSON Schemas beside these documents are generated from the Rust types; [`examples/`](reference/examples/) holds
@@ -38,7 +38,7 @@ documents and recorded sessions that the tests check against them.
 | Document | Contents |
 |---|---|
 | [Contributing](../CONTRIBUTING.md) | Build, checks, rules of the code |
-| [Builds and releases](development/ci.md) | How GitHub Actions builds, checks and publishes the engine |
+| [Builds and releases](development/ci.md) | How GitHub Actions builds and checks the engine and publishes a version |
 | [Installer](development/installer.md) | The installer and the updates of the program |
 | [Performance](development/performance.md) | Targets, benchmarks, load and failure tests |
 | [Decisions](development/adr/README.md) | Architecture decision records |
