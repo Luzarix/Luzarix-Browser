@@ -1,8 +1,7 @@
-"""Whether an engine build run goes on, and what the release notes carry back to the next nightly run."""
+"""Whether an engine build run goes on."""
 
 from __future__ import annotations
 
-import ci_channel as channel
 import ci_plan
 
 SAME = "ab" * 32
@@ -34,16 +33,13 @@ def test_the_nightly_run_rests_while_releases_are_held_back():
     assert ci_plan.decide("workflow_dispatch", "", busy=False, inputs=SAME, released=None, publishing=False)[0]
 
 
-def test_the_newest_engine_release_is_found_by_version_and_build():
-    tags = ["engine-channel", "v1.0.0", "engine-158.0.8127.107-lb9", "engine-159.0.8154.58-lb2",
-            "engine-159.0.8154.58-lb10"]
-    assert ci_plan.newest_release(tags) == "engine-159.0.8154.58-lb10"
-    assert ci_plan.newest_release(["engine-channel"]) is None
-
-
-def test_the_notes_carry_the_inputs_hash_the_nightly_run_compares():
-    notes = ci_plan.notes_text(SAME, "| Check | Result |", "159.0.8154.58")
-    assert channel.inputs_in(notes) == SAME and "| Check | Result |" in notes
+def test_the_nightly_run_compares_with_what_the_newest_engine_was_made_of(monkeypatch):
+    monkeypatch.setattr(ci_plan, "releases", lambda repository: [])
+    monkeypatch.setattr(ci_plan, "latest_tag", lambda repository, listed: "v0.1.1")
+    monkeypatch.setattr(ci_plan, "updates", lambda repository, tag: {"engine": {"source": {"inputs": SAME}}})
+    assert ci_plan.released_inputs("o/r") == SAME
+    monkeypatch.setattr(ci_plan, "updates", lambda repository, tag: None)
+    assert ci_plan.released_inputs("o/r") is None
 
 
 class FakeGh:
@@ -76,7 +72,7 @@ def test_a_finished_older_run_does_not_block(monkeypatch):
 def test_a_run_that_only_checks_its_package_does_not_block(monkeypatch):
     runs = '[{"databaseId": 5, "status": "in_progress"}]'
     checking = ('{"jobs": [{"name": "plan", "status": "completed"}, {"name": "stage", "status": "completed"}, '
-                '{"name": "release / release", "status": "in_progress"}]}')
+                '{"name": "check / checks 1", "status": "in_progress"}]}')
     monkeypatch.setattr(ci_plan, "gh", FakeGh({"run list": runs, "run view": checking}))
     assert ci_plan.other_runs_active("o/r", 9) is False
     building = checking.replace('"stage", "status": "completed"', '"stage", "status": "in_progress"')

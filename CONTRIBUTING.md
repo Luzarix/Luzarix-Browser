@@ -60,6 +60,7 @@ rules of the code, the links in the documents, licences, and a scan for keys and
 
 ## Commits
 
-Describe what changes for the reader of the history. Contributions are accepted under the
+Describe what changes for the reader of the history. A change that people who use the program notice gets a short line under
+"Unreleased" in [CHANGELOG.md](CHANGELOG.md). Contributions are accepted under the
 [Developer Certificate of Origin](https://developercertificate.org/): sign off every commit with `git commit -s`. There
 is no contributor licence agreement.

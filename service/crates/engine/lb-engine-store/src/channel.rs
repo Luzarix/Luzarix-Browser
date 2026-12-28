@@ -1,8 +1,8 @@
-//! The release channel: `channel.json` lists manifest URLs (relative to it or absolute); each manifest must carry a
-//! valid signature of a release key. The list itself is not signed.
+//! The release channel: `updates.json` holds the manifests of the engine releases (its member `engine`); each must carry
+//! a valid signature of a release key. The document itself is not signed.
 
 use lb_formats::engine_manifest::{
-    AssetKind, EngineAsset, EngineChannelIndex, EngineManifest, WithdrawnRelease,
+    AssetKind, EngineAsset, EngineManifest, ReleaseUpdates, WithdrawnRelease,
 };
 use lb_profile_schema::EngineVersion;
 use lb_profile_schema::device::os::{CpuArch, OsName};
@@ -17,13 +17,13 @@ use crate::withdrawn::entry;
 /// Most manifests read from one channel.
 pub const MAX_MANIFESTS: usize = 64;
 
-/// Largest manifest or channel list, bytes.
+/// Largest `updates.json`, bytes.
 pub const MAX_DOCUMENT: usize = 1 << 20;
 
 /// A release channel with the keys trusted for it.
 #[derive(Debug, Clone)]
 pub struct ReleaseChannel {
-    index: reqwest::Url,
+    updates: reqwest::Url,
     trusted: Vec<PublicKey>,
     pub(crate) client: reqwest::Client,
 }
@@ -33,7 +33,7 @@ pub struct ReleaseChannel {
 pub struct ChannelReleases {
     /// Valid, trusted manifests.
     pub manifests: Vec<EngineManifest>,
-    /// `url: reason` of refused manifests.
+    /// `engine <version>-lb<build>: reason` of refused manifests.
     pub refused: Vec<String>,
     /// Releases that were taken back.
     pub withdrawn: Vec<WithdrawnRelease>,
@@ -43,40 +43,64 @@ fn network(what: &str, error: impl std::fmt::Display) -> UpdateError {
     UpdateError::new(UpdateProblem::Network, format!("{what}: {error}"))
 }
 
+/// What a manifest calls itself, for the message that refuses it.
+fn name_of(document: &Value) -> String {
+    let version = document["version"].as_str().unwrap_or("?");
+    format!("engine {version}-lb{}", document["build"])
+}
+
+fn checked(document: Value, trusted: &[PublicKey]) -> Result<EngineManifest, UpdateError> {
+    lb_signing::verify_trusted(&document, trusted)
+        .map_err(|e| UpdateError::new(UpdateProblem::Signature, e.to_string()))?;
+    serde_json::from_value(document)
+        .map_err(|e| UpdateError::new(UpdateProblem::Signature, e.to_string()))
+}
+
+/// The manifests of a list that a trusted key signed, newest first, and why the others were refused.
+fn releases_of(updates: ReleaseUpdates, trusted: &[PublicKey]) -> ChannelReleases {
+    let mut releases = ChannelReleases {
+        withdrawn: updates.engine.withdrawn,
+        ..ChannelReleases::default()
+    };
+    for document in updates.engine.manifests.into_iter().take(MAX_MANIFESTS) {
+        let name = name_of(&document);
+        match checked(document, trusted) {
+            Ok(manifest) => releases.manifests.push(manifest),
+            Err(error) => releases.refused.push(format!("{name}: {error}")),
+        }
+    }
+    releases
+        .manifests
+        .sort_by_key(|m| std::cmp::Reverse(engine_key(&m.version, Some(m.build))));
+    releases
+}
+
 impl ReleaseChannel {
-    /// A channel at `index_url` trusting `trusted` keys.
-    pub fn new(index_url: &str, trusted: Vec<PublicKey>) -> Result<ReleaseChannel, UpdateError> {
-        let index = reqwest::Url::parse(index_url).map_err(|e| network("the channel URL", e))?;
+    /// The channel whose `updates.json` is at `url`, trusting `trusted` keys.
+    pub fn new(url: &str, trusted: Vec<PublicKey>) -> Result<ReleaseChannel, UpdateError> {
+        let updates = reqwest::Url::parse(url).map_err(|e| network("the channel URL", e))?;
         let client = reqwest::Client::builder()
             .user_agent(concat!("lbd/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(std::time::Duration::from_secs(20))
             .build()
             .map_err(|e| network("the HTTP client", e))?;
         Ok(ReleaseChannel {
-            index,
+            updates,
             trusted,
             client,
         })
     }
 
-    async fn document(&self, url: &reqwest::Url) -> Result<Value, UpdateError> {
-        let response = self
-            .client
-            .get(url.clone())
-            .send()
-            .await
-            .map_err(|e| network(url.as_str(), e))?;
-        let response = response
-            .error_for_status()
-            .map_err(|e| network(url.as_str(), e))?;
-        let bytes = response
-            .bytes()
-            .await
-            .map_err(|e| network(url.as_str(), e))?;
+    async fn document(&self) -> Result<ReleaseUpdates, UpdateError> {
+        let failed = |error: reqwest::Error| network(self.updates.as_str(), error);
+        let request = self.client.get(self.updates.clone());
+        let response = request.send().await.map_err(failed)?;
+        let response = response.error_for_status().map_err(failed)?;
+        let bytes = response.bytes().await.map_err(failed)?;
         if bytes.len() > MAX_DOCUMENT {
-            return Err(network(url.as_str(), "larger than 1 MiB"));
+            return Err(network(self.updates.as_str(), "larger than 1 MiB"));
         }
-        serde_json::from_slice(&bytes).map_err(|e| network(url.as_str(), e))
+        serde_json::from_slice(&bytes).map_err(|e| network(self.updates.as_str(), e))
     }
 
     /// Reads the channel: every listed manifest, checked.
@@ -87,31 +111,7 @@ impl ReleaseChannel {
                 "this build has no release key",
             ));
         }
-        let index: EngineChannelIndex = serde_json::from_value(self.document(&self.index).await?)
-            .map_err(|e| network("the channel list", e))?;
-        let mut releases = ChannelReleases {
-            withdrawn: index.withdrawn,
-            ..ChannelReleases::default()
-        };
-        for entry in index.manifests.iter().take(MAX_MANIFESTS) {
-            let url = self.index.join(entry).map_err(|e| network(entry, e))?;
-            match self.checked(&url).await {
-                Ok(manifest) => releases.manifests.push(manifest),
-                Err(error) => releases.refused.push(format!("{url}: {error}")),
-            }
-        }
-        releases
-            .manifests
-            .sort_by_key(|m| std::cmp::Reverse(engine_key(&m.version, Some(m.build))));
-        Ok(releases)
-    }
-
-    async fn checked(&self, url: &reqwest::Url) -> Result<EngineManifest, UpdateError> {
-        let document = self.document(url).await?;
-        lb_signing::verify_trusted(&document, &self.trusted)
-            .map_err(|e| UpdateError::new(UpdateProblem::Signature, e.to_string()))?;
-        serde_json::from_value(document)
-            .map_err(|e| UpdateError::new(UpdateProblem::Signature, e.to_string()))
+        Ok(releases_of(self.document().await?, &self.trusted))
     }
 }
 
@@ -173,3 +173,6 @@ pub fn choose_first<'a>(
         .find(|m| rollout.share(Some(m.released_at), m.pace) == EVERYBODY)
         .or_else(|| choose(releases, service_version, None))
 }
+
+#[cfg(test)]
+mod tests;

@@ -5,10 +5,11 @@ use lb_profile_schema::device::os::{CpuArch, OsName};
 use lb_profile_schema::{EngineVersion, Timestamp};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::signature::Signature;
 
-/// The manifest of one engine release (`engine-<version>.json` in the release channel).
+/// The manifest of one engine release.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct EngineManifest {
@@ -44,15 +45,24 @@ pub enum ReleasePace {
     Quick,
 }
 
-/// The list of releases of a channel (`channel.json`): manifest URLs, relative to the list or absolute. The list is
-/// not signed: every manifest carries its own signature. Members a service does not know are passed over: installed
-/// services read lists that are written years later.
+/// `updates.json`, the one document an installed program asks for newer versions. Its other members belong to the update
+/// of the program itself (Tauri's static format).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct EngineChannelIndex {
+pub struct ReleaseUpdates {
+    /// The engine releases.
+    pub engine: EngineReleases,
+}
+
+/// The engine releases a service may choose from. The list is not signed: every manifest carries its own signature.
+/// Members a service does not know are passed over: installed services read lists that are written years later.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct EngineReleases {
     /// Always `"lbe/1"`.
     pub format: EngineManifestFormat,
-    /// Manifest URLs, newest first by convention (the service sorts them itself).
-    pub manifests: Vec<String>,
+    /// The signed manifests, newest first by convention (the service sorts them itself). They stay as they came until
+    /// their signature is checked: one that is not valid does not spoil the others.
+    #[schemars(with = "Vec<EngineManifest>")]
+    pub manifests: Vec<Value>,
     /// Releases that were taken back: no profile moves to them any more, installed or not. A release that is no longer
     /// named here counts again.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -109,6 +119,6 @@ pub enum AssetKind {
     Engine,
     /// Debug symbols for crash dumps.
     Symbols,
-    /// The profile file map of this version (`profile-files.json`).
+    /// The profile file map of the engine: a file of the first release only, since then a part of the service.
     FileMap,
 }

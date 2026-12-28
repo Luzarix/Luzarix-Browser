@@ -19,12 +19,11 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 from typing import Callable
 
-from ci_release import gh
+from ci_github import gh, write_output
 from ci_state import volumes as volumes_in
 from common import Pins, log
 
@@ -84,13 +83,6 @@ def prune(repository: str, keep_run: int, run: Callable = gh) -> int:
         run("api", "-X", "DELETE", f"repos/{repository}/actions/artifacts/{item['id']}", check=False)
     log(f"{len(stale)} older build caches deleted")
     return len(stale)
-
-
-def write_output(name: str, value: str) -> None:
-    target = os.environ.get("GITHUB_OUTPUT")
-    if target:
-        with open(target, "a", encoding="utf-8") as stream:
-            stream.write(f"{name}={value}\n")
 
 
 def main(argv: list[str] | None = None) -> int:

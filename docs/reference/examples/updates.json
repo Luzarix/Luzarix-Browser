@@ -1,0 +1,75 @@
+{
+  "version": "0.2.0",
+  "notes": "New\n- Folders for profiles.",
+  "pub_date": "2026-12-20T12:00:00Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IC4uLg==",
+      "url": "https://example.invalid/releases/download/v0.2.0/Luzarix-Browser-0.2.0-setup.exe"
+    }
+  },
+  "engine": {
+    "format": "lbe/1",
+    "manifests": [
+      {
+        "format": "lbe/1",
+        "version": "158.0.8127.107",
+        "build": 1,
+        "released_at": "2026-12-20T12:00:00Z",
+        "pace": "careful",
+        "min_service": "0.1.0",
+        "assets": [
+          {
+            "name": "luzarix-browser-engine-158.0.8127.107-lb1-windows-x86_64.zip",
+            "kind": "engine",
+            "os": "windows",
+            "arch": "x86_64",
+            "size": 231735296,
+            "sha256": "ed9f6f25068608efd412958da4dfc19328ca3511251fa6d5f9c42baf230e32f8",
+            "url": "https://example.invalid/releases/download/v0.2.0/luzarix-browser-engine-158.0.8127.107-lb1-windows-x86_64.zip"
+          }
+        ],
+        "signature": {
+          "algorithm": "ed25519",
+          "public_key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+          "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+        }
+      },
+      {
+        "format": "lbe/1",
+        "version": "157.0.8098.88",
+        "build": 2,
+        "released_at": "2026-12-04T12:00:00Z",
+        "pace": "quick",
+        "min_service": "0.1.0",
+        "assets": [
+          {
+            "name": "luzarix-browser-engine-157.0.8098.88-lb2-windows-x86_64.zip",
+            "kind": "engine",
+            "os": "windows",
+            "arch": "x86_64",
+            "size": 230118400,
+            "sha256": "60be9861750facbfad8758254a2f76c0cfe78d54459a3bc187d49b1401fcd8e8",
+            "url": "https://example.invalid/releases/download/v0.1.0/luzarix-browser-engine-157.0.8098.88-lb2-windows-x86_64.zip"
+          }
+        ],
+        "signature": {
+          "algorithm": "ed25519",
+          "public_key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+          "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+        }
+      }
+    ],
+    "withdrawn": [
+      {
+        "version": "157.0.8098.88",
+        "build": 1,
+        "reason": "Sites can tell this engine from Google Chrome by its video formats."
+      }
+    ],
+    "source": {
+      "commit": "5f1d3c0e6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d",
+      "inputs": "60be9861750facbfad8758254a2f76c0cfe78d54459a3bc187d49b1401fcd8e8"
+    }
+  }
+}

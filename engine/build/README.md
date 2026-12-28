@@ -24,7 +24,7 @@ on an NTFS disk (one Chromium version at a time) and 32 GB of memory.
 | `site_names.py` | The real names of sites in the files of `engine/patches/site-names.list`, last step of `apply.py --stage luzarix` |
 | `configure.py` | `out/<config>/args.gn` (ungoogled flags + `gn_args/windows_x64_<config>.gn`), GN bootstrap, `gn gen`, bindgen and Crubit |
 | `build.py`, `process_tree.py` | ninja; `--keep-going`, `--time-budget <minutes>` (resumable; compilers and the linker end with ninja, so the state can be packed), every run logged |
-| `package.py` | Reproducible engine zip, symbols zip, file map, signed release manifest (`docs/reference/engines.md`) |
+| `package.py` | Reproducible engine zip, symbols zip, release manifest (`docs/reference/engines.md`); a release signs it (`ci/release.py`) |
 | `probe.py` | Starts a built engine headless on a page served from memory; prints the full version, what it drew, the WebGL renderer, `navigator.webdriver` |
 | `fetch_artifact.py`, `symbols.py` | A released engine or its symbols, signature and hashes checked |
 | `rebase.py` | Moving the series to another Chromium version: `next`, `sparse` rehearsal, `refresh` of the patches |

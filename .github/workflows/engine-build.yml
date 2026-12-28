@@ -6,8 +6,8 @@ run-name: >-
 
 # Builds the Chromium engine on free GitHub runners. A job lives six hours at most and a build takes about
 # a day, so a run builds for as long as it may, packs the state and starts the next run of this workflow with it
-# (`ci_stage.py`, `docs/development/ci.md`). The run that finishes packages the engine; `engine-release` checks the
-# package, signs the manifest and publishes the release and the update channel. A run that dies is picked up by
+# (`ci_stage.py`, `docs/development/ci.md`). The run that finishes packages the engine; `engine-check` checks the
+# package and starts the release of the next version when that is wanted. A run that dies is picked up by
 # `engine-supervisor`. The rehearsal (`smoke`) runs two short jobs through the whole hand-over of the state and builds
 # nothing for release.
 
@@ -27,11 +27,11 @@ on:
         type: boolean
         default: true
       release:
-        description: Publish the finished build as an engine release
+        description: Release the finished build as the next patch version (when publishing is switched on)
         type: boolean
         default: true
       merge_branch:
-        description: After the release, move the default branch onto the built branch (an engine move)
+        description: After the checks, merge the built branch into the default branch (an engine move)
         type: boolean
         default: false
       smoke:
@@ -84,7 +84,7 @@ jobs:
       - name: Decide whether this run goes on
         id: plan
         run: >-
-          python engine/build/ci_plan.py plan --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID"
+          python engine/build/ci_plan.py --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID"
           --event "$GITHUB_EVENT_NAME" --resume "$RESUME_RUN" --publishing "$PUBLISHING"
       - name: Write down what this chain is
         if: steps.plan.outputs.go == 'true'
@@ -195,8 +195,7 @@ jobs:
         run: |
           version=$(tr -d '\r\n' < engine/CHROMIUM_VERSION)
           build=$(python engine/build/ci_release.py next-build --version "$version" --repository "$GITHUB_REPOSITORY")
-          python engine/build/package.py --root "$ENGINE_ROOT" --config official --build "$build" --out "$PACKAGE" \
-            --repository "$GITHUB_REPOSITORY"
+          python engine/build/package.py --root "$ENGINE_ROOT" --config official --build "$build" --out "$PACKAGE"
       - name: Keep the state when packaging failed (a fixed commit can package it again)
         if: failure() && steps.build.outputs.finished == 'true'
         shell: bash
@@ -296,17 +295,16 @@ jobs:
           gh issue create --label engine-build --title "Engine build needs a fix (run $GITHUB_RUN_ID)" \
             --body "$reason: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID — the failed steps are printed in the log of the step Build."
 
-  release:
+  check:
     needs: stage
     if: needs.stage.outputs.finished == 'true' && !inputs.smoke
     permissions:
       contents: write
       issues: write
-      actions: read
-    uses: ./.github/workflows/engine-release.yml
-    secrets: inherit
+      actions: write
+    uses: ./.github/workflows/engine-check.yml
     with:
       package_run: ${{ github.run_id }}
       sha: ${{ inputs.sha || github.sha }}
-      publish: ${{ github.event_name == 'schedule' || inputs.release }}
+      release: ${{ github.event_name == 'schedule' || inputs.release }}
       merge_branch: ${{ inputs.merge_branch || false }}

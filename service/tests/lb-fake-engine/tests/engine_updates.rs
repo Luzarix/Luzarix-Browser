@@ -134,7 +134,7 @@ async fn bad_signatures_and_hashes_are_refused() {
         &RELEASE_SEED,
     );
     tampered["min_service"] = json!("0.0.1");
-    write_manifest(&folder, "158.0.8127.101", 1, &tampered);
+    write_manifest(&folder, &tampered);
     refused(&mut calls, 2, json!({}), "does not match").await;
     bench.publish("158.0.8127.102");
     let zip = folder.join(zip_name("158.0.8127.102", 1));

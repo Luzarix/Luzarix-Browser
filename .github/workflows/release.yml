@@ -1,0 +1,146 @@
+name: release
+run-name: release ${{ inputs.version || 'of the next patch version' }}${{ !inputs.publish && ' (rehearsal)' || '' }}
+
+# The one way a version comes out (docs/development/ci.md): one release `v<version>` with the installer, the engine when
+# the version brings another one, and `updates.json`, which installed programs read. `plan` settles the version and its
+# section of CHANGELOG.md; `program` builds and tries the installer; `release` signs, lays everything on GitHub as a draft,
+# compares it, and only then shows it to everybody. A rehearsal does the same with a key of the moment and deletes the
+# draft. Started by hand, or by `engine-check` for an engine that follows a new Chrome. Published only from the default
+# branch and only when the variable LB_PUBLISH_RELEASES is `true`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, e.g. 0.1.1 (empty - the next patch version)
+        default: ''
+      engine_run:
+        description: Run that checked another engine (engine-build or engine-check; empty - the engine stays)
+        default: ''
+      publish:
+        description: Publish it (without it nobody sees anything)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      package_run: ${{ steps.plan.outputs.package_run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/engine-env
+      - name: The note about the engine
+        if: inputs.engine_run != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: engine-checked
+          run-id: ${{ inputs.engine_run }}
+          github-token: ${{ github.token }}
+      - name: Look whether this release can be made
+        id: plan
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          ENGINE_RUN: ${{ inputs.engine_run }}
+          PUBLISH_FROM: ${{ inputs.publish && github.event.repository.default_branch || '' }}
+          PUBLISHING: ${{ vars.LB_PUBLISH_RELEASES }}
+        run: |
+          python ci/release.py plan --version "$VERSION" ${ENGINE_RUN:+--passed engine-checked.json} \
+            --publish "$PUBLISH_FROM" --publishing "$PUBLISHING" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  program:
+    needs: plan
+    uses: ./.github/workflows/program-build.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+
+  release:
+    needs: [plan, program]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency: releases   # with engine-withdraw, which changes updates.json of the latest release
+    permissions:
+      contents: write
+      actions: read
+      issues: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      PASSED: ${{ inputs.engine_run != '' && 'engine-checked.json' || '' }}
+      LB_RELEASE_PUBLIC_KEY: ${{ vars.LB_RELEASE_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/engine-env
+      - name: The installer
+        uses: actions/download-artifact@v8
+        with:
+          name: program
+          path: ${{ runner.temp }}/program
+      - name: The note about the engine
+        if: inputs.engine_run != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: engine-checked
+          run-id: ${{ inputs.engine_run }}
+          github-token: ${{ github.token }}
+      - name: The engine
+        if: inputs.engine_run != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: engine-package
+          path: ${{ runner.temp }}/engine
+          run-id: ${{ needs.plan.outputs.package_run }}
+          github-token: ${{ github.token }}
+      - name: The version and its section of the changelog
+        run: |
+          python ci/release.py prepare --version "$VERSION" ${PASSED:+--passed "$PASSED"}
+          git config user.name "Luzarix"
+          git config user.email "364823286+Luzarix@users.noreply.github.com"
+          git diff --quiet || git commit --quiet --all --message "Luzarix Browser $VERSION"
+      - name: Sign, and look at the files as an installed program does
+        env:
+          LB_RELEASE_SEED: ${{ inputs.publish && vars.LB_PUBLISH_RELEASES == 'true' && secrets.LB_RELEASE_SEED || '' }}
+          REHEARSAL: ${{ !inputs.publish && '1' || '' }}
+        run: |
+          python ci/release.py make --version "$VERSION" --program "$RUNNER_TEMP/program" \
+            ${PASSED:+--engine "$RUNNER_TEMP/engine" --passed "$PASSED"} --out "$RUNNER_TEMP/release/files" \
+            ${REHEARSAL:+--rehearsal}
+      - name: A draft on GitHub
+        run: python ci/release.py draft --version "$VERSION" --folder "$RUNNER_TEMP/release/files" --commit "$GITHUB_SHA"
+      - name: Show it to everybody
+        id: publish
+        if: inputs.publish
+        run: |
+          git push --force origin "HEAD:refs/tags/v$VERSION"
+          python ci/release.py publish --version "$VERSION"
+      - name: The version and the changelog go into the default branch
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
+        run: python ci/default_branch.py --branch "$GITHUB_REF_NAME" --title "Luzarix Browser $VERSION"
+      - name: Installed programs hear of it
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
+        run: python ci/release.py look --version "$VERSION"
+      - name: Delete the draft
+        if: ${{ failure() || cancelled() || !inputs.publish }}
+        run: python ci/release.py drop --version "$VERSION"
+      - name: Keep updates.json of a rehearsal
+        if: ${{ !inputs.publish }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: updates
+          path: |
+            ${{ runner.temp }}/release/notes.md
+            ${{ runner.temp }}/release/files/updates.json
+          retention-days: 3

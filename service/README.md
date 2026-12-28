@@ -46,7 +46,7 @@ the answer as it is (`docs/reference/api.md`).
 | `LB_API_ENDPOINT` | Another API endpoint (a second service for development, tests). |
 | `LB_LBD` | The `lbd` executable a client starts (default: `lbd` next to the client). |
 | `LB_ENGINE_EXECUTABLE` | One engine executable for every profile (development: the local build or `lb-fake-engine`). |
-| `LB_ENGINE_CHANNEL` | Another release channel URL (`channel.json`); manifests still need a built-in release key. |
+| `LB_ENGINE_CHANNEL` | Another address of `updates.json`; its engines still need the signature of a built-in release key. |
 | `LB_QUIET_SECONDS` | The quiet period in seconds (overrides the setting; tests). |
 | `LB_LOG` | Log filter (`info`, `lb_service=debug`, ...). |
 

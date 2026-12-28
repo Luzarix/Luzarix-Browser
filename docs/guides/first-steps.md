@@ -7,7 +7,7 @@ For people who use Luzarix Browser through its manager. To control profiles from
 
 You need Windows 10 or 11 on a 64-bit PC and about 2 GB of free space.
 
-1. Download `luzarix-browser-<version>-windows-x86_64-setup.exe` from the
+1. Download `Luzarix-Browser-<version>-setup.exe` from the
    [latest release](https://github.com/Luzarix/Luzarix-Browser/releases/latest) and run it. It installs for the current
    Windows user and needs no administrator rights.
 2. **Windows warns about an unknown publisher.** The installer is not signed with a certificate that Windows trusts yet.

@@ -3,7 +3,7 @@ user, so it refuses to run anywhere else.
 
 Usage: python ci/program_try.py install <folder>          installs, looks at what is there, removes
        python ci/program_try.py update <older> <newer>    installs the older, lets it update itself, removes
-The folders are outputs of `ci/program_build.py`; those of `update` are built with `--endpoint` (`ENDPOINT` here).
+The folders are outputs of `ci/program_build.py`; those of `update` are built with `--trial` (`ENDPOINT` here).
 """
 
 from __future__ import annotations
@@ -21,10 +21,10 @@ from collections.abc import Callable
 from pathlib import Path
 
 import program_windows
-from program_build import MANIFEST
+from program_build import UPDATES
 
 PORT = 8765
-ENDPOINT = f"http://127.0.0.1:{PORT}/{MANIFEST}"
+ENDPOINT = f"http://127.0.0.1:{PORT}/{UPDATES}"
 PRODUCT = "Luzarix Browser"
 UNINSTALL = rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{PRODUCT}"
 PROGRAM = Path(os.environ.get("LOCALAPPDATA", ".")) / "Programs" / PRODUCT
@@ -137,7 +137,7 @@ def try_install(folder: Path) -> None:
 
 
 def try_update(older: Path, newer: Path) -> None:
-    version = json.loads((newer / MANIFEST).read_text(encoding="utf-8"))["version"]
+    version = json.loads((newer / UPDATES).read_text(encoding="utf-8"))["version"]
     installer = next(newer.glob("*-setup.exe")).name
     install(older)
     before = installed_version()

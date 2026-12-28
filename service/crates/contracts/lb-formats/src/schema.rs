@@ -4,7 +4,7 @@
 use schemars::generate::SchemaSettings;
 use serde_json::{Value, json};
 
-use crate::engine_manifest::{EngineChannelIndex, EngineManifest};
+use crate::engine_manifest::{EngineManifest, ReleaseUpdates};
 use crate::file_map::FileMap;
 use crate::template::FingerprintTemplate;
 use crate::transfer_manifest::TransferManifest;
@@ -30,10 +30,10 @@ pub fn transfer_schema() -> Value {
     )
 }
 
-/// Engine release manifest (root) and the channel list (`$defs`).
+/// Engine release manifest (root) and `updates.json` (`$defs`).
 pub fn engines_schema() -> Value {
     let mut generator = SchemaSettings::draft2020_12().into_generator();
-    generator.subschema_for::<EngineChannelIndex>();
+    generator.subschema_for::<ReleaseUpdates>();
     let root = generator
         .into_root_schema_for::<EngineManifest>()
         .to_value();
