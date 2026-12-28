@@ -6,7 +6,7 @@ import copy
 
 import attention_rules as rules
 
-HERE = {"focus": True, "shown": "visible", "fps": 60, "at": [20, 20], "size": [1200, 800, 1184, 700]}
+HERE = {"focus": True, "shown": "visible", "fps": 60, "tick": 4.6, "at": [20, 20], "size": [1200, 800, 1184, 700]}
 AWAY = {**HERE, "focus": False, "shown": "hidden"}
 
 
@@ -47,6 +47,7 @@ def test_a_page_that_learns_of_the_other_program_fails():
     assert wrong(rules.LEFT, lambda step: step["story"].append(event(9, "blur", focus=False)))
     assert wrong(rules.LEFT, lambda step: step["state"].update(shown="hidden"))
     assert wrong(rules.LEFT, lambda step: step["state"].update(fps=0))
+    assert wrong(rules.LEFT, lambda step: step["state"].update(tick=15.6))
 
 
 def test_a_press_that_does_not_arrive_or_finds_no_focus_fails():

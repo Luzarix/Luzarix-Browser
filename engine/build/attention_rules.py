@@ -17,6 +17,8 @@ CHANGES = ("focus", "blur", "visibilitychange", "state", "freeze", "resume")
 LOOK_MS = 400
 # The share of the first pace a page is still drawn at behind another window.
 PACE = 1 / 3
+# Windows gives a program out of sight the timers of a sleeping computer: 16 ms where a page asks for 4.
+TICKS = 2
 
 
 def _presses_arrive(step: dict) -> list[str]:
@@ -35,6 +37,8 @@ def _nothing_changes(step: dict, start: dict) -> list[str]:
               if state[name] != first[name]]
     if state["fps"] < first["fps"] * PACE:
         wrong.append(f"drawn {state['fps']} times a second, was {first['fps']}")
+    if state["tick"] > first["tick"] * TICKS:
+        wrong.append(f"a timer of 4 ms takes {state['tick']} ms, was {first['tick']}")
     return wrong
 
 
