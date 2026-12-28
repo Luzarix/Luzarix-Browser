@@ -119,6 +119,9 @@ class Program:
     def open_menu(self) -> None:
         self.click(page.EMPTY, "right")
 
+    def go_to(self, address: str) -> None:
+        self.host.call("pages.navigate", {**self.asked, "url": address, "wait": "load"}, timeout=15)
+
     def take_the_screen(self) -> None:
         """And gives it back with the second press."""
         self.click(page.WIDE)
@@ -145,6 +148,9 @@ def play(desk: Desk, program: Program | None, ways: list[str]) -> None:
             desk.step(rules.COMES.format(how=how), program.press_and_type, ACT_SECONDS)
         desk.other.ask("away")
         desk.step(rules.PERSON_COMES.format(how=how), desk.person_presses, ACT_SECONDS)
+    if program:
+        desk.step(rules.STILL, partial(program.go_to, desk.pages.url("/still")), AWAY_SECONDS)
+        desk.step(rules.STILL_AWAY, partial(desk.leaves, "minimised"), 2 * AWAY_SECONDS)
 
 
 def run_engine(exe: Path, pages: Pages, ways: list[str]) -> dict:
@@ -192,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--way", action="append", choices=rules.WAYS)
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
-    pages = Pages({"/": page.PAGE})
+    pages = Pages({"/": page.PAGE, "/still": page.STILL})
     run = run_reference if args.reference else run_engine
     try:
         seen = run(args.exe or common.dev_exe(), pages, args.way or list(rules.WAYS))

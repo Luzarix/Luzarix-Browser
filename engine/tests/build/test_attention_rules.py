@@ -26,7 +26,7 @@ def step(story: list[dict], state: dict = HERE, front: str = "another", windows:
 def as_it_should_be() -> dict[str, dict]:
     how = "minimised"
     back = [event(5, "visibilitychange", focus=False), event(6, "focus"), *presses(500)]
-    return {rules.START: step([]), rules.PASSES: step([]),
+    return {rules.START: step([]), rules.PASSES: step([]), rules.STILL: step([]), rules.STILL_AWAY: step([]),
             rules.LEFT.format(how=how): step([]), rules.ACTS.format(how=how): step(presses()),
             rules.LIST.format(how=how): step([], windows=2), rules.MENU.format(how=how): step([], windows=2),
             rules.WHOLE.format(how=how): step([], WHOLE), rules.NORMAL.format(how=how): step([]),
@@ -49,7 +49,7 @@ def test_a_page_that_learns_of_the_other_program_fails():
     assert wrong(rules.LEFT, lambda step: step["story"].append(event(9, "blur", focus=False)))
     assert wrong(rules.LEFT, lambda step: step["state"].update(shown="hidden"))
     assert wrong(rules.LEFT, lambda step: step["state"].update(fps=0))
-    assert wrong(rules.LEFT, lambda step: step["state"].update(tick=15.6))
+    assert wrong(rules.STILL_AWAY, lambda step: step["state"].update(tick=15.6))
 
 
 def test_a_press_that_does_not_arrive_or_finds_no_focus_fails():

@@ -4,6 +4,7 @@ back to a window (`--reference`, 159.0.8154.113) is the model: visible, the focu
 from __future__ import annotations
 
 WAYS = ("not active", "covered", "minimised")
+STILL, STILL_AWAY = "a page that stands still", "the same page minimised"
 START, PASSES = "start", "the computer's mouse passes over the window"
 # The steps for each way a window gets out of sight: before a person has pressed anything in it, and after.
 LEFT, ACTS = "{how}", "{how}: a program acts"
@@ -38,8 +39,6 @@ def _nothing_changes(step: dict, start: dict) -> list[str]:
               if state[name] != first[name]]
     if state["fps"] < first["fps"] * PACE:
         wrong.append(f"drawn {state['fps']} times a second, was {first['fps']}")
-    if state["tick"] > first["tick"] * TICKS:
-        wrong.append(f"a timer of 4 ms takes {state['tick']} ms, was {first['tick']}")
     return wrong
 
 
@@ -96,6 +95,9 @@ def problems(steps: dict[str, dict], ways: list[str], on_desktop: bool) -> list[
     if not (start["state"]["focus"] and start["state"]["shown"] == "visible"):
         found.append(f"start: {start['state']}")
     found += [f"{PASSES}: {event['type']}" for event in steps[PASSES]["story"]]
+    exact, away = (steps[name]["state"]["tick"] for name in (STILL, STILL_AWAY))
+    if away > exact * TICKS:
+        found.append(f"{STILL_AWAY}: a timer of 4 ms takes {away} ms, was {exact}")
     for how in ways:
         hidden = how == "minimised" or (how == "covered" and on_desktop)
         judge(LEFT, how, _nothing_changes(steps[LEFT.format(how=how)], start))
