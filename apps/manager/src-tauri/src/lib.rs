@@ -19,7 +19,7 @@ pub mod window;
 use tauri::ipc::Invoke;
 use tauri::{Manager, RunEvent};
 
-use crate::commands::{engines, extensions};
+use crate::commands::{engines, extensions, folders};
 use crate::program::opened::{self, OpenedFiles};
 use crate::program::updates::{self, ProgramUpdates};
 use crate::service::ServiceLink;
@@ -61,11 +61,12 @@ pub fn run() {
     });
 }
 
-/// Every command the web interface may call; those of the live views, the extensions and the engines are listed with
-/// them.
+/// Every command the web interface may call; those of the live views, the extensions, the engines and the folders are
+/// listed with them.
 fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
     let (live, extensions) = (live::handlers(), extensions::handlers());
-    let (engines, others) = (engines::handlers(), window_handlers());
+    let (engines, folders) = (engines::handlers(), folders::handlers());
+    let others = window_handlers();
     move |invoke| {
         let command = invoke.message.command();
         if command.starts_with(live::COMMANDS) {
@@ -74,6 +75,8 @@ fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
             extensions(invoke)
         } else if command.starts_with(engines::COMMANDS) {
             engines(invoke)
+        } else if command.starts_with(folders::COMMANDS) {
+            folders(invoke)
         } else {
             others(invoke)
         }
