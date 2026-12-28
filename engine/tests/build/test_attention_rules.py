@@ -18,8 +18,8 @@ def presses(after: int = 20) -> list[dict]:
     return [event(after + 5 * turn, kind) for turn, kind in enumerate(rules.PRESSES)]
 
 
-def step(story: list[dict], state: dict = HERE, front: str = "another") -> dict:
-    return {"story": story, "state": dict(state), "front": front}
+def step(story: list[dict], state: dict = HERE, front: str = "another", windows: int = 1) -> dict:
+    return {"story": story, "state": dict(state), "front": front, "over": [], "open": windows}
 
 
 def as_it_should_be() -> dict[str, dict]:
@@ -27,6 +27,7 @@ def as_it_should_be() -> dict[str, dict]:
     back = [event(5, "visibilitychange", focus=False), event(6, "focus"), *presses(500)]
     return {rules.START: step([]), rules.PASSES: step([]),
             rules.LEFT.format(how=how): step([]), rules.ACTS.format(how=how): step(presses()),
+            rules.LIST.format(how=how): step([], windows=2), rules.MENU.format(how=how): step([], windows=2),
             rules.PERSON.format(how=how): step(presses()),
             rules.LEFT_BY_PERSON.format(how=how): step([event(5, "blur", focus=False)], AWAY),
             rules.COMES.format(how=how): step(back), rules.PERSON_COMES.format(how=how): step(presses())}
@@ -51,6 +52,11 @@ def test_a_page_that_learns_of_the_other_program_fails():
 def test_a_press_that_does_not_arrive_or_finds_no_focus_fails():
     assert wrong(rules.ACTS, lambda step: step["story"].clear())
     assert wrong(rules.ACTS, lambda step: step["story"][0].update(focus=False))
+
+
+def test_a_list_over_the_other_program_or_none_fails():
+    assert wrong(rules.LIST, lambda step: step["over"].append("Chrome_WidgetWin_2"))
+    assert wrong(rules.MENU, lambda step: step.update(open=1))
 
 
 def test_a_second_pointer_fails():

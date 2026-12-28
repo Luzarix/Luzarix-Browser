@@ -17,6 +17,7 @@ Measured on 2026-12-28 with Google Chrome 159.0.8154.113 and the engine of 0.1.1
 - An input of the API found the page of an inactive window without the focus, and did not reach a minimised one at all.
 - Chrome asks Windows for the foreground with every press on a page. Windows refuses it to a program in the background,
   and then the page stays without the focus; or it agrees, and takes the focus from the person at the computer.
+- The browser window came up over the other program with the first press, and so did every list and menu it opened.
 
 Offscreen windows were not concerned: they have an activation of their own.
 
@@ -41,6 +42,9 @@ The engine keeps for each profile who works in its windows: a program or a perso
   Chrome's own behaviour is back: the page learns when its user turns to another program.
 - When a program goes on after a person, the window comes into sight and gets the focus first. Had it been hidden, the
   press waits 0.4 to 0.9 seconds, as a person looks at a window they have just brought back.
+- What a program opens - a list, a menu, a question, another window - comes up right over the window it belongs to and
+  stays under what the user has in front. Over a minimised window it is there for the program only, until the window is
+  back. The first window of a profile opens in front, as Windows lets it.
 - A page has one pointer. Once a program moves it, the mouse of the computer passes over the window without a word to
   the page, which would see it jump between two places. A press of a person gives it back.
 - Moving a window by its title bar, the wheel over it and the keys that switch programs are no work in a page.
@@ -51,5 +55,4 @@ The engine keeps for each profile who works in its windows: a program or a perso
 
 - A covered or minimised window of an attended profile costs as much as one in front, as an offscreen window does. Once
   its user has pressed in it, Chrome saves on it again.
-- A list or a menu that a program opens in such a window is a window of Windows' own and appears over the others.
 - A person who only looks at a window that a program works in does not change anything for its page.

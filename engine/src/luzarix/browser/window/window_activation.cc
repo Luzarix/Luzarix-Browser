@@ -3,6 +3,8 @@
 
 #include "luzarix/browser/window/window_activation.h"
 
+#include <map>
+
 #include "base/functional/bind.h"
 #include "base/no_destructor.h"
 #include "base/task/single_thread_task_runner.h"
@@ -17,13 +19,31 @@ namespace luzarix::window {
 
 namespace {
 
+using Owners = std::map<WindowId, WindowId>;
+
+Owners& NotedOwners() {
+  static base::NoDestructor<Owners> owners;
+  return *owners;
+}
+
+bool Exists(WindowId window) {
+#if BUILDFLAG(IS_WIN)
+  return ::IsWindow(reinterpret_cast<HWND>(window));
+#else
+  return true;
+#endif
+}
+
 WindowId OwnerOf(WindowId window) {
 #if BUILDFLAG(IS_WIN)
-  return reinterpret_cast<WindowId>(
-      ::GetWindow(reinterpret_cast<HWND>(window), GW_OWNER));
-#else
-  return 0;
+  if (const HWND owner =
+          ::GetWindow(reinterpret_cast<HWND>(window), GW_OWNER)) {
+    return reinterpret_cast<WindowId>(owner);
+  }
 #endif
+  const Owners& noted = NotedOwners();
+  const auto found = noted.find(window);
+  return found == noted.end() ? 0 : found->second;
 }
 
 }  // namespace
@@ -32,6 +52,12 @@ core::window::TopWindows& AllTopWindows() {
   static base::NoDestructor<core::window::TopWindows> windows(
       /*shown=*/!IsOffscreen(), &OwnerOf);
   return *windows;
+}
+
+void NoteOwner(WindowId window, WindowId owner) {
+  Owners& noted = NotedOwners();
+  std::erase_if(noted, [](const auto& entry) { return !Exists(entry.first); });
+  noted.insert_or_assign(window, owner);
 }
 
 void LeaveWhenHidden(WindowId window) {

@@ -218,6 +218,24 @@ TEST_F(TopWindowsTest, ThePointerIsTheProgramsUntilAPersonPresses) {
   EXPECT_TRUE(windows_.HasProgramsPointer(kBrowser));
 }
 
+TEST_F(TopWindowsTest, WhatAProgramOpensStaysWithItsWindow) {
+  // The first window of a profile opens in front.
+  EXPECT_EQ(windows_.OpensOver(kBrowser), 0);
+  windows_.Activate(browser_);
+  EXPECT_EQ(windows_.OpensOver(kBubble), kBrowser);
+  EXPECT_EQ(windows_.OpensOver(kSecondBrowser), kBrowser);
+  EXPECT_EQ(windows_.OpensOver(kForeign), 0);
+  EXPECT_TRUE(windows_.AreOfOneDesktop(kBubble, kSecondBrowser));
+  EXPECT_FALSE(windows_.AreOfOneDesktop(kBrowser, kForeign));
+  windows_.PersonActs(kBrowser);
+  EXPECT_EQ(windows_.OpensOver(kBubble), 0);
+}
+
+TEST_F(OffscreenWindowsTest, NothingOpensOnADesktop) {
+  windows_.Activate(browser_);
+  EXPECT_EQ(windows_.OpensOver(kBubble), 0);
+}
+
 TEST_F(TopWindowsTest, AWindowOpenedForAPersonFollowsTheDesktop) {
   windows_.Add(browser_);
   windows_.PersonActs(kBrowser);

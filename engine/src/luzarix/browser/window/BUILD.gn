@@ -32,6 +32,8 @@ if (is_win) {
     sources = [
       "attended_window.h",
       "attended_window_win.cc",
+      "shown_in_place.h",
+      "shown_in_place_win.cc",
     ]
     public_deps = [
       "//base",
@@ -39,6 +41,7 @@ if (is_win) {
       "//ui/gfx/geometry",
     ]
     deps = [ ":activation" ]
+    libs = [ "dwmapi.lib" ]
   }
 }
 

@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "luzarix/core/window/activation.h"
+#include "luzarix/core/window/ownership.h"
 
 namespace luzarix::core::window {
 
@@ -52,7 +53,7 @@ class TopWindow {
 // Every call that tells a window something may close it or others.
 class TopWindows {
  public:
-  using Lookup = WindowId (*)(WindowId);
+  using Lookup = Ownership::Lookup;
 
   // |shown|: the windows stand on the computer's desktop. Offscreen no person
   // can work in them. |owner_of| tells the window that owns another, 0 for
@@ -95,18 +96,22 @@ class TopWindows {
   // Whether the mouse of |handle| is the program's.
   bool HasProgramsPointer(WindowId handle) const;
 
+  // The window an attended |handle| opens over, wherever that stands among the
+  // others of the computer's desktop: its first owner, else the one its desktop
+  // had active. 0 for a window that opens in front: a person works here, or it
+  // is the first of its desktop.
+  WindowId OpensOver(WindowId handle) const;
+  bool AreOfOneDesktop(WindowId one, WindowId other) const;
+
  private:
   TopWindow* Find(WindowId handle) const;
-  WindowId DesktopOf(WindowId handle) const;
-  bool IsOwnedBy(WindowId handle, WindowId owner) const;
   // The window that gets active after |handle|; 0 without one.
   WindowId NextAfter(WindowId handle) const;
   std::vector<WindowId> WindowsOn(WindowId desktop) const;
   void TellAttended(WindowId desktop, bool attended);
 
   const bool shown_;
-  const Lookup owner_of_;
-  Lookup desktop_finder_ = nullptr;
+  Ownership ownership_;
   std::map<WindowId, TopWindow*> windows_;
   std::set<WindowId> closing_;
   // The desktops a person works on, and those a program moves the mouse on.

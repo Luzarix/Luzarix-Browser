@@ -6,14 +6,17 @@ such a window, so each press of a program would give it away; into a minimised w
 asks Windows for the foreground with every press on a page, which takes the focus from what the computer's user does.
 From a program's first act until a person presses in one of the profile's windows, `HWNDMessageHandler` therefore asks
 `AllTopWindows()` which window is active, keeps the place a window had before it was minimised, and hands a loss of the
-activation on to nobody; the computer's mouse passes over a window in which the program moves one of its own. A window
-opened by a person's press or a program still comes to the front as Windows lets it."""
+activation on to nobody; the computer's mouse passes over a window in which the program moves one of its own. What
+the program opens meanwhile - a list, a menu, a question, a window - comes up over its own window, not over what the
+user has in front. The first window of a profile still opens in front, as Windows lets it."""
 
 PATCH = "luzarix/40-window/attended-windows.patch"
 
 ATTENDED = "luzarix/browser/window/attended_window.h"
 ACTIVATION = "luzarix/browser/window/window_activation.h"
+IN_PLACE = "luzarix/browser/window/shown_in_place.h"
 TARGET = "//luzarix/browser/window:attended"
+WIDGET = "ui/views/widget/desktop_aura/desktop_native_widget_aura.cc"
 HANDLER = "ui/views/win/hwnd_message_handler"
 VIEW = "content/browser/renderer_host/render_widget_host_view_aura.cc"
 ALL = "luzarix::window::AllTopWindows()"
@@ -71,7 +74,8 @@ void HWNDMessageHandler::TellAttended(bool attended) {{
 EDITS = {
     f"{HANDLER}.cc": [
         ('#include "base/win/win_util.h"\n',
-         f'#include "base/win/win_util.h"\n#include "{ATTENDED}"  // Luzarix\n'),
+         f'#include "base/win/win_util.h"\n#include "{ATTENDED}"  // Luzarix\n'
+         f'#include "{IN_PLACE}"  // Luzarix\n'),
         ("HWNDMessageHandler::~HWNDMessageHandler() {\n",
          f"HWNDMessageHandler::~HWNDMessageHandler() {{\n  {ALL}.Remove(*this);  // Luzarix\n\n"),
         ("void HWNDMessageHandler::CloseNow() {\n",
@@ -95,8 +99,17 @@ EDITS = {
          "      !luzarix::window::PlaceKept(hwnd())) {  // Luzarix\n"),
         ("  TRACE_EVENT0(\"views\", \"HWNDMessageHandler::Show\");\n",
          "  TRACE_EVENT0(\"views\", \"HWNDMessageHandler::Show\");\n\n"
-         f"  {ALL}.Add(*this);  // Luzarix\n"
-         "  base::AutoReset<bool> showing(&is_showing_, true);\n"),
+         "  // Luzarix: what a program opens comes up over its own window, not over all.\n"
+         f"  {ALL}.Add(*this);\n"
+         "  const bool in_place =\n"
+         "      show_state != ui::mojom::WindowShowState::kMaximized &&\n"
+         "      show_state != ui::mojom::WindowShowState::kMinimized &&\n"
+         "      show_state != ui::mojom::WindowShowState::kFullscreen &&\n"
+         "      luzarix::window::ShowInPlace(hwnd());\n"
+         "  base::AutoReset<bool> showing(&is_showing_, !in_place);\n"),
+        ("    ::ShowWindow(hwnd(), native_show_state);\n    // When launched from certain programs",
+         "    if (!in_place) {  // Luzarix\n      ::ShowWindow(hwnd(), native_show_state);\n    }\n"
+         "    // When launched from certain programs"),
         ("  if (native_show_state == SW_SHOWNORMAL ||\n      native_show_state == SW_SHOWMAXIMIZED) {\n"
          "    Activate();\n  }\n",
          "  if (native_show_state == SW_SHOWNORMAL ||\n      native_show_state == SW_SHOWMAXIMIZED) {\n"
@@ -130,7 +143,8 @@ EDITS = {
          "      delegate_->HandleActivationChanged(active);\n    }\n"),
         ("  if (DidMinimizedChange(last_size_param_, param) && IsTopLevelWindow(hwnd())) {\n",
          "  if (DidMinimizedChange(last_size_param_, param) && IsTopLevelWindow(hwnd()) &&\n"
-         "      !luzarix::window::PlaceKept(hwnd())) {  // Luzarix: in sight\n"),
+         "      !luzarix::window::PlaceKept(hwnd())) {  // Luzarix: in sight\n"
+         "    if (param != SIZE_MINIMIZED) {\n      luzarix::window::RevealOver(hwnd());\n    }\n"),
         ("  TRACE_EVENT0(\"ui\", \"HWNDMessageHandler::OnWindowPosChanged\");\n\n",
          "  TRACE_EVENT0(\"ui\", \"HWNDMessageHandler::OnWindowPosChanged\");\n\n"
          "  luzarix::window::NotePlace(hwnd());  // Luzarix\n"),
@@ -172,12 +186,26 @@ EDITS = {
          "  // Luzarix: there while a program works in the window.\n"
          "  std::unique_ptr<luzarix::window::InSight> in_sight_;\n"),
     ],
+    WIDGET: [
+        ('#include "build/build_config.h"\n', '#include "build/build_config.h"\n'
+         f'#include "{ACTIVATION}"  // Luzarix\n'),
+        ("    top_level_handler->top_level_widget_->SetFullscreen(full_screen);\n",
+         "    // Luzarix: whose popup it is.\n"
+         "    luzarix::window::NoteOwner(\n"
+         "        reinterpret_cast<luzarix::window::WindowId>(\n"
+         "            top_level_handler->top_level_widget_->GetNativeView()\n"
+         "                ->GetHost()\n"
+         "                ->GetAcceleratedWidget()),\n"
+         "        reinterpret_cast<luzarix::window::WindowId>(\n"
+         "            context->GetHost()->GetAcceleratedWidget()));\n"
+         "    top_level_handler->top_level_widget_->SetFullscreen(full_screen);\n"),
+    ],
     "ui/views/BUILD.gn": [
         ('      "//services/tracing/public/cpp",\n      "//third_party/iaccessible2",\n      "//third_party/wtl",\n',
          '      "//services/tracing/public/cpp",\n      "//third_party/iaccessible2",\n      "//third_party/wtl",\n'
          f'      "{TARGET}",\n'),
     ],
-    "ui/views/DEPS": [('  "+ui/lottie",\n', f'  "+ui/lottie",\n  "+{ATTENDED}",\n')],
+    "ui/views/DEPS": [('  "+ui/lottie",\n', f'  "+ui/lottie",\n  "+{ATTENDED}",\n  "+{IN_PLACE}",\n')],
     VIEW: [
         ('#include "ui/gfx/win/gdi_util.h"\n',
          f'#include "ui/gfx/win/gdi_util.h"\n#include "{ATTENDED}"  // Luzarix\n'),

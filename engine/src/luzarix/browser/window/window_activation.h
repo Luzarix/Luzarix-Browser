@@ -15,6 +15,10 @@ using core::window::WindowId;
 // the desktop. The hook in ui/views keeps them. UI thread.
 core::window::TopWindows& AllTopWindows();
 
+// |window| belongs to |owner|, which Windows is not told: the list of a
+// <select> and other popups of a page.
+void NoteOwner(WindowId window, WindowId owner);
+
 // A window was hidden: the next one gets active, but not at once. The caller
 // may still need the window, and others learn of it.
 void LeaveWhenHidden(WindowId window);

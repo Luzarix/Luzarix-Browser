@@ -13,6 +13,8 @@ import sys
 import threading
 from pathlib import Path
 
+from engine_session import Window, top_level_windows, user32
+
 NAME = "luzarix-check-other-program"
 LOOK_MS = 10
 
@@ -26,6 +28,13 @@ class OtherProgram:
         self.process.stdin.write(f"{word} {browser}\n")
         self.process.stdin.flush()
         return self.process.stdout.readline().strip()
+
+    def windows_over(self, browser: set[int]) -> list[Window]:
+        """What the user sees of the browser over this program's window, or anywhere while that is not shown."""
+        own = self.process.pid
+        shown = [w for w in top_level_windows(browser | {own})
+                 if w.on_screen and not user32.IsIconic(w.hwnd) and w.rect[2] > w.rect[0]]
+        return shown[:next((at for at, window in enumerate(shown) if window.pid == own), len(shown))]
 
     def close(self) -> None:
         self.process.stdin.close()
@@ -45,7 +54,7 @@ def _take_the_activation(window: int, browser: int) -> bool:
     return taken
 
 
-class Window:
+class OwnWindow:
     """Its window. The orders come from a thread of their own: Windows waits for a program that does not take its
     messages, and the browser with it."""
 
@@ -82,8 +91,8 @@ class Window:
         self.root.attributes("-fullscreen", False)
         self.root.geometry(f"200x120+{wide - 260}+{high - 260}")
         self.root.attributes("-fullscreen", word == "cover")
-        self.root.attributes("-topmost", True)
         self.root.deiconify()
+        self.root.lift()
         self.root.update()
         window = ctypes.windll.user32.GetAncestor(self.root.winfo_id(), 2)
         taken = _take_the_activation(window, int(browser))
@@ -92,4 +101,4 @@ class Window:
 
 
 if __name__ == "__main__":
-    Window().root.mainloop()
+    OwnWindow().root.mainloop()

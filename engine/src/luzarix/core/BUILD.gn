@@ -75,6 +75,8 @@ source_set("core") {
     "tracer/text.h",
     "window/activation.cc",
     "window/activation.h",
+    "window/ownership.cc",
+    "window/ownership.h",
     "window/top_windows.cc",
     "window/top_windows.h",
   ]

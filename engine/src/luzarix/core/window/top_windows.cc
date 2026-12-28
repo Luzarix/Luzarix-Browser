@@ -8,12 +8,12 @@
 namespace luzarix::core::window {
 
 TopWindows::TopWindows(bool shown, Lookup owner_of)
-    : shown_(shown), owner_of_(owner_of) {}
+    : shown_(shown), ownership_(owner_of) {}
 
 TopWindows::~TopWindows() = default;
 
 void TopWindows::SetDesktopFinder(Lookup finder) {
-  desktop_finder_ = finder;
+  ownership_.SetDesktopFinder(finder);
 }
 
 void TopWindows::Add(TopWindow& window) {
@@ -21,7 +21,7 @@ void TopWindows::Add(TopWindow& window) {
   if (!windows_.emplace(handle, &window).second) {
     return;
   }
-  activation_.Add(handle, DesktopOf(handle));
+  activation_.Add(handle, ownership_.DesktopOf(handle));
   if (shown_ && IsAttended(handle)) {
     window.TellAttended(true);
   }
@@ -33,8 +33,12 @@ void TopWindows::Remove(const TopWindow& window) {
       windows_,
       [&window](const auto& entry) { return entry.second == &window; });
   if (found != windows_.end()) {
-    activation_.Remove(found->first);
-    closing_.erase(found->first);
+    const WindowId handle = found->first;
+    activation_.Remove(handle);
+    closing_.erase(handle);
+    // A window without a profile was a desktop by itself.
+    with_person_.erase(handle);
+    with_programs_pointer_.erase(handle);
     windows_.erase(found);
   }
 }
@@ -64,7 +68,8 @@ void TopWindows::Activate(TopWindow& window) {
   }
   // As on a desktop, the one that was active learns of it first - and may
   // change it again.
-  const WindowId before = activation_.Enter(handle, DesktopOf(handle));
+  const WindowId before =
+      activation_.Enter(handle, ownership_.DesktopOf(handle));
   if (TopWindow* const other = Find(before)) {
     other->TellActive(false);
   }
@@ -91,7 +96,7 @@ bool TopWindows::IsActive(WindowId handle) const {
 }
 
 bool TopWindows::HasActive(WindowId handle) const {
-  return std::ranges::any_of(WindowsOn(DesktopOf(handle)),
+  return std::ranges::any_of(WindowsOn(ownership_.DesktopOf(handle)),
                              [this](WindowId each) { return IsActive(each); });
 }
 
@@ -107,7 +112,7 @@ bool TopWindows::FollowDesktop(TopWindow& window, bool active) {
     return false;
   }
   if (active) {
-    activation_.Enter(handle, DesktopOf(handle));
+    activation_.Enter(handle, ownership_.DesktopOf(handle));
   } else {
     activation_.Leave(handle);
   }
@@ -116,11 +121,11 @@ bool TopWindows::FollowDesktop(TopWindow& window, bool active) {
 
 bool TopWindows::IsAttended(WindowId handle) const {
   return !shown_ || with_person_.empty() ||
-         !with_person_.contains(DesktopOf(handle));
+         !with_person_.contains(ownership_.DesktopOf(handle));
 }
 
 void TopWindows::PersonActs(WindowId handle) {
-  const WindowId desktop = DesktopOf(handle);
+  const WindowId desktop = ownership_.DesktopOf(handle);
   if (!shown_ || !with_person_.insert(desktop).second) {
     return;
   }
@@ -144,7 +149,7 @@ void TopWindows::PersonActs(WindowId handle) {
 }
 
 void TopWindows::ProgramActs(WindowId handle) {
-  const WindowId desktop = DesktopOf(handle);
+  const WindowId desktop = ownership_.DesktopOf(handle);
   if (with_person_.erase(desktop) > 0) {
     TellAttended(desktop, true);
   }
@@ -152,12 +157,32 @@ void TopWindows::ProgramActs(WindowId handle) {
 
 void TopWindows::ProgramPoints(WindowId handle) {
   ProgramActs(handle);
-  with_programs_pointer_.insert(DesktopOf(handle));
+  with_programs_pointer_.insert(ownership_.DesktopOf(handle));
 }
 
 bool TopWindows::HasProgramsPointer(WindowId handle) const {
   return !with_programs_pointer_.empty() &&
-         with_programs_pointer_.contains(DesktopOf(handle));
+         with_programs_pointer_.contains(ownership_.DesktopOf(handle));
+}
+
+WindowId TopWindows::OpensOver(WindowId handle) const {
+  if (!shown_ || !IsAttended(handle)) {
+    return 0;
+  }
+  const WindowId owner = ownership_.FirstOwnerOf(handle);
+  if (owner != handle) {
+    return owner;
+  }
+  for (const WindowId each : WindowsOn(ownership_.DesktopOf(handle))) {
+    if (each != handle && IsActive(each)) {
+      return ownership_.FirstOwnerOf(each);
+    }
+  }
+  return 0;
+}
+
+bool TopWindows::AreOfOneDesktop(WindowId one, WindowId other) const {
+  return ownership_.DesktopOf(one) == ownership_.DesktopOf(other);
 }
 
 TopWindow* TopWindows::Find(WindowId handle) const {
@@ -165,36 +190,16 @@ TopWindow* TopWindows::Find(WindowId handle) const {
   return found == windows_.end() ? nullptr : found->second;
 }
 
-// That of the window itself or of its nearest owner that is known to have one,
-// else a desktop for the first owner and what it owns.
-WindowId TopWindows::DesktopOf(WindowId handle) const {
-  WindowId first = handle;
-  for (WindowId owner = handle; owner; owner = owner_of_(owner)) {
-    first = owner;
-    const WindowId known = desktop_finder_ ? desktop_finder_(owner) : 0;
-    if (known) {
-      return known;
-    }
-  }
-  return first;
-}
-
-bool TopWindows::IsOwnedBy(WindowId handle, WindowId owner) const {
-  while (handle && handle != owner) {
-    handle = owner_of_(handle);
-  }
-  return handle != 0;
-}
-
 WindowId TopWindows::NextAfter(WindowId handle) const {
   std::vector<WindowId> next = activation_.After(handle);
   std::erase_if(next, [&](WindowId each) {
     const TopWindow* const window = Find(each);
     return !window || closing_.contains(each) || !window->MayBeActive() ||
-           IsOwnedBy(each, handle);
+           ownership_.IsOwnedBy(each, handle);
   });
   // The owner gets active before any other window.
-  for (WindowId owner = owner_of_(handle); owner; owner = owner_of_(owner)) {
+  for (WindowId owner = ownership_.OwnerOf(handle); owner;
+       owner = ownership_.OwnerOf(owner)) {
     if (std::ranges::find(next, owner) != next.end()) {
       return owner;
     }
@@ -205,7 +210,7 @@ WindowId TopWindows::NextAfter(WindowId handle) const {
 std::vector<WindowId> TopWindows::WindowsOn(WindowId desktop) const {
   std::vector<WindowId> on_it;
   for (const auto& [handle, window] : windows_) {
-    if (DesktopOf(handle) == desktop) {
+    if (ownership_.DesktopOf(handle) == desktop) {
       on_it.push_back(handle);
     }
   }

@@ -7,6 +7,7 @@ WAYS = ("not active", "covered", "minimised")
 START, PASSES = "start", "the computer's mouse passes over the window"
 # The steps for each way a window gets out of sight: before a person has pressed anything in it, and after.
 LEFT, ACTS = "{how}", "{how}: a program acts"
+LIST, MENU = "{how}: a program opens a list", "{how}: a program opens a menu"
 PERSON, LEFT_BY_PERSON = "before {how}: a person presses", "{how} after a person"
 COMES, PERSON_COMES = "{how} after a person: a program acts", "{how}: a person comes back"
 
@@ -61,6 +62,14 @@ def _comes_back(step: dict, hidden: bool) -> list[str]:
     return wrong
 
 
+def _opens_unseen(step: dict, before: dict) -> list[str]:
+    """It is there, and nothing of the browser is over what the user has in front."""
+    wrong = [f"over the other program: {window}" for window in step["over"]]
+    if step["open"] <= before["open"]:
+        wrong.append("nothing opened")
+    return wrong
+
+
 def problems(steps: dict[str, dict], ways: list[str], on_desktop: bool) -> list[str]:
     """`on_desktop`: Chrome notices there that another window covers the browser's."""
     found, start = [], steps[START]
@@ -76,6 +85,8 @@ def problems(steps: dict[str, dict], ways: list[str], on_desktop: bool) -> list[
         judge(LEFT, how, _nothing_changes(steps[LEFT.format(how=how)], start))
         acts = steps[ACTS.format(how=how)]
         judge(ACTS, how, _presses_arrive(acts) + _nothing_changes(acts, start))
+        for name in (LIST, MENU):
+            judge(name, how, _opens_unseen(steps[name.format(how=how)], acts))
         judge(PERSON, how, _in_front(steps[PERSON.format(how=how)]))
         judge(LEFT_BY_PERSON, how, _desktop_is_told(steps[LEFT_BY_PERSON.format(how=how)], hidden))
         comes = steps[COMES.format(how=how)]

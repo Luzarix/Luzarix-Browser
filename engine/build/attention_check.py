@@ -5,8 +5,8 @@ somebody works on, or its first press tells it apart. A person in the same windo
 
 Pass (`attention_rules.py`): whatever is over the window and also when it is minimised, a page a program works on has
 the focus, is visible, drawn and in its place, and gets each press as from a person; the other program keeps the
-activation. After a person's press the page learns what the desktop has, and a program that comes back brings the
-window into sight first and gives it the focus before it presses.
+activation, and no list or menu opens over it. After a person's press the page learns what the desktop has, and a
+program that comes back brings the window into sight first and gives it the focus before it presses.
 
 Usage: python engine/build/attention_check.py --out <folder> [--exe <chrome.exe>] [--reference] [--on-desktop]
 `--reference`: a genuine Chrome, where a person comes back to the window before the press; nothing is judged. The
@@ -27,7 +27,7 @@ from pathlib import Path
 import attention_page as page
 import attention_rules as rules
 import common
-from engine_session import Pages, Session
+from engine_session import Pages, Session, top_level_windows
 from lbc_host import Host, Route
 from other_program import OtherProgram
 from visible_window import VisibleChrome
@@ -38,7 +38,7 @@ PROFILE = "00000000-0000-4000-8000-00000000a77e"
 REFERENCE_ARGS = ["--no-sandbox", "--disable-field-trial-config", "--window-size=1200,800", "--window-position=20,20"]
 SW_MINIMIZE, SW_RESTORE = 6, 9
 # Chrome looks at what covers a window about once a second.
-AWAY_SECONDS, ACT_SECONDS = 2.5, 1
+AWAY_SECONDS, ACT_SECONDS, OPEN_SECONDS = 2.5, 1, 0.8
 user32 = ctypes.windll.user32
 
 
@@ -53,10 +53,21 @@ class Desk:
         since = time.time()
         said = act()
         time.sleep(seconds)
-        until = time.time()
+        self.steps[name] = {"since": since, "until": time.time(),
+                            "front": self.in_front(), "over": self.seen_over_the_other(),
+                            "open": sum(w.visible for w in top_level_windows(self.window.pids)),
+                            **({"said": said} if isinstance(said, str) else {})}
+
+    def told(self) -> dict[str, dict]:
+        """The steps with what the page said: only now, as a report may come late on a busy computer."""
+        time.sleep(1)
         reports = list(self.pages.reports)
-        self.steps[name] = {"story": page.story(reports, since, until), "state": page.state_at(reports, until),
-                            "front": self.in_front(), **({"said": said} if isinstance(said, str) else {})}
+        return {name: {**step, "story": page.story(reports, step["since"], step["until"]),
+                       "state": page.state_at(reports, step["until"])} for name, step in self.steps.items()}
+
+    def seen_over_the_other(self) -> list[str]:
+        """The browser's windows over what the user has in front."""
+        return [f"{w.class_name} {w.rect}" for w in self.other.windows_over(self.window.pids)]
 
     def in_front(self) -> str:
         front = user32.GetForegroundWindow()
@@ -85,20 +96,47 @@ def place_of_page(pages: Pages, window: VisibleChrome) -> None:
     window.move_page(said["at"][0] + frame, said["at"][1] + high - inner_high - frame)
 
 
-def play(desk: Desk, program, ways: list[str]) -> None:
-    """`program` presses and types through the API; None in the reference."""
+class Program:
+    """What presses and types through the API."""
+
+    def __init__(self, host: Host, opened: str):
+        self.host, self.asked = host, {"profile": PROFILE, "page": opened}
+
+    def click(self, at: tuple[int, int], button: str = "left") -> None:
+        event = {"action": "click", "x": at[0], "y": at[1], "button": button, "click_count": 1}
+        self.host.call("input.mouse", {**self.asked, "event": event}, timeout=15)
+
+    def key(self, code: str) -> None:
+        self.host.call("input.key", {**self.asked, "event": {"action": "press", "code": code}}, timeout=15)
+
+    def press_and_type(self) -> None:
+        self.click(page.TEXT)
+        self.key("KeyA")
+
+    def open_list(self) -> None:
+        self.click(page.LIST)
+
+    def open_menu(self) -> None:
+        self.click(page.EMPTY, "right")
+
+
+def play(desk: Desk, program: Program | None, ways: list[str]) -> None:
+    """Without a program: the reference."""
     desk.step(rules.START, lambda: None, 1)
     if program:
         for how in ways:
             desk.step(rules.LEFT.format(how=how), partial(desk.leaves, how), AWAY_SECONDS)
-            desk.step(rules.ACTS.format(how=how), program, ACT_SECONDS)
+            desk.step(rules.ACTS.format(how=how), program.press_and_type, ACT_SECONDS)
+            for name, opens in ((rules.LIST, program.open_list), (rules.MENU, program.open_menu)):
+                desk.step(name.format(how=how), opens, OPEN_SECONDS)
+                program.key("Escape")
         desk.step(rules.PASSES, partial(desk.window.pass_over, page.EMPTY), ACT_SECONDS)
         desk.other.ask("away")
     for how in ways:
         desk.step(rules.PERSON.format(how=how), desk.person_presses, ACT_SECONDS)
         desk.step(rules.LEFT_BY_PERSON.format(how=how), partial(desk.leaves, how), AWAY_SECONDS)
         if program:
-            desk.step(rules.COMES.format(how=how), program, ACT_SECONDS)
+            desk.step(rules.COMES.format(how=how), program.press_and_type, ACT_SECONDS)
         desk.other.ask("away")
         desk.step(rules.PERSON_COMES.format(how=how), desk.person_presses, ACT_SECONDS)
 
@@ -115,17 +153,9 @@ def run_engine(exe: Path, pages: Pages, ways: list[str]) -> dict:
         pages.wait(3, 30)
         window = VisibleChrome({host.hello["pid"]})
         place_of_page(pages, window)
-
-        def program() -> None:
-            asked = {"profile": PROFILE, "page": opened}
-            at = {"x": page.TEXT[0], "y": page.TEXT[1]}
-            host.call("input.mouse", {**asked, "event": {"action": "click", **at, "button": "left",
-                                                         "click_count": 1}}, timeout=15)
-            host.call("input.key", {**asked, "event": {"action": "press", "code": "KeyA"}}, timeout=15)
-
         desk = Desk(pages, window, other)
-        play(desk, program, ways)
-        return desk.steps
+        play(desk, Program(host, opened), ways)
+        return desk.told()
     finally:
         other.close()
         host.stop()
@@ -141,7 +171,7 @@ def run_reference(exe: Path, pages: Pages, ways: list[str]) -> dict:
         place_of_page(pages, window)
         desk = Desk(pages, window, other)
         play(desk, None, ways)
-        return desk.steps
+        return desk.told()
     finally:
         other.close()
         session.stop()
@@ -165,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
         pages.close()
     (args.out / "attention.json").write_text(json.dumps(seen, indent=1), encoding="utf-8")
     for name, step in seen.items():
-        print(f"\n{name}: {step['state']} front={step['front']} {step.get('said', '')}")
+        print(f"\n{name}: {step['state']} front={step['front']} over={step['over']} {step.get('said', '')}")
         print("\n".join(map(page.line, step["story"])))
     if args.reference:
         return 0

@@ -61,6 +61,7 @@ add_library(luzarix_core STATIC
   tracer/roles.cc
   tracer/text.cc
   window/activation.cc
+  window/ownership.cc
   window/top_windows.cc
 )
 target_include_directories(luzarix_core PUBLIC "${LUZARIX_SRC_ROOT}")

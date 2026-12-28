@@ -4,8 +4,10 @@ state every event finds, and how often it is drawn."""
 from __future__ import annotations
 
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>attention</title>
-<style>body{margin:0;font:16px Arial}#text{position:absolute;left:20px;top:20px;width:200px;height:30px}</style>
+<style>body{margin:0;font:16px Arial}#text{position:absolute;left:20px;top:20px;width:200px;height:30px}
+#list{position:absolute;left:20px;top:140px;width:200px;height:30px}</style>
 <input id="text" autocomplete="off"><p id="count" style="margin-top:80px"></p>
+<select id="list"><option>One<option>Two<option>Three</select>
 <script>
 let frames = 0, count = 0, moved = false, last = "";
 const state = () => ({focus: document.hasFocus(), shown: document.visibilityState, at: [screenX, screenY],
@@ -33,12 +35,17 @@ setInterval(() => {
 note("loaded");
 </script>"""
 
-TEXT, EMPTY = (120, 35), (500, 400)
+TEXT, LIST, EMPTY = (120, 35), (120, 155), (500, 400)
 QUIET, KEPT = ("drawn",), ("type", "focus", "shown", "trusted")
+
+
+# Chrome's clock and this program's differ by some milliseconds; the end of a step is quiet.
+CLOCKS = 0.03
 
 
 def story(reports: list[dict], since: float, until: float) -> list[dict]:
     """What happened between two moments, with the state each event found."""
+    since, until = since - CLOCKS, until - CLOCKS
     return [{"ms": round(report["time"] - since * 1000), **{key: report.get(key) for key in KEPT}}
             for report in sorted(reports, key=lambda r: r["n"])
             if report["type"] not in QUIET and since <= report["time"] / 1000 < until]

@@ -1,15 +1,16 @@
 diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_handler.cc
 --- a/ui/views/win/hwnd_message_handler.cc
 +++ b/ui/views/win/hwnd_message_handler.cc
-@@ -36,6 +36,7 @@
+@@ -36,6 +36,8 @@
  #include "base/win/dark_mode_support.h"
  #include "base/win/scoped_gdi_object.h"
  #include "base/win/win_util.h"
 +#include "luzarix/browser/window/attended_window.h"  // Luzarix
++#include "luzarix/browser/window/shown_in_place.h"  // Luzarix
  #include "base/win/windows_version.h"
  #include "services/tracing/public/cpp/perfetto/macros.h"
  #include "third_party/perfetto/protos/perfetto/trace/track_event/chrome_window_handle_event_info.pbzero.h"
-@@ -524,6 +525,8 @@
+@@ -524,6 +526,8 @@
        background_fullscreen_hack_(false) {}
  
  HWNDMessageHandler::~HWNDMessageHandler() {
@@ -18,7 +19,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
    // Unhook MoveLoopMouseWatcher, to prevent call backs to this after deletion.
    MoveLoopMouseWatcher::UnhookForHost(this);
  
-@@ -593,6 +596,13 @@
+@@ -593,6 +597,13 @@
  }
  
  void HWNDMessageHandler::CloseNow() {
@@ -32,7 +33,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
    // We may already have been destroyed if the selection resulted in a tab
    // switch which will have reactivated the browser window and closed us, so
    // we need to check to see if we're still a window before trying to destroy
-@@ -639,12 +649,20 @@
+@@ -639,12 +650,20 @@
  }
  
  gfx::Rect HWNDMessageHandler::GetWindowBoundsInScreen() const {
@@ -53,7 +54,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
    RECT r;
    ::GetClientRect(hwnd(), &r);
    POINT point = {r.left, r.top};
-@@ -665,7 +683,8 @@
+@@ -665,7 +684,8 @@
  }
  
  gfx::Rect HWNDMessageHandler::GetClientAreaBounds() const {
@@ -63,17 +64,34 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
      return gfx::Rect();
    }
    if (delegate_->WidgetSizeIsClientSize()) {
-@@ -836,6 +855,9 @@
+@@ -836,6 +856,15 @@
  void HWNDMessageHandler::Show(ui::mojom::WindowShowState show_state,
                                const gfx::Rect& pixel_restore_bounds) {
    TRACE_EVENT0("views", "HWNDMessageHandler::Show");
 +
-+  luzarix::window::AllTopWindows().Add(*this);  // Luzarix
-+  base::AutoReset<bool> showing(&is_showing_, true);
++  // Luzarix: what a program opens comes up over its own window, not over all.
++  luzarix::window::AllTopWindows().Add(*this);
++  const bool in_place =
++      show_state != ui::mojom::WindowShowState::kMaximized &&
++      show_state != ui::mojom::WindowShowState::kMinimized &&
++      show_state != ui::mojom::WindowShowState::kFullscreen &&
++      luzarix::window::ShowInPlace(hwnd());
++  base::AutoReset<bool> showing(&is_showing_, !in_place);
  
    int native_show_state;
    if (show_state == ui::mojom::WindowShowState::kMaximized &&
-@@ -908,6 +930,12 @@
+@@ -887,7 +916,9 @@
+         break;
+     }
+ 
+-    ::ShowWindow(hwnd(), native_show_state);
++    if (!in_place) {  // Luzarix
++      ::ShowWindow(hwnd(), native_show_state);
++    }
+     // When launched from certain programs like bash and Windows Live
+     // Messenger, show_state is set to SW_HIDE, so we need to correct that
+     // condition. We don't just change show_state to SW_SHOWNORMAL because
+@@ -908,6 +939,12 @@
        native_show_state == SW_SHOWMAXIMIZED) {
      Activate();
    }
@@ -86,7 +104,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
  
    if (!delegate_->HandleInitialFocus(show_state)) {
      SetInitialFocus();
-@@ -949,7 +977,22 @@
+@@ -949,7 +986,22 @@
    }
  }
  
@@ -109,7 +127,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
    if (IsMinimized()) {
      notify_restore_on_activate_ = true;
      ::ShowWindow(hwnd(), SW_RESTORE);
-@@ -975,6 +1018,11 @@
+@@ -975,6 +1027,11 @@
  }
  
  void HWNDMessageHandler::Deactivate() {
@@ -121,7 +139,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
    HWND next_hwnd = ::GetNextWindow(hwnd(), GW_HWNDNEXT);
    while (next_hwnd) {
      if (::IsWindowVisible(next_hwnd)) {
-@@ -995,7 +1043,41 @@
+@@ -995,7 +1052,41 @@
  }
  
  bool HWNDMessageHandler::IsActive() const {
@@ -163,7 +181,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
  }
  
  bool HWNDMessageHandler::IsMinimized() const {
-@@ -1783,7 +1865,10 @@
+@@ -1783,7 +1874,10 @@
      last_size_param_ = SIZE_RESTORED;
    }
    if (delegate_->CanActivate()) {
@@ -175,7 +193,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
      if (IsDestroyed()) {
        return;
      }
-@@ -2452,6 +2537,14 @@
+@@ -2452,6 +2546,14 @@
  LRESULT HWNDMessageHandler::OnKeyEvent(UINT message,
                                         WPARAM w_param,
                                         LPARAM l_param) {
@@ -190,7 +208,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
    CHROME_MSG msg = {hwnd(), message, w_param, l_param,
                      static_cast<DWORD>(GetMessageTime())};
    ui::KeyEvent key(msg);
-@@ -2539,6 +2632,14 @@
+@@ -2539,6 +2641,14 @@
  LRESULT HWNDMessageHandler::OnPointerEvent(UINT message,
                                             WPARAM w_param,
                                             LPARAM l_param) {
@@ -205,17 +223,20 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
    POINTER_INPUT_TYPE pointer_type;
    // If the WM_POINTER messages are not sent from a stylus device, then we do
    // not handle them to make sure we do not change the current behavior of
-@@ -3141,7 +3242,8 @@
+@@ -3141,7 +3251,11 @@
  }
  
  void HWNDMessageHandler::OnSize(UINT param, const gfx::Size& size) {
 -  if (DidMinimizedChange(last_size_param_, param) && IsTopLevelWindow(hwnd())) {
 +  if (DidMinimizedChange(last_size_param_, param) && IsTopLevelWindow(hwnd()) &&
 +      !luzarix::window::PlaceKept(hwnd())) {  // Luzarix: in sight
++    if (param != SIZE_MINIMIZED) {
++      luzarix::window::RevealOver(hwnd());
++    }
      delegate_->HandleWindowMinimizedOrRestored(param != SIZE_MINIMIZED);
    }
    last_size_param_ = param;
-@@ -3445,6 +3547,7 @@
+@@ -3445,6 +3559,7 @@
  void HWNDMessageHandler::OnWindowPosChanged(WINDOWPOS* window_pos) {
    TRACE_EVENT0("ui", "HWNDMessageHandler::OnWindowPosChanged");
  
@@ -223,7 +244,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
    if (DidClientAreaSizeChange(window_pos)) {
      ClientAreaSizeChanged();
    }
-@@ -3458,6 +3561,7 @@
+@@ -3458,6 +3573,7 @@
      delegate_->HandleVisibilityChanged(true);
      SetDwmFrameExtension(DwmFrameState::kOn);
    } else if (window_pos->flags & SWP_HIDEWINDOW) {
@@ -231,7 +252,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
      delegate_->HandleVisibilityChanged(false);
    }
    UpdateDwmFrame();
-@@ -3504,6 +3608,19 @@
+@@ -3504,6 +3620,19 @@
                                                       WPARAM w_param,
                                                       LPARAM l_param,
                                                       bool track_mouse) {
@@ -314,6 +335,32 @@ diff --git a/ui/views/win/hwnd_message_handler.h b/ui/views/win/hwnd_message_han
    // Tracks how many instances of OnWndProc or WindowEventTarget methods are on
    // the stack.
    int message_handling_depth_ = 0;
+diff --git a/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc b/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc
+--- a/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc
++++ b/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc
+@@ -16,6 +16,7 @@
+ #include "base/memory/weak_auto_reset.h"
+ #include "base/trace_event/trace_event.h"
+ #include "build/build_config.h"
++#include "luzarix/browser/window/window_activation.h"  // Luzarix
+ #include "third_party/skia/include/core/SkColor.h"
+ #include "ui/accessibility/ax_enums.mojom.h"
+ #include "ui/aura/client/aura_constants.h"
+@@ -176,6 +177,14 @@
+         new DesktopNativeWidgetAura(top_level_handler->top_level_widget_);
+     top_level_handler->top_level_widget_->Init(std::move(init_params));
+ 
++    // Luzarix: whose popup it is.
++    luzarix::window::NoteOwner(
++        reinterpret_cast<luzarix::window::WindowId>(
++            top_level_handler->top_level_widget_->GetNativeView()
++                ->GetHost()
++                ->GetAcceleratedWidget()),
++        reinterpret_cast<luzarix::window::WindowId>(
++            context->GetHost()->GetAcceleratedWidget()));
+     top_level_handler->top_level_widget_->SetFullscreen(full_screen);
+     top_level_handler->top_level_widget_->Show();
+ 
 diff --git a/ui/views/BUILD.gn b/ui/views/BUILD.gn
 --- a/ui/views/BUILD.gn
 +++ b/ui/views/BUILD.gn
@@ -328,11 +375,12 @@ diff --git a/ui/views/BUILD.gn b/ui/views/BUILD.gn
 diff --git a/ui/views/DEPS b/ui/views/DEPS
 --- a/ui/views/DEPS
 +++ b/ui/views/DEPS
-@@ -25,6 +25,7 @@
+@@ -25,6 +25,8 @@
    "+ui/gl/test/gl_surface_test_support.h",  # To initialize GL for tests.
    "+ui/linux",
    "+ui/lottie",
 +  "+luzarix/browser/window/attended_window.h",
++  "+luzarix/browser/window/shown_in_place.h",
    "+ui/native_theme",
    "+ui/ozone/public",
    "+ui/platform_window",
