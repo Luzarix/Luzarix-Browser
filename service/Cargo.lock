@@ -1683,7 +1683,7 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "lb-api"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jsonschema",
  "lb-profile-schema",
@@ -1696,7 +1696,7 @@ dependencies = [
 
 [[package]]
 name = "lb-api-client"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lb-api",
  "lb-calls",
@@ -1709,14 +1709,14 @@ dependencies = [
 
 [[package]]
 name = "lb-calls"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "tokio",
 ]
 
 [[package]]
 name = "lb-catalog"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lb-profile-schema",
  "serde",
@@ -1726,7 +1726,7 @@ dependencies = [
 
 [[package]]
 name = "lb-control"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "jsonschema",
@@ -1741,7 +1741,7 @@ dependencies = [
 
 [[package]]
 name = "lb-diag"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde_json",
  "tracing",
@@ -1751,7 +1751,7 @@ dependencies = [
 
 [[package]]
 name = "lb-encoder"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lb-frames",
  "lb-platform",
@@ -1762,7 +1762,7 @@ dependencies = [
 
 [[package]]
 name = "lb-engine-link"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lb-api",
  "lb-calls",
@@ -1776,7 +1776,7 @@ dependencies = [
 
 [[package]]
 name = "lb-engine-store"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lb-api",
  "lb-formats",
@@ -1795,7 +1795,7 @@ dependencies = [
 
 [[package]]
 name = "lb-extensions"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "lb-api",
@@ -1814,7 +1814,7 @@ dependencies = [
 
 [[package]]
 name = "lb-fake-engine"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures-util",
  "jsonschema",
@@ -1850,7 +1850,7 @@ dependencies = [
 
 [[package]]
 name = "lb-formats"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jsonschema",
  "lb-api",
@@ -1863,7 +1863,7 @@ dependencies = [
 
 [[package]]
 name = "lb-frames"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lb-formats",
  "lb-platform",
@@ -1871,7 +1871,7 @@ dependencies = [
 
 [[package]]
 name = "lb-gateway"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "getrandom 0.4.3",
  "http-body-util",
@@ -1887,7 +1887,7 @@ dependencies = [
 
 [[package]]
 name = "lb-gateway-bench"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lb-api",
  "lb-gateway",
@@ -1899,7 +1899,7 @@ dependencies = [
 
 [[package]]
 name = "lb-generator"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jsonschema",
  "lb-api",
@@ -1913,7 +1913,7 @@ dependencies = [
 
 [[package]]
 name = "lb-geo"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "flate2",
  "lb-generator",
@@ -1932,7 +1932,7 @@ dependencies = [
 
 [[package]]
 name = "lb-humanize"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lb-api",
  "lb-catalog",
@@ -1944,7 +1944,7 @@ dependencies = [
 
 [[package]]
 name = "lb-launcher"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "getrandom 0.4.3",
@@ -1957,14 +1957,14 @@ dependencies = [
 
 [[package]]
 name = "lb-locale"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lb-profile-schema",
 ]
 
 [[package]]
 name = "lb-mcp"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lb-api",
  "lb-api-client",
@@ -1974,7 +1974,7 @@ dependencies = [
 
 [[package]]
 name = "lb-parity"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "lb-api-client",
@@ -1984,7 +1984,7 @@ dependencies = [
 
 [[package]]
 name = "lb-platform"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libc",
  "socket2",
@@ -1995,7 +1995,7 @@ dependencies = [
 
 [[package]]
 name = "lb-profile-schema"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "jsonschema",
@@ -2008,7 +2008,7 @@ dependencies = [
 
 [[package]]
 name = "lb-proxy-check"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lb-api",
  "lb-geo",
@@ -2023,7 +2023,7 @@ dependencies = [
 
 [[package]]
 name = "lb-rpc"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "schemars",
  "serde",
@@ -2032,14 +2032,14 @@ dependencies = [
 
 [[package]]
 name = "lb-screen"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "windows",
 ]
 
 [[package]]
 name = "lb-server"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures-util",
  "lb-api",
@@ -2062,7 +2062,7 @@ dependencies = [
 
 [[package]]
 name = "lb-service"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "futures-util",
@@ -2107,7 +2107,7 @@ dependencies = [
 
 [[package]]
 name = "lb-signing"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "ed25519-dalek",
@@ -2116,14 +2116,14 @@ dependencies = [
 
 [[package]]
 name = "lb-socks"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "proptest",
 ]
 
 [[package]]
 name = "lb-store"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "getrandom 0.4.3",
@@ -2138,11 +2138,11 @@ dependencies = [
 
 [[package]]
 name = "lb-supervisor"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "lb-test-proxies"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "http-body-util",
@@ -2166,7 +2166,7 @@ dependencies = [
 
 [[package]]
 name = "lb-tracer-model"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jsonschema",
  "schemars",
@@ -2176,7 +2176,7 @@ dependencies = [
 
 [[package]]
 name = "lb-transfer"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "age",
  "base64",
@@ -2201,7 +2201,7 @@ dependencies = [
 
 [[package]]
 name = "lb-udp-relay"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "getrandom 0.4.3",
  "lb-socks",
@@ -2211,7 +2211,7 @@ dependencies = [
 
 [[package]]
 name = "lb-upstream"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "lb-api",
@@ -2227,7 +2227,7 @@ dependencies = [
 
 [[package]]
 name = "lb-validator"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lb-catalog",
  "lb-locale",
@@ -2238,7 +2238,7 @@ dependencies = [
 
 [[package]]
 name = "lbctl"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "lb-api-client",
@@ -2248,7 +2248,7 @@ dependencies = [
 
 [[package]]
 name = "lbd"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lb-diag",
  "lb-platform",
@@ -2311,7 +2311,7 @@ checksum = "4050469837a6ff301cd14c1f8f24f88549e6d548f24f64e2148eb0f72cebc51f"
 
 [[package]]
 name = "luzarix-browser"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lb-api",
  "lb-api-client",
@@ -3181,7 +3181,7 @@ dependencies = [
 
 [[package]]
 name = "rust-view"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "luzarix-browser",

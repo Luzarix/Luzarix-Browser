@@ -1,6 +1,6 @@
 [package]
 name = "luzarix-browser-manager"
-version = "0.1.0"
+version = "0.1.1"
 description = "Luzarix Browser Manager: create, start and watch browser profiles of the lbd service."
 edition = "2024"
 rust-version = "1.100"

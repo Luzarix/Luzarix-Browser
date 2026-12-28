@@ -4,6 +4,8 @@ What changes in each version of Luzarix Browser. An installed program updates it
 
 ## Unreleased
 
+## 0.1.1 - 2026-12-28
+
 ### New
 
 - Folders in the list of profiles: create, rename and delete them, and drag profiles into them.
