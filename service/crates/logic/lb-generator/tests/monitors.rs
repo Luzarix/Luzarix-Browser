@@ -136,3 +136,44 @@ fn a_wanted_size_is_taken_as_it_is() {
     let seen = sizes(&screens(&host(1920, 1080, 1.0), &request));
     assert_eq!(seen, BTreeSet::from([(2560, 1440)]));
 }
+
+#[test]
+fn a_window_on_a_larger_screen_is_not_maximised() {
+    let mut larger = 0;
+    for n in 0..200u8 {
+        let catalog = builtin::catalog().expect("catalogue");
+        let (seed, host) = (Seed::from_bytes([n; 32]), host(1920, 1080, 1.0));
+        let request = FingerprintRequest::default();
+        let model = generate(&request, &seed, catalog, false, Some(&host)).expect("model");
+        let screen = &model.device.screens[0];
+        let window = model.device.window.expect("window");
+        let right = f64::from(window.x + window.width as i32) * screen.dpr;
+        let bottom = f64::from(window.y + window.height as i32) * screen.dpr;
+        assert!(right <= 1922.0 && bottom <= 1034.0, "{screen:?} {window:?}");
+        assert_eq!(window.maximized, model.showing != Showing::Larger);
+        if window.maximized {
+            let size = (window.width, window.height);
+            assert_eq!(size, (screen.avail_width, screen.avail_height));
+        }
+        larger += usize::from(!window.maximized);
+    }
+    assert!((10..50).contains(&larger), "{larger}");
+}
+
+#[test]
+fn a_laptop_at_125_percent_is_not_shown_without_scaling() {
+    // Its taskbar is higher than the one of a screen at 100 %: a maximised window would end too early.
+    let (host, catalog) = (
+        host(1536, 864, 1.25),
+        builtin::catalog().expect("catalogue"),
+    );
+    for n in 0..200u8 {
+        let request = FingerprintRequest::default();
+        let seed = Seed::from_bytes([n; 32]);
+        let model = generate(&request, &seed, catalog, false, Some(&host)).expect("model");
+        let screen = &model.device.screens[0];
+        if model.showing == Showing::Whole {
+            assert!([1.25, 1.5].contains(&screen.dpr), "{screen:?}");
+        }
+    }
+}

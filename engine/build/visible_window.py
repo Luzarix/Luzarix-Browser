@@ -16,7 +16,7 @@ MA_NOACTIVATE, MA_NOACTIVATEANDEAT = 3, 4
 HTCLIENT, SMTO_ABORTIFHUNG = 1, 2
 VK_CONTROL = 0x11
 GWL_EXSTYLE, WS_EX_TRANSPARENT = -20, 0x20
-KEYS = {"Escape": 0x1B, "Enter": 0x0D, "ArrowDown": 0x28, "Tab": 0x09,
+KEYS = {"Escape": 0x1B, "Enter": 0x0D, "ArrowDown": 0x28, "Tab": 0x09, "F11": 0x7A,
         **{f"Key{letter}": ord(letter) for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"}}
 
 

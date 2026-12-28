@@ -9,6 +9,24 @@
 
 namespace luzarix::window {
 
+int FrameOutside(HWND window) {
+  const UINT dpi = ::GetDpiForWindow(window);
+  const bool caption = ::GetWindowLong(window, GWL_STYLE) & WS_CAPTION;
+  return ::GetSystemMetricsForDpi(SM_CXSIZEFRAME, dpi) +
+         ::GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi) - (caption ? 0 : 1);
+}
+
+gfx::Size MaximisedSize(HWND window,
+                        const gfx::Size& largest,
+                        const gfx::Size& work_area) {
+  gfx::Size size = work_area;
+  size.SetToMin(largest);
+  const int frame = 2 * FrameOutside(window);
+  const bool fills = size.width() + frame >= work_area.width() &&
+                     size.height() + frame >= work_area.height();
+  return fills ? work_area : size;
+}
+
 void LimitWindow(HWND window, const gfx::Size& largest, MINMAXINFO& limits) {
   if (!(::GetWindowLong(window, GWL_STYLE) & WS_THICKFRAME)) {
     return;
@@ -18,23 +36,21 @@ void LimitWindow(HWND window, const gfx::Size& largest, MINMAXINFO& limits) {
                         &monitor)) {
     return;
   }
-  const RECT& work = monitor.rcWork;
-  const LONG width = std::min<LONG>(largest.width(), work.right - work.left);
-  const LONG height = std::min<LONG>(largest.height(), work.bottom - work.top);
-  if (width == work.right - work.left && height == work.bottom - work.top) {
+  const gfx::Rect work(monitor.rcWork);
+  gfx::Size most = work.size();
+  most.SetToMin(largest);
+  if (most == work.size()) {
     return;
   }
-  // Windows keeps the frame of a maximised window outside the screen.
-  const UINT dpi = ::GetDpiForWindow(window);
-  const LONG padding = ::GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
-  const LONG frame_x = ::GetSystemMetricsForDpi(SM_CXSIZEFRAME, dpi) + padding;
-  const LONG frame_y = ::GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + padding;
-  limits.ptMaxPosition = {work.left - monitor.rcMonitor.left - frame_x,
-                          work.top - monitor.rcMonitor.top - frame_y};
-  limits.ptMaxSize = {width + 2 * frame_x, height + 2 * frame_y};
+  const LONG frame = FrameOutside(window);
+  const gfx::Size maximised = MaximisedSize(window, largest, work.size());
+  limits.ptMaxPosition = {work.x() - monitor.rcMonitor.left - frame,
+                          work.y() - monitor.rcMonitor.top - frame};
+  limits.ptMaxSize = {maximised.width() + 2 * frame,
+                      maximised.height() + 2 * frame};
   limits.ptMaxTrackSize = {
-      std::min(limits.ptMaxTrackSize.x, limits.ptMaxSize.x),
-      std::min(limits.ptMaxTrackSize.y, limits.ptMaxSize.y)};
+      std::min(limits.ptMaxTrackSize.x, most.width() + 2 * frame),
+      std::min(limits.ptMaxTrackSize.y, most.height() + 2 * frame)};
 }
 
 }  // namespace luzarix::window

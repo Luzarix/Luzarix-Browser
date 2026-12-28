@@ -53,11 +53,15 @@ std::vector<PageScreen> PageScreens(const std::vector<ScreenModel>& model,
   return told;
 }
 
-std::optional<WindowSize> LargestWindow(const std::vector<ScreenModel>& model) {
+std::optional<WindowSize> LargestWindow(const std::vector<ScreenModel>& model,
+                                        bool fullscreen) {
   if (model.size() != 1 || model[0].width <= 0 || model[0].height <= 0) {
     return std::nullopt;
   }
   const ScreenModel& screen = model[0];
+  if (fullscreen) {
+    return WindowSize{screen.width, screen.height};
+  }
   return WindowSize{
       screen.avail_width > 0 ? screen.avail_width : screen.width,
       screen.avail_height > 0 ? screen.avail_height : screen.height};

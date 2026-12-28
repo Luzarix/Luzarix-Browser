@@ -76,12 +76,20 @@ TEST(PageScreensTest, NothingIsToldWithoutAModel) {
 }
 
 TEST(PageScreensTest, AWindowFillsTheAvailableAreaAtMost) {
-  const auto largest = LargestWindow({Screen(1366, 768)});
+  const auto largest = LargestWindow({Screen(1366, 768)}, false);
   ASSERT_TRUE(largest);
   EXPECT_EQ(largest->width, 1366);
   EXPECT_EQ(largest->height, 720);
-  EXPECT_FALSE(LargestWindow({}));
-  EXPECT_FALSE(LargestWindow({Screen(1366, 768), Screen(1920, 1080, 1366)}));
+  EXPECT_FALSE(LargestWindow({}, false));
+  EXPECT_FALSE(
+      LargestWindow({Screen(1366, 768), Screen(1920, 1080, 1366)}, false));
+}
+
+TEST(PageScreensTest, AFullscreenWindowFillsTheScreen) {
+  const auto largest = LargestWindow({Screen(1366, 768)}, true);
+  ASSERT_TRUE(largest);
+  EXPECT_EQ(largest->width, 1366);
+  EXPECT_EQ(largest->height, 768);
 }
 
 }  // namespace

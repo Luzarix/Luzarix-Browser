@@ -1,8 +1,8 @@
 """The anchored edits of `40-window/visible-screens.patch` (row 4): a page in a window on the desktop sees the screens of
 the device model (`luzarix::window::DescribeForPage`); the browser's own windows and the page's popups go on seeing the
 monitors. A window is no larger than the model's screen holds. Windows does not let a maximised window end a few pixels
-above the taskbar and makes it as large as the work area: there the page ends where the model's screen does, and says
-so of its window."""
+above the taskbar and makes it as large as the work area, and a window in fullscreen covers the monitor: there the page
+ends where the model's screen does, and says so of its window."""
 
 import sys
 from pathlib import Path
@@ -47,8 +47,12 @@ EDITS = {
          "    relative_origin = luzarix::window::OnMonitor(rect).origin();\n  }\n\n"),
         ("    // DIPs here.\n    bounds = display::Screen::Get()->ScreenToDIPRectInWindow(top_level, bounds);\n",
          "    // DIPs here.\n    bounds = display::Screen::Get()->ScreenToDIPRectInWindow(top_level, bounds);\n"
-         "    // Luzarix: no larger than the model's screen holds (row 4).\n"
-         "    bounds.set_size(luzarix::window::WithinModelScreen(bounds.size()));\n"),
+         "    // Luzarix: no larger than the model's screen holds (row 4). A window in\n"
+         "    // fullscreen has no caption.\n"
+         "    const bool fullscreen =\n"
+         "        !(::GetWindowLong(hwnd, GWL_STYLE) & WS_CAPTION);\n"
+         "    bounds.set_size(\n"
+         "        luzarix::window::WithinModelScreen(bounds.size(), fullscreen));\n"),
     ],
     "content/browser/BUILD.gn": [('    "//ui/display",\n', f'    "{TARGET}",\n    "//ui/display",\n')],
     "content/browser/DEPS": [allowed_after('  "+components/embedder_support/switches.h",\n')],
@@ -62,13 +66,20 @@ EDITS = {
          "  if (const auto largest = luzarix::window::LargestWindow()) {\n"
          "    luzarix::window::LimitWindow(hwnd(), delegate_->DIPToScreenSize(*largest),\n"
          "                                 *minmax_info);\n  }\n"),
+        ("      monitor, ::GetWindowLong(hwnd(), GWL_STYLE) & WS_CAPTION);\n"
+         "  if (delegate_->GetClientAreaInsets(insets, frame_thickness)) {\n",
+         "      monitor, ::GetWindowLong(hwnd(), GWL_STYLE) & WS_CAPTION);\n"
+         "  // Luzarix: drawn at the model's scale, on a monitor with its own (row 4).\n"
+         "  if (IsMaximized() && luzarix::window::LargestWindow()) {\n"
+         "    frame_thickness = luzarix::window::FrameOutside(hwnd());\n  }\n"
+         "  if (delegate_->GetClientAreaInsets(insets, frame_thickness)) {\n"),
         ("      gfx::Rect expected_maximized_bounds = work_area;\n",
          "      gfx::Rect expected_maximized_bounds = work_area;\n"
          "      // Luzarix: as WM_GETMINMAXINFO tells Windows.\n"
          "      if (const auto largest = luzarix::window::LargestWindow()) {\n"
-         "        gfx::Size size = work_area.size();\n"
-         "        size.SetToMin(delegate_->DIPToScreenSize(*largest));\n"
-         "        expected_maximized_bounds.set_size(size);\n      }\n"),
+         "        expected_maximized_bounds.set_size(luzarix::window::MaximisedSize(\n"
+         "            hwnd(), delegate_->DIPToScreenSize(*largest),\n"
+         "            work_area.size()));\n      }\n"),
     ],
     f"{VIEWS}/BUILD.gn": [
         ('      "//components/stylus_handwriting/win",\n      "//services/tracing/public/cpp",\n',
@@ -78,17 +89,19 @@ EDITS = {
     f"{VIEWS}/DEPS": [allowed_after('  "+components/url_formatter",\n')],
     f"{VIEWS}/controls/webview/webview.cc": [
         (f'#include "{VIEWS}/controls/webview/webview.h"\n\n',
-         f'#include "{VIEWS}/controls/webview/webview.h"\n\n#include "{HEADER}"  // Luzarix\n\n#include <algorithm>\n'),
+         f'#include "{VIEWS}/controls/webview/webview.h"\n\n#include "{HEADER}"  // Luzarix\n\n'),
         ("  gfx::Rect holder_bounds = GetContentsBounds();\n",
          "  gfx::Rect holder_bounds = GetContentsBounds();\n"
          "  // Luzarix: a page ends where the model's screen does (row 4), also where\n"
-         "  // Windows makes the maximised window a few pixels higher.\n"
-         "  if (GetWidget() && GetWidget()->IsMaximized()) {\n"
-         "    const int bottom = ConvertRectToWidget(GetLocalBounds()).bottom();\n"
-         "    const gfx::Size within =\n"
-         "        luzarix::window::WithinModelScreen(gfx::Size(width(), bottom));\n"
-         "    holder_bounds.Inset(gfx::Insets::TLBR(\n"
-         "        0, 0, std::max(bottom - within.height(), 0), 0));\n  }\n"),
+         "  // Windows makes the window larger.\n"
+         "  const views::Widget* const widget = GetWidget();\n"
+         "  if (widget && (widget->IsMaximized() || widget->IsFullscreen())) {\n"
+         "    const gfx::Rect view = ConvertRectToWidget(holder_bounds);\n"
+         "    const gfx::Rect page =\n"
+         "        luzarix::window::PageWithin(view, widget->IsFullscreen());\n"
+         "    holder_bounds =\n"
+         "        gfx::Rect(holder_bounds.origin() + (page.origin() - view.origin()),\n"
+         "                  page.size());\n  }\n"),
     ],
     f"{VIEWS}/controls/webview/BUILD.gn": [('    "//ipc",\n', f'    "//ipc",\n    "{TARGET}",\n')],
     f"{VIEWS}/controls/webview/DEPS": [allowed_after('  "+content/test/test_web_contents.h",\n')],

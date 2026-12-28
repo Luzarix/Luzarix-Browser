@@ -91,7 +91,7 @@ fn sold_parts(
         sold,
         &mut draws("screen"),
     )?;
-    let (screens, window) = steps::screen::parts(from.os, drawn.screen, class);
+    let (screens, window) = steps::screen::parts(from.os, &drawn, class, &mut draws("window"));
     let mut parts = json!({
         "cpu": {"cores": hardware.cores},
         "memory_gb": hardware.memory_gb,

@@ -55,12 +55,16 @@ diff --git a/content/browser/renderer_host/render_widget_host_view_aura.cc b/con
  
    // RenderWidgetHostViewAura::SetBounds() takes screen coordinates, but
    // Window::SetBounds() takes parent coordinates, so do the conversion here.
-@@ -1398,6 +1406,8 @@
+@@ -1398,6 +1406,12 @@
      // Pixels come back from GetWindowHost, so we need to convert those back to
      // DIPs here.
      bounds = display::Screen::Get()->ScreenToDIPRectInWindow(top_level, bounds);
-+    // Luzarix: no larger than the model's screen holds (row 4).
-+    bounds.set_size(luzarix::window::WithinModelScreen(bounds.size()));
++    // Luzarix: no larger than the model's screen holds (row 4). A window in
++    // fullscreen has no caption.
++    const bool fullscreen =
++        !(::GetWindowLong(hwnd, GWL_STYLE) & WS_CAPTION);
++    bounds.set_size(
++        luzarix::window::WithinModelScreen(bounds.size(), fullscreen));
    }
  
  #endif
@@ -98,27 +102,38 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
  
  #include <tchar.h>
  
-@@ -2350,6 +2352,11 @@
+@@ -1929,6 +1931,10 @@
+                                              HMONITOR monitor) const {
+   int frame_thickness = ui::GetResizableFrameThicknessFromMonitorInPixels(
+       monitor, ::GetWindowLong(hwnd(), GWL_STYLE) & WS_CAPTION);
++  // Luzarix: drawn at the model's scale, on a monitor with its own (row 4).
++  if (IsMaximized() && luzarix::window::LargestWindow()) {
++    frame_thickness = luzarix::window::FrameOutside(hwnd());
++  }
+   if (delegate_->GetClientAreaInsets(insets, frame_thickness)) {
+     return true;
+   }
+@@ -2349,6 +2355,11 @@
+     }
      minmax_info->ptMaxTrackSize.x = max_window_size.width();
      minmax_info->ptMaxTrackSize.y = max_window_size.height();
-   }
++  }
 +  // Luzarix: a window is no larger than the model's screen holds (row 4).
 +  if (const auto largest = luzarix::window::LargestWindow()) {
 +    luzarix::window::LimitWindow(hwnd(), delegate_->DIPToScreenSize(*largest),
 +                                 *minmax_info);
-+  }
+   }
    SetMsgHandled(FALSE);
  }
- 
-@@ -3320,6 +3327,12 @@
+@@ -3320,6 +3331,12 @@
        const bool same_monitor = monitor && (monitor == last_monitor_);
  
        gfx::Rect expected_maximized_bounds = work_area;
 +      // Luzarix: as WM_GETMINMAXINFO tells Windows.
 +      if (const auto largest = luzarix::window::LargestWindow()) {
-+        gfx::Size size = work_area.size();
-+        size.SetToMin(delegate_->DIPToScreenSize(*largest));
-+        expected_maximized_bounds.set_size(size);
++        expected_maximized_bounds.set_size(luzarix::window::MaximisedSize(
++            hwnd(), delegate_->DIPToScreenSize(*largest),
++            work_area.size()));
 +      }
        if (IsMaximized()) {
          // Windows automatically adds a standard width border to all sides when
@@ -148,28 +163,29 @@ diff --git a/ui/views/DEPS b/ui/views/DEPS
 diff --git a/ui/views/controls/webview/webview.cc b/ui/views/controls/webview/webview.cc
 --- a/ui/views/controls/webview/webview.cc
 +++ b/ui/views/controls/webview/webview.cc
-@@ -4,6 +4,9 @@
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
  
  #include "ui/views/controls/webview/webview.h"
- 
-+#include "luzarix/browser/window/visible_screens.h"  // Luzarix
 +
-+#include <algorithm>
++#include "luzarix/browser/window/visible_screens.h"  // Luzarix
+ 
  #include <string>
  #include <utility>
- 
-@@ -301,6 +304,15 @@
+@@ -301,6 +303,17 @@
    // Only WebContentses that are in fullscreen mode and being screen-captured
    // will engage the special layout/sizing behavior.
    gfx::Rect holder_bounds = GetContentsBounds();
 +  // Luzarix: a page ends where the model's screen does (row 4), also where
-+  // Windows makes the maximised window a few pixels higher.
-+  if (GetWidget() && GetWidget()->IsMaximized()) {
-+    const int bottom = ConvertRectToWidget(GetLocalBounds()).bottom();
-+    const gfx::Size within =
-+        luzarix::window::WithinModelScreen(gfx::Size(width(), bottom));
-+    holder_bounds.Inset(gfx::Insets::TLBR(
-+        0, 0, std::max(bottom - within.height(), 0), 0));
++  // Windows makes the window larger.
++  const views::Widget* const widget = GetWidget();
++  if (widget && (widget->IsMaximized() || widget->IsFullscreen())) {
++    const gfx::Rect view = ConvertRectToWidget(holder_bounds);
++    const gfx::Rect page =
++        luzarix::window::PageWithin(view, widget->IsFullscreen());
++    holder_bounds =
++        gfx::Rect(holder_bounds.origin() + (page.origin() - view.origin()),
++                  page.size());
 +  }
    if (!web_contents() || !web_contents()->IsBeingCaptured() ||
        web_contents()->GetPreferredSize().IsEmpty() ||

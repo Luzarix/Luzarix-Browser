@@ -89,22 +89,32 @@ void DescribeForPage(display::ScreenInfos& infos) {
   infos.screen_infos = std::move(described);
 }
 
-std::optional<gfx::Size> LargestWindow() {
+std::optional<gfx::Size> LargestWindow(bool fullscreen) {
   if (IsOffscreen()) {
     return std::nullopt;
   }
   const std::optional<core::WindowSize> largest =
-      core::LargestWindow(Screens());
+      core::LargestWindow(Screens(), fullscreen);
   return largest ? std::optional(gfx::Size(largest->width, largest->height))
                  : std::nullopt;
 }
 
-gfx::Size WithinModelScreen(const gfx::Size& size) {
+gfx::Size WithinModelScreen(const gfx::Size& size, bool fullscreen) {
   gfx::Size within = size;
-  if (const std::optional<gfx::Size> largest = LargestWindow()) {
+  if (const std::optional<gfx::Size> largest = LargestWindow(fullscreen)) {
     within.SetToMin(*largest);
   }
   return within;
+}
+
+gfx::Rect PageWithin(const gfx::Rect& view, bool fullscreen) {
+  gfx::Rect page = view;
+  if (fullscreen) {
+    page.ClampToCenteredSize(WithinModelScreen(view.size(), true));
+  } else if (const std::optional<gfx::Size> largest = LargestWindow(false)) {
+    page.Intersect(gfx::Rect(*largest));
+  }
+  return page;
 }
 
 gfx::Rect OnMonitor(const gfx::Rect& bounds) {

@@ -46,10 +46,11 @@ struct WindowSize {
   int height = 0;
 };
 
-// The largest window the model's screen holds: its available area. Absent for
-// a model without a screen or with several, whose windows are as large as the
-// monitor each is on.
-std::optional<WindowSize> LargestWindow(const std::vector<ScreenModel>& model);
+// The largest window the model's screen holds: its available area, or all of it
+// in |fullscreen|. Absent for a model without a screen or with several, whose
+// windows are as large as the monitor each is on.
+std::optional<WindowSize> LargestWindow(const std::vector<ScreenModel>& model,
+                                        bool fullscreen);
 
 }  // namespace luzarix::core
 

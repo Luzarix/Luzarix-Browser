@@ -1,9 +1,10 @@
 """The screen of a profile whose windows are on the desktop (docs/surfaces.md row 4, ADR 0022): pages are told of the
 model's screen, whatever the monitor is, and the window keeps to it.
 
-Pass, for a model with a screen smaller than the monitor, with the monitor at 125 % and with a larger screen: every
-value a page reads of the screen is the model's; a maximised window is as large as the model's available area, or as
-the monitor's where that has less room; the page's own height leaves the browser as much room as at the smaller screen.
+Pass, for a model with a screen smaller than the monitor, with the monitor at 125 and 150 % and with a larger screen:
+every value a page reads of the screen is the model's; a maximised window is as large as the model's available area, or
+as the monitor's where that has less room; the page's own height leaves the browser as much room as at the smaller
+screen; in fullscreen the window and the page are as large as the screen.
 
 Usage: python engine/build/visible_screen_check.py --out <folder> [--exe <chrome.exe>]
 The windows appear on the caller's desktop: here run it on a hidden one.
@@ -24,6 +25,7 @@ from pathlib import Path
 import common
 from engine_session import Pages
 from lbc_host import Host, Route
+from visible_window import VisibleChrome
 from work_folder import work_folder
 
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
@@ -58,8 +60,9 @@ def screen_of(width: int, height: int, dpr: float) -> dict:
 
 def cases(width: int, height: int) -> dict[str, dict]:
     """The models' screens for a monitor of this size."""
-    return {"smaller": screen_of(width * 3 // 4, height * 3 // 4, 1),
-            "at 125 %": screen_of(math.ceil(width / 1.25), math.ceil(height / 1.25), 1.25),
+    at = {f"at {round(dpr * 100)} %": screen_of(math.ceil(width / dpr), math.ceil(height / dpr), dpr)
+          for dpr in (1.25, 1.5)}
+    return {"smaller": screen_of(width * 3 // 4, height * 3 // 4, 1), **at,
             "larger": screen_of(width * 4 // 3, height * 4 // 3, 1)}
 
 
@@ -78,15 +81,25 @@ def seen_by_a_page(exe: Path, route: Route, screen: dict) -> dict:
         page = host.wait_event("page.created", 30)["page"]["id"]
         if not pages.wait(1, 30):
             raise SystemExit("the page did not load")
-        time.sleep(1)
-        return host.call("script.evaluate", {"profile": PROFILE, "page": page, "expression": READ,
-                                             "world": "main"})["value"]
+
+        def read() -> dict:
+            time.sleep(1.5)
+            return host.call("script.evaluate", {"profile": PROFILE, "page": page, "expression": READ,
+                                                 "world": "main"})["value"]
+        maximised = read()
+        VisibleChrome({host.hello["pid"]}).key("F11")
+        return {**maximised, "fullscreen": read()}
     finally:
         host.stop()
         pages.close()
 
 
-def failures(seen: dict[str, dict], screens: dict[str, dict], work: tuple[int, int]) -> list[str]:
+def near(size: list[int], wanted: list[float]) -> bool:
+    """`size` in whole CSS pixels is `wanted`, up to the rounding where that has a fraction."""
+    return all(abs(got - want) < 1 if want % 1 else got == want for got, want in zip(size, wanted, strict=True))
+
+
+def failures(seen: dict[str, dict], screens: dict[str, dict], size: list[int], work: list[int]) -> list[str]:
     """What is wrong, by the name of the case."""
     found = []
     chrome = seen["smaller"]["outer"][1] - seen["smaller"]["inner"][1]
@@ -94,13 +107,18 @@ def failures(seen: dict[str, dict], screens: dict[str, dict], work: tuple[int, i
         screen = screens[name]
         told = [screen["width"], screen["height"], screen["avail_width"], screen["avail_height"], 0, 0, screen["dpr"],
                 False, "landscape-primary"]
-        largest = [min(screen["avail_width"], round(work[0] / screen["dpr"])),
-                   min(screen["avail_height"], round(work[1] / screen["dpr"]))]
+        largest = [min(screen["avail_width"], work[0] / screen["dpr"]),
+                   min(screen["avail_height"], work[1] / screen["dpr"])]
+        whole = [min(screen["width"], size[0] / screen["dpr"]), min(screen["height"], size[1] / screen["dpr"])]
+        full = got["fullscreen"]
         checks = {"the screen is the model's": got["screen"] == told, "device-width and device-height": got["device"],
-                  "the window fills what the model's screen and the monitor hold": got["outer"] == largest,
+                  "the window fills what the model's screen and the monitor hold": near(got["outer"], largest),
                   "the window is at the screen's corner": got["at"] == [0, 0],
-                  "the page is as wide as the window": got["inner"][0] == got["outer"][0],
-                  "the browser keeps its height": got["outer"][1] - got["inner"][1] == chrome}
+                  "the page is as wide as the window": near(got["inner"][:1], largest[:1]),
+                  "the screen is the same in fullscreen": full["screen"] == told,
+                  "a window in fullscreen fills the screen": near(full["outer"], whole) and near(full["inner"], whole),
+                  # A pixel for the rounding at another scale.
+                  "the browser keeps its height": abs(got["outer"][1] - got["inner"][1] - chrome) <= 1}
         found += [f"{name}: {check}" for check, passed in checks.items() if not passed]
     return found
 
@@ -118,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
         seen = {name: seen_by_a_page(args.exe or common.dev_exe(), route, screen) for name, screen in screens.items()}
     finally:
         route.close()
-    problems = failures(seen, screens, work)
+    problems = failures(seen, screens, [width, height], work)
     report = {"failures": problems, "monitor": [width, height, *work], "screens": screens, "seen": seen}
     (args.out / "visible_screen.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     for problem in problems:
