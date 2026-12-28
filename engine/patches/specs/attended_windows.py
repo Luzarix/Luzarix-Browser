@@ -209,6 +209,10 @@ EDITS = {
         ("void WindowTreeHost::DecrementVideoCaptureCountForOcclusionTracking() {\n",
          "void WindowTreeHost::SetInSight(bool in_sight) {  // Luzarix\n"
          "  in_sight_ = in_sight;\n"
+         "  // A person has pressed, and nobody presses in a covered window: what Windows\n"
+         "  // said last is out of date. It says soon how it is.\n"
+         "  if (!in_sight && raw_occlusion_state_ == Window::OcclusionState::OCCLUDED) {\n"
+         "    raw_occlusion_state_ = Window::OcclusionState::UNKNOWN;\n  }\n"
          "  SetNativeWindowOcclusionState(raw_occlusion_state_, raw_occluded_region_);\n}\n\n"
          "void WindowTreeHost::DecrementVideoCaptureCountForOcclusionTracking() {\n"),
     ],
