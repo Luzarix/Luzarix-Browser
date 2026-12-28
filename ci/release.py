@@ -66,9 +66,10 @@ def today() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%d")
 
 
-def section(version: str, passed: dict | None, engine: dict | None, file: Path = changelog.FILE) -> str:
+def section(version: str, passed: dict | None, engine: dict | None) -> str:
     """`CHANGELOG.md` with the section of the version."""
-    return changelog.released(file.read_text(encoding="utf-8"), version, today(), engine_line(passed, engine))
+    text = changelog.FILE.read_text(encoding="utf-8")
+    return changelog.released(text, version, today(), engine_line(passed, engine))
 
 
 def current(repository: str) -> tuple[list[Release], dict | None]:
