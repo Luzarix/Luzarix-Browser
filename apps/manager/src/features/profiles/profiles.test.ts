@@ -113,4 +113,10 @@ describe("names", () => {
     expect(draftNames("Shop 7", 2, [])).toEqual(["Shop 7", "Shop 8"]);
     expect(draftNames("Mail", 1, ["Mail"])).toEqual(["Mail 1"]);
   });
+
+  it("cuts a name that would be too long", () => {
+    const long = "я".repeat(128);
+    expect(draftNames(`${long} (copy)`, 1, [])).toEqual([long]);
+    expect(draftNames(`${long} (copy)`, 1, [long])).toEqual([`${"я".repeat(126)} 1`]);
+  });
 });

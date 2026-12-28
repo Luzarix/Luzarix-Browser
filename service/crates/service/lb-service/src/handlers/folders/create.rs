@@ -8,7 +8,8 @@ use lb_server::{CallContext, MethodTable};
 use lb_store::folders::FolderRecord;
 
 use crate::errors::{ApiResult, from_store};
-use crate::folders::{announce, checked, info_of};
+use crate::folders::{announce, info_of};
+use crate::names;
 use crate::service::Service;
 
 pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
@@ -25,7 +26,7 @@ fn handle(
     params: FolderCreateParams,
 ) -> ApiResult<FolderInfo> {
     let record = FolderRecord {
-        name: checked("name", &params.name)?.0,
+        name: names::of_folder("name", &params.name)?.0,
         color: params.color,
     };
     service.folders.create(record.clone()).map_err(from_store)?;

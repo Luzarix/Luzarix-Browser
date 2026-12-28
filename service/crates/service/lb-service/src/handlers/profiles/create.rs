@@ -14,6 +14,7 @@ use crate::convert::{profile_info, summary_of};
 use crate::errors::from_store;
 use crate::folders;
 use crate::handlers::proxies;
+use crate::names;
 
 use crate::errors::ApiResult;
 use crate::service::Service;
@@ -36,6 +37,7 @@ fn handle(
     context: &CallContext,
     params: ProfileCreateParams,
 ) -> ApiResult<ProfileInfo> {
+    let name = names::of_profile("meta.name", &params.meta.name)?;
     let locks = super::locks::checked(params.locks)?;
     let folder = folders::settled(service, params.meta.folder)?;
     let mut network = params.network;
@@ -57,7 +59,7 @@ fn handle(
     let profile = Profile {
         schema: ProfileFormat::Lbp1,
         id: ProfileId(uuid::Uuid::new_v4()),
-        name: params.meta.name,
+        name,
         labels: params.meta.labels,
         folder,
         tags: params.meta.tags,

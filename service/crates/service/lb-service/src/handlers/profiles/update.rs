@@ -13,6 +13,7 @@ use crate::convert::{profile_info, summary_of};
 use crate::errors::from_store;
 use crate::folders;
 use crate::holds::Use;
+use crate::names;
 use crate::ownership::check;
 
 use crate::errors::ApiResult;
@@ -38,6 +39,10 @@ fn handle(
     check(context, &service.registry.creator(&id), params.force)?;
     params.locks = params.locks.map(super::locks::checked).transpose()?;
     if let Some(meta) = &mut params.meta {
+        // One that is stored already stays as it is.
+        if meta.name != service.profiles.get(&id).map_err(from_store)?.0.name {
+            meta.name = names::of_profile("meta.name", &meta.name)?;
+        }
         meta.folder = folders::settled(service, meta.folder.take())?;
     }
     let _hold = (params.device.is_some() || params.noise.is_some())

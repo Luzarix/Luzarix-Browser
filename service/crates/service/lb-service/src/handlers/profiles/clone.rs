@@ -15,6 +15,7 @@ use crate::convert::{profile_info, summary_of};
 use crate::errors::{error, from_store};
 use crate::extensions::from_extension;
 use crate::holds::Use;
+use crate::names;
 
 use crate::errors::ApiResult;
 use crate::service::Service;
@@ -40,6 +41,7 @@ fn handle(
     context: &CallContext,
     params: ProfileCloneParams,
 ) -> ApiResult<ProfileInfo> {
+    let name = names::of_profile("name", &params.name)?;
     let source_id = service
         .profiles
         .resolve(&params.profile.0)
@@ -50,7 +52,7 @@ fn handle(
         .map_err(|refusal| refusal.told("stop the profile before cloning it"))?;
     let (mut profile, _) = service.profiles.get(&source_id).map_err(from_store)?;
     profile.id = ProfileId(uuid::Uuid::new_v4());
-    profile.name = params.name;
+    profile.name = name;
     profile.revision = 1;
     if params.fresh_fingerprint {
         let request = lb_api::methods::fingerprint::generate::FingerprintRequest {

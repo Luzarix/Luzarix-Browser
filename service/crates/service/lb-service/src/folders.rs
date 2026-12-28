@@ -12,12 +12,10 @@ use lb_server::CallContext;
 use lb_store::folders::{FolderRecord, key};
 
 use crate::convert::summary_of;
-use crate::errors::{ApiResult, from_store, invalid};
+use crate::errors::{ApiResult, from_store};
+use crate::names;
 use crate::ownership;
 use crate::service::Service;
-
-/// Longest name, characters (the pattern of `FolderName`).
-const LONGEST: usize = 128;
 
 /// Every folder, ordered by name.
 pub(crate) fn infos(service: &Service) -> Vec<FolderInfo> {
@@ -57,16 +55,6 @@ pub(crate) fn keep_named(service: &Service) -> Option<String> {
         .map(|problem| format!("the folders of the profiles were not kept: {problem}"))
 }
 
-/// A name as it is stored: without spaces at its ends, 1-128 characters on one line.
-pub(crate) fn checked(member: &str, name: &FolderName) -> ApiResult<FolderName> {
-    let name = name.0.trim();
-    if name.is_empty() || name.chars().count() > LONGEST || name.contains(['\r', '\n', '\t']) {
-        let rule = "a folder's name has 1 to 128 characters on one line";
-        return Err(invalid(member, rule));
-    }
-    Ok(FolderName(name.to_string()))
-}
-
 /// The folder a profile is put in, spelled as the one that is there; an empty name is no folder.
 pub(crate) fn settled(
     service: &Service,
@@ -75,7 +63,7 @@ pub(crate) fn settled(
     let Some(folder) = folder.filter(|folder| !folder.0.trim().is_empty()) else {
         return Ok(None);
     };
-    let name = checked("meta.folder", &folder)?;
+    let name = names::of_folder("meta.folder", &folder)?;
     let known = service.folders.find(&name.0);
     Ok(Some(known.map_or(name, |record| FolderName(record.name))))
 }

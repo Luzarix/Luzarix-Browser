@@ -15,6 +15,7 @@ use crate::convert::summary_of;
 use crate::errors::{ApiResult, error, from_store};
 use crate::folders;
 use crate::holds::Use;
+use crate::names;
 use crate::service::Service;
 
 fn rewrite(staged: &StagedProfile, profile: &Profile) -> ApiResult<()> {
@@ -33,12 +34,10 @@ fn free_name(service: &Service, profile: &mut Profile) -> bool {
     if !taken(&profile.name.0) {
         return false;
     }
-    let base = profile.name.0.clone();
-    let mut number = 2;
-    while taken(&format!("{base} ({number})")) {
-        number += 1;
-    }
-    profile.name.0 = format!("{base} ({number})");
+    let mut free = (2..)
+        .map(|number| names::with_ending(&profile.name.0, &format!(" ({number})")))
+        .skip_while(|name| taken(name));
+    profile.name.0 = free.next().unwrap_or_default();
     true
 }
 

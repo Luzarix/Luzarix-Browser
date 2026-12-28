@@ -21,6 +21,7 @@ pub mod geoip;
 pub mod handlers;
 pub mod holds;
 mod leaks;
+mod names;
 pub mod own_gpu;
 pub mod ownership;
 pub mod proxy_checks;

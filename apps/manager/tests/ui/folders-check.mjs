@@ -16,7 +16,7 @@ import { click, connect, drag, evaluate, hover, middle, press, screenshot, type,
 const I18N = join(dirname(fileURLToPath(import.meta.url)), "../../src/i18n");
 const NAMES = ["Folder check one", "Folder check two", "Folder check three"];
 const FOLDERS = ["Check shops", "Check ads", "Check archive", "Check stores"];
-const LONG = "n".repeat(128);
+const GONE = "Folder check gone";
 
 const invoke = (command, args = {}) => `window.__TAURI_INTERNALS__.invoke(${JSON.stringify(command)}, ${JSON.stringify(args)})`;
 const one = (id) => `document.querySelector('[data-testid=${id}]')`;
@@ -34,7 +34,7 @@ const passed = (name, value = true) => (checks[name] = value);
 
 /** Profiles and folders of a check that ended half way. */
 async function clear(cdp) {
-  const left = await evaluate(cdp, `${invoke("profiles_all")}.then((all) => all.filter((p) => ${JSON.stringify(NAMES)}.some((name) => p.name.startsWith(name)) || p.name.startsWith("nnnnnnnn")).map((p) => p.id))`);
+  const left = await evaluate(cdp, `${invoke("profiles_all")}.then((all) => all.filter((p) => ${JSON.stringify([...NAMES, GONE])}.some((name) => p.name.startsWith(name))).map((p) => p.id))`);
   if (left.length > 0) await evaluate(cdp, invoke("profiles_delete", { ids: left, force: true }));
   for (const name of FOLDERS) await evaluate(cdp, `${invoke("folders_delete", { folder: name, force: true })}.catch(() => null)`);
 }
@@ -152,12 +152,13 @@ async function removing(cdp, shot, ids, t) {
   passed("all profiles are shown then", await evaluate(cdp, `document.querySelector('[data-testid=folders] button[aria-current=true]')?.title === ${JSON.stringify(t["folders.all"])}`));
 }
 
-/** An error of the service in a message: the copy of a profile whose name is as long as a name can be. */
+/** An error of the service in a message: the copy of a profile that is deleted while its menu is open. */
 async function messages(cdp, shot, t) {
-  await evaluate(cdp, invoke("profiles_create", { draft: { names: [LONG] } }));
-  const long = await evaluate(cdp, `${invoke("profiles_all")}.then((all) => all.find((p) => p.name === ${JSON.stringify(LONG)}).id)`);
-  const more = `[...document.querySelectorAll('[role=row][data-id="${long}"] button')].at(-1)`;
-  await click(cdp, more);
+  await evaluate(cdp, invoke("profiles_create", { draft: { names: [GONE] } }));
+  const gone = await evaluate(cdp, `${invoke("profiles_all")}.then((all) => all.find((p) => p.name === ${JSON.stringify(GONE)}).id)`);
+  await click(cdp, `[...document.querySelectorAll('[role=row][data-id="${gone}"] button')].at(-1)`);
+  await middle(cdp, item(t["action.clone"]));
+  await evaluate(cdp, invoke("profiles_delete", { ids: [gone], force: true }));
   await click(cdp, item(t["action.clone"]));
   const error = `document.querySelector('[data-testid=messages] [data-tone=error]')`;
   await until(cdp, `!!${error}`);

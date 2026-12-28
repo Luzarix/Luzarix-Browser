@@ -8,7 +8,8 @@ use lb_profile_schema::profile::FolderName;
 use lb_server::{CallContext, MethodTable};
 
 use crate::errors::{ApiResult, from_store};
-use crate::folders::{allowed, announce, checked, info_of, keep, move_all};
+use crate::folders::{allowed, announce, info_of, keep, move_all};
+use crate::names;
 use crate::service::Service;
 
 pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
@@ -24,7 +25,7 @@ fn handle(
     context: &CallContext,
     params: &FolderRenameParams,
 ) -> ApiResult<FolderInfo> {
-    let name = checked("name", &params.name)?;
+    let name = names::of_folder("name", &params.name)?;
     let profiles = allowed(service, context, &params.folder, params.force)?;
     let record = service
         .folders
