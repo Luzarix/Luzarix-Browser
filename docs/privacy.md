@@ -11,7 +11,7 @@ is listed here.
 |---|---|---|---|---|
 | `github.com`, releases of this project | new versions of the program | the manager starts, then every 6 hours | the program's version | in the manager: Settings |
 | `github.com`, releases of this project | new engines and their list | the service starts, then every 6 hours | nothing else | `engine_updates` |
-| `update.googleapis.com` | Widevine for protected video, the extension every Chrome has, the keys of Private State Tokens, Chrome's translation on the device | the service starts, then once a day | the names of these components and their versions, as from every Chromium browser | `widevine`, `translation_models`; the other two have none |
+| `update.googleapis.com` | Widevine for protected video, the extension every Chrome has, the lists every Chrome gets between its versions (certificate rules, revoked certificates, trust token keys, notification rules), Chrome's translation on the device | the service starts, then once a day | the names of these components and their versions, as from every Chromium browser | `widevine`, `translation_models`; the other two have none |
 | `download.db-ip.com` | the table of places by address | there is none yet, then once a month | nothing else | a table of your own: `geoip_database` |
 
 These go **through the profile's own connection**, so the other side sees the address of its proxy:

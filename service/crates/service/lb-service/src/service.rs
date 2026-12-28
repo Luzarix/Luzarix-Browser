@@ -59,8 +59,8 @@ pub struct Service {
     pub default_extension: crate::default_extension::DefaultExtension,
     /// Chrome's on-device translation for the engines.
     pub translation_models: crate::translation_models::TranslationModels,
-    /// The keys of the sites that give out Private State Tokens.
-    pub trust_tokens: crate::trust_tokens::TrustTokens,
+    /// The lists Google keeps up to date for every Chrome.
+    pub chrome_lists: crate::chrome_lists::ChromeLists,
     /// Video streams of pages.
     pub(crate) streams: crate::runtime::streams::Streams,
     /// DevTools endpoints of the running profiles.
@@ -108,7 +108,7 @@ impl Service {
             translation_models: crate::translation_models::TranslationModels::new(
                 layout.translate_kit(),
             ),
-            trust_tokens: crate::trust_tokens::TrustTokens::new(layout.trust_tokens()),
+            chrome_lists: crate::chrome_lists::ChromeLists::new(&layout.components()),
             proxies: ProxyStore::new(layout.clone()),
             secrets: SecretStore::new(layout.clone()),
             layout,

@@ -190,15 +190,28 @@ gets it before its first start; the first profile of a new installation waits fo
 that the profile's own updater keeps it up to date and the user may remove it
 ([`extensions.md`](../guides/extensions.md)).
 
-## Keys of Private State Tokens
+## Lists every Chrome gets between its versions
 
-A site can ask the browser for a Private State Token (`fetch()` with `privateToken`), a proof for later visits that it
-has trusted this browser once; Amazon gives them out (2026-12). Chrome knows the keys of such sites from a component
-(`kiabhabjdbkjdpjbpigfodbdjmbglcoo`) it fetches some minutes after its first start. Without it the request is refused
-before anything is sent, which a site sees in a browser that is said to have lived for weeks. The service asks the same
-update server for it, at once when it has none and then once a day, keeps it in `components/TrustTokenKeyCommitments/`
-and links it into a host's folder before the host starts. No start waits for it. The tokens themselves belong to the
-profile that got them, like cookies.
+Google keeps some of what Chrome decides by up to date without a new version of Chrome. Each list is a component that
+Chrome fetches some minutes after its first start; a site can tell a browser that is said to have lived for weeks and
+has none. The engine has no component updater, so the service asks the same update server for every list, at once when
+one is missing and then once a day, keeps them in `components/<folder>/<version>/` and links the newest into a host's
+folder before the host starts. No start waits for them. The table is `lb-engine-store` `chrome_lists.rs`.
+
+| Folder | What it holds | How a site notices |
+|---|---|---|
+| `PKIMetadata` | the keys that belong to pinned sites, the logs a certificate must be in, Chrome's root certificates and their short names | a picture of a pinned site that offers another key loads; the names go out in a TLS handshake |
+| `CertificateRevocation` | certificates that were taken back | a site with such a certificate opens |
+| `TrustTokenKeyCommitments` | the keys of the sites that give out Private State Tokens | see below |
+| `Crowd Deny` | the sites whose question about notifications stays quiet | the question is asked |
+
+The keys a build carries are enforced for ten weeks after they were made, the ones of the list for ten weeks after
+Google's last change of it, as in Chrome (`30-network/key-pins.patch`). Before a release `engine/build/drift_check.py`
+compares with Google Chrome which sites with a fault open (`engine/tests/drift/sites.js`).
+
+**Private State Tokens.** A site can ask the browser for such a token (`fetch()` with `privateToken`), a proof for later
+visits that it has trusted this browser once; Amazon gives them out (2026-12). Without the keys of such sites the
+request is refused before anything is sent. The tokens themselves belong to the profile that got them, like cookies.
 
 ## Translation models
 
