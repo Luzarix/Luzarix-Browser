@@ -414,6 +414,19 @@ diff --git a/ui/aura/window_tree_host.h b/ui/aura/window_tree_host.h
    // Used by IsKeyLocked() to check keyboard lock state when
    // `features::kSystemKeyboardLock` is disabled (e.g. in tests).
    base::WeakPtr<ScopedSimpleKeyboardHook> simple_keyboard_hook_;
+diff --git a/ui/aura/native_window_occlusion_tracker_win.cc b/ui/aura/native_window_occlusion_tracker_win.cc
+--- a/ui/aura/native_window_occlusion_tracker_win.cc
++++ b/ui/aura/native_window_occlusion_tracker_win.cc
+@@ -478,6 +478,9 @@
+     // minimized windows to HIDDEN.
+     if (::IsIconic(hwnd)) {
+       root_window_pair.second.occlusion_state = Window::OcclusionState::HIDDEN;
++      // Luzarix: a window that counts as seen is not shown again when it is
++      // back from the taskbar, so nothing would register the hooks again.
++      should_unregister_event_hooks = false;
+     } else if (root_window_pair.second.on_current_workspace == false) {
+       // If window is not on the current virtual desktop, immediately
+       // set the state of the window to OCCLUDED.
 diff --git a/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc b/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc
 --- a/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc
 +++ b/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc

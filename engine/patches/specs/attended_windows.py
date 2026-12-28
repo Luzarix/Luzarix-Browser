@@ -221,6 +221,15 @@ EDITS = {
          "  int video_capture_count_for_occlusion_tracking_ = 0;\n\n"
          "  bool in_sight_ = false;  // Luzarix\n"),
     ],
+    "ui/aura/native_window_occlusion_tracker_win.cc": [
+        ("    if (::IsIconic(hwnd)) {\n"
+         "      root_window_pair.second.occlusion_state = Window::OcclusionState::HIDDEN;\n",
+         "    if (::IsIconic(hwnd)) {\n"
+         "      root_window_pair.second.occlusion_state = Window::OcclusionState::HIDDEN;\n"
+         "      // Luzarix: a window that counts as seen is not shown again when it is\n"
+         "      // back from the taskbar, so nothing would register the hooks again.\n"
+         "      should_unregister_event_hooks = false;\n"),
+    ],
     WIDGET: [
         ('#include "build/build_config.h"\n', '#include "build/build_config.h"\n'
          f'#include "{ACTIVATION}"  // Luzarix\n'),
