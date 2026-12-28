@@ -24,7 +24,7 @@ export const MENU_ITEM =
   "flex h-9 cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-[13px] text-soft outline-none select-none data-[highlighted]:bg-brand-400/16 data-[highlighted]:text-foreground data-[state=open]:bg-brand-400/16 data-[disabled]:cursor-default data-[disabled]:opacity-40";
 
 /** A menu as long as the window lets it be; the rest scrolls. */
-const SURFACE = "lx-popover z-50 max-h-[min(440px,var(--radix-dropdown-menu-content-available-height))] min-w-[210px] max-w-[320px] origin-(--radix-dropdown-menu-content-transform-origin) animate-pop overflow-y-auto p-1.5";
+const SURFACE = "lx-popover z-[65] max-h-[min(440px,var(--radix-dropdown-menu-content-available-height))] min-w-[210px] max-w-[320px] origin-(--radix-dropdown-menu-content-transform-origin) animate-pop overflow-y-auto p-1.5";
 
 function Look({ item }: { item: MenuItem }) {
   return (

@@ -13,7 +13,7 @@ export interface Choice<T extends string = string> {
 
 /** The surface a list of choices opens on. */
 export const LIST_SURFACE =
-  "lx-popover z-[60] flex origin-(--radix-popover-content-transform-origin) animate-pop flex-col overflow-hidden focus:outline-none";
+  "lx-popover z-[65] flex origin-(--radix-popover-content-transform-origin) animate-pop flex-col overflow-hidden focus:outline-none";
 
 interface ChoiceListProps<T extends string> {
   id: string;

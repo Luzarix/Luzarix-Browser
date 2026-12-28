@@ -57,7 +57,7 @@ export function DownloadsIndicator({ engines, className }: { engines: string[]; 
             const { target } = event.detail.originalEvent;
             if (onMessage(target) || (target instanceof Element && target.closest("[data-testid=downloads]"))) event.preventDefault();
           }}
-          className="lx-popover z-50 w-[340px] origin-(--radix-popover-content-transform-origin) animate-pop focus:outline-none">
+          className="lx-popover z-[65] w-[340px] origin-(--radix-popover-content-transform-origin) animate-pop focus:outline-none">
           <Details engines={engines} program={program} />
         </Primitive.Content>
       </Primitive.Portal>
