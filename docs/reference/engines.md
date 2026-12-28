@@ -13,7 +13,7 @@ is described by a signed manifest; the service trusts nothing that the release k
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-04 | First version; channel list `channel.json` with the addresses of the manifests. |
-| 1.1 | 2026-12-28 | `updates.json` with the manifests themselves in place of `channel.json` ([ADR 0023](../development/adr/0023-one-release-for-a-version.md)). |
+| 1.1 | 2026-12-28 | `updates.json` with the manifests themselves in place of `channel.json` ([ADR 0025](../development/adr/0025-one-release-for-a-version.md)). |
 
 ## Versions of an engine
 

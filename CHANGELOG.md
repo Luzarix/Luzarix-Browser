@@ -12,7 +12,9 @@ What changes in each version of Luzarix Browser. An installed program updates it
 
 ### Improved
 
-- The browser uses Chrome's built-in key pins and lists of revoked certificates.
+- Certificate and notification lists are kept as current as in Google Chrome.
+- Sites with keys built into Google Chrome are held to them, as there.
+- Protected video no longer tells a site which program plays it before a video plays.
 - The client libraries find the installed program by themselves.
 
 ## 0.1.0 - 2026-12-28

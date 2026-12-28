@@ -28,7 +28,7 @@ anybody's computer: it is thrown away when the job ends.
 
 A version is one release on GitHub: `v0.1.1` with the installer, the engine package and its symbols when the version
 brings another engine, and `updates.json`, which installed programs read
-([ADR 0023](adr/0023-one-release-for-a-version.md)).
+([ADR 0025](adr/0025-one-release-for-a-version.md)).
 
 1. The lines under "Unreleased" in [`CHANGELOG.md`](../../CHANGELOG.md) say what is new, for the people who use it. They
    become the text of the release. Without a line there is no release.

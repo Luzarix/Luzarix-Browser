@@ -1,4 +1,4 @@
-# 0023 — One release for a version
+# 0025 — One release for a version
 
 - Status: accepted
 - Date: 2026-12-28
