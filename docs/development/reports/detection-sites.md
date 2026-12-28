@@ -70,6 +70,9 @@ address:
 | whoer | Windows, no automation | 80 %: a data centre, packets as small as a VPN's |
 | Pixelscan | no automation, no masking | "inconsistent, proxy detected"; genuine Chrome gets this and "timezone spoofed" |
 
+Two more new profiles on 2026-12-28 with the engine of 0.1.1 (`6e5cdc8`) got the same from all of these but anti.bot and
+whoer, which were not asked again, and "no leak" from BrowserLeaks WebRTC.
+
 A profile without a proxy of its own is judged by the computer's address, and several profiles behind one address can be
 told to belong together; the validator says so for every such profile (`network.one_computer_an_address`).
 
