@@ -8,7 +8,7 @@ From a program's first act until a person presses in one of the profile's window
 `AllTopWindows()` which window is active, keeps the place a window had before it was minimised, and hands a loss of the
 activation on to nobody; the computer's mouse passes over a window in which the program moves one of its own. What
 the program opens meanwhile - a list, a menu, a question, a window - comes up over its own window, not over what the
-user has in front. The first window of a profile still opens in front, as Windows lets it."""
+user has in front, and a window it makes larger, smaller or as wide as the screen stays under it. The first window of a profile still opens in front, as Windows lets it."""
 
 PATCH = "luzarix/40-window/attended-windows.patch"
 
@@ -25,6 +25,9 @@ PERSON = ("  // Luzarix: a person works here now.\n"
           "  if (luzarix::window::IsPersonsPress(message, w_param)) {\n"
           f"    {ALL}.PersonActs(Handle());\n"
           "    if (IsDestroyed()) {\n      return 0;\n    }\n  }\n\n")
+BACK = "  luzarix::window::ComeBackUnseen(hwnd());  // Luzarix\n\n"
+STAYS = ("  // Luzarix: not over what the user has in front.\n"
+         "  const luzarix::window::StaysInPlace stays(hwnd());\n\n")
 PASSING = ("  // Luzarix: a window with a program's mouse has no second one.\n"
            "  if (luzarix::window::IsPassingBy(hwnd(), message)) {\n    return 0;\n  }\n\n")
 MOUSE = ("LRESULT HWNDMessageHandler::HandleMouseEventInternal(UINT message,\n"
@@ -119,6 +122,16 @@ EDITS = {
          "      native_show_state != SW_SHOWNOACTIVATE &&\n"
          "      native_show_state != SW_SHOWMINIMIZED) {\n"
          "    ActivateAttended();\n  }\n"),
+        ("void HWNDMessageHandler::SetBounds(const gfx::Rect& bounds_in_pixels,\n"
+         "                                   bool force_size_changed) {\n",
+         "void HWNDMessageHandler::SetBounds(const gfx::Rect& bounds_in_pixels,\n"
+         "                                   bool force_size_changed) {\n" + BACK),
+        ("void HWNDMessageHandler::SetFullscreen(bool fullscreen,\n"
+         "                                       int64_t target_display_id) {\n",
+         "void HWNDMessageHandler::SetFullscreen(bool fullscreen,\n"
+         "                                       int64_t target_display_id) {\n" + BACK),
+        ("void HWNDMessageHandler::Maximize() {\n", "void HWNDMessageHandler::Maximize() {\n" + STAYS),
+        ("void HWNDMessageHandler::Restore() {\n", "void HWNDMessageHandler::Restore() {\n" + STAYS),
         ("void HWNDMessageHandler::Activate() {\n",
          "bool HWNDMessageHandler::ActivateAttended() {\n"
          f"  if (!{ALL}.IsAttended(Handle())) {{\n    return false;\n  }}\n"

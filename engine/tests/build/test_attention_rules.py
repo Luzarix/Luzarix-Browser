@@ -7,6 +7,7 @@ import copy
 import attention_rules as rules
 
 HERE = {"focus": True, "shown": "visible", "fps": 60, "tick": 4.6, "at": [20, 20], "size": [1200, 800, 1184, 700]}
+WHOLE = {**HERE, "at": [0, 0], "size": [1920, 1080, 1920, 1080]}
 AWAY = {**HERE, "focus": False, "shown": "hidden"}
 
 
@@ -28,6 +29,7 @@ def as_it_should_be() -> dict[str, dict]:
     return {rules.START: step([]), rules.PASSES: step([]),
             rules.LEFT.format(how=how): step([]), rules.ACTS.format(how=how): step(presses()),
             rules.LIST.format(how=how): step([], windows=2), rules.MENU.format(how=how): step([], windows=2),
+            rules.WHOLE.format(how=how): step([], WHOLE), rules.NORMAL.format(how=how): step([]),
             rules.PERSON.format(how=how): step(presses()),
             rules.LEFT_BY_PERSON.format(how=how): step([event(5, "blur", focus=False)], AWAY),
             rules.COMES.format(how=how): step(back), rules.PERSON_COMES.format(how=how): step(presses())}
@@ -53,6 +55,12 @@ def test_a_page_that_learns_of_the_other_program_fails():
 def test_a_press_that_does_not_arrive_or_finds_no_focus_fails():
     assert wrong(rules.ACTS, lambda step: step["story"].clear())
     assert wrong(rules.ACTS, lambda step: step["story"][0].update(focus=False))
+
+
+def test_a_page_that_does_not_get_the_whole_screen_or_not_back_fails():
+    assert wrong(rules.WHOLE, lambda step: step.update(state=HERE))
+    assert wrong(rules.WHOLE, lambda step: step["over"].append("Chrome_WidgetWin_1"))
+    assert wrong(rules.NORMAL, lambda step: step["state"].update(size=[160, 28, 1184, 700]))
 
 
 def test_a_list_over_the_other_program_or_none_fails():

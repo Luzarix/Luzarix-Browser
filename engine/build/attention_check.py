@@ -119,6 +119,10 @@ class Program:
     def open_menu(self) -> None:
         self.click(page.EMPTY, "right")
 
+    def take_the_screen(self) -> None:
+        """And gives it back with the second press."""
+        self.click(page.WIDE)
+
 
 def play(desk: Desk, program: Program | None, ways: list[str]) -> None:
     """Without a program: the reference."""
@@ -130,6 +134,8 @@ def play(desk: Desk, program: Program | None, ways: list[str]) -> None:
             for name, opens in ((rules.LIST, program.open_list), (rules.MENU, program.open_menu)):
                 desk.step(name.format(how=how), opens, OPEN_SECONDS)
                 program.key("Escape")
+            for name in (rules.WHOLE, rules.NORMAL):
+                desk.step(name.format(how=how), program.take_the_screen, ACT_SECONDS)
         desk.step(rules.PASSES, partial(desk.window.pass_over, page.EMPTY), ACT_SECONDS)
         desk.other.ask("away")
     for how in ways:

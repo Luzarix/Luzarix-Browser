@@ -5,9 +5,11 @@ from __future__ import annotations
 
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>attention</title>
 <style>body{margin:0;font:16px Arial}#text{position:absolute;left:20px;top:20px;width:200px;height:30px}
-#list{position:absolute;left:20px;top:140px;width:200px;height:30px}</style>
+#list{position:absolute;left:20px;top:140px;width:200px;height:30px}
+#wide{position:absolute;left:20px;top:200px;width:200px;height:30px}</style>
 <input id="text" autocomplete="off"><p id="count" style="margin-top:80px"></p>
 <select id="list"><option>One<option>Two<option>Three</select>
+<button id="wide">Whole screen</button>
 <script>
 let frames = 0, ticks = 0, count = 0, moved = false, last = "";
 const state = () => ({focus: document.hasFocus(), shown: document.visibilityState, at: [screenX, screenY],
@@ -16,6 +18,8 @@ const note = (type, extra) => fetch("/report", {method: "POST",
   body: JSON.stringify({n: ++count, time: Date.now(), type, ...state(), ...extra})});
 const draw = () => { document.getElementById("count").textContent = ++frames; requestAnimationFrame(draw); };
 draw();
+document.getElementById("wide").onclick = () =>
+  document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 const tick = () => { ++ticks; setTimeout(tick, 4); };
 tick();
 for (const type of ["focus", "blur"]) addEventListener(type, (e) => e.target === window && note(type));
@@ -38,7 +42,7 @@ setInterval(() => {
 note("loaded");
 </script>"""
 
-TEXT, LIST, EMPTY = (120, 35), (120, 155), (500, 400)
+TEXT, LIST, WIDE, EMPTY = (120, 35), (120, 155), (120, 215), (500, 400)
 QUIET, KEPT = ("drawn",), ("type", "focus", "shown", "trusted")
 
 

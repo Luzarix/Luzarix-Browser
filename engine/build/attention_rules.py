@@ -8,6 +8,7 @@ START, PASSES = "start", "the computer's mouse passes over the window"
 # The steps for each way a window gets out of sight: before a person has pressed anything in it, and after.
 LEFT, ACTS = "{how}", "{how}: a program acts"
 LIST, MENU = "{how}: a program opens a list", "{how}: a program opens a menu"
+WHOLE, NORMAL = "{how}: the page takes the whole screen", "{how}: the page gives the screen back"
 PERSON, LEFT_BY_PERSON = "before {how}: a person presses", "{how} after a person"
 COMES, PERSON_COMES = "{how} after a person: a program acts", "{how}: a person comes back"
 
@@ -74,6 +75,17 @@ def _opens_unseen(step: dict, before: dict) -> list[str]:
     return wrong
 
 
+def _over_the_screen(step: dict, start: dict) -> list[str]:
+    """The page has the whole screen of the window, which stays where it is among the others."""
+    wrong = [f"over the other program: {window}" for window in step["over"]]
+    outer, inner = step["state"]["size"][:2], step["state"]["size"][2:]
+    if outer != inner or inner[1] <= start["state"]["size"][3]:
+        wrong.append(f"the window is {outer}, the page {inner}")
+    if not step["state"]["focus"] or step["state"]["shown"] != "visible":
+        wrong.append("the page is out of sight")
+    return wrong
+
+
 def problems(steps: dict[str, dict], ways: list[str], on_desktop: bool) -> list[str]:
     """`on_desktop`: Chrome notices there that another window covers the browser's."""
     found, start = [], steps[START]
@@ -91,6 +103,9 @@ def problems(steps: dict[str, dict], ways: list[str], on_desktop: bool) -> list[
         judge(ACTS, how, _presses_arrive(acts) + _nothing_changes(acts, start))
         for name in (LIST, MENU):
             judge(name, how, _opens_unseen(steps[name.format(how=how)], acts))
+        judge(WHOLE, how, _over_the_screen(steps[WHOLE.format(how=how)], start))
+        normal = {**steps[NORMAL.format(how=how)], "story": []}
+        judge(NORMAL, how, _nothing_changes(normal, start))
         judge(PERSON, how, _in_front(steps[PERSON.format(how=how)]))
         judge(LEFT_BY_PERSON, how, _desktop_is_told(steps[LEFT_BY_PERSON.format(how=how)], hidden))
         comes = steps[COMES.format(how=how)]

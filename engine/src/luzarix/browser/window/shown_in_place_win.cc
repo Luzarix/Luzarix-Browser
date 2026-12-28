@@ -34,6 +34,12 @@ bool IsTopmost(HWND window) {
   return ::GetWindowLongPtr(window, GWL_EXSTYLE) & WS_EX_TOPMOST;
 }
 
+// Whether the computer's user has a window of the same profile in front.
+bool IsInFront(HWND window) {
+  const HWND front = ::GetForegroundWindow();
+  return front && AllTopWindows().AreOfOneDesktop(IdOf(front), IdOf(window));
+}
+
 // A browser window has a button of its own in the taskbar; a list, a menu and a
 // question have not.
 bool IsPopup(HWND window) {
@@ -57,12 +63,34 @@ HWND PlaceOver(HWND window, HWND under) {
 
 }  // namespace
 
+StaysInPlace::StaysInPlace(HWND window) {
+  if (!::IsWindowVisible(window) || !AllTopWindows().IsAttended(IdOf(window)) ||
+      IsInFront(window)) {
+    return;
+  }
+  window_ = window;
+  after_ = ::IsIconic(window) ? HWND_BOTTOM : PlaceOver(window, window);
+  Cloak(window, TRUE);
+}
+
+StaysInPlace::~StaysInPlace() {
+  if (window_ && ::IsWindow(window_)) {
+    ::SetWindowPos(window_, after_, 0, 0, 0, 0, kOnlyOrder | SWP_NOOWNERZORDER);
+    Cloak(window_, FALSE);
+  }
+}
+
+void ComeBackUnseen(HWND window) {
+  if (::IsIconic(window) && AllTopWindows().IsAttended(IdOf(window))) {
+    const StaysInPlace stays(window);
+    ::ShowWindow(window, SW_SHOWNOACTIVATE);
+  }
+}
+
 bool ShowInPlace(HWND window) {
   const HWND under =
       reinterpret_cast<HWND>(AllTopWindows().OpensOver(IdOf(window)));
-  const HWND front = ::GetForegroundWindow();
-  if (!under ||
-      (front && AllTopWindows().AreOfOneDesktop(IdOf(front), IdOf(under)))) {
+  if (!under || IsInFront(under)) {
     return false;
   }
   HWND after = nullptr;

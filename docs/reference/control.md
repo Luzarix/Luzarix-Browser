@@ -290,6 +290,7 @@ it. From the start of a profile, and from every call that acts in one (input, `p
 | Active window | one of the profile's, as offscreen; the desktop's own focus is never touched | as the desktop has it |
 | Covered or minimised | `visibilityState` is `visible`, frames go on, `screenX`, `outerWidth` and the like stay | as in Chrome: `hidden` |
 | Lists, menus, questions, further windows | open over the profile's window, under what the user has in front; over a minimised one unseen until it is back | as in Chrome |
+| Another size, the whole screen | taken at the window's place among the others; a minimised one comes back under all of them | as in Chrome |
 | The computer's mouse over the window | not told to a page in which a program moves the mouse | as in Chrome |
 | The next call that acts | nothing changes for the page | `visibilitychange` when it was hidden, `focus`, then the press: 0.4–0.9 s later for a page that was hidden, else at once |
 

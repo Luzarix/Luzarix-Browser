@@ -45,6 +45,8 @@ The engine keeps for each profile who works in its windows: a program or a perso
 - What a program opens - a list, a menu, a question, another window - comes up right over the window it belongs to and
   stays under what the user has in front. Over a minimised window it is there for the program only, until the window is
   back. The first window of a profile opens in front, as Windows lets it.
+- A window that a program or its page gives another size, or the whole screen, stays where it is among the others. Windows
+  has neither for a minimised one: it comes back from the taskbar, under everything the user has.
 - A page has one pointer. Once a program moves it, the mouse of the computer passes over the window without a word to
   the page, which would see it jump between two places. A press of a person gives it back.
 - Moving a window by its title bar, the wheel over it and the keys that switch programs are no work in a page.
