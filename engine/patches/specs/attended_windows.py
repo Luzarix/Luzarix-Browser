@@ -18,6 +18,7 @@ IN_PLACE = "luzarix/browser/window/shown_in_place.h"
 TARGET = "//luzarix/browser/window:attended"
 WIDGET = "ui/views/widget/desktop_aura/desktop_native_widget_aura.cc"
 HANDLER = "ui/views/win/hwnd_message_handler"
+HOST = "ui/aura/window_tree_host"
 VIEW = "content/browser/renderer_host/render_widget_host_view_aura.cc"
 ALL = "luzarix::window::AllTopWindows()"
 
@@ -61,8 +62,7 @@ void HWNDMessageHandler::TellActive(bool active) {{
 }}
 
 void HWNDMessageHandler::TellAttended(bool attended) {{
-  in_sight_ = attended ? std::make_unique<luzarix::window::InSight>(hwnd())
-                       : nullptr;
+  luzarix::window::KeepInSight(hwnd(), attended);
   if (IsMinimized()) {{
     if (attended) {{
       // Back at its place (PlaceKept()).
@@ -175,9 +175,6 @@ EDITS = {
     f"{HANDLER}.h": [
         ('#include "base/win/win_util.h"\n',
          f'#include "base/win/win_util.h"\n#include "{ACTIVATION}"  // Luzarix\n'),
-        ("namespace views {\n\nclass FullscreenHandler;\n",
-         "namespace luzarix::window {\nclass InSight;\n}  // namespace luzarix::window\n\n"
-         "namespace views {\n\nclass FullscreenHandler;\n"),
         ("                                        public ui::AXFragmentRootDelegateWin {\n",
          "                                        public ui::AXFragmentRootDelegateWin,\n"
          "                                        public luzarix::window::TopWindow {\n"),
@@ -195,9 +192,34 @@ EDITS = {
          "  // it. Returns whether one does.\n"
          "  bool ActivateAttended();\n\n"
          "  // Luzarix: Show() is running; a window that opens may come to the front.\n"
-         "  bool is_showing_ = false;\n\n"
-         "  // Luzarix: there while a program works in the window.\n"
-         "  std::unique_ptr<luzarix::window::InSight> in_sight_;\n"),
+         "  bool is_showing_ = false;\n"),
+    ],
+    f"{HOST}.cc": [
+        ("  auto state = video_capture_count_for_occlusion_tracking_ > 0\n"
+         "                   ? Window::OcclusionState::VISIBLE\n"
+         "                   : raw_occlusion_state;\n"
+         "  auto occluded_region = video_capture_count_for_occlusion_tracking_ > 0\n"
+         "                             ? SkRegion()\n"
+         "                             : raw_occluded_region;\n",
+         "  // Luzarix: also for a program that works in the window.\n"
+         "  const bool in_sight = video_capture_count_for_occlusion_tracking_ > 0 ||\n"
+         "                        (in_sight_ && window() && window()->IsVisible());\n"
+         "  auto state =\n      in_sight ? Window::OcclusionState::VISIBLE : raw_occlusion_state;\n"
+         "  auto occluded_region = in_sight ? SkRegion() : raw_occluded_region;\n"),
+        ("void WindowTreeHost::DecrementVideoCaptureCountForOcclusionTracking() {\n",
+         "void WindowTreeHost::SetInSight(bool in_sight) {  // Luzarix\n"
+         "  in_sight_ = in_sight;\n"
+         "  SetNativeWindowOcclusionState(raw_occlusion_state_, raw_occluded_region_);\n}\n\n"
+         "void WindowTreeHost::DecrementVideoCaptureCountForOcclusionTracking() {\n"),
+    ],
+    f"{HOST}.h": [
+        ("  const SkRegion& GetNativeOccludedRegion() const { return occluded_region_; }\n",
+         "  const SkRegion& GetNativeOccludedRegion() const { return occluded_region_; }\n\n"
+         "  // Luzarix: whether the window counts as visible whatever covers it.\n"
+         "  void SetInSight(bool in_sight);\n"),
+        ("  int video_capture_count_for_occlusion_tracking_ = 0;\n",
+         "  int video_capture_count_for_occlusion_tracking_ = 0;\n\n"
+         "  bool in_sight_ = false;  // Luzarix\n"),
     ],
     WIDGET: [
         ('#include "build/build_config.h"\n', '#include "build/build_config.h"\n'

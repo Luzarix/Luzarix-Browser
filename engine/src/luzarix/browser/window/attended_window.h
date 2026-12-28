@@ -4,11 +4,9 @@
 #ifndef LUZARIX_BROWSER_WINDOW_ATTENDED_WINDOW_H_
 #define LUZARIX_BROWSER_WINDOW_ATTENDED_WINDOW_H_
 
-#include <memory>
 #include <optional>
 
 #include "base/win/windows_types.h"
-#include "ui/aura/window_tree_host.h"
 #include "ui/gfx/geometry/rect.h"
 
 // What a window on the desktop is to its pages while a program works in it
@@ -16,19 +14,10 @@
 // windows. UI thread.
 namespace luzarix::window {
 
-// As long as it lives |host| is drawn as if nothing covered its window and
-// nobody had minimised it, and its pages are visible. Chrome does the same with
-// a window whose picture it takes.
-class InSight {
- public:
-  explicit InSight(HWND window);
-  InSight(const InSight&) = delete;
-  InSight& operator=(const InSight&) = delete;
-  ~InSight();
-
- private:
-  std::unique_ptr<aura::WindowTreeHost::VideoCaptureLock> lock_;
-};
+// Whether |window| is drawn and its pages are visible whatever hides it from
+// the user: other windows, another virtual desktop, the taskbar, a locked
+// screen.
+void KeepInSight(HWND window, bool in_sight);
 
 // On the screen, in pixels.
 struct WindowPlace {

@@ -288,7 +288,7 @@ it. From the start of a profile, and from every call that acts in one (input, `p
 | | Attended | After a person's press |
 |---|---|---|
 | Active window | one of the profile's, as offscreen; the desktop's own focus is never touched | as the desktop has it |
-| Covered or minimised | `visibilityState` is `visible`, frames go on, `screenX`, `outerWidth` and the like stay | as in Chrome: `hidden` |
+| Covered, minimised, on another virtual desktop, the computer locked | `visibilityState` is `visible`, frames go on, `screenX`, `outerWidth` and the like stay | as in Chrome: `hidden` |
 | Lists, menus, questions, further windows | open over the profile's window, under what the user has in front; over a minimised one unseen until it is back | as in Chrome |
 | Another size, the whole screen | taken at the window's place among the others; a minimised one comes back under all of them | as in Chrome |
 | The computer's mouse over the window | not told to a page in which a program moves the mouse | as in Chrome |

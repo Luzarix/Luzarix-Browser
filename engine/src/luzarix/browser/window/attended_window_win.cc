@@ -8,6 +8,7 @@
 #include "base/no_destructor.h"
 #include "luzarix/browser/window/attended_window.h"
 #include "luzarix/browser/window/window_activation.h"
+#include "ui/aura/window_tree_host.h"
 
 namespace luzarix::window {
 
@@ -36,14 +37,12 @@ WindowPlace Measured(HWND window) {
 
 }  // namespace
 
-InSight::InSight(HWND window) {
+void KeepInSight(HWND window, bool in_sight) {
   if (aura::WindowTreeHost* const host =
           aura::WindowTreeHost::GetForAcceleratedWidget(window)) {
-    lock_ = host->CreateVideoCaptureLock();
+    host->SetInSight(in_sight);
   }
 }
-
-InSight::~InSight() = default;
 
 void NotePlace(HWND window) {
   if (::IsIconic(window)) {

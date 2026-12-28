@@ -85,8 +85,7 @@ def _over_the_screen(step: dict, start: dict) -> list[str]:
     return wrong
 
 
-def problems(steps: dict[str, dict], ways: list[str], on_desktop: bool) -> list[str]:
-    """`on_desktop`: Chrome notices there that another window covers the browser's."""
+def problems(steps: dict[str, dict], ways: list[str]) -> list[str]:
     found, start = [], steps[START]
 
     def judge(name: str, how: str, wrong: list[str]) -> None:
@@ -99,7 +98,7 @@ def problems(steps: dict[str, dict], ways: list[str], on_desktop: bool) -> list[
     if away > exact * TICKS:
         found.append(f"{STILL_AWAY}: a timer of 4 ms takes {away} ms, was {exact}")
     for how in ways:
-        hidden = how == "minimised" or (how == "covered" and on_desktop)
+        hidden = how != "not active"
         judge(LEFT, how, _nothing_changes(steps[LEFT.format(how=how)], start))
         acts = steps[ACTS.format(how=how)]
         judge(ACTS, how, _presses_arrive(acts) + _nothing_changes(acts, start))

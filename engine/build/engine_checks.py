@@ -85,7 +85,7 @@ CHECKS: dict[str, list[str]] = {
 
 REPORT_ONLY_IN_CI = {"frame_textures"}
 # Arguments a check takes on a CI runner only: nobody looks at its desktop, so what needs a desktop in front has it there.
-CI_ARGS = {"parity": ["--on-desktop"], "attention": ["--on-desktop"]}
+CI_ARGS = {"parity": ["--on-desktop"]}
 
 
 def run_check(name: str, exe: Path, out: Path, ci: bool = False, turn: int = 1) -> dict:

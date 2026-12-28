@@ -8,10 +8,9 @@ the focus, is visible, drawn and in its place, and gets each press as from a per
 activation, and no list or menu opens over it. After a person's press the page learns what the desktop has, and a
 program that comes back brings the window into sight first and gives it the focus before it presses.
 
-Usage: python engine/build/attention_check.py --out <folder> [--exe <chrome.exe>] [--reference] [--on-desktop]
+Usage: python engine/build/attention_check.py --out <folder> [--exe <chrome.exe>] [--reference]
 `--reference`: a genuine Chrome, where a person comes back to the window before the press; nothing is judged. The
-windows appear on the caller's desktop: on a computer somebody uses run it on a hidden one. `--on-desktop`: the desktop
-is the one in front; only there Chrome notices that a window is covered.
+windows appear on the caller's desktop: on a computer somebody uses run it on a hidden one.
 """
 
 from __future__ import annotations
@@ -194,7 +193,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--exe", type=Path, help="the engine (default: the dev build of the work root)")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--reference", action="store_true", help="measure a genuine Chrome (on a hidden desktop)")
-    parser.add_argument("--on-desktop", action="store_true", help="the desktop is the one in front, nobody uses it")
     parser.add_argument("--way", action="append", choices=rules.WAYS)
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -211,7 +209,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(map(page.line, step["story"])))
     if args.reference:
         return 0
-    wrong = rules.problems(seen, args.way or list(rules.WAYS), args.on_desktop)
+    wrong = rules.problems(seen, args.way or list(rules.WAYS))
     print("\n" + ("\n".join(f"FAIL {each}" for each in wrong) or "ok  the page is where somebody works on it"))
     return 1 if wrong else 0
 

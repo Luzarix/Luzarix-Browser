@@ -11,12 +11,15 @@ import queue
 import subprocess
 import sys
 import threading
+from ctypes import wintypes
 from pathlib import Path
 
 from engine_session import Window, top_level_windows, user32
 
 NAME = "luzarix-check-other-program"
 LOOK_MS = 10
+HWND_TOPMOST, HWND_NOTOPMOST = -1, -2
+SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE = 0x1, 0x2, 0x10
 
 
 class OtherProgram:
@@ -50,6 +53,9 @@ def _take_the_activation(window: int, browser: int) -> bool:
     user32.SetForegroundWindow(window)
     user32.SetActiveWindow(window)
     taken = user32.GetActiveWindow() == window
+    # On top as well: Windows puts a program without the foreground under the active window.
+    for place in (HWND_TOPMOST, HWND_NOTOPMOST):
+        user32.SetWindowPos(window, wintypes.HWND(place), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
     user32.AttachThreadInput(own, thread, False)
     return taken
 
@@ -88,10 +94,10 @@ class OwnWindow:
             self.root.withdraw()
             return "away"
         wide, high = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
-        self.root.attributes("-fullscreen", False)
+        self.root.state("normal")
         self.root.geometry(f"200x120+{wide - 260}+{high - 260}")
-        self.root.attributes("-fullscreen", word == "cover")
-        self.root.deiconify()
+        # Not over the whole screen: that would be a popup, and Chrome takes no popup for something that covers it.
+        self.root.state("zoomed" if word == "cover" else "normal")
         self.root.lift()
         self.root.update()
         window = ctypes.windll.user32.GetAncestor(self.root.winfo_id(), 2)

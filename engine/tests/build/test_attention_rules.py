@@ -38,11 +38,11 @@ def as_it_should_be() -> dict[str, dict]:
 def wrong(name: str, change) -> list[str]:
     steps = copy.deepcopy(as_it_should_be())
     change(steps[name.format(how="minimised")])
-    return rules.problems(steps, ["minimised"], on_desktop=False)
+    return rules.problems(steps, ["minimised"])
 
 
 def test_a_page_where_somebody_works_passes():
-    assert rules.problems(as_it_should_be(), ["minimised"], on_desktop=False) == []
+    assert rules.problems(as_it_should_be(), ["minimised"]) == []
 
 
 def test_a_page_that_learns_of_the_other_program_fails():

@@ -168,7 +168,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
    HWND next_hwnd = ::GetNextWindow(hwnd(), GW_HWNDNEXT);
    while (next_hwnd) {
      if (::IsWindowVisible(next_hwnd)) {
-@@ -995,7 +1060,41 @@
+@@ -995,7 +1060,40 @@
  }
  
  bool HWNDMessageHandler::IsActive() const {
@@ -197,8 +197,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
 +}
 +
 +void HWNDMessageHandler::TellAttended(bool attended) {
-+  in_sight_ = attended ? std::make_unique<luzarix::window::InSight>(hwnd())
-+                       : nullptr;
++  luzarix::window::KeepInSight(hwnd(), attended);
 +  if (IsMinimized()) {
 +    if (attended) {
 +      // Back at its place (PlaceKept()).
@@ -210,7 +209,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
  }
  
  bool HWNDMessageHandler::IsMinimized() const {
-@@ -1174,6 +1273,8 @@
+@@ -1174,6 +1272,8 @@
  
  void HWNDMessageHandler::SetFullscreen(bool fullscreen,
                                         int64_t target_display_id) {
@@ -219,7 +218,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
    // Erase any prior reference to this window in the fullscreen window map.
    RemoveCurrentWindowFromFullscreenMonitorMap();
  
-@@ -1783,7 +1884,10 @@
+@@ -1783,7 +1883,10 @@
      last_size_param_ = SIZE_RESTORED;
    }
    if (delegate_->CanActivate()) {
@@ -231,7 +230,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
      if (IsDestroyed()) {
        return;
      }
-@@ -2452,6 +2556,14 @@
+@@ -2452,6 +2555,14 @@
  LRESULT HWNDMessageHandler::OnKeyEvent(UINT message,
                                         WPARAM w_param,
                                         LPARAM l_param) {
@@ -246,7 +245,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
    CHROME_MSG msg = {hwnd(), message, w_param, l_param,
                      static_cast<DWORD>(GetMessageTime())};
    ui::KeyEvent key(msg);
-@@ -2539,6 +2651,14 @@
+@@ -2539,6 +2650,14 @@
  LRESULT HWNDMessageHandler::OnPointerEvent(UINT message,
                                             WPARAM w_param,
                                             LPARAM l_param) {
@@ -261,7 +260,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
    POINTER_INPUT_TYPE pointer_type;
    // If the WM_POINTER messages are not sent from a stylus device, then we do
    // not handle them to make sure we do not change the current behavior of
-@@ -3141,7 +3261,11 @@
+@@ -3141,7 +3260,11 @@
  }
  
  void HWNDMessageHandler::OnSize(UINT param, const gfx::Size& size) {
@@ -274,7 +273,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
      delegate_->HandleWindowMinimizedOrRestored(param != SIZE_MINIMIZED);
    }
    last_size_param_ = param;
-@@ -3445,6 +3569,7 @@
+@@ -3445,6 +3568,7 @@
  void HWNDMessageHandler::OnWindowPosChanged(WINDOWPOS* window_pos) {
    TRACE_EVENT0("ui", "HWNDMessageHandler::OnWindowPosChanged");
  
@@ -282,7 +281,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
    if (DidClientAreaSizeChange(window_pos)) {
      ClientAreaSizeChanged();
    }
-@@ -3458,6 +3583,7 @@
+@@ -3458,6 +3582,7 @@
      delegate_->HandleVisibilityChanged(true);
      SetDwmFrameExtension(DwmFrameState::kOn);
    } else if (window_pos->flags & SWP_HIDEWINDOW) {
@@ -290,7 +289,7 @@ diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_ha
      delegate_->HandleVisibilityChanged(false);
    }
    UpdateDwmFrame();
-@@ -3504,6 +3630,19 @@
+@@ -3504,6 +3629,19 @@
                                                       WPARAM w_param,
                                                       LPARAM l_param,
                                                       bool track_mouse) {
@@ -321,18 +320,7 @@ diff --git a/ui/views/win/hwnd_message_handler.h b/ui/views/win/hwnd_message_han
  #include "ui/accessibility/platform/ax_fragment_root_delegate_win.h"
  #include "ui/base/ime/input_method.h"
  #include "ui/base/ime/input_method_observer.h"
-@@ -56,6 +57,10 @@
- class WinCursor;
- }  // namespace ui
- 
-+namespace luzarix::window {
-+class InSight;
-+}  // namespace luzarix::window
-+
- namespace views {
- 
- class FullscreenHandler;
-@@ -90,7 +95,8 @@
+@@ -90,7 +91,8 @@
  class VIEWS_EXPORT HWNDMessageHandler : public gfx::WindowImpl,
                                          public ui::InputMethodObserver,
                                          public ui::WindowEventTarget,
@@ -342,7 +330,7 @@ diff --git a/ui/views/win/hwnd_message_handler.h b/ui/views/win/hwnd_message_han
    // TODO(https://crbug.com/495981317): Remove this macro.
    SANITIZED_OBJECT();
  
-@@ -116,6 +122,13 @@
+@@ -116,6 +118,13 @@
    virtual void CloseNow();
  
    void DestroyHandler();
@@ -356,7 +344,7 @@ diff --git a/ui/views/win/hwnd_message_handler.h b/ui/views/win/hwnd_message_han
  
    // Delete `this` if `message_handling_depth_` is 0.
    void DeleteIfStackUnwound();
-@@ -974,6 +987,16 @@
+@@ -974,6 +983,13 @@
  
    bool delete_pending_ = false;
  
@@ -367,12 +355,65 @@ diff --git a/ui/views/win/hwnd_message_handler.h b/ui/views/win/hwnd_message_han
 +  // Luzarix: Show() is running; a window that opens may come to the front.
 +  bool is_showing_ = false;
 +
-+  // Luzarix: there while a program works in the window.
-+  std::unique_ptr<luzarix::window::InSight> in_sight_;
-+
    // Tracks how many instances of OnWndProc or WindowEventTarget methods are on
    // the stack.
    int message_handling_depth_ = 0;
+diff --git a/ui/aura/window_tree_host.cc b/ui/aura/window_tree_host.cc
+--- a/ui/aura/window_tree_host.cc
++++ b/ui/aura/window_tree_host.cc
+@@ -389,12 +389,12 @@
+   raw_occlusion_state_ = raw_occlusion_state;
+   raw_occluded_region_ = raw_occluded_region;
+ 
+-  auto state = video_capture_count_for_occlusion_tracking_ > 0
+-                   ? Window::OcclusionState::VISIBLE
+-                   : raw_occlusion_state;
+-  auto occluded_region = video_capture_count_for_occlusion_tracking_ > 0
+-                             ? SkRegion()
+-                             : raw_occluded_region;
++  // Luzarix: also for a program that works in the window.
++  const bool in_sight = video_capture_count_for_occlusion_tracking_ > 0 ||
++                        (in_sight_ && window() && window()->IsVisible());
++  auto state =
++      in_sight ? Window::OcclusionState::VISIBLE : raw_occlusion_state;
++  auto occluded_region = in_sight ? SkRegion() : raw_occluded_region;
+ 
+   if (occlusion_state_ == state && occluded_region_ == occluded_region) {
+     return;
+@@ -701,6 +701,11 @@
+ ////////////////////////////////////////////////////////////////////////////////
+ // WindowTreeHost, private:
+ 
++void WindowTreeHost::SetInSight(bool in_sight) {  // Luzarix
++  in_sight_ = in_sight;
++  SetNativeWindowOcclusionState(raw_occlusion_state_, raw_occluded_region_);
++}
++
+ void WindowTreeHost::DecrementVideoCaptureCountForOcclusionTracking() {
+   CHECK_GT(video_capture_count_for_occlusion_tracking_, 0,
+            base::NotFatalUntil::M163);
+diff --git a/ui/aura/window_tree_host.h b/ui/aura/window_tree_host.h
+--- a/ui/aura/window_tree_host.h
++++ b/ui/aura/window_tree_host.h
+@@ -283,6 +283,9 @@
+ 
+   const SkRegion& GetNativeOccludedRegion() const { return occluded_region_; }
+ 
++  // Luzarix: whether the window counts as visible whatever covers it.
++  void SetInSight(bool in_sight);
++
+   // Requests using unadjusted movement mouse events, i.e. WM_INPUT on Windows.
+   // Returns a ScopedEnableUnadjustedMouseEvents instance which stops using
+   // unadjusted mouse events when destroyed, returns nullptr if unadjusted mouse
+@@ -512,6 +515,8 @@
+   // This is only used when occlusion tracking is always enabled.
+   int video_capture_count_for_occlusion_tracking_ = 0;
+ 
++  bool in_sight_ = false;  // Luzarix
++
+   // Used by IsKeyLocked() to check keyboard lock state when
+   // `features::kSystemKeyboardLock` is disabled (e.g. in tests).
+   base::WeakPtr<ScopedSimpleKeyboardHook> simple_keyboard_hook_;
 diff --git a/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc b/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc
 --- a/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc
 +++ b/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc
