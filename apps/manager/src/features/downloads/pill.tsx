@@ -16,7 +16,8 @@ function useWords({ kind, percent, version }: Standing): string {
   return t(under ? `downloads.pill_${kind}_percent` : `downloads.pill_${kind}`, { percent: percent ?? 0, version: kind === "rest" ? (version?.split(".")[0] ?? "") : (version ?? "") });
 }
 
-/** The thin line along the foot of the pill: how much is done, or a running light while that cannot be told. */
+/** The thin line along the foot of the pill: how much is done, or a running light while that cannot be told. Each kind of
+ * work has a line of its own: it never runs backwards. */
 function Line({ percent }: { percent: number | null }) {
   return (
     <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-white/10">
@@ -43,7 +44,7 @@ export function Pill({ standing, className, ...props }: { standing: Standing } &
       <Icon className={cn("size-3.5 shrink-0", hue ? "text-(--hue-ink)" : "text-text-3")} />
       <span role="status">{words}</span>
       {amount?.total && <span className="hidden text-text-2 min-[1100px]:inline">{t("downloads.amount", { done: megabytes(amount.done, language), total: megabytes(amount.total, language) })}</span>}
-      {percent !== undefined && <Line percent={percent} />}
+      {percent !== undefined && <Line key={kind} percent={percent} />}
     </button>
   );
 }

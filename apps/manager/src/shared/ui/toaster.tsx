@@ -22,8 +22,8 @@ const LIFE_MS: Record<Tone, number> = { info: 3500, error: 12_000 };
 
 const ToastContext = React.createContext<Show>(() => {});
 
-/** Short messages at the foot of the window, beside the sidebar: the buttons of dialogs and the bar of selected profiles
- * are on the other side. They leave by themselves, but not while the pointer or the focus is on them. */
+/** Short messages at the foot of the window, beside the sidebar: the buttons of dialogs are on the other side, and the bar
+ * of selected profiles is under them. They leave by themselves, but not while the pointer or the focus is on them. */
 export function Toaster({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = React.useState<Toast[]>([]);
   const next = React.useRef(1);
@@ -35,7 +35,7 @@ export function Toaster({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div role="status" data-testid="messages" className="pointer-events-none fixed bottom-6 left-[110px] z-[60] flex max-w-[min(420px,60vw)] flex-col items-start gap-2">
+      <div role="status" data-testid="messages" className="pointer-events-none fixed bottom-6 in-[body:has([data-bar=selection])]:bottom-[84px] left-[110px] z-[60] flex max-w-[min(420px,60vw)] flex-col items-start gap-2">
         {toasts.map((toast) => (
           <ToastCard key={toast.id} toast={toast} onClose={close} />
         ))}

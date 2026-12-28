@@ -36,7 +36,7 @@ const passed = (name, value = true) => (checks[name] = value);
 async function clear(cdp) {
   const left = await evaluate(cdp, `${invoke("profiles_all")}.then((all) => all.filter((p) => ${JSON.stringify(NAMES)}.some((name) => p.name.startsWith(name)) || p.name.startsWith("nnnnnnnn")).map((p) => p.id))`);
   if (left.length > 0) await evaluate(cdp, invoke("profiles_delete", { ids: left, force: true }));
-  for (const name of FOLDERS) await evaluate(cdp, `${invoke("folders_delete", { name, force: true })}.catch(() => null)`);
+  for (const name of FOLDERS) await evaluate(cdp, `${invoke("folders_delete", { folder: name, force: true })}.catch(() => null)`);
 }
 
 async function named(cdp, text) {
@@ -158,12 +158,18 @@ async function messages(cdp, shot, t) {
   await hover(cdp, error);
   await sleep(400);
   await shot("error");
+  passed("a message stands above the bar of selected profiles", await evaluate(cdp, `(() => {
+    const bar = ${one("bulk-move")}?.getBoundingClientRect();
+    return !!bar && ${error}.getBoundingClientRect().bottom <= bar.top;
+  })()`));
   passed("the text of a message can be selected", await evaluate(cdp, `getComputedStyle(${error}.querySelector('span:not([class])')).userSelect === 'text'`));
   await sleep(13_000);
   passed("a message stays under the pointer", await evaluate(cdp, `!!${error}`));
+  // The clipboard of whoever uses this computer stays as it is.
+  await evaluate(cdp, "(navigator.clipboard.writeText = async (text) => void (window.copiedText = text), true)");
   await click(cdp, `${error}.querySelector('[data-testid=copy]')`);
   await until(cdp, `${error}.querySelector('[data-testid=copy]').title === ${JSON.stringify(t["service.copied"])}`, 3000);
-  passed("a message is copied");
+  passed("a message is copied with its detail", await evaluate(cdp, `[...${error}.querySelectorAll('span:not(:has(*))')].every((span) => window.copiedText.includes(span.textContent))`));
   await click(cdp, `${error}.querySelector('[data-testid=message-close]')`);
   await until(cdp, `!${error}`, 3000);
   passed("a message is closed");

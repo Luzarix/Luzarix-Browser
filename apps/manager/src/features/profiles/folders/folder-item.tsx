@@ -48,7 +48,7 @@ export function Item({ icon: Icon, label, color, count, active, target, drop, on
         active ? "lx-lit font-medium text-white shadow-e1" : "text-soft hover:bg-white/[0.055] hover:text-foreground",
         target !== undefined && drop?.dragging && "outline-1 -outline-offset-1 outline-brand-300/35 outline-dashed",
         target === undefined && drop?.dragging && "opacity-45",
-        over && "bg-brand-500/35 text-white outline-2 outline-brand-300 outline-solid")}>
+        over && "bg-brand-500/35 text-white hover:bg-brand-500/35 outline-2 outline-brand-300 outline-solid")}>
       <FolderPlate icon={Icon} color={color} lit={active || over} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {count !== undefined && (

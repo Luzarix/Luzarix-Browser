@@ -52,7 +52,7 @@ export function BulkBar({ count, shown, onAll, onStart, onStop, onMove, onProxy,
   const { t } = useI18n();
   if (count === 0) return null;
   return (
-    <div className="@container pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center px-3">
+    <div data-bar="selection" className="@container pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center px-3">
       <div role="toolbar" className="pointer-events-auto flex animate-rise items-center gap-1.5 rounded-full border border-brand-300/35 bg-[linear-gradient(180deg,#2a3c72,#1f2d56)] py-1.5 pr-1.5 pl-4 shadow-e4">
         <Chosen count={count} shown={shown} onAll={onAll} />
         <Button size="sm" onClick={onStart} title="Space"><Play className="fill-current" />{t("action.start")}</Button>
