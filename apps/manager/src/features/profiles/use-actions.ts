@@ -1,12 +1,11 @@
 import * as React from "react";
 import { useI18n } from "@/i18n/i18n";
-import { asCommandError } from "@/shared/api/invoke";
 import { profilesApi } from "@/shared/api/profiles";
 import { proxiesApi } from "@/shared/api/proxies";
 import type { Draft, ProfileRow } from "@/shared/api/types";
-import { errorText } from "@/shared/lib/error-text";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { useToast } from "@/shared/ui/toaster";
+import { useErrorToast } from "@/shared/ui/use-error-toast";
 import { draftNames } from "./names";
 import { isActive, type ProfileMap } from "./store";
 import { useBulk } from "./use-bulk";
@@ -38,6 +37,7 @@ const stoppable = (row: ProfileRow) => row.status === "running" || row.status ==
 export function useProfileActions(byId: ProfileMap): ProfileActions {
   const { t, tp } = useI18n();
   const toast = useToast();
+  const fail = useErrorToast();
   const confirm = useConfirm();
   const bulk = useBulk();
 
@@ -69,7 +69,7 @@ export function useProfileActions(byId: ProfileMap): ProfileActions {
         await profilesApi.clone(row.id, name);
         toast(t("clone.done"));
       } catch (thrown) {
-        toast(errorText(t, asCommandError(thrown)), "error");
+        fail(thrown);
       }
     };
     const create = async (draft: Draft) => {
@@ -83,5 +83,5 @@ export function useProfileActions(byId: ProfileMap): ProfileActions {
       await (stopped.length > 0 ? start(stopped) : stop(ids));
     };
     return { start, stop, toggle, remove, move, assignProxy, copy, create };
-  }, [bulk, byId, confirm, t, toast, tp]);
+  }, [bulk, byId, confirm, fail, t, toast, tp]);
 }

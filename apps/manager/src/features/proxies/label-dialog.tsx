@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n/i18n";
 import { asCommandError } from "@/shared/api/invoke";
 import { proxiesApi } from "@/shared/api/proxies";
 import type { CommandError, ProxyInfo } from "@/shared/api/types";
-import { errorText } from "@/shared/lib/error-text";
+import { ErrorLine } from "@/shared/ui/error-line";
 import { tagsFrom } from "@/shared/lib/tags";
 import { Button } from "@/shared/ui/button";
 import { Dialog } from "@/shared/ui/dialog";
@@ -33,7 +33,7 @@ function LabelForm({ proxy, onClose, onSaved }: { proxy: ProxyInfo; onClose: () 
       <Field label={t("create.tags")} hint={t("create.tags_hint")}>
         <Input data-testid="proxy-tags" value={tags} placeholder="eu, mobile" onChange={(event) => setTags(event.target.value)} />
       </Field>
-      {error && <p className="text-[12px] text-warning">{errorText(t, error)}</p>}
+      {error && <ErrorLine error={error} />}
       <div className="flex justify-end gap-2 pt-1">
         <Button type="button" variant="ghost" onClick={onClose}>{t("editor.cancel")}</Button>
         <Button data-testid="proxy-label-save" type="submit">{t("proxies.save")}</Button>

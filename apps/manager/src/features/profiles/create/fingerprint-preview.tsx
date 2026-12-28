@@ -2,7 +2,7 @@ import { AppWindow, Compass, Cpu, Gauge, Laptop, MemoryStick, Monitor, RefreshCw
 import { useI18n } from "@/i18n/i18n";
 import type { DeviceModel } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
-import { errorText } from "@/shared/lib/error-text";
+import { ErrorLine } from "@/shared/ui/error-line";
 import { Button } from "@/shared/ui/button";
 import { FindingLines } from "../editor/fingerprint-tab";
 import { isLocked } from "../editor/paths";
@@ -41,8 +41,8 @@ function Body({ profile }: { profile: MakingEditor }) {
   if (error) {
     return (
       <div className="flex flex-col gap-1 text-[13px]">
-        <p className="text-warning">{t("preview.failed")} {errorText(t, error)}</p>
-        <p className="text-[12px] text-text-3">{error.message}</p>
+        <ErrorLine error={error} lead={t("preview.failed")} className="text-[13px]" />
+        <p className="cursor-text text-[12px] text-text-3 select-text">{error.message}</p>
       </div>
     );
   }

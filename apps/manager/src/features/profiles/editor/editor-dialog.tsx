@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Cookie, Fingerprint, LayoutDashboard, LoaderCircle, Network, Play, Puzzle } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
-import { errorText } from "@/shared/lib/error-text";
+import { ErrorLine } from "@/shared/ui/error-line";
 import { Button } from "@/shared/ui/button";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { Dialog } from "@/shared/ui/dialog";
@@ -33,7 +33,7 @@ function Body({ editor }: { editor: Editor }) {
   const { t } = useI18n();
   const [tab, setTab] = React.useState("overview");
   if (!editor.draft) {
-    if (editor.error) return <p className="text-[13px] text-warning">{errorText(t, editor.error)}</p>;
+    if (editor.error) return <ErrorLine error={editor.error} className="text-[13px]" />;
     return <div className="flex justify-center py-10"><LoaderCircle className="size-5 animate-spin-slow text-text-3" /></div>;
   }
   return (
@@ -59,7 +59,7 @@ function Footer({ editor, onClose }: { editor: Editor; onClose: () => void }) {
   };
   return (
     <>
-      {editor.error && editor.draft && <p className="mr-auto self-center text-[12px] text-warning">{errorText(t, editor.error)}</p>}
+      {editor.error && editor.draft && <ErrorLine error={editor.error} className="mr-auto" />}
       <Button variant="ghost" onClick={onClose}>{t("editor.cancel")}</Button>
       <Button data-testid="editor-save" disabled={!editor.dirty || editor.busy !== null || !editor.draft?.name.trim()} onClick={() => void save()}>
         {editor.busy === "saving" ? t("editor.saving") : t("editor.save")}

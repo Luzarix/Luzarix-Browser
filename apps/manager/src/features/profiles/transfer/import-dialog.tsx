@@ -1,7 +1,7 @@
 import { FileDown, FileInput } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ImportPreview } from "@/shared/api/transfer";
-import { errorText } from "@/shared/lib/error-text";
+import { ErrorLine } from "@/shared/ui/error-line";
 import { dateTime } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Chip } from "@/shared/ui/chip";
@@ -84,7 +84,7 @@ export function ImportDialog({ path, onClose }: { path: string | null; onClose: 
   };
   const footer = (
     <>
-      {state.error && <p className="mr-auto self-center text-[12px] text-warning">{errorText(t, state.error)}</p>}
+      {state.error && <ErrorLine error={state.error} className="mr-auto" />}
       <Button variant="ghost" onClick={onClose}>{t("editor.cancel")}</Button>
       {state.preview ? (
         <Button data-testid="import-add" className="tabular-nums" disabled={state.busy !== null} onClick={() => void add()}>{state.busy === "adding" ? adding : t("import.add")}</Button>

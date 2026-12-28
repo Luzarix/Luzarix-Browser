@@ -1,19 +1,18 @@
 import * as React from "react";
 import { Globe, Plus, Search } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
-import { asCommandError } from "@/shared/api/invoke";
 import { proxiesApi } from "@/shared/api/proxies";
 import type { ProxyInfo } from "@/shared/api/types";
 import { useCheckService } from "@/shared/lib/check-service";
 import { cn } from "@/shared/lib/cn";
-import { errorText } from "@/shared/lib/error-text";
+import { ErrorLine } from "@/shared/ui/error-line";
 import type { PageLink } from "@/shared/lib/use-reconnect";
 import { Button } from "@/shared/ui/button";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { EmptyState, LoadingState } from "@/shared/ui/empty-state";
 import { FailedState } from "@/shared/ui/failed-state";
 import { Progress } from "@/shared/ui/progress";
-import { useToast } from "@/shared/ui/toaster";
+import { useErrorToast } from "@/shared/ui/use-error-toast";
 import { AddDialog } from "./add/add-dialog";
 import { filterProxies, NO_PROXY_FILTER } from "./filter";
 import { LabelDialog } from "./label-dialog";
@@ -23,19 +22,19 @@ import { useProxies, type ProxiesState } from "./use-proxies";
 
 function useRowActions(state: ProxiesState, label: RowActions["label"]): RowActions {
   const { t } = useI18n();
-  const toast = useToast();
+  const fail = useErrorToast();
   const confirm = useConfirm();
   return {
     label,
     check: (proxy) => void state.check([proxy.id]),
     rotate: (proxy) =>
-      void proxiesApi.rotate(proxy.id).then(state.reload, (thrown) => toast(errorText(t, asCommandError(thrown)), "error")),
+      void proxiesApi.rotate(proxy.id).then(state.reload, fail),
     remove: async (proxy) => {
       const used = proxy.used_by > 0;
       const text = used ? t("proxies.delete_used", { count: proxy.used_by }) : t("proxies.delete_text");
       if (!(await confirm({ title: t("proxies.delete_title"), text, confirm: t("proxies.delete"), danger: true }))) return;
       const [outcome] = await proxiesApi.remove([proxy.id], used);
-      if (outcome?.error) toast(errorText(t, outcome.error), "error");
+      if (outcome?.error) fail(outcome.error);
       await state.reload();
     },
   };
@@ -85,7 +84,7 @@ export function ProxiesPage({ offline, onReconnect }: PageLink) {
       <Columns />
       <div role="table" data-testid="proxy-table" className="lx-list min-h-0 rounded-bl-[19px] flex-1 overflow-y-auto">
         {state.error && state.proxies.length === 0 && <FailedState error={state.error} onRetry={() => void Promise.all([state.reload(), onReconnect()])} />}
-        {state.error && state.proxies.length > 0 && <p className="px-5 py-3 text-[13px] text-warning">{errorText(t, state.error)}</p>}
+        {state.error && state.proxies.length > 0 && <ErrorLine error={state.error} className="px-5 py-3 text-[13px]" />}
         {state.loading && state.proxies.length === 0 && <LoadingState text={t("link.connecting")} />}
         {!state.loading && !state.error && shown.length === 0 && (
           <Nothing added={state.proxies.length > 0} offline={offline} onAdd={() => setAdding(true)} onReset={() => setFilter(NO_PROXY_FILTER)} />
