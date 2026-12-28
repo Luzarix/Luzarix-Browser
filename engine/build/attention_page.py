@@ -1,0 +1,56 @@
+"""The page of `attention_check.py`: it writes down what a page can learn of its window's place on the desktop, with the
+state every event finds, and how often it is drawn."""
+
+from __future__ import annotations
+
+PAGE = b"""<!doctype html><meta charset="utf-8"><title>attention</title>
+<style>body{margin:0;font:16px Arial}#text{position:absolute;left:20px;top:20px;width:200px;height:30px}</style>
+<input id="text" autocomplete="off"><p id="count" style="margin-top:80px"></p>
+<script>
+let frames = 0, count = 0, moved = false, last = "";
+const state = () => ({focus: document.hasFocus(), shown: document.visibilityState, at: [screenX, screenY],
+  size: [outerWidth, outerHeight, innerWidth, innerHeight]});
+const note = (type, extra) => fetch("/report", {method: "POST",
+  body: JSON.stringify({n: ++count, time: Date.now(), type, ...state(), ...extra})});
+const draw = () => { document.getElementById("count").textContent = ++frames; requestAnimationFrame(draw); };
+draw();
+for (const type of ["focus", "blur"]) addEventListener(type, (e) => e.target === window && note(type));
+for (const type of ["pointerdown", "mousedown", "click", "keydown"])
+  addEventListener(type, (e) => { moved = false; note(type, {trusted: e.isTrusted}); }, true);
+addEventListener("pointermove", () => { moved || note("pointermove"); moved = true; }, true);
+for (const type of ["visibilitychange", "freeze", "resume"]) document.addEventListener(type, () => note(type));
+setInterval(() => {
+  const now = JSON.stringify(state());
+  if (last && now !== last) note("state");
+  last = now;
+}, 25);
+let before = [performance.now(), 0];
+setInterval(() => {
+  const [then, drawn] = before, now = performance.now();
+  before = [now, frames];
+  note("drawn", {fps: Math.round((frames - drawn) * 1000 / (now - then))});
+}, 500);
+note("loaded");
+</script>"""
+
+TEXT, EMPTY = (120, 35), (500, 400)
+QUIET, KEPT = ("drawn",), ("type", "focus", "shown", "trusted")
+
+
+def story(reports: list[dict], since: float, until: float) -> list[dict]:
+    """What happened between two moments, with the state each event found."""
+    return [{"ms": round(report["time"] - since * 1000), **{key: report.get(key) for key in KEPT}}
+            for report in sorted(reports, key=lambda r: r["n"])
+            if report["type"] not in QUIET and since <= report["time"] / 1000 < until]
+
+
+def line(event: dict) -> str:
+    return f"{event['ms']:5d} ms  {event['type']} [{'focus' if event['focus'] else 'no focus'}, {event['shown']}]"
+
+
+def state_at(reports: list[dict], until: float) -> dict:
+    """The page's state at a moment, as its last report before it says."""
+    last = max((r for r in reports if r["time"] / 1000 < until), key=lambda r: r["n"])
+    drawn = [r["fps"] for r in reports if r["type"] == "drawn" and r["time"] / 1000 < until]
+    return {"focus": last["focus"], "shown": last["shown"], "fps": drawn[-1] if drawn else None, "at": last["at"],
+            "size": last["size"]}

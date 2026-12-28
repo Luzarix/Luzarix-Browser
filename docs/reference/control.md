@@ -278,8 +278,21 @@ before (Chrome for Testing 159; `visibilitychange` never comes, `document.active
 | Find bar (Ctrl+F) | `keydown`, then as a popup | as a popup |
 
 `engine/build/focus_reference.json` has the events one by one, `engine/build/focus_check.py` compares an offscreen page
-with them. In a visible host the desktop says which window is active: input and `pages.activate` do not change it, so
-they never take the user's focus.
+with them.
+
+**Attention.** A window on the desktop may be behind the user's other programs, or minimised, while a program works in
+it. From the start of a profile, and from every call that acts in one (input, `pages.open` in front, `pages.navigate`,
+`pages.activate`, `cdp.send`), its windows are *attended*, until a person presses a button or a key in one of them
+([ADR 0027](../development/adr/0027-a-program-works-in-a-window-in-sight.md)):
+
+| | Attended | After a person's press |
+|---|---|---|
+| Active window | one of the profile's, as offscreen; the desktop's own focus is never touched | as the desktop has it |
+| Covered or minimised | `visibilityState` is `visible`, frames go on, `screenX`, `outerWidth` and the like stay | as in Chrome: `hidden` |
+| The computer's mouse over the window | not told to a page in which a program moves the mouse | as in Chrome |
+| The next call that acts | nothing changes for the page | `visibilitychange` when it was hidden, `focus`, then the press: 0.4–0.9 s later for a page that was hidden, else at once |
+
+A tab in the background stays `hidden` in both. Check: `engine/build/attention_check.py`.
 
 **Input before the first paint.** Chrome drops a press, a key and a wheel as long as a page has drawn nothing: a person
 would not see what they press. Such input of the API waits, in its order, until the first drawing is on the screen

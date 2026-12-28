@@ -6,10 +6,11 @@
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_widget_host.h"
 #include "content/public/browser/render_widget_host_view.h"
+#include "content/public/browser/visibility.h"
 #include "content/public/browser/web_contents.h"
 #include "luzarix/browser/input/view_host.h"
 #include "luzarix/browser/window/page_popups.h"
-#include "luzarix/browser/window/window_mode.h"
+#include "luzarix/browser/window/window_activation.h"
 #include "ui/aura/client/focus_client.h"
 #include "ui/aura/window.h"
 #include "ui/aura/window_tree_host.h"
@@ -30,6 +31,16 @@ bool HasFocusInside(aura::WindowTreeHost* host) {
   return focus && focus->GetFocusedWindow();
 }
 
+window::WindowId HandleOf(const views::Widget* widget) {
+  return reinterpret_cast<window::WindowId>(
+      widget->GetNativeWindow()->GetHost()->GetAcceleratedWidget());
+}
+
+// Null for a page in the background, which stands in no window.
+views::Widget* WindowOf(content::WebContents* page) {
+  return views::Widget::GetTopLevelWidgetForNativeView(page->GetNativeView());
+}
+
 // The part of the browser window that shows |page|.
 views::View* PartOfPage(views::View* under, const content::WebContents* page) {
   if (const auto* const shown = views::AsViewClass<views::WebView>(under);
@@ -48,8 +59,7 @@ views::View* PartOfPage(views::View* under, const content::WebContents* page) {
 // opens next over the page (the find bar, a permission question) gives the
 // focus back to that part when it closes.
 void NoteFocus(content::WebContents* page) {
-  views::Widget* const browser =
-      views::Widget::GetTopLevelWidgetForNativeView(page->GetNativeView());
+  views::Widget* const browser = WindowOf(page);
   views::View* const part =
       browser ? PartOfPage(browser->GetRootView(), page) : nullptr;
   if (part) {
@@ -64,9 +74,43 @@ bool IsWindowActive(const views::Widget* widget) {
 }
 
 void ActivateWindow(views::Widget* widget) {
-  if (window::IsOffscreen() && widget->CanActivate() &&
-      !IsWindowActive(widget)) {
+  window::AllTopWindows().ProgramActs(HandleOf(widget));
+  if (widget->CanActivate() && !IsWindowActive(widget)) {
     widget->Activate();
+  }
+}
+
+bool AttendPage(content::WebContents* page) {
+  views::Widget* const browser = WindowOf(page);
+  if (!browser) {
+    return false;
+  }
+  const bool unseen = page->GetVisibility() != content::Visibility::VISIBLE;
+  window::AllTopWindows().ProgramActs(HandleOf(browser));
+  if (!unseen || page->GetVisibility() != content::Visibility::VISIBLE) {
+    return false;
+  }
+  ActivateWindow(browser);
+  return true;
+}
+
+void TakePointer(content::WebContents* page) {
+  if (const views::Widget* const browser = WindowOf(page)) {
+    window::AllTopWindows().ProgramPoints(HandleOf(browser));
+  }
+}
+
+void ActivatePage(content::WebContents* page) {
+  if (views::Widget* const browser = WindowOf(page)) {
+    ActivateWindow(browser);
+  }
+}
+
+void ActInPage(content::WebContents* page) {
+  views::Widget* const browser = WindowOf(page);
+  if (browser && !AttendPage(page) &&
+      !window::AllTopWindows().HasActive(HandleOf(browser))) {
+    ActivateWindow(browser);
   }
 }
 

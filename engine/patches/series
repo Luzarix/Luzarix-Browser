@@ -62,6 +62,7 @@ luzarix/40-window/unseen-windows.patch
 luzarix/40-window/unseen-choosers.patch
 luzarix/40-window/quiet-host.patch
 luzarix/40-window/visible-screens.patch
+luzarix/40-window/attended-windows.patch
 luzarix/50-capture/page-cursors.patch
 luzarix/60-input/page-drags.patch
 luzarix/70-tracer/node-tree-info.patch

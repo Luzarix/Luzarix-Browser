@@ -54,6 +54,7 @@ CHECKS: dict[str, list[str]] = {
     "menus": ["menus_check.py", "--exe", "{exe}", "--out", "{out}"],
     "unseen": ["unseen_check.py", "--exe", "{exe}", "--out", "{out}"],
     "focus": ["focus_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "attention": ["attention_check.py", "--exe", "{exe}", "--out", "{out}"],
     "frame": ["frame_check.py", "--exe", "{exe}", "--out", "{out}"],
     "visible_screen": ["visible_screen_check.py", "--exe", "{exe}", "--out", "{out}"],
     "locale": ["locale_check.py", "--exe", "{exe}", "--out", "{out}"],
@@ -83,8 +84,8 @@ CHECKS: dict[str, list[str]] = {
 }
 
 REPORT_ONLY_IN_CI = {"frame_textures"}
-# Arguments a check takes on a CI runner only: nobody looks at its desktop, so the visible parity reference runs there.
-CI_ARGS = {"parity": ["--on-desktop"]}
+# Arguments a check takes on a CI runner only: nobody looks at its desktop, so what needs a desktop in front has it there.
+CI_ARGS = {"parity": ["--on-desktop"], "attention": ["--on-desktop"]}
 
 
 def run_check(name: str, exe: Path, out: Path, ci: bool = False, turn: int = 1) -> dict:

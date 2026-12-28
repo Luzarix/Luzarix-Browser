@@ -8,7 +8,11 @@
 
 #include "base/strings/string_view_util.h"
 #include "base/task/single_thread_task_runner.h"
+#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+#include "chrome/browser/ui/browser_window/public/profile_browser_collection.h"
+#include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "content/public/browser/devtools_agent_host.h"
+#include "luzarix/browser/input/window_focus.h"
 
 namespace luzarix::control {
 
@@ -17,6 +21,25 @@ namespace {
 constexpr char kOpen[] = "cdp.open";
 constexpr char kSend[] = "cdp.send";
 constexpr char kClose[] = "cdp.close";
+
+// A client does not say in which window it acts: in the one active last.
+void ActInContext(OpenContext& ctx) {
+  ProfileBrowserCollection* const windows =
+      ProfileBrowserCollection::GetForProfile(ctx.profile);
+  if (!windows) {
+    return;
+  }
+  windows->ForEach(
+      [](BrowserWindowInterface* window) {
+        if (content::WebContents* const page =
+                window->GetTabStripModel()->GetActiveWebContents()) {
+          input::ActInPage(page);
+          input::TakePointer(page);
+        }
+        return false;
+      },
+      BrowserCollection::Order::kActivation);
+}
 
 }  // namespace
 
@@ -106,6 +129,7 @@ void DispatchCdpMethod(ContextRegistry& registry,
       std::move(fail).Run("invalid_params", "message is missing");
       return;
     }
+    ActInContext(*ctx);
     found->second->Receive(*message, params.FindBool("more").value_or(false));
   }
   std::move(reply).Run(base::DictValue());

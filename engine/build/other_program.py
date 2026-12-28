@@ -1,0 +1,95 @@
+"""A program beside the browser, as a person has it: a window that takes the activation and, on request, covers the
+whole screen. It obeys one line at a time on its input: `beside <window>`, `cover <window>` (the browser's, which loses
+the activation) and `away`; the answer says whether it got it. Windows.
+
+Started by `attention_check.py`; the window appears on the caller's desktop."""
+
+from __future__ import annotations
+
+import ctypes
+import queue
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+NAME = "luzarix-check-other-program"
+LOOK_MS = 10
+
+
+class OtherProgram:
+    def __init__(self) -> None:
+        self.process = subprocess.Popen([sys.executable, str(Path(__file__).resolve())], stdin=subprocess.PIPE,
+                                        stdout=subprocess.PIPE, text=True)
+
+    def ask(self, word: str, browser: int = 0) -> str:
+        self.process.stdin.write(f"{word} {browser}\n")
+        self.process.stdin.flush()
+        return self.process.stdout.readline().strip()
+
+    def close(self) -> None:
+        self.process.stdin.close()
+        self.process.wait(10)
+
+
+def _take_the_activation(window: int, browser: int) -> bool:
+    """A hidden desktop has no window in front, and its programs do not lose the activation to each other by
+    themselves: together with the browser's thread this one gets it from there."""
+    user32, own = ctypes.windll.user32, ctypes.windll.kernel32.GetCurrentThreadId()
+    thread = user32.GetWindowThreadProcessId(browser, None)
+    user32.AttachThreadInput(own, thread, True)
+    user32.SetForegroundWindow(window)
+    user32.SetActiveWindow(window)
+    taken = user32.GetActiveWindow() == window
+    user32.AttachThreadInput(own, thread, False)
+    return taken
+
+
+class Window:
+    """Its window. The orders come from a thread of their own: Windows waits for a program that does not take its
+    messages, and the browser with it."""
+
+    def __init__(self) -> None:
+        import tkinter  # noqa: PLC0415
+
+        ctypes.windll.user32.SetProcessDPIAware()
+        self.root = tkinter.Tk()
+        self.root.title(NAME)
+        self.root.withdraw()
+        self.orders: queue.Queue[str] = queue.Queue()
+        threading.Thread(target=self._read, daemon=True).start()
+        self.root.after(LOOK_MS, self._look)
+
+    def _read(self) -> None:
+        for line in sys.stdin:
+            self.orders.put(line)
+        self.orders.put("")
+
+    def _look(self) -> None:
+        while not self.orders.empty():
+            order = self.orders.get()
+            if not order:
+                self.root.destroy()
+                return
+            print(self.obey(*order.split()), flush=True)
+        self.root.after(LOOK_MS, self._look)
+
+    def obey(self, word: str, browser: str) -> str:
+        if word == "away":
+            self.root.withdraw()
+            return "away"
+        wide, high = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        self.root.attributes("-fullscreen", False)
+        self.root.geometry(f"200x120+{wide - 260}+{high - 260}")
+        self.root.attributes("-fullscreen", word == "cover")
+        self.root.attributes("-topmost", True)
+        self.root.deiconify()
+        self.root.update()
+        window = ctypes.windll.user32.GetAncestor(self.root.winfo_id(), 2)
+        taken = _take_the_activation(window, int(browser))
+        place = f"{self.root.winfo_width()}x{self.root.winfo_height()}"
+        return f"{word} {place} {'active' if taken else 'not active'}"
+
+
+if __name__ == "__main__":
+    Window().root.mainloop()

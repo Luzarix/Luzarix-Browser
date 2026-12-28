@@ -75,6 +75,8 @@ source_set("core") {
     "tracer/text.h",
     "window/activation.cc",
     "window/activation.h",
+    "window/top_windows.cc",
+    "window/top_windows.h",
   ]
   public_deps = [ ":driver_filtering" ]
 }

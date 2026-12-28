@@ -16,6 +16,7 @@
 #include "luzarix/browser/control/page_pdf.h"
 #include "luzarix/browser/control/page_script.h"
 #include "luzarix/browser/control/page_window.h"
+#include "luzarix/browser/input/window_focus.h"
 
 namespace luzarix::control {
 
@@ -39,6 +40,8 @@ struct Method {
   void (*handler)(PageCall);
   // The call works on a page that is open already.
   bool on_page = true;
+  // It is something a person does in the window; else it only looks at it.
+  bool acts = false;
 };
 
 constexpr auto kMethods = base::MakeFixedFlatMap<std::string_view, Method>({
@@ -46,10 +49,10 @@ constexpr auto kMethods = base::MakeFixedFlatMap<std::string_view, Method>({
     {"pages.open", {&OpenPage, false}},
     {"pages.close", {&ClosePage}},
     {"pages.activate", {&ActivatePage}},
-    {"pages.navigate", {&NavigatePage}},
-    {"pages.reload", {&ReloadPage}},
-    {"pages.back", {&GoBack}},
-    {"pages.forward", {&GoForward}},
+    {"pages.navigate", {&NavigatePage, true, true}},
+    {"pages.reload", {&ReloadPage, true, true}},
+    {"pages.back", {&GoBack, true, true}},
+    {"pages.forward", {&GoForward, true, true}},
     {"pages.resize", {&ResizePage}},
     {"pages.screenshot", {&TakeScreenshot}},
     {"pages.marked", {&TakeScreenshot}},
@@ -80,6 +83,9 @@ void DispatchPageMethod(ContextRegistry& registry,
   if (known.on_page && !page) {
     std::move(fail).Run("not_found", "page not found");
     return;
+  }
+  if (known.acts) {
+    input::ActInPage(page);
   }
   known.handler({raw_ref(registry), raw_ref(*ctx), page, raw_ref(params),
                  std::move(reply), std::move(fail)});

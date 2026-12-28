@@ -3,33 +3,42 @@
 
 #include "luzarix/browser/window/window_activation.h"
 
-#include <utility>
-
-#include "base/functional/callback.h"
+#include "base/functional/bind.h"
 #include "base/no_destructor.h"
+#include "base/task/single_thread_task_runner.h"
+#include "build/build_config.h"
+#include "luzarix/browser/window/window_mode.h"
+
+#if BUILDFLAG(IS_WIN)
+#include <windows.h>
+#endif
 
 namespace luzarix::window {
 
 namespace {
 
-DesktopFinder& Finder() {
-  static base::NoDestructor<DesktopFinder> finder;
-  return *finder;
+WindowId OwnerOf(WindowId window) {
+#if BUILDFLAG(IS_WIN)
+  return reinterpret_cast<WindowId>(
+      ::GetWindow(reinterpret_cast<HWND>(window), GW_OWNER));
+#else
+  return 0;
+#endif
 }
 
 }  // namespace
 
-core::window::Activation& OffscreenActivation() {
-  static base::NoDestructor<core::window::Activation> activation;
-  return *activation;
+core::window::TopWindows& AllTopWindows() {
+  static base::NoDestructor<core::window::TopWindows> windows(
+      /*shown=*/!IsOffscreen(), &OwnerOf);
+  return *windows;
 }
 
-void SetDesktopFinder(DesktopFinder finder) {
-  Finder() = std::move(finder);
-}
-
-WindowId KnownDesktop(WindowId native_window) {
-  return Finder() ? Finder().Run(native_window) : 0;
+void LeaveWhenHidden(WindowId window) {
+  base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+      FROM_HERE,
+      base::BindOnce([](WindowId left) { AllTopWindows().LeaveIfHidden(left); },
+                     window));
 }
 
 }  // namespace luzarix::window

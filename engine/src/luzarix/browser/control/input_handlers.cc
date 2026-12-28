@@ -20,6 +20,7 @@
 #include "luzarix/browser/control/page_lookup.h"
 #include "luzarix/browser/control/pointer_events.h"
 #include "luzarix/browser/input/native_input.h"
+#include "luzarix/browser/input/window_focus.h"
 #include "luzarix/browser/model/context_models.h"
 #include "ui/events/event_constants.h"
 #include "ui/gfx/geometry/point_f.h"
@@ -107,6 +108,10 @@ void DispatchInputMethod(ContextRegistry& registry,
     return;
   }
   std::string_view kind = method.substr(6);
+  PageInput::Of(*page).Attend();
+  if (kind != "key" && kind != "text") {
+    input::TakePointer(page);
+  }
   if (kind == "schedule") {
     const base::ListValue* events = params.FindList("events");
     if (!events || !ScheduleIsValid(*events)) {

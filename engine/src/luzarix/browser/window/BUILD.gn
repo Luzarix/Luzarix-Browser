@@ -12,8 +12,7 @@ source_set("mode") {
   deps = [ "//base" ]
 }
 
-# Which offscreen window is active. //ui/views depends on it: base and the core
-# only.
+# Which windows are active. //ui/views depends on it: base and the core only.
 source_set("activation") {
   sources = [
     "window_activation.cc",
@@ -23,6 +22,24 @@ source_set("activation") {
     "//base",
     "//luzarix/core",
   ]
+  deps = [ ":mode" ]
+}
+
+# A window on the desktop a program works in. //ui/views and //content depend on
+# it: never on them.
+if (is_win) {
+  source_set("attended") {
+    sources = [
+      "attended_window.h",
+      "attended_window_win.cc",
+    ]
+    public_deps = [
+      "//base",
+      "//ui/aura",
+      "//ui/gfx/geometry",
+    ]
+    deps = [ ":activation" ]
+  }
 }
 
 # The display clock of offscreen windows. //ui/views depends on it: it may use
@@ -51,9 +68,6 @@ source_set("visible_screens") {
     "visible_screens.cc",
     "visible_screens.h",
   ]
-  if (is_win) {
-    sources += [ "visible_screens_win.cc" ]
-  }
   public_deps = [
     "//base",
     "//luzarix/core",
@@ -63,6 +77,10 @@ source_set("visible_screens") {
     ":mode",
     "//ui/display",
   ]
+  if (is_win) {
+    sources += [ "visible_screens_win.cc" ]
+    deps += [ ":attended" ]
+  }
 }
 
 # The model's screens (lbc/1 contexts.open): the displays of an offscreen host,

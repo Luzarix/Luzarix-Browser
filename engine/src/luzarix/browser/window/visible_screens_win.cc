@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "luzarix/browser/window/attended_window.h"
 #include "luzarix/browser/window/visible_screens.h"
 #include "ui/display/win/screen_win.h"
 #include "ui/gfx/geometry/size_conversions.h"
@@ -32,12 +33,13 @@ int FrameOutside(HWND window) {
 
 gfx::Rect FullscreenForPage(HWND window, const gfx::Rect& bounds) {
   const std::optional<gfx::Size> largest = LargestWindow(/*fullscreen=*/true);
-  RECT rect = {};
-  if (!largest || HasCaption(window) || !::IsZoomed(window) ||
-      !::GetWindowRect(window, &rect)) {
+  if (!largest || HasCaption(window)) {
     return bounds;
   }
-  const gfx::Rect monitor(rect);
+  const auto [monitor, client, maximised] = PlaceOf(window);
+  if (!maximised) {
+    return bounds;
+  }
   const float scale =
       display::win::GetScreenWin()->GetScaleFactorForHWND(window);
   const gfx::Size model = gfx::ScaleToFlooredSize(*largest, scale);

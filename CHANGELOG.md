@@ -6,6 +6,8 @@ What changes in each version of Luzarix Browser. An installed program updates it
 
 ### Improved
 
+- A profile that a program works in is active and in sight for its pages, also when its window is behind others or
+  minimised. The program you use yourself keeps the focus.
 - The manager's window is dragged by its title and by everything else in its title bar that is no button.
 - The title bar no longer shows the version of the service.
 

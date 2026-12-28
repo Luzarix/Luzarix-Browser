@@ -9,7 +9,7 @@ from pathlib import Path
 # Minutes on a hosted runner (run 52022966261) of the checks that take longer than most.
 LONG = {"leaks": 10.3, "tracer": 2.3, "surfaces": 2.2, "offscreen_popups": 2.0, "parity": 1.4, "names": 1.4,
         "own_pages": 1.0, "unseen": 1.0, "focus": 1.0, "input": 0.8, "frame": 0.8, "closed_network": 0.8,
-        "background": 0.7}
+        "background": 0.7, "attention": 0.7}
 SHORT = 0.3
 
 
