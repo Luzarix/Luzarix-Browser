@@ -1,9 +1,9 @@
-"""Packages a built engine: a reproducible zip of the files the browser needs, a separate symbols zip, the profile file
-map, and the release manifest `lbe/1` (`docs/reference/engines.md`), signed when a key is given.
+"""Packages a built engine: a reproducible zip of the files the browser needs, a separate symbols zip, and the release
+manifest `lbe/1` (`docs/reference/engines.md`), signed when a key is given. An engine that goes into a release gets the
+addresses of its files and the signature of the release key there (`ci/release.py`).
 
 Usage: python engine/build/package.py [--root <work root>] [--config official] --build <n> --out <folder>
-                                      [--signing-key <file with the 32-byte Ed25519 seed>]
-                                      [--url-base <url> | --repository <owner/name>]
+                                      [--signing-key <file with the 32-byte Ed25519 seed>] [--url-base <url>]
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ci_channel import asset_base
+from ci_channel import package_name
 from common import ENGINE, Pins, layout_for, log, sha256_file, ungoogled_utils, write_json
 from signing import UNSIGNED, sign
 
@@ -59,9 +59,9 @@ def asset(path: Path, kind: str, url_base: str) -> dict:
 
 def package(out_dir: Path, files: list[str], dest: Path, version: str, build: int, url_base: str,
             signing_seed: bytes | None = None, min_service: str = "0.1.0") -> Path:
-    """Writes the engine zip, the symbols zip, the file map and the manifest into `dest`; returns the manifest."""
+    """Writes the engine zip, the symbols zip and the manifest into `dest`; returns the manifest."""
     dest.mkdir(parents=True, exist_ok=True)
-    name = f"luzarix-browser-engine-{version}-lb{build}-windows-x86_64"
+    name = package_name(version, build)
     engine_zip = dest / f"{name}.zip"
     write_zip(out_dir, files, engine_zip)
     assets = [asset(engine_zip, "engine", url_base)]
@@ -74,9 +74,6 @@ def package(out_dir: Path, files: list[str], dest: Path, version: str, build: in
             symbols_zip.unlink()
         else:
             assets.append(asset(symbols_zip, "symbols", url_base))
-    file_map = dest / f"profile-files-{version.split('.')[0]}.json"
-    shutil.copy2(ENGINE / "profile-files.json", file_map)
-    assets.append(asset(file_map, "file_map", url_base))
     manifest = {"format": "lbe/1", "version": version, "build": build,
                 "released_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "min_service": min_service, "assets": assets, "signature": UNSIGNED}
@@ -129,15 +126,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", required=True)
     parser.add_argument("--signing-key")
     parser.add_argument("--url-base", default="https://example.invalid/releases")
-    parser.add_argument("--repository", help="owner/name of the GitHub repository: the assets are then the ones of its "
-                                             "release of this build (`--url-base` is ignored)")
     args = parser.parse_args(argv)
     layout = layout_for(args.root)
     out_dir = layout.out(args.config)
     version = Pins.read().chromium
-    url_base = asset_base(args.repository, version, args.build) if args.repository else args.url_base
     files = files_from_cfg(layout, out_dir) + resource_files(out_dir) + built_folder_files(out_dir)
-    manifest = package(out_dir, files, Path(args.out), version, args.build, url_base, read_seed(args.signing_key))
+    manifest = package(out_dir, files, Path(args.out), version, args.build, args.url_base,
+                       read_seed(args.signing_key))
     log(f"manifest {manifest}" + ("" if args.signing_key else " (unsigned)"))
     return 0
 

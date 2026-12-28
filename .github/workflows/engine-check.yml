@@ -1,12 +1,13 @@
-name: engine-release
-run-name: engine release of the package of run ${{ inputs.package_run }}
+name: engine-check
+run-name: engine checks of the package of run ${{ inputs.package_run }}
 
 # The last part of an engine build: the package (artifact `engine-package` of a build run) is unpacked as a user gets it,
 # the engine checks of the `ci` profile run on it, it is compared with Google's Chrome (`fingerprint-check`: an engine
-# with a finding nobody answered is neither published nor merged), the manifest is signed with the release key, and the
-# release and the update channel are published. Called by `engine-build`; run by hand to repeat it after a fix (the
-# package artifact is kept for 14 days; `sha` is the commit whose scripts should do it). With `only` the named checks run
-# `times` times on each of the three runners and nothing else happens: for a failure that comes now and then.
+# with a finding nobody answered is neither released nor merged), and Microsoft Defender is asked about it. An engine that
+# passes gets the artifact `engine-checked`, which the workflow `release` asks for. Called by `engine-build`; run by hand
+# to repeat it after a fix (the package is kept for 14 days; `sha` is the commit whose scripts should do it). With `only`
+# the named checks run `times` times on each of the three runners and nothing else happens: for a failure that comes now
+# and then.
 
 on:
   workflow_call:
@@ -19,17 +20,14 @@ on:
         description: Commit the engine was built from
         type: string
         required: true
-      publish:
-        description: Publish the release (without it the checks only run)
-        type: boolean
-        default: true
-      merge_branch:
-        description: After the release, move the default branch onto the built branch
+      release:
+        description: Then release it as the next patch version (when publishing is switched on)
         type: boolean
         default: false
-    secrets:
-      LB_RELEASE_SEED:
-        required: false
+      merge_branch:
+        description: Then merge this branch into the default branch
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       package_run:
@@ -38,16 +36,16 @@ on:
       sha:
         description: Commit the engine was built from
         required: true
-      publish:
-        description: Publish the release (without it the checks only run)
+      release:
+        description: Then release it as the next patch version (when publishing is switched on)
         type: boolean
-        default: true
+        default: false
       merge_branch:
-        description: After the release, move the default branch onto the built branch
+        description: Then merge this branch into the default branch
         type: boolean
         default: false
       only:
-        description: Run only these checks (names of engine_checks.py), and release nothing
+        description: Run only these checks (names of engine_checks.py), and nothing else
         default: ''
       times:
         description: How often each of them runs on each runner
@@ -56,7 +54,7 @@ on:
 permissions:
   contents: write
   issues: write
-  actions: read
+  actions: write
 
 env:
   PACKAGE: C:/lb-package
@@ -147,13 +145,14 @@ jobs:
         shell: bash
         run: python ci/virus_check.py "$ENGINE_UNPACKED"
 
-  release:
+  passed:
     needs: [checks, fingerprint, antivirus]
-    concurrency: engine-channel
     # Failed checks are summed up and reported as well.
     if: ${{ !cancelled() && !inputs.only }}
     runs-on: windows-2025
-    timeout-minutes: 60
+    timeout-minutes: 30
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch || github.ref_name }}   # a nightly run is on it
     steps:
       - uses: actions/checkout@v7
         with:
@@ -202,57 +201,52 @@ jobs:
         with:
           name: fingerprint
           path: ${{ env.FINGERPRINT }}
-      - name: Fetch the package
-        if: inputs.publish && vars.LB_PUBLISH_RELEASES == 'true'
-        uses: actions/download-artifact@v8
-        with:
-          name: engine-package
-          path: ${{ env.PACKAGE }}
-          run-id: ${{ inputs.package_run }}
-          github-token: ${{ github.token }}
-      - name: Release notes
-        if: inputs.publish && vars.LB_PUBLISH_RELEASES == 'true'
-        shell: bash
-        run: python engine/build/ci_plan.py notes --checks "$CHECKS_OUT/summary.md" --out notes.md
-      - name: Publish the release and the update channel
-        if: inputs.publish && vars.LB_PUBLISH_RELEASES == 'true' && vars.LB_RELEASE_PUBLIC_KEY != ''
+      - name: Note that this engine passed
         shell: bash
         env:
-          LB_RELEASE_SEED: ${{ secrets.LB_RELEASE_SEED }}
-          LB_RELEASE_PUBLIC_KEY: ${{ vars.LB_RELEASE_PUBLIC_KEY }}
+          PACKAGE_RUN: ${{ inputs.package_run }}
         run: |
-          python engine/build/ci_release.py publish --package "$PACKAGE" --repository "$GITHUB_REPOSITORY" \
-            --commit "$(git rev-parse HEAD)" --fingerprint "$FINGERPRINT" --notes notes.md
-      - name: Say why nothing was published
-        if: inputs.publish && (vars.LB_PUBLISH_RELEASES != 'true' || vars.LB_RELEASE_PUBLIC_KEY == '')
-        shell: bash
-        run: |
-          echo "The engine is built and checked, and kept as the artifact engine-package (14 days). Nothing is published: releases are switched off (variable LB_PUBLISH_RELEASES, docs/development/ci.md)." >> "$GITHUB_STEP_SUMMARY"
-      - name: Move the default branch onto the built branch
+          python engine/build/ci_release.py passed --package-run "$PACKAGE_RUN" --commit "$(git rev-parse HEAD)" \
+            --fingerprint "$FINGERPRINT" --out engine-checked.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: engine-checked
+          path: engine-checked.json
+          retention-days: 14
+          overwrite: true
+          if-no-files-found: error
+      - name: Merge the branch into the default branch
+        id: merge
         if: inputs.merge_branch
         shell: bash
-        env:
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          COMMIT: ${{ inputs.sha }}
         run: |
-          git fetch origin "$DEFAULT_BRANCH"
-          if git merge-base --is-ancestor "origin/$DEFAULT_BRANCH" "$COMMIT"; then
-            git push origin "$COMMIT:refs/heads/$DEFAULT_BRANCH"
-            git push origin --delete "$GITHUB_REF_NAME" || true
-          else
-            gh issue create --title "Engine $GITHUB_REF_NAME was released but cannot be merged" \
-              --body "$DEFAULT_BRANCH has moved on since the branch was cut: merge $GITHUB_REF_NAME by hand."
-          fi
+          git config user.name "Luzarix"
+          git config user.email "364823286+Luzarix@users.noreply.github.com"
+          python ci/default_branch.py --branch "$DEFAULT_BRANCH" --title "Merge $GITHUB_REF_NAME"
+          git push origin --delete "$GITHUB_REF_NAME" || true
+      - name: Start the release
+        if: inputs.release && vars.LB_PUBLISH_RELEASES == 'true'
+        shell: bash
+        run: gh workflow run release.yml --ref "$DEFAULT_BRANCH" -f engine_run="$GITHUB_RUN_ID" -f publish=true
+      - name: Say how it is released
+        if: ${{ !inputs.release || vars.LB_PUBLISH_RELEASES != 'true' }}
+        shell: bash
+        run: |
+          echo "The engine passed. Its package is kept for 14 days; the workflow \`release\` takes it with \`engine_run\` $GITHUB_RUN_ID (docs/development/ci.md)." >> "$GITHUB_STEP_SUMMARY"
       - name: Close the issues of the builds this one replaces
         shell: bash
+        env:
+          PACKAGE_RUN: ${{ inputs.package_run }}
         run: |
           for issue in $(gh issue list --label engine-build --state open --limit 100 --json number --jq '.[].number'); do
-            gh issue close "$issue" --comment "The engine of run ${{ inputs.package_run }} passed all checks."
+            gh issue close "$issue" --comment "The engine of run $PACKAGE_RUN passed all checks."
           done
       - name: Open an issue for the failure
-        if: failure() && steps.fingerprint.outcome != 'failure'
+        if: failure() && steps.fingerprint.outcome != 'failure' && steps.merge.outcome != 'failure'
         shell: bash
+        env:
+          PACKAGE_RUN: ${{ inputs.package_run }}
         run: |
           gh label create engine-build --color B60205 --description "An engine build failed" --force || true
-          gh issue create --label engine-build --title "Engine checks or release failed (run $GITHUB_RUN_ID)" \
-            --body "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID — the engine was built; its package is the artifact engine-package of run ${{ inputs.package_run }}. Repeat with the workflow engine-release."
+          gh issue create --label engine-build --title "Engine checks failed (run $GITHUB_RUN_ID)" \
+            --body "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID — the engine was built; its package is the artifact engine-package of run $PACKAGE_RUN. Repeat with the workflow engine-check."

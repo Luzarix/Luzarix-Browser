@@ -28,8 +28,8 @@ chosen.
 
 ## Updates
 
-The manager asks for `latest.json` of the rolling release `program-channel` 15 seconds after it starts and every six
-hours. The request carries the program's version and nothing else about the computer or the person. What happens with a
+The manager asks for `updates.json` of the latest release 15 seconds after it starts and every six hours; the service
+reads the engines from the same document ([engines.md](../reference/engines.md#channel)). The request carries the program's version and nothing else about the computer or the person. What happens with a
 newer version is chosen in Settings:
 
 | Choice | A newer version is |
@@ -40,16 +40,16 @@ newer version is chosen in Settings:
 
 An installer is accepted only with a signature of the update key, and only when it was signed for the version announced:
 a forged answer cannot offer an older release under a new number. The key is derived from the release seed that signs
-engines (`ci/program_key.py`); its public half goes into the program when it is built. A build without the seed has no
-key and looks for no updates. Before the seed is replaced, one more version signed with the old one has to carry the new
-public key: installed programs know only the key they were built with.
+engines; its public half stands in `ci/program_key.py` and goes into the program when a release is built. Every other
+build has no key and looks for no updates. Before the seed is replaced, one more version signed with the old one has to
+carry the new public key: installed programs know only the key they were built with.
 
 A downloaded installer can be checked by hand with [minisign](https://jedisct1.github.io/minisign/) and the public key of
 the published versions:
 
 ```powershell
-$channel = "https://github.com/Luzarix/Luzarix-Browser/releases/download/program-channel/latest.json"
-$signature = (Invoke-RestMethod $channel).platforms."windows-x86_64".signature
+$updates = "https://github.com/Luzarix/Luzarix-Browser/releases/latest/download/updates.json"
+$signature = (Invoke-RestMethod $updates).platforms."windows-x86_64".signature
 [IO.File]::WriteAllBytes("$PWD\setup.minisig", [Convert]::FromBase64String($signature))
 minisign -V -P RWSGzp/sxvZC9S80XqFYpRn3hDRCoHJ6fo8EbWKyGu18xXfRI75pW0Ow -m <installer> -x setup.minisig
 ```
@@ -77,12 +77,9 @@ of the profiles stays: installing again brings them back.
 
 ## Building it
 
-`python ci/program_build.py --out <folder>` builds the installer and, when `LB_RELEASE_SEED` is set, `latest.json`. The
-workflow `program-build` ([ci.md](ci.md)) does it on GitHub and tries the result there with `ci/program_try.py`:
-install, start, update from an older version while its service runs, remove. The script installs programs for the
-current user, so it refuses to run outside a GitHub job.
+`python ci/program_build.py --out <folder>` builds the installer. The workflow `program-build` does it on GitHub and tries
+the result there with `ci/program_try.py`: install, start, update from an older version while its service runs, remove.
+The script installs programs for the current user, so it refuses to run outside a GitHub job.
 
-A new version: `python ci/program_version.py set <version>`, write what is in it into `docs/releases/<version>.md`,
-commit, then run `program-build` with `publish`. It signs and publishes only when `LB_PUBLISH_RELEASES` is `true`. The
-release becomes the latest one of the repository; the engine and the two channels are releases beside it. An engine has
-to be published first ([ci.md](ci.md)): without one an installed program has nothing to start.
+How a version comes out: [ci.md](ci.md#a-release). The version stands in the manifests of the service and of the manager
+(`python ci/program_version.py`); the release writes it there.

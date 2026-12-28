@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Luzarix/Luzarix-Browser/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Luzarix/Luzarix-Browser?filter=program-*&label=release&color=2f5bff"></a>
+  <a href="https://github.com/Luzarix/Luzarix-Browser/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Luzarix/Luzarix-Browser?label=release&color=2f5bff"></a>
   <a href="https://github.com/Luzarix/Luzarix-Browser/actions/workflows/checks.yml"><img alt="Checks" src="https://github.com/Luzarix/Luzarix-Browser/actions/workflows/checks.yml/badge.svg?branch=main"></a>
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4">
   <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-6b7280"></a>
@@ -17,6 +17,7 @@
 <p align="center">
   <a href="https://github.com/Luzarix/Luzarix-Browser/releases/latest"><b>Download for Windows</b></a> ·
   <a href="docs/guides/first-steps.md">First steps</a> ·
+  <a href="CHANGELOG.md">What is new</a> ·
   <a href="docs/README.md">Documentation</a> ·
   <a href="docs/reference/api.md">API</a> ·
   <a href="docs/privacy.md">Privacy</a>
@@ -56,7 +57,7 @@ fit together.
 
 ## Install
 
-1. Download `luzarix-browser-<version>-windows-x86_64-setup.exe` from the
+1. Download `Luzarix-Browser-<version>-setup.exe` from the
    [latest release](https://github.com/Luzarix/Luzarix-Browser/releases/latest) and run it. Administrator rights are not
    needed.
 2. Windows shows a warning about an unknown publisher, because the installer is not signed with a Microsoft-trusted

@@ -1,35 +1,54 @@
 # Builds and releases on GitHub
 
-The engine (Chromium with the Luzarix series and component) is built, checked, signed and published by GitHub Actions
-on free runners; nobody builds it by hand. This page says how the pipeline works, how it protects itself, and what to do
-once to switch it on.
+The engine (Chromium with the Luzarix series and component) and the installer are built, checked, signed and published by
+GitHub Actions on free runners; nobody builds them by hand. This page says how a version comes out, how the pipeline
+works, how it protects itself, and what to do once to switch it on.
 
 ## Workflows
 
 | Workflow | When | What it does |
 |---|---|---|
 | `checks` | every push to `main`, every pull request, by hand on any branch | `ci/check.ps1`: Rust service (rustfmt, clippy for Windows and macOS, tests), the engine component's C++ core, code rules, documents, tests of the build scripts, the three client libraries. No Chromium. A failed run also keeps the contract schemas the code makes (artifact `contract-schemas`). |
-| `engine-build` | every night, by hand, and from `chrome-watch` | Builds the engine (a chain of runs) and packages it; then calls `engine-release`. |
-| `engine-release` | after every finished build; by hand to repeat it | Checks the package; signs it and publishes the release and the update channel only when publishing is on (below). |
-| `fingerprint-check` | part of `engine-release`; by hand | Compares the engine's Chromium with the version profiles run on, and the engine with Google's Chrome ([below](#what-a-new-chrome-changes-for-a-page)). A finding without an answer holds the release. |
+| `release` | by hand; from `engine-check` for an engine that follows a new Chrome | Makes a version: builds the installer, signs, publishes ([below](#a-release)). |
+| `engine-build` | every night, by hand, and from `chrome-watch` | Builds the engine (a chain of runs) and packages it; then calls `engine-check`. |
+| `engine-check` | after every finished build; by hand to repeat it | Checks the package. An engine that passes can go into a release; one that is wanted at once is merged and released. |
+| `fingerprint-check` | part of `engine-check`; by hand | Compares the engine's Chromium with the version profiles run on, and the engine with Google's Chrome ([below](#what-a-new-chrome-changes-for-a-page)). A finding without an answer holds the release. |
 | `engine-withdraw` | by hand | Takes a released engine back: no profile moves to it any more. |
 | `engine-supervisor` | every half hour and after every build run | Starts the next job of a chain that died on the way. |
 | `chrome-watch` | every six hours | Moves the engine to every new stable Chrome as soon as most people have it. |
 | `launch-watch` | every day | Opens an issue when Google has switched a feature for every Chrome that the engine does not carry yet. |
-| `program-build` | a push that changes how the installer is made; by hand | Builds the installer of the program ([installer.md](installer.md)), installs, updates and removes it on the temporary machine, keeps it as the artifact `program`; signs and publishes it only when asked to and publishing is on (below). |
+| `program-build` | part of `release`; a push that changes how the installer is made; by hand | Builds the installer of the program ([installer.md](installer.md)), asks Microsoft Defender about it, installs, updates and removes it on the temporary machine, keeps it as the artifact `program`. |
 | `manager-ui` | a push that changes the manager; by hand | Opens the manager's real windows on the machine's desktop with the fake engine and runs every script of `apps/manager/tests/ui/`; pictures of the screen in the artifact `manager-ui`. |
 | `runner-probe` | by hand | Measures a runner image: drives, cores, memory. |
 
 The disks named in the workflows (`D:\lb`) are those of the temporary Windows machine GitHub gives to a job, not of
 anybody's computer: it is thrown away when the job ends.
 
-## Publishing is switched on for a release only
+## A release
 
-The repository variable `LB_PUBLISH_RELEASES` is the switch. With any value but `true` the pipeline builds, checks and
-keeps the package as the artifact `engine-package` for 14 days, and does not sign it, release it or touch the update
-channel. A branch moved to a new Chromium by `chrome-watch` is still merged once the checks pass: merging code is not a
-release. `gh variable set LB_PUBLISH_RELEASES --body true` switches publishing on; it is set back to `false` when the
-release is out.
+A version is one release on GitHub: `v0.1.1` with the installer, the engine package and its symbols when the version
+brings another engine, and `updates.json`, which installed programs read
+([ADR 0023](adr/0023-one-release-for-a-version.md)).
+
+1. The lines under "Unreleased" in [`CHANGELOG.md`](../../CHANGELOG.md) say what is new, for the people who use it. They
+   become the text of the release. Without a line there is no release.
+2. When the version brings another engine: a run of `engine-build` or `engine-check` that passed, not older than 14 days,
+   of a commit the default branch has.
+3. Rehearse: the workflow `release` with `version` and, for another engine, `engine_run` (the number of that run). It
+   does everything with a key of the moment, up to a draft that nobody else sees and that it deletes again.
+4. `gh variable set LB_PUBLISH_RELEASES --body true`, the same run with `publish`, and the variable back to `false`.
+
+The run settles the version and the changelog, builds and tries the installer, signs, looks at the files as an installed
+program does, lays them on GitHub as a draft and compares them there. Only then the release is shown, as the latest one,
+and the commit "Luzarix Browser 0.1.1" (version and changelog) goes into the default branch. A run that fails leaves
+nothing; start it again.
+
+The variable `LB_PUBLISH_RELEASES` is the switch. With any value but `true` nothing is signed with the release key and
+nothing is published: engines are built, checked and kept for 14 days, and a branch moved to a new Chromium by
+`chrome-watch` is still merged once the checks pass, as merging code is not a release.
+
+An engine is taken back by `engine-withdraw`: it changes `updates.json` of the latest release, and the releases after it
+carry the entry on.
 
 ## How a build runs
 
@@ -52,16 +71,15 @@ so a build is a chain of runs of `engine-build`:
    goes on, and deletes the artifact it restored. The build root is always `D:\lb`: the build output holds absolute
    paths. A hosted Windows runner has about 25 GB free on `C:` but 220 GB on `D:` (measured with `runner-probe`), so the
    tree, the state volumes and the package all live on `D:`.
-4. The run in which ninja finishes packages the engine (`package.py`: zip, symbols, profile file map, manifest), keeps
-   it as the artifact `engine-package`, and keeps the finished tree as the build cache (below).
-5. `engine-release` unpacks the package as a user gets it, compares it with Google's Chrome and runs the engine checks
+4. The run in which ninja finishes packages the engine (`package.py`: zip, symbols, manifest), keeps it as the
+   artifact `engine-package`, and keeps the finished tree as the build cache (below).
+5. `engine-check` unpacks the package as a user gets it, compares it with Google's Chrome and runs the engine checks
    of the `ci` profile (`engine_checks.py --profile ci`), a third of them on each of three runners (`check_parts.py`),
    about a quarter of an hour in all: on a runner without a GPU, `frame_textures` is run and reported but does not fail
-   the run. When all pass and publishing is on, it signs the manifest with the release key, creates the release
-   `engine-<chromium version>-lb<build>` with the files (its tag names the commit the engine was built from), and puts
-   it at the head of `channel.json` in the release `engine-channel` (`ci_release.py`).
+   the run. When all pass, it keeps a note of it (the artifact `engine-checked`), which a release asks for. For an
+   engine that follows a new Chrome it merges the branch and starts `release` with the next patch version.
 
-The build number `lbN` counts the releases of one Chromium version; a Chromium version never rebuilt is `lb1`.
+The build number `lbN` counts the released engines of one Chromium version; a Chromium version never rebuilt is `lb1`.
 
 ## Why a change does not cost a day: the build cache
 
@@ -74,7 +92,7 @@ runner) and replaces the cache.
 
 A build of under 30 minutes on the cache keeps the cache as it is (packing takes about 8 minutes); a longer one — the
 cache has drifted far from the sources — packs a fresh one. Builds do not wait for each other's checks: a new build
-starts as soon as the older one has packaged its engine and only `engine-release` of that package is still running
+starts as soon as the older one has packaged its engine and only `engine-check` of that package is still running
 (`ci_plan.py`); two builds that would both compile never run together.
 
 ## What protects a chain
@@ -98,10 +116,10 @@ starts as soon as the older one has packaged its engine and only `engine-release
   `Build` and kept with the whole ninja logs (the artifact `ninja-logs`).
 
 If packaging itself fails, the finished tree is kept as `engine-state` too: after a fix, run `engine-build` with
-`resume_run` and `sha` (the fixed commit) and it packages again without compiling. If the checks or the release fail,
-run `engine-release` by hand with `package_run` (the build run) and `sha`; the package is kept 14 days. A check that
-fails now and then is repeated on the same package with `only=<its name>` and `times=<number>`: each of the three
-runners runs it that often, and nothing is compared or released.
+`resume_run` and `sha` (the fixed commit) and it packages again without compiling. If the checks fail, run
+`engine-check` by hand with `package_run` (the build run) and `sha`; the package is kept 14 days. A check that fails now
+and then is repeated on the same package with `only=<its name>` and `times=<number>`: each of the three runners runs it
+that often, and nothing else happens.
 
 ## New Chrome versions
 
@@ -115,7 +133,8 @@ same tag in ungoogled-chromium and ungoogled-chromium-windows (`chrome_watch.py`
 3. reads anew which features Google launched for every Chrome of the version (`chrome_launches.py`), and writes down
    what the new Chromium changes for a page, with a place for each answer (next section),
 4. commits to the branch `engine/chromium-<version>` and starts `engine-build` on it with `release` and
-   `merge_branch`; after the release the default branch is moved onto the branch.
+   `merge_branch`; after the checks the branch is merged into the default branch, and the next patch version comes out
+   with the line "Updated to Chromium ..." in its changelog.
 
 When a patch does not carry over, the branch still carries the new pins, an issue labelled `engine-move` lists the
 failed hunks, and the artifact `rebase` holds the base the patches were tried on. Resolve the patches on the branch (see
@@ -157,7 +176,7 @@ sites are visited with new profiles, and the answers name the report.
 
 Work goes on the branch of the move: `python engine/build/drift_sources.py --out <folder>` shows what is open
 (`--record` after another change of the pins or launches, `--version <version>` looks ahead at a Chrome that is not out
-yet). When the engine is built, `fingerprint-check` tells the rest. Add the answers, push, and run `engine-release` with
+yet). When the engine is built, `fingerprint-check` tells the rest. Add the answers, push, and run `engine-check` with
 `package_run` (the build) and `sha` (the commit of the answers): the engine is not built again.
 
 A release without any finding reaches all profiles in two days, any other in seven
@@ -178,15 +197,15 @@ the same, `engine-withdraw` stops it at once.
    the secret `LB_RELEASE_SEED` and the public half into the variable `LB_RELEASE_PUBLIC_KEY`; the file stays as the
    backup in the secret store (`--generate --backup <new file>` makes a seed itself). Without the key the pipeline
    still builds and checks the engine and keeps the package as an artifact; it only does not publish.
-3. Put the public key and the channel address into the service
-   (`lb-engine-store/src/release_keys.rs`: `RELEASE_KEYS` and `RELEASE_CHANNEL_URL`; `release_key.py` prints both lines)
-   and release the service. Every engine published afterwards reaches all installed services by itself.
+3. Put the public key and the address of `updates.json` into the service (`lb-engine-store/src/release_keys.rs`:
+   `RELEASE_KEYS` and `RELEASE_CHANNEL_URL`; `release_key.py` prints both lines), and the update key into
+   `ci/program_key.py` ([installer.md](installer.md)). The first release needs an engine (`engine_run`).
 4. Start the rehearsal (`engine-build`, option `smoke`), then the first build: run `engine-build` by hand. The nightly
    run, the supervisor and `chrome-watch` take over from there.
 
 ## When an antivirus is wrong
 
-`ci/virus_check.py` asks Microsoft Defender, with the signatures of the day, about every engine (`engine-release`) and
+`ci/virus_check.py` asks Microsoft Defender, with the signatures of the day, about every engine (`engine-check`) and
 every installer with its programs (`program-build`). A file it takes for a virus is not released: Windows would delete
 it from people's computers.
 
@@ -202,7 +221,7 @@ Other antiviruses are not asked. When somebody reports one, its maker has a form
 - A free standard Windows runner shows 2 cores / 4 logical processors and 16 GB (measured with `runner-probe`); a full
   build takes about a day (six to eight runs of the chain).
 - Everything that decides whether a build may be published is in the repository: the checks (`engine_checks.py`), the
-  key check (`ci_release.py` refuses a secret that is not the key named by `LB_RELEASE_PUBLIC_KEY`), and the
-  service's built-in list of release keys.
+  key check (a secret that is not the key named by `LB_RELEASE_PUBLIC_KEY` is refused), what a release looks at before it
+  is shown (`ci/release_files.py`), and the service's built-in list of release keys.
 - What runs only on GitHub (the workflows) is checked locally with `actionlint` and the unit tests of the scripts
-  (`engine/tests/build`); the first real runs found the faults listed in the progress notes of the project.
+  (`engine/tests/build`, `ci/tests`).

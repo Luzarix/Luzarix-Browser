@@ -36,7 +36,7 @@ def test_manifest_validates_and_is_signed(out_dir, tmp_path):
     manifest = json.loads(make(out_dir, tmp_path / "pkg").read_text(encoding="utf-8"))
     jsonschema.Draft202012Validator(json.loads(SCHEMA.read_text(encoding="utf-8"))).validate(manifest)
     assert verify(manifest)
-    assert {a["kind"] for a in manifest["assets"]} == {"engine", "symbols", "file_map"}
+    assert {a["kind"] for a in manifest["assets"]} == {"engine", "symbols"}
     manifest["build"] = 2
     assert not verify(manifest)
 
@@ -54,6 +54,18 @@ def test_a_package_can_be_fetched_back(out_dir, tmp_path):
     assert sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()) == sorted(FILES)
     symbols = fetch_symbols(str(manifest_path), tmp_path / "symbols", public)
     assert (symbols / "chrome.dll.pdb").read_bytes() == b"symbols"
+
+
+def test_an_engine_is_fetched_by_the_updates_of_a_release(out_dir, tmp_path):
+    folder = tmp_path / "release"
+    manifests = [json.loads(package(out_dir, FILES, folder, version, 1, "https://example.invalid/r", SEED)
+                            .read_text(encoding="utf-8")) for version in ("158.0.8127.107", "159.0.8154.58")]
+    (folder / "updates.json").write_text(json.dumps({"version": "0.1.0", "engine": {"manifests": manifests}}))
+    updates = str(folder / "updates.json")
+    assert fetch(updates, tmp_path / "engines").name == "159.0.8154.58-lb1"
+    assert fetch(updates, tmp_path / "engines", wanted="158.0.8127.107-lb1").name == "158.0.8127.107-lb1"
+    with pytest.raises(SystemExit, match="no engine 160.0.1.1-lb1"):
+        fetch(updates, tmp_path / "engines", wanted="160.0.1.1-lb1")
 
 
 def test_unsigned_or_tampered_packages_are_refused(out_dir, tmp_path):
@@ -79,7 +91,7 @@ def test_the_unsigned_placeholder_never_verifies():
 def test_a_symbols_archive_too_big_for_a_release_is_left_out(out_dir, tmp_path, monkeypatch):
     monkeypatch.setattr("package.MAX_ASSET_BYTES", 10)
     manifest = json.loads(make(out_dir, tmp_path / "pkg").read_text(encoding="utf-8"))
-    assert {a["kind"] for a in manifest["assets"]} == {"engine", "file_map"}
+    assert {a["kind"] for a in manifest["assets"]} == {"engine"}
     assert not list((tmp_path / "pkg").glob("*-symbols.zip"))
 
 

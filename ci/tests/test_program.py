@@ -1,28 +1,22 @@
-"""The program's version, its update key and the manifest an installed copy reads."""
+"""The program's version, its update key and what the installer is built with."""
 
 from __future__ import annotations
 
 import base64
-import hashlib
 import json
 import re
 import sys
-from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import program_build  # noqa: E402
 import program_key  # noqa: E402
-import program_release  # noqa: E402
 import program_try  # noqa: E402
 import program_version  # noqa: E402
 
 SEED = bytes(range(32))
-REPOSITORY = "owner/name"
 
 
 def test_the_repository_has_one_program_version():
@@ -41,31 +35,26 @@ def test_a_version_is_written_into_both_manifests(tmp_path: Path):
         program_version.version(tmp_path)
 
 
-def lines_of(text: str) -> list[str]:
-    return base64.b64decode(text).decode().splitlines()
-
-
-def check(public_text: str, signature_text: str, content: bytes) -> str:
-    """Checks a signature as minisign does and returns its trusted comment."""
-    public = base64.b64decode(lines_of(public_text)[1])
-    _, signature, comment, whole = lines_of(signature_text)
-    signature = base64.b64decode(signature)
-    assert (public[:2], signature[:2]) == (b"Ed", b"ED")
-    assert public[2:10] == signature[2:10]
-    key = Ed25519PublicKey.from_public_bytes(public[10:])
-    key.verify(signature[10:], hashlib.blake2b(content, digest_size=64).digest())
-    trusted = comment.removeprefix("trusted comment: ")
-    key.verify(base64.b64decode(whole), signature[10:] + trusted.encode())
-    return trusted
-
-
 def test_a_signature_holds_for_its_file_and_names_the_version():
     key = program_key.update_key(SEED)
+    public = program_key.raw_public(key)
     signature = program_key.signature_text(key, b"installer", "setup.exe", "0.2.0", at=1)
-    assert check(program_key.public_text(key), signature, b"installer") == \
-        "timestamp:1\tfile:setup.exe\tversion:0.2.0"
-    with pytest.raises(InvalidSignature):
-        check(program_key.public_text(key), signature, b"another")
+    _, line, comment, _ = base64.b64decode(signature).decode().splitlines()
+    assert comment == "trusted comment: timestamp:1\tfile:setup.exe\tversion:0.2.0" and base64.b64decode(line)[:2] == b"ED"
+    assert program_key.signed_version(public, signature, b"installer") == "0.2.0"
+    assert program_key.signed_version(public, signature, b"another") is None
+    stranger = program_key.raw_public(program_key.update_key(bytes(32)))
+    assert program_key.signed_version(stranger, signature, b"installer") is None
+    # Another version under the same signature: the comment is signed too.
+    forged = base64.b64decode(signature).decode().replace("version:0.2.0", "version:9.0.0")
+    assert program_key.signed_version(public, base64.b64encode(forged.encode()).decode(), b"installer") is None
+
+
+def test_the_published_key_is_whole():
+    whole = base64.b64decode(program_key.PUBLISHED)
+    assert whole == b"Ed" + program_key.key_id(program_key.published_public()) + program_key.published_public()
+    shown = base64.b64decode(program_key.public_text(program_key.published_public())).decode().splitlines()
+    assert shown[1] == program_key.PUBLISHED
 
 
 def test_the_update_key_is_not_the_release_key():
@@ -75,46 +64,30 @@ def test_the_update_key_is_not_the_release_key():
     assert program_key.raw_public(release) != program_key.raw_public(program_key.update_key(SEED))
 
 
-def test_a_build_without_the_seed_gets_no_key():
+def test_only_a_release_and_a_trial_get_an_update_key(tmp_path: Path):
     assert program_build.settings(None, None) == {"plugins": {"updater": {}}}
-    trial = program_build.settings("key", program_try.ENDPOINT)["plugins"]["updater"]
-    assert trial["dangerousInsecureTransportProtocol"] and trial["endpoints"] == [program_try.ENDPOINT]
+    released = program_build.settings(program_key.published_public(), None)["plugins"]["updater"]
+    assert list(released) == ["pubkey"]
+    trial = program_build.settings(program_key.raw_public(program_key.update_key(SEED)), program_try.ENDPOINT)
+    assert trial["plugins"]["updater"]["endpoints"] == [program_try.ENDPOINT]
+    assert trial["plugins"]["updater"]["dangerousInsecureTransportProtocol"]
 
 
-def test_only_the_announced_release_is_published(tmp_path: Path):
-    url = program_build.release_url(REPOSITORY, "0.2.0")
-    content = program_build.manifest("0.2.0", url, "signature", "", datetime(2027, 1, 15, tzinfo=UTC))
-    assert content["pub_date"] == "2027-01-15T00:00:00Z"
-    (tmp_path / program_build.MANIFEST).write_text(json.dumps(content))
-    with pytest.raises(SystemExit):
-        program_release.ready(tmp_path, REPOSITORY)
-    installer = tmp_path / program_build.installer_name("0.2.0")
+def test_the_trial_announces_the_installer_beside_it(tmp_path: Path):
+    installer = tmp_path / program_build.installer_name("99.0.0")
     installer.write_bytes(b"MZ")
-    assert program_release.ready(tmp_path, REPOSITORY) == ("0.2.0", installer)
-    with pytest.raises(SystemExit):
-        program_release.ready(tmp_path, "somebody/else")
+    updates = program_build.trial_updates(installer, "99.0.0", program_try.ENDPOINT, SEED)
+    program = updates["platforms"][program_build.PLATFORM]
+    assert program["url"] == f"http://127.0.0.1:{program_try.PORT}/Luzarix-Browser-99.0.0-setup.exe"
+    public = program_key.raw_public(program_key.update_key(SEED))
+    assert program_key.signed_version(public, program["signature"], b"MZ") == updates["version"] == "99.0.0"
 
 
-def announced(folder: Path, version: str) -> Path:
-    url = program_build.release_url(REPOSITORY, version)
-    content = program_build.manifest(version, url, "signature", "", datetime(2027, 1, 15, tzinfo=UTC))
-    (folder / program_build.MANIFEST).write_text(json.dumps(content))
-    (folder / program_build.installer_name(version)).write_bytes(b"MZ")
-    return folder
-
-
-def test_a_version_below_one_is_a_pre_release_of_its_commit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    asked = []
-    monkeypatch.setattr(program_release, "gh", lambda *arguments, check=True: asked.append(arguments) or 1)
-    (tmp_path / "0.1.0.md").write_text("What is in it.")
-    program_release.publish(announced(tmp_path, "0.1.0"), REPOSITORY, "c0de", tmp_path)
-    program_release.publish(announced(tmp_path, "1.0.0"), REPOSITORY, "c0de", tmp_path)
-    first, final = (one for one in asked if one[:2] == ("release", "create") and one[2].startswith("program-") and
-                    one[2] != program_release.CHANNEL_TAG)
-    assert first[2] == "program-0.1.0" and "--latest" in first and "--prerelease" not in first
-    assert first[first.index("--notes-file") + 1] == str(tmp_path / "0.1.0.md")
-    assert first[first.index("--target") + 1] == "c0de"
-    assert "--latest" in final and "--prerelease" not in final and "--notes" in final
+def test_programs_look_where_releases_put_their_updates():
+    settings = json.loads((program_build.MANAGER / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))
+    updater = settings["plugins"]["updater"]
+    assert updater["endpoints"] == ["https://github.com/Luzarix/Luzarix-Browser/releases/latest/download/updates.json"]
+    assert updater["requireSignedVersion"] and not updater["pubkey"]
 
 
 def test_the_trial_refuses_to_run_outside_a_github_job(monkeypatch: pytest.MonkeyPatch):

@@ -1,10 +1,11 @@
-"""Builds the installer of the program: the service's programs, the manager around them (NSIS, `docs/development/installer.md`), and
-next to it `latest.json`, the update manifest that Tauri's updater reads, when a release seed is at hand.
+"""Builds the installer of the program: the service's programs and the manager around them (NSIS,
+`docs/development/installer.md`).
 
-Usage: python ci/program_build.py --out <folder> [--repository <owner/name>] [--debug] [--endpoint <URL>]
-The seed comes from `LB_RELEASE_SEED` (base64). Without it the program is built with no update key and looks for no
-updates. `--endpoint` is for the trial of an update (`ci/program_try.py`): where its programs look for `latest.json`,
-over plain HTTP too.
+Usage: python ci/program_build.py --out <folder> [--debug] [--release | --trial <URL>]
+With `--release` the program looks for updates among the releases of the project; the installer is signed later
+(`ci/release.py`). `--trial` is for the trial of an update (`ci/program_try.py`): the program looks for `updates.json`
+at that address, over plain HTTP too, and the file is written beside the installer, signed with a key made of
+`LB_RELEASE_SEED` (base64; one of the moment). Without either the program has no update key and looks for no updates.
 """
 
 from __future__ import annotations
@@ -17,7 +18,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from datetime import UTC, datetime
 from pathlib import Path
 
 import program_key
@@ -29,31 +29,29 @@ PROGRAMS = ("lbd", "lbctl", "lb-mcp")
 TRIPLE = "x86_64-pc-windows-msvc"
 PLATFORM = "windows-x86_64"
 SEED_VARIABLE = "LB_RELEASE_SEED"
-MANIFEST = "latest.json"
+UPDATES = "updates.json"
 MANAGER = REPO / "apps" / "manager"
 
 
 def installer_name(version: str) -> str:
-    return f"luzarix-browser-{version}-{PLATFORM}-setup.exe"
+    return f"Luzarix-Browser-{version}-setup.exe"
 
 
-def release_url(repository: str, version: str) -> str:
-    return f"https://github.com/{repository}/releases/download/program-{version}/{installer_name(version)}"
-
-
-def settings(public: str | None, endpoint: str | None) -> dict:
+def settings(public: bytes | None, endpoint: str | None) -> dict:
     """What this build adds to `tauri.conf.json`."""
     updater: dict = {}
     if public:
-        updater["pubkey"] = public
+        updater["pubkey"] = program_key.public_text(public)
     if endpoint:
         updater |= {"endpoints": [endpoint], "dangerousInsecureTransportProtocol": True}
     return {"plugins": {"updater": updater}}
 
 
-def manifest(version: str, url: str, signature: str, notes: str, at: datetime) -> dict:
-    return {"version": version, "notes": notes, "pub_date": at.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "platforms": {PLATFORM: {"signature": signature, "url": url}}}
+def trial_updates(installer: Path, version: str, endpoint: str, seed: bytes) -> dict:
+    """What the trial's programs hear of the version."""
+    signature = program_key.signature_text(program_key.update_key(seed), installer.read_bytes(), installer.name, version)
+    url = f"{endpoint.rsplit('/', 1)[0]}/{installer.name}"
+    return {"version": version, "platforms": {PLATFORM: {"signature": signature, "url": url}}}
 
 
 def built(folder: Path, debug: bool) -> Path:
@@ -94,27 +92,25 @@ def build_installer(configuration: dict, debug: bool) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--repository", default="Luzarix/Luzarix-Browser")
-    parser.add_argument("--notes", default="")
     parser.add_argument("--debug", action="store_true")
-    parser.add_argument("--endpoint")
+    kind = parser.add_mutually_exclusive_group()
+    kind.add_argument("--release", action="store_true")
+    kind.add_argument("--trial", metavar="URL")
     args = parser.parse_args()
     version = program_version.version()
-    seed = os.environ.pop(SEED_VARIABLE, "").strip()   # not for the tools started below
-    key = program_key.update_key(base64.b64decode(seed)) if seed else None
+    public, seed = program_key.published_public() if args.release else None, b""
+    if args.trial:
+        seed = base64.b64decode(os.environ.pop(SEED_VARIABLE))   # not for the tools started below
+        public = program_key.raw_public(program_key.update_key(seed))
     build_programs(args.debug)
-    configuration = settings(program_key.public_text(key) if key else None, args.endpoint)
-    installer = build_installer(configuration, args.debug)
+    installer = build_installer(settings(public, args.trial), args.debug)
     args.out.mkdir(parents=True, exist_ok=True)
     target = args.out / installer_name(version)
     shutil.copyfile(installer, target)
-    if key:
-        signature = program_key.signature_text(key, target.read_bytes(), target.name, version)
-        url = args.endpoint.rsplit("/", 1)[0] + f"/{target.name}" if args.endpoint else \
-            release_url(args.repository, version)
-        content = manifest(version, url, signature, args.notes, datetime.now(UTC))
-        (args.out / MANIFEST).write_text(json.dumps(content, indent=2), encoding="utf-8")
-    print(f"{target.name}: {target.stat().st_size / 1e6:.1f} MB, " + ("signed" if key else "without an update key"))
+    if args.trial:
+        content = trial_updates(target, version, args.trial, seed)
+        (args.out / UPDATES).write_text(json.dumps(content, indent=2), encoding="utf-8")
+    print(f"{target.name}: {target.stat().st_size / 1e6:.1f} MB, {'with' if public else 'without'} an update key")
     return 0
 
 
