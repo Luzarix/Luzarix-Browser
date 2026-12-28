@@ -20,7 +20,7 @@ pub struct List {
 }
 
 /// Every list the engines get (`docs/reference/engines.md` says what each is seen by).
-pub const LISTS: [List; 4] = [
+pub const LISTS: [List; 5] = [
     List {
         app_id: "efniojlnjndmcbiieegkicadnoecjjef",
         name: "certificate rules",
@@ -40,6 +40,11 @@ pub const LISTS: [List; 4] = [
         app_id: "ggkkehgbnfjpeggfpleeakpidbkibbmn",
         name: "notification rules",
         folder: "Crowd Deny",
+    },
+    List {
+        app_id: "laoigpblnllgcgjnjnllmfolckpjlhki",
+        name: "sites that may play sound",
+        folder: "MEIPreload",
     },
 ];
 

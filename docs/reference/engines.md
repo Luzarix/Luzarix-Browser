@@ -210,6 +210,7 @@ folder before the host starts. No start waits for them. The table is `lb-engine-
 | `CertificateRevocation` | certificates that were taken back | a site with such a certificate opens |
 | `TrustTokenKeyCommitments` | the keys of the sites that give out Private State Tokens | see below |
 | `Crowd Deny` | the sites whose question about notifications stays quiet | the question is asked |
+| `MEIPreload` | the sites whose videos may start with sound before the user was there (YouTube, for one) | its first video does not start |
 
 The keys a build carries are enforced for ten weeks after they were made, the ones of the list for ten weeks after
 Google's last change of it, as in Chrome (`30-network/key-pins.patch`). Before a release `engine/build/drift_check.py`
