@@ -4,6 +4,11 @@ What changes in each version of Luzarix Browser. An installed program updates it
 
 ## Unreleased
 
+### Improved
+
+- The manager's window is dragged by its title and by everything else in its title bar that is no button.
+- The title bar no longer shows the version of the service.
+
 ## 0.1.1 - 2026-12-28
 
 ### New

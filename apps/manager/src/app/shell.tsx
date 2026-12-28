@@ -1,6 +1,5 @@
 import * as React from "react";
 import { DownloadsIndicator } from "@/features/downloads/downloads-indicator";
-import { LinkIndicator } from "@/features/service/link-indicator";
 import { ProfilesPage } from "@/features/profiles/profiles-page";
 import { useRouteNotice } from "@/features/profiles/route-notice";
 import { ProxiesPage } from "@/features/proxies/proxies-page";
@@ -31,10 +30,7 @@ export function Shell() {
         <span className="text-[14px] font-semibold tracking-[-0.02em]">
           Luzarix <span className="lx-aurora-text">Browser</span>
         </span>
-        <div className="mr-2 ml-auto flex items-center gap-2">
-          <DownloadsIndicator engines={service.view?.status.engines ?? NO_ENGINES} />
-          <LinkIndicator />
-        </div>
+        <DownloadsIndicator engines={service.view?.status.engines ?? NO_ENGINES} className="mr-2 ml-auto" />
       </TitleBar>
       <div className="relative flex min-h-0 flex-1">
         <Nav page={page} onPage={setPage} />
