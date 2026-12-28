@@ -119,8 +119,8 @@ earlier build of the same Chromium version ([report](docs/development/reports/de
 | reCAPTCHA v3 | 0.9 | 0.9 |
 
 anti.bot recognises version 0.1.0: the site has the browser write a request for a protected video, and that request
-carries no signature of Google. Two days before, the site did not ask for it and gave 0. The next version writes such a
-request only for a video that is there to be played.
+carries no signature of Google. The next version writes such a request only for a video that is there to be played; its
+engine got anti-detect 0 in four of four visits on 2026-12-28.
 
 Two more limits: a site that has the proxy's address on a list still recognises the proxy, and Fingerprint counted some
 of the test profiles as one visitor. The generator has been changed since, but the test behind several addresses has not
