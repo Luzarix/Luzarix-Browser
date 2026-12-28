@@ -110,7 +110,7 @@ earlier build of the same Chromium version ([report](docs/development/reports/de
 
 | Service | Profile | Google Chrome |
 |---|---|---|
-| anti.bot | anti-detect 0, automation 0 | same |
+| anti.bot, 2026-12-28 | **anti-detect 90 with version 0.1.0** | anti-detect 0 |
 | CreepJS | 0 % headless, 0 % stealth | same |
 | BrowserScan | 100 % | 100 % |
 | Pixelscan | consistent, no masking | same |
@@ -118,8 +118,12 @@ earlier build of the same Chromium version ([report](docs/development/reports/de
 | Fingerprint | Chrome, not a bot, no tampering | same |
 | reCAPTCHA v3 | 0.9 | 0.9 |
 
-Two limits: a site that has the proxy's address on a list still recognises the proxy, and Fingerprint counted some of
-the test profiles as one visitor. The generator has been changed since, but the test behind several addresses has not
+anti.bot recognises version 0.1.0: the site has the browser write a request for a protected video, and that request
+carries no signature of Google. Two days before, the site did not ask for it and gave 0. The next version writes such a
+request only for a video that is there to be played.
+
+Two more limits: a site that has the proxy's address on a list still recognises the proxy, and Fingerprint counted some
+of the test profiles as one visitor. The generator has been changed since, but the test behind several addresses has not
 been repeated yet.
 
 ## Architecture
