@@ -7,7 +7,7 @@
     "values/navigator/*", "values/screen/*", "values/window/*", "headers/*", "tls/*", "quic/*"
   ],
   "measured": [
-    "timers*", "timing*", "storage_quota/usage", "values/document/lastModified", "network_information/*", "values/navigator/connection/*"
+    "timers*", "timing*", "storage_quota/usage", "storage_quota/quota", "values/document/lastModified", "network_information/*", "values/navigator/connection/*"
   ],
   "differences": [
     {

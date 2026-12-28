@@ -24,9 +24,8 @@ def quota_of(exe: Path, model: dict, disk_gb: int) -> dict:
 
 def check_reported_quota(checks, disk_gb: int, seen: dict) -> None:
     checks.surface = "storage_quota"
-    reported = (seen.get("quota") or 0) - (seen.get("usage") or 0)
     checks.expect(f"storage quota of a {disk_gb} GB disk as Chrome reports it (usage + 10 GiB)",
-                  reported == STATIC_QUOTA, seen)
+                  seen.get("free") == STATIC_QUOTA, seen)
 
 
 def check_quota(checks, exe: Path, model: dict) -> dict:
