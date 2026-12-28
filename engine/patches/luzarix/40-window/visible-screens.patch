@@ -1,0 +1,198 @@
+diff --git a/content/browser/renderer_host/render_widget_host_view_base.cc b/content/browser/renderer_host/render_widget_host_view_base.cc
+--- a/content/browser/renderer_host/render_widget_host_view_base.cc
++++ b/content/browser/renderer_host/render_widget_host_view_base.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "content/browser/renderer_host/render_widget_host_view_base.h"
++
++#include "luzarix/browser/window/visible_screens.h"  // Luzarix
+ 
+ #include <optional>
+ 
+@@ -1038,6 +1040,12 @@
+   // display.
+   screen_infos.system_cursor_size = system_cursor_size_;
+ 
++  // Luzarix: a page is told of the model's screens (row 4); its popup is a
++  // window of its own that has to find room on the monitor.
++  if (widget_type_ != WidgetType::kPopup) {
++    luzarix::window::DescribeForPage(screen_infos);
++  }
++
+   return screen_infos;
+ }
+ 
+diff --git a/content/browser/renderer_host/render_widget_host_view_aura.cc b/content/browser/renderer_host/render_widget_host_view_aura.cc
+--- a/content/browser/renderer_host/render_widget_host_view_aura.cc
++++ b/content/browser/renderer_host/render_widget_host_view_aura.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "content/browser/renderer_host/render_widget_host_view_aura.h"
++
++#include "luzarix/browser/window/visible_screens.h"  // Luzarix
+ 
+ #include <limits>
+ #include <memory>
+@@ -445,6 +447,7 @@
+       screen_infos_ = display::ScreenInfos(display::ScreenInfo());
+     }
+     screen_infos_.system_cursor_size = system_cursor_size_;
++    luzarix::window::DescribeForPage(screen_infos_);  // Luzarix
+   }
+ 
+   device_scale_factor_ = GetDeviceScaleFactor();
+@@ -582,6 +585,11 @@
+ 
+ void RenderWidgetHostViewAura::SetBounds(const gfx::Rect& rect) {
+   gfx::Point relative_origin(rect.origin());
++  // Luzarix: a page places its popup on the model's screen (row 4), of which
++  // the monitor may show a part only.
++  if (widget_type_ == WidgetType::kPopup) {
++    relative_origin = luzarix::window::OnMonitor(rect).origin();
++  }
+ 
+   // RenderWidgetHostViewAura::SetBounds() takes screen coordinates, but
+   // Window::SetBounds() takes parent coordinates, so do the conversion here.
+@@ -1398,6 +1406,8 @@
+     // Pixels come back from GetWindowHost, so we need to convert those back to
+     // DIPs here.
+     bounds = display::Screen::Get()->ScreenToDIPRectInWindow(top_level, bounds);
++    // Luzarix: no larger than the model's screen holds (row 4).
++    bounds.set_size(luzarix::window::WithinModelScreen(bounds.size()));
+   }
+ 
+ #endif
+diff --git a/content/browser/BUILD.gn b/content/browser/BUILD.gn
+--- a/content/browser/BUILD.gn
++++ b/content/browser/BUILD.gn
+@@ -369,6 +369,7 @@
+     "//ui/color",
+     "//ui/color:mixers",
+     "//ui/compositor",
++    "//luzarix/browser/window:visible_screens",
+     "//ui/display",
+     "//ui/display/types",
+     "//ui/display/util",
+diff --git a/content/browser/DEPS b/content/browser/DEPS
+--- a/content/browser/DEPS
++++ b/content/browser/DEPS
+@@ -11,6 +11,7 @@
+   "+components/download/database",
+   "+components/download/public/common",
+   "+components/embedder_support/switches.h",
++  "+luzarix/browser/window/visible_screens.h",
+   "+components/embedder_support/user_agent_utils.h",
+   "+components/file_access",
+   "+components/filename_generation",
+diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_handler.cc
+--- a/ui/views/win/hwnd_message_handler.cc
++++ b/ui/views/win/hwnd_message_handler.cc
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "ui/views/win/hwnd_message_handler.h"
++
++#include "luzarix/browser/window/visible_screens.h"  // Luzarix
+ 
+ #include <tchar.h>
+ 
+@@ -2350,6 +2352,11 @@
+     minmax_info->ptMaxTrackSize.x = max_window_size.width();
+     minmax_info->ptMaxTrackSize.y = max_window_size.height();
+   }
++  // Luzarix: a window is no larger than the model's screen holds (row 4).
++  if (const auto largest = luzarix::window::LargestWindow()) {
++    luzarix::window::LimitWindow(hwnd(), delegate_->DIPToScreenSize(*largest),
++                                 *minmax_info);
++  }
+   SetMsgHandled(FALSE);
+ }
+ 
+@@ -3320,6 +3327,12 @@
+       const bool same_monitor = monitor && (monitor == last_monitor_);
+ 
+       gfx::Rect expected_maximized_bounds = work_area;
++      // Luzarix: as WM_GETMINMAXINFO tells Windows.
++      if (const auto largest = luzarix::window::LargestWindow()) {
++        gfx::Size size = work_area.size();
++        size.SetToMin(delegate_->DIPToScreenSize(*largest));
++        expected_maximized_bounds.set_size(size);
++      }
+       if (IsMaximized()) {
+         // Windows automatically adds a standard width border to all sides when
+         // window is maximized. We should take this into account.
+diff --git a/ui/views/BUILD.gn b/ui/views/BUILD.gn
+--- a/ui/views/BUILD.gn
++++ b/ui/views/BUILD.gn
+@@ -847,6 +847,7 @@
+     ]
+     deps += [
+       "//components/stylus_handwriting/win",
++      "//luzarix/browser/window:visible_screens",
+       "//services/tracing/public/cpp",
+       "//third_party/iaccessible2",
+       "//third_party/wtl",
+diff --git a/ui/views/DEPS b/ui/views/DEPS
+--- a/ui/views/DEPS
++++ b/ui/views/DEPS
+@@ -5,6 +5,7 @@
+   "+components/crash/core/common/crash_key.h",
+   "+components/remote_cocoa",
+   "+components/url_formatter",
++  "+luzarix/browser/window/visible_screens.h",
+   "+components/vector_icons",
+   "+mojo/public/cpp/bindings",
+   "+skia/ext",
+diff --git a/ui/views/controls/webview/webview.cc b/ui/views/controls/webview/webview.cc
+--- a/ui/views/controls/webview/webview.cc
++++ b/ui/views/controls/webview/webview.cc
+@@ -4,6 +4,9 @@
+ 
+ #include "ui/views/controls/webview/webview.h"
+ 
++#include "luzarix/browser/window/visible_screens.h"  // Luzarix
++
++#include <algorithm>
+ #include <string>
+ #include <utility>
+ 
+@@ -301,6 +304,15 @@
+   // Only WebContentses that are in fullscreen mode and being screen-captured
+   // will engage the special layout/sizing behavior.
+   gfx::Rect holder_bounds = GetContentsBounds();
++  // Luzarix: a page ends where the model's screen does (row 4), also where
++  // Windows makes the maximised window a few pixels higher.
++  if (GetWidget() && GetWidget()->IsMaximized()) {
++    const int bottom = ConvertRectToWidget(GetLocalBounds()).bottom();
++    const gfx::Size within =
++        luzarix::window::WithinModelScreen(gfx::Size(width(), bottom));
++    holder_bounds.Inset(gfx::Insets::TLBR(
++        0, 0, std::max(bottom - within.height(), 0), 0));
++  }
+   if (!web_contents() || !web_contents()->IsBeingCaptured() ||
+       web_contents()->GetPreferredSize().IsEmpty() ||
+       !(web_contents()->GetDelegate() &&
+diff --git a/ui/views/controls/webview/BUILD.gn b/ui/views/controls/webview/BUILD.gn
+--- a/ui/views/controls/webview/BUILD.gn
++++ b/ui/views/controls/webview/BUILD.gn
+@@ -42,6 +42,7 @@
+     "//base:i18n",
+     "//components/input",
+     "//ipc",
++    "//luzarix/browser/window:visible_screens",
+     "//skia",
+     "//ui/accessibility",
+     "//ui/base/interaction",
+diff --git a/ui/views/controls/webview/DEPS b/ui/views/controls/webview/DEPS
+--- a/ui/views/controls/webview/DEPS
++++ b/ui/views/controls/webview/DEPS
+@@ -3,6 +3,7 @@
+   "+content/public",
+   "+content/public/test/test_content_browser_client.h",
+   "+content/test/test_web_contents.h",
++  "+luzarix/browser/window/visible_screens.h",
+   "+third_party/blink/public/mojom/loader/resource_load_info.mojom.h",
+   "+ui/content_accelerators",
+   "+ui/views",

@@ -54,6 +54,8 @@ source_set("core") {
     "network/request_rules.h",
     "screen/input_class.cc",
     "screen/input_class.h",
+    "screen/page_screens.cc",
+    "screen/page_screens.h",
     "seed/seed.cc",
     "seed/seed.h",
     "seed/siphash_rounds.h",

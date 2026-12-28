@@ -51,6 +51,7 @@ add_library(luzarix_core STATIC
   media/protected_video.cc
   network/request_rules.cc
   screen/input_class.cc
+  screen/page_screens.cc
   seed/seed.cc
   speech/voices.cc
   strings/angle_renderer.cc
@@ -83,6 +84,7 @@ add_executable(luzarix_core_unittests
   ${LUZARIX_TEST_DIR}/media/protected_video_unittest.cc
   ${LUZARIX_TEST_DIR}/network/request_rules_unittest.cc
   ${LUZARIX_TEST_DIR}/screen/input_class_unittest.cc
+  ${LUZARIX_TEST_DIR}/screen/page_screens_unittest.cc
   ${LUZARIX_TEST_DIR}/seed/seed_unittest.cc
   ${LUZARIX_TEST_DIR}/speech/voices_unittest.cc
   ${LUZARIX_TEST_DIR}/strings/angle_renderer_unittest.cc

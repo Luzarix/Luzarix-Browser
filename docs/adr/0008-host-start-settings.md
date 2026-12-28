@@ -23,7 +23,8 @@ token already come in the environment.
 - The service starts each host with what it needs before any context, all known before the launch:
   - its own user data folder `--user-data-dir=<data>/host-data/<profile id>` (never the profile's folder: the profile is
     opened as `<user-data>/Default` once its model and key are registered),
-  - the profile's window mode `--luzarix-window=offscreen|visible` (no fingerprint value),
+  - the profile's window mode `--luzarix-window=offscreen|visible` (no fingerprint value), and for a visible one the scale
+    of the model's screen, `--force-device-scale-factor` (ADR 0022),
   - the browser's interface language: `intl.app_locale` in the host folder's `Local State`, written before the start
     (Chrome's locale for the model's first language, `de-DE` → `de`; it is the default of `Intl`, and Chrome's own words
     — file chooser, form controls — show it),

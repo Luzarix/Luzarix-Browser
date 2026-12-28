@@ -3,7 +3,6 @@
 
 use lb_api::common::geometry::Size;
 use lb_api::methods::fingerprint::generate::DeviceClass;
-use lb_catalog::Catalog;
 use lb_catalog::records::cards::SoldIn;
 use lb_catalog::records::screens::{BuiltInPanels, ScreenShare, is_of_size};
 use lb_profile_schema::device::os::OsName;
@@ -11,6 +10,8 @@ use serde_json::{Value, json};
 
 use crate::error::{GenerateResult, missing};
 use crate::random::Draws;
+use crate::steps::gpu::Choice;
+use crate::steps::monitor;
 
 /// The height of Windows 11's taskbar in CSS pixels, at every scale. The statistics hold Windows 10 too, whose taskbar
 /// takes 40 (30 with small buttons), and a generated device is always Windows 11.
@@ -65,22 +66,24 @@ fn weight(screen: &ScreenShare, class: DeviceClass, built_in: Option<&BuiltInPan
         }
 }
 
-/// Draws the primary screen; `sold` tells what the computers with the chosen card had. A `wanted` size is taken as it is.
+/// Draws the primary screen, one the monitor of this computer can show; `sold` tells what the computers with the chosen
+/// card had. A `wanted` size is taken as it is.
 pub fn screen<'a>(
-    catalog: &'a Catalog,
-    os: OsName,
+    from: &Choice<'a>,
     class: DeviceClass,
     wanted: Option<&Size>,
     sold: Option<&SoldIn>,
     draws: &mut Draws,
 ) -> GenerateResult<&'a ScreenShare> {
+    let os = from.os;
     let key = super::os::key(os);
-    let set = catalog
+    let set = from
+        .catalog
         .screens
         .iter()
         .find(|s| s.os == os && s.id.0.starts_with(key))
         .ok_or_else(|| missing("screens", key))?;
-    let weights: Vec<f64> = set
+    let mut weights: Vec<f64> = set
         .screens
         .iter()
         .map(|s| match wanted {
@@ -91,6 +94,9 @@ pub fn screen<'a>(
             None => weight(s, class, set.built_in.as_ref()),
         })
         .collect();
+    if wanted.is_none() {
+        monitor::prefer_shown(&set.screens, &mut weights, from.host);
+    }
     let index = draws
         .weighted(&weights)
         .ok_or_else(|| missing("a screen of the wanted size", key))?;

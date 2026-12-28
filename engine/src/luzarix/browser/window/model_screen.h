@@ -17,7 +17,8 @@ namespace luzarix::window {
 // other screens join as further displays (screen.isExtended, the Window
 // Management API), and a built-in screen is marked internal. The host opens
 // its context before any window, so no page ever sees another screen.
-// Visible hosts keep the real screens. UI thread.
+// A visible host keeps the real displays: only its pages are told of the
+// model's screens (visible_screens.h). UI thread.
 void ApplyModelScreens(const std::vector<core::ScreenModel>& screens);
 
 }  // namespace luzarix::window

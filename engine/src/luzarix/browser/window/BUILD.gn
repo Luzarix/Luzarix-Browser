@@ -44,7 +44,29 @@ source_set("frames") {
   ]
 }
 
-# The model's screen for an offscreen host (lbc/1 contexts.open).
+# The model's screens in a visible host: what pages are told, and how large a
+# window gets. //ui/views and //content depend on it.
+source_set("visible_screens") {
+  sources = [
+    "visible_screens.cc",
+    "visible_screens.h",
+  ]
+  if (is_win) {
+    sources += [ "visible_screens_win.cc" ]
+  }
+  public_deps = [
+    "//base",
+    "//luzarix/core",
+    "//ui/gfx/geometry",
+  ]
+  deps = [
+    ":mode",
+    "//ui/display",
+  ]
+}
+
+# The model's screens (lbc/1 contexts.open): the displays of an offscreen host,
+# or those pages of a visible one are told of.
 source_set("screen") {
   sources = [
     "model_screen.cc",
@@ -53,6 +75,7 @@ source_set("screen") {
   public_deps = [ "//luzarix/core" ]
   deps = [
     ":mode",
+    ":visible_screens",
     "//ui/display",
     "//ui/display/util",
     "//ui/gfx/geometry",

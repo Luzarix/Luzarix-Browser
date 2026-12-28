@@ -64,6 +64,15 @@ impl EngineModel {
         let driver = self.device.graphics_driver.filter(|_| !native)?;
         Some(driver.anisotropic_filtering.samples())
     }
+
+    /// The scale of a host whose windows are on the desktop: that of the model's screen, whatever the monitor's is.
+    /// `None` for a model of several screens (one made after this computer), whose monitors keep their own.
+    pub fn window_scale(&self) -> Option<f64> {
+        match self.device.screens.as_slice() {
+            [screen] => Some(screen.dpr),
+            _ => None,
+        }
+    }
 }
 
 /// A document of the device catalogue (a GPU or voice set, a keyboard layout). Its format belongs to the catalogue; `lbc/1` carries

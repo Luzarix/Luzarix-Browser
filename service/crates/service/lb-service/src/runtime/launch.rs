@@ -38,15 +38,28 @@ pub(crate) fn spec(
     }
     let mut args: Vec<String> = ENGINE_ARGS.iter().map(|arg| (*arg).to_string()).collect();
     args.push(format!("--user-data-dir={}", host_data.display()));
-    args.push(match context.settings.window_mode {
-        WindowMode::Offscreen => "--luzarix-window=offscreen".to_string(),
-        WindowMode::Visible => "--luzarix-window=visible".to_string(),
-    });
+    args.extend(window_args(
+        context.settings.window_mode,
+        context.model.window_scale(),
+    ));
     LaunchSpec {
         executable: install.executable.clone(),
         args,
         env,
         start_timeout: Duration::from_secs(60),
+    }
+}
+
+/// Where the windows are. Those on the desktop are drawn at the scale of the model's screen, not the monitor's
+/// (ADR 0022); an offscreen host takes its screens from the model itself.
+fn window_args(mode: WindowMode, scale: Option<f64>) -> Vec<String> {
+    match (mode, scale) {
+        (WindowMode::Offscreen, _) => vec!["--luzarix-window=offscreen".to_string()],
+        (WindowMode::Visible, None) => vec!["--luzarix-window=visible".to_string()],
+        (WindowMode::Visible, Some(scale)) => vec![
+            "--luzarix-window=visible".to_string(),
+            format!("--force-device-scale-factor={scale}"),
+        ],
     }
 }
 
@@ -67,4 +80,24 @@ pub(crate) fn prepare_host_folder(host_data: &Path, language: &str) -> io::Resul
     }
     state["intl"]["app_locale"] = json!(lb_locale::interface_locale(language));
     std::fs::write(path, serde_json::to_vec(&state)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn windows_on_the_desktop_have_the_scale_of_the_model() {
+        let visible = window_args(WindowMode::Visible, Some(1.25));
+        assert_eq!(
+            visible,
+            [
+                "--luzarix-window=visible",
+                "--force-device-scale-factor=1.25"
+            ]
+        );
+        assert_eq!(window_args(WindowMode::Visible, None).len(), 1);
+        let offscreen = window_args(WindowMode::Offscreen, Some(1.25));
+        assert_eq!(offscreen, ["--luzarix-window=offscreen"]);
+    }
 }

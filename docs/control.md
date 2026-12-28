@@ -98,7 +98,10 @@ One browser context per profile, named by the **profile's id** in every later ca
   `system_clipboard`. `extensions` and `extension_changes`: see [Extensions](#extensions). The window
   mode is the host's: the service starts the host with it (`--luzarix-window=offscreen|visible`), because Chromium
   picks its screen and window classes at start. An offscreen host takes the first context's primary model screen
-  (bounds and work area in CSS pixels, device pixel ratio, colour depth, refresh rate) before any window exists.
+  (bounds and work area in CSS pixels, device pixel ratio, colour depth, refresh rate) before any window exists. In a
+  visible host the monitors stay as they are for the browser; its pages are told of the model's screens, and its
+  windows are no larger than those hold. The service starts it with the scale of the model's screen
+  (`--force-device-scale-factor`, [ADR 0022](adr/0022-a-visible-window-has-the-profile-s-screen.md)).
 
 ### Compaction
 

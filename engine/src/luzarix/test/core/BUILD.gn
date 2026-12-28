@@ -23,6 +23,7 @@ test("luzarix_core_unittests") {
     "media/protected_video_unittest.cc",
     "network/request_rules_unittest.cc",
     "screen/input_class_unittest.cc",
+    "screen/page_screens_unittest.cc",
     "seed/seed_unittest.cc",
     "speech/voices_unittest.cc",
     "strings/angle_renderer_unittest.cc",

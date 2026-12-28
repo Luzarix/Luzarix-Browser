@@ -4,6 +4,7 @@ pub mod gpu;
 pub mod graphics_driver;
 pub mod hardware;
 pub mod media;
+pub mod monitor;
 pub mod os;
 pub mod screen;
 pub mod seeds;

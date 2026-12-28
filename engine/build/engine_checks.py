@@ -55,6 +55,7 @@ CHECKS: dict[str, list[str]] = {
     "unseen": ["unseen_check.py", "--exe", "{exe}", "--out", "{out}"],
     "focus": ["focus_check.py", "--exe", "{exe}", "--out", "{out}"],
     "frame": ["frame_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "visible_screen": ["visible_screen_check.py", "--exe", "{exe}", "--out", "{out}"],
     "locale": ["locale_check.py", "--exe", "{exe}", "--out", "{out}"],
     "pictures": ["pictures_check.py", "--exe", "{exe}", "--out", "{out}"],
     "drag": ["drag_check.py", "--exe", "{exe}", "--out", "{out}"],

@@ -5,7 +5,7 @@ use std::cell::Cell;
 use lb_api::methods::fingerprint::generate::FingerprintRequest;
 use lb_catalog::builtin;
 use lb_generator::{GenerateError, distinct, generate};
-use lb_platform::host::{HostFacts, HostGpu};
+use lb_platform::host::{HostFacts, HostGpu, HostScreen};
 use lb_profile_schema::device::look::{Look, Twins};
 use lb_profile_schema::{Device, Seed};
 
@@ -15,6 +15,18 @@ fn host(cores: u16) -> HostFacts {
         arch: "x86_64",
         cores,
         gpus: vec![HostGpu::new("NVIDIA GeForce GTX 1660", Some(5966))],
+        screens: vec![HostScreen {
+            width: 1920,
+            height: 1080,
+            avail_width: 1920,
+            avail_height: 1032,
+            dpr: 1.0,
+            primary: true,
+            left: 0,
+            top: 0,
+            avail_left: 0,
+            avail_top: 0,
+        }],
         ..Default::default()
     }
 }

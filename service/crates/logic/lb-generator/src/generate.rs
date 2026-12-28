@@ -70,7 +70,6 @@ fn sold_parts(
     class: DeviceClass,
 ) -> GenerateResult<Value> {
     let draws = |step: &str| Draws::new(seed, step);
-    let (catalog, os) = (from.catalog, from.os);
     let gpu = steps::gpu::gpu(from, class, &mut draws("gpu"))?;
     let sold = steps::gpu::sold(from, gpu);
     let sold = sold.as_ref();
@@ -82,14 +81,13 @@ fn sold_parts(
         &mut draws("hardware"),
     )?;
     let screen = steps::screen::screen(
-        catalog,
-        os,
+        from,
         class,
         request.constraints.screen.as_ref(),
         sold,
         &mut draws("screen"),
     )?;
-    let (screens, window) = steps::screen::parts(os, screen, class);
+    let (screens, window) = steps::screen::parts(from.os, screen, class);
     let mut parts = json!({
         "cpu": {"cores": hardware.cores},
         "memory_gb": hardware.memory_gb,
