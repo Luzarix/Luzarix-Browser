@@ -27,6 +27,7 @@ from drift_tree import download
 SERVER = "https://update.googleapis.com/service/update2/json"
 STABLE = "{8A69D345-D564-463C-AFF1-A69D9E530F96}"
 GUARD = ")]}'"   # what the server puts before its JSON
+ARCHIVE = b"7z\xbc\xaf\x27\x1c"
 SEVEN_ZIP = ("7z", "C:/Program Files/7-Zip/7z.exe")
 # Every app container may read the program, as after an installation: without it Windows' protected media does not start.
 CONTAINERS = ("*S-1-15-2-1:(OI)(CI)(RX)", "*S-1-15-2-2:(OI)(CI)(RX)")
@@ -83,6 +84,16 @@ def unpack(archive: Path, folder: Path) -> None:
     subprocess.run([tool, "x", "-y", "-bso0", "-bsp0", f"-o{folder}", str(archive)], check=True)
 
 
+def archives(folder: Path) -> list[Path]:
+    """The 7z archives below `folder`, the largest first; versions of 7-Zip name and place them differently."""
+    found = []
+    for path in folder.rglob("*"):
+        if path.is_file():
+            with path.open("rb") as file:
+                found += [path] if file.read(len(ARCHIVE)) == ARCHIVE else []
+    return sorted(found, key=lambda path: path.stat().st_size, reverse=True)
+
+
 def fetch(version: str, folder: Path) -> Path:
     """chrome.exe of this version, or of the newest one of its build, below `folder`; downloaded once."""
     found, urls, sha256 = asked(version)
@@ -98,9 +109,12 @@ def fetch(version: str, folder: Path) -> Path:
     setup.write_bytes(installer(lzma.decompress(packed)))
     unpack(setup, own)
     setup.unlink()
-    inner = next(own.glob("[cC][hH][rR][oO][mM][eE].7z"))
-    unpack(inner, own)
-    inner.unlink()
+    while not exe.exists():
+        inner = next(iter(archives(own)), None)
+        if not inner:
+            raise ValueError(f"no Chrome in its installer: {sorted(path.name for path in own.rglob('*'))[:20]}")
+        unpack(inner, own)
+        inner.unlink()
     subprocess.run(["icacls", str(own), "/grant", *CONTAINERS, "/T", "/Q"], check=True, stdout=subprocess.DEVNULL)
     return exe
 

@@ -40,3 +40,13 @@ def test_the_version_is_the_folder_beside_the_program(tmp_path):
     (tmp_path / "1.2.3.4").mkdir()
     (tmp_path / "Dictionaries").mkdir()
     assert google_chrome.version_of(tmp_path / "chrome.exe") == "1.2.3.4"
+
+
+def test_an_archive_is_known_by_its_first_bytes(tmp_path):
+    # An older 7-Zip lays `chrome.7z` beside the installer, a newer one a resource with another name into a folder.
+    (tmp_path / "small.7z").write_bytes(google_chrome.ARCHIVE + b"1")
+    inside = tmp_path / ".rsrc" / "B7" / "CHROME.PACKED.7Z"
+    inside.parent.mkdir(parents=True)
+    inside.write_bytes(google_chrome.ARCHIVE + b"12")
+    (tmp_path / "notes.7z").write_bytes(b"text that is longer than both of them")
+    assert [path.name for path in google_chrome.archives(tmp_path)] == ["CHROME.PACKED.7Z", "small.7z"]
