@@ -136,10 +136,12 @@ we know. So an engine is released only after two comparisons whose every finding
   reads Chromium's own lists of what pages can call, the dictionaries and switches those lists leave out, the files
   behind a profile's values (`engine/fingerprint/watched.json`), the functions our patches work in, the patches of
   ungoogled-chromium and Google's launches.
-- **The behaviour** (`drift_check.py`, on the built engine): Google's Chrome of the same version and the engine visit
-  the same pages, and so does the Chrome before. The engine has a profile whose every surface is left to Chrome's own
-  value. It tells where the engine answers otherwise than Chrome, and where Chrome's own answer changed at a place a
-  profile's value stands in. GitHub's computers have no graphics card, so WebGL is Windows' software renderer in both:
+- **The behaviour** (`drift_check.py`, on the built engine): Google Chrome of the same version, the one people have, and
+  the engine visit the same pages. The engine has a profile whose every surface is left to Chrome's own value. It tells
+  where the engine answers otherwise than Google Chrome. Chrome for Testing would not do here: it has no Google branding,
+  so what only Google Chrome does (the built-in keys of sites, PlayReady) is missing there as it is in Chromium. For
+  where Chrome's own answer changed at a place a profile's value stands in, Chrome for Testing of this version and of
+  the one before visit the pages too: Google gives out no older Google Chrome. GitHub's computers have no graphics card, so WebGL is Windows' software renderer in both:
   how a real card draws is compared by the engine checks on a computer that has one. What is known and explained is in
   `engine/fingerprint/known.json`, with the values: another value is a finding again.
 

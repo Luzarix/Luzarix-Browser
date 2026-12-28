@@ -68,7 +68,7 @@ def test_a_known_difference_is_none_only_while_its_values_are_the_same():
 def test_a_changed_chrome_counts_where_the_profile_has_a_value_of_its_own():
     known = {"measured": [], "differences": [], "replaced": ["webgl/*"]}
     before, now = [visit(webgl__renderer="A (B)", css="1")], [visit(webgl__renderer="A", css="2")]
-    found = drift_check.judge(now, now, before, known)
+    found = drift_check.judge(now, now, (before, now), known)
     assert [(finding.kind, finding.name, finding.lines) for finding in found] == [
         ("moved", "webgl", ("webgl/renderer: A (B) -> A [main, shared]",))]
 

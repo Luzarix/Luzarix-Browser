@@ -31,13 +31,17 @@ every kind of worker, CSS properties), the switches of web features, and the wat
 (`engine/fingerprint/watched.json`), among them every file a fingerprint patch of ours touches. Each change is a
 *finding* with an id made of its content.
 
-**2. How the built engine behaves.** `engine/build/drift_check.py` runs Google's own Chrome of the same version (Chrome
-for Testing) and the engine side by side on one machine, with the same probes in every context, and Google's Chrome of the
-version before. Two kinds of findings:
-   - the engine, opened with a profile whose surfaces are all left to Chrome's own values, answers otherwise than Google's
+**2. How the built engine behaves.** `engine/build/drift_check.py` runs Google Chrome of the same version and the engine side by
+side on one machine, with the same probes in every context, and Chrome for Testing of this version and the one before.
+Two kinds of findings:
+   - the engine, opened with a profile whose surfaces are all left to Chrome's own values, answers otherwise than Google
      Chrome, and `engine/fingerprint/known.json` does not explain it;
    - Chrome answers otherwise than its last version **where the engine puts a value of the profile in place of Chrome's**.
      This is the second case above, and the reason for running the older Chrome as well.
+
+Until 2026-12-28 Chrome for Testing stood on both sides. It is built without Google's branding, as the engine is, and so
+the comparison could not see what only the branding switches on. A site did: version 0.1.0 opened a site whose key
+Google Chrome refuses. The browser to be like is the one people have, so that one is compared now.
 
 Google changes running Chromes without a new version too, through its field trials. The workflow `launch-watch` compares
 them with the engine once a day and opens an issue when every Chrome has something the engine lacks.
