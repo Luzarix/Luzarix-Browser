@@ -23,7 +23,8 @@ const LIFE_MS: Record<Tone, number> = { info: 3500, error: 12_000 };
 const ToastContext = React.createContext<Show>(() => {});
 
 /** Short messages at the foot of the window, beside the sidebar: the buttons of dialogs are on the other side, and the bar
- * of selected profiles is under them. They leave by themselves, but not while the pointer or the focus is on them. */
+ * of selected profiles is under them. They lie above dialogs and below menus and lists: what somebody has just opened is
+ * not covered. They leave by themselves, but not while the pointer or the focus is on them. */
 export function Toaster({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = React.useState<Toast[]>([]);
   const next = React.useRef(1);
