@@ -21,6 +21,7 @@ import fnmatch
 import json
 import re
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import chrome_for_testing
@@ -30,10 +31,10 @@ from chrome_surface_check import switches_of
 from common import Pins
 from drift_compare import Answers, Difference, answers_of, differences
 from drift_findings import FINGERPRINT, Finding, last_before, read_record, write_outcome
-from drift_observe import observe
+from drift_observe import ProfileSession, observe
 
-# A browser unpacked into a folder may not be read by the sandbox's processes; the launches are part of the engine.
-CHROME = ["--no-sandbox", "--disable-field-trial-config"]
+# Chrome for Testing, unpacked into a folder, may not be read by the sandbox's processes.
+TESTING = ["--no-sandbox", "--disable-field-trial-config"]
 DIFFERS = "The engine, left with Chrome's own values, answers otherwise than Google Chrome of the same version."
 MOVED = "Chrome answers otherwise than before where a profile's own value stands in its place."
 
@@ -69,8 +70,15 @@ def judge(chrome: list[Answers], engine: list[Answers], versions: tuple[list[Ans
     return by_surface("behaviour", ours, DIFFERS) + by_surface("moved", theirs, MOVED)
 
 
-def seen_by(exe: Path, version: str, switches: list[str], visits: int, out: Path, name: str) -> list[Answers]:
-    seen = observe(exe, switches, visits, profile=name == "engine")
+def offers_films(answers: list[Answers]) -> bool:
+    """Whether Chrome offers PlayReady on this computer: then the one the engine claims offers it too (row 17)."""
+    return any(path.startswith("answers/protection/com.microsoft.playready.recommendation plain/")
+               for visit in answers for path in visit)
+
+
+def seen_by(exe: Path, version: str, switches: list[str], visits: int, out: Path, name: str,
+            opened: Callable[[], ProfileSession] | None = None) -> list[Answers]:
+    seen = observe(exe, switches, visits, opened)
     answers = [answers_of(visit, version) for visit in seen]
     (out / f"seen-{name}.json").write_text(json.dumps(answers, indent=0, sort_keys=True, ensure_ascii=False),
                                            encoding="utf-8")
@@ -91,12 +99,15 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"the engine is {chrome_for_testing.version_of(args.exe)}, pinned is {version}")
     before = last_before(version)
     earlier = args.against or (before.version if before else None)
-    chrome_switches = [*CHROME, *switches_of(chrome_launches.OUT.read_text(encoding="utf-8"))]
+    launches = switches_of(chrome_launches.OUT.read_text(encoding="utf-8"))   # part of the engine
     genuine = google_chrome.fetch(version, browsers)
-    chrome = seen_by(genuine, google_chrome.version_of(genuine), chrome_switches, args.visits, args.out, "chrome")
-    engine = seen_by(args.exe, version, [], args.visits, args.out, "engine")
+    chrome = seen_by(genuine, google_chrome.version_of(genuine), launches, args.visits, args.out, "chrome")
+    films = offers_films(chrome)
+    engine = seen_by(args.exe, version, [], args.visits, args.out, "engine",
+                     lambda: ProfileSession(args.exe, films))
     both = [chrome_for_testing.fetch(each, browsers) for each in (earlier, version)] if earlier else []
-    versions = tuple(seen_by(exe, chrome_for_testing.version_of(exe), chrome_switches, args.visits, args.out, name)
+    versions = tuple(seen_by(exe, chrome_for_testing.version_of(exe), [*TESTING, *launches], args.visits, args.out,
+                             name)
                      for exe, name in zip(both, ("before", "testing"))) or None
     known = json.loads((FINGERPRINT / "known.json").read_text(encoding="utf-8"))
     title = f"Engine {version} beside Google Chrome" + (f", and Chrome {earlier} before it" if earlier else "")

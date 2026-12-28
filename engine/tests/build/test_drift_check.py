@@ -143,5 +143,13 @@ def test_the_listener_takes_hellos_and_outlives_what_is_none():
 def test_the_headers_of_a_page_keep_their_order_and_the_first_request_counts():
     requests = [{"path": "/page.html", "headers": {"host": "a", "accept": "b"}},
                 {"path": "/page.html", "headers": {"host": "c"}}, {"path": "/favicon.ico", "headers": {"host": "a"}}]
+    other = {"sec-fetch-site": "cross-site"}
     first = {"order": ["host", "accept"], "host": "a", "accept": "b"}
-    assert drift_observe.headers_of(requests) == {"page.html": first}
+    assert drift_observe.headers_of([{"path": "/page.html", "headers": other}, *requests]) == {
+        "page.html": first, "page.html from another site": {"order": ["sec-fetch-site"], **other}}
+
+
+def test_a_quic_hello_says_the_same_wherever_chrome_puts_the_reserved_version():
+    early, late = "110c00000001da0a4aba00000001", "110c00000001000000016aca6a3a"
+    said = client_hello.transport_parameters(bytes.fromhex(early))
+    assert said == client_hello.transport_parameters(bytes.fromhex(late)) == {"0x11": "00000001 00000001 GREASE"}

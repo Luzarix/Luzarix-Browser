@@ -156,13 +156,17 @@ we know. So an engine is released only after two comparisons whose every finding
   behind a profile's values (`engine/fingerprint/watched.json`), the functions our patches work in, the patches of
   ungoogled-chromium and Google's launches.
 - **The behaviour** (`drift_check.py`, on the built engine): Google Chrome of the same version, the one people have, and
-  the engine visit the same pages. The engine has a profile whose every surface is left to Chrome's own value. It tells
-  where the engine answers otherwise than Google Chrome. Chrome for Testing would not do here: it has no Google branding,
-  so what only Google Chrome does (the built-in keys of sites, PlayReady) is missing there as it is in Chromium. For
-  where Chrome's own answer changed at a place a profile's value stands in, Chrome for Testing of this version and of
-  the one before visit the pages too: Google gives out no older Google Chrome. GitHub's computers have no graphics card, so WebGL is Windows' software renderer in both:
-  how a real card draws is compared by the engine checks on a computer that has one. What is known and explained is in
+  the engine visit the same pages. The engine has a profile that claims to be Google Chrome on this Windows and leaves
+  every other surface to Chrome's own value. It tells where the engine answers otherwise than Google Chrome. Chrome for
+  Testing would not do here: it has no Google branding, so what only Google Chrome does (the built-in keys of sites,
+  PlayReady) is missing there as it is in Chromium. For where Chrome's own answer changed at a place a profile's value
+  stands in, Chrome for Testing of this version and of the one before visit the pages too: Google gives out no older
+  Google Chrome. GitHub's computers have no graphics card, so WebGL is Windows' software renderer in both: how a real
+  card draws is compared by the engine checks on a computer that has one. What is known and explained is in
   `engine/fingerprint/known.json`, with the values: another value is a finding again.
+- **What nobody else asks** is seen only by a site itself. A page that sends something to a server and gets a verdict
+  back (a licence server, for one) is not found by either comparison, so the detection sites are visited before a
+  release too, in a visible window, with a new profile each time and Google Chrome beside it.
 
 A finding has an id made of its content. The answer goes into `engine/fingerprint/answers/<version>.json`:
 

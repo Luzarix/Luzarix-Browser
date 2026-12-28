@@ -1,21 +1,26 @@
 """What one browser shows a page and a server (`drift_check.py`): every surface's probe and those of
 `engine/tests/drift` in every kind of page and worker, the headers of its requests, its TLS and QUIC client hellos. The
-same visit for Google's Chrome and for the engine, which opens a profile as the service does but with every surface left
-to Chrome's own value, so whatever differs is the engine's doing.
+same visit for Google's Chrome and for the engine, which opens a profile as the service does. The profile claims to be
+Google Chrome on the Windows of this computer, every other surface is left to Chrome's own value: whatever differs is
+the engine's doing.
 """
 
 from __future__ import annotations
 
+import functools
 import json
+import platform
 import shutil
 import socket
 import struct
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import client_hello
 import common
+import widevine_fetch
 from engine_session import Pages, Session
 from lbc_host import Host, Route
 from report_rows import COVERAGE
@@ -27,21 +32,34 @@ WINDOW = "--window-size=1280,800"
 REPORT_WAIT_S = 240
 HELLO_WAIT_S = 30
 TRIES = 3
+NAMED = {"user_agent", "client_hints"}   # the surfaces that make the engine Google Chrome
 HELLOS = 3   # over each of TCP and QUIC: a field Chrome draws anew each time shows itself
 
 
-class ProfileSession:
-    """The engine with one new profile, started over `lbc/1` as the service does. Its model names a device, but every
-    surface of it is switched off: the pages see Chrome's own values and all else a profile of ours has."""
+@functools.cache
+def widevine(chrome: str) -> Path:
+    """Google's module for protected video: Google Chrome brings it along, the engine gets it from the service."""
+    return widevine_fetch.fetch(work_folder("lb-widevine-"), chrome)
 
-    def __init__(self, exe: Path):
+
+class ProfileSession:
+    """The engine with one new profile, started over `lbc/1` as the service does. Its model names a device, but only the
+    name of the browser and of this Windows is used, and PlayReady where Chrome offers it here (`films`): for the rest
+    the pages see Chrome's own values and all else a profile of ours has."""
+
+    def __init__(self, exe: Path, films: bool = False):
+        self.kept = NAMED | ({"eme"} if films else set())
         self.folder = work_folder("lb-drift-")
         self.route = Route()
+        self.cdm = widevine(widevine_fetch.chrome_version(exe))
         self.host = Host(exe, self.folder / "host", args=["--luzarix-window=visible", WINDOW], route=self.route)
 
     def start(self, url: str) -> None:
         model = json.loads((SURFACES / "models" / "windows10-gtx1650.json").read_text(encoding="utf-8"))
-        model["disabled_surfaces"] = sorted(COVERAGE)
+        build = platform.version().split(".")[-1]
+        model["device"]["os"].update(version="11" if int(build) >= 22000 else "10", build=build)
+        model["disabled_surfaces"] = sorted(set(COVERAGE) - self.kept)
+        shutil.copytree(self.cdm, self.folder / "host" / "WidevineCdm" / self.cdm.name)   # as the service lays it there
         self.host.start()
         self.host.open(PROFILE, model, self.folder / "user-data", [url], restore_session=False,
                        settings={"window_mode": "visible"})
@@ -68,11 +86,15 @@ def pages(session: Session | ProfileSession) -> dict:
 
 
 def headers_of(requests: list[dict]) -> dict:
-    """Per page the headers of its first request: their order and what stands in them."""
+    """Per page the headers of its first request, from its own site and from another one: their order and what stands
+    in them."""
     found: dict[str, dict] = {}
     for request in requests:
-        if request["path"].endswith((".html", ".js")) and request["path"].lstrip("/") not in found:
-            found[request["path"].lstrip("/")] = {"order": list(request["headers"]), **request["headers"]}
+        name = request["path"].lstrip("/")
+        if request["headers"].get("sec-fetch-site") == "cross-site":
+            name += " from another site"
+        if request["path"].endswith((".html", ".js")) and name not in found:
+            found[name] = {"order": list(request["headers"]), **request["headers"]}
     return found
 
 
@@ -161,13 +183,14 @@ def hellos(exe: Path, switches: list[str]) -> dict:
     return {**listener.hellos, "failed": listener.failed}
 
 
-def observe(exe: Path, switches: list[str], visits: int, profile: bool = False) -> list[dict]:
-    """Several visits (`profile`: of the engine with a profile started as the service does): what differs between
-    two visits of one browser says nothing about another one."""
+def observe(exe: Path, switches: list[str], visits: int,
+            opened: Callable[[], ProfileSession] | None = None) -> list[dict]:
+    """Several visits, by `opened` or by a plain start: what differs between two visits of one browser says nothing
+    about another one."""
     seen: list[dict] = []
     for _ in range(visits * TRIES):
         started = time.monotonic()
-        session = ProfileSession(exe) if profile else Session(exe, [WINDOW, *switches])
+        session = opened() if opened else Session(exe, [WINDOW, *switches])
         visit = {**pages(session), "hellos": hellos(exe, switches)}
         whole = len(visit["contexts"]) == len(CONTEXTS) and visit["hellos"]["tls"] and visit["hellos"]["quic"]
         common.log(f"{exe}: {len(visit['contexts'])} contexts, {len(visit['hellos']['tls'])} + "

@@ -16,9 +16,16 @@
     const [name, port] = site.split(':');
     return `https://${name}.badssl.com${port ? `:${port}` : ''}/icons/favicon-green.ico`;
   };
-  const opens = (site) => Promise.race([
+  const once = (site) => Promise.race([
     fetch(address(site), {mode: 'no-cors', cache: 'no-store'}).then(() => 'opens', () => 'refused'),
-    new Promise((resolve) => setTimeout(() => resolve('no answer'), 20000)),
+    new Promise((resolve) => setTimeout(() => resolve('no answer'), 4000)),
   ]);
-  return Object.fromEntries(await Promise.all(SITES.map(async (site) => [site, await opens(site)])));
+  // The network fails now and then: a site is refused when it is refused twice.
+  const opens = async (site) => await once(site) === 'opens' ? 'opens' : once(site);
+  const answers = {};
+  const waiting = [...SITES];
+  await Promise.all(Array.from({length: 8}, async () => {
+    for (let site = waiting.shift(); site; site = waiting.shift()) answers[site] = await opens(site);
+  }));
+  return Object.fromEntries(SITES.map((site) => [site, answers[site]]));
 };

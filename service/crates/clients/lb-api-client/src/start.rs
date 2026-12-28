@@ -65,10 +65,10 @@ mod tests {
         let local = std::env::temp_dir().join(format!("lb-installed-{}", std::process::id()));
         assert_eq!(installed_lbd(&local), None);
         let folder = local.join("Programs").join("Luzarix Browser");
-        std::fs::create_dir_all(&folder).unwrap();
-        std::fs::write(folder.join("lbd.exe"), b"").unwrap();
+        std::fs::create_dir_all(&folder).expect("a folder");
+        std::fs::write(folder.join("lbd.exe"), b"").expect("a file");
         let found = installed_lbd(&local);
-        std::fs::remove_dir_all(&local).unwrap();
+        std::fs::remove_dir_all(&local).expect("removed");
         assert_eq!(found, Some(folder.join("lbd.exe")));
     }
 }
