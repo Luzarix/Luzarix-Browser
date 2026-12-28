@@ -3,6 +3,10 @@
 Talks to the per-user service `lbd` over the local API `lba/1` ([`docs/reference/api.md`](../../docs/reference/api.md)).
 No dependencies; Python 3.10 or newer; Windows (named pipe) and macOS (Unix socket).
 
+```
+pip install "git+https://github.com/Luzarix/Luzarix-Browser#subdirectory=clients/python"
+```
+
 ```python
 from luzarix_browser import Client
 
@@ -28,8 +32,8 @@ with Client.connect(events=["profile.*", "page.*"]) as browser:
 - **Events**: list the ones you want in `connect(events=[...])` (exact names or groups such as `page.*`), then
   `next_event(timeout)` or `wait_event(name, where, timeout)`.
 - **`AsyncClient`** is the same for asyncio programs (`await AsyncClient.connect(...)`, `await client.profiles.list()`).
-- **The service starts on demand**: with no `lbd` listening, `connect()` starts it (found by `LB_LBD` or on the PATH)
-  and waits up to 10 s. `connect(start_service=False)` raises `ServiceUnavailable` instead.
+- **The service starts on demand**: with no `lbd` listening, `connect()` starts it (found by `LB_LBD`, on the PATH or
+  as the installed program) and waits up to 10 s. `connect(start_service=False)` raises `ServiceUnavailable` instead.
 - `LB_API_ENDPOINT` names another endpoint (a second service for development); `connect(endpoint=...)` too.
 
 - **Frames** of a page, straight from shared memory (Windows): `FrameRing(name).read(timeout)` gives the newest picture

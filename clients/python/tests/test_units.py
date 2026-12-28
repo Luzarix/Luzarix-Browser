@@ -15,6 +15,7 @@ from luzarix_browser import errors, types
 from luzarix_browser._methods import METHODS
 from luzarix_browser.connection import Connection
 from luzarix_browser.groups import Group
+from luzarix_browser.launch import lbd_path
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 
@@ -83,3 +84,18 @@ def test_a_lost_connection_closes_its_pipe_by_itself():
         return ended, writer.closed
 
     assert asyncio.run(lost()) == (True, True)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the installer is for Windows")
+def test_the_installed_service_is_found_when_nothing_names_one(tmp_path, monkeypatch):
+    monkeypatch.delenv("LB_LBD", raising=False)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    with pytest.raises(errors.ServiceUnavailable):
+        lbd_path()
+    program = tmp_path / "Programs" / "Luzarix Browser" / "lbd.exe"
+    program.parent.mkdir(parents=True)
+    program.write_bytes(b"")
+    assert lbd_path() == program
+    monkeypatch.setenv("LB_LBD", "elsewhere")
+    assert lbd_path() == Path("elsewhere")

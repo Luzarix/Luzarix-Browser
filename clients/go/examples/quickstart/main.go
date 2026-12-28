@@ -1,5 +1,5 @@
-// Command quickstart starts the profile "Shop", opens a page and stops the profile. Run with `lbd` on the PATH or
-// LB_LBD naming it:
+// Command quickstart starts the profile "Shop", opens a page and stops the profile. Run with Luzarix
+// Browser installed or LB_LBD naming an `lbd`:
 //
 //	go run ./examples/quickstart
 package main
@@ -10,7 +10,7 @@ import (
 	"log"
 	"time"
 
-	lb "luzarix.invalid/browser-go/luzarixbrowser"
+	lb "github.com/Luzarix/Luzarix-Browser/clients/go/luzarixbrowser"
 )
 
 func main() {

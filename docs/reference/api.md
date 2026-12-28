@@ -34,30 +34,29 @@ versions it speaks in `session.hello`; the service picks the highest common one 
   ([`frames.md`](frames.md)); screenshots, PDFs and exports are inline base64 up to the limit or written to a file
   (`to: {"file": "<path>"}`).
 - **Remote access** (WebSocket) is off until the user enables it: see [below](#remote-access).
-- **Starting the service.** A client that finds no endpoint starts `lbd` (installed next to the client programs) and
-  retries for up to 10 s. A second `lbd` finds the endpoint taken and exits. The service exits after a quiet period
-  (`idle_exit_minutes`, 5 by default) with no running profile and no connected client, unless it listens to the network;
-  when the user signs out or the
-  computer shuts down, it stops the running profiles cleanly first. Profiles keep running when
-  their client disconnects.
+- **Starting the service.** A client that finds no endpoint starts `lbd` (`LB_LBD`, the PATH, or the installed program
+  in `%LOCALAPPDATA%\Programs\Luzarix Browser`) and retries for up to 10 s. A second `lbd` finds the endpoint taken and
+  exits. The service exits after a quiet period (`idle_exit_minutes`, 5 by default) with no running profile and no
+  connected client, unless it listens to the network; when the user signs out or the computer shuts down, it stops the
+  running profiles cleanly first. Profiles keep running when their client disconnects.
 
 ## Remote access
 
 For web pages and for programs on other computers ([guide](../guides/remote-access.md),
-[ADR 0014](../development/adr/0014-remote-access.md)). Settings (`remote_access`): `enabled`, `port` (a free one when absent), `address`
-(one address of the computer) or `all_interfaces`, `origins`. `service.remote_access.status` tells where the service
-listens, or why it does not.
+[ADR 0014](../development/adr/0014-remote-access.md)). Settings (`remote_access`): `enabled`, `port` (a free one when
+absent), `address` (one address of the computer) or `all_interfaces`, `origins`. `service.remote_access.status` tells
+where the service listens, or why it does not.
 
 - **Transport**: a WebSocket at `/`, one JSON message per text frame, at most 4 MiB; everything else is as on the local
-  endpoint. `ws://` on a loopback address, `wss://` on any other, never the two on one port. The service sends a ping when
-  it had nothing to send for 30 s and gives up a client that is silent for 75 s or takes nothing for 20 s.
+  endpoint. `ws://` on a loopback address, `wss://` on any other, never the two on one port. The service sends a ping
+  when it had nothing to send for 30 s and gives up a client that is silent for 75 s or takes nothing for 20 s.
 - **Certificate**: self-signed, one per installation. Clients compare its SHA-256 with `listening.fingerprint`
   (`AB:CD:…`) before they send anything; its name and dates mean nothing.
-- **Token**: `session.hello` must come within 10 s and carry it; there is one try per connection. A wrong or missing one is
-  answered `unauthorized`, and 10 of them silence the address for 10 minutes. `service.remote_access.token` gives it to
-  clients of the local endpoint, `replace_token` makes another and disconnects the clients of the old one.
-- **Refused requests** (before a WebSocket exists): 403 for an `Origin` that is not in `origins`, 421 for a `Host` that is
-  neither an address nor a name of this computer, 404 for another path. Programs send no `Origin`.
+- **Token**: `session.hello` must come within 10 s and carry it; there is one try per connection. A wrong or missing one
+  is answered `unauthorized`, and 10 of them silence the address for 10 minutes. `service.remote_access.token` gives it
+  to clients of the local endpoint, `replace_token` makes another and disconnects the clients of the old one.
+- **Refused requests** (before a WebSocket exists): 403 for an `Origin` that is not in `origins`, 421 for a `Host` that
+  is neither an address nor a name of this computer, 404 for another path. Programs send no `Origin`.
 - **Close codes**: 1001 the service stops listening, 1008 no valid `session.hello` or the token was replaced, 1009 a
   message over the limit.
 - **For programs on the service's computer only** — `not_supported` with the detail `local_only`, from a network client:

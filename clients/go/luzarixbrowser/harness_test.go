@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	lb "luzarix.invalid/browser-go/luzarixbrowser"
+	lb "github.com/Luzarix/Luzarix-Browser/clients/go/luzarixbrowser"
 )
 
 // service is a real lbd on a data folder and endpoint of its own, with the fake engine as the engine.

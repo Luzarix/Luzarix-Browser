@@ -29,3 +29,6 @@ func dataDir() string {
 	home, _ := os.UserHomeDir()
 	return filepath.Join(home, "Library", "Application Support", productFolder)
 }
+
+// installedLbd is empty: there is no installer for this system yet.
+func installedLbd() string { return "" }

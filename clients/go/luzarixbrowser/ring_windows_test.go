@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	lb "luzarix.invalid/browser-go/luzarixbrowser"
+	lb "github.com/Luzarix/Luzarix-Browser/clients/go/luzarixbrowser"
 )
 
 func openRing(t *testing.T, name string) *lb.FrameRing {

@@ -7,6 +7,9 @@ opens a page and reads it.
 
 ## With the command line
 
+The installer puts `lbctl` into `%LOCALAPPDATA%\Programs\Luzarix Browser`; run it from there or add the folder to your
+PATH.
+
 <!-- example: examples/quickstart.lbctl -->
 ```
 lbctl profiles create Shop --os windows --country DE
@@ -28,7 +31,7 @@ The service starts by itself when none runs and ends after a quiet period with n
 The Python program makes the profile `Shop` itself (delete the one made above first); the Go and Rust programs start
 the one that exists.
 
-Python ([`clients/python`](../../clients/python/README.md)):
+Python ([`clients/python`](../../clients/python/README.md), `pip install` from this repository):
 
 <!-- example: examples/quickstart.py -->
 ```python
@@ -49,8 +52,8 @@ Go ([`clients/go`](../../clients/go/README.md)):
 
 <!-- example: ../../clients/go/examples/quickstart/main.go -->
 ```go
-// Command quickstart starts the profile "Shop", opens a page and stops the profile. Run with `lbd` on the PATH or
-// LB_LBD naming it:
+// Command quickstart starts the profile "Shop", opens a page and stops the profile. Run with Luzarix
+// Browser installed or LB_LBD naming an `lbd`:
 //
 //	go run ./examples/quickstart
 package main
@@ -61,7 +64,7 @@ import (
 	"log"
 	"time"
 
-	lb "luzarix.invalid/browser-go/luzarixbrowser"
+	lb "github.com/Luzarix/Luzarix-Browser/clients/go/luzarixbrowser"
 )
 
 func main() {

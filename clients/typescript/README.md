@@ -28,8 +28,8 @@ await browser.close();
   'not_found')`. A dead connection is `ConnectionClosed`; no service is `ServiceUnavailable`.
 - **Events**: list them in `connect({ events })`, then `waitEvent(name, where, timeoutMs)` or `onEvent(listener)`; the
   listener also gets `session.closed` when the session ends.
-- **The service starts on demand** (`lbd` from `LB_LBD` or the PATH, 10 s); `startService: false` turns it off;
-  `LB_API_ENDPOINT` names another endpoint.
+- **The service starts on demand** (`lbd` from `LB_LBD`, the PATH or the installed program, 10 s);
+  `startService: false` turns it off; `LB_API_ENDPOINT` names another endpoint.
 - **Over the network** — once the user has allowed it
   ([remote access](../../docs/guides/remote-access.md)): `Client.connect({ url, token })`, the rest is the same.
   - In Node, `fingerprint` pins the service's own certificate; it is compared before anything is sent. The service is

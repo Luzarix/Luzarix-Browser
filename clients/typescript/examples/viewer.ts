@@ -1,5 +1,5 @@
 // Start a profile, open a page, stream it and serve a viewer page that decodes the stream with WebCodecs.
-// Run with the service installed (`lbd` on the PATH) or `LB_LBD` naming it:
+// Run with Luzarix Browser installed or `LB_LBD` naming an `lbd`:
 //
 //   node examples/viewer.ts [url of the page]      then open the printed address in Chrome or Edge; Ctrl+C ends
 

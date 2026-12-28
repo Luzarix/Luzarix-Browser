@@ -1,6 +1,6 @@
 """Start a profile, open a page and save a few of its frames as PNG files, read from shared memory (Windows).
 
-Run with the service installed (`lbd` on the PATH) or `LB_LBD` naming it: python examples/save_frames.py [folder]"""
+Run with Luzarix Browser installed or `LB_LBD` naming an `lbd`: python examples/save_frames.py [folder]"""
 
 import struct
 import sys

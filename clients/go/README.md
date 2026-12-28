@@ -3,8 +3,12 @@
 Talks to the per-user service `lbd` over the local API `lba/1` ([`docs/reference/api.md`](../../docs/reference/api.md)).
 Go 1.24 or newer; Windows (named pipe, `go-winio`) and macOS (Unix socket).
 
+```
+go get github.com/Luzarix/Luzarix-Browser/clients/go@main
+```
+
 ```go
-import lb "luzarix.invalid/browser-go/luzarixbrowser"
+import lb "github.com/Luzarix/Luzarix-Browser/clients/go/luzarixbrowser"
 
 client, err := lb.Connect(ctx, lb.Options{Client: "my-app/1.0", Events: []string{"profile.*", "page.*"}, StartService: true})
 if err != nil { /* lb.ErrServiceUnavailable: no service answers and none could be started */ }
@@ -24,8 +28,8 @@ for event := range client.Events() { /* event.Name == lb.EventProfileState … e
 - **Names**: `methods.go` holds a constant per method and event of the API, generated from
   `docs/reference/api.schema.json` (`go run ./tools/generate`, which also writes `api`; `-check` in CI), so a misspelt
   name does not compile.
-- **The service starts on demand** (`StartService: true`; `lbd` from `LB_LBD` or the PATH); `LB_API_ENDPOINT` names
-  another endpoint.
+- **The service starts on demand** (`StartService: true`; `lbd` from `LB_LBD`, the PATH or the installed
+  program); `LB_API_ENDPOINT` names another endpoint.
 - **Frames** of a page, straight from shared memory (Windows): `ring, err := lb.OpenFrameRing(delivery.Name)`, then
   `ring.Read(ctx, &frame)` waits for the next picture (B, G, R, X) and reports the rectangles that changed; see
   [`docs/reference/frames.md`](../../docs/reference/frames.md) and `examples/saveframes`. Texture frames (`kind:
@@ -36,8 +40,7 @@ for event := range client.Events() { /* event.Name == lb.EventProfileState … e
   are left out when zero; they are pointers where zero and absent differ. Unions of several forms are `any`, with a
   struct or constant per form.
 
-The module path is a placeholder until the repository has its public address; programs in other repositories use a
-`replace` directive for now.
+Until the module has versions of its own, `@main` takes the current state of the repository.
 
 ## Tests
 

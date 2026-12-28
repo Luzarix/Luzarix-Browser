@@ -1,5 +1,5 @@
-"""Starting the service when none runs (docs/reference/api.md "Transport"): `lbd` detached from this process, so it outlives the
-client; a second `lbd` finds the endpoint taken and exits."""
+"""Starting the service when none runs (docs/reference/api.md "Transport"): `lbd` detached from this process, so it
+outlives the client; a second `lbd` finds the endpoint taken and exits."""
 
 from __future__ import annotations
 
@@ -14,14 +14,23 @@ from .errors import ServiceUnavailable
 LBD_VARIABLE = "LB_LBD"
 
 
+def installed_lbd() -> Path | None:
+    """The `lbd` in the installer's default folder (Windows), if the program is installed there."""
+    local = os.environ.get("LOCALAPPDATA")
+    if sys.platform != "win32" or not local:
+        return None
+    program = Path(local, "Programs", "Luzarix Browser", "lbd.exe")
+    return program if program.is_file() else None
+
+
 def lbd_path() -> Path:
-    """The `lbd` to start: `LB_LBD`, else the one on the PATH."""
+    """The `lbd` to start: `LB_LBD`, else the one on the PATH, else the installed one."""
     explicit = os.environ.get(LBD_VARIABLE)
     if explicit:
         return Path(explicit)
-    found = shutil.which("lbd")
+    found = shutil.which("lbd") or installed_lbd()
     if not found:
-        raise ServiceUnavailable("lbd is not installed on the PATH (set LB_LBD to its path)")
+        raise ServiceUnavailable("Luzarix Browser is not installed in its default folder (set LB_LBD to its lbd)")
     return Path(found)
 
 
