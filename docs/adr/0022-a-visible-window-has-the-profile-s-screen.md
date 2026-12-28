@@ -39,6 +39,10 @@ one, so the claim alone is not enough.
   taskbar of the model takes 60 pixels and the real one 48. There the page ends where the model's screen does and a
   strip of the background is left below it. In fullscreen, too, the page is as large as the model's screen, in the
   middle of the monitor.
+- A maximised window that goes to fullscreen still counts as maximised for Windows, and Chrome takes the frame off its
+  size: 1904×1064 at 8, 8 on a monitor of 1920×1080. A page is told the same of the model's screen, with the frame of
+  its scale.
+- With the surface `screen` switched off, a page in a window on the desktop sees the monitor, at the monitor's scale.
 - A model of several screens, made after this computer (`like_host`), keeps the monitors as they are.
 
 ## Consequences

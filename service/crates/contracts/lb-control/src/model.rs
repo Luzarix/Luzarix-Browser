@@ -66,10 +66,12 @@ impl EngineModel {
     }
 
     /// The scale of a host whose windows are on the desktop: that of the model's screen, whatever the monitor's is.
-    /// `None` for a model of several screens (one made after this computer), whose monitors keep their own.
+    /// `None` for a model of several screens (one made after this computer), whose monitors keep their own, and where
+    /// pages are to see the real screen.
     pub fn window_scale(&self) -> Option<f64> {
+        let native = self.disabled_surfaces.contains(&Surface::Screen);
         match self.device.screens.as_slice() {
-            [screen] => Some(screen.dpr),
+            [screen] if !native => Some(screen.dpr),
             _ => None,
         }
     }

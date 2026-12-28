@@ -4,16 +4,53 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <cmath>
 
 #include "luzarix/browser/window/visible_screens.h"
+#include "ui/display/win/screen_win.h"
+#include "ui/gfx/geometry/size_conversions.h"
 
 namespace luzarix::window {
 
-int FrameOutside(HWND window) {
-  const UINT dpi = ::GetDpiForWindow(window);
-  const bool caption = ::GetWindowLong(window, GWL_STYLE) & WS_CAPTION;
+namespace {
+
+// The frame of a window in pixels on a monitor with |dpi|.
+int FrameAt(UINT dpi) {
   return ::GetSystemMetricsForDpi(SM_CXSIZEFRAME, dpi) +
-         ::GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi) - (caption ? 0 : 1);
+         ::GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+}
+
+bool HasCaption(HWND window) {
+  return ::GetWindowLong(window, GWL_STYLE) & WS_CAPTION;
+}
+
+}  // namespace
+
+int FrameOutside(HWND window) {
+  return FrameAt(::GetDpiForWindow(window)) - (HasCaption(window) ? 0 : 1);
+}
+
+gfx::Rect FullscreenForPage(HWND window, const gfx::Rect& bounds) {
+  const std::optional<gfx::Size> largest = LargestWindow(/*fullscreen=*/true);
+  RECT rect = {};
+  if (!largest || HasCaption(window) || !::IsZoomed(window) ||
+      !::GetWindowRect(window, &rect)) {
+    return bounds;
+  }
+  const gfx::Rect monitor(rect);
+  const float scale =
+      display::win::GetScreenWin()->GetScaleFactorForHWND(window);
+  const gfx::Size model = gfx::ScaleToFlooredSize(*largest, scale);
+  // A size in DIPs is rounded: the monitor's own is up to one DIP beside it.
+  const auto side = [scale](int of_model, int of_monitor) {
+    return of_monitor - of_model < scale ? of_monitor : of_model;
+  };
+  gfx::Rect told(monitor.origin(),
+                 gfx::Size(side(model.width(), monitor.width()),
+                           side(model.height(), monitor.height())));
+  told.Inset(
+      FrameAt(static_cast<UINT>(std::lround(USER_DEFAULT_SCREEN_DPI * scale))));
+  return told;
 }
 
 gfx::Size MaximisedSize(HWND window,

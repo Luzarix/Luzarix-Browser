@@ -55,9 +55,12 @@ diff --git a/content/browser/renderer_host/render_widget_host_view_aura.cc b/con
  
    // RenderWidgetHostViewAura::SetBounds() takes screen coordinates, but
    // Window::SetBounds() takes parent coordinates, so do the conversion here.
-@@ -1398,6 +1406,12 @@
+@@ -1397,7 +1405,15 @@
+ 
      // Pixels come back from GetWindowHost, so we need to convert those back to
      // DIPs here.
++    // Luzarix: in fullscreen those of the model's screen (row 4).
++    bounds = luzarix::window::FullscreenForPage(hwnd, bounds);
      bounds = display::Screen::Get()->ScreenToDIPRectInWindow(top_level, bounds);
 +    // Luzarix: no larger than the model's screen holds (row 4). A window in
 +    // fullscreen has no caption.

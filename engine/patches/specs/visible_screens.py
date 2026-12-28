@@ -46,7 +46,10 @@ EDITS = {
          "  if (widget_type_ == WidgetType::kPopup) {\n"
          "    relative_origin = luzarix::window::OnMonitor(rect).origin();\n  }\n\n"),
         ("    // DIPs here.\n    bounds = display::Screen::Get()->ScreenToDIPRectInWindow(top_level, bounds);\n",
-         "    // DIPs here.\n    bounds = display::Screen::Get()->ScreenToDIPRectInWindow(top_level, bounds);\n"
+         "    // DIPs here.\n"
+         "    // Luzarix: in fullscreen those of the model's screen (row 4).\n"
+         "    bounds = luzarix::window::FullscreenForPage(hwnd, bounds);\n"
+         "    bounds = display::Screen::Get()->ScreenToDIPRectInWindow(top_level, bounds);\n"
          "    // Luzarix: no larger than the model's screen holds (row 4). A window in\n"
          "    // fullscreen has no caption.\n"
          "    const bool fullscreen =\n"

@@ -59,6 +59,13 @@ gfx::Rect OnMonitor(const gfx::Rect& bounds);
 // the browser is drawn at, and the page would be narrower than the window.
 int FrameOutside(HWND window);
 
+// |bounds| of |window| in pixels as Chrome tells a page of them. A window that
+// was maximised before it went to fullscreen still counts as maximised, and
+// Chrome takes a frame off that is not there. A page expects that too: the
+// frame of the model's scale, off the model's screen. Other windows keep
+// |bounds|.
+gfx::Rect FullscreenForPage(HWND window, const gfx::Rect& bounds);
+
 // The size in pixels, without that frame, that Windows gives a maximised
 // |window| which is to be no larger than |largest|. One that ends only a few
 // pixels short of |work_area| fills it.

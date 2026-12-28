@@ -4,7 +4,8 @@ model's screen, whatever the monitor is, and the window keeps to it.
 Pass, for a model with a screen smaller than the monitor, with the monitor at 125 and 150 % and with a larger screen:
 every value a page reads of the screen is the model's; a maximised window is as large as the model's available area, or
 as the monitor's where that has less room; the page's own height leaves the browser as much room as at the smaller
-screen; in fullscreen the window and the page are as large as the screen.
+screen; in fullscreen the page is as large as the screen, and the window less the frame that Chrome takes off a
+maximised one there, too, though it has none.
 
 Usage: python engine/build/visible_screen_check.py --out <folder> [--exe <chrome.exe>]
 The windows appear on the caller's desktop: here run it on a hidden one.
@@ -34,6 +35,7 @@ PAGE = b"""<!doctype html><meta charset="utf-8"><title>screen</title>
 <script>fetch("/report", {method: "POST", body: "{}"});</script>"""
 TASKBAR = 48
 SPI_GETWORKAREA = 0x30
+SM_CXSIZEFRAME, SM_CXPADDEDBORDER = 32, 92
 READ = """(() => {
   const matches = (feature, value) => matchMedia(`(${feature}: ${value}px)`).matches;
   return {
@@ -94,6 +96,12 @@ def seen_by_a_page(exe: Path, route: Route, screen: dict) -> dict:
         pages.close()
 
 
+def frame_at(scale: float) -> int:
+    """The frame of a window in physical pixels on a monitor with this scale."""
+    metric, dpi = ctypes.windll.user32.GetSystemMetricsForDpi, round(96 * scale)
+    return metric(SM_CXSIZEFRAME, dpi) + metric(SM_CXPADDEDBORDER, dpi)
+
+
 def near(size: list[int], wanted: list[float]) -> bool:
     """`size` in whole CSS pixels is `wanted`, up to the rounding where that has a fraction."""
     return all(abs(got - want) < 1 if want % 1 else got == want for got, want in zip(size, wanted, strict=True))
@@ -110,13 +118,18 @@ def failures(seen: dict[str, dict], screens: dict[str, dict], size: list[int], w
         largest = [min(screen["avail_width"], work[0] / screen["dpr"]),
                    min(screen["avail_height"], work[1] / screen["dpr"])]
         whole = [min(screen["width"], size[0] / screen["dpr"]), min(screen["height"], size[1] / screen["dpr"])]
+        frame = frame_at(screen["dpr"])
+        corner = math.floor(frame / screen["dpr"])
+        framed = [math.ceil(side - frame / screen["dpr"]) - corner for side in whole]
         full = got["fullscreen"]
         checks = {"the screen is the model's": got["screen"] == told, "device-width and device-height": got["device"],
                   "the window fills what the model's screen and the monitor hold": near(got["outer"], largest),
                   "the window is at the screen's corner": got["at"] == [0, 0],
                   "the page is as wide as the window": near(got["inner"][:1], largest[:1]),
                   "the screen is the same in fullscreen": full["screen"] == told,
-                  "a window in fullscreen fills the screen": near(full["outer"], whole) and near(full["inner"], whole),
+                  "a page in fullscreen fills the screen": near(full["inner"], whole),
+                  "a window in fullscreen is told of as by Chrome":
+                      (full["at"], full["outer"]) == ([corner] * 2, framed),
                   # A pixel for the rounding at another scale.
                   "the browser keeps its height": abs(got["outer"][1] - got["inner"][1] - chrome) <= 1}
         found += [f"{name}: {check}" for check, passed in checks.items() if not passed]
