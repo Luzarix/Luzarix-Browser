@@ -108,7 +108,7 @@ async function main() {
   const at = process.argv.indexOf("--shots");
   const shots = at > 0 ? process.argv[at + 1] : null;
   if (shots) mkdirSync(shots, { recursive: true });
-  // However long the window takes to load: the download is on its way when the check comes to it.
+  // The download waits for the check, also when it was not held from the start (LB_TRY_HELD).
   writeFileSync(HELD, "");
   const cdp = await connect();
   const shot = async (name) => shots && writeFileSync(join(shots, `engine-${name}.png`), await screenshot(cdp));
