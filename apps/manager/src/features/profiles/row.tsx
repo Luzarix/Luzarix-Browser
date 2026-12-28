@@ -36,7 +36,7 @@ function NameCell({ row }: { row: ProfileRow }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
       <Avatar name={row.name} color={row.color} />
-      <span className="flex min-w-0 flex-col">
+      <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[13.5px] leading-[18px] font-medium">{row.name}</span>
         {row.waiting_for && <WaitingNote />}
       </span>

@@ -53,7 +53,7 @@ function EngineSection({ engines }: { engines: string[] }) {
       {isUnderWay(state) ? (
         <>
           <p>{t(`downloads.step_${state.stage}`, { version: state.version ?? "" })}</p>
-          <Progress percent={installPercent(state)} />
+          <Progress key={state.stage} percent={installPercent(state)} />
           {state.stage === "downloading" && <Amount />}
           {state.missing && <p className="text-text-3">{t("downloads.waiting")}</p>}
           {state.stage === "downloading" && <div><Button size="sm" variant="secondary" data-testid="downloads-cancel" onClick={cancel}><X />{t("downloads.cancel")}</Button></div>}

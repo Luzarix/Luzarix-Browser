@@ -8,6 +8,7 @@ pub mod editor;
 pub mod engines;
 pub mod extensions;
 pub mod fingerprint;
+pub mod folders;
 pub mod operations;
 pub mod pages;
 pub mod profile_edit;
