@@ -1,7 +1,9 @@
 <!doctype html>
 <!-- Row 17 (EME): the key systems a page gets, asked as the page loads and again three seconds later. With Widevine:
-     its access, a configuration with the requested video, the software robustness levels and a license request made
-     by the CDM itself from a Widevine PSSH. Reports one JSON object to POST /report. -->
+     its access, a configuration with the requested video, the software robustness levels, the first message the CDM
+     itself makes from a Widevine PSSH, and the licence request that follows the server's certificate (GET /certificate):
+     whether it comes to a page that plays nothing, and once a video element has the keys and a source. Reports one
+     JSON object to POST /report. -->
 <script>
 const VIDEO = 'video/mp4; codecs="avc1.42E01E"';
 const AUDIO = 'audio/mp4; codecs="mp4a.40.2"';
@@ -25,13 +27,39 @@ function pssh() {
   return new Uint8Array([0, 0, 0, 32 + data.length, 0x70, 0x73, 0x73, 0x68, 0, 0, 0, 0, ...system, 0, 0, 0, data.length, ...data]);
 }
 
-async function licenseRequest(granted) {
+async function firstMessage(granted) {
   try {
     const session = (await granted.createMediaKeys()).createSession();
     const message = new Promise((resolve) => session.addEventListener('message',
       (event) => resolve({type: event.messageType, bytes: event.message.byteLength}), {once: true}));
     await session.generateRequest('cenc', pssh());
     return await Promise.race([message, new Promise((resolve) => setTimeout(() => resolve(null), 10000))]);
+  } catch (error) {
+    return {error: String(error)};
+  }
+}
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The messages of one session: [milliseconds, type, bytes, the first two bytes]. */
+async function licenceRequest(granted) {
+  try {
+    const certificate = await (await fetch('/certificate')).arrayBuffer();
+    const keys = await granted.createMediaKeys();
+    const session = keys.createSession();
+    const messages = [];
+    session.addEventListener('message', ({messageType, message}) => messages.push(
+      [Math.round(performance.now()), messageType, message.byteLength, [...new Uint8Array(message, 0, 2)]]));
+    await session.generateRequest('cenc', pssh());
+    await wait(1000);
+    await session.update(certificate);
+    await wait(3000);
+    const alone = messages.length;
+    const video = document.createElement('video');
+    video.src = URL.createObjectURL(new MediaSource());
+    await video.setMediaKeys(keys);
+    for (let left = 50; left && messages.length === alone; left--) await wait(100);
+    return {alone, messages};
   } catch (error) {
     return {error: String(error)};
   }
@@ -48,7 +76,8 @@ const strip = ({granted, ...rest}) => rest;
     widevine: strip(widevine),
     robust: strip(await access('com.widevine.alpha', ROBUST)),
     clearkey: strip(await access('org.w3.clearkey', PLAIN)),
-    request: widevine.ok ? await licenseRequest(widevine.granted) : null,
+    request: widevine.ok ? await firstMessage(widevine.granted) : null,
+    licence: widevine.ok ? await licenceRequest(widevine.granted) : null,
   };
   fetch('/report', {method: 'POST', body: JSON.stringify(result)});
 })();

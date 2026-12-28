@@ -167,9 +167,11 @@ identification readable, where Chrome's is a request for the server's certificat
 server to see it, and iphey.com did (2026-12-25; a genuine Chrome with the call switched off behaves the same, one
 without its signature files does not).
 
-Without the VMP signature some services may refuse protected HD video, and a site that runs a whole licence exchange
-can see that the program is not signed by Google; the presence checks pass as in Chrome. The signature is not
-imitated. If Google changes its terms or the way the component is fetched, a release turns the setting off by default.
+The licence request that follows the certificate says which program asks and whether Google has signed it (VMP); the
+engine is not signed, and the signature is not imitated. A page gets that request once a video or audio element has
+the keys and something to play ([ADR 0026](../development/adr/0026-a-licence-request-waits-for-media.md)): protected
+media plays, and a page that only wants to know who visits it learns nothing. Without the signature some services may
+refuse protected HD video, as to other Chromium-based browsers. If Google changes its terms or the way the component is fetched, a release turns the setting off by default.
 `engine/build/widevine_check.py` checks the engine side (blocking).
 
 **PlayReady.** Google Chrome on Windows 11 also offers PlayReady with hardware protection, and a browser that calls
