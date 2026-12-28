@@ -44,6 +44,13 @@ describe("store", () => {
     expect(namesUnknownProxy([{ method: "profile.state", params: { id: "a" } }], new Map())).toBe(false);
   });
 
+  it("knows what a starting profile waits for, until it goes on", () => {
+    const waiting = applyNotices(fromList(LIST), [{ method: "profile.state", params: { id: "a", status: "starting", waiting_for: "engine" } }]);
+    expect(waiting.profiles.get("a")).toMatchObject({ status: "starting", waiting_for: "engine" });
+    const goesOn = applyNotices(waiting.profiles, [{ method: "profile.state", params: { id: "a", status: "starting", engine: "158.0.1.2" } }]);
+    expect(goesOn.profiles.get("a")?.waiting_for).toBeUndefined();
+  });
+
   it("clears the last error when a profile starts again", () => {
     const crashed = applyNotices(fromList(LIST), [{ method: "profile.state", params: { id: "a", status: "crashed", error: "x" } }]);
     const starting = applyNotices(crashed.profiles, [{ method: "profile.state", params: { id: "a", status: "starting" } }]);

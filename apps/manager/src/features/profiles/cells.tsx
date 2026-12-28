@@ -29,7 +29,7 @@ export function StatusCell({ row }: { row: ProfileRow }) {
   return (
     <Chip tone={tone} title={row.error} className="-ml-[9px] w-fit gap-1.5 px-2">
       <span className={cn("size-[7px] shrink-0 rounded-full", dot)} />
-      <span className="truncate">{t(`status.${row.status}`)}</span>
+      <span className="truncate">{t(row.waiting_for ? "status.waiting" : `status.${row.status}`)}</span>
     </Chip>
   );
 }

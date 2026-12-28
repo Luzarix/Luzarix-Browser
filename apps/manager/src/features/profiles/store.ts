@@ -35,7 +35,8 @@ export function applyNotices(profiles: ProfileMap, notices: Notice[]): Applied {
       const status = params.status as RunStatus;
       const error = (params.error as string | undefined) ?? (status === "starting" ? undefined : old.error);
       const started = status === "running" ? new Date().toISOString() : old.last_started_at;
-      edit().set(id, { ...old, status, error, last_started_at: started });
+      const waiting_for = params.waiting_for as ProfileRow["waiting_for"];
+      edit().set(id, { ...old, status, waiting_for, error, last_started_at: started });
     }
   }
   return { profiles: next ?? profiles, proxiesChanged };

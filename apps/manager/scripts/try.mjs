@@ -5,8 +5,12 @@
 //   npm run app:try
 //   npm run app:try -- --engine <folder of an unpacked engine package>/chrome.exe
 //
+//   npm run app:try -- --arriving
+//
 // With --engine the profiles run on that real engine (its version is read from the `<version>.manifest` beside it),
 // in a data folder and on an endpoint of their own, apart from the fake engine's profiles.
+// With --arriving the service begins without an engine, and one comes slowly from a test channel, every time anew
+// (`service/tests/lb-fake-engine/tests/arriving_engine.rs`): for looking at the download and at profiles that wait.
 //
 // The manager is built with its interface inside (as a release is), so no local web server is needed; it is a debug
 // build all the same (DevTools on port 9344). The service binaries are built first when needed.
@@ -56,17 +60,30 @@ function realEngine() {
   return { executable, version: manifest.replace(/\.manifest$/, "") };
 }
 
+const arriving = process.argv.includes("--arriving");
+const ARRIVING_TEST = ["test", "-p", "lb-fake-engine", "--test", "arriving_engine"];
+
+/** The service whose engine arrives; it is ready once it says so. */
+async function startArriving(env) {
+  const child = spawn("cargo", [...ARRIVING_TEST, "--", "--ignored", "--nocapture"], { cwd: service, env, stdio: ["ignore", "pipe", "inherit"], shell: windows });
+  await new Promise((ready, gone) => {
+    child.stdout.on("data", (text) => String(text).includes("ready") && ready());
+    child.on("exit", (code) => gone(new Error(`the service ended (${code})`)));
+  });
+}
+
 const engine = realEngine();
 console.log(engine ? `Building lbd and lbctl (engine ${engine.version})…` : "Building lbd, lbctl and the fake engine…");
 run("cargo", ["build", "-p", "lbd", "-p", "lbctl", ...(engine ? [] : ["-p", "lb-fake-engine"])], service);
+if (arriving) run("cargo", [...ARRIVING_TEST, "--no-run"], service);
 console.log("Building the manager…");
 run("npm", ["run", "build"], manager);
 run("cargo", ["build", "--features", "tauri/custom-protocol"], crate);
 
 const serviceBin = (name) => join(targetDir(service), "debug", exe(name));
-const folder = engine ? "Luzarix Browser (try, engine)" : "Luzarix Browser (try)";
+const folder = engine ? "Luzarix Browser (try, engine)" : arriving ? "Luzarix Browser (try, arriving)" : "Luzarix Browser (try)";
 const data = join(process.env.LOCALAPPDATA ?? join(homedir(), "Library", "Application Support"), folder);
-const pipe = engine ? "luzarix-browser-try-engine" : "luzarix-browser-try";
+const pipe = engine ? "luzarix-browser-try-engine" : arriving ? "luzarix-browser-try-arriving" : "luzarix-browser-try";
 const env = {
   ...process.env,
   LB_DATA_DIR: data,
@@ -75,10 +92,14 @@ const env = {
   ...(engine
     ? { LB_ENGINE_EXECUTABLE: engine.executable, LB_ENGINE_VERSION: engine.version }
     : // No lookups on the internet for the fake profiles.
-      { LB_ENGINE_EXECUTABLE: serviceBin("lb-fake-engine"), LB_GEO_OFFLINE: "1" }),
+      { LB_GEO_OFFLINE: "1", ...(arriving ? {} : { LB_ENGINE_EXECUTABLE: serviceBin("lb-fake-engine") }) }),
 };
 
 console.log(`Service data: ${data}`);
 console.log(`lbctl against the same service: set LB_API_ENDPOINT=${env.LB_API_ENDPOINT} and LB_DATA_DIR as above.`);
+if (arriving) await startArriving(env);
 const app = spawn(join(targetDir(crate), "debug", exe("luzarix-browser-manager")), [], { env, stdio: "inherit" });
-app.on("exit", (code) => process.exit(code ?? 0));
+app.on("exit", (code) => {
+  if (arriving) spawnSync(serviceBin("lbctl"), ["--no-start", "service", "shutdown", "--stop-profiles"], { env, stdio: "inherit" });
+  process.exit(code ?? 0);
+});

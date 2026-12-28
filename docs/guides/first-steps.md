@@ -16,8 +16,9 @@ You need Windows 10 or 11 on a 64-bit PC and about 2 GB of free space.
    unsigned programs and has no exception for a single one, so Luzarix Browser cannot be installed on that computer for
    now. You find the setting in Windows Security under "App & browser control".
 
-After the installation the manager opens. The browser engine (about 210 MB) and Google's Widevine module for protected
-video are downloaded the first time they are needed.
+After the installation the manager opens and downloads the browser engine (about 210 MB). The title bar shows how far it
+is; point at it for the details. You can go on meanwhile: a profile you start now waits and opens by itself. Google's
+Widevine module for protected video is downloaded the first time it is needed.
 
 ## Create a profile
 
@@ -32,6 +33,12 @@ out in turn.
 
 A profile without a proxy shows sites the address of your computer. Several profiles behind one address can be
 recognised as one person's.
+
+## Keep profiles in folders
+
+The plus beside **Folders** makes a folder. Drag a profile onto it, or select several and drag them together; **Move to
+folder** in the menu of a profile does the same. The menu of a folder (the three dots, or a right click) renames it, gives
+it a colour, starts or stops all its profiles, and deletes it. The profiles of a deleted folder stay, without a folder.
 
 ## Add proxies
 
