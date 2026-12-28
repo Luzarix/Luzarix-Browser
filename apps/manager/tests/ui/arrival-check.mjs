@@ -8,12 +8,15 @@
 //
 // One run for one start of the trial: afterwards the service has its engine.
 
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { click, connect, evaluate, hover, screenshot, until } from "./cdp.mjs";
 
 const DATA = process.env.LB_DATA_DIR ?? join(process.env.LOCALAPPDATA ?? "", "Luzarix Browser (try, arriving)");
-const LIST = join(`${DATA}-channel`, "updates.json");
+const CHANNEL = `${DATA}-channel`;
+const LIST = join(CHANNEL, "updates.json");
+// While this file is there, the archive beside it does not come any further.
+const HELD = join(CHANNEL, `${readdirSync(CHANNEL).find((name) => name.endsWith(".zip"))}.stalled`);
 const NAMES = ["Shop Berlin", "Shop Munich", "Support Madrid"];
 
 const invoke = (command, args = {}) => `window.__TAURI_INTERNALS__.invoke(${JSON.stringify(command)}, ${JSON.stringify(args)})`;
@@ -45,6 +48,7 @@ async function cancelling(cdp, shot) {
   await until(cdp, standing("engine"), 60000);
   passed("the service fetches its first engine by itself");
   await shot("downloading");
+  rmSync(HELD);
   await hover(cdp, one("downloads"));
   await until(cdp, `!!${one("downloads-amount")}`, 5000);
   await sleep(2500);
@@ -104,6 +108,8 @@ async function main() {
   const at = process.argv.indexOf("--shots");
   const shots = at > 0 ? process.argv[at + 1] : null;
   if (shots) mkdirSync(shots, { recursive: true });
+  // However long the window takes to load: the download is on its way when the check comes to it.
+  writeFileSync(HELD, "");
   const cdp = await connect();
   const shot = async (name) => shots && writeFileSync(join(shots, `engine-${name}.png`), await screenshot(cdp));
   let ids = [];
@@ -117,6 +123,7 @@ async function main() {
     await shot("stuck");
     throw error;
   } finally {
+    rmSync(HELD, { force: true });
     for (const [name, value] of Object.entries(checks)) console.log(`${value ? "ok  " : "FAIL"} ${name}`);
     if (ids.length > 0) await evaluate(cdp, invoke("profiles_delete", { ids, force: true }));
     cdp.close();
