@@ -30,7 +30,7 @@ hashes are not what joins the visits.
   1. `anywhere` — the same graphics card, number of logical processors and screen size;
   2. `at_one_address` — as many logical processors behind the same proxy, or both without one;
   3. `lookalikes` — all that is shown and drawn is the same, though the card is another.
-- The generator draws models until one has no twins, 256 at most, and else takes the one with the fewest, by the order
+- The generator draws models until one has no twins, 512 at most, and else takes the one with the fewest, by the order
   above. Every draw comes from the same statistics: nothing is changed in a model to make it differ, so a rare one is
   never made up.
 - `fingerprint.generate` takes the `proxy` the profile will use, `fingerprint.validate` the `profile` the model belongs

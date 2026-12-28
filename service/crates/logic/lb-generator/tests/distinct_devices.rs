@@ -75,13 +75,25 @@ fn worst(devices: &[Device], behind_one: usize) -> Twins {
     devices.iter().enumerate().map(of).max().unwrap_or_default()
 }
 
+/// `count` profiles of a computer with `cores` are as many computers.
+fn as_many_computers(count: usize, cores: u16) {
+    let devices = made(count, cores, 1);
+    assert_eq!(worst(&devices, 1).anywhere, 0);
+}
+
 #[test]
 fn many_profiles_are_as_many_computers() {
-    for (count, cores) in [(60, 4), (100, 6), (200, 16)] {
-        let devices = made(count, cores, 1);
-        let computers = worst(&devices, 1).anywhere;
-        assert_eq!(computers, 0, "{count} on {cores} threads");
-    }
+    as_many_computers(100, 6);
+}
+
+#[test]
+fn many_profiles_of_a_weak_computer_are_as_many_computers() {
+    as_many_computers(60, 4);
+}
+
+#[test]
+fn many_profiles_of_a_strong_computer_are_as_many_computers() {
+    as_many_computers(200, 16);
 }
 
 #[test]

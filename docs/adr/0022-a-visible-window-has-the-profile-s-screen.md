@@ -18,9 +18,10 @@ one, so the claim alone is not enough.
 
 - **The generator draws a screen that the primary monitor can be.** The same monitor is 1920×1080 at 100 %, 1536×864
   at 125 % and 1280×720 at 150 %: three screens that two of three Windows computers have, and at each of them a window
-  fills the monitor. Where the statistics know fewer than three such screens, it draws one the monitor has room for,
-  and where there are too few of those, too (a server), any. Text does not get smaller than at 80 % of the scale the
-  user has. A size asked for is taken as it is.
+  fills the monitor. When the computers with these screens run out (ADR 0018), a smaller screen follows, for which the
+  monitor has room, and then a larger one, on which a window is never maximised. Where the statistics know fewer than three screens that fill the monitor, it draws one of the
+  smaller ones at once, and where there are too few of those, too (a server), any. Text does not get smaller than at
+  80 % of the scale the user has. A size asked for is taken as it is.
 - **The service starts a visible host with the scale of the model** (`--force-device-scale-factor`): the browser and
   its pages are drawn as on a monitor set to that scale.
 - **The engine tells pages of the model's screen** and keeps the window to it (`visible_screens.h`): the size, the
@@ -33,12 +34,13 @@ one, so the claim alone is not enough.
 
 ## Consequences
 
-- One monitor gives three screens instead of twenty-one. With the graphics cards and the processors a computer can claim
-  that is still enough for 100 profiles without a twin on 6 logical processors (`lb-generator/tests/distinct_devices.rs`).
+- One monitor gives three screens first and the other eighteen after them. So there are still 60 profiles without a
+  twin on 4 logical processors and 100 on 6 (`lb-generator/tests/distinct_devices.rs`), and the first of them are those
+  whose windows fill the monitor.
 - A profile whose screen is larger than the monitor, brought from another computer or asked for, keeps its screen; its
   largest window is that of the monitor, as if it were not maximised.
-- In fullscreen a page sees the size of the monitor. For the screens the generator draws by the first rule that is the
-  model's own; a screen of another size is contradicted there.
+- In fullscreen a page sees the size of the monitor. For the screens that fill it that is the model's own; a screen of
+  another size is contradicted there.
 - Profiles made before this keep the screen they have.
 - `engine/build/visible_screen_check.py` compares what a page reads with the model for a smaller screen, for the
   monitor at 125 % and for a larger one.

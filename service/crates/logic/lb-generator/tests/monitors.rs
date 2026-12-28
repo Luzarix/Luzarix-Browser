@@ -5,9 +5,11 @@ use std::collections::BTreeSet;
 use lb_api::common::geometry::Size;
 use lb_api::methods::fingerprint::generate::FingerprintRequest;
 use lb_catalog::builtin;
-use lb_generator::generate;
+use lb_generator::steps::monitor::Showing;
+use lb_generator::{GenerateError, distinct, generate};
 use lb_platform::host::{HostFacts, HostGpu, HostScreen};
 use lb_profile_schema::Seed;
+use lb_profile_schema::device::look::Twins;
 use lb_profile_schema::device::screens::Screen;
 
 /// A computer whose primary monitor has `width` × `height` CSS pixels at `dpr`, and a small one beside it.
@@ -64,7 +66,35 @@ fn a_common_monitor_is_shown_at_every_usual_scale() {
         &FingerprintRequest::default(),
     ));
     let same_monitor = BTreeSet::from([(1280, 720), (1536, 864), (1920, 1080)]);
-    assert_eq!(seen, same_monitor);
+    assert!(same_monitor.is_subset(&seen) && seen.len() > 5, "{seen:?}");
+}
+
+#[test]
+fn windows_fill_the_monitor_as_long_as_there_are_such_computers() {
+    let (host, catalog) = (
+        host(1920, 1080, 1.0),
+        builtin::catalog().expect("catalogue"),
+    );
+    let request = FingerprintRequest::default();
+    let mut number = 0u32;
+    for _ in 0..100 {
+        let draw = || -> Result<_, GenerateError> {
+            number += 1;
+            let mut seed = [0u8; 32];
+            seed[..4].copy_from_slice(&number.to_le_bytes());
+            generate(
+                &request,
+                &Seed::from_bytes(seed),
+                catalog,
+                false,
+                Some(&host),
+            )
+        };
+        let model = distinct(draw, |_| Twins::default()).expect("model");
+        let screen = &model.device.screens[0];
+        assert_eq!(model.showing, Showing::Whole);
+        assert_eq!(f64::from(screen.width) * screen.dpr, 1920.0, "{screen:?}");
+    }
 }
 
 #[test]

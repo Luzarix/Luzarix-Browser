@@ -1,5 +1,8 @@
 //! Which screens the monitor of this computer can show. A window on the desktop is drawn there, so a profile gets a
-//! screen the monitor can be: at another scale, where its windows still fill it, else a smaller one (ADR 0022).
+//! screen the monitor can be: at another scale, where its windows still fill it. When the computers with such a screen
+//! run out, a smaller or a larger one follows (ADR 0022).
+
+use std::collections::BTreeSet;
 
 use lb_catalog::records::screens::{ScreenShare, is_of_size};
 use lb_platform::host::HostFacts;
@@ -9,6 +12,18 @@ use lb_platform::host::HostFacts;
 const LEAST_SIZES: usize = 3;
 /// The smallest scale against the one the user reads at: at a smaller one the browser's own text gets too small.
 const READABLE: f64 = 0.8;
+
+/// How this computer's monitor shows the screen of a model, the best first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
+pub enum Showing {
+    /// As well as it can: a window fills it, or where too few screens do, it has room for the screen.
+    #[default]
+    Whole,
+    /// A window leaves a part of it free, which those of other models fill.
+    Smaller,
+    /// A window is never as large as the screen.
+    Larger,
+}
 
 /// The primary monitor.
 #[derive(Debug, Clone, Copy)]
@@ -48,35 +63,52 @@ impl Monitor {
     }
 }
 
-/// How many sizes the screens of `weights` above zero have that `shown` keeps.
-fn sizes(screens: &[ScreenShare], weights: &[f64], shown: impl Fn(&ScreenShare) -> bool) -> usize {
-    let mut sizes: Vec<(u32, u32)> = screens
-        .iter()
-        .zip(weights)
-        .filter(|(screen, weight)| **weight > 0.0 && shown(screen))
-        .map(|(screen, _)| (screen.width, screen.height))
-        .collect();
-    sizes.sort_unstable();
-    sizes.dedup();
-    sizes.len()
+/// `weights` with zeros for the screens that `kept` leaves out.
+fn only(screens: &[ScreenShare], weights: &[f64], kept: impl Fn(&ScreenShare) -> bool) -> Vec<f64> {
+    let weigh = |(screen, weight): (&ScreenShare, &f64)| if kept(screen) { *weight } else { 0.0 };
+    screens.iter().zip(weights).map(weigh).collect()
 }
 
-/// Leaves of `weights` those of the screens this computer's monitor can show: the ones that fill it, or all it has room
-/// for, whichever gives enough sizes to choose from. A computer whose monitor shows too few, as a server's, keeps all.
-pub fn prefer_shown(screens: &[ScreenShare], weights: &mut [f64], host: Option<&HostFacts>) {
+/// Whether the screens of `weights` above zero have enough sizes to choose from.
+fn enough(screens: &[ScreenShare], weights: &[f64]) -> bool {
+    let sizes: BTreeSet<(u32, u32)> = screens
+        .iter()
+        .zip(weights)
+        .filter(|(_, weight)| **weight > 0.0)
+        .map(|(screen, _)| (screen.width, screen.height))
+        .collect();
+    sizes.len() >= LEAST_SIZES
+}
+
+/// The `weights` of the screens this computer's monitor shows as `wished`, if there are any, and how it shows them. The
+/// best are the screens that fill it, or else all it has room for, whichever have enough sizes. A computer whose
+/// monitor has room for too few, as a server's, keeps all.
+pub fn shown(
+    screens: &[ScreenShare],
+    weights: Vec<f64>,
+    host: Option<&HostFacts>,
+    wished: Showing,
+) -> (Vec<f64>, Showing) {
     let Some(monitor) = host.and_then(Monitor::of) else {
-        return;
+        return (weights, Showing::Whole);
     };
-    let ways: [&dyn Fn(&ScreenShare) -> bool; 2] = [&|s| monitor.is(s), &|s| monitor.holds(s)];
-    let Some(shown) = ways
-        .into_iter()
-        .find(|way| sizes(screens, weights, way) >= LEAST_SIZES)
-    else {
-        return;
+    let filling = only(screens, &weights, |screen| monitor.is(screen));
+    let held = only(screens, &weights, |screen| monitor.holds(screen));
+    let fills = enough(screens, &filling);
+    if !fills && !enough(screens, &held) {
+        return (weights, Showing::Whole);
+    }
+    let others = match wished {
+        Showing::Whole => Vec::new(),
+        Showing::Smaller if !fills => Vec::new(),
+        Showing::Smaller => only(screens, &held, |screen| !monitor.is(screen)),
+        Showing::Larger => only(screens, &weights, |screen| {
+            monitor.readable(screen) && !monitor.holds(screen)
+        }),
     };
-    for (screen, weight) in screens.iter().zip(weights) {
-        if !shown(screen) {
-            *weight = 0.0;
-        }
+    if others.iter().any(|weight| *weight > 0.0) {
+        (others, wished)
+    } else {
+        (if fills { filling } else { held }, Showing::Whole)
     }
 }

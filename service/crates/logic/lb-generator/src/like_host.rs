@@ -16,6 +16,7 @@ use crate::error::{GenerateError, GenerateResult};
 use crate::generate::Generated;
 use crate::random::Draws;
 use crate::steps;
+use crate::steps::monitor::Showing;
 
 fn gpu_set<'a>(
     catalog: &'a Catalog,
@@ -106,5 +107,6 @@ pub fn like_host(facts: &HostFacts, catalog: &Catalog, seed: &Seed) -> GenerateR
         device,
         noise: steps::seeds::noise(seed),
         language: language.to_string(),
+        showing: Showing::Whole,
     })
 }
