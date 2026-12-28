@@ -62,7 +62,8 @@ export const ScreenCard = React.memo(function ScreenCard({ row, info, feed, hand
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2">
             <span className="truncate text-[13px] font-medium" title={info?.title}>{row.name}</span>
-            {row.status !== "running" && <span className="ml-2 shrink-0"><StatusCell row={row} /></span>}
+            {/* What a profile waits for is said under its name, which has little room here. */}
+            {row.status !== "running" && !row.waiting_for && <span className="ml-2 shrink-0"><StatusCell row={row} /></span>}
           </p>
           <p data-testid="screen-address" className="truncate text-[12px] text-text-3" title={info?.url}>
             {row.waiting_for ? <WaitingNote /> : info?.url || " "}
