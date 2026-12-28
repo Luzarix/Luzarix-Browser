@@ -73,14 +73,24 @@ export async function press(cdp, key, { ctrl = false } = {}) {
   await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...common });
 }
 
-/** The middle of the element `expression` finds, once it is there, in the window. */
+/** The middle of the element `expression` finds, once it is there, in the window and at rest: a menu slides in when it
+ * opens, and a click at the place an item had on its way would meet another one. */
 export async function middle(cdp, expression) {
   await until(cdp, `!!(${expression})`, 10000);
-  return evaluate(cdp, `(() => {
-    const element = ${expression};
-    element.scrollIntoView({ block: "nearest" });
-    const box = element.getBoundingClientRect();
-    return { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) };
+  return evaluate(cdp, `(async () => {
+    const place = () => {
+      const box = ${expression}?.getBoundingClientRect();
+      return box && { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) };
+    };
+    ${expression}.scrollIntoView({ block: "nearest" });
+    let at = place();
+    for (let look = 0; look < 40; look += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      const now = place() ?? at;
+      if (now.x === at.x && now.y === at.y) return now;
+      at = now;
+    }
+    return at;
   })()`);
 }
 
