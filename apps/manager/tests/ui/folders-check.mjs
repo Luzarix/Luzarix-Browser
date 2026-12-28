@@ -154,7 +154,8 @@ async function removing(cdp, shot, ids, t) {
 
 /** An error of the service in a message: the copy of a profile whose name is as long as a name can be. */
 async function messages(cdp, shot, t) {
-  const [long] = await evaluate(cdp, `${invoke("profiles_create", { draft: { names: [LONG] } })}.then((made) => made.map?.((p) => p.id) ?? made)`);
+  await evaluate(cdp, invoke("profiles_create", { draft: { names: [LONG] } }));
+  const long = await evaluate(cdp, `${invoke("profiles_all")}.then((all) => all.find((p) => p.name === ${JSON.stringify(LONG)}).id)`);
   const more = `[...document.querySelectorAll('[role=row][data-id="${long}"] button')].at(-1)`;
   await click(cdp, more);
   await click(cdp, item(t["action.clone"]));
