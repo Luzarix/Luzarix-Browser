@@ -27,7 +27,7 @@
 
 <p align="center"><i>Two profiles on one computer. The page lists what it can read in each of them.</i></p>
 
-> Version 0.1.0 is a preview. Keep a copy of anything important that you store in a profile.
+> These first versions are a preview. Keep a copy of anything important that you store in a profile.
 
 ## Features
 
@@ -110,7 +110,7 @@ earlier build of the same Chromium version ([report](docs/development/reports/de
 
 | Service | Profile | Google Chrome |
 |---|---|---|
-| anti.bot, 2026-12-28 | **anti-detect 90 with version 0.1.0** | anti-detect 0 |
+| anti.bot, 2026-12-28 | anti-detect 0 (version 0.1.0: 90) | anti-detect 0 |
 | CreepJS | 0 % headless, 0 % stealth | same |
 | BrowserScan | 100 % | 100 % |
 | Pixelscan | consistent, no masking | same |
@@ -118,9 +118,10 @@ earlier build of the same Chromium version ([report](docs/development/reports/de
 | Fingerprint | Chrome, not a bot, no tampering | same |
 | reCAPTCHA v3 | 0.9 | 0.9 |
 
-anti.bot recognises version 0.1.0: the site has the browser write a request for a protected video, and that request
-carries no signature of Google. The next version writes such a request only for a video that is there to be played; its
-engine got anti-detect 0 in four of four visits on 2026-12-28.
+anti.bot recognised version 0.1.0: the site has the browser write a request for a protected video, and that request
+carried no signature of Google. Since 0.1.1 the browser writes such a request only for a video that is there to be
+played, and anti-detect was 0 in four of four visits. One part of the site's page, "Surface Collection", gave no result
+in these visits; with Google Chrome it was missing in one of six.
 
 Two more limits: a site that has the proxy's address on a list still recognises the proxy, and Fingerprint counted some
 of the test profiles as one visitor. The generator has been changed since, but the test behind several addresses has not
