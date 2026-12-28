@@ -2,8 +2,8 @@
 //! environment names, with a test channel whose engine comes slowly (`npm run app:try -- --arriving`). It starts without
 //! any engine every time and ends with `service.shutdown`.
 //!
-//! The files of the channel are in `<data>-channel`: `<engine>.zip.stalled` beside the archive holds the download (from
-//! the start on with `LB_TRY_HELD`), a channel without `updates.json` cannot be reached.
+//! The files of the channel are in `<data>-channel`: `<engine>.zip.stalled` beside the archive holds the download, a
+//! channel without `updates.json` cannot be reached.
 
 mod support;
 
@@ -14,7 +14,7 @@ use lb_engine_store::ReleaseChannel;
 use lb_server::{EventHub, Server};
 use lb_service::Service;
 use lb_store::StoreLayout;
-use support::releases::{RELEASE_SEED, publish_heavy, zip_name};
+use support::releases::{RELEASE_SEED, publish_heavy};
 use support::update_server::UpdateServer;
 
 const VERSION: &str = "158.0.8127.107";
@@ -47,14 +47,12 @@ async fn a_service_whose_engine_arrives() {
     let channel = UpdateServer::start(folder.into()).await;
     let (size, pace) = (number("LB_TRY_SIZE", SIZE), number("LB_TRY_PACE", PACE));
     publish_heavy(&channel.folder, &channel.base, VERSION, size, pace);
-    if std::env::var_os("LB_TRY_HELD").is_some() {
-        let held = format!("{}.stalled", zip_name(VERSION, 1));
-        std::fs::write(channel.folder.join(held), "").expect("held");
-    }
     let trusted = vec![lb_signing::public_key(&RELEASE_SEED)];
     let releases = ReleaseChannel::new(&channel.channel_url(), trusted).expect("channel");
     service.updates.set_channel(Some(releases));
-    let server = Server::new("lbd/0.1.0", service.methods(), events);
+    // As the service of this version names itself: the manager would replace an older one with its own.
+    let name = format!("lbd/{}", lb_service::service::SERVICE_VERSION);
+    let server = Server::new(name, service.methods(), events);
     let endpoint = lb_platform::pipe::PipeServer::bind(&endpoint).expect("bind");
     let updates = tokio::spawn(lb_service::updates::run(service.clone()));
     let serving = tokio::spawn(async move { server.run(endpoint).await });

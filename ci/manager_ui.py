@@ -96,12 +96,10 @@ def check(name: str, arguments: list[str], environment: dict[str, str], out: Pat
     return passed
 
 
-def trial(checks: dict[str, list[str]], out: Path, data: Path, endpoint: str, *options: str,
-          **settings: str) -> list[str]:
+def trial(checks: dict[str, list[str]], out: Path, data: Path, endpoint: str, *options: str) -> list[str]:
     """Starts the manager, runs the checks in it and ends it. Returns the names of those that failed."""
     environment = {**os.environ, "LB_API_ENDPOINT": endpoint, "LB_DATA_DIR": str(data)}
-    program = subprocess.Popen(" ".join(["npm run app:try", *options]), cwd=MANAGER, shell=True,
-                               env={**os.environ, **settings})
+    program = subprocess.Popen(" ".join(["npm run app:try", *options]), cwd=MANAGER, shell=True)
     failed = []
     try:
         wait_for_window(program)
@@ -122,8 +120,7 @@ def main(arguments: list[str]) -> int:
         raise SystemExit(__doc__ + "It opens windows: only on the machine of a GitHub job.")
     out = Path(arguments[0]).resolve()
     failed = trial(CHECKS, out, DATA, ENDPOINT)
-    # The download stands still until the check comes to it, however long the window takes to open.
-    failed += trial(ARRIVING_CHECKS, out, ARRIVING_DATA, f"{ENDPOINT}-arriving", "--", "--arriving", LB_TRY_HELD="1")
+    failed += trial(ARRIVING_CHECKS, out, ARRIVING_DATA, f"{ENDPOINT}-arriving", "--", "--arriving")
     count = len(CHECKS) + len(ARRIVING_CHECKS)
     print(f"failed: {', '.join(failed)}" if failed else f"{count} checks passed", flush=True)
     return 1 if failed else 0
