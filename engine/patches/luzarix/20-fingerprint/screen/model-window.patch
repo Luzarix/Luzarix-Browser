@@ -10,26 +10,50 @@ diff --git a/chrome/browser/ui/window_sizer/window_sizer.cc b/chrome/browser/ui/
  
  #include <algorithm>
  #include <utility>
-@@ -241,10 +243,20 @@
- #else
-   WindowSizer sizer(std::move(state_provider), browser);
- #endif
-+  // Luzarix: read before `*bounds`, which `specified_bounds` may alias, is filled in.
-+  const bool luzarix_given = !specified_bounds.IsEmpty();
-   // Pre-populate the window state with our default.
-   *show_state = GetWindowDefaultShowState(browser);
-   *bounds = specified_bounds;
-   sizer.DetermineWindowBoundsAndShowState(specified_bounds, bounds, show_state);
-+  // Luzarix: a new window without given bounds takes the device model's window (row 4).
-+  if (const auto window = luzarix::hooks::ModelWindowFor(
-+          browser ? browser->GetProfile() : nullptr);
-+      window && !luzarix_given) {
-+    *bounds = gfx::Rect(window->x, window->y, window->width, window->height);
-+    *show_state = window->maximized ? ui::mojom::WindowShowState::kMaximized
-+                                    : ui::mojom::WindowShowState::kNormal;
+@@ -257,6 +259,19 @@
+     if (GetLastActiveWindowBounds(bounds, show_state)) {
+       return;
+     }
++    // Luzarix: the first window of a profile is the device model's (row 4). A
++    // maximised one is restored to the size Chrome gives a new window.
++    if (const auto model = luzarix::hooks::ModelWindowFor(
++            browser_ ? browser_->GetProfile() : nullptr);
++        model &&
++        browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL) {
++      *bounds = model->maximized
++                    ? GetDefaultWindowBounds(GetDisplayForNewWindow())
++                    : model->bounds;
++      *show_state = model->maximized ? ui::mojom::WindowShowState::kMaximized
++                                     : ui::mojom::WindowShowState::kNormal;
++      return;
++    }
+     // See if there's saved placement information.
+     if (GetSavedWindowBounds(bounds, show_state)) {
+       return;
+@@ -318,6 +333,14 @@
+ gfx::Rect WindowSizer::GetDefaultWindowBounds(
+     const display::Display& display) const {
+   gfx::Rect work_area = display.work_area();
++  // Luzarix: as on the model's screen, as far as the monitor holds it.
++  const auto luzarix_model = luzarix::hooks::ModelWindowFor(
++      browser_ ? browser_->GetProfile() : nullptr);
++  if (luzarix_model) {
++    gfx::Size size = work_area.size();
++    size.SetToMin(luzarix_model->available);
++    work_area.set_size(size);
 +  }
- }
- #endif  // !BUILDFLAG(IS_LINUX)
+ 
+   // The default size is either some reasonably wide width, or if the work
+   // area is narrower, then the work area width less some aesthetic padding.
+@@ -329,6 +352,9 @@
+   // For wider aspect ratio displays at higher resolutions, we might size the
+   // window narrower to allow two windows to easily be placed side-by-side.
+   gfx::Rect screen_size = display::Screen::Get()->GetPrimaryDisplay().bounds();
++  if (luzarix_model) {  // Luzarix
++    screen_size.set_size(luzarix_model->screen);
++  }
+   double width_to_height =
+       static_cast<double>(screen_size.width()) / screen_size.height();
  
 diff --git a/chrome/browser/ui/window_sizer/BUILD.gn b/chrome/browser/ui/window_sizer/BUILD.gn
 --- a/chrome/browser/ui/window_sizer/BUILD.gn

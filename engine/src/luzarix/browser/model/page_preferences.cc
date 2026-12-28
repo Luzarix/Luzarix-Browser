@@ -87,16 +87,23 @@ void ApplyModelWebPreferences(content::BrowserContext* context,
   }
 }
 
-std::optional<hooks::ModelWindowBounds> ModelWindowOfContext(
+std::optional<hooks::ModelWindow> ModelWindowOfContext(
     content::BrowserContext* context) {
   const core::DeviceModel* model = ModelFor(context);
   if (!model || !model->window || model->window->width <= 0 ||
-      model->window->height <= 0 || !core::SurfaceOn(*model, "screen")) {
+      model->window->height <= 0 || model->screens.empty() ||
+      !core::SurfaceOn(*model, "screen")) {
     return std::nullopt;
   }
   const core::WindowModel& window = *model->window;
-  return hooks::ModelWindowBounds{window.x, window.y, window.width,
-                                  window.height, window.maximized};
+  const core::ScreenModel& screen = model->screens.front();
+  return hooks::ModelWindow{
+      .bounds = gfx::Rect(window.x, window.y, window.width, window.height),
+      .maximized = window.maximized,
+      .screen = gfx::Size(screen.width, screen.height),
+      .available = gfx::Size(
+          screen.avail_width > 0 ? screen.avail_width : screen.width,
+          screen.avail_height > 0 ? screen.avail_height : screen.height)};
 }
 
 }  // namespace luzarix::model
