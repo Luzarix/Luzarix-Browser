@@ -59,6 +59,8 @@ COVERAGE: dict[str, Coverage] = {
     "trust_tokens": Coverage(elsewhere="Not part of this report, which opens the engine without the service: the "
                                        "service fetches the keys and lays them into the host folder. "
                                        "Covered by the service's test `trust_tokens` (lb-fake-engine)."),
+    "site_security": Coverage(elsewhere="Not part of this report: it takes sites with every fault there is. Compared "
+                                        "with Google Chrome by `drift_check.py` (`engine/tests/drift/sites.js`)."),
 }
 
 _LINE = re.compile(r"^\|\s*(\d+)\s*\|\s*`(\w+)`\s*\|\s*(.*?)\s*\|")
