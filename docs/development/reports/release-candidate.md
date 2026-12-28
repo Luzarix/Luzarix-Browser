@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Question | Is the engine and the service of 0.1.0 reliable and quick enough to be released ([ADR 0020](../adr/0020-a-dense-hour-instead-of-a-day.md))? |
-| What | Engine 159.0.8154.113, the package that is to be published; the service of commit `8331161` |
+| What | Engine 159.0.8154.113, the package that is to be published; the service of commit `1e78db5` |
 | Where | Windows 11, 6 logical processors, 32 GB of memory, a graphics card with 6 GB; other programs were compiling beside the dense run, so the figures of the bench were taken after it |
 | Date | 2026-12-27 |
 | Verdict | **go** |

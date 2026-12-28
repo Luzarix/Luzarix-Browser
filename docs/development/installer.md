@@ -44,6 +44,16 @@ engines (`ci/program_key.py`); its public half goes into the program when it is 
 key and looks for no updates. Before the seed is replaced, one more version signed with the old one has to carry the new
 public key: installed programs know only the key they were built with.
 
+A downloaded installer can be checked by hand with [minisign](https://jedisct1.github.io/minisign/) and the public key of
+the published versions:
+
+```powershell
+$channel = "https://github.com/Luzarix/Luzarix-Browser/releases/download/program-channel/latest.json"
+$signature = (Invoke-RestMethod $channel).platforms."windows-x86_64".signature
+[IO.File]::WriteAllBytes("$PWD\setup.minisig", [Convert]::FromBase64String($signature))
+minisign -V -P RWSGzp/sxvZC9S80XqFYpRn3hDRCoHJ6fo8EbWKyGu18xXfRI75pW0Ow -m <installer> -x setup.minisig
+```
+
 **Running profiles go on.** Windows does not replace a program that runs, but lets it be renamed. The installer renames
 a running `lbd`, `lbctl` or `lb-mcp` to `<name>.<n>.old` and puts the new one in its place; a later installation deletes
 the old files. The older service keeps the profiles it started. When the manager starts, it asks an older service to
