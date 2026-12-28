@@ -85,32 +85,15 @@ On the command line: `lbctl profiles create Shop --os windows --country DE`. The
 [`clients/`](clients/); they are not published on PyPI or npm yet. The [quick start](docs/guides/quickstart.md) has
 examples in Go and Rust.
 
-## Performance
-
-Measured on 2026-12-27 on Windows 11 with 6 logical processors, 32 GB of memory and a graphics card with 6 GB
-([report](docs/development/reports/release-candidate.md), [method](docs/development/performance.md)).
-
-| | Result | Target |
-|---|---|---|
-| Start of a profile | 0.78 s (first start 1.46 s) | 1.2 s |
-| Memory of a profile: blank page / a site | 158 / 163 MB | 180 / 350 MB |
-| Click or key to the page, 95th percentile | 3.6 ms | 4 ms |
-| Reading a page as text, 95th percentile | 12.0 ms | 50 ms |
-| Page picture for your program | 61 frames a second | |
-| The service when idle | 9.7 MB, 0 % CPU | 40 MB, 0.5 % |
-
-Load test: 120 profiles, 16 to 20 open at a time, 3542 visits and 185 restarts. No crashes, and no profile came back
-with a changed fingerprint. While other programs used the whole processor, single starts and stops took up to two
-minutes. About 40 open profiles fill 6 GB of graphics memory.
-
 ## Detection tests
 
 New profiles behind residential proxies, compared with Google Chrome on the same computer. Tested on 2026-12-26 with an
-earlier build of the same Chromium version ([report](docs/development/reports/detection-sites.md)).
+earlier build of the same Chromium version; anti.bot was tested with the present one, without a proxy
+([report](docs/development/reports/detection-sites.md)).
 
 | Service | Profile | Google Chrome |
 |---|---|---|
-| anti.bot, 2026-12-28 | anti-detect 0 (version 0.1.0: 90) | anti-detect 0 |
+| anti.bot, 2026-12-28 | anti-detect 0 | anti-detect 0 |
 | CreepJS | 0 % headless, 0 % stealth | same |
 | BrowserScan | 100 % | 100 % |
 | Pixelscan | consistent, no masking | same |
@@ -118,10 +101,8 @@ earlier build of the same Chromium version ([report](docs/development/reports/de
 | Fingerprint | Chrome, not a bot, no tampering | same |
 | reCAPTCHA v3 | 0.9 | 0.9 |
 
-anti.bot recognised version 0.1.0: the site has the browser write a request for a protected video, and that request
-carried no signature of Google. Since 0.1.1 the browser writes such a request only for a video that is there to be
-played, and anti-detect was 0 in four of four visits. One part of the site's page, "Surface Collection", gave no result
-in these visits; with Google Chrome it was missing in one of six.
+One part of anti.bot's page, "Surface Collection", gave no result for the profiles; with Google Chrome it was missing in
+one of six visits.
 
 Two more limits: a site that has the proxy's address on a list still recognises the proxy, and Fingerprint counted some
 of the test profiles as one visitor. The generator has been changed since, but the test behind several addresses has not
