@@ -14,12 +14,14 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// Downloads `asset` into `folder`; `progress(done, total)` is called as bytes arrive. Returns the checked file.
+/// Downloads `asset` into `folder`; `progress(done, total)` is called as bytes arrive, and `stop` ends the download when
+/// it completes. Returns the checked file.
 pub async fn download(
     channel: &ReleaseChannel,
     asset: &EngineAsset,
     folder: &Path,
     mut progress: impl FnMut(u64, Option<u64>),
+    stop: impl Future<Output = ()>,
 ) -> Result<PathBuf, UpdateError> {
     let target = folder.join(&asset.name);
     if asset.name.contains(['/', '\\']) || asset.name.starts_with('.') {
@@ -32,7 +34,13 @@ pub async fn download(
         .await
         .map_err(|e| UpdateError::io("the downloads folder", &e))?;
     let part = folder.join(format!("{}.part", asset.name));
-    let result = fetch(channel, asset, &part, &mut progress).await;
+    let result = tokio::select! {
+        result = fetch(channel, asset, &part, &mut progress) => result,
+        () = stop => Err(UpdateError::new(
+            UpdateProblem::Cancelled,
+            "the download of the engine was cancelled",
+        )),
+    };
     match result {
         Ok(()) => {
             tokio::fs::rename(&part, &target)

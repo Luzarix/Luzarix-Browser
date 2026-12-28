@@ -40,6 +40,7 @@ const REQUIRED: &[&str] = &[
     "service.shutdown",
     "engines.list",
     "engines.install",
+    "engines.cancel_install",
     "engines.remove",
     "engines.check_updates",
     "profiles.list",

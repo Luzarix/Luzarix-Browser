@@ -15,6 +15,8 @@ pub enum UpdateProblem {
     Archive,
     /// No release, asset or install matches.
     NotFound,
+    /// Somebody ended the download.
+    Cancelled,
     /// Reading or writing the engines folder failed.
     Io,
 }

@@ -875,6 +875,20 @@
       },
       "description": "Params of `engines.install`: at most one of `version` and `dev_path`. Neither means the newest release; on a computer\nwithout an engine the newest one that has reached every profile (`engine_pace` of the settings), if there is one."
     },
+    "EngineInstallCancelled": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cancelled": {
+          "type": "boolean",
+          "description": "Whether a download was running."
+        }
+      },
+      "required": [
+        "cancelled"
+      ],
+      "description": "Result of `engines.cancel_install`."
+    },
     "EngineRemoveParams": {
       "type": "object",
       "additionalProperties": false,
@@ -10824,6 +10838,14 @@
       },
       "result": {
         "$ref": "#/$defs/EngineInfo"
+      }
+    },
+    "engines.cancel_install": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/EngineInstallCancelled"
       }
     },
     "engines.remove": {

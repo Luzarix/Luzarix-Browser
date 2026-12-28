@@ -1,5 +1,6 @@
 //! `engines`: installed engine builds.
 
+pub mod cancel_install;
 pub mod check_updates;
 pub mod choice;
 pub mod info;
@@ -14,6 +15,7 @@ use lb_rpc::CatalogEntry;
 pub const METHODS: &[CatalogEntry] = &[
     CatalogEntry::method::<list::EnginesList>(),
     CatalogEntry::method::<install::EnginesInstall>(),
+    CatalogEntry::method::<cancel_install::EnginesCancelInstall>(),
     CatalogEntry::method::<remove::EnginesRemove>(),
     CatalogEntry::method::<check_updates::EnginesCheckUpdates>(),
 ];

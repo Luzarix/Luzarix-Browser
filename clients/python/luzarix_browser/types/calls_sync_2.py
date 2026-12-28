@@ -5,16 +5,27 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 from .common_2 import Empty
+from .tracer import AtPointParams, DiffParams, DiffResult, NodeAtPoint, QueryParams
+from .tracer_2 import QueryResult, SnapshotParams, SnapshotResult, UnwatchParams, WatchParams, WatchResult
 from .transfer import Contact, ContactAddParams, ContactList, ContactRemoveParams, TransferIdentityInfo
 from .calls_sync import (
     SyncAutomationCalls, SyncClipboardCalls, SyncCookiesCalls, SyncDialogsCalls, SyncDownloadsCalls, SyncElementCalls,
     SyncEnginesCalls, SyncExtensionsCalls, SyncFingerprintCalls, SyncFramesCalls, SyncInputCalls, SyncNetworkCalls,
     SyncPagesCalls, SyncPermissionsCalls, SyncProfilesCalls, SyncProxiesCalls, SyncScriptCalls, SyncServiceCalls,
-    SyncSessionCalls, SyncStorageCalls, SyncStreamCalls, SyncTracerCalls,
+    SyncSessionCalls, SyncStorageCalls, SyncStreamCalls,
 )
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
+
+
+class SyncTracerCalls(Protocol):
+    def at_point(self, **params: Unpack[AtPointParams]) -> NodeAtPoint: ...
+    def diff(self, **params: Unpack[DiffParams]) -> DiffResult: ...
+    def query(self, **params: Unpack[QueryParams]) -> QueryResult: ...
+    def snapshot(self, **params: Unpack[SnapshotParams]) -> SnapshotResult: ...
+    def unwatch(self, **params: Unpack[UnwatchParams]) -> Empty: ...
+    def watch(self, **params: Unpack[WatchParams]) -> WatchResult: ...
 
 
 class SyncTransferContactsCalls(Protocol):

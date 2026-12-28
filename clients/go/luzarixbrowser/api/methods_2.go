@@ -2,6 +2,9 @@
 
 package api
 
+// MethodProxiesUpdate is `proxies.update`.
+var MethodProxiesUpdate = Method[ProxyUpdateParams, ProxyInfo]{"proxies.update"}
+
 // MethodScriptEvaluate is `script.evaluate`.
 var MethodScriptEvaluate = Method[EvaluateParams, EvaluateResult]{"script.evaluate"}
 
