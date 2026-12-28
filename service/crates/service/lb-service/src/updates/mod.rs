@@ -2,6 +2,7 @@
 //! `engine_updates` policy (`auto` installs, `notify` tells clients once per release, `off` never asks), and what
 //! decides which release a profile gets.
 
+pub(crate) mod arrival;
 mod install;
 mod releases;
 
@@ -24,6 +25,12 @@ use crate::service::Service;
 /// How often the service asks the channel.
 pub const CHECK_INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
 
+/// How soon a computer still without an engine asks again after a failure.
+const FIRST_AGAIN: Duration = Duration::from_secs(5 * 60);
+
+/// Detail of the error of a download that somebody ended.
+pub(crate) const CANCELLED: &str = "cancelled";
+
 /// Delay of the first check after the service starts.
 pub const FIRST_CHECK: Duration = Duration::from_secs(60);
 
@@ -32,6 +39,8 @@ pub const FIRST_CHECK: Duration = Duration::from_secs(60);
 pub struct Updates {
     channel: Mutex<Option<ReleaseChannel>>,
     pub(crate) installing: tokio::sync::Mutex<()>,
+    /// Where the installation under way stands, or how the last one ended.
+    pub(crate) arrival: arrival::Arrival,
     /// Ends the download that runs now.
     stop_download: Mutex<Option<oneshot::Sender<()>>>,
     /// Held while the list of withdrawn releases is compared and kept.
@@ -172,17 +181,33 @@ pub async fn apply_policy(service: &Arc<Service>) -> Result<Option<EngineVersion
     }
 }
 
-/// The update loop of `lbd`: the first check a minute after the start, then every six hours. Each round also removes the
-/// engines a newer one has replaced for every profile meanwhile.
+/// The update loop of `lbd`: the first check a minute after the start, at once on a computer without an engine, then
+/// every six hours. Each round also removes the engines a newer one has replaced for every profile meanwhile.
 pub async fn run(service: Arc<Service>) {
-    tokio::time::sleep(FIRST_CHECK).await;
-    loop {
-        if let Err(problem) = apply_policy(&service).await
-            && problem.problem != UpdateProblem::NoChannel
-        {
-            tracing::warn!(%problem, "engine update check");
-        }
-        tidy(&service).await;
-        tokio::time::sleep(CHECK_INTERVAL).await;
+    if !arrival::wants_first(&service) {
+        tokio::time::sleep(FIRST_CHECK).await;
     }
+    loop {
+        let pause = round(&service).await;
+        tidy(&service).await;
+        tokio::time::sleep(pause).await;
+    }
+}
+
+/// One round of the loop, and how long until the next one.
+async fn round(service: &Arc<Service>) -> Duration {
+    if arrival::wants_first(service)
+        && let Err(problem) = arrival::first_engine(service.clone()).await
+    {
+        tracing::warn!(problem = problem.message, "the first engine did not come");
+        // Somebody who ended the download asks for the next one.
+        let ended = problem.data.detail.as_deref() == Some(CANCELLED);
+        return if ended { CHECK_INTERVAL } else { FIRST_AGAIN };
+    }
+    if let Err(problem) = apply_policy(service).await
+        && problem.problem != UpdateProblem::NoChannel
+    {
+        tracing::warn!(%problem, "engine update check");
+    }
+    CHECK_INTERVAL
 }

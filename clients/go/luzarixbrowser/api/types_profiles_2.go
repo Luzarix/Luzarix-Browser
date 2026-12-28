@@ -4,21 +4,13 @@ package api
 
 // Types of `profiles`.
 
-// RunStatus: Run status of a profile.
-type RunStatus string
+// StartWait: What holds a start up.
+type StartWait string
 
-// Values of RunStatus.
+// Values of StartWait.
 const (
-	// Not running.
-	RunStatusStopped RunStatus = "stopped"
-	// Engine starting.
-	RunStatusStarting RunStatus = "starting"
-	// Running.
-	RunStatusRunning RunStatus = "running"
-	// Stopping cleanly.
-	RunStatusStopping RunStatus = "stopping"
-	// The engine stopped unexpectedly.
-	RunStatusCrashed RunStatus = "crashed"
+	// The engine is still being downloaded or unpacked (`engines.install_state`); the start goes on by itself.
+	StartWaitEngine StartWait = "engine"
 )
 
 // ProfileSummary: One row of a profile list.
@@ -41,6 +33,8 @@ type ProfileSummary struct {
 	Proxy *ProxyId `json:"proxy,omitzero"`
 	// Run status.
 	Status RunStatus `json:"status"`
+	// What a `starting` profile waits for before its engine host can start.
+	WaitingFor *StartWait `json:"waiting_for,omitzero"`
 	// Revision of `profile.json`.
 	Revision uint64 `json:"revision"`
 	// Handed over to another user; does not start until reclaimed.

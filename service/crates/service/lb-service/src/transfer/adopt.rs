@@ -13,6 +13,7 @@ use lb_transfer::import::StagedProfile;
 use super::sources::ProxyDocument;
 use crate::convert::summary_of;
 use crate::errors::{ApiResult, error, from_store};
+use crate::folders;
 use crate::holds::Use;
 use crate::service::Service;
 
@@ -86,7 +87,11 @@ pub fn adopt(
         .transpose()
         .map_err(|refusal| refusal.told("the profile runs here: stop it before updating it"))?;
     let mut profile = staged.profile.clone();
+    // The name of a folder no rule allows stays as it came.
+    let folder = folders::settled(service, profile.folder.clone());
+    profile.folder = folder.unwrap_or(profile.folder);
     if free_name(service, &mut profile)
+        || profile.folder != staged.profile.folder
         || profile.id != staged.profile.id
         || existing.is_some() && !replace
     {
@@ -113,6 +118,7 @@ pub fn adopt(
         .registry
         .set_creator(&adopted.id, Some(client))
         .map_err(from_store)?;
+    folders::keep(service, adopted.folder.as_ref(), client);
     let summary = summary_of(service, &adopted);
     publish(service, summary.clone(), replace, client);
     Ok(Some(summary))

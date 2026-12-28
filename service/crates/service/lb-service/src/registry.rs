@@ -64,9 +64,14 @@ impl Registry {
         known.unwrap_or(RunStatus::Stopped)
     }
 
-    /// Sets the run status of a profile.
-    pub fn set_status(&self, id: &ProfileId, status: RunStatus) {
-        locked(&self.runs).status.insert(*id, status);
+    /// Sets the run status of a profile. `problem`: why it does not run; it stays until the next start.
+    pub fn set_status(&self, id: &ProfileId, status: RunStatus, problem: Option<&str>) {
+        locked(&self.runs).set(id, status, problem);
+    }
+
+    /// Why the last start of a profile failed, or why it stopped on its own.
+    pub fn problem(&self, id: &ProfileId) -> Option<String> {
+        locked(&self.runs).problems.get(id).cloned()
     }
 
     /// Marks a profile as starting; refused while it runs or its files are in use.

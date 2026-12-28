@@ -24,7 +24,7 @@ pub struct ProfileListParams {
     /// Labels that must all match.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub labels: BTreeMap<String, String>,
-    /// Folder (exact).
+    /// Folder, by its name (upper and lower case do not matter).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub folder: Option<String>,
     /// Tags that must all be present.

@@ -74,6 +74,9 @@ var MethodEnginesCheckUpdates = Method[Empty, EngineUpdates]{"engines.check_upda
 // MethodEnginesInstall is `engines.install`.
 var MethodEnginesInstall = Method[EngineInstallParams, EngineInfo]{"engines.install"}
 
+// MethodEnginesInstallState is `engines.install_state`.
+var MethodEnginesInstallState = Method[Empty, EngineInstallState]{"engines.install_state"}
+
 // MethodEnginesList is `engines.list`.
 var MethodEnginesList = Method[Empty, EngineList]{"engines.list"}
 
@@ -106,6 +109,21 @@ var MethodFingerprintGenerate = Method[FingerprintRequest, GeneratedFingerprint]
 
 // MethodFingerprintValidate is `fingerprint.validate`.
 var MethodFingerprintValidate = Method[ValidateParams, ValidationReport]{"fingerprint.validate"}
+
+// MethodFoldersCreate is `folders.create`.
+var MethodFoldersCreate = Method[FolderCreateParams, FolderInfo]{"folders.create"}
+
+// MethodFoldersDelete is `folders.delete`.
+var MethodFoldersDelete = Method[FolderDeleteParams, FolderDeleted]{"folders.delete"}
+
+// MethodFoldersList is `folders.list`.
+var MethodFoldersList = Method[Empty, FolderList]{"folders.list"}
+
+// MethodFoldersRename is `folders.rename`.
+var MethodFoldersRename = Method[FolderRenameParams, FolderInfo]{"folders.rename"}
+
+// MethodFoldersSetColor is `folders.set_color`.
+var MethodFoldersSetColor = Method[FolderColorParams, FolderInfo]{"folders.set_color"}
 
 // MethodFramesClose is `frames.close`.
 var MethodFramesClose = Method[FramesCloseParams, Empty]{"frames.close"}
@@ -223,21 +241,3 @@ var MethodProfilesStop = Method[ProfileStopParams, ProfileInfo]{"profiles.stop"}
 
 // MethodProfilesUpdate is `profiles.update`.
 var MethodProfilesUpdate = Method[ProfileUpdateParams, ProfileInfo]{"profiles.update"}
-
-// MethodProxiesAdd is `proxies.add`.
-var MethodProxiesAdd = Method[ProxyAddParams, ProxyInfo]{"proxies.add"}
-
-// MethodProxiesCheck is `proxies.check`.
-var MethodProxiesCheck = Method[ProxyCheckParams, ProxyCheck]{"proxies.check"}
-
-// MethodProxiesDelete is `proxies.delete`.
-var MethodProxiesDelete = Method[ProxyDeleteParams, Empty]{"proxies.delete"}
-
-// MethodProxiesImport is `proxies.import`.
-var MethodProxiesImport = Method[ProxyImportParams, ProxyImportResult]{"proxies.import"}
-
-// MethodProxiesList is `proxies.list`.
-var MethodProxiesList = Method[ProxyListParams, ProxyList]{"proxies.list"}
-
-// MethodProxiesRotate is `proxies.rotate`.
-var MethodProxiesRotate = Method[ProxyRotateParams, ProxyCheck]{"proxies.rotate"}

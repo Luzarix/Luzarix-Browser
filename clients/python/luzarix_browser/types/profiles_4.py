@@ -2,13 +2,25 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING, Literal, TypedDict
 
 from .common_3 import MessageKey, ProfileId
-from .profiles_3 import WarningSource
+from .profiles_2 import ProfileSummary
 
 if TYPE_CHECKING:
     from typing_extensions import NotRequired
+
+
+# `profile.updated`: a profile was changed.
+class ProfileUpdated(TypedDict):
+    # The profile after the change.
+    profile: ProfileSummary
+    # Client whose call caused it; absent when the service itself did.
+    by: NotRequired[str | None]
+
+
+# What raised a warning.
+WarningSource = Literal["validator", "network", "engine"]
 
 
 # `profile.warning`: something the user should know about a profile.

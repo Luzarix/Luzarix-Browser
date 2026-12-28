@@ -2,9 +2,10 @@
 //! `method_not_found` and is not listed by `session.hello`.
 
 mod automation;
-mod engines;
+pub(crate) mod engines;
 mod extensions;
 mod fingerprint;
+mod folders;
 mod page;
 mod profiles;
 mod proxies;
@@ -22,6 +23,7 @@ use crate::service::Service;
 pub fn register_all(table: &mut MethodTable, service: &Arc<Service>) {
     service::register(table, service);
     profiles::register(table, service);
+    folders::register(table, service);
     proxies::register(table, service);
     engines::register(table, service);
     fingerprint::register(table, service);

@@ -108,6 +108,7 @@ async fn start(session: &Session, arguments: &Value) -> ToolOutput {
     }
     let deadline = Instant::now() + wait;
     loop {
+        let mut state = "is still starting";
         match session
             .call("profiles.get", json!({"profile": profile}))
             .await
@@ -118,15 +119,16 @@ async fn start(session: &Session, arguments: &Value) -> ToolOutput {
                     let problem = info["error"].as_str().unwrap_or("no reason given");
                     return ToolOutput::failure(format!("{profile} did not start: {problem}"));
                 }
+                _ if info["waiting_for"] == "engine" => {
+                    state = "waits for the browser engine, which is being downloaded; it opens by itself";
+                }
                 _ => {}
             },
             Err(failure) => return ToolOutput::failure(failure.0),
         }
         if Instant::now() >= deadline {
-            return ToolOutput::failure(format!(
-                "{profile} is still starting after {} s",
-                wait.as_secs()
-            ));
+            let waited = wait.as_secs();
+            return ToolOutput::failure(format!("{profile} {state} (after {waited} s)"));
         }
         tokio::time::sleep(START_POLL).await;
     }

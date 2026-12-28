@@ -18,7 +18,8 @@ pub fn zip_name(version: &str, build: u32) -> String {
     format!("luzarix-browser-engine-{version}-lb{build}-windows-x86_64.zip")
 }
 
-fn engine_zip(target: &Path) {
+/// `padding`: bytes more, for an archive as heavy as wanted.
+fn engine_zip(target: &Path, padding: usize) {
     let file = std::fs::File::create(target).expect("zip");
     let mut zip = zip::ZipWriter::new(file);
     let options = zip::write::SimpleFileOptions::default();
@@ -27,6 +28,11 @@ fn engine_zip(target: &Path) {
         .expect("write");
     zip.start_file("locales/en-US.pak", options).expect("entry");
     zip.write_all(b"fake locale").expect("write");
+    if padding > 0 {
+        let stored = options.compression_method(zip::CompressionMethod::Stored);
+        zip.start_file("resources.pak", stored).expect("entry");
+        zip.write_all(&vec![0x5a; padding]).expect("write");
+    }
     zip.finish().expect("finish");
 }
 
@@ -48,7 +54,7 @@ pub fn manifest(folder: &Path, base: &str, version: &str, build: u32) -> Value {
 
 /// Publishes a release of the test key that comes out now and reaches the profiles at `pace`.
 pub fn publish_now(folder: &Path, base: &str, version: &str, build: u32, pace: &str) {
-    engine_zip(&folder.join(zip_name(version, build)));
+    engine_zip(&folder.join(zip_name(version, build)), 0);
     let mut release = manifest(folder, base, version, build);
     let now = Timestamp(time::OffsetDateTime::now_utc());
     release["released_at"] = json!(now);
@@ -70,9 +76,18 @@ pub fn withdraw(folder: &Path, version: &str, build: u32, reason: &str) {
 
 /// Publishes a release signed with `seed` and lists it in `channel.json`; returns the manifest file name.
 pub fn publish(folder: &Path, base: &str, version: &str, build: u32, seed: &[u8; 32]) -> String {
-    engine_zip(&folder.join(zip_name(version, build)));
+    engine_zip(&folder.join(zip_name(version, build)), 0);
     let signed = lb_signing::sign(&manifest(folder, base, version, build), seed);
     write_manifest(folder, version, build, &signed)
+}
+
+/// Publishes a release of the test key with an archive of about `size` bytes that comes at `pace` bytes a second.
+pub fn publish_heavy(folder: &Path, base: &str, version: &str, size: usize, pace: usize) {
+    let name = zip_name(version, 1);
+    engine_zip(&folder.join(&name), size);
+    std::fs::write(folder.join(format!("{name}.paced")), pace.to_string()).expect("pace");
+    let signed = lb_signing::sign(&manifest(folder, base, version, 1), &RELEASE_SEED);
+    write_manifest(folder, version, 1, &signed);
 }
 
 /// Writes a manifest as it is and lists it in `channel.json`.

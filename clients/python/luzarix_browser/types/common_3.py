@@ -34,6 +34,10 @@ FingerprintRequest = TypedDict("FingerprintRequest", {
 })
 
 
+# Name of a folder: 1–128 characters, no line breaks.
+FolderName = str
+
+
 # Geolocation without fixed coordinates.
 GeolocationMode = Literal["auto", "block"]
 
@@ -126,6 +130,10 @@ class Noise(TypedDict):
 
 # Id of a page (tab) of a running profile, unique within the profile while it runs.
 PageId = str
+
+
+# Colour mark of a profile in the manager.
+ProfileColor = Literal["gray", "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"]
 
 
 # Identifier of a profile (UUID).

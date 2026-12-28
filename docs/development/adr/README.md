@@ -29,3 +29,5 @@ supersedes them.
 | [0020](0020-a-dense-hour-instead-of-a-day.md) | Before a release: every failure case with 100 starts and stops, then 70 dense minutes with 120 profiles, instead of 24 hours |
 | [0021](0021-an-engine-download-can-be-ended.md) | `engines.cancel_install` ends the download of an engine that runs now; the leaving of a client does not, because others may wait for the same one |
 | [0022](0022-a-visible-window-has-the-profile-s-screen.md) | Pages of a window on the desktop see the profile's screen too: the generator draws one the monitor can be, the service starts the host at its scale, the engine tells pages of it and keeps the window to it |
+| [0023](0023-folders-are-kept-by-themselves.md) | The service keeps the folders (name, colour) in a list of its own; `meta.folder` stays a name, compared without case; renaming and deleting a folder take its profiles along in one call |
+| [0024](0024-a-start-waits-for-its-engine.md) | A profile started before the first engine has arrived waits for it (`starting` with `waiting_for`) and opens by itself; `engines.install_state` says where the installation stands |

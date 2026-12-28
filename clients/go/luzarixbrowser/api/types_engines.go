@@ -67,7 +67,8 @@ type EngineInstallParams struct {
 	DevPath *FilePath `json:"dev_path,omitzero"`
 }
 
-// EngineInstallProgress: `engine.install_progress`: progress of `engines.install` or of an automatic update.
+// EngineInstallProgress: `engine.install_progress`: bytes received by `engines.install` or by an automatic
+// update. `engine.install_state` tells the rest: what is being done, and how it ended.
 type EngineInstallProgress struct {
 	// The version being installed.
 	Version EngineVersion `json:"version"`
@@ -75,6 +76,113 @@ type EngineInstallProgress struct {
 	DoneBytes uint64 `json:"done_bytes"`
 	// Bytes in all, when known.
 	TotalBytes *uint64 `json:"total_bytes,omitzero"`
+}
+
+// InstallStage: The stages of an installation.
+type InstallStage string
+
+// Values of InstallStage.
+const (
+	// Nothing is being installed.
+	InstallStageIdle InstallStage = "idle"
+	// The release channel is asked for the engine.
+	InstallStageChecking InstallStage = "checking"
+	// The engine is on its way; what arrives is compared with the signed manifest.
+	InstallStageDownloading InstallStage = "downloading"
+	// The engine is written to its folder.
+	InstallStageUnpacking InstallStage = "unpacking"
+	// The engine is there.
+	InstallStageInstalled InstallStage = "installed"
+	// It did not come (`error`).
+	InstallStageFailed InstallStage = "failed"
+)
+
+// ErrorKind: Stable name of an error.
+type ErrorKind string
+
+// Values of ErrorKind.
+const (
+	// The message is not valid JSON.
+	ErrorKindParseError ErrorKind = "parse_error"
+	// Not a valid request, or the first request of the connection is not `session.hello`.
+	ErrorKindInvalidRequest ErrorKind = "invalid_request"
+	// The service has no such method (`session.hello` lists the methods it has).
+	ErrorKindMethodNotFound ErrorKind = "method_not_found"
+	// The params do not match the method's schema or break a rule outside it.
+	ErrorKindInvalidParams ErrorKind = "invalid_params"
+	// A fault of the service; its log has the details.
+	ErrorKindInternalError ErrorKind = "internal_error"
+	// The profile's state does not allow it: not running, running, or handed over to another user.
+	ErrorKindInvalidState ErrorKind = "invalid_state"
+	// This service, engine or computer cannot do it (yet).
+	ErrorKindNotSupported ErrorKind = "not_supported"
+	// Another operation holds the profile; retry later.
+	ErrorKindBusy ErrorKind = "busy"
+	// No such profile, page, element, proxy, engine, download or contact.
+	ErrorKindNotFound ErrorKind = "not_found"
+	// No engine can run the profile, or the engine stopped answering.
+	ErrorKindEngineUnavailable ErrorKind = "engine_unavailable"
+	// The operation did not finish in time.
+	ErrorKindTimeout ErrorKind = "timeout"
+	// Not enough disk space, memory or handles.
+	ErrorKindResource ErrorKind = "resource"
+	// Versions do not match: API versions, or an engine older than the profile has already used.
+	ErrorKindIncompatible ErrorKind = "incompatible"
+	// A name is taken, a revision is stale, or the object is in use (`detail` says by what).
+	ErrorKindConflict ErrorKind = "conflict"
+	// The profile was created by another client (`detail` names it): repeat with `force`.
+	ErrorKindForceRequired ErrorKind = "force_required"
+	// The proxy cannot be reached or refused the connection; the engine never falls back to a direct connection.
+	ErrorKindProxyFailed ErrorKind = "proxy_failed"
+	// The validator found errors in the profile: repeat with `confirm_errors` to start it anyway.
+	ErrorKindValidationFailed ErrorKind = "validation_failed"
+	// A transfer file failed its checks: decryption, signature, hashes, limits or paths.
+	ErrorKindTransferRejected ErrorKind = "transfer_rejected"
+	// The page could not be loaded (`detail` carries the network error).
+	ErrorKindNavigationFailed ErrorKind = "navigation_failed"
+	// The element is hidden, covered, disabled or detached.
+	ErrorKindNotActionable ErrorKind = "not_actionable"
+	// The connection is not allowed (remote access without a valid token).
+	ErrorKindUnauthorized ErrorKind = "unauthorized"
+)
+
+// ErrorData: Details of an error.
+type ErrorData struct {
+	// Stable name of the error.
+	Kind ErrorKind `json:"kind"`
+	// Whether the same request may succeed when sent again.
+	Retryable bool `json:"retryable"`
+	// Machine-oriented detail: a member path, the other client's name, a network error.
+	Detail *string `json:"detail,omitzero"`
+}
+
+// ErrorObject: The `error` member of a failed response.
+type ErrorObject struct {
+	// JSON-RPC code of `data.kind`.
+	Code int32 `json:"code"`
+	// Human-readable English text; may change between versions.
+	Message string `json:"message"`
+	// Machine-readable details.
+	Data ErrorData `json:"data"`
+}
+
+// EngineInstallState: The installation of an engine.
+type EngineInstallState struct {
+	// Where it stands.
+	Stage InstallStage `json:"stage"`
+	// The engine; absent before the release channel has answered.
+	Version *EngineVersion `json:"version,omitzero"`
+	// Its Luzarix build number.
+	Build *uint32 `json:"build,omitzero"`
+	// Bytes of this stage done: received while `downloading`, written while `unpacking`.
+	DoneBytes uint64 `json:"done_bytes,omitzero"`
+	// Bytes of this stage in all, when known.
+	TotalBytes *uint64 `json:"total_bytes,omitzero"`
+	// No engine is installed: profiles that are started wait for this one.
+	Missing bool `json:"missing,omitzero"`
+	// Why it failed, as `engines.install` answers it (`failed`); the detail `cancelled`: somebody ended the
+	// download.
+	Error *ErrorObject `json:"error,omitzero"`
 }
 
 // EngineList: Result of `engines.list`.

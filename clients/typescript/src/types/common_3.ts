@@ -69,6 +69,9 @@ export interface Noise {
 /** Id of a page (tab) of a running profile, unique within the profile while it runs. */
 export type PageId = string;
 
+/** Colour mark of a profile in the manager. */
+export type ProfileColor = 'gray' | 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'purple' | 'pink';
+
 /** Identifier of a profile (UUID). */
 export type ProfileId = string;
 

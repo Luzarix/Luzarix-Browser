@@ -20,6 +20,9 @@ pub struct ProfileInfo {
     pub state: ProfileState,
     /// Run status.
     pub status: RunStatus,
+    /// What a `starting` profile waits for before its engine host can start.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waiting_for: Option<StartWait>,
     /// Client that created the profile.
     pub creator: String,
     /// Engine version running it.
@@ -85,6 +88,9 @@ pub struct ProfileSummary {
     pub proxy: Option<ProxyId>,
     /// Run status.
     pub status: RunStatus,
+    /// What a `starting` profile waits for before its engine host can start.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waiting_for: Option<StartWait>,
     /// Revision of `profile.json`.
     pub revision: u64,
     /// Handed over to another user; does not start until reclaimed.
@@ -110,4 +116,12 @@ pub enum RunStatus {
     Stopping,
     /// The engine stopped unexpectedly.
     Crashed,
+}
+
+/// What holds a start up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum StartWait {
+    /// The engine is still being downloaded or unpacked (`engines.install_state`); the start goes on by itself.
+    Engine,
 }

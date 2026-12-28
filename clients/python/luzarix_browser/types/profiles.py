@@ -122,10 +122,6 @@ class ExportResult(TypedDict):
     profiles: int
 
 
-# Name of a folder: 1–128 characters, no line breaks.
-FolderName = str
-
-
 # What to do with a profile that already exists.
 OnConflict = Literal["update", "copy"]
 
@@ -218,9 +214,9 @@ class ImportPreviewParams(TypedDict):
 Tag = str
 
 
-# Colour mark of a profile in the manager.
-ProfileColor = Literal["gray", "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"]
-
-
 # Run status of a profile.
 RunStatus = Literal["stopped", "starting", "running", "stopping", "crashed"]
+
+
+# What holds a start up.
+StartWait = Literal["engine"]

@@ -211,6 +211,9 @@ export interface FingerprintRequest {
   constraints?: Constraints;
 }
 
+/** Name of a folder: 1–128 characters, no line breaks. */
+export type FolderName = string;
+
 /** Geolocation without fixed coordinates. */
 export type GeolocationMode = 'auto' | 'block';
 

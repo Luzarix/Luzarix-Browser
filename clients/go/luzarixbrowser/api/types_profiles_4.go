@@ -4,6 +4,16 @@ package api
 
 // Types of `profiles`.
 
+// ProfileStopParams: Params of `profiles.stop`.
+type ProfileStopParams struct {
+	// The profile.
+	Profile ProfileSelector `json:"profile"`
+	// Act on a profile created by another client.
+	Force bool `json:"force,omitzero"`
+	// Time for a clean stop (30 s by default).
+	TimeoutMs *uint32 `json:"timeout_ms,omitzero"`
+}
+
 // ProfileUpdateParams: Params of `profiles.update`.
 type ProfileUpdateParams struct {
 	// The profile.

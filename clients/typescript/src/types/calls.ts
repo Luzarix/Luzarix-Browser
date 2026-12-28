@@ -15,7 +15,8 @@ import type {
   UploadParams,
 } from './element.ts';
 import type {
-  EngineInfo, EngineInstallCancelled, EngineInstallParams, EngineList, EngineRemoveParams, EngineUpdates,
+  EngineInfo, EngineInstallCancelled, EngineInstallParams, EngineInstallState, EngineList, EngineRemoveParams,
+  EngineUpdates,
 } from './engines.ts';
 import type {
   ExtensionInfo, ExtensionList, ExtensionUpdateParams, InstallParams, PackageList, PackageTarget, RemoveParams,
@@ -23,6 +24,10 @@ import type {
 import type {
   CatalogList, CatalogListParams, GeneratedFingerprint, ValidateParams, ValidationReport,
 } from './fingerprint.ts';
+import type {
+  FolderColorParams, FolderCreateParams, FolderDeleteParams, FolderDeleted, FolderInfo, FolderList,
+  FolderRenameParams,
+} from './folders.ts';
 import type { FramesCloseParams, FramesHandle, FramesOpenParams } from './frames.ts';
 import type {
   DragParams, KeyParams, MouseParams, MoveToParams, ScheduleParams, ScheduleResult, TextParams, TouchParams,
@@ -52,8 +57,6 @@ import type {
   RemoteAccessStatus, RemoteAccessToken, ServiceSettings, ServiceStatus, SettingsSetParams, ShutdownParams,
 } from './service.ts';
 import type { HelloParams, HelloResult } from './session.ts';
-import type { StorageClearParams } from './storage.ts';
-import type { StreamHandle, StreamStartParams, StreamStopParams, StreamTotals } from './stream.ts';
 
 export interface AutomationCdpCalls {
   disable(params: ProfileTarget): Promise<Empty>;
@@ -102,6 +105,7 @@ export interface EnginesCalls {
   cancel_install(): Promise<EngineInstallCancelled>;
   check_updates(): Promise<EngineUpdates>;
   install(params?: EngineInstallParams): Promise<EngineInfo>;
+  install_state(): Promise<EngineInstallState>;
   list(): Promise<EngineList>;
   remove(params: EngineRemoveParams): Promise<Empty>;
 }
@@ -127,6 +131,14 @@ export interface FingerprintCalls {
   catalog: FingerprintCatalogCalls;
   generate(params?: FingerprintRequest): Promise<GeneratedFingerprint>;
   validate(params: ValidateParams): Promise<ValidationReport>;
+}
+
+export interface FoldersCalls {
+  create(params: FolderCreateParams): Promise<FolderInfo>;
+  delete(params: FolderDeleteParams): Promise<FolderDeleted>;
+  list(): Promise<FolderList>;
+  rename(params: FolderRenameParams): Promise<FolderInfo>;
+  set_color(params: FolderColorParams): Promise<FolderInfo>;
 }
 
 export interface FramesCalls {
@@ -228,13 +240,4 @@ export interface ServiceCalls {
 
 export interface SessionCalls {
   hello(params: HelloParams): Promise<HelloResult>;
-}
-
-export interface StorageCalls {
-  clear(params: StorageClearParams): Promise<Count>;
-}
-
-export interface StreamCalls {
-  start(params: StreamStartParams): Promise<StreamHandle>;
-  stop(params: StreamStopParams): Promise<StreamTotals>;
 }

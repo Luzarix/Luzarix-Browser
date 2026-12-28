@@ -7,6 +7,7 @@ mod element;
 mod engines;
 mod extensions;
 mod fingerprint;
+mod folders;
 mod frames;
 mod input;
 mod locator;
@@ -35,6 +36,9 @@ pub(crate) enum Command {
     /// Device models: generate, validate, catalogue.
     #[command(subcommand)]
     Fingerprint(fingerprint::FingerprintCommand),
+    /// Folders of the profiles.
+    #[command(subcommand)]
+    Folders(folders::FolderCommand),
     /// Profile commands.
     #[command(subcommand)]
     Profiles(profiles::ProfileCommand),
@@ -87,6 +91,7 @@ impl Command {
             Command::Engines(command) => command.request(),
             Command::Extensions(command) => command.request(),
             Command::Fingerprint(command) => command.request(),
+            Command::Folders(command) => command.request(),
             Command::Profiles(command) => command.request(),
             Command::Proxies(command) => command.request(),
             Command::Service(command) => command.request(),

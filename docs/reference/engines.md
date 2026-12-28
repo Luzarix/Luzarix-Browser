@@ -74,15 +74,30 @@ manifest, not from the connection.
 4. A profile never runs on an engine release older than the highest one it has used (`state.json`,
    `highest_engine`): sites must not see the browser get younger. Such a start answers `incompatible`.
 5. Automatic updates are on by default (`service.settings`: `engine_updates` `auto`, `notify` or `off`). The service
-   asks the channel a minute after it starts and then every six hours; `notify` sends `engine.update_available` once
+   asks the channel a minute after it starts and then every six hours — at once while the computer has no engine, and
+   again after five minutes when that failed; `notify` sends `engine.update_available` once
    per release. A higher build of the installed version is an update too. Installs run one at a time and report
-   `engine.install_progress`. `engines.cancel_install` ends the download that runs now, whoever asked for it; nothing of
+   `engine.install_state` (and the download as `engine.install_progress`). `engines.cancel_install` ends the download that runs now, whoever asked for it; nothing of
    it stays, and an update the service wants itself is tried again at its next check.
 
 A local development build is installed as the channel `dev` (`engines.install {dev_path}`, `lbctl engines install
 --dev-path out/Default`); it is never signed and never offered to other users. The service registers the build where
 it was built (nothing is copied) and reads its version from the `<version>.manifest` file a Windows build writes next
 to `chrome.exe`; removing it removes only the registration.
+
+### Starts without an engine
+
+A profile that is started before the first engine has arrived waits for it: `profiles.start` answers `starting` with
+`waiting_for`: `engine`, the service fetches the engine if it does not do so already, and the profile opens by itself.
+All waiting profiles share one installation. `profiles.stop` ends the wait of one profile and the installation goes on;
+`engines.cancel_install` ends the installation, and every profile that waited is `stopped` with the reason, as after a
+download that failed. A start fails at once with `engine_unavailable` when there is nothing to wait for: no release
+channel, the `dev` engine, or a version that is not installed while no installation runs. When every engine that could
+serve was withdrawn, it fails with the detail `engine_withdrawn`.
+
+Why an installation failed is told by the detail of its error: `engine_download` (the channel or the file could not be
+reached), `engine_damaged` (signature, size, checksum or archive are not right), `engine_storage` (it could not be
+written), `engine_unpublished` (the channel has no such release for this computer and service), `cancelled`.
 
 ## Step by step
 

@@ -5,18 +5,24 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 from .common_2 import Empty
+from .stream import StreamHandle, StreamStartParams, StreamStopParams, StreamTotals
 from .tracer import AtPointParams, DiffParams, DiffResult, NodeAtPoint, QueryParams
 from .tracer_2 import QueryResult, SnapshotParams, SnapshotResult, UnwatchParams, WatchParams, WatchResult
 from .transfer import Contact, ContactAddParams, ContactList, ContactRemoveParams, TransferIdentityInfo
 from .calls_async import (
     AsyncAutomationCalls, AsyncClipboardCalls, AsyncCookiesCalls, AsyncDialogsCalls, AsyncDownloadsCalls,
-    AsyncElementCalls, AsyncEnginesCalls, AsyncExtensionsCalls, AsyncFingerprintCalls, AsyncFramesCalls,
-    AsyncInputCalls, AsyncNetworkCalls, AsyncPagesCalls, AsyncPermissionsCalls, AsyncProfilesCalls, AsyncProxiesCalls,
-    AsyncScriptCalls, AsyncServiceCalls, AsyncSessionCalls, AsyncStorageCalls, AsyncStreamCalls,
+    AsyncElementCalls, AsyncEnginesCalls, AsyncExtensionsCalls, AsyncFingerprintCalls, AsyncFoldersCalls,
+    AsyncFramesCalls, AsyncInputCalls, AsyncNetworkCalls, AsyncPagesCalls, AsyncPermissionsCalls, AsyncProfilesCalls,
+    AsyncProxiesCalls, AsyncScriptCalls, AsyncServiceCalls, AsyncSessionCalls, AsyncStorageCalls,
 )
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
+
+
+class AsyncStreamCalls(Protocol):
+    async def start(self, **params: Unpack[StreamStartParams]) -> StreamHandle: ...
+    async def stop(self, **params: Unpack[StreamStopParams]) -> StreamTotals: ...
 
 
 class AsyncTracerCalls(Protocol):
@@ -51,6 +57,7 @@ class AsyncApi:
     engines: "AsyncEnginesCalls"
     extensions: "AsyncExtensionsCalls"
     fingerprint: "AsyncFingerprintCalls"
+    folders: "AsyncFoldersCalls"
     frames: "AsyncFramesCalls"
     input: "AsyncInputCalls"
     network: "AsyncNetworkCalls"

@@ -118,9 +118,6 @@ type ExportResult struct {
 	Profiles uint32 `json:"profiles"`
 }
 
-// FolderName: Name of a folder: 1–128 characters, no line breaks.
-type FolderName = string
-
 // OnConflict: What to do with a profile that already exists.
 type OnConflict string
 
@@ -226,5 +223,19 @@ type ImportPreviewParams struct {
 // Tag: A tag: 1–64 characters, no spaces at the ends, no line breaks.
 type Tag = string
 
-// ProfileColor: Colour mark of a profile in the manager.
-type ProfileColor = string
+// RunStatus: Run status of a profile.
+type RunStatus string
+
+// Values of RunStatus.
+const (
+	// Not running.
+	RunStatusStopped RunStatus = "stopped"
+	// Engine starting.
+	RunStatusStarting RunStatus = "starting"
+	// Running.
+	RunStatusRunning RunStatus = "running"
+	// Stopping cleanly.
+	RunStatusStopping RunStatus = "stopping"
+	// The engine stopped unexpectedly.
+	RunStatusCrashed RunStatus = "crashed"
+)
