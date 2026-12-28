@@ -101,10 +101,7 @@ async fn starts_wait_for_the_engine_and_go_on_by_themselves() {
         ok(&mut calls, 7, "profiles.stop", json!({"profile": name})).await;
     }
     let requests = bench.channel.requests.load(Ordering::Relaxed);
-    assert_eq!(
-        requests, 3,
-        "the list, the manifest and one archive for all"
-    );
+    assert_eq!(requests, 2, "the list and one archive for all");
 }
 
 #[tokio::test(flavor = "multi_thread")]
