@@ -10,6 +10,7 @@ import { useToast } from "@/shared/ui/toaster";
 import { DataTab } from "./data-tab";
 import { ExtensionsTab } from "./extensions-tab";
 import { FingerprintTab } from "./fingerprint-tab";
+import type { Folder } from "../folders/list";
 import { OverviewTab } from "./overview-tab";
 import { NetworkTab, StartTab } from "./settings-tabs";
 import { useEditor, type Editor } from "./use-editor";
@@ -17,6 +18,7 @@ import { useEditor, type Editor } from "./use-editor";
 interface EditorDialogProps {
   /** The profile to edit; null closes the editor. */
   id: string | null;
+  folders: Folder[];
   onClose: () => void;
 }
 
@@ -29,7 +31,7 @@ const TABS = [
   { value: "extensions", icon: Puzzle },
 ];
 
-function Body({ editor }: { editor: Editor }) {
+function Body({ editor, folders }: { editor: Editor; folders: Folder[] }) {
   const { t } = useI18n();
   const [tab, setTab] = React.useState("overview");
   if (!editor.draft) {
@@ -38,7 +40,7 @@ function Body({ editor }: { editor: Editor }) {
   }
   return (
     <Tabs value={tab} onValue={setTab} tabs={TABS.map((each) => ({ ...each, label: t(`editor.tab_${each.value}`) }))} className="flex-1">
-      <TabPanel value="overview"><OverviewTab editor={editor} /></TabPanel>
+      <TabPanel value="overview"><OverviewTab editor={editor} folders={folders} /></TabPanel>
       <TabPanel value="fingerprint"><FingerprintTab editor={editor} /></TabPanel>
       <TabPanel value="network"><NetworkTab editor={editor} /></TabPanel>
       <TabPanel value="data"><DataTab editor={editor} /></TabPanel>
@@ -71,7 +73,7 @@ function Footer({ editor, onClose }: { editor: Editor; onClose: () => void }) {
 /** The profile editor: Overview, Fingerprint (each field generated or fixed by hand), Network,
  * Data (cookies and stored data of a running profile), Start, Extensions (changed at once). Only the changed sections
  * are saved, at the revision the editor read. */
-export function EditorDialog({ id, onClose }: EditorDialogProps) {
+export function EditorDialog({ id, folders, onClose }: EditorDialogProps) {
   const { t } = useI18n();
   const confirm = useConfirm();
   const editor = useEditor(id);
@@ -92,7 +94,7 @@ export function EditorDialog({ id, onClose }: EditorDialogProps) {
       icon={Fingerprint}
       footer={<Footer editor={editor} onClose={onClose} />}
     >
-      <Body editor={editor} />
+      <Body editor={editor} folders={folders} />
     </Dialog>
   );
 }

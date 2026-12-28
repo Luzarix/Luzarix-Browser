@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProfileRow, ProfileSummary } from "@/shared/api/types";
-import { applyFilter, folderCounts, NO_FILTER } from "./filters";
+import { applyFilter, NO_FILTER } from "./filters";
 import { draftNames, nextName } from "./names";
 import { clickRow, EMPTY_SELECTION, keepOnly, toggleAll } from "./selection";
 import { applyNotices, fromList, namesUnknownProxy, sortedRows } from "./store";
@@ -56,14 +56,11 @@ describe("filters", () => {
 
   it("narrows by folder, status, OS and words", () => {
     expect(applyFilter(rows, { ...NO_FILTER, folder: { kind: "folder", name: "Shops" } })).toHaveLength(2);
+    expect(applyFilter(rows, { ...NO_FILTER, folder: { kind: "folder", name: "SHOPS" } })).toHaveLength(2);
     expect(applyFilter(rows, { ...NO_FILTER, folder: { kind: "root" } }).map((r) => r.id)).toEqual(["c"]);
     expect(applyFilter(rows, { ...NO_FILTER, status: "running" }).map((r) => r.id)).toEqual(["b"]);
     expect(applyFilter(rows, { ...NO_FILTER, os: "macos" }).map((r) => r.id)).toEqual(["c"]);
     expect(applyFilter(rows, { ...NO_FILTER, search: "shop EU" }).map((r) => r.id)).toEqual(["a"]);
-  });
-
-  it("counts folders", () => {
-    expect(folderCounts(rows)).toEqual({ folders: [{ name: "Shops", count: 2 }], root: 1 });
   });
 });
 

@@ -10,7 +10,8 @@ interface BulkBarProps {
   onAll: () => void;
   onStart: () => void;
   onStop: () => void;
-  onMove: () => void;
+  /** Asks where the selected profiles go: a menu at the button. */
+  onMove: (anchor: DOMRect) => void;
   onProxy: () => void;
   onTransfer: () => void;
   onExtension: () => void;
@@ -20,7 +21,7 @@ interface BulkBarProps {
 
 /** An action whose name stands beside its icon only where the bar has room for all the names. */
 function Action({ icon: Icon, label, danger, testId, keys, onClick }: {
-  icon: React.ComponentType; label: string; danger?: boolean; testId?: string; keys?: string; onClick: () => void;
+  icon: React.ComponentType; label: string; danger?: boolean; testId?: string; keys?: string; onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }) {
   return (
     <Button size="sm" variant={danger ? "destructive" : "secondary"} data-testid={testId} aria-label={label} title={keys ? `${label} (${keys})` : label} onClick={onClick}
@@ -58,7 +59,7 @@ export function BulkBar({ count, shown, onAll, onStart, onStop, onMove, onProxy,
         <Button size="sm" variant="secondary" aria-label={t("action.stop")} title={t("action.stop")} onClick={onStop}>
           <Square className="fill-current" /><span className="hidden @min-[720px]:inline">{t("action.stop")}</span>
         </Button>
-        <Action icon={FolderInput} label={t("action.move")} onClick={onMove} />
+        <Action icon={FolderInput} label={t("action.move")} testId="bulk-move" onClick={(event) => onMove(event.currentTarget.getBoundingClientRect())} />
         <Action icon={Globe} label={t("action.proxy")} onClick={onProxy} />
         <Action icon={Puzzle} label={t("action.extension")} testId="bulk-extension" onClick={onExtension} />
         <Action icon={FileOutput} label={t("action.transfer")} onClick={onTransfer} />

@@ -1,6 +1,7 @@
 /** Folders, search and filters of the profile table. Pure functions. */
 
 import type { OsName, ProfileRow } from "@/shared/api/types";
+import { folderKey } from "./folders/list";
 import { isActive } from "./store";
 
 /** All profiles, the ones without a folder, or one folder. */
@@ -25,7 +26,7 @@ export function isNarrowed(filter: Filter): boolean {
 function inFolder(row: ProfileRow, folder: FolderChoice): boolean {
   if (folder.kind === "all") return true;
   if (folder.kind === "root") return !row.folder;
-  return row.folder === folder.name;
+  return row.folder !== undefined && folderKey(row.folder) === folderKey(folder.name);
 }
 
 function matches(row: ProfileRow, words: string[]): boolean {
@@ -44,22 +45,4 @@ export function applyFilter(rows: ProfileRow[], filter: Filter): ProfileRow[] {
       (filter.os === "all" || row.os === filter.os) &&
       matches(row, words),
   );
-}
-
-export interface FolderCount {
-  name: string;
-  count: number;
-}
-
-/** Folder names with their profile counts (ordered by name), and the count of profiles without a folder. */
-export function folderCounts(rows: ProfileRow[]): { folders: FolderCount[]; root: number } {
-  const counts = new Map<string, number>();
-  let root = 0;
-  for (const row of rows) {
-    if (row.folder) counts.set(row.folder, (counts.get(row.folder) ?? 0) + 1);
-    else root += 1;
-  }
-  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
-  const folders = [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => collator.compare(a.name, b.name));
-  return { folders, root };
 }

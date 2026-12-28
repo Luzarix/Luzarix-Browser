@@ -35,6 +35,10 @@
   textarea {
     user-select: text;
   }
+  /* Profiles on their way to a folder. */
+  body[data-dragging] * {
+    cursor: grabbing !important;
+  }
   ::selection {
     background: color-mix(in oklab, var(--lx-blue-500) 45%, transparent);
     color: #fff;
