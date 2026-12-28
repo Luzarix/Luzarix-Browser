@@ -1,15 +1,12 @@
 """What one browser shows a page and a server (`drift_check.py`): every surface's probe and those of
-`engine/tests/drift` in every kind of page and worker, the headers of its requests, its TLS and QUIC client hellos. The
-same visit for Google's Chrome and for the engine, which opens a profile as the service does. The profile claims to be
-Google Chrome on the Windows of this computer, every other surface is left to Chrome's own value: whatever differs is
-the engine's doing.
+`engine/tests/drift` in every kind of page and worker, the windows a page opens, the headers of its requests, its TLS
+and QUIC client hellos. The same visit for Google's Chrome and for the engine, which opens a profile as the service does
+(`drift_models.py` says which).
 """
 
 from __future__ import annotations
 
 import functools
-import json
-import platform
 import shutil
 import socket
 import struct
@@ -22,17 +19,16 @@ import client_hello
 import common
 import widevine_fetch
 from engine_session import Pages, Session
+from drift_windows import SWITCH, windows
 from lbc_host import Host, Route
-from report_rows import COVERAGE
-from surfaces_run import ACCEPT_CH, CONTEXTS, PROFILE, SURFACES, served_pages, tell_missing
+from surfaces_run import ACCEPT_CH, CONTEXTS, PROFILE, served_pages, tell_missing
 from work_folder import work_folder
 
 PROBES = common.ENGINE / "tests" / "drift"
-WINDOW = "--window-size=1280,800"
+SWITCHES = ["--start-maximized", SWITCH]   # most people's window fills the screen
 REPORT_WAIT_S = 240
 HELLO_WAIT_S = 30
 TRIES = 3
-NAMED = {"user_agent", "client_hints"}   # the surfaces that make the engine Google Chrome
 HELLOS = 3   # over each of TCP and QUIC: a field Chrome draws anew each time shows itself
 
 
@@ -43,25 +39,21 @@ def widevine(chrome: str) -> Path:
 
 
 class ProfileSession:
-    """The engine with one new profile, started over `lbc/1` as the service does. Its model names a device, but only the
-    name of the browser and of this Windows is used, and PlayReady where Chrome offers it here (`films`): for the rest
-    the pages see Chrome's own values and all else a profile of ours has."""
+    """The engine with one new profile of a `model`, started over `lbc/1` as the service does."""
 
-    def __init__(self, exe: Path, films: bool = False):
-        self.kept = NAMED | ({"eme"} if films else set())
+    def __init__(self, exe: Path, model: dict):
+        self.model = model
         self.folder = work_folder("lb-drift-")
         self.route = Route()
         self.cdm = widevine(widevine_fetch.chrome_version(exe))
-        self.host = Host(exe, self.folder / "host", args=["--luzarix-window=visible", WINDOW], route=self.route)
+        scale = model["device"]["screens"][0]["dpr"]
+        args = [SWITCH, f"--force-device-scale-factor={scale}"] if model["device"].get("window") else SWITCHES
+        self.host = Host(exe, self.folder / "host", args=["--luzarix-window=visible", *args], route=self.route)
 
     def start(self, url: str) -> None:
-        model = json.loads((SURFACES / "models" / "windows10-gtx1650.json").read_text(encoding="utf-8"))
-        build = platform.version().split(".")[-1]
-        model["device"]["os"].update(version="11" if int(build) >= 22000 else "10", build=build)
-        model["disabled_surfaces"] = sorted(set(COVERAGE) - self.kept)
         shutil.copytree(self.cdm, self.folder / "host" / "WidevineCdm" / self.cdm.name)   # as the service lays it there
         self.host.start()
-        self.host.open(PROFILE, model, self.folder / "user-data", [url], restore_session=False,
+        self.host.open(PROFILE, self.model, self.folder / "user-data", [url], restore_session=False,
                        settings={"window_mode": "visible"})
 
     def stop(self) -> None:
@@ -170,7 +162,7 @@ def hellos(exe: Path, switches: list[str]) -> dict:
             f"fetch('https://localhost:{plain}/' + n).catch(() => 0);"
             f"fetch('https://localhost:{quic}/' + n).catch(() => 0); }}, 700);</script>")
     server = Pages({"/": page.encode()})
-    session = Session(exe, [WINDOW, "--enable-quic", f"--origin-to-force-quic-on=localhost:{quic}", *switches])
+    session = Session(exe, [*SWITCHES, "--enable-quic", f"--origin-to-force-quic-on=localhost:{quic}", *switches])
     try:
         session.start(server.url("/"))
         end = time.monotonic() + HELLO_WAIT_S
@@ -183,19 +175,30 @@ def hellos(exe: Path, switches: list[str]) -> dict:
     return {**listener.hellos, "failed": listener.failed}
 
 
+def unanswered(contexts: dict[str, dict]) -> list[str]:
+    """The probes that did not finish in their time (`harness/run.js`): on a busy computer they say nothing."""
+    return [f"{context}/{name}" for context, results in contexts.items() for name, result in results.items()
+            if result == {"error": "timeout"}]
+
+
 def observe(exe: Path, switches: list[str], visits: int,
             opened: Callable[[], ProfileSession] | None = None) -> list[dict]:
     """Several visits, by `opened` or by a plain start: what differs between two visits of one browser says nothing
     about another one."""
+    def session() -> Session | ProfileSession:
+        return opened() if opened else Session(exe, [*SWITCHES, *switches])
+
     seen: list[dict] = []
     for _ in range(visits * TRIES):
         started = time.monotonic()
-        session = opened() if opened else Session(exe, [WINDOW, *switches])
-        visit = {**pages(session), "hellos": hellos(exe, switches)}
-        whole = len(visit["contexts"]) == len(CONTEXTS) and visit["hellos"]["tls"] and visit["hellos"]["quic"]
+        visit = {**pages(session()), "hellos": hellos(exe, switches)}
+        visit["contexts"].setdefault("main", {})["windows"] = windows(session())
+        late = unanswered(visit["contexts"])
+        whole = (len(visit["contexts"]) == len(CONTEXTS) and visit["hellos"]["tls"] and visit["hellos"]["quic"]
+                 and not late)
         common.log(f"{exe}: {len(visit['contexts'])} contexts, {len(visit['hellos']['tls'])} + "
                    f"{len(visit['hellos']['quic'])} hellos, failed {visit['hellos']['failed']}, "
-                   f"{time.monotonic() - started:.0f} s{'' if whole else ': not whole, once more'}")
+                   f"{time.monotonic() - started:.0f} s{'' if whole else f': not whole {late}, once more'}")
         seen += [visit] if whole else []
         if len(seen) == visits:
             return seen

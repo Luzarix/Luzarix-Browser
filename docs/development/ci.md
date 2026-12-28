@@ -157,7 +157,9 @@ we know. So an engine is released only after two comparisons whose every finding
   ungoogled-chromium and Google's launches.
 - **The behaviour** (`drift_check.py`, on the built engine): Google Chrome of the same version, the one people have, and
   the engine visit the same pages. The engine has a profile that claims to be Google Chrome on this Windows and leaves
-  every other surface to Chrome's own value. It tells where the engine answers otherwise than Google Chrome. Chrome for
+  every other surface to Chrome's own value. It tells where the engine answers otherwise than Google Chrome. A second
+  profile describes this very computer, made of Google Chrome's answers on it, with every surface in the engine's hands:
+  where it answers otherwise, putting a profile's values in the computer's place leaves a trace. Chrome for
   Testing would not do here: it has no Google branding, so what only Google Chrome does (the built-in keys of sites,
   PlayReady) is missing there as it is in Chromium. For where Chrome's own answer changed at a place a profile's value
   stands in, Chrome for Testing of this version and of the one before visit the pages too: Google gives out no older

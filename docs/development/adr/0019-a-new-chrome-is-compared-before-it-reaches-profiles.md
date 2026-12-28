@@ -33,15 +33,22 @@ every kind of worker, CSS properties), the switches of web features, and the wat
 
 **2. How the built engine behaves.** `engine/build/drift_check.py` runs Google Chrome of the same version and the engine side by
 side on one machine, with the same probes in every context, and Chrome for Testing of this version and the one before.
-Two kinds of findings:
+Three kinds of findings:
    - the engine, opened with a profile whose surfaces are all left to Chrome's own values, answers otherwise than Google
      Chrome, and `engine/fingerprint/known.json` does not explain it;
+   - the engine, opened with a profile that describes this very computer, answers otherwise than Google Chrome on it. The
+     profile is made of what Chrome has just answered, and every surface is in the engine's hands: a difference is a trace
+     the engine leaves where it puts a profile's values in place of the computer's;
    - Chrome answers otherwise than its last version **where the engine puts a value of the profile in place of Chrome's**.
      This is the second case above, and the reason for running the older Chrome as well.
 
 Until 2026-12-28 Chrome for Testing stood on both sides. It is built without Google's branding, as the engine is, and so
 the comparison could not see what only the branding switches on. A site did: version 0.1.0 opened a site whose key
 Google Chrome refuses. The browser to be like is the one people have, so that one is compared now.
+
+The profile of this computer was added on the same day. A page that opened a popup without a size got one as large as
+the screen, where Chrome makes it as large as the window before it: with the surface switched off nothing was wrong, and
+so the first comparison was blind to it.
 
 Google changes running Chromes without a new version too, through its field trials. The workflow `launch-watch` compares
 them with the engine once a day and opens an issue when every Chrome has something the engine lacks.
