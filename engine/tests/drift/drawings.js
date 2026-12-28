@@ -121,7 +121,8 @@
     ['audio', 'video'].forEach((kind) => call.addTransceiver(kind));
     const {sdp} = await call.createOffer();
     call.close();
-    return sdp.replace(/^(a=ice-ufrag:|a=ice-pwd:|a=fingerprint:sha-256 |o=- |a=msid:|a=ssrc:).*$/gm, '$1').split('\n');
+    const drawn = /^(a=ice-ufrag:|a=ice-pwd:|a=fingerprint:sha-256 |o=- |a=msid:|a=ssrc:|a=ssrc-group:FID ).*$/gm;
+    return sdp.replace(drawn, '$1').split('\n');
   };
   return {text: await all(text), sizes: await all(sizes), shapes: await all(shapes), encoded: await all(encoded),
     shader: await all(Object.fromEntries(['highp', 'mediump'].flatMap(

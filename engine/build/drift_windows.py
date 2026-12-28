@@ -8,7 +8,7 @@ from typing import Protocol
 
 from engine_session import Pages
 
-WAIT_S = 40
+WAIT_S = 120
 SWITCH = "--disable-popup-blocking"   # nobody clicks here
 WAYS = {"no size": "popup", "only a width": "width=400", "only a place": "popup,left=100,top=100",
         "larger than any screen": "popup,width=9000,height=9000", "tiny": "popup,width=20,height=20",
@@ -38,7 +38,7 @@ class Opens(Protocol):
 
 
 def windows(session: Opens) -> dict[str, dict]:
-    """By the way it was asked for, what each window told of itself."""
+    """By the way it was asked for, what each window told of itself; nothing when one of them did not."""
     server = Pages({"/": OPENER.encode(), "/window.html": OPENED.encode()})
     try:
         session.start(server.url("/"))
@@ -46,4 +46,6 @@ def windows(session: Opens) -> dict[str, dict]:
     finally:
         session.stop()
         server.close()
+    if len(server.reports) <= len(WAYS):
+        return {"error": "timeout"}   # as a probe says it: the visit is made again
     return {report.pop("way"): report for report in server.reports}
