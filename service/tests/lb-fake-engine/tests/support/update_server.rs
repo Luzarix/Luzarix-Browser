@@ -1,4 +1,5 @@
-//! A test release channel: a tiny HTTP/1.1 server on loopback serving the files of a folder.
+//! A test release channel: a tiny HTTP/1.1 server on loopback serving the files of a folder. A file with a neighbour
+//! `<name>.stalled` comes halfway and stays there.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -70,6 +71,11 @@ async fn answer(mut stream: tokio::net::TcpStream, folder: PathBuf) {
                 body.len()
             )
             .into_bytes();
+            if folder.join(format!("{path}.stalled")).exists() {
+                bytes.extend_from_slice(&body[..body.len() / 2]);
+                let _ = stream.write_all(&bytes).await;
+                return std::future::pending().await;
+            }
             bytes.extend_from_slice(&body);
             bytes
         }

@@ -154,19 +154,21 @@ pub async fn install_release(
     let mut last_reported = 0u64;
     let events = service.events.clone();
     let reported = manifest.version.clone();
+    let progress = move |done, total| {
+        if done - last_reported >= 1 << 20 || Some(done) == total {
+            last_reported = done;
+            events.publish(&EngineInstallProgress {
+                version: reported.clone(),
+                done_bytes: done,
+                total_bytes: total,
+            });
+        }
+    };
+    let stop = service.updates.download_stop();
     let install = service
         .runtime
         .engines
-        .install_release(&channel, manifest, move |done, total| {
-            if done - last_reported >= 1 << 20 || Some(done) == total {
-                last_reported = done;
-                events.publish(&EngineInstallProgress {
-                    version: reported.clone(),
-                    done_bytes: done,
-                    total_bytes: total,
-                });
-            }
-        })
+        .install_release(&channel, manifest, progress, stop)
         .await?;
     prune(service);
     crate::components::engine_installed(service);

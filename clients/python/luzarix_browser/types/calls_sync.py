@@ -16,7 +16,9 @@ from .element import (
     ClickParams, ElementBox, ElementScreenshotParams, ElementTarget, SelectParams, SelectResult, TypeParams,
     UploadParams,
 )
-from .engines import EngineInfo, EngineInstallParams, EngineList, EngineRemoveParams, EngineUpdates
+from .engines import (
+    EngineInfo, EngineInstallCancelled, EngineInstallParams, EngineList, EngineRemoveParams, EngineUpdates,
+)
 from .extensions import (
     ExtensionInfo, ExtensionList, ExtensionUpdateParams, InstallParams, PackageList, PackageTarget, RemoveParams,
 )
@@ -47,8 +49,6 @@ from .service import (
 from .session import HelloParams, HelloResult
 from .storage import StorageClearParams
 from .stream import StreamHandle, StreamStartParams, StreamStopParams, StreamTotals
-from .tracer import AtPointParams, DiffParams, DiffResult, NodeAtPoint, QueryParams
-from .tracer_2 import QueryResult, SnapshotParams, SnapshotResult, UnwatchParams, WatchParams, WatchResult
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
@@ -97,6 +97,7 @@ class SyncElementCalls(Protocol):
 
 
 class SyncEnginesCalls(Protocol):
+    def cancel_install(self) -> EngineInstallCancelled: ...
     def check_updates(self) -> EngineUpdates: ...
     def install(self, **params: Unpack[EngineInstallParams]) -> EngineInfo: ...
     def list(self) -> EngineList: ...
@@ -232,12 +233,3 @@ class SyncStorageCalls(Protocol):
 class SyncStreamCalls(Protocol):
     def start(self, **params: Unpack[StreamStartParams]) -> StreamHandle: ...
     def stop(self, **params: Unpack[StreamStopParams]) -> StreamTotals: ...
-
-
-class SyncTracerCalls(Protocol):
-    def at_point(self, **params: Unpack[AtPointParams]) -> NodeAtPoint: ...
-    def diff(self, **params: Unpack[DiffParams]) -> DiffResult: ...
-    def query(self, **params: Unpack[QueryParams]) -> QueryResult: ...
-    def snapshot(self, **params: Unpack[SnapshotParams]) -> SnapshotResult: ...
-    def unwatch(self, **params: Unpack[UnwatchParams]) -> Empty: ...
-    def watch(self, **params: Unpack[WatchParams]) -> WatchResult: ...
