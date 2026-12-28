@@ -115,7 +115,12 @@ async function renaming(cdp, ids) {
 }
 
 async function moving(cdp, shot, ids, t) {
-  if (!(await evaluate(cdp, `!!${one("bulk-move")}`))) for (const id of ids.slice(1)) await click(cdp, row(id));
+  // While a folder is renamed its profiles are not in the list for a moment.
+  for (const id of ids.slice(1)) {
+    await middle(cdp, row(id));
+    if (!(await evaluate(cdp, `${row(id)}.closest('[role=row]').getAttribute('aria-selected') === 'true'`))) await click(cdp, row(id));
+  }
+  await until(cdp, "document.querySelectorAll('[role=row][aria-selected=true]').length === 2");
   await click(cdp, one("bulk-move"));
   await until(cdp, `!!${item(t["folders.new"])}`);
   await sleep(200);
