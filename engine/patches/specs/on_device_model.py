@@ -1,4 +1,4 @@
-"""The anchored edits of `ai/on-device-model.patch` (row 37, WU-B2-22): every Gemini Nano API of a profile answers as
+"""The anchored edits of `ai/on-device-model.patch` (row 37): every Gemini Nano API of a profile answers as
 Chrome 159 does on the profile's claimed hardware ("downloadable", or "unavailable: not eligible"), and a create
 request where the model is downloadable waits for its download as in Chrome."""
 
@@ -11,8 +11,8 @@ from anchored import include_after  # noqa: E402
 PATCH = "luzarix/20-fingerprint/ai/on-device-model.patch"
 
 AVAILABILITY = (
-    "  // Luzarix: the on-device model as the profile's claimed hardware makes it\n"
-    "  // (WU-B2-22).\n"
+    "  // Luzarix: the on-device model as the claimed hardware of the profile\n"
+    "  // makes it.\n"
     "  if (const auto claimed =\n"
     "          luzarix::hooks::OnDeviceModelAvailability(browser_context_)) {\n"
     "    std::move(callback).Run(*claimed);\n"
@@ -22,7 +22,7 @@ AVAILABILITY = (
 
 TAKE = (
     "  // Luzarix: where the claimed hardware may download the model, the request\n"
-    "  // waits for the download as in Chrome (WU-B2-22).\n"
+    "  // waits for the download as in Chrome.\n"
     "  if (luzarix::hooks::TakeOnDeviceModelCreate(browser_context_, client,\n"
     "                                              monitor)) {\n"
     "    return;\n"

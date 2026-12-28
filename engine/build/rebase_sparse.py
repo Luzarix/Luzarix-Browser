@@ -1,4 +1,4 @@
-"""A sparse source tree of another Chromium version for a rebase rehearsal (WU-A-09): only the files the Luzarix series
+"""A sparse source tree of another Chromium version for a rebase rehearsal: only the files the Luzarix series
 touches, taken from that version's source tarball and brought to the state the base stage gives them — the hunks of
 the ungoogled-chromium patches for these files, then domain substitution. Needs a few hundred MB instead of a full
 tree (~150 GB with a build).

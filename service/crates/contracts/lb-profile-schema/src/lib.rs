@@ -3,7 +3,7 @@
 //! A profile (`profile.json`, [`Profile`]) holds the device model, the seed and the settings of one browser
 //! profile; its state (`state.json`, [`ProfileState`]) holds the values the service resolved for it; the validator
 //! reports its findings as a [`ValidationReport`]. These types are the contract: the JSON Schema
-//! `docs/profile.schema.json` is generated from them ([`profile_schema`]) and every reader and writer of profile files
+//! `docs/reference/profile.schema.json` is generated from them ([`profile_schema`]) and every reader and writer of profile files
 //! uses them. The crate has no I/O and no logic beyond (de)serialisation.
 //!
 //! Format rules a type cannot express (number ranges, string patterns) live in the schema; readers validate a file
@@ -43,5 +43,5 @@ pub use state::ProfileState;
 pub use timestamp::Timestamp;
 pub use validation::ValidationReport;
 
-/// Version of the contract that `docs/profile.md` describes (major `1` is the `lbp/1` in the file tag).
+/// Version of the contract that `docs/reference/profile.md` describes (major `1` is the `lbp/1` in the file tag).
 pub const CONTRACT_VERSION: &str = "1.0";

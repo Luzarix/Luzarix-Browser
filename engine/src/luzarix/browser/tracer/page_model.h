@@ -29,7 +29,8 @@ struct PageContext {
   size_t max_nodes = 0;
 };
 
-// The lbt/1 page model (docs/tracer.md) of |tree| with the frames' details.
+// The lbt/1 page model (docs/reference/tracer.md) of |tree| with the frames'
+// details.
 base::DictValue PageModel(const ContentTree& tree,
                           const std::vector<FrameDetails>& details,
                           const PageContext& context);

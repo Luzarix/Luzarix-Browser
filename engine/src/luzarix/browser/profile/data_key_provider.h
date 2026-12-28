@@ -30,7 +30,7 @@ inline constexpr char kDataKeyTag[] = "l10";
 // encrypts; the others still decrypt values written before it existed.
 inline constexpr size_t kDataKeyPrecedence = 20;
 
-// The profile's data key (plan §4.4, §4.6): cookies, passwords and tracked
+// The profile's data key: cookies, passwords and tracked
 // preferences are encrypted with it instead of the installation's key, so a
 // profile moves to another folder, user or computer together with its key.
 class DataKeyProvider : public os_crypt_async::KeyProvider {

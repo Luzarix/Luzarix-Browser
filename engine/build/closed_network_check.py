@@ -1,4 +1,4 @@
-"""The closed network of an engine (spike A-05, docs/network.md "Leak tests"): a standalone gateway (`lb-gateway`
+"""The closed network of an engine (docs/reference/network.md "Leak tests"): a standalone gateway (`lb-gateway`
 example `gateway_direct`, one direct route) and an offscreen engine that knows only the gateway and its route token.
 A page loads resources of other sites; while it runs, the sockets of every engine process are listed (only the
 gateway's address may appear); afterwards the engine's log is searched for refusals (system resolver, other

@@ -14,7 +14,7 @@
 namespace luzarix::model {
 
 // Reads the resolved device model of a context: the "model" object of lbc/1
-// contexts.open (docs/control.md), the parts the engine computes surfaces
+// contexts.open (docs/reference/control.md), the parts the engine computes surfaces
 // from. The claimed browser version is always |engine_version|. On a
 // malformed model returns nullopt and names the first bad member in |error|.
 std::optional<core::DeviceModel> ParseEngineModel(

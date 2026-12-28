@@ -1,5 +1,5 @@
-// Starting the service when none runs (docs/api.md "Transport"): `lbd` detached from this process, so it outlives the
-// client; a second `lbd` finds the endpoint taken and exits.
+// Starting the service when none runs (docs/reference/api.md "Transport"): `lbd` detached from this process, so it
+// outlives the client; a second `lbd` finds the endpoint taken and exits.
 
 import { spawn } from 'node:child_process';
 import { delimiter, join } from 'node:path';

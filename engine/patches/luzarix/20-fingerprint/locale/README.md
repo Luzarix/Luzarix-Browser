@@ -1,7 +1,6 @@
 # 20-fingerprint/locale
 
-Locale surfaces: time zone (row 5), geolocation (row 7), keyboard layout map (row 22); Network Information later
-(WU-B2-09). The languages and the default locale (row 6) need no patch: the host starts in the interface locale Chrome
+Locale surfaces: time zone (row 5), geolocation (row 7), keyboard layout map (row 22); Network Information later. The languages and the default locale (row 6) need no patch: the host starts in the interface locale Chrome
 has for the model's language (`intl.app_locale`, ADR 0008), and `Intl` follows it as in Chrome. See `../README.md` for
 the rules of the hooks.
 

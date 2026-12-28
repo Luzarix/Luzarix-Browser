@@ -1,4 +1,4 @@
-"""DevTools clients over `lbc/1` (WU-B7-07): `cdp.open`, `cdp.send`, `cdp.close` on an offscreen context.
+"""DevTools clients over `lbc/1`: `cdp.open`, `cdp.send`, `cdp.close` on an offscreen context.
 
 Pass: a client gets answers and events, long messages arrive whole both ways; tabs and contexts it opens belong to the
 profile and carry its device model; the page of a client that listens to the console sees nothing of it: the traps

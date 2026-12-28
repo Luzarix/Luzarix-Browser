@@ -1,4 +1,4 @@
-"""The page methods of `lbc/1` (`pages.*`, WU-B4-08) and the page events, asked the service's way on an
+"""The page methods of `lbc/1` (`pages.*`) and the page events, asked the service's way on an
 offscreen context of a gateway route.
 
 Pass: every way of waiting ends, a page opened from an empty tab has the keyboard and gets the first key; history goes

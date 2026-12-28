@@ -1,4 +1,4 @@
-"""Row 20 behaviour (WU-B2-14): the storage quota a page sees. Since Chrome 159 reports a static quota to pages
+"""Row 20 behaviour: the storage quota a page sees. Since Chrome 159 reports a static quota to pages
 (`kStaticStorageQuota`, on by default): usage + 10 GiB on any disk of 10 GiB or more, the disk's own size rounded up
 to whole GiB below that. A model's disk is at least 16 GB (`lbp/1`), so every profile must see usage + 10 GiB, as a
 real Chrome does on any ordinary computer; the model's disk still sizes the real pool behind it (eviction). The check

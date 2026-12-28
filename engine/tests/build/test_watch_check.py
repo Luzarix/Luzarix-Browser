@@ -1,4 +1,4 @@
-"""Pure parts of the check of `tracer.watch` (WU-B5-03)."""
+"""Pure parts of the check of `tracer.watch`."""
 
 from __future__ import annotations
 

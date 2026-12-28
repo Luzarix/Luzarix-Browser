@@ -1,4 +1,4 @@
-//! Errors of the commands: the stable `kind` of `lba/1` (`docs/api.md`, «Errors») that the interface branches on and
+//! Errors of the commands: the stable `kind` of `lba/1` (`docs/reference/api.md`, «Errors») that the interface branches on and
 //! translates, the service's English text, and its detail (another client's name, a member path).
 
 use lb_api::ErrorKind;

@@ -1,4 +1,4 @@
-//! Widevine for the engines (plan §16.4). While the `widevine` setting is on (the default) the service keeps Google's
+//! Widevine for the engines. While the `widevine` setting is on (the default) the service keeps Google's
 //! module up to date — the first check at the start when it has none, else a minute after it, then once a day, retried
 //! every hour while it has none — and puts it into each host's folder before the host starts; while it is off hosts get none and the
 //! downloaded module is removed. The first profile of a new installation asks for the module at once and waits for it

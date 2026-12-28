@@ -15,7 +15,7 @@ function typing(target: EventTarget | null): boolean {
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 }
 
-/** Keys of the profile page (plan §11.3): Ctrl+N, Ctrl+F, Space, Delete, Ctrl+A, Esc. None while a dialog is open. */
+/** Keys of the profile page: Ctrl+N, Ctrl+F, Space, Delete, Ctrl+A, Esc. None while a dialog is open. */
 export function useShortcuts(shortcuts: Shortcuts) {
   const latest = useLatest(shortcuts);
   React.useEffect(() => {

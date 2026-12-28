@@ -1,4 +1,4 @@
-"""Row 36 (WU-B2-21): the engine's web API set equals Google Chrome's of the same version. One context of the test
+"""Row 36: the engine's web API set equals Google Chrome's of the same version. One context of the test
 model reports every global and the members of every interface and namespace of its window, dedicated, shared and
 service worker realms; they are compared with a baseline recorded from Chrome for Testing of the pinned version
 without its field-trial testing config and with the launches of `core/chrome/launches.h` (what every Google Chrome of

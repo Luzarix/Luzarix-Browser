@@ -78,7 +78,7 @@ def battery(device: dict) -> dict:
 
 
 def expected(model: dict, engine_version: str) -> dict:
-    """Every value the A-06 surfaces must report for `model` (a Windows model)."""
+    """Every value the surfaces must report for `model` (a Windows model)."""
     major = engine_version.split(".")[0]
     app_version = (f"5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{major}.0.0.0 "
                    "Safari/537.36")

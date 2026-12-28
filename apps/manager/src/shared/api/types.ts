@@ -1,4 +1,4 @@
-/** Shapes of `lba/1` (`docs/api.md`) as the manager's commands return them; only what the window uses. */
+/** Shapes of `lba/1` (`docs/reference/api.md`) as the manager's commands return them; only what the window uses. */
 
 import type { ProxyExit } from "./proxy-types";
 

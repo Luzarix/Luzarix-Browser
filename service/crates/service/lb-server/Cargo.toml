@@ -24,7 +24,7 @@ tokio-tungstenite.workspace = true
 tracing.workspace = true
 
 # TLS of the network listener: the C part of aws-lc builds with the Windows toolchain only, so the macOS check goes
-# without it until stage E builds on macOS itself (as with zstd in lb-transfer).
+# without it until there are builds on macOS itself (as with zstd in lb-transfer).
 [target.'cfg(windows)'.dependencies]
 rcgen.workspace = true
 rustls.workspace = true

@@ -13,7 +13,7 @@ use lb_transfer::TransferIdentity;
 use lb_transfer::crypto::encryption::Protect;
 use lb_transfer::export::{ExportRequest, ProfileSource};
 
-/// The id of the fixture profile (`docs/examples/profile-windows11-desktop.json`).
+/// The id of the fixture profile (`docs/reference/examples/profile-windows11-desktop.json`).
 pub const PROFILE_ID: &str = "ef5c6bef-9be9-4a36-9a1d-515c8856ac5e";
 
 fn repo() -> PathBuf {
@@ -89,7 +89,7 @@ pub fn sender_profile(root: &Path) -> ProfileSource {
     );
     database(&user_data.join("Default/Network/Cookies"), 200, 150);
     database(&user_data.join("Default/Login Data"), 10, 0);
-    let examples = repo().join("docs/examples");
+    let examples = repo().join("docs/reference/examples");
     ProfileSource {
         id: ProfileId(PROFILE_ID.parse().expect("uuid")),
         name: ProfileName("Shop-EU-014".into()),

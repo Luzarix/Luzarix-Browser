@@ -1,6 +1,6 @@
 # 30-network
 
-The closed network (`docs/network.md`): with a gateway, the network process talks to the gateway only. Two modes:
+The closed network (`docs/reference/network.md`): with a gateway, the network process talks to the gateway only. Two modes:
 behind the gateway as a SOCKS5 proxy (`--proxy-server`), or transparent (ADR 0006: no proxy configuration, sockets
 through the gateway, Chrome's own DNS client with the gateway's DNS endpoint — HTTP/3 as in a real Chrome).
 

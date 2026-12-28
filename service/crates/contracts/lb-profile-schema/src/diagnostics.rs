@@ -20,7 +20,7 @@ impl Diagnostics {
     }
 }
 
-/// A fingerprint surface of the surface register (`docs/surfaces.md`, same order).
+/// A fingerprint surface of the surface register (`docs/reference/surfaces.md`, same order).
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
 )]

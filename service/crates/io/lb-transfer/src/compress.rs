@@ -1,6 +1,6 @@
 //! zstd of transfer files. Writing: the reference zstd with long-distance matching (window 64 MiB) on Windows, a strong
 //! level for small archives and a fast one for the rest; the pure-Rust encoder (fast level) on other systems until
-//! stage E builds there. Reading: the pure-Rust decoder everywhere (files come from someone else's hands), windows up
+//! there are builds on macOS itself. Reading: the pure-Rust decoder everywhere (files come from someone else's hands), windows up
 //! to 128 MiB.
 
 use std::io::{self, Read, Write};

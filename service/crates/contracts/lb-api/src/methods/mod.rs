@@ -30,7 +30,7 @@ use crate::session::SessionHello;
 /// `session.hello`, the only method of the `session` group.
 const SESSION: &[CatalogEntry] = &[CatalogEntry::method::<SessionHello>()];
 
-/// Every method table, in the order of `docs/api.md`.
+/// Every method table, in the order of `docs/reference/api.md`.
 pub const GROUPS: &[&[CatalogEntry]] = &[
     SESSION,
     service::METHODS,

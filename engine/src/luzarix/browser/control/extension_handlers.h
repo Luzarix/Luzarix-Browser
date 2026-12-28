@@ -14,7 +14,7 @@ namespace luzarix::control {
 // Whether |method| is one of `extensions.*`.
 bool IsExtensionMethod(std::string_view method);
 
-// The extensions of an open context (docs/control.md, "Extensions"):
+// The extensions of an open context (docs/reference/control.md, "Extensions"):
 // - `extensions.list` {profile} → {extensions};
 // - `extensions.install` {profile, package, enable, pin?} → the extension,
 //   once Chrome's installer has moved the package in;

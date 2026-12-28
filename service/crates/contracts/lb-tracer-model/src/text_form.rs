@@ -1,4 +1,4 @@
-//! The compact text form for AI agents: one line per actionable element.
+//! The compact text form for AI assistants: one line per actionable element.
 //!
 //! ```text
 //! page "Sign in — Example" https://example.com/login rev 7

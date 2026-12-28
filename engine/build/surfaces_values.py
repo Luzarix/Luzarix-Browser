@@ -1,5 +1,5 @@
 """The checks of one run against the model and against the run without a model: values every context reports, native
-signals that stay the engine's own, surfaces left native. `checks.surface` names the row of docs/surfaces.md a check
+signals that stay the engine's own, surfaces left native. `checks.surface` names the row of docs/reference/surfaces.md a check
 belongs to (surfaces_report.py groups by it)."""
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ LATIN_KEYS = {"KeyQ": "q", "KeyW": "w", "KeyY": "y", "KeyZ": "z", "Semicolon": "
 class Checks:
     def __init__(self) -> None:
         self.items: list[dict] = []
-        # The row of docs/surfaces.md the following checks belong to.
+        # The row of docs/reference/surfaces.md the following checks belong to.
         self.surface = "harness"
 
     def expect(self, name: str, ok, detail=None) -> None:

@@ -1,4 +1,4 @@
-"""Pure parts of the query, readable text and clipboard checks (WU-B5-03, WU-B5-05, WU-B4-06)."""
+"""Pure parts of the query, readable text and clipboard checks."""
 
 from __future__ import annotations
 

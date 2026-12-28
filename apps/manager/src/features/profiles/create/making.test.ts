@@ -43,7 +43,7 @@ describe("a profile being made", () => {
   });
 
   it("begins with the settings the service gives a new profile", () => {
-    const schema = JSON.parse(readFileSync(new URL("../../../../../../docs/api.schema.json", import.meta.url), "utf8")) as
+    const schema = JSON.parse(readFileSync(new URL("../../../../../../docs/reference/api.schema.json", import.meta.url), "utf8")) as
       { $defs: { ProfileCreateParams: { properties: Record<string, { default?: Record<string, unknown> }> } } };
     const { properties } = schema.$defs.ProfileCreateParams;
     for (const [section, value] of Object.entries(SERVICE_DEFAULTS)) expect(properties[section].default, section).toMatchObject(value);

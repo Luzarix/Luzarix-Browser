@@ -22,7 +22,7 @@ with Client.connect(events=["profile.state"]) as browser, sync_playwright() as p
     page = chromium.contexts[0].pages[0]
     page.goto("https://example.com/")
     print(page.title())
-    chromium.close()  # disconnects; the profile goes on
+    chromium.close()  # disconnects; the profile keeps running
 ```
 
 `contexts[0]` is the profile: its cookies, its tabs. `new_context()` makes an empty private context with the same
@@ -52,8 +52,8 @@ somebody listens. What the client does inside the page is up to your script:
   replaced. Locators and `page.fill` work in a world of their own.
 - `expose_function` and `expose_binding` add a name to the page's `window`.
 - A click of Playwright or Puppeteer jumps to its target and lasts no time. The clicks, typing and scrolling of the
-  native API ([`lba/1`](../api.md), `element.*` and `input.*`) follow a person's pace; both can drive the same profile
-  at once.
+  native API ([`lba/1`](../reference/api.md), `element.*` and `input.*`) follow a person's pace; both can drive the same
+  profile at once.
 
 For many profiles or careful sites prefer the native API.
 

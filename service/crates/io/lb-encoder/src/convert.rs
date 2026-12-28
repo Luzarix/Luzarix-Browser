@@ -1,6 +1,6 @@
 //! The ring's pixels (`XR24`: bytes B, G, R, X) into NV12 — a Y plane, then U and V interleaved at half resolution —
 //! in BT.601 limited range, as H.264 encoders expect. Chroma is the average of each 2 × 2 block. Large frames are
-//! converted in horizontal bands on several threads (a 1080p frame takes ~9 ms on one core of a desktop PC).
+//! converted in horizontal bands on several threads (a 1080p frame takes ~9 ms on one core of a reference PC).
 
 /// Frames with fewer pixels stay on the calling thread.
 const BANDS_FROM_PIXELS: usize = 640 * 480;

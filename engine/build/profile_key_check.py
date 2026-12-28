@@ -1,4 +1,4 @@
-"""The profile's data key (spike A-04, plan §4.6), driven the service's way: a context opened over `lbc/1` with a key
+"""The profile's data key, driven the service's way: a context opened over `lbc/1` with a key
 (on a gateway route, ADR 0008) stores a cookie; its `user-data` folder is copied to other places and opened again with
 the same key, with another key, and by the engine started without a control channel (so with no key at all). Only the
 same key may read the cookie, and the stored value must carry the data key's tag (`l10`), not Chrome's DPAPI (`v10`)

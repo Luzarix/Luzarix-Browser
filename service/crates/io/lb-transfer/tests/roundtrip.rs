@@ -146,8 +146,8 @@ fn only_the_recipient_or_the_password_opens_the_file() {
 
 #[test]
 fn the_fingerprint_template_round_trips() {
-    let examples =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../docs/examples");
+    let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../../docs/reference/examples");
     let bytes = std::fs::read(examples.join("profile-windows11-desktop.json")).expect("profile");
     let profile: lb_profile_schema::Profile = serde_json::from_slice(&bytes).expect("lbp/1");
     let template = lb_transfer::template::of_profile(&profile);

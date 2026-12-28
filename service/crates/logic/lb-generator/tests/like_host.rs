@@ -28,7 +28,7 @@ fn this_computer_makes_a_valid_model() {
     };
     assert_eq!(u32::from(model.device.cpu.cores), u32::from(facts.cores));
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../../docs/examples/profile-windows11-desktop.json");
+        .join("../../../../docs/reference/examples/profile-windows11-desktop.json");
     let mut profile: serde_json::Value =
         serde_json::from_slice(&std::fs::read(path).expect("example")).expect("json");
     profile["device"] = serde_json::to_value(&model.device).expect("device");

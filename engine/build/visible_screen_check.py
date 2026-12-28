@@ -1,4 +1,4 @@
-"""The screen of a profile whose windows are on the desktop (docs/surfaces.md row 4, ADR 0022): pages are told of the
+"""The screen of a profile whose windows are on the desktop (docs/reference/surfaces.md row 4, ADR 0022): pages are told of the
 model's screen, whatever the monitor is, and the window keeps to it.
 
 Pass, for a model with a screen smaller than the monitor, with the monitor at 125 and 150 % and with a larger screen:

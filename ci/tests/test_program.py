@@ -111,7 +111,7 @@ def test_a_version_below_one_is_a_pre_release_of_its_commit(tmp_path: Path, monk
     program_release.publish(announced(tmp_path, "1.0.0"), REPOSITORY, "c0de", tmp_path)
     first, final = (one for one in asked if one[:2] == ("release", "create") and one[2].startswith("program-") and
                     one[2] != program_release.CHANNEL_TAG)
-    assert first[2] == "program-0.1.0" and "--prerelease" in first and "--latest" not in first
+    assert first[2] == "program-0.1.0" and "--latest" in first and "--prerelease" not in first
     assert first[first.index("--notes-file") + 1] == str(tmp_path / "0.1.0.md")
     assert first[first.index("--target") + 1] == "c0de"
     assert "--latest" in final and "--prerelease" not in final and "--notes" in final

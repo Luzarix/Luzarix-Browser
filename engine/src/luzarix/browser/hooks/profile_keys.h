@@ -39,9 +39,9 @@ bool ProfileKeyExpected();
 // Every active data key in this host (per-profile keys first, fallback last).
 std::vector<ProfileDataKey> ActiveProfileKeys();
 
-// Deterministic device identifier for Secure Preferences MACs (Conflict 32,
-// plan §4.6 row 9), derived from |profile_path|'s data key so tracked settings
-// survive moving to another computer; absent leaves Chromium's machine id.
+// Deterministic device identifier for Secure Preferences MACs, derived from
+// |profile_path|'s data key so tracked settings survive moving to another
+// computer; absent leaves Chromium's machine id.
 std::optional<std::string> PreferenceDeviceIdFor(
     const base::FilePath& profile_path);
 

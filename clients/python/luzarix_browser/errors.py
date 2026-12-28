@@ -1,4 +1,4 @@
-"""Errors of the client: one class per error kind of `lba/1` (docs/api.md "Errors"), so callers branch on the class
+"""Errors of the client: one class per error kind of `lba/1` (docs/reference/api.md "Errors"), so callers branch on the class
 (`except NotFound`) or on `error.kind`, never on the message."""
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def _declare(name: str, kind: str, summary: str) -> type[ApiError]:
     return type(name, (ApiError,), {"kind": kind, "__doc__": summary, "__module__": __name__})
 
 
-# kind -> (class name, meaning); the table of docs/api.md.
+# kind -> (class name, meaning); the table of docs/reference/api.md.
 _KINDS = {
     "parse_error": ("ParseError", "The message is not valid JSON."),
     "invalid_request": ("InvalidRequest", "Not a valid request, or the first request is not `session.hello`."),

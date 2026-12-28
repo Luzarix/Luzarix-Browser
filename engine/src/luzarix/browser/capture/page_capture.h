@@ -27,7 +27,7 @@ namespace luzarix::capture {
 class NamedFrameRing;
 class SharedTextures;
 
-// Pictures of one page into a frame ring (docs/frames.md): viz's
+// Pictures of one page into a frame ring (docs/reference/frames.md): viz's
 // FrameSinkVideoCapturer on the page's view, BGRA in shared memory, each frame
 // copied into the ring with its damage. The capturer delivers a frame only
 // when the picture changes, so an idle page costs nothing. The windows open in

@@ -1,4 +1,4 @@
-//! Google's Widevine CDM for the engines (plan §16.4). It is never shipped with Luzarix Browser: the service fetches
+//! Google's Widevine CDM for the engines. It is never shipped with Luzarix Browser: the service fetches
 //! it from Google's component update server as a [`component`](crate::component) and keeps it unpacked as
 //! `<data>/components/WidevineCdm/<version>/`; [`place`] gives a host its own copy, `<host>/WidevineCdm/<version>/`,
 //! where the engine's Widevine component installer registers it at start.

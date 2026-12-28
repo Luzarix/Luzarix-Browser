@@ -1,4 +1,5 @@
-//! Profile transfer files `.lbprofile` (`lbx/1`, `docs/transfer.md`): `age( zstd( tar ) )` with a signed manifest.
+//! Profile transfer files `.lbprofile` (`lbx/1`, `docs/reference/transfer.md`): `age( zstd( tar ) )` with a signed
+//! manifest.
 //!
 //! - [`identity`]: the transfer key of a manager — one Ed25519 seed that signs and, as X25519, receives
 //!   (recipient code `lbr1…`);

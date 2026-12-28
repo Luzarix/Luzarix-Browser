@@ -1,4 +1,4 @@
-"""Builds the installer of the program: the service's programs, the manager around them (NSIS, `docs/installer.md`), and
+"""Builds the installer of the program: the service's programs, the manager around them (NSIS, `docs/development/installer.md`), and
 next to it `latest.json`, the update manifest that Tauri's updater reads, when a release seed is at hand.
 
 Usage: python ci/program_build.py --out <folder> [--repository <owner/name>] [--debug] [--endpoint <URL>]

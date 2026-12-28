@@ -1,4 +1,4 @@
-//! The GPU textures of a frame ring (`lfr` 1.1, `docs/frames.md` "Texture"): the textures `<ring>-t<i>` and the fence
+//! The GPU textures of a frame ring (`lfr` 1.1, `docs/reference/frames.md` "Texture"): the textures `<ring>-t<i>` and the fence
 //! `<ring>-f` the engine shares by name, opened on a device of the ring's adapter. The encoder reads frames here
 //! without a copy through the CPU; checks read pixels back.
 

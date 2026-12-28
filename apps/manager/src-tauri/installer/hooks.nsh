@@ -1,4 +1,4 @@
-; Luzarix Browser: what its installer does beyond Tauri's template (docs/installer.md).
+; Luzarix Browser: what its installer does beyond Tauri's template (docs/development/installer.md).
 
 ; Tauri's default folder, %LOCALAPPDATA%\Luzarix Browser, is where the service keeps the profiles: the program goes to
 ; the folder Windows has for the programs of one user.

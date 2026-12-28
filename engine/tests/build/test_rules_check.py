@@ -1,4 +1,4 @@
-"""Pure parts of the check of request rules (WU-B5-05)."""
+"""Pure parts of the check of request rules."""
 
 from __future__ import annotations
 

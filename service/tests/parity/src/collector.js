@@ -1,4 +1,4 @@
-// lb-parity collector: the signals of plan §7.6, read in an isolated world of the page. Returns one JSON object;
+// lb-parity collector: the signals a page can read, taken in an isolated world of the page. Returns one JSON object;
 // every probe that fails reports "error: <name>" instead of throwing, so one missing API never hides the rest.
 (async () => {
   const signals = {};

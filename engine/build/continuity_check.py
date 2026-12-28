@@ -1,4 +1,4 @@
-"""WU-B2-06: a profile moved to another data folder is the same browser to a site (plan §4.6).
+"""A profile moved to another data folder is the same browser to a site.
 
 Both hosts run as the service starts them (ADR 0008) on a route that leads only to this computer's pages, which are the
 sites `https://shop.test` and, embedded in it, `https://frame.test` (`continuity_pages.py`). Run 1 — host A opens the

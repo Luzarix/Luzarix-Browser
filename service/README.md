@@ -24,19 +24,19 @@ target/debug/lbctl pages navigate Shop-EU-014 https://example.com --wait load
 target/debug/lbctl input click Shop-EU-014 640 360        # natural move, then the click
 target/debug/lbctl input text Shop-EU-014 "Hello"         # key by key with a typist's rhythm
 target/debug/lbctl pages screenshot Shop-EU-014 --file shot.png
-target/debug/lbctl tracer snapshot Shop-EU-014 --text     # one line per actionable element (docs/tracer.md)
+target/debug/lbctl tracer snapshot Shop-EU-014 --text     # one line per actionable element (docs/reference/tracer.md)
 target/debug/lbctl tracer query Shop-EU-014 --role button --name "Sign in"
 target/debug/lbctl element click Shop-EU-014 f0:n10       # a node reference, or --css / --text / --role
 target/debug/lbctl element type Shop-EU-014 --css "#email" --input ann@example.com
 target/debug/lbctl stream start Shop-EU-014 --fps 30      # H.264 for WebCodecs at the printed ws:// URL
-target/debug/lb-parity collect Shop-EU-014 --out offscreen.json    # plan §7.6: signals in an isolated world
+target/debug/lb-parity collect Shop-EU-014 --out offscreen.json    # signals read in an isolated world
 target/debug/lb-parity diff visible.json offscreen.json --markdown parity.md   # exit code 1 on a difference
 ```
 
 `lbctl` starts `lbd` when no service answers (and waits up to 10 s for it). One `lbd` runs per user: a second copy
 exits at once. `lbd` exits on `service.shutdown`, or after the quiet period of the `idle_exit_minutes` setting
 (0 = never) with no client connected and no profile running. Every `lbctl` command is one API call; `--json` prints
-the answer as it is (`docs/api.md`).
+the answer as it is (`docs/reference/api.md`).
 
 ## Environment
 

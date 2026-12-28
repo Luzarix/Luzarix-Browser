@@ -1,4 +1,5 @@
-"""The newest picture of a frame ring (docs/frames.md), read from its shared memory as any program would. Windows."""
+"""The newest picture of a frame ring (docs/reference/frames.md), read from its shared memory as any program would.
+Windows."""
 
 from __future__ import annotations
 

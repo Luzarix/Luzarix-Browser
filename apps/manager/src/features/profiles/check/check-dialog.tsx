@@ -102,7 +102,7 @@ function Body({ state }: { state: CheckState }) {
   );
 }
 
-/** The Check screen of one profile (plan §11.2 item 6): the validator's verdict in plain words, the proxy's exit,
+/** The Check screen of one profile: the validator's verdict in plain words, the proxy's exit,
  * the leak check and outside check pages in the running profile on request. */
 export function CheckDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { t } = useI18n();

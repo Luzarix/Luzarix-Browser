@@ -68,7 +68,7 @@ function Footer({ editor, onClose }: { editor: Editor; onClose: () => void }) {
   );
 }
 
-/** The profile editor (plan §11.2 item 3): Overview, Fingerprint (each field generated or fixed by hand), Network,
+/** The profile editor: Overview, Fingerprint (each field generated or fixed by hand), Network,
  * Data (cookies and stored data of a running profile), Start, Extensions (changed at once). Only the changed sections
  * are saved, at the revision the editor read. */
 export function EditorDialog({ id, onClose }: EditorDialogProps) {

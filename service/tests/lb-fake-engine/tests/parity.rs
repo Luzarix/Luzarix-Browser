@@ -1,4 +1,4 @@
-//! The parity tool through the service on the fake engine (WU-B4-08): its collector runs as `script.evaluate` in an
+//! The parity tool through the service on the fake engine: its collector runs as `script.evaluate` in an
 //! isolated world, and one profile collected in `offscreen` and in `visible` mode compares equal.
 
 mod support;

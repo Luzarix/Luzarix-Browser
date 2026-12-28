@@ -189,13 +189,13 @@ jobs:
         if: needs.fingerprint.result != 'success'
         shell: bash
         run: |
-          echo "The engine passed its checks, but it is not known yet what it changes for a page: docs/ci.md, \"What a new Chrome changes for a page\"." >> "$GITHUB_STEP_SUMMARY"
+          echo "The engine passed its checks, but it is not known yet what it changes for a page: docs/development/ci.md, \"What a new Chrome changes for a page\"." >> "$GITHUB_STEP_SUMMARY"
           exit 1
       - name: Stop when an antivirus takes the engine for a virus
         if: needs.antivirus.result != 'success'
         shell: bash
         run: |
-          echo "Microsoft Defender would delete this engine, or could not be asked: docs/ci.md, \"When an antivirus is wrong\"." >> "$GITHUB_STEP_SUMMARY"
+          echo "Microsoft Defender would delete this engine, or could not be asked: docs/development/ci.md, \"When an antivirus is wrong\"." >> "$GITHUB_STEP_SUMMARY"
           exit 1
       - name: Fetch what the comparisons found
         uses: actions/download-artifact@v8
@@ -227,7 +227,7 @@ jobs:
         if: inputs.publish && (vars.LB_PUBLISH_RELEASES != 'true' || vars.LB_RELEASE_PUBLIC_KEY == '')
         shell: bash
         run: |
-          echo "The engine is built and checked, and kept as the artifact engine-package (14 days). Nothing is published: releases are held back until the owner says the final is ready (variable LB_PUBLISH_RELEASES, docs/ci.md)." >> "$GITHUB_STEP_SUMMARY"
+          echo "The engine is built and checked, and kept as the artifact engine-package (14 days). Nothing is published: releases are switched off (variable LB_PUBLISH_RELEASES, docs/development/ci.md)." >> "$GITHUB_STEP_SUMMARY"
       - name: Move the default branch onto the built branch
         if: inputs.merge_branch
         shell: bash

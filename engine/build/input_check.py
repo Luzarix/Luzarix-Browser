@@ -1,4 +1,4 @@
-"""Native input of an offscreen page over `lbc/1` (spike A-03, WU-B4-06), the service's way: a context on a gateway
+"""Native input of an offscreen page over `lbc/1`, the service's way: a context on a gateway
 route opens a page served from memory, and the check sends `input.mouse`, `input.key`, `input.wheel` and `input.text`
 (clicks with click counts, the right and middle buttons, wheel, keys by the model's keyboard layout, committed text in
 Chinese and Russian). The page logs every event with the time its handler ran; each call's send time against the first

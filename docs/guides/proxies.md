@@ -1,6 +1,6 @@
 # Proxies
 
-The service keeps one list of proxies; a profile names one of them. Reference: [`network.md`](../network.md).
+The service keeps one list of proxies; a profile names one of them. Reference: [`network.md`](../reference/network.md).
 
 <!-- example: examples/proxies.py -->
 ```python
@@ -86,7 +86,7 @@ rotation.shutdown()
   fails is an error: there is no fall back to a direct connection.
 - **UDP** (QUIC, WebRTC) goes through a SOCKS5 proxy that relays it; with other proxies Chrome uses TCP, as on a
   network that blocks UDP. `network.webrtc` chooses what WebRTC shows
-  ([the table](../network.md#quic-and-webrtc)).
+  ([the table](../reference/network.md#quic-and-webrtc)).
 - **Leak check.** `profiles.check_leaks` on a running profile takes about ten seconds and answers three findings:
   `connections` (only the gateway is reached), `webrtc` (the addresses a page would see), `dns` (this computer's
   resolver was not asked). Each is `ok`, `differs`, `leak` or `unknown`.

@@ -2,7 +2,7 @@ name: manager-ui
 run-name: manager windows ${{ github.ref_name }}
 
 # The manager in its real window against the fake engine: every script of `apps/manager/tests/ui/` with pictures of the
-# screen (docs/ci.md). Runs by hand and when a push changes the manager.
+# screen (docs/development/ci.md). Runs by hand and when a push changes the manager.
 
 on:
   push:

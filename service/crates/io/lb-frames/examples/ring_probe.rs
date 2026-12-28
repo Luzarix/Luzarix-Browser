@@ -1,6 +1,6 @@
 //! Reads a frame ring for a while and reports what arrived: frames, their size, and the delivery latency (reader
 //! time on wake minus the frame's `time_us`, both on the host monotonic clock). Optionally keeps the last frame as a
-//! BMP picture. Used to measure an engine's capture (spike A-02) without the service.
+//! BMP picture. Used to measure an engine's capture without the service.
 //!
 //! ```text
 //! cargo run -p lb-frames --example ring_probe -- "Local\luzarix-browser-frames-a02" 10 [last.bmp]

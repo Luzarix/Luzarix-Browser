@@ -1,5 +1,5 @@
 """Checks the licences of every foreign crate the workspace is built from: a licence that would bind our own code
-(GPL, AGPL, LGPL and the like) or an unknown one stops the build. `docs/conflicts.md` row 14.
+(GPL, AGPL, LGPL and the like) or an unknown one stops the build. `docs/development/risks.md` row 14.
 
 Usage: python ci/check_licences.py   (exit code 1 when a crate's licence is not in the list)
 """

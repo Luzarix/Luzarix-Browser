@@ -51,7 +51,7 @@ fn the_same_seed_gives_the_same_model() {
 /// A profile around a generated device (the example profile's other parts).
 fn profile_of(device: &lb_profile_schema::Device) -> lb_profile_schema::Profile {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../../docs/examples/profile-windows11-desktop.json");
+        .join("../../../../docs/reference/examples/profile-windows11-desktop.json");
     let mut value: serde_json::Value =
         serde_json::from_slice(&std::fs::read(path).expect("example")).expect("json");
     value["device"] = serde_json::to_value(device).expect("device");
@@ -177,8 +177,8 @@ fn real_data_makes_a_windows_desktop_and_missing_data_is_a_clear_error() {
         class: Some(DeviceClass::Desktop),
         ..Default::default()
     };
-    let model = generate(&desktop, &seed(1), catalog, false, None)
-        .expect("a desktop from owner-device data");
+    let model =
+        generate(&desktop, &seed(1), catalog, false, None).expect("a desktop from reference data");
     let gpu = catalog.gpu(&model.device.gpu).expect("a GPU set");
     assert!(gpu.classes.contains(&"desktop".to_string()), "{}", gpu.id.0);
     let mac = FingerprintRequest {

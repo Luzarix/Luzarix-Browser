@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 const PASSED_PREFIX: &str = "LB_FAKE_ENGINE_";
 
 /// Engine arguments every host gets. From an elevated service Chromium would relaunch itself de-elevated through the
-/// shell and lose the environment that carries the `lbc/1` channel (spike A-04, ADR 0004).
+/// shell and lose the environment that carries the `lbc/1` channel (ADR 0004).
 const ENGINE_ARGS: &[&str] = &["--do-not-de-elevate", "--no-first-run"];
 
 /// The launch of the host that will open `context`: its own user data folder keeps hosts apart (Chromium hands a start over to a running browser

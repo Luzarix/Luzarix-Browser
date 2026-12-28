@@ -15,7 +15,7 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
        browser_context_, optimization_guide::mojom::OnDeviceFeature::kPromptApi);
  
 +  // Luzarix: where the claimed hardware may download the model, the request
-+  // waits for the download as in Chrome (WU-B2-22).
++  // waits for the download as in Chrome.
 +  if (luzarix::hooks::TakeOnDeviceModelCreate(browser_context_, client,
 +                                              monitor)) {
 +    return;
@@ -29,7 +29,7 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
        browser_context_, optimization_guide::mojom::OnDeviceFeature::kSummarize);
  
 +  // Luzarix: where the claimed hardware may download the model, the request
-+  // waits for the download as in Chrome (WU-B2-22).
++  // waits for the download as in Chrome.
 +  if (luzarix::hooks::TakeOnDeviceModelCreate(browser_context_, client,
 +                                              monitor)) {
 +    return;
@@ -43,7 +43,7 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
        optimization_guide::mojom::OnDeviceFeature::kProofreaderApi);
  
 +  // Luzarix: where the claimed hardware may download the model, the request
-+  // waits for the download as in Chrome (WU-B2-22).
++  // waits for the download as in Chrome.
 +  if (luzarix::hooks::TakeOnDeviceModelCreate(browser_context_, client,
 +                                              monitor)) {
 +    return;
@@ -58,7 +58,7 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
        optimization_guide::mojom::OnDeviceFeature::kWritingAssistanceApi);
 +
 +  // Luzarix: where the claimed hardware may download the model, the request
-+  // waits for the download as in Chrome (WU-B2-22).
++  // waits for the download as in Chrome.
 +  if (luzarix::hooks::TakeOnDeviceModelCreate(browser_context_, client,
 +                                              monitor)) {
 +    return;
@@ -71,7 +71,7 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
        optimization_guide::mojom::OnDeviceFeature::kWritingAssistanceApi);
  
 +  // Luzarix: where the claimed hardware may download the model, the request
-+  // waits for the download as in Chrome (WU-B2-22).
++  // waits for the download as in Chrome.
 +  if (luzarix::hooks::TakeOnDeviceModelCreate(browser_context_, client,
 +                                              monitor)) {
 +    return;
@@ -84,8 +84,8 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
      optimization_guide::mojom::OnDeviceFeature capability,
      on_device_model::Capabilities capabilities,
      CanCreateLanguageModelCallback callback) {
-+  // Luzarix: the on-device model as the profile's claimed hardware makes it
-+  // (WU-B2-22).
++  // Luzarix: the on-device model as the claimed hardware of the profile
++  // makes it.
 +  if (const auto claimed =
 +          luzarix::hooks::OnDeviceModelAvailability(browser_context_)) {
 +    std::move(callback).Run(*claimed);
@@ -98,8 +98,8 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
  void AIManager::CanCreateSession(const std::string& use_case_string,
                                   on_device_model::Capabilities capabilities,
                                   CanCreateLanguageModelCallback callback) {
-+  // Luzarix: the on-device model as the profile's claimed hardware makes it
-+  // (WU-B2-22).
++  // Luzarix: the on-device model as the claimed hardware of the profile
++  // makes it.
 +  if (const auto claimed =
 +          luzarix::hooks::OnDeviceModelAvailability(browser_context_)) {
 +    std::move(callback).Run(*claimed);
@@ -112,8 +112,8 @@ diff --git a/chrome/browser/ai/ai_manager.cc b/chrome/browser/ai/ai_manager.cc
      on_device_model::Capabilities capabilities,
      CanCreateLanguageModelCallback callback,
      UseCaseResolver resolver) {
-+  // Luzarix: the on-device model as the profile's claimed hardware makes it
-+  // (WU-B2-22).
++  // Luzarix: the on-device model as the claimed hardware of the profile
++  // makes it.
 +  if (const auto claimed =
 +          luzarix::hooks::OnDeviceModelAvailability(browser_context_)) {
 +    std::move(callback).Run(*claimed);

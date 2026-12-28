@@ -1,4 +1,4 @@
-"""Pure parts of the check of DevTools clients (WU-B7-07)."""
+"""Pure parts of the check of DevTools clients."""
 
 from __future__ import annotations
 

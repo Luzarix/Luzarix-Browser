@@ -1,4 +1,4 @@
-//! Video streams of pages (`docs/frames.md`, "Video stream"): each one a pump of `lb-encoder` reading a ring the
+//! Video streams of pages (`docs/reference/frames.md`, "Video stream"): each one a pump of `lb-encoder` reading a ring the
 //! engine opened, its messages sent to the viewers of a loopback WebSocket ([`viewers`]) or written to a file.
 //! A WebSocket stream encodes only while somebody watches.
 

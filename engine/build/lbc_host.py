@@ -1,6 +1,6 @@
 """The service's side of `lbc/1` for engine checks: a control channel, the engine started on it (offscreen, its own
 host folder), `host.hello` answered, calls matched by id, events collected. Checks drive the engine the way the
-service does, without the service (docs/control.md).
+service does, without the service (docs/reference/control.md).
 """
 
 from __future__ import annotations
@@ -45,7 +45,8 @@ class Route:
 
 def open_params(profile: str, model: dict, user_data: Path, urls: list[str], network: dict | None = None,
                 restore_session: bool = True, data_key: bytes | None = None, settings: dict | None = None) -> dict:
-    """`contexts.open` params as the service sends them (docs/control.md); `settings` adds to the ones named here."""
+    """`contexts.open` params as the service sends them (docs/reference/control.md); `settings` adds to the ones named
+    here."""
     key = data_key if data_key is not None else secrets.token_bytes(32)
     return {"profile": profile, "model": model, "network": network or NO_GATEWAY,
             "data_key": base64.b64encode(key).decode(),
@@ -143,7 +144,8 @@ class Host:
 
     @property
     def profile_dir(self) -> Path:
-        """The folder of a check's one profile, its own: what a run leaves (permissions, files) must not meet the next."""
+        """The folder of a check's one profile, its own: what a run leaves (permissions, files) must not meet the
+        next."""
         return self.host_dir.with_name(f"{self.host_dir.name}-profile")
 
     def received(self) -> list[tuple[str, dict]]:

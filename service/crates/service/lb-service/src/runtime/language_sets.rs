@@ -82,8 +82,9 @@ mod tests {
     use super::*;
 
     fn device() -> Device {
-        let example =
-            include_str!("../../../../../../docs/examples/profile-windows11-desktop.json");
+        let example = include_str!(
+            "../../../../../../docs/reference/examples/profile-windows11-desktop.json"
+        );
         let mut profile: Profile = serde_json::from_str(example).expect("the example profile");
         for reference in [&mut profile.device.fonts, &mut profile.device.voices] {
             reference.set.0 = "windows-11/en-US".into();

@@ -1,4 +1,4 @@
-"""Row 17 (EME, plan §16.4): the engine registers the Widevine CDM the service places in a host's own folder
+"""Row 17 (EME): the engine registers the Widevine CDM the service places in a host's own folder
 (`<host user data>/WidevineCdm/<version>/`) without its component updater, and a host without one has none. The CDM
 is fetched from Google as the service fetches it (`widevine_fetch.py`) unless `--cdm` names a folder of versions.
 

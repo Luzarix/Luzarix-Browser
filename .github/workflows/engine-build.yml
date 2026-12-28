@@ -4,11 +4,12 @@ run-name: >-
   (inputs.smoke && format('rehearsal, job {0}', inputs.hop) ||
   (inputs.resume_run != '' && format('build, next job after run {0}', inputs.resume_run) || 'build')) }}
 
-# Builds the Chromium engine on free GitHub runners (plan §13.3). A job lives six hours at most and a build takes about
+# Builds the Chromium engine on free GitHub runners. A job lives six hours at most and a build takes about
 # a day, so a run builds for as long as it may, packs the state and starts the next run of this workflow with it
-# (`ci_stage.py`, `docs/ci.md`). The run that finishes packages the engine; `engine-release` checks the package, signs
-# the manifest and publishes the release and the update channel. A run that dies is picked up by `engine-supervisor`.
-# The rehearsal (`smoke`) runs two short jobs through the whole hand-over of the state and builds nothing for release.
+# (`ci_stage.py`, `docs/development/ci.md`). The run that finishes packages the engine; `engine-release` checks the
+# package, signs the manifest and publishes the release and the update channel. A run that dies is picked up by
+# `engine-supervisor`. The rehearsal (`smoke`) runs two short jobs through the whole hand-over of the state and builds
+# nothing for release.
 
 on:
   workflow_dispatch:

@@ -1,4 +1,4 @@
-"""The pure rules of an engine release on GitHub (`docs/engines.md`, plan §13.5): names of tags and URLs, the next
+"""The pure rules of an engine release on GitHub (`docs/reference/engines.md`): names of tags and URLs, the next
 Luzarix build number of a Chromium version, the channel list, and the hash of everything that makes an engine (the
 series, the component, the build arguments and the pins), by which the nightly run knows that a new build is due.
 """

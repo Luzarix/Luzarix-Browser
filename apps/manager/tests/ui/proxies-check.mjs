@@ -1,4 +1,4 @@
-// The Proxies screen in a running debug build (WU-B6-04), driven over DevTools: 1000 proxies pasted at once with a few
+// The Proxies screen in a running debug build, driven over DevTools: 1000 proxies pasted at once with a few
 // lines that are not proxies (every rejected line is reported with its number), then a check of the ten proxies a
 // search leaves, with its progress shown in place, one proxy pasted whole into the form for a single one and checked
 // before it is added, and the test proxies deleted again.

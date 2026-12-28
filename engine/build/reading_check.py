@@ -1,10 +1,10 @@
-"""Queries and the readable text of a page (`tracer.query` WU-B5-03, scope `text` WU-B5-05), asked the service's way:
+"""Queries and the readable text of a page (`tracer.query`, scope `text`), asked the service's way:
 over `lbc/1` of an offscreen context on a gateway route, on the tracer check's local page.
 
 Pass: every query of `QUERIES` finds exactly its nodes, through open and closed shadow trees and a cross-site frame;
 a selector that does not parse is refused; the readable text holds every text of the page whole, a paragraph longer
 than the other scopes' 1000 characters included, and no password; `max_nodes` cuts and says so; every model keeps to
-docs/tracer.schema.json.
+docs/reference/tracer.schema.json.
 
 Usage: python engine/build/reading_check.py --out <folder> [--exe <chrome.exe>]
 """

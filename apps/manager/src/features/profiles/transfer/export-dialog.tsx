@@ -107,7 +107,7 @@ function Options({ state }: { state: ExportState }) {
   );
 }
 
-/** Stopped profiles into one encrypted, signed `.lbprofile` file in the Downloads folder (plan §4.6). */
+/** Stopped profiles into one encrypted, signed `.lbprofile` file in the Downloads folder. */
 export function ExportDialog({ rows, onClose }: { rows: ProfileRow[] | null; onClose: () => void }) {
   const { t, tp } = useI18n();
   const state = useExport(rows === null ? null : rows.map((row) => row.id));

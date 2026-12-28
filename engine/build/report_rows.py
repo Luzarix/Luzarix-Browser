@@ -1,5 +1,6 @@
-"""The rows of docs/surfaces.md and how each one is covered: by probes of engine/tests/surfaces, by a named check of
-engine_checks.py, or by nothing a page's script could read. A new row must be added here (a unit test says so)."""
+"""The rows of docs/reference/surfaces.md and how each one is covered: by probes of engine/tests/surfaces, by a named
+check of engine_checks.py, or by nothing a page's script could read. A new row must be added here (a unit test says
+so)."""
 
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ from pathlib import Path
 
 import common
 
-REGISTER = common.ENGINE.parent / "docs" / "surfaces.md"
+REGISTER = common.ENGINE.parent / "docs" / "reference" / "surfaces.md"
 
 
 @dataclass(frozen=True)
@@ -51,7 +52,7 @@ COVERAGE: dict[str, Coverage] = {
     "chrome_words": Coverage(checks=("words", "background")),
     "owners_desktop": Coverage(checks=("unseen",)),
     "tls": Coverage(unseen="The TLS and HTTP/2 handshake is seen by the server only, not by a page's scripts; it is "
-                           "compared with Chrome of the same version outside this report (WU-B9-05)."),
+                           "compared with Chrome of the same version outside this report."),
     "default_extension": Coverage(elsewhere="Not part of this report, which opens the engine without the service: the "
                                             "service puts the extension into a profile before its first start. "
                                             "Covered by the service's test `default_extension` (lb-fake-engine)."),

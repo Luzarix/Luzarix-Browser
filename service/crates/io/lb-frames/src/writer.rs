@@ -1,4 +1,4 @@
-//! The writer of a ring (`docs/frames.md`, "Writer"): for each frame the slot after the newest, its sequence made
+//! The writer of a ring (`docs/reference/frames.md`, "Writer"): for each frame the slot after the newest, its sequence made
 //! odd, pixels, slot entry and metadata written, the sequence made even (release), then `latest` and `published`,
 //! and every registered consumer woken. Dropping the writer marks the ring closed.
 

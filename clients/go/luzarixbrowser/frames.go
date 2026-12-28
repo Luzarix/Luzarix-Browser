@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// Offsets of the frame ring `lfr/1` with the browser's metadata (docs/frames.md, "Header").
+// Offsets of the frame ring `lfr/1` with the browser's metadata (docs/reference/frames.md, "Header").
 const (
 	ringHeaderSize = 4096
 	ringMagic      = 0x3152464C // "LFR1"

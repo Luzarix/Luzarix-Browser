@@ -3,8 +3,9 @@ run-name: fingerprint check of the package of run ${{ inputs.package_run }}
 
 # Whether a new engine may reach profiles (ADR 0019): what its Chromium changed in the source since the version profiles
 # run on, and how the built engine answers beside Google's own Chrome. Every finding needs an answer in
-# `engine/fingerprint/answers/<version>.json`; without one this fails, and `engine-release` publishes nothing. Answers are
-# added on the engine's branch; then `engine-release` is run by hand with the same package and the commit of the answers.
+# `engine/fingerprint/answers/<version>.json`; without one this fails, and `engine-release` publishes nothing. Answers
+# are added on the engine's branch; then `engine-release` is run by hand with the same package and the commit of the
+# answers.
 
 on:
   workflow_call:
@@ -92,5 +93,5 @@ jobs:
         if: steps.sources.outcome != 'success' || steps.behaviour.outcome != 'success'
         shell: bash
         run: |
-          echo "A finding has no answer, or a comparison could not be made: see the summary of this run (docs/ci.md)."
+          echo "A finding has no answer, or a comparison could not be made: see the summary of this run (docs/development/ci.md)."
           exit 1

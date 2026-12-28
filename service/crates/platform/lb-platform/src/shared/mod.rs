@@ -1,9 +1,9 @@
 //! Named shared-memory sections and named events shared between processes of one user session, and the host
-//! monotonic clock they timestamp with (frame rings, `docs/frames.md`). The same code as the emulator's
+//! monotonic clock they timestamp with (frame rings, `docs/reference/frames.md`). The same code as the emulator's
 //! `luz-platform::shared`, so both products' rings behave alike.
 //!
 //! Windows: pagefile-backed file mappings and auto-reset events in the `Local\` namespace; other hosts get
-//! `Unsupported` until stage E (macOS).
+//! `Unsupported` on macOS for now.
 
 use std::fmt;
 use std::io;

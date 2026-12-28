@@ -2,7 +2,8 @@
 
 A profile has its own extensions, as a Chrome profile has. They are installed through the API, or in the
 profile itself from the Chrome Web Store. Contract:
-[`docs/api.md`](../api.md), group `extensions`; decisions: [ADR 0013](../adr/0013-extensions-of-a-profile.md).
+[`docs/reference/api.md`](../reference/api.md), group `extensions`; decisions: [ADR
+0013](../development/adr/0013-extensions-of-a-profile.md).
 
 ## Installing
 
@@ -26,7 +27,8 @@ lbctl extensions remove Shop oiaoopmjldnfioieclhajhimlcepkedi
 
 The source is a folder with a `manifest.json`, a `.crx` file or a `.zip` file with the same content. The service checks
 the manifest, and of a `.crx` its signature, copies the files, and gives them to the profile, so the source may be moved
-or deleted (limits: 256 MB packed, 512 MB unpacked, 10,000 files). A running profile has the extension at once, a stopped one from its next start, before any page opens.
+or deleted (limits: 256 MB packed, 512 MB unpacked, 10,000 files). A running profile has the extension at once, a
+stopped one from its next start, before any page opens.
 
 The same extension for several profiles is installed once from the file and then from the library (`--package`).
 
@@ -36,7 +38,8 @@ nothing about this computer or your other profiles.
 
 ## Switching, pinning, removing
 
-`extensions.update` switches an extension (`--enabled`) and pins its button (`--pinned`); `extensions.remove` removes it.
+`extensions.update` switches an extension (`--enabled`) and pins its button (`--pinned`); `extensions.remove` removes
+it.
 
 What the user does in the profile's window counts just the same: the service hears of it (`extensions.changed`) and
 keeps it for the next start.
@@ -62,8 +65,8 @@ Docs and Drive. If you do not want it, switch it off or remove it like any other
 ## Chrome Web Store
 
 `https://chromewebstore.google.com/` works in a profile that has a window: "Add to Chrome" downloads the extension
-through the profile's own connection and installs it. A profile without a window has nobody to answer Chrome's question
-before the installation; use `extensions.install` with a file there.
+through the profile's own connection and installs it. A profile without a window cannot show Chrome's question before
+the installation; use `extensions.install` with a file there.
 
 - Extensions from the store are kept up to date by the profile itself, as in Chrome: at its start and every few hours
   while it runs, through its own connection. This also holds for a `.crx` file from the store that you installed with
@@ -72,8 +75,9 @@ before the installation; use `extensions.install` with a file there.
   switch it on again in the manager or with `extensions.update`: that accepts the permissions.
 - Extensions of manifest version 2 work.
 
-Your own extensions (a folder, a `.zip` file, a `.crx` file that is not from the store) stay at their version. Install the
-newer one over the old one with `extensions.install`; the extension keeps its data. The store never hears of them.
+Your own extensions (a folder, a `.zip` file, a `.crx` file that is not from the store) stay at their version. Install
+the newer one over the old one with `extensions.install`; the extension keeps its data. The store is not told about
+them.
 
 ## What an extension and a page can see
 
@@ -82,8 +86,8 @@ is on, and it has the APIs of Chrome's stable version. `chrome.system.cpu` and `
 processors and the memory of the profile's device; the name of the processor is that of this computer.
 
 A page finds an extension only as it does in Chrome: by the files the extension shows to it
-(`web_accessible_resources`) and by what the extension changes in the page. A set of rare extensions is a sign by itself:
-the fewer a profile has, the less it stands out.
+(`web_accessible_resources`) and by what the extension changes in the page. A set of rare extensions is a sign by
+itself: the fewer a profile has, the less it stands out.
 
 ## Profiles from somebody else
 

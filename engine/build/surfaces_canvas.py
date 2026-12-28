@@ -1,4 +1,4 @@
-"""Canvas part of the surface check (WU-A-06, row 10): per context and canvas kind the hash, the pixels and how reads
+"""Canvas part of the surface check (row 10): per context and canvas kind the hash, the pixels and how reads
 agree, compared across runs (restart, another seed, without a model, surfaces left native). Nothing changes pixels
 after rendering (ADR 0010): every read-back path gives what was drawn, the seed changes no pixel, and exact scenes stay
 exact.

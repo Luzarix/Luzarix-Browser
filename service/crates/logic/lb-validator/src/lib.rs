@@ -1,4 +1,4 @@
-//! The consistency validator (plan §5.4, §5.6): rules read a profile, its state and the catalogue and report
+//! The consistency validator: rules read a profile, its state and the catalogue and report
 //! findings at three levels (`error` — the profile starts only after the user confirms; `warning`; `info`); the
 //! report carries a plausibility score 0–100. Message texts live in `messages/{en,ru}.json` under the rules'
 //! message keys (`validator.<rule id>`), for the manager's i18n.

@@ -1,10 +1,11 @@
-//! `os.foreign_os` (warning): the profile presents another OS than the computer runs: fonts, text rasterisation and GPU drivers stay weak signals (§5.6).
+//! `os.foreign_os` (warning): the profile presents another OS than the computer runs: fonts, text rasterisation and GPU
+//! drivers stay weak signals.
 
 use lb_profile_schema::validation::{Finding, Level, Rule};
 
 use crate::context::os_name;
 
-/// What stays different when a computer presents another OS (plan §5.6).
+/// What stays different when a computer presents another OS.
 pub const WEAK_SIGNALS: &[&str] = &[
     "font glyph shapes",
     "text rasterisation",

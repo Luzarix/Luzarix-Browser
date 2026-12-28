@@ -1,5 +1,5 @@
 // One connection to the service: JSON-RPC 2.0 messages, requests matched by `id` (they may be pipelined and answered in
-// any order), events delivered to listeners (docs/api.md "Envelope").
+// any order), events delivered to listeners (docs/reference/api.md "Envelope").
 
 import { ConnectionClosed, fromErrorObject } from './errors.ts';
 import { MAX_MESSAGE_BYTES, type Transport } from './transport.ts';

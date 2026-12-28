@@ -1,5 +1,5 @@
-//! `docs/profile.schema.json` is generated from the types and must stay in sync with them; every example in
-//! `docs/examples/profile-*.json` validates against the schema and parses into the types.
+//! `docs/reference/profile.schema.json` is generated from the types and must stay in sync with them; every example in
+//! `docs/reference/examples/profile-*.json` validates against the schema and parses into the types.
 //!
 //! Regenerate: set `LB_WRITE_SCHEMAS=1` and run `cargo test -p lb-profile-schema --test schema`.
 
@@ -13,14 +13,14 @@ fn checked_in_schema_matches_the_types() {
     let generated = profile_schema_text();
     let path = docs().join("profile.schema.json");
     if std::env::var_os("LB_WRITE_SCHEMAS").is_some() {
-        std::fs::write(&path, &generated).expect("write docs/profile.schema.json");
+        std::fs::write(&path, &generated).expect("write docs/reference/profile.schema.json");
     }
     let checked_in = std::fs::read_to_string(&path)
         .unwrap_or_default()
         .replace("\r\n", "\n");
     assert!(
         checked_in == generated,
-        "docs/profile.schema.json is out of date: run `LB_WRITE_SCHEMAS=1 cargo test -p lb-profile-schema --test schema`"
+        "docs/reference/profile.schema.json is out of date: run `LB_WRITE_SCHEMAS=1 cargo test -p lb-profile-schema --test schema`"
     );
 }
 

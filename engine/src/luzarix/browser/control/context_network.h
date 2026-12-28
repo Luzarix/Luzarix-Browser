@@ -21,7 +21,7 @@ enum class NetworkFit {
 };
 
 // Whether this host can honour a context's lbc/1 `network` ({gateway, token}).
-// Until contexts get their own network (WU-B3-08) the network is the host's,
+// Until contexts get their own network the network is the host's,
 // set at start (LUZARIX_GATEWAY): a context must name the same gateway. An
 // official host without a gateway refuses every context, so a profile never
 // leaves the computer without its route.

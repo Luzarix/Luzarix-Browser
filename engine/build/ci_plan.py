@@ -45,7 +45,7 @@ def released_inputs(repository: str) -> str | None:
 def still_building(repository: str, run_id: int) -> bool:
     """Whether a running engine build still builds: any job besides its release (the checks of a finished package)
     is not done. A run whose package is only being checked has packed its build cache and needs no runner of ours, so
-    the next build may start beside it (owner 2026-12-18: no idle pipeline)."""
+    the next build may start beside it."""
     jobs = json.loads(gh("run", "view", str(run_id), "--repo", repository, "--json", "jobs").stdout or "{}").get("jobs")
     if not jobs:
         return True

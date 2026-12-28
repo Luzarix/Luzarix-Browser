@@ -1,5 +1,5 @@
 """The method groups of `lba/1` as attributes: `client.profiles.start(profile="Shop")` calls `profiles.start` with the
-keyword arguments as params. Only methods of the generated table (`_methods.py`, from docs/api.schema.json) exist, so a
+keyword arguments as params. Only methods of the generated table (`_methods.py`, from docs/reference/api.schema.json) exist, so a
 misspelt name fails at once, in the editor's completion and at run time, not at the service."""
 
 from __future__ import annotations
@@ -43,5 +43,5 @@ def _method(invoke: Invoker, path: str):
 
     call.__name__ = path.rsplit(".", 1)[-1]
     call.__qualname__ = path
-    call.__doc__ = f"lba/1 `{path}`; the keyword arguments are its params (docs/api.md)."
+    call.__doc__ = f"lba/1 `{path}`; the keyword arguments are its params (docs/reference/api.md)."
     return call

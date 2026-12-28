@@ -13,7 +13,7 @@ namespace luzarix::core {
 
 // Whether Chrome 159 offers its on-device model (Gemini Nano behind
 // LanguageModel, Summarizer, Writer, Rewriter and Proofreader) on the claimed
-// hardware (WU-B2-22). Chrome runs it on a GPU with more than 4 GiB of video
+// hardware. Chrome runs it on a GPU with more than 4 GiB of video
 // memory, or on the CPU of a 64-bit system with at least 15000 MiB of memory
 // and 4 logical processors (services/on_device_model/public/cpp/cpu.cc).
 // Elsewhere every one of them is "unavailable" with the reason "not eligible".

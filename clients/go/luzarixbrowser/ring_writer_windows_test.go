@@ -14,7 +14,7 @@ import (
 
 const slots = 3
 
-// ringWriter writes a ring as docs/frames.md lays it out, for what the fake engine never does: damage rectangles, a
+// ringWriter writes a ring as docs/reference/frames.md lays it out, for what the fake engine never does: damage rectangles, a
 // torn frame, a ring that is closed and followed by a larger one.
 type ringWriter struct {
 	name          string

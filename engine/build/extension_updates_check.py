@@ -1,4 +1,4 @@
-"""Chrome's own updater in a profile (WU-B6-03): what it asks the Chrome Web Store about the profile's extensions. The
+"""Chrome's own updater in a profile: what it asks the Chrome Web Store about the profile's extensions. The
 store is a server of the check on this computer (Chrome's switch `--apps-gallery-update-url`).
 
 Pass: at the start of a profile the engine asks once, about the extension that came from the store and not about the

@@ -3,7 +3,7 @@
 //   node tests/ui/profiles-check.mjs scroll [px/s]     frame rate while the table scrolls for 5 s at a steady speed
 //                                                      (default 3000 px/s, a fast wheel; 0: the whole table in 5 s)
 //   node tests/ui/profiles-check.mjs bulk <search>     the profiles a search finds: select all, Space → all running,
-//                                                      Space → all stopped (WU-B6-02: 50 at once on the fake engine)
+//                                                      Space → all stopped (50 at once on the fake engine)
 //   node tests/ui/profiles-check.mjs picture <file>    a PNG of the window
 
 import { writeFileSync } from "node:fs";
@@ -39,7 +39,8 @@ const SCROLL = (speed) => `(async () => {
            max_ms: gaps[gaps.length - 1].toFixed(1), over_25ms: gaps.filter((gap) => gap > 25).length };
 })()`;
 
-// Profiles whose name holds `text` and that are in `status`, as the service reports them (through the manager's command).
+// Profiles whose name holds `text` and that are in `status`, as the service reports them (through the manager's
+// command).
 const COUNT = (text, status) => `window.__TAURI_INTERNALS__.invoke("profiles_all")
   .then((list) => list.filter((p) => p.name.toLowerCase().includes(${JSON.stringify(text.toLowerCase())}) && p.status === "${status}").length)`;
 

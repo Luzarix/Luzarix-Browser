@@ -1,5 +1,4 @@
-"""What the API sets and tells of a running context besides its pages: downloads, site permissions, the network log
-(WU-B4-06, WU-B5-05), on an offscreen context of a gateway route.
+"""What the API sets and tells of a running context besides its pages: downloads, site permissions, the network log, on an offscreen context of a gateway route.
 
 Pass: every finished request of a page is told with its type, status, cache use or error, and none after the log is
 off; a file is saved into the set folder and told from start to end, also one of a type Chrome asks about; a download

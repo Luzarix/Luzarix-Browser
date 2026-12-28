@@ -1,5 +1,5 @@
-//! The recorded sessions of `docs/examples/api-*.json` replayed against the server: with handlers that give the
-//! recorded outcomes, every response the server writes equals the recorded one (ids, request ids, results, errors).
+//! The recorded sessions of `docs/reference/examples/api-*.json` replayed against the server: with handlers that give
+//! the recorded outcomes, every response the server writes equals the recorded one (ids, request ids, results, errors).
 
 mod support;
 
@@ -11,7 +11,8 @@ use serde_json::{Value, json};
 use support::{Client, server};
 
 fn sessions() -> Vec<(String, Vec<Value>)> {
-    let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../docs/examples");
+    let folder =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../docs/reference/examples");
     let mut all = Vec::new();
     for entry in std::fs::read_dir(folder).expect("examples") {
         let path = entry.expect("entry").path();

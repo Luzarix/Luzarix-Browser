@@ -18,7 +18,7 @@ pub fn scratch(name: &str) -> PathBuf {
 /// The minimal example profile with a new id and name.
 pub fn profile(name: &str) -> Profile {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../../docs/examples/profile-minimal.json");
+        .join("../../../../docs/reference/examples/profile-minimal.json");
     let mut profile: Profile =
         serde_json::from_str(&std::fs::read_to_string(path).expect("example")).expect("parses");
     profile.id = ProfileId(uuid::Uuid::new_v4());

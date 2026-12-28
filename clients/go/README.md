@@ -1,7 +1,7 @@
 # luzarixbrowser — Go client of Luzarix Browser
 
-Talks to the per-user service `lbd` over the local API `lba/1` ([`docs/api.md`](../../docs/api.md)). Go 1.24 or newer;
-Windows (named pipe, `go-winio`) and macOS (Unix socket).
+Talks to the per-user service `lbd` over the local API `lba/1` ([`docs/reference/api.md`](../../docs/reference/api.md)).
+Go 1.24 or newer; Windows (named pipe, `go-winio`) and macOS (Unix socket).
 
 ```go
 import lb "luzarix.invalid/browser-go/luzarixbrowser"
@@ -21,14 +21,15 @@ for event := range client.Events() { /* event.Name == lb.EventProfileState … e
 - **Errors**: an error answer is an `*lb.APIError` (`Kind`, `Code`, `Retryable`, `Detail`); branch with
   `lb.IsKind(err, lb.KindNotFound)` or `errors.Is(err, &lb.APIError{Kind: lb.KindConflict})`. A dead connection is
   `lb.ErrClosed`.
-- **Names**: `methods.go` holds a constant per method and event of the API, generated from `docs/api.schema.json`
-  (`go run ./tools/generate`, which also writes `api`; `-check` in CI), so a misspelt name does not compile.
+- **Names**: `methods.go` holds a constant per method and event of the API, generated from
+  `docs/reference/api.schema.json` (`go run ./tools/generate`, which also writes `api`; `-check` in CI), so a misspelt
+  name does not compile.
 - **The service starts on demand** (`StartService: true`; `lbd` from `LB_LBD` or the PATH); `LB_API_ENDPOINT` names
   another endpoint.
 - **Frames** of a page, straight from shared memory (Windows): `ring, err := lb.OpenFrameRing(delivery.Name)`, then
   `ring.Read(ctx, &frame)` waits for the next picture (B, G, R, X) and reports the rectangles that changed; see
-  [`docs/frames.md`](../../docs/frames.md) and `examples/saveframes`. Texture frames (`kind: "texture"`, D3D11 shared
-  textures) are not read by this library.
+  [`docs/reference/frames.md`](../../docs/reference/frames.md) and `examples/saveframes`. Texture frames (`kind:
+  "texture"`, D3D11 shared textures) are not read by this library.
 - **Typed params and results**: package `luzarixbrowser/api` (generated from the schema) has a struct for every params,
   result and event payload and a typed name per method:
   `info, err := api.Call(ctx, client, api.MethodProfilesGet, api.ProfileTarget{Profile: "Shop"})`. Optional members

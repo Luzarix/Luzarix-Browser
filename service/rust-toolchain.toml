@@ -3,5 +3,5 @@
 channel = "1.100.1"
 profile = "minimal"
 components = ["rustfmt", "clippy"]
-# aarch64-apple-darwin keeps the code ready for macOS (stage E): clippy checks it on Windows.
+# aarch64-apple-darwin keeps the code ready for macOS: clippy checks it on Windows.
 targets = ["x86_64-pc-windows-msvc", "aarch64-apple-darwin"]

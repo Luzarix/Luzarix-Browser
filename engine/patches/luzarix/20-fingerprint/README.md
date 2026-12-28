@@ -1,6 +1,6 @@
 # 20-fingerprint
 
-Fingerprint surfaces (`docs/surfaces.md`). Every hook is a few lines that ask one function of
+Fingerprint surfaces (`docs/reference/surfaces.md`). Every hook is a few lines that ask one function of
 `//luzarix/renderer/fingerprint/<group>/` (renderer) or `//luzarix/browser/hooks` (browser) and fall back to
 Chrome's own value when the profile's model leaves the surface native. Values come only from the device model.
 

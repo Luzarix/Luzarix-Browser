@@ -1,4 +1,4 @@
-"""Starting the service when none runs (docs/api.md "Transport"): `lbd` detached from this process, so it outlives the
+"""Starting the service when none runs (docs/reference/api.md "Transport"): `lbd` detached from this process, so it outlives the
 client; a second `lbd` finds the endpoint taken and exits."""
 
 from __future__ import annotations

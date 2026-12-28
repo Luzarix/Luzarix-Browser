@@ -1,4 +1,4 @@
-//! `lbctl tracer ...`: the page model (`docs/tracer.md`); one file per command.
+//! `lbctl tracer ...`: the page model (`docs/reference/tracer.md`); one file per command.
 
 mod at;
 mod diff;

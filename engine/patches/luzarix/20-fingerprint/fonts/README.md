@@ -9,7 +9,7 @@ A font file is on the model's device when one of its faces' names is in the mode
 family is either everywhere or nowhere; a hidden family answers as a family the host does not have, a hidden fallback
 font as no font for that character, and Blink goes on to the next installed font. Blink's last-resort families are never
 hidden. The rules (narrowing only, the last resort exempt, `queryLocalFonts()` agreeing with what renders) follow Fury
-0050–0052 (BSD-3, `NOTICE`); the filter point is the one A-06 fixed, moved to the FontDataService Chromium 159 uses.
+0050–0052 (BSD-3, `NOTICE`); the filter point is the one the [surfaces report](../../../../../docs/development/reports/surfaces.md) chose, moved to the FontDataService Chromium 159 uses.
 
 | Patch | Hook | Calls | Row |
 |---|---|---|---|

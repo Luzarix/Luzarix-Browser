@@ -22,7 +22,7 @@ enable_cdm_host_verification = true
 # (engine/patches/luzarix/20-fingerprint/media/README.md).
 enable_playready = true
 # The Reporting API and network error logging, off in ungoogled-chromium: a site that names an endpoint sees a browser
-# that never reports. Reports leave through the gateway like everything else (docs/network.md).
+# that never reports. Reports leave through the gateway like everything else (docs/reference/network.md).
 enable_reporting = true
 # The component extension that gives `chrome.runtime` to Google Meet, off in ungoogled-chromium: the page would see that
 # this is not Chrome (engine/patches/luzarix/80-extensions/README.md).

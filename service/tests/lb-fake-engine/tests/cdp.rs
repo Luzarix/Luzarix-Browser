@@ -1,4 +1,4 @@
-//! The DevTools endpoint of a running profile (WU-B7-07) on the fake engine: a client connects by the URL of
+//! The DevTools endpoint of a running profile on the fake engine: a client connects by the URL of
 //! `automation.cdp.enable`, its commands reach the engine whole whatever their length, answers come back; a wrong
 //! token and a web page are refused; `automation.cdp.disable` disconnects; `Browser.close` stops the profile.
 

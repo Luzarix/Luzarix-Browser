@@ -1,4 +1,4 @@
-//! The leak check of a running profile (`profiles.check_leaks`, docs/network.md "Leak tests"): a blank background tab
+//! The leak check of a running profile (`profiles.check_leaks`, docs/reference/network.md "Leak tests"): a blank background tab
 //! gathers WebRTC candidates and asks for a name nobody has asked for before, while the sockets of the engine's
 //! processes are watched; then the facts of this computer say whether anything went past the profile's route.
 

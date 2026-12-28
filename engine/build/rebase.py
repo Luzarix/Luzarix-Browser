@@ -1,4 +1,4 @@
-"""Rebase of the Luzarix series onto another Chromium version (WU-A-09): the steps the release pipeline reuses.
+"""Rebase of the Luzarix series onto another Chromium version: the steps the release pipeline reuses.
 
 `next`   — the newest stable Chrome for Windows and the newest ungoogled-chromium tag.
 `sparse` — a rehearsal without a second tree: the files the series touches, from the new version's tarball through

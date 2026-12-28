@@ -1,4 +1,4 @@
-//! JSON Schema of `lba/1`, generated from the types and checked in as `docs/api.schema.json`.
+//! JSON Schema of `lba/1`, generated from the types and checked in as `docs/reference/api.schema.json`.
 //!
 //! The root describes every message; `x-lba-methods` maps each method to its params and result schemas and
 //! `x-lba-events` maps each event to its payload schema.

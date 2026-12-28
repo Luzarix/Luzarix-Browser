@@ -1,4 +1,4 @@
-//! JSON Schema of `lbt/1`, generated from the types and checked in as `docs/tracer.schema.json`.
+//! JSON Schema of `lbt/1`, generated from the types and checked in as `docs/reference/tracer.schema.json`.
 //!
 //! The root describes a page model; `$defs` also holds `ModelDiff` and `Query`.
 

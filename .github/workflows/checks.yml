@@ -1,7 +1,7 @@
 name: checks
 
-# Every check of the repository (`ci/check.ps1`): the Rust service (rustfmt, clippy for Windows and macOS, build, tests),
-# the engine component's C++ core, the code rules, the documents, the build scripts' tests, the three client
+# Every check of the repository (`ci/check.ps1`): the Rust service (rustfmt, clippy for Windows and macOS, build,
+# tests), the engine component's C++ core, the code rules, the documents, the build scripts' tests, the three client
 # libraries and the manager (TypeScript checks, its Tauri crate). Nothing here builds Chromium.
 
 on:
@@ -50,7 +50,8 @@ jobs:
       - name: ci/check.ps1
         shell: pwsh
         run: ./ci/check.ps1
-      # A changed contract without its schema fails the schema tests; the schemas the code makes are kept to be taken over.
+      # A changed contract without its schema fails the schema tests; the schemas the code makes are kept to be taken
+      # over.
       - name: Contract schemas as the code makes them
         if: failure()
         shell: bash
@@ -61,11 +62,11 @@ jobs:
         if: failure()
         with:
           name: contract-schemas
-          path: docs/*.schema.json
+          path: docs/reference/*.schema.json
           retention-days: 3
 
-  # The service this commit builds, optimised as people get it, for runs against a real engine on a developer's computer:
-  # times and memory measured on a debug build say nothing.
+  # The service this commit builds, optimised as people get it, for runs against a real engine on a developer's
+  # computer: times and memory measured on a debug build say nothing.
   service:
     runs-on: windows-2025
     timeout-minutes: 60

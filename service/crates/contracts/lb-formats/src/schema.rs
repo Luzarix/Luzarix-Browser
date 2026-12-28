@@ -1,4 +1,5 @@
-//! JSON Schemas of the file formats, checked in as `docs/transfer.schema.json` and `docs/engines.schema.json`.
+//! JSON Schemas of the file formats, checked in as `docs/reference/transfer.schema.json` and
+//! `docs/reference/engines.schema.json`.
 
 use schemars::generate::SchemaSettings;
 use serde_json::{Value, json};

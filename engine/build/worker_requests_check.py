@@ -1,4 +1,4 @@
-"""Requests of workers in `network.log.subscribe` and under `network.rules.set` (WU-B5-05), on an offscreen context of a
+"""Requests of workers in `network.log.subscribe` and under `network.rules.set`, on an offscreen context of a
 gateway route.
 
 Pass: every request of a page's dedicated worker, of a shared worker and of a service worker is told once with the

@@ -39,7 +39,7 @@ pub struct ProfileInfo {
     pub continuity: Option<ContinuityReport>,
 }
 
-/// The first-start comparison of an imported profile (`docs/transfer.md`, "Continuity differences").
+/// The first-start comparison of an imported profile (`docs/reference/transfer.md`, "Continuity differences").
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ContinuityReport {

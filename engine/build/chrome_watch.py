@@ -1,4 +1,4 @@
-"""Watches for a new stable Chrome and moves the engine onto it (plan §13.6): when the newest stable Chrome that most
+"""Watches for a new stable Chrome and moves the engine onto it: when the newest stable Chrome that most
 people have (`rebase.widespread`) has an ungoogled-chromium tag (and one in ungoogled-chromium-windows) newer than the
 pinned version, the pins are changed, the Luzarix series is carried over (`rebase.py sparse`, then `refresh`: exact
 diffs), and the work folder holds the result for a commit. A patch that does not carry over is a conflict: the pins
@@ -8,8 +8,8 @@ answers (`drift_sources.py`, ADR 0019): the build starts, but nothing is release
 
 Usage: python engine/build/chrome_watch.py check
        python engine/build/chrome_watch.py move --work <folder>      (LB_ENGINE_ROOT names the engine work root)
-Both print one JSON line and write `move`, `version`, `branch` to $GITHUB_OUTPUT (`move` also `conflicts` and `findings`,
-how many need an answer: `<work>/fingerprint/sources.md`); `move` exits with 3 on conflicts.
+Both print one JSON line and write `move`, `version`, `branch` to $GITHUB_OUTPUT (`move` also `conflicts` and
+`findings`, how many need an answer: `<work>/fingerprint/sources.md`); `move` exits with 3 on conflicts.
 """
 
 from __future__ import annotations
@@ -85,8 +85,8 @@ def conflict_report(report: dict) -> str:
     lines += ["Folders: " + json.dumps(report["folders"]), "",
               f"The branch `{branch_name(report['version'])}` carries the new pins. The base the patches were tried on",
               "is in the workflow's artifact `rebase`: resolve each conflict against it (`engine/build/rebase.py`,",
-              "`docs/ci.md`), push the patches to the branch, and run the workflow `engine-build` on the branch with",
-              "`release` and `merge_branch` on."]
+              "`docs/development/ci.md`), push the patches to the branch, and run the workflow `engine-build` on the branch",
+              "with `release` and `merge_branch` on."]
     return "\n".join(lines) + "\n"
 
 

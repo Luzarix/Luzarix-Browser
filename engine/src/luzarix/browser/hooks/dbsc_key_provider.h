@@ -26,7 +26,7 @@ std::optional<std::vector<uint8_t>> UnwrapDbscKey(
     base::span<const ProfileDataKey> candidate_keys);
 
 // Software-backed UnexportableKeyProvider whose wrapped keys are sealed under
-// the profile's data key ("l10", Conflict 31, plan §4.6 row 3, spike A-06).
+// the profile's data key ("l10").
 // A host has one before its first key arrives: whether session keys can be
 // made must not depend on a TPM of the computer, or a profile would lose its
 // bound sessions on one without. Returns nullptr when no profile data key is

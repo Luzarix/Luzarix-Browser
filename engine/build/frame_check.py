@@ -1,4 +1,4 @@
-"""The window a page sees around itself on screens of several scales (WU-B4-01): `outerWidth` / `innerWidth` and their
+"""The window a page sees around itself on screens of several scales: `outerWidth` / `innerWidth` and their
 heights, the screen, the pointer's `screenX` against its `clientX`.
 
 Pass: the screen is the model's to the pixel; a maximised window fills the available area and has no frame at its

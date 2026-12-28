@@ -1,5 +1,5 @@
-// Errors of the client: one `kind` per error of lba/1 (docs/api.md "Errors"). Branch on `error.kind` or use the
-// helpers (`isKind(error, 'not_found')`), never on the message.
+// Errors of the client: one `kind` per error of lba/1 (docs/reference/api.md "Errors"). Branch on `error.kind` or use
+// the helpers (`isKind(error, 'not_found')`), never on the message.
 
 export type ErrorKind =
   | 'parse_error' | 'invalid_request' | 'method_not_found' | 'invalid_params' | 'internal_error'

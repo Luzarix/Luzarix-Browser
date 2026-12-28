@@ -1,5 +1,5 @@
 {
-  "about": "What engine/build/drift_check.py need not report (docs/adr/0019). `*` stands for anything.",
+  "about": "What engine/build/drift_check.py need not report (docs/development/adr/0019). `*` stands for anything.",
   "replaced": [
     "user_agent/*", "client_hints/*", "hardware/*", "screen/*", "touch/*", "timezone*", "locale*", "geolocation*",
     "webgl/*", "webgpu/*", "audio*", "fonts/*", "voices*", "media_devices*", "media_queries/*", "eme*",

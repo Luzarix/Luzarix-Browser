@@ -1,4 +1,4 @@
-// The profile editor in a running debug build (WU-B6-03), driven over DevTools: open a profile's editor with a double
+// The profile editor in a running debug build, driven over DevTools: open a profile's editor with a double
 // click, rename it and give it tags, a colour and notes, change a field of the model (it becomes fixed), fix the
 // geolocation by hand, regenerate (the fixed value stays, the seed and the rest are new), change the window
 // mode, save, and read the profile back from the service (its name is set back at the end).

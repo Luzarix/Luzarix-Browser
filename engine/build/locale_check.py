@@ -1,4 +1,4 @@
-"""The language of a profile as Chrome has it on a computer set up in that language (WU-B2-23): the host starts with
+"""The language of a profile as Chrome has it on a computer set up in that language: the host starts with
 the interface locale (`intl.app_locale`) the service gives it, the context with the languages.
 
 Pass: `navigator.languages`, the default locale of `Intl` in a page and a worker, dates and numbers, the browser's own

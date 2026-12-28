@@ -1,4 +1,4 @@
-"""A reader's consumer entry in a ring (docs/frames.md, "Reader"): the writer signals the event of every entry after
+"""A reader's consumer entry in a ring (docs/reference/frames.md, "Reader"): the writer signals the event of every entry after
 each frame, so a reader sleeps until there is something to read.
 
 Python has no atomic compare-exchange. Readers in Python take turns through a named mutex and take the entries from

@@ -1,4 +1,4 @@
-"""Drags, touch and pen of the API (WU-B4-06): what a page starts to drag follows the API's pointer inside the engine,
+"""Drags, touch and pen of the API: what a page starts to drag follows the API's pointer inside the engine,
 on an offscreen context of a gateway route.
 
 Pass: an element is dragged onto another with the events, the data and the screen points a person's drag has; a frame of

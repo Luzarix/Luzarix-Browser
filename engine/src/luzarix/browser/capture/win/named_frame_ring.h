@@ -18,7 +18,7 @@
 
 namespace luzarix::capture {
 
-// A frame ring this process writes (docs/frames.md): a named file mapping in
+// A frame ring this process writes (docs/reference/frames.md): a named file mapping in
 // the session namespace, the core writer over it, and the events of the
 // registered consumers, woken after every frame.
 class NamedFrameRing {

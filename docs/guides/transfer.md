@@ -1,7 +1,7 @@
 # Transfer between computers
 
 One encrypted, signed file, `.lbprofile`, carries profiles to another manager: the same device model and seed, cookies
-and site data, the proxy. Reference: [`transfer.md`](../transfer.md).
+and site data, the proxy. Reference: [`transfer.md`](../reference/transfer.md).
 
 <!-- example: examples/transfer.py -->
 ```python
@@ -72,7 +72,7 @@ with Client.connect(client="guide/1.0", events=["profile.state"]) as browser:
 - **Import**: `profiles.import_preview` shows sender, profiles and warnings and writes nothing. For a profile that is
   already there, `on_conflict` is `update` (replace when the file is newer) or `copy`.
 - **Continuity report**: after the first start, `profiles.get` has `continuity`; an empty `differences` list means the
-  profile holds what it held. The [keys](../transfer.md#continuity-differences) say what differs.
+  profile holds what it held. The [keys](../reference/transfer.md#continuity-differences) say what differs.
 
 ## Limits
 

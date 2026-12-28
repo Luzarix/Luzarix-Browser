@@ -1,4 +1,4 @@
-"""Ed25519 signatures of release manifests (`docs/engines.md`): over the canonical JSON of the manifest without its
+"""Ed25519 signatures of release manifests (`docs/reference/engines.md`): over the canonical JSON of the manifest without its
 `signature` member (members sorted, no insignificant whitespace, UTF-8).
 """
 

@@ -1,4 +1,4 @@
-"""Every engine check of a built engine in one run (gate G1, WU-A-09; later the release pipeline's engine stage):
+"""Every engine check of a built engine in one run, as the release pipeline makes it:
 each check runs as its own process into `<out>/<name>/`, its exit code and time are recorded, and a summary
 (`<out>/summary.json` and a Markdown table for the reports) says which passed.
 

@@ -1,4 +1,4 @@
-"""Crash blast radius of a pooled host (spike A-04): three profiles of one browser process each run a page that reports
+"""Crash blast radius of a pooled host: three profiles of one browser process each run a page that reports
 a heartbeat; one renderer, then the GPU process, then the browser process are ended, and the check records which
 profiles keep beating after each step. (In the isolated model every profile has its own process tree, so an ended
 process reaches one profile at most.)

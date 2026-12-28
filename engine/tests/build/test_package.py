@@ -13,7 +13,7 @@ from package import RESOURCES, built_folder_files, package, resource_files
 from signing import verify
 from symbols import fetch_symbols
 
-SCHEMA = Path(__file__).resolve().parents[3] / "docs" / "engines.schema.json"
+SCHEMA = Path(__file__).resolve().parents[3] / "docs" / "reference" / "engines.schema.json"
 SEED = bytes(range(32))
 FILES = ["chrome.exe", "chrome.dll", "locales/en-US.pak", "resources.pak"]
 

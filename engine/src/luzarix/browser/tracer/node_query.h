@@ -15,7 +15,7 @@
 
 namespace luzarix::tracer {
 
-// A query of docs/tracer.md "Queries".
+// A query of docs/reference/tracer.md "Queries".
 struct NodeQuery {
   enum class Kind { kCss, kXpath, kText, kRole };
   Kind kind = Kind::kCss;

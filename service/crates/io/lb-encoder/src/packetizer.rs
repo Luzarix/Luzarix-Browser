@@ -1,4 +1,4 @@
-//! Messages of a video stream (`docs/frames.md`, "Video stream"): a JSON `config` text message before the first
+//! Messages of a video stream (`docs/reference/frames.md`, "Video stream"): a JSON `config` text message before the first
 //! frame and on every size change — what WebCodecs' `VideoDecoder.configure` takes —, then one binary message per
 //! access unit: a 16-byte header (version, flags, index, time) and the Annex-B bytes.
 

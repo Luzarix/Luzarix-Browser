@@ -1,4 +1,4 @@
-"""Row 16 (WU-B2-13): canPlayType, MediaSource.isTypeSupported, MediaCapabilities and the RTP codecs of WebRTC are
+"""Row 16: canPlayType, MediaSource.isTypeSupported, MediaCapabilities and the RTP codecs of WebRTC are
 Chrome's own on the model's OS — the model's OS is the host's, so every context answers as without a model (smooth
 and power-efficient decoding follow the real GPU, as the claimed GPU is of the host's family)."""
 

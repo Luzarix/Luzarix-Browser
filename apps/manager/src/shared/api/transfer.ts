@@ -1,4 +1,4 @@
-/** Profile transfer (plan §4.6): `.lbprofile` files written to the Downloads folder, previewed and imported. */
+/** Profile transfer: `.lbprofile` files written to the Downloads folder, previewed and imported. */
 
 import { call } from "./invoke";
 import type { OsName, ProfileSummary } from "./types";

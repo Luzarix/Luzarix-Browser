@@ -1,5 +1,5 @@
-//! `docs/api.schema.json` is generated from the types and must stay in sync with them; the method and event tables
-//! hold every method of the API 1.0 exactly once.
+//! `docs/reference/api.schema.json` is generated from the types and must stay in sync with them; the method and event
+//! tables hold every method of the API 1.0 exactly once.
 //!
 //! Regenerate: set `LB_WRITE_SCHEMAS=1` and run `cargo test -p lb-api --test schema`.
 
@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use lb_api::{api_schema, api_schema_text, events, methods};
 
 fn docs() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../docs")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../docs/reference")
 }
 
 #[test]
@@ -17,14 +17,14 @@ fn checked_in_schema_matches_the_types() {
     let generated = api_schema_text();
     let path = docs().join("api.schema.json");
     if std::env::var_os("LB_WRITE_SCHEMAS").is_some() {
-        std::fs::write(&path, &generated).expect("write docs/api.schema.json");
+        std::fs::write(&path, &generated).expect("write docs/reference/api.schema.json");
     }
     let checked_in = std::fs::read_to_string(&path)
         .unwrap_or_default()
         .replace("\r\n", "\n");
     assert!(
         checked_in == generated,
-        "docs/api.schema.json is out of date: run `LB_WRITE_SCHEMAS=1 cargo test -p lb-api --test schema`"
+        "docs/reference/api.schema.json is out of date: run `LB_WRITE_SCHEMAS=1 cargo test -p lb-api --test schema`"
     );
 }
 

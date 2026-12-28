@@ -1,4 +1,4 @@
-"""Pure parts of the check of Chrome's extension updater (WU-B6-03)."""
+"""Pure parts of the check of Chrome's extension updater."""
 
 from __future__ import annotations
 

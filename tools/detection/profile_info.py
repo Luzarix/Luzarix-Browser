@@ -1,4 +1,5 @@
-"""A one-line description of the profile a run used, from the `ProfileInfo` the service returned (docs/profile.md)."""
+"""A one-line description of the profile a run used, from the `ProfileInfo` the service returned
+(docs/reference/profile.md)."""
 
 from __future__ import annotations
 

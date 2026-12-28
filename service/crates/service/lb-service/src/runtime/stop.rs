@@ -80,7 +80,7 @@ async fn close(service: &Service, id: &ProfileId, link: &EngineLink, timeout_ms:
     let _ = link.call::<HostShutdown>(&shutdown).await;
 }
 
-/// LevelDB of a stopped profile holds current records only (`docs/transfer.md`): only the engine can compact it, and
+/// LevelDB of a stopped profile holds current records only (`docs/reference/transfer.md`): only the engine can compact it, and
 /// only while it has the databases open.
 async fn compact(id: &ProfileId, link: &EngineLink) {
     match link

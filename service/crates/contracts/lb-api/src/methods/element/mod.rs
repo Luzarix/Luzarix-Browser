@@ -11,7 +11,7 @@ pub mod upload;
 
 use lb_rpc::CatalogEntry;
 
-/// Methods of the group, in the order of `docs/api.md`.
+/// Methods of the group, in the order of `docs/reference/api.md`.
 pub const METHODS: &[CatalogEntry] = &[
     CatalogEntry::method::<click::ElementClick>(),
     CatalogEntry::method::<type_text::ElementType>(),

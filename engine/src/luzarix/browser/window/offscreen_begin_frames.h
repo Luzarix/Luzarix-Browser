@@ -24,7 +24,7 @@ struct BeginFrameAck;
 namespace luzarix::window {
 
 // BeginFrames of an offscreen window: issued by the browser at the refresh
-// rate of the device model (plan §7.2) instead of the host monitor's vsync, so
+// rate of the device model instead of the host monitor's vsync, so
 // requestAnimationFrame runs at the model's rate whatever the host shows.
 // viz asks for frames only while something animates; without requests the
 // clock stops, so an idle window costs nothing.

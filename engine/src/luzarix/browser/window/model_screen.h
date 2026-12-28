@@ -10,7 +10,7 @@
 
 namespace luzarix::window {
 
-// The screens of an offscreen host come from its device model (row 4, B4-01):
+// The screens of an offscreen host come from its device model (row 4):
 // the first context's primary screen becomes the host's display — bounds and
 // work area in CSS pixels, device pixel ratio, colour depth — and its refresh
 // rate drives the frame clock of every window made afterwards; the model's

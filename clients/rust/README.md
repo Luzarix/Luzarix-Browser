@@ -1,6 +1,6 @@
 # luzarix-browser — Rust client of Luzarix Browser
 
-Talks to the per-user service `lbd` over the local API `lba/1` ([`docs/api.md`](../../docs/api.md)). A thin layer over
+Talks to the per-user service `lbd` over the local API `lba/1` ([`docs/reference/api.md`](../../docs/reference/api.md)). A thin layer over
 the crates the service is built from, so the types are the contract itself. A member of the workspace in `service/`;
 Windows and macOS (page frames as shared textures, the screen window: Windows).
 
@@ -34,7 +34,7 @@ events.wait(|state: &ProfileStateChanged| state.status == RunStatus::Running).aw
 - **Events**: list the ones you want in `connect`, then `events.next()` or `events.wait::<E>(…)`.
 - **The service starts on demand** (`lbd` from `LB_LBD`, else next to your program); `connect_running` fails instead.
   `LB_API_ENDPOINT` names another endpoint. A Tokio runtime is needed.
-- **Frames** of a page ([`docs/frames.md`](../../docs/frames.md)): `frames::FrameReader` for shared memory,
+- **Frames** of a page ([`docs/reference/frames.md`](../../docs/reference/frames.md)): `frames::FrameReader` for shared memory,
   `frames::SharedTextures` for GPU textures (Windows).
 - **A view of a page**: `screen` (a Direct3D 11 window that reports the mouse and the keyboard) and `view` (window
   points to page points, events to input calls). See

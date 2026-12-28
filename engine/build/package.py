@@ -1,5 +1,5 @@
 """Packages a built engine: a reproducible zip of the files the browser needs, a separate symbols zip, the profile file
-map, and the release manifest `lbe/1` (`docs/engines.md`), signed when a key is given.
+map, and the release manifest `lbe/1` (`docs/reference/engines.md`), signed when a key is given.
 
 Usage: python engine/build/package.py [--root <work root>] [--config official] --build <n> --out <folder>
                                       [--signing-key <file with the 32-byte Ed25519 seed>]

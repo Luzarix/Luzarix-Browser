@@ -9,7 +9,7 @@
 
 namespace luzarix::control {
 
-// Computes the `ContinuityDigest` (`contexts.digest` over `lbc/1`, plan §4.6)
+// Computes the `ContinuityDigest` (`contexts.digest` over `lbc/1`)
 // of an open profile context without exposing cookie or storage values.
 void ComputeContinuityDigest(OpenContext& context,
                              RpcReplyCallback reply,

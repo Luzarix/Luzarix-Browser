@@ -1,4 +1,4 @@
-"""One job of the CI build chain (plan §13.3). A GitHub-hosted job lives at most six hours and a Chromium build takes
+"""One job of the CI build chain. A GitHub-hosted job lives at most six hours and a Chromium build takes
 about a day on four cores, so the build is a chain of jobs: each restores the state the one before packed (the tree
 with its build output), prepares what is missing, builds until its time is spent, and packs the state again — or, when
 ninja finishes, says `finished=true`. Exit code 0 is a finished or a paused build; anything else is a failure, and a

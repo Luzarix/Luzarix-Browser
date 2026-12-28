@@ -9,7 +9,7 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// consumer is a reader's entry in a ring and its event (docs/frames.md, "Reader").
+// consumer is a reader's entry in a ring and its event (docs/reference/frames.md, "Reader").
 type consumer struct {
 	offset int
 	entry  uint64

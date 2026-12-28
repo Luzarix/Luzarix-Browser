@@ -1,4 +1,4 @@
-"""The surface report: every row of docs/surfaces.md is covered, verdicts and the page, and the engine model made of a
+"""The surface report: every row of docs/reference/surfaces.md is covered, verdicts and the page, and the engine model made of a
 profile's documents."""
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ def test_the_network_voices_are_the_services():
 
 
 def test_a_profile_becomes_the_engines_model():
-    profile = json.loads((REPO / "docs/examples/profile-windows11-desktop.json").read_text(encoding="utf-8"))
+    profile = json.loads((REPO / "docs/reference/examples/profile-windows11-desktop.json").read_text(encoding="utf-8"))
     # The example's GPU and font sets are illustrative: take ones the catalogue has.
     gpu = profile_model.catalogue()["gpu_sets"][0]
     profile["device"]["gpu"] = {"set": gpu["id"], "version": gpu["version"]}

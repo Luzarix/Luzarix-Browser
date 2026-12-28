@@ -20,7 +20,7 @@ namespace luzarix::fingerprint {
 // thread; a second call is ignored.
 void SetProcessModel(core::DeviceModel model);
 
-// The model when |surface| (a name of docs/surfaces.md) follows it, else
+// The model when |surface| (a name of docs/reference/surfaces.md) follows it, else
 // nullptr. Any thread.
 const core::DeviceModel* ModelFor(std::string_view surface);
 

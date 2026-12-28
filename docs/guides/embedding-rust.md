@@ -1,8 +1,8 @@
 # A profile's page inside a Rust program
 
 A program of yours can show the page of a running profile in its own window and pass the mouse and the keyboard to it.
-The page needs no window of its own: its pictures come from the engine's compositor ([`frames.md`](../frames.md)) and
-input goes through the API ([`api.md`](../api.md)), so the page sees a user. The library is
+The page needs no window of its own: its pictures come from the engine's compositor ([`frames.md`](../reference/frames.md)) and
+input goes through the API ([`api.md`](../reference/api.md)), so the page sees a user. The library is
 [`clients/rust`](../../clients/rust/README.md); Windows.
 
 ## Try it

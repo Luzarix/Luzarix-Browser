@@ -1,4 +1,4 @@
-"""The surface report of one device model: per row of docs/surfaces.md what the model claims, what every context saw,
+"""The surface report of one device model: per row of docs/reference/surfaces.md what the model claims, what every context saw,
 the verdict of the row's checks and why a value differs. Written as report.json and report.html."""
 
 from __future__ import annotations

@@ -22,7 +22,7 @@ fn read_json(path: &Path) -> Value {
 
 fn drift(schema: &Value, file: &str) {
     let generated = schema_text(schema);
-    let path = repo().join("docs").join(file);
+    let path = repo().join("docs/reference").join(file);
     if std::env::var_os("LB_WRITE_SCHEMAS").is_some() {
         std::fs::write(&path, &generated).expect("write the schema");
     }
@@ -31,7 +31,7 @@ fn drift(schema: &Value, file: &str) {
         .replace("\r\n", "\n");
     assert!(
         checked_in == generated,
-        "docs/{file} is out of date: regenerate with LB_WRITE_SCHEMAS=1"
+        "docs/reference/{file} is out of date: regenerate with LB_WRITE_SCHEMAS=1"
     );
 }
 
@@ -61,7 +61,7 @@ fn validate(root: &Value, definition: Option<&str>, instance: &Value, what: &str
 
 #[test]
 fn examples_validate_and_parse() {
-    let examples = repo().join("docs/examples");
+    let examples = repo().join("docs/reference/examples");
     let manifest = read_json(&examples.join("transfer-manifest-move.json"));
     validate(&transfer_schema(), None, &manifest, "transfer manifest");
     serde_json::from_value::<TransferManifest>(manifest).expect("a transfer manifest");

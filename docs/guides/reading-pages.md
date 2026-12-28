@@ -1,7 +1,7 @@
 # Reading pages
 
 The page model ("tracer") says what a page shows and what can be done on it, frames from other sites and shadow trees
-included, without CDP and without running anything in the page's own world. Reference: [`tracer.md`](../tracer.md).
+included, without CDP and without running anything in the page's own world. Reference: [`tracer.md`](../reference/tracer.md).
 
 <!-- example: examples/reading_pages.py -->
 ```python

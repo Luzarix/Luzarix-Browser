@@ -1,7 +1,7 @@
 name: program-build
 run-name: program ${{ github.ref_name }}${{ inputs.publish && ' (publish)' || '' }}
 
-# The program people install: the manager, `lbd`, `lbctl` and `lb-mcp` in one installer (docs/installer.md). `program`
+# The program people install: the manager, `lbd`, `lbctl` and `lb-mcp` in one installer (docs/development/installer.md). `program`
 # builds it and tries it; `update` builds two versions with a key of the moment and lets the older one update itself.
 # Both install on the temporary machine of the job. Runs by hand and when a push changes how the installer is made.
 # Published, and signed with the release key, only by hand and only when LB_PUBLISH_RELEASES is `true`.

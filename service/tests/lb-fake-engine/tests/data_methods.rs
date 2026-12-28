@@ -1,6 +1,6 @@
 //! `cookies` and `storage` through the service on the fake engine: cookie text (Netscape, JSON) goes in with
 //! `cookies.import` and comes out with `cookies.export`, inline or to a file; `get`, `delete` and `storage.clear`
-//! pass on to the engine; every answer is valid against `docs/api.schema.json`.
+//! pass on to the engine; every answer is valid against `docs/reference/api.schema.json`.
 
 mod support;
 

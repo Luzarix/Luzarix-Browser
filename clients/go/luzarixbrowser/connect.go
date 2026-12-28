@@ -14,7 +14,7 @@ const (
 	dataDirVariable  = "LB_DATA_DIR"
 	endpointVariable = "LB_API_ENDPOINT"
 	lbdVariable      = "LB_LBD"
-	// StartTimeout is how long a client waits for a service it started (docs/api.md "Transport").
+	// StartTimeout is how long a client waits for a service it started (docs/reference/api.md "Transport").
 	StartTimeout = 10 * time.Second
 )
 
@@ -28,7 +28,7 @@ type Options struct {
 	Endpoint string
 	// StartService starts `lbd` when none listens.
 	StartService bool
-	// Token for remote access (docs/api.md "Session"); empty on the local endpoint.
+	// Token for remote access (docs/reference/api.md "Session"); empty on the local endpoint.
 	Token string
 }
 

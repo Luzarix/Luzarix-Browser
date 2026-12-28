@@ -1,4 +1,4 @@
-"""The page model over Chromium's page content extraction (WU-A-08), taken the service's way: `tracer.snapshot` over
+"""The page model over Chromium's page content extraction, taken the service's way: `tracer.snapshot` over
 `lbc/1` of an offscreen context on a gateway route; each call is timed from the check.
 
 - `local`: a page served from memory with a form, an open and a closed shadow tree, a same-origin and a cross-site
@@ -8,7 +8,7 @@
   scope, nodes, frames, cross-origin frames, shadow nodes.
 - `restless`: a page that is reloaded over and over, asked while its cross-site frame gets a process of its own, and one
   whose cross-site frame never pauses: every question is answered, the first ones at once.
-Every model is validated against docs/tracer.schema.json.
+Every model is validated against docs/reference/tracer.schema.json.
 
 Pass: the local model holds every expected node, no model breaks the schema, the page saw the same with and without
 the tracer, no question stays without an answer. Site times and sizes are reported.
@@ -34,7 +34,7 @@ from lbc_host import Host, Route
 from work_folder import work_folder
 
 TESTS = common.ENGINE / "tests" / "tracer"
-SCHEMA = common.ENGINE.parent / "docs" / "tracer.schema.json"
+SCHEMA = common.ENGINE.parent / "docs" / "reference" / "tracer.schema.json"
 MODEL = common.ENGINE / "tests" / "surfaces" / "models" / "windows10-gtx1650.json"
 PROFILE = "00000000-0000-4000-8000-00000000a080"
 SITES = ["https://en.wikipedia.org/wiki/Web_browser", "https://github.com/chromium/chromium",

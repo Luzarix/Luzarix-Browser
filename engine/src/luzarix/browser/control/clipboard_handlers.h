@@ -9,7 +9,7 @@
 #include "base/values.h"
 #include "luzarix/browser/control/context_registry.h"
 
-// `clipboard.get`, `clipboard.set` over lbc/1 (docs/api.md): the clipboard the
+// `clipboard.get`, `clipboard.set` over lbc/1 (docs/reference/api.md): the clipboard the
 // profile's pages see.
 namespace luzarix::control {
 

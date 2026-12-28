@@ -1,5 +1,5 @@
-//! Luzarix Browser Manager: a desktop client of the per-user service `lbd` (API `lba/1`, `docs/api.md`). The manager
-//! keeps no profile library of its own: every profile action is an API call.
+//! Luzarix Browser Manager: a desktop client of the per-user service `lbd` (API `lba/1`, `docs/reference/api.md`). The
+//! manager keeps no profile library of its own: every profile action is an API call.
 //!
 //! - `service` — the link to `lbd`: calls, whole lists, bulk actions, the event stream that keeps the window live.
 //! - `commands` — what the web interface calls (thin: params in, typed results out).
@@ -61,7 +61,8 @@ pub fn run() {
     });
 }
 
-/// Every command the web interface may call; those of the live views, the extensions and the engines are listed with them.
+/// Every command the web interface may call; those of the live views, the extensions and the engines are listed with
+/// them.
 fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
     let (live, extensions) = (live::handlers(), extensions::handlers());
     let (engines, others) = (engines::handlers(), window_handlers());

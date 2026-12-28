@@ -1,4 +1,4 @@
-//! Profile transfer (plan §4.6): stopped profiles into one `.lbprofile` file in the Downloads folder, and a file's
+//! Profile transfer: stopped profiles into one `.lbprofile` file in the Downloads folder, and a file's
 //! preview and import.
 
 use lb_api::common::delivery::FilePath;

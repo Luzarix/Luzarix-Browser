@@ -1,5 +1,5 @@
 // Package api holds the params, results and event payloads of `lba/1` as Go types, generated from
-// docs/api.schema.json, and a typed name for every method:
+// docs/reference/api.schema.json, and a typed name for every method:
 //
 //	info, err := api.Call(ctx, client, api.MethodProfilesGet, api.ProfileTarget{Profile: "Shop"})
 package api

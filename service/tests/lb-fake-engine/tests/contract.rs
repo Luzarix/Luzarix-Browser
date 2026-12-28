@@ -1,5 +1,6 @@
 //! The fake engine passes the `lbc/1` contract: driven by the recorded service requests of
-//! `docs/examples/control-*.json`, everything it sends validates against `docs/control.schema.json`.
+//! `docs/reference/examples/control-*.json`, everything it sends validates against
+//! `docs/reference/control.schema.json`.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -12,7 +13,7 @@ use tokio::io::{
 };
 
 fn docs() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../docs")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../docs/reference")
 }
 
 fn validator(root: &Value, schema: &Value) -> Validator {

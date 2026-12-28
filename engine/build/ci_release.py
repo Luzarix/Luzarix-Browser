@@ -1,4 +1,4 @@
-"""Publishes an engine on GitHub (plan §13.5): signs the manifest, creates the release of the build with its files and
+"""Publishes an engine on GitHub: signs the manifest, creates the release of the build with its files and
 puts the release at the head of the rolling channel `engine-channel`, whose `channel.json` the service reads. Only an
 engine whose fingerprint comparisons (ADR 0019) were made and answered is published; the manifest says how fast it
 reaches the profiles: `quick` when nothing at all was found, else `careful`. `withdraw` takes a release back.
@@ -80,7 +80,7 @@ def pace_of(folder: Path) -> str:
 
 def sign_manifest(path: Path, pace: str, seed: bytes, public: bytes) -> dict:
     """Signs the manifest file in place and proves the signature with the public key. It comes out now, whenever it was
-    built: its share of the profiles grows from this time on (docs/engines.md)."""
+    built: its share of the profiles grows from this time on (docs/reference/engines.md)."""
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     manifest = {**read_json(path), "released_at": now, "pace": pace}
     signed = sign(manifest, seed)

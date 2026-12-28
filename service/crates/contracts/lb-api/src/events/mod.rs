@@ -13,7 +13,7 @@ pub mod tracer;
 
 use lb_rpc::CatalogEntry;
 
-/// Every event, in the order of `docs/api.md`.
+/// Every event, in the order of `docs/reference/api.md`.
 pub const EVENTS: &[CatalogEntry] = &[
     CatalogEntry::event::<profile::ProfileAdded>(),
     CatalogEntry::event::<profile::ProfileUpdated>(),

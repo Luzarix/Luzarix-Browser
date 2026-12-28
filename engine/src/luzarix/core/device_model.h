@@ -178,7 +178,7 @@ struct DeviceModel {
   // profile's renderers on the host's cores and draws the on-device model's
   // download. Browser process only: a renderer's copy is all zeros.
   std::array<uint8_t, 32> seed = {};
-  // Surfaces left native for diagnostics (names of docs/surfaces.md).
+  // Surfaces left native for diagnostics (names of docs/reference/surfaces.md).
   std::vector<std::string> disabled_surfaces;
 };
 
@@ -200,7 +200,7 @@ int EngineMajorVersion(const DeviceModel& model);
 // when diagnostics left WebGL native.
 int HostAnisotropy(const DeviceModel& model);
 
-// Whether |surface| (a name of docs/surfaces.md) follows the model: false
+// Whether |surface| (a name of docs/reference/surfaces.md) follows the model: false
 // when diagnostics left it native.
 bool SurfaceOn(const DeviceModel& model, std::string_view surface);
 

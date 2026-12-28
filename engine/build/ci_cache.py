@@ -4,13 +4,13 @@ build run, and the next build that has the same Chromium and ungoogled-chromium 
 only what the changed patches and component files reach. A new Chromium version finds no usable cache and builds from
 scratch, then replaces the cache.
 
-It is an artifact, not a release: nothing is published on GitHub before the owner says the final is ready (plan §21,
-item 18), and a release would put the build on the public Releases page. The artifact is named after the pins it is
-good for, so finding the right cache is finding an artifact by name; it is whole or it does not exist (an artifact
-appears when its upload is complete). It is kept for 90 days, the most GitHub allows.
+It is an artifact, not a release: a release would put it on the public Releases page. The artifact is named after the
+pins it is good for, so finding the right cache is finding an artifact by name; it is whole or it does not exist (an
+artifact appears when its upload is complete). It is kept for 90 days, the most GitHub allows.
 
 Usage: python engine/build/ci_cache.py name                                         (prints the artifact's name)
-       python engine/build/ci_cache.py fetch --repository <owner/name> --out <folder>   (writes `found` to $GITHUB_OUTPUT)
+       python engine/build/ci_cache.py fetch --repository <owner/name> --out <folder>   (writes `found` to
+       $GITHUB_OUTPUT)
        python engine/build/ci_cache.py prune --repository <owner/name> --keep-run <run id>
 Needs the GitHub CLI and `GH_TOKEN` with `actions: write` (to delete old caches).
 """

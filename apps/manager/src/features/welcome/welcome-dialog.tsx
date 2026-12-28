@@ -33,7 +33,7 @@ const POINTS: { point: string; icon: React.ComponentType; hue: Hue }[] = [
   { point: "welcome.widevine", icon: Boxes, hue: "violet" },
 ];
 
-/** The first-run notice (plan §11.2 item 7): what the program does with data, and the terms of use; shown once. */
+/** The first-run notice: what the program does with data, and the terms of use; shown once. */
 export function WelcomeDialog() {
   const { t } = useI18n();
   const [open, setOpen] = React.useState(() => !seen());

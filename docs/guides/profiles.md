@@ -1,7 +1,7 @@
 # Profiles
 
 A profile is one browser identity: a device model, a seed, sessions and settings. Reference:
-[`profile.md`](../profile.md) (every field), [`api.md`](../api.md) (every method).
+[`profile.md`](../reference/profile.md) (every field), [`api.md`](../reference/api.md) (every method).
 
 <!-- example: examples/profiles.py -->
 ```python

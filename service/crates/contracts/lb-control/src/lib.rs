@@ -11,7 +11,7 @@
 //! - [`passthrough`]: the page-level groups of `lba/1` (pages, input, tracer, element, frames, …), served by the
 //!   engine with the very same types. In `lbc/1` their `profile` member always holds the profile's id.
 //!
-//! The JSON Schema `docs/control.schema.json` is generated from these types ([`control_schema`]).
+//! The JSON Schema `docs/reference/control.schema.json` is generated from these types ([`control_schema`]).
 
 #![forbid(unsafe_code)]
 
@@ -30,7 +30,7 @@ pub mod tables;
 
 pub use tables::{control_schema, control_schema_text};
 
-/// Version of the contract that `docs/control.md` describes.
+/// Version of the contract that `docs/reference/control.md` describes.
 pub const CONTROL_VERSION: &str = "1.0";
 
 /// Environment variable with the name of the host's control pipe (or socket).

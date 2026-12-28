@@ -1,4 +1,4 @@
-"""HTTP/3 like a real Chrome (WU-A-05b, ADR 0006): a page fetches resources of HTTP/3 sites several times and reports
+"""HTTP/3 like a real Chrome (ADR 0006): a page fetches resources of HTTP/3 sites several times and reports
 the protocol of each (`nextHopProtocol`; the resources allow timing to every origin). `reference` runs the engine on
 this computer's network without a gateway; `transparent` runs it in the transparent mode through a standalone gateway
 (`lb-gateway` example `gateway_direct`, with its DNS endpoint) and also audits the engine's sockets and log as

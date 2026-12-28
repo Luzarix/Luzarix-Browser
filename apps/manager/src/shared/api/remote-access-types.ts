@@ -1,4 +1,4 @@
-/** Access to the API over the network (`docs/api.md`, "Remote access"), as the window uses it. */
+/** Access to the API over the network (`docs/reference/api.md`, "Remote access"), as the window uses it. */
 
 /** `service.remote_access.status`: where the service listens to the network now, or why it does not. */
 export interface RemoteAccessStatus {

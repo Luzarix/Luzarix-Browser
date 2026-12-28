@@ -1,4 +1,4 @@
-"""Row 14 (WU-B2-12): speechSynthesis.getVoices() in every window is the model's voice set as Chrome sends a list
+"""Row 14: speechSynthesis.getVoices() in every window is the model's voice set as Chrome sends a list
 (voiceURI = name, the default voice first), and speak() with a model voice the host lacks does what it does with a
 host voice; disabled, the voices are the host's."""
 

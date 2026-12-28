@@ -12,7 +12,7 @@
 #include "net/base/network_interfaces.h"
 #include "services/network/public/mojom/mdns_responder.mojom-forward.h"
 
-// What a page's WebRTC may learn about the local network (docs/network.md
+// What a page's WebRTC may learn about the local network (docs/reference/network.md
 // "QUIC and WebRTC"): Chrome hides a local address behind a random
 // "<uuid>.local" name and announces the name over multicast DNS. Here the same
 // names live in the network process only: nothing is sent to the local

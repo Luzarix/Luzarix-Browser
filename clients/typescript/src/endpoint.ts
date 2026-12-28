@@ -1,5 +1,5 @@
-// Where the service listens (docs/api.md "Transport"): a named pipe per user on Windows, a socket in the data folder
-// on macOS; `LB_API_ENDPOINT` names another endpoint (tests, a second service for development).
+// Where the service listens (docs/reference/api.md "Transport"): a named pipe per user on Windows, a socket in the data
+// folder on macOS; `LB_API_ENDPOINT` names another endpoint (tests, a second service for development).
 
 import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';

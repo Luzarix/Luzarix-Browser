@@ -1,6 +1,6 @@
 # 70-tracer
 
-The page model (`lbt/1`, `docs/tracer.md`): the browser reads Chromium's own Annotated Page Content of every frame
+The page model (`lbt/1`, `docs/reference/tracer.md`): the browser reads Chromium's own Annotated Page Content of every frame
 (`//luzarix/browser/tracer`), the tracer helper of each render frame (`//luzarix/renderer/tracer`, C++ only) adds
 what it leaves out — tag, attributes, shadow tree, selectors.
 

@@ -24,25 +24,15 @@ def test_broken_and_external_links(tmp_path, monkeypatch):
     assert docs.broken_links(page) == ["page.md: broken link missing.md"]
 
 
-def test_register_rows_need_an_owner(tmp_path, monkeypatch):
-    monkeypatch.setattr(docs, "REPO", tmp_path)
-    register = tmp_path / "conflicts.md"
-    register.write_text(
-        "| # | Risk | Owner |\n|---|---|---|\n| 1 | a | WU-B1-01 |\n| 3a | b | — |\n| 4 | c | WU-E-07 |\n",
-        encoding="utf-8",
-    )
-    assert docs.rows_without_owner(register) == ["conflicts.md: row 3a has no owner work unit"]
-
-
-def test_risks_need_a_test_that_exists(tmp_path, monkeypatch):
+def test_register_rows_need_a_test_that_exists(tmp_path, monkeypatch):
     monkeypatch.setattr(docs, "REPO", tmp_path)
     (tmp_path / "tests").mkdir()
     (tmp_path / "tests" / "there.py").write_text("", encoding="utf-8")
-    register = tmp_path / "conflicts.md"
-    rows = ["`tests/there.py` case `one`, `beside.py`", "`tests/gone.py`", "later: on a Mac (WU-E-07)", "some day"]
+    register = tmp_path / "risks.md"
+    rows = ["`tests/there.py` case `one`, `beside.py`", "`tests/gone.py`", "later: on a Mac", "some day", "`tests/`"]
     register.write_text("\n".join(f"| {n} | risk | {test} |" for n, test in enumerate(rows, 1)), encoding="utf-8")
-    assert docs.risks_without_test(register) == ["conflicts.md: row 2 names a missing test: tests/gone.py",
-                                                 "conflicts.md: row 4 names no test"]
+    assert docs.rows_without_test(register) == ["risks.md: row 2 names a missing test: tests/gone.py",
+                                                "risks.md: row 4 names no test"]
 
 
 def test_an_example_block_must_be_its_file(tmp_path):

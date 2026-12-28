@@ -1,4 +1,4 @@
-//! "Like this computer": the model takes this computer's real values (plan §5.3) — OS build, cores, memory, screens
+//! "Like this computer": the model takes this computer's real values — OS build, cores, memory, screens
 //! from the OS, the GPU set of its card (read by the service, ADR 0017, or the catalogue's for its adapter), font and
 //! voice sets of its language. Only the seed is the profile's own: two such profiles draw alike, as two browsers of
 //! one PC.
@@ -65,7 +65,7 @@ fn screens(facts: &HostFacts) -> Value {
 pub fn like_host(facts: &HostFacts, catalog: &Catalog, seed: &Seed) -> GenerateResult<Generated> {
     if facts.os != "windows" {
         return Err(GenerateError(
-            "\"like this computer\" works on Windows for now (macOS: stage E)".into(),
+            "\"like this computer\" works on Windows for now".into(),
         ));
     }
     let os = OsName::Windows;

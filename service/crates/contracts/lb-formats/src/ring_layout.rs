@@ -1,4 +1,4 @@
-//! Byte offsets of the frame ring (`docs/frames.md`). Header and slot table are those of the emulator's `lfr/1`, so
+//! Byte offsets of the frame ring (`docs/reference/frames.md`). Header and slot table are those of the emulator's `lfr/1`, so
 //! one reader reads both; texture frames follow the emulator's `lfr` 1.1 (ADR 0001), and the browser adds frame
 //! metadata in header bytes both leave reserved (minor version 1).
 

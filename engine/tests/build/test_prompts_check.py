@@ -1,4 +1,4 @@
-"""Pure parts of the check of dialogs and permission prompts (WU-B4-02)."""
+"""Pure parts of the check of dialogs and permission prompts."""
 
 from __future__ import annotations
 

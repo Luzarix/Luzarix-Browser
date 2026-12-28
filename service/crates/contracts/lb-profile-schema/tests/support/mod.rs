@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 /// The repository's `docs/` folder.
 pub fn docs() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../docs")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../docs/reference")
 }
 
 /// Which document of the contract an example is.
@@ -57,10 +57,10 @@ pub struct Example {
     pub json: Value,
 }
 
-/// Every `docs/examples/profile-*.json`.
+/// Every `docs/reference/examples/profile-*.json`.
 pub fn examples() -> Vec<Example> {
     let mut all = Vec::new();
-    for entry in std::fs::read_dir(docs().join("examples")).expect("docs/examples") {
+    for entry in std::fs::read_dir(docs().join("examples")).expect("docs/reference/examples") {
         let path = entry.expect("entry").path();
         let name = path
             .file_name()

@@ -1,4 +1,4 @@
-//! The parity tool (plan §7.6): the signals a page can read about its browser, collected by one script in an
+//! The parity tool: the signals a page can read about its browser, collected by one script in an
 //! isolated world over `lba/1` (`script.evaluate`, no CDP), and a comparison of two collections — a profile in
 //! `visible` and in `offscreen` mode must not differ, and neither may the profile "like this computer" and real
 //! Chrome of the same version.

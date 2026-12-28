@@ -1,4 +1,4 @@
-//! Actions on elements through the service on the fake engine (WU-B5-04): the element is scrolled to with the wheel,
+//! Actions on elements through the service on the fake engine: the element is scrolled to with the wheel,
 //! pointed at and pressed, text goes after what a field holds, lists take their options from the keyboard, a hidden
 //! file input is opened by its label — all of it as input the engine plays; what cannot be acted on says why. The
 //! page is `tests/fixtures/pages/order-form.json`.

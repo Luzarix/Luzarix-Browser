@@ -1,5 +1,5 @@
 """The public scan finds what must not go public and lets the harmless through. The samples are put together from
-parts: the history rewrite of a publication must not change the tests of the scan."""
+parts, so that no scan of the repository takes them for the real thing."""
 
 from __future__ import annotations
 
@@ -12,15 +12,13 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import scan_public  # noqa: E402
 
-DEV = "Luzarix" + "Dev"
-DATE = "07.11." + "2025"
+DEV = "Developer"
 
 
 @pytest.mark.parametrize("line, rule", [
     (f"cd H:\\{DEV}\\chromium", "machine path"),
     ("see " + "M:/" + "Projects/Something", "machine path"),
     ("C:/Users/" + "admin/Desktop/x", "machine path"),
-    (f"read {DATE}/modules/browser", "internal document"),
     ("write to someone@" + "proton.me", "e-mail address"),
     ("write to someone@" + "chrome.com", "e-mail address"),
     ("-----BEGIN " + "PRIVATE KEY-----", "private key"),
@@ -48,6 +46,16 @@ def test_what_must_not_go_public_is_found(line, rule):
 ])
 def test_harmless_lines_pass(line):
     assert scan_public.scan_line(line) == []
+
+
+def test_private_names_come_from_a_file_outside(tmp_path, monkeypatch):
+    words = tmp_path / "words.txt"
+    words.write_text("Project Falcon\nfalcon-[0-9]+\n", encoding="utf-8")
+    monkeypatch.setenv("LB_PRIVATE_WORDS", str(words))
+    monkeypatch.setattr(scan_public, "RULES", scan_public.RULES | scan_public.private_words())
+    assert scan_public.scan_line("see falcon-12") == ["private name"]
+    monkeypatch.delenv("LB_PRIVATE_WORDS")
+    assert scan_public.private_words() == {}
 
 
 def test_a_finding_names_the_file_and_the_line():

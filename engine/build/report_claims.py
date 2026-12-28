@@ -1,4 +1,4 @@
-"""What a device model claims for each row of docs/surfaces.md, as the profile report prints it."""
+"""What a device model claims for each row of docs/reference/surfaces.md, as the profile report prints it."""
 
 from __future__ import annotations
 

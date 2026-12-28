@@ -1,4 +1,4 @@
-"""A ring written by the test, laid out as docs/frames.md says, for what the fake engine never does: damage
+"""A ring written by the test, laid out as docs/reference/frames.md says, for what the fake engine never does: damage
 rectangles, a torn frame, a ring that is closed and followed by a larger one."""
 
 from __future__ import annotations

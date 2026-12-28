@@ -1,6 +1,6 @@
 # 90-automation
 
-No automation trace reaches a page (row 28 of `docs/surfaces.md`, `automation_signals`): what a driven Chrome shows
+No automation trace reaches a page (row 28 of `docs/reference/surfaces.md`, `automation_signals`): what a driven Chrome shows
 and a Chrome nobody drives does not. The service starts the engine without automation switches; these hooks keep the
 values right whatever switch or DevTools override is used. See `../20-fingerprint/README.md` for the rules of the
 hooks.

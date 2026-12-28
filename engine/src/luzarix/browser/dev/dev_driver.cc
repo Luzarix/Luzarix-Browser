@@ -67,7 +67,7 @@ class DevDriver {
     }
     if (RunInputStep(step)) {
       // When each input step was handed to the window: the page compares
-      // its handlers' times (input latency, spike A-03).
+      // its handlers' times (input latency).
       base::DictValue mark;
       mark.Set("step", static_cast<int>(next_ - 1));
       mark.Set("ms", base::Time::Now().InMillisecondsFSinceUnixEpoch());

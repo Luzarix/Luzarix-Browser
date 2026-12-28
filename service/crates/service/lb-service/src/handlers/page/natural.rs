@@ -1,4 +1,4 @@
-//! Pointer, text and wheel input of profiles with natural behaviour (plan §8): the action becomes a schedule of
+//! Pointer, text and wheel input of profiles with natural behaviour: the action becomes a schedule of
 //! `lb-humanize` — a natural path before every click, typing rhythm, wheel notches or trackpad inertia — that the
 //! engine plays itself (`input.schedule`). Direct behaviour, `raw` and `humanize: false` pass the call on unchanged.
 //! The service remembers where each profile's pointer is.

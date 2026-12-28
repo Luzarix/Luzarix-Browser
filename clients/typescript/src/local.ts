@@ -1,4 +1,5 @@
-// The local endpoint: one JSON message per line over the user's named pipe or socket (docs/api.md "Transport").
+// The local endpoint: one JSON message per line over the user's named pipe or socket (docs/reference/api.md
+// "Transport").
 
 import { connect, type Socket } from 'node:net';
 

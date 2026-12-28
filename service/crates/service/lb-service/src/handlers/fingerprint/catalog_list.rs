@@ -30,7 +30,7 @@ pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
 fn provenance(source: &Source) -> String {
     let origin = match source.origin {
         Origin::Public => "public source",
-        Origin::OwnerDevice => "the owner's device",
+        Origin::OwnerDevice => "a reference device",
         Origin::ThisComputer => "read on a computer of yours",
         Origin::Carried => "came with a profile",
         Origin::Derived => "a card of the same generation",

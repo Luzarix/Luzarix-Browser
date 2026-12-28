@@ -1,10 +1,11 @@
-"""Publishes the program on GitHub: the release `program-<version>` with its installer, then `latest.json` in the rolling
-release `program-channel`, which installed programs ask for updates. A version below 1.0.0 is marked as a pre-release.
+"""Publishes the program on GitHub: the release `program-<version>` with its installer, then `latest.json` in the
+rolling release `program-channel`, which installed programs ask for updates. It is marked as the latest release of the
+repository.
 
 Usage: python ci/program_release.py --folder <out of ci/program_build.py> --repository <owner/name> --commit <sha>
 The text of the release is `docs/releases/<version>.md` when there is one. `--commit`: what the program was built from.
 Needs the GitHub CLI (`gh`) and `GH_TOKEN` with write access to the repository's contents. Run by the workflow
-`program-build` when `LB_PUBLISH_RELEASES` is `true` (`docs/ci.md`).
+`program-build` when `LB_PUBLISH_RELEASES` is `true` (`docs/development/ci.md`).
 """
 
 from __future__ import annotations
@@ -42,8 +43,7 @@ def publish(folder: Path, repository: str, commit: str, texts: Path = REPO / "do
     version, installer = ready(folder, repository)
     notes = texts / f"{version}.md"
     text = ["--notes-file", str(notes)] if notes.exists() else ["--notes", f"Luzarix Browser {version}"]
-    mark = "--prerelease" if version.startswith("0.") else "--latest"
-    gh("release", "create", f"program-{version}", str(installer), "--repo", repository, "--target", commit, mark,
+    gh("release", "create", f"program-{version}", str(installer), "--repo", repository, "--target", commit, "--latest",
        "--title", f"Luzarix Browser {version}", *text)
     manifest = str(folder / MANIFEST)
     if gh("release", "view", CHANNEL_TAG, "--repo", repository, "--json", "tagName", check=False) == 0:

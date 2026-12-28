@@ -5,7 +5,8 @@ import (
 	"fmt"
 )
 
-// Kind is the machine-readable kind of an API error (docs/api.md "Errors"). Callers branch on it, never on the message.
+// Kind is the machine-readable kind of an API error (docs/reference/api.md "Errors"). Callers branch on it, never on
+// the message.
 type Kind string
 
 // The kinds of lba/1.

@@ -1,5 +1,5 @@
 //! Extensions of a profile through the service on the fake engine: installed into a stopped and into a running
-//! profile, switched, pinned, removed, kept over a restart; every answer is valid against `docs/api.schema.json`.
+//! profile, switched, pinned, removed, kept over a restart; every answer fits `docs/reference/api.schema.json`.
 
 mod support;
 

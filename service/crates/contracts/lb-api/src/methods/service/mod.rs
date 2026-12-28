@@ -9,7 +9,7 @@ pub mod shutdown;
 
 use lb_rpc::CatalogEntry;
 
-/// Methods of the group, in the order of `docs/api.md`.
+/// Methods of the group, in the order of `docs/reference/api.md`.
 pub const METHODS: &[CatalogEntry] = &[
     CatalogEntry::method::<info::ServiceInfo>(),
     CatalogEntry::method::<settings_get::ServiceSettingsGet>(),

@@ -10,7 +10,7 @@ files, changed lines) on every run.
 1. A hook calls one function of `//luzarix` and falls back to Chromium's own value; the logic lives in the component,
    never in the patch.
 2. Anchor a hook on lines that rarely move — a function's signature, a distinctive statement. Avoid editing inside
-   long include lists and argument lists: two of the three conflicts of the 158 → 159 rehearsal (WU-A-09) were
+   long include lists and argument lists: two of the three conflicts of the 158 → 159 rehearsal were
    neighbouring `#include` lines, the third a changed neighbouring argument.
 3. New API that the component needs from Blink or content goes into new files (`web_node_tree_info.h`), not into
    widely included headers: a widely included header rebuilds thousands of files and conflicts more often.
@@ -40,7 +40,7 @@ from throwaway scripts; `rebase.py refresh` keeps them exact.
 second full tree (only the touched files, through the pinned ungoogled-chromium layer) and reports, per patch, whether
 it applies, with offsets, fuzz and failed hunks; the base it used is kept in `<folder>/base` for resolving conflicts.
 
-The full move, as done for 158 → 159 (WU-A-09):
+The full move, as done for 158 → 159:
 
 1. Pins: `engine/CHROMIUM_VERSION`, `UNGOOGLED_COMMIT`, `UNGOOGLED_WINDOWS_COMMIT` (the commits of the new tags).
 2. `rebase.py sparse --to <version> --out <folder>` with the new pins (the new ungoogled-chromium layer).
@@ -51,4 +51,4 @@ The full move, as done for 158 → 159 (WU-A-09):
 5. The old tree is deleted (the work root holds one version), then `dev.ps1 -KeepGoing -NoRun` builds the new one,
    then the engine checks.
 
-Report: `docs/reports/A-09-rebase.md`.
+Report: `docs/development/reports/rebase.md`.

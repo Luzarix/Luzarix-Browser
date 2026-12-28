@@ -1,4 +1,4 @@
-"""Pictures beyond the viewport's own (WU-B5-05): `pages.screenshot` with `full_page` and `pages.marked`, asked the
+"""Pictures beyond the viewport's own: `pages.screenshot` with `full_page` and `pages.marked`, asked the
 service's way on an offscreen context of a gateway route.
 
 Pass: the picture of the whole document has its size at the screen's density and the colours of its top, its end and a
