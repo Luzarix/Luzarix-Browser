@@ -6,8 +6,10 @@ from typing import TYPE_CHECKING, Literal, TypedDict, Union
 
 from .common import OsName
 from .common_2 import Device, Diagnostics, EngineVersion, ExtensionId, FieldPath, ProxyId
-from .common_3 import Locale, Network, Noise, ProfileId, ProfileSelector, ProxyUrl, RecipientCode, Timestamp
-from .profiles import Automation, Behavior, DeviceSource, FolderName, ProfileColor, ProfileName, RunStatus, Tag
+from .common_3 import (
+    FolderName, Locale, Network, Noise, ProfileColor, ProfileId, ProfileSelector, ProxyUrl, RecipientCode, Timestamp,
+)
+from .profiles import Automation, Behavior, DeviceSource, ProfileName, RunStatus, StartWait, Tag
 
 if TYPE_CHECKING:
     from typing_extensions import NotRequired
@@ -33,6 +35,8 @@ class ProfileSummary(TypedDict):
     proxy: NotRequired[ProxyId | None]
     # Run status.
     status: RunStatus
+    # What a `starting` profile waits for before its engine host can start.
+    waiting_for: NotRequired[StartWait | None]
     # Revision of `profile.json`.
     revision: int
     # Handed over to another user; does not start until reclaimed.

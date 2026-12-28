@@ -10,6 +10,7 @@ use lb_api::methods::service::settings::ServiceSettings;
 use lb_server::{EventHub, MethodTable};
 use lb_store::StoreLayout;
 use lb_store::atomic_write::{is_json, read_with_fallback, write_atomic};
+use lb_store::folders::FolderStore;
 use lb_store::profiles::ProfileStore;
 use lb_store::proxies::ProxyStore;
 use lb_store::secrets::SecretStore;
@@ -31,6 +32,8 @@ pub struct Service {
     pub layout: StoreLayout,
     /// Profiles.
     pub profiles: ProfileStore,
+    /// The folders they are in.
+    pub folders: FolderStore,
     /// Proxies.
     pub proxies: ProxyStore,
     /// Secrets.
@@ -88,6 +91,8 @@ impl Service {
         events: Arc<EventHub>,
     ) -> ApiResult<(Arc<Service>, Vec<String>)> {
         let (profiles, mut problems) = ProfileStore::open(layout.clone()).map_err(from_store)?;
+        let (folders, unread) = FolderStore::open(&layout);
+        problems.extend(unread);
         let orphans = cleanup_orphans(&layout);
         if orphans > 0 {
             problems.push(format!(
@@ -97,8 +102,6 @@ impl Service {
         let (catalog, left_out) = crate::device_catalog::DeviceCatalog::open(layout.catalog())?;
         problems.extend(left_out);
         let registry = Registry::open(layout.root().join("owners.json")).map_err(from_store)?;
-        let settings = read_settings(&layout);
-        let engines = layout.engines();
         let (shutdown, _) = watch::channel(false);
         let service = Service {
             widevine: crate::widevine::Widevine::new(layout.widevine()),
@@ -109,12 +112,14 @@ impl Service {
                 layout.translate_kit(),
             ),
             chrome_lists: crate::chrome_lists::ChromeLists::new(&layout.components()),
+            settings: Mutex::new(read_settings(&layout)),
+            runtime: Runtime::new(lb_engine_store::EngineStore::new(layout.engines())),
+            folders,
             proxies: ProxyStore::new(layout.clone()),
             secrets: SecretStore::new(layout.clone()),
             layout,
             profiles,
             registry,
-            runtime: Runtime::new(lb_engine_store::EngineStore::new(engines)),
             gateway: lb_gateway::Gateway::new(lb_gateway::Limits::default()),
             target_names: Mutex::new(None),
             geoip: crate::runtime::geo_database::GeoDatabase::default(),
@@ -130,12 +135,17 @@ impl Service {
             holdings: crate::runtime::holdings::Holdings::default(),
             extension_work: tokio::sync::Mutex::new(()),
             events,
-            settings: Mutex::new(settings),
             shutdown,
         };
-        crate::transfer::clean_scratch(&service);
-        crate::own_gpu::clean_scratch(&service);
+        problems.extend(service.settle());
         Ok((Arc::new(service), problems))
+    }
+
+    /// Clears what an earlier run left behind, and keeps the folders the profiles name; a problem for the log.
+    fn settle(&self) -> Option<String> {
+        crate::transfer::clean_scratch(self);
+        crate::own_gpu::clean_scratch(self);
+        crate::folders::keep_named(self)
     }
 
     /// The method table with every implemented handler.

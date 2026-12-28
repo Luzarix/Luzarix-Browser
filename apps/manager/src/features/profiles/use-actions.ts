@@ -1,12 +1,12 @@
 import * as React from "react";
 import { useI18n } from "@/i18n/i18n";
-import { asCommandError } from "@/shared/api/invoke";
 import { profilesApi } from "@/shared/api/profiles";
 import { proxiesApi } from "@/shared/api/proxies";
 import type { Draft, ProfileRow } from "@/shared/api/types";
-import { errorText } from "@/shared/lib/error-text";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { useToast } from "@/shared/ui/toaster";
+import { useErrorToast } from "@/shared/ui/use-error-toast";
+import { folderKey } from "./folders/list";
 import { draftNames } from "./names";
 import { isActive, type ProfileMap } from "./store";
 import { useBulk } from "./use-bulk";
@@ -34,12 +34,29 @@ function pick(byId: ProfileMap, ids: string[], test: (row: ProfileRow) => boolea
 const startable = (row: ProfileRow) => !isActive(row.status) && !row.transferred;
 const stoppable = (row: ProfileRow) => row.status === "running" || row.status === "starting";
 
+/** Puts profiles in a folder, or in none; those that are there already stay out of it. */
+function useMove(byId: ProfileMap): ProfileActions["move"] {
+  const { tp } = useI18n();
+  const toast = useToast();
+  const bulk = useBulk();
+  return React.useCallback(
+    async (ids, folder) => {
+      const away = ids.filter((id) => folderKey(byId.get(id)?.folder ?? "") !== folderKey(folder ?? ""));
+      const done = await bulk("move", away, (list, force, operation) => profilesApi.move(list, folder, force, operation), "force_required");
+      if (done.length > 0) toast(folder ? tp("move.done", done.length, { folder }) : tp("move.done_root", done.length));
+    },
+    [bulk, byId, toast, tp],
+  );
+}
+
 /** The profile actions of the page, each with its confirmations and messages. */
 export function useProfileActions(byId: ProfileMap): ProfileActions {
   const { t, tp } = useI18n();
   const toast = useToast();
+  const fail = useErrorToast();
   const confirm = useConfirm();
   const bulk = useBulk();
+  const move = useMove(byId);
 
   return React.useMemo<ProfileActions>(() => {
     const start = async (ids: string[]) => {
@@ -56,9 +73,6 @@ export function useProfileActions(byId: ProfileMap): ProfileActions {
       const done = await bulk("remove", ids, profilesApi.remove, "force_required");
       if (done.length > 0) toast(tp("delete.done", done.length));
     };
-    const move = async (ids: string[], folder: string | null) => {
-      await bulk("move", ids, (list, force, operation) => profilesApi.move(list, folder, force, operation), "force_required");
-    };
     const assignProxy = async (ids: string[], proxy: string | null) => {
       await bulk("assign", ids, (list, force, operation) => proxiesApi.assign(list, proxy, force, operation), "force_required");
     };
@@ -69,7 +83,7 @@ export function useProfileActions(byId: ProfileMap): ProfileActions {
         await profilesApi.clone(row.id, name);
         toast(t("clone.done"));
       } catch (thrown) {
-        toast(errorText(t, asCommandError(thrown)), "error");
+        fail(thrown);
       }
     };
     const create = async (draft: Draft) => {
@@ -83,5 +97,5 @@ export function useProfileActions(byId: ProfileMap): ProfileActions {
       await (stopped.length > 0 ? start(stopped) : stop(ids));
     };
     return { start, stop, toggle, remove, move, assignProxy, copy, create };
-  }, [bulk, byId, confirm, t, toast, tp]);
+  }, [bulk, byId, confirm, fail, move, t, toast, tp]);
 }

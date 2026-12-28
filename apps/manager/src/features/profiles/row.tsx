@@ -10,6 +10,7 @@ import { Avatar } from "./avatar";
 import { OsCell, ProxyCell, StatusCell, TagsCell } from "./cells";
 import { ROW_HEIGHT, type Columns } from "./columns";
 import { StartStop } from "./start-stop";
+import { WaitingNote } from "./waiting";
 
 /** What a row reports; one stable object for every row, so rows re-render only when their own data changes. */
 export interface RowHandlers {
@@ -35,7 +36,10 @@ function NameCell({ row }: { row: ProfileRow }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
       <Avatar name={row.name} color={row.color} />
-      <span className="truncate text-[13.5px] font-medium">{row.name}</span>
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-[13.5px] leading-[18px] font-medium">{row.name}</span>
+        {row.waiting_for && <WaitingNote />}
+      </span>
     </span>
   );
 }

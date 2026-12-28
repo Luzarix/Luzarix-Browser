@@ -8,6 +8,7 @@ import { Avatar } from "../avatar";
 import { StatusCell } from "../cells";
 import type { RowHandlers } from "../row";
 import { StartStop } from "../start-stop";
+import { WaitingNote } from "../waiting";
 import type { Feed } from "./feed";
 
 interface ScreenCardProps {
@@ -64,7 +65,7 @@ export const ScreenCard = React.memo(function ScreenCard({ row, info, feed, hand
             {row.status !== "running" && <span className="ml-2 shrink-0"><StatusCell row={row} /></span>}
           </p>
           <p data-testid="screen-address" className="truncate text-[12px] text-text-3" title={info?.url}>
-            {info?.url || " "}
+            {row.waiting_for ? <WaitingNote /> : info?.url || " "}
           </p>
         </div>
         <Actions row={row} handlers={handlers} />

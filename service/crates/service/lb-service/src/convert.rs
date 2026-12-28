@@ -1,10 +1,10 @@
 //! API views of stored data.
 
-use lb_api::methods::profiles::info::{ProfileInfo, ProfileSummary, RunStatus};
+use lb_api::methods::profiles::info::{ProfileInfo, ProfileSummary, RunStatus, StartWait};
 use lb_api::methods::proxies::info::ProxyInfo;
 use lb_profile_schema::network::ProxyId;
 use lb_profile_schema::profile::{FolderName, ProfileName, Tag};
-use lb_profile_schema::{Profile, ProfileState};
+use lb_profile_schema::{Profile, ProfileId, ProfileState};
 use lb_store::profiles::index::ProfileRow;
 use lb_store::proxies::ProxyRecord;
 
@@ -15,6 +15,8 @@ use crate::service::Service;
 pub fn profile_info(service: &Service, profile: Profile, state: ProfileState) -> ProfileInfo {
     let id = profile.id;
     let status = service.registry.status(&profile.id);
+    let waiting_for = waiting_for(service, &profile.id, status);
+    let error = service.registry.problem(&profile.id);
     let creator = service.registry.creator(&profile.id);
     let (engine, started_by) = service.runtime.describe(&profile.id);
     let cdp_url = service.cdp.url(&profile.id);
@@ -22,17 +24,26 @@ pub fn profile_info(service: &Service, profile: Profile, state: ProfileState) ->
         profile,
         state,
         status,
+        waiting_for,
         creator,
         engine,
         started_by,
-        error: None,
+        error,
         cdp_url,
         continuity: crate::transfer::continuity::report(service, &id),
     }
 }
 
+/// What a profile that is starting waits for.
+fn waiting_for(service: &Service, id: &ProfileId, status: RunStatus) -> Option<StartWait> {
+    (status == RunStatus::Starting)
+        .then(|| service.runtime.waiting_for(id))
+        .flatten()
+}
+
 /// A list row from the index.
 pub fn summary(service: &Service, row: &ProfileRow) -> ProfileSummary {
+    let status = service.registry.status(&row.id);
     ProfileSummary {
         id: row.id,
         name: ProfileName(row.name.clone()),
@@ -42,7 +53,8 @@ pub fn summary(service: &Service, row: &ProfileRow) -> ProfileSummary {
         color: row.color,
         os: row.os,
         proxy: row.proxy,
-        status: service.registry.status(&row.id),
+        status,
+        waiting_for: waiting_for(service, &row.id, status),
         revision: row.revision,
         transferred: false,
         last_started_at: None,

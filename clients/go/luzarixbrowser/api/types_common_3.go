@@ -92,6 +92,9 @@ type FingerprintRequest struct {
 	Constraints *Constraints `json:"constraints,omitzero"`
 }
 
+// FolderName: Name of a folder: 1–128 characters, no line breaks.
+type FolderName = string
+
 // GeolocationMode: Geolocation without fixed coordinates.
 type GeolocationMode string
 
@@ -219,6 +222,9 @@ type Noise struct {
 // PageId: Id of a page (tab) of a running profile, unique within the profile while it runs.
 type PageId = string
 
+// ProfileColor: Colour mark of a profile in the manager.
+type ProfileColor = string
+
 // ProfileId: Identifier of a profile (UUID).
 type ProfileId = string
 
@@ -234,11 +240,3 @@ type ProfileTarget struct {
 // ProxyUrl: A proxy as a URL: `protocol://[user:password@]host:port`, `@`, `:`, `/` and `%` in the name and
 // password as `%XX`.
 type ProxyUrl = string
-
-// TextQuery: A text query.
-type TextQuery struct {
-	// The text.
-	Text string `json:"text"`
-	// Equal instead of contained.
-	Exact bool `json:"exact,omitzero"`
-}

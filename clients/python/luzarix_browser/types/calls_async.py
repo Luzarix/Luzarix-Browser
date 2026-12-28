@@ -17,12 +17,17 @@ from .element import (
     UploadParams,
 )
 from .engines import (
-    EngineInfo, EngineInstallCancelled, EngineInstallParams, EngineList, EngineRemoveParams, EngineUpdates,
+    EngineInfo, EngineInstallCancelled, EngineInstallParams, EngineInstallState, EngineList, EngineRemoveParams,
+    EngineUpdates,
 )
 from .extensions import (
     ExtensionInfo, ExtensionList, ExtensionUpdateParams, InstallParams, PackageList, PackageTarget, RemoveParams,
 )
 from .fingerprint import CatalogList, CatalogListParams, GeneratedFingerprint, ValidateParams, ValidationReport
+from .folders import (
+    FolderColorParams, FolderCreateParams, FolderDeleteParams, FolderDeleted, FolderInfo, FolderList,
+    FolderRenameParams,
+)
 from .frames import FramesCloseParams, FramesHandle, FramesOpenParams
 from .input import DragParams, KeyParams, MouseParams, MoveToParams, ScheduleParams, ScheduleResult
 from .input_2 import TextParams, TouchParams, WheelParams
@@ -48,7 +53,6 @@ from .service import (
 )
 from .session import HelloParams, HelloResult
 from .storage import StorageClearParams
-from .stream import StreamHandle, StreamStartParams, StreamStopParams, StreamTotals
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
@@ -100,6 +104,7 @@ class AsyncEnginesCalls(Protocol):
     async def cancel_install(self) -> EngineInstallCancelled: ...
     async def check_updates(self) -> EngineUpdates: ...
     async def install(self, **params: Unpack[EngineInstallParams]) -> EngineInfo: ...
+    async def install_state(self) -> EngineInstallState: ...
     async def list(self) -> EngineList: ...
     async def remove(self, **params: Unpack[EngineRemoveParams]) -> Empty: ...
 
@@ -125,6 +130,14 @@ class AsyncFingerprintCalls(Protocol):
     catalog: "AsyncFingerprintCatalogCalls"
     async def generate(self, **params: Unpack[FingerprintRequest]) -> GeneratedFingerprint: ...
     async def validate(self, **params: Unpack[ValidateParams]) -> ValidationReport: ...
+
+
+class AsyncFoldersCalls(Protocol):
+    async def create(self, **params: Unpack[FolderCreateParams]) -> FolderInfo: ...
+    async def delete(self, **params: Unpack[FolderDeleteParams]) -> FolderDeleted: ...
+    async def list(self) -> FolderList: ...
+    async def rename(self, **params: Unpack[FolderRenameParams]) -> FolderInfo: ...
+    async def set_color(self, **params: Unpack[FolderColorParams]) -> FolderInfo: ...
 
 
 class AsyncFramesCalls(Protocol):
@@ -228,8 +241,3 @@ class AsyncSessionCalls(Protocol):
 
 class AsyncStorageCalls(Protocol):
     async def clear(self, **params: Unpack[StorageClearParams]) -> Count: ...
-
-
-class AsyncStreamCalls(Protocol):
-    async def start(self, **params: Unpack[StreamStartParams]) -> StreamHandle: ...
-    async def stop(self, **params: Unpack[StreamStopParams]) -> StreamTotals: ...

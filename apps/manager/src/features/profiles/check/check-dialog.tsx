@@ -2,7 +2,7 @@ import { CircleX, ExternalLink, LoaderCircle, Network, RefreshCw, ShieldCheck, T
 import { useI18n } from "@/i18n/i18n";
 import type { ProxyInfo } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
-import { errorText } from "@/shared/lib/error-text";
+import { ErrorLine } from "@/shared/ui/error-line";
 import { relativeTime } from "@/shared/lib/format";
 import { proxyFailure } from "@/shared/lib/proxy-failure";
 import { Button } from "@/shared/ui/button";
@@ -86,9 +86,8 @@ function VerdictCard({ state }: { state: CheckState }) {
 }
 
 function Body({ state }: { state: CheckState }) {
-  const { t } = useI18n();
   if (!state.info) {
-    if (state.error) return <p className="text-[13px] text-warning">{errorText(t, state.error)}</p>;
+    if (state.error) return <ErrorLine error={state.error} className="text-[13px]" />;
     return <div className="flex justify-center py-10"><LoaderCircle className="size-5 animate-spin-slow text-text-3" /></div>;
   }
   return (
@@ -97,7 +96,7 @@ function Body({ state }: { state: CheckState }) {
       <NetworkCard state={state} />
       <LeaksCard state={state} />
       <SitesCard state={state} />
-      {state.error && <p className="text-[12px] text-warning">{errorText(t, state.error)}</p>}
+      {state.error && <ErrorLine error={state.error} />}
     </div>
   );
 }

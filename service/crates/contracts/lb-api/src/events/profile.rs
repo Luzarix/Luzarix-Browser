@@ -8,7 +8,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::common::delivery::FilePath;
-use crate::methods::profiles::info::{ProfileSummary, RunStatus};
+use crate::methods::profiles::info::{ProfileSummary, RunStatus, StartWait};
 
 /// `profile.added`: a profile was created, cloned or imported.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -54,11 +54,14 @@ pub struct ProfileStateChanged {
     pub id: ProfileId,
     /// New status.
     pub status: RunStatus,
+    /// What a `starting` profile waits for; told again without it when the start goes on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waiting_for: Option<StartWait>,
     /// Engine version of the run.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub engine: Option<EngineVersion>,
     /// Why a start failed or the engine stopped (`crashed`), or why nothing was started (`stopped`: the proxy of the
-    /// profile does not answer).
+    /// profile does not answer, or no engine came).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
     /// Client whose call caused it; absent when the service itself did.

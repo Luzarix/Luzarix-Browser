@@ -1,8 +1,9 @@
 import { useI18n } from "@/i18n/i18n";
 import { Disclosure } from "@/shared/ui/disclosure";
 import { Field, Input, TextArea } from "@/shared/ui/input";
-import { SuggestInput } from "@/shared/ui/suggest-input";
 import { ColorRow } from "../color-row";
+import { FolderField } from "../folders/folder-field";
+import type { Folder } from "../folders/list";
 import type { Form } from "./form";
 
 interface Props {
@@ -11,13 +12,11 @@ interface Props {
 }
 
 /** Folder and tags, the same in both modes. */
-export function PlaceFields({ form, onChange, folders }: Props & { folders: string[] }) {
+export function PlaceFields({ form, onChange, folders }: Props & { folders: Folder[] }) {
   const { t } = useI18n();
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Field label={t("create.folder")}>
-        <SuggestInput value={form.folder} suggestions={folders} maxLength={120} placeholder={t("create.folder_none")} onValue={(folder) => onChange({ folder })} />
-      </Field>
+      <FolderField value={form.folder} folders={folders} onValue={(folder) => onChange({ folder })} />
       <Field label={t("create.tags")} hint={t("create.tags_hint")}>
         <Input value={form.tags} placeholder="eu, shop" onChange={(event) => onChange({ tags: event.target.value })} />
       </Field>

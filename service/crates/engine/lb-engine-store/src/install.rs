@@ -3,6 +3,8 @@
 
 use std::collections::HashSet;
 use std::path::Path;
+use std::sync::Arc;
+use std::time::Duration;
 
 use lb_api::methods::engines::info::EngineChannel;
 use lb_formats::engine_manifest::EngineManifest;
@@ -13,6 +15,7 @@ use crate::download::download;
 use crate::error::{UpdateError, UpdateProblem};
 use crate::rollout::Rollout;
 use crate::store::{ENGINE_EXECUTABLE, EngineInstall, EngineStore};
+use crate::unpack::{Unpacked, unpack_told};
 
 fn now() -> Timestamp {
     Timestamp(
@@ -22,13 +25,47 @@ fn now() -> Timestamp {
     )
 }
 
+/// What an installation is doing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InstallStep {
+    /// The archive arrives.
+    Download,
+    /// Its files are written.
+    Unpack,
+}
+
+/// How often somebody hears how far the files are written.
+const TELL_EVERY: Duration = Duration::from_millis(250);
+
+/// Unpacks on a thread of its own and tells how far it is meanwhile.
+async fn unpack_beside(
+    archive: &Path,
+    staging: &Path,
+    mut told: impl FnMut(u64, Option<u64>),
+) -> Result<u64, UpdateError> {
+    let unpacked = Arc::new(Unpacked::default());
+    let mut work = {
+        let (archive, staging) = (archive.to_path_buf(), staging.to_path_buf());
+        let unpacked = unpacked.clone();
+        tokio::task::spawn_blocking(move || unpack_told(&archive, &staging, &unpacked))
+    };
+    loop {
+        let (done, total) = unpacked.so_far();
+        told(done, total);
+        if let Ok(ended) = tokio::time::timeout(TELL_EVERY, &mut work).await {
+            return ended.map_err(|e| UpdateError::new(UpdateProblem::Io, e.to_string()))?;
+        }
+    }
+}
+
 impl EngineStore {
-    /// Downloads, checks and installs the release of `manifest`; an installed build is returned as it is.
+    /// Downloads, checks and installs the release of `manifest`; an installed build is returned as it is. `progress(step,
+    /// done, total)` counts the bytes of each step.
     pub async fn install_release(
         &self,
         channel: &ReleaseChannel,
         manifest: &EngineManifest,
-        progress: impl FnMut(u64, Option<u64>),
+        mut progress: impl FnMut(InstallStep, u64, Option<u64>),
         stop: impl Future<Output = ()>,
     ) -> Result<EngineInstall, UpdateError> {
         let folder = self.folder_for(
@@ -46,18 +83,15 @@ impl EngineStore {
             )
         })?;
         let downloads = self.root().join(".downloads");
-        let archive = download(channel, asset, &downloads, progress, stop).await?;
+        let received = |done, total| progress(InstallStep::Download, done, total);
+        let archive = download(channel, asset, &downloads, received, stop).await?;
         let staging = self.root().join(format!(
             ".staging-{}-lb{}",
             manifest.version.0, manifest.build
         ));
         let _ = std::fs::remove_dir_all(&staging);
-        let unpacked = {
-            let (archive, staging) = (archive.clone(), staging.clone());
-            tokio::task::spawn_blocking(move || crate::unpack::unpack(&archive, &staging))
-                .await
-                .map_err(|e| UpdateError::new(UpdateProblem::Io, e.to_string()))?
-        };
+        let written = |done, total| progress(InstallStep::Unpack, done, total);
+        let unpacked = unpack_beside(&archive, &staging, written).await;
         let _ = std::fs::remove_file(&archive);
         if let Err(error) = unpacked.and_then(|_| self.finish(manifest, &staging, &folder)) {
             let _ = std::fs::remove_dir_all(&staging);

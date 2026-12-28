@@ -19,6 +19,7 @@ pub(crate) fn print(method: &str, result: &Value, json: bool) {
         "profiles.list" => profiles(result),
         "proxies.list" => proxies(result),
         "engines.list" => engines(result),
+        "folders.list" => folders(result),
         "extensions.list" => extensions(result),
         "extensions.library.list" => packages(result),
         _ if result.get("profile").is_some() => {
@@ -83,6 +84,17 @@ fn profiles(result: &Value) {
         );
     }
     println!("{} profiles", result["total"]);
+}
+
+fn folders(result: &Value) {
+    for folder in result["folders"].as_array().into_iter().flatten() {
+        let color = text(&folder["color"]);
+        println!(
+            "{:>5}  {color:<6}  {}",
+            folder["profiles"],
+            text(&folder["name"])
+        );
+    }
 }
 
 fn proxies(result: &Value) {

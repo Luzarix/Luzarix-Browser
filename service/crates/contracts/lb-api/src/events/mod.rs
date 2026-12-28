@@ -4,6 +4,7 @@ pub mod dialog;
 pub mod download;
 pub mod engine;
 pub mod extension;
+pub mod folder;
 pub mod frames;
 pub mod network;
 pub mod page;
@@ -12,6 +13,8 @@ pub mod proxy;
 pub mod tracer;
 
 use lb_rpc::CatalogEntry;
+
+use crate::methods::engines::install_state::EngineInstallState;
 
 /// Every event, in the order of `docs/reference/api.md`.
 pub const EVENTS: &[CatalogEntry] = &[
@@ -22,6 +25,7 @@ pub const EVENTS: &[CatalogEntry] = &[
     CatalogEntry::event::<profile::ProfileWarning>(),
     CatalogEntry::event::<profile::ProfileExportProgress>(),
     CatalogEntry::event::<profile::ProfileImportProgress>(),
+    CatalogEntry::event::<folder::FoldersChanged>(),
     CatalogEntry::event::<page::PageCreated>(),
     CatalogEntry::event::<page::PageClosed>(),
     CatalogEntry::event::<page::PageCrashed>(),
@@ -41,5 +45,6 @@ pub const EVENTS: &[CatalogEntry] = &[
     CatalogEntry::event::<engine::EngineUpdateAvailable>(),
     CatalogEntry::event::<engine::EngineWithdrawn>(),
     CatalogEntry::event::<engine::EngineInstallProgress>(),
+    CatalogEntry::event::<EngineInstallState>(),
     CatalogEntry::event::<network::NetworkRequest>(),
 ];

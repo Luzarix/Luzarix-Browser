@@ -57,6 +57,11 @@ impl StoreLayout {
         self.root.join("host-data").join(id.0.to_string())
     }
 
+    /// The folders of the profiles.
+    pub fn folders(&self) -> PathBuf {
+        self.root.join("folders.json")
+    }
+
     /// The proxy list.
     pub fn proxies(&self) -> PathBuf {
         self.root.join("proxies.json")

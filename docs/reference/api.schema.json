@@ -875,6 +875,268 @@
       },
       "description": "Params of `engines.install`: at most one of `version` and `dev_path`. Neither means the newest release; on a computer\nwithout an engine the newest one that has reached every profile (`engine_pace` of the settings), if there is one."
     },
+    "EngineInstallState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stage": {
+          "$ref": "#/$defs/InstallStage",
+          "description": "Where it stands."
+        },
+        "version": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EngineVersion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The engine; absent before the release channel has answered."
+        },
+        "build": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Its Luzarix build number."
+        },
+        "done_bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Bytes of this stage done: received while `downloading`, written while `unpacking`.",
+          "default": 0
+        },
+        "total_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Bytes of this stage in all, when known."
+        },
+        "missing": {
+          "type": "boolean",
+          "description": "No engine is installed: profiles that are started wait for this one.",
+          "default": false
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ErrorObject"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why it failed, as `engines.install` answers it (`failed`); the detail `cancelled`: somebody ended the download."
+        }
+      },
+      "required": [
+        "stage"
+      ],
+      "description": "The installation of an engine."
+    },
+    "InstallStage": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "idle",
+          "description": "Nothing is being installed."
+        },
+        {
+          "type": "string",
+          "const": "checking",
+          "description": "The release channel is asked for the engine."
+        },
+        {
+          "type": "string",
+          "const": "downloading",
+          "description": "The engine is on its way; what arrives is compared with the signed manifest."
+        },
+        {
+          "type": "string",
+          "const": "unpacking",
+          "description": "The engine is written to its folder."
+        },
+        {
+          "type": "string",
+          "const": "installed",
+          "description": "The engine is there."
+        },
+        {
+          "type": "string",
+          "const": "failed",
+          "description": "It did not come (`error`)."
+        }
+      ],
+      "description": "The stages of an installation."
+    },
+    "ErrorObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32",
+          "description": "JSON-RPC code of `data.kind`."
+        },
+        "message": {
+          "type": "string",
+          "description": "Human-readable English text; may change between versions."
+        },
+        "data": {
+          "$ref": "#/$defs/ErrorData",
+          "description": "Machine-readable details."
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "data"
+      ],
+      "description": "The `error` member of a failed response."
+    },
+    "ErrorData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ErrorKind",
+          "description": "Stable name of the error."
+        },
+        "retryable": {
+          "type": "boolean",
+          "description": "Whether the same request may succeed when sent again."
+        },
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Machine-oriented detail: a member path, the other client's name, a network error."
+        }
+      },
+      "required": [
+        "kind",
+        "retryable"
+      ],
+      "description": "Details of an error."
+    },
+    "ErrorKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "parse_error",
+          "description": "The message is not valid JSON."
+        },
+        {
+          "type": "string",
+          "const": "invalid_request",
+          "description": "Not a valid request, or the first request of the connection is not `session.hello`."
+        },
+        {
+          "type": "string",
+          "const": "method_not_found",
+          "description": "The service has no such method (`session.hello` lists the methods it has)."
+        },
+        {
+          "type": "string",
+          "const": "invalid_params",
+          "description": "The params do not match the method's schema or break a rule outside it."
+        },
+        {
+          "type": "string",
+          "const": "internal_error",
+          "description": "A fault of the service; its log has the details."
+        },
+        {
+          "type": "string",
+          "const": "invalid_state",
+          "description": "The profile's state does not allow it: not running, running, or handed over to another user."
+        },
+        {
+          "type": "string",
+          "const": "not_supported",
+          "description": "This service, engine or computer cannot do it (yet)."
+        },
+        {
+          "type": "string",
+          "const": "busy",
+          "description": "Another operation holds the profile; retry later."
+        },
+        {
+          "type": "string",
+          "const": "not_found",
+          "description": "No such profile, page, element, proxy, engine, download or contact."
+        },
+        {
+          "type": "string",
+          "const": "engine_unavailable",
+          "description": "No engine can run the profile, or the engine stopped answering."
+        },
+        {
+          "type": "string",
+          "const": "timeout",
+          "description": "The operation did not finish in time."
+        },
+        {
+          "type": "string",
+          "const": "resource",
+          "description": "Not enough disk space, memory or handles."
+        },
+        {
+          "type": "string",
+          "const": "incompatible",
+          "description": "Versions do not match: API versions, or an engine older than the profile has already used."
+        },
+        {
+          "type": "string",
+          "const": "conflict",
+          "description": "A name is taken, a revision is stale, or the object is in use (`detail` says by what)."
+        },
+        {
+          "type": "string",
+          "const": "force_required",
+          "description": "The profile was created by another client (`detail` names it): repeat with `force`."
+        },
+        {
+          "type": "string",
+          "const": "proxy_failed",
+          "description": "The proxy cannot be reached or refused the connection; the engine never falls back to a direct connection."
+        },
+        {
+          "type": "string",
+          "const": "validation_failed",
+          "description": "The validator found errors in the profile: repeat with `confirm_errors` to start it anyway."
+        },
+        {
+          "type": "string",
+          "const": "transfer_rejected",
+          "description": "A transfer file failed its checks: decryption, signature, hashes, limits or paths."
+        },
+        {
+          "type": "string",
+          "const": "navigation_failed",
+          "description": "The page could not be loaded (`detail` carries the network error)."
+        },
+        {
+          "type": "string",
+          "const": "not_actionable",
+          "description": "The element is hidden, covered, disabled or detached."
+        },
+        {
+          "type": "string",
+          "const": "unauthorized",
+          "description": "The connection is not allowed (remote access without a valid token)."
+        }
+      ],
+      "description": "Stable name of an error."
+    },
     "EngineInstallCancelled": {
       "type": "object",
       "additionalProperties": false,
@@ -989,7 +1251,7 @@
             "string",
             "null"
           ],
-          "description": "Folder (exact)."
+          "description": "Folder, by its name (upper and lower case do not matter)."
         },
         "tags": {
           "type": "array",
@@ -1167,6 +1429,17 @@
           "$ref": "#/$defs/RunStatus",
           "description": "Run status."
         },
+        "waiting_for": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StartWait"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a `starting` profile waits for before its engine host can start."
+        },
         "revision": {
           "type": "integer",
           "format": "uint64",
@@ -1245,6 +1518,16 @@
       "format": "uuid",
       "description": "Identifier of a proxy in the service's proxy list (UUID)."
     },
+    "StartWait": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "engine",
+          "description": "The engine is still being downloaded or unpacked (`engines.install_state`); the start goes on by itself."
+        }
+      ],
+      "description": "What holds a start up."
+    },
     "ProfileTarget": {
       "type": "object",
       "additionalProperties": false,
@@ -1280,6 +1563,17 @@
         "status": {
           "$ref": "#/$defs/RunStatus",
           "description": "Run status."
+        },
+        "waiting_for": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StartWait"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a `starting` profile waits for before its engine host can start."
         },
         "creator": {
           "type": "string",
@@ -4344,6 +4638,164 @@
         }
       ],
       "description": "Verdict of a check."
+    },
+    "FolderList": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "folders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FolderInfo"
+          },
+          "description": "The folders."
+        }
+      },
+      "required": [
+        "folders"
+      ],
+      "description": "Result of `folders.list`."
+    },
+    "FolderInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/FolderName",
+          "description": "Its name; two folders never differ in upper and lower case alone."
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProfileColor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Colour mark."
+        },
+        "profiles": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Profiles in it."
+        }
+      },
+      "required": [
+        "name",
+        "profiles"
+      ],
+      "description": "A folder."
+    },
+    "FolderCreateParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/FolderName",
+          "description": "Its name; spaces at the ends are left out."
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProfileColor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Colour mark."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "description": "Params of `folders.create`."
+    },
+    "FolderRenameParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "folder": {
+          "$ref": "#/$defs/FolderName",
+          "description": "The folder, by its name (upper and lower case do not matter)."
+        },
+        "name": {
+          "$ref": "#/$defs/FolderName",
+          "description": "Its name from now on."
+        },
+        "force": {
+          "type": "boolean",
+          "description": "Also when profiles in it were created by another client.",
+          "default": false
+        }
+      },
+      "required": [
+        "folder",
+        "name"
+      ],
+      "description": "Params of `folders.rename`."
+    },
+    "FolderColorParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "folder": {
+          "$ref": "#/$defs/FolderName",
+          "description": "The folder, by its name (upper and lower case do not matter)."
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProfileColor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The colour; absent means none."
+        }
+      },
+      "required": [
+        "folder"
+      ],
+      "description": "Params of `folders.set_color`."
+    },
+    "FolderDeleteParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "folder": {
+          "$ref": "#/$defs/FolderName",
+          "description": "The folder, by its name (upper and lower case do not matter)."
+        },
+        "force": {
+          "type": "boolean",
+          "description": "Also when profiles in it were created by another client.",
+          "default": false
+        }
+      },
+      "required": [
+        "folder"
+      ],
+      "description": "Params of `folders.delete`."
+    },
+    "FolderDeleted": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profiles": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Profiles that were in it."
+        }
+      },
+      "required": [
+        "profiles"
+      ],
+      "description": "Result of `folders.delete`."
     },
     "GeneratedFingerprint": {
       "type": "object",
@@ -9655,6 +10107,17 @@
           "$ref": "#/$defs/RunStatus",
           "description": "New status."
         },
+        "waiting_for": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StartWait"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a `starting` profile waits for; told again without it when the start goes on."
+        },
         "engine": {
           "anyOf": [
             {
@@ -9671,7 +10134,7 @@
             "string",
             "null"
           ],
-          "description": "Why a start failed or the engine stopped (`crashed`), or why nothing was started (`stopped`: the proxy of the\nprofile does not answer)."
+          "description": "Why a start failed or the engine stopped (`crashed`), or why nothing was started (`stopped`: the proxy of the\nprofile does not answer, or no engine came)."
         },
         "by": {
           "type": [
@@ -9797,6 +10260,20 @@
         "done_bytes"
       ],
       "description": "`profile.import_progress`: progress of `profiles.import`."
+    },
+    "FoldersChanged": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Client whose call caused it; absent when the service itself did."
+        }
+      },
+      "description": "`folders.changed`: folders were made, renamed, coloured or removed, by themselves or with a profile (`folders.list`\nhas the list as it is now)."
     },
     "PageCreated": {
       "type": "object",
@@ -10317,7 +10794,7 @@
         "version",
         "done_bytes"
       ],
-      "description": "`engine.install_progress`: progress of `engines.install` or of an automatic update."
+      "description": "`engine.install_progress`: bytes received by `engines.install` or by an automatic update. `engine.install_state` tells\nthe rest: what is being done, and how it ended."
     },
     "NetworkRequest": {
       "type": "object",
@@ -10572,167 +11049,6 @@
       ],
       "description": "The answer to one request. `E` is the protocol's error object."
     },
-    "ErrorObject": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "code": {
-          "type": "integer",
-          "format": "int32",
-          "description": "JSON-RPC code of `data.kind`."
-        },
-        "message": {
-          "type": "string",
-          "description": "Human-readable English text; may change between versions."
-        },
-        "data": {
-          "$ref": "#/$defs/ErrorData",
-          "description": "Machine-readable details."
-        }
-      },
-      "required": [
-        "code",
-        "message",
-        "data"
-      ],
-      "description": "The `error` member of a failed response."
-    },
-    "ErrorData": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "kind": {
-          "$ref": "#/$defs/ErrorKind",
-          "description": "Stable name of the error."
-        },
-        "retryable": {
-          "type": "boolean",
-          "description": "Whether the same request may succeed when sent again."
-        },
-        "detail": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Machine-oriented detail: a member path, the other client's name, a network error."
-        }
-      },
-      "required": [
-        "kind",
-        "retryable"
-      ],
-      "description": "Details of an error."
-    },
-    "ErrorKind": {
-      "oneOf": [
-        {
-          "type": "string",
-          "const": "parse_error",
-          "description": "The message is not valid JSON."
-        },
-        {
-          "type": "string",
-          "const": "invalid_request",
-          "description": "Not a valid request, or the first request of the connection is not `session.hello`."
-        },
-        {
-          "type": "string",
-          "const": "method_not_found",
-          "description": "The service has no such method (`session.hello` lists the methods it has)."
-        },
-        {
-          "type": "string",
-          "const": "invalid_params",
-          "description": "The params do not match the method's schema or break a rule outside it."
-        },
-        {
-          "type": "string",
-          "const": "internal_error",
-          "description": "A fault of the service; its log has the details."
-        },
-        {
-          "type": "string",
-          "const": "invalid_state",
-          "description": "The profile's state does not allow it: not running, running, or handed over to another user."
-        },
-        {
-          "type": "string",
-          "const": "not_supported",
-          "description": "This service, engine or computer cannot do it (yet)."
-        },
-        {
-          "type": "string",
-          "const": "busy",
-          "description": "Another operation holds the profile; retry later."
-        },
-        {
-          "type": "string",
-          "const": "not_found",
-          "description": "No such profile, page, element, proxy, engine, download or contact."
-        },
-        {
-          "type": "string",
-          "const": "engine_unavailable",
-          "description": "No engine can run the profile, or the engine stopped answering."
-        },
-        {
-          "type": "string",
-          "const": "timeout",
-          "description": "The operation did not finish in time."
-        },
-        {
-          "type": "string",
-          "const": "resource",
-          "description": "Not enough disk space, memory or handles."
-        },
-        {
-          "type": "string",
-          "const": "incompatible",
-          "description": "Versions do not match: API versions, or an engine older than the profile has already used."
-        },
-        {
-          "type": "string",
-          "const": "conflict",
-          "description": "A name is taken, a revision is stale, or the object is in use (`detail` says by what)."
-        },
-        {
-          "type": "string",
-          "const": "force_required",
-          "description": "The profile was created by another client (`detail` names it): repeat with `force`."
-        },
-        {
-          "type": "string",
-          "const": "proxy_failed",
-          "description": "The proxy cannot be reached or refused the connection; the engine never falls back to a direct connection."
-        },
-        {
-          "type": "string",
-          "const": "validation_failed",
-          "description": "The validator found errors in the profile: repeat with `confirm_errors` to start it anyway."
-        },
-        {
-          "type": "string",
-          "const": "transfer_rejected",
-          "description": "A transfer file failed its checks: decryption, signature, hashes, limits or paths."
-        },
-        {
-          "type": "string",
-          "const": "navigation_failed",
-          "description": "The page could not be loaded (`detail` carries the network error)."
-        },
-        {
-          "type": "string",
-          "const": "not_actionable",
-          "description": "The element is hidden, covered, disabled or detached."
-        },
-        {
-          "type": "string",
-          "const": "unauthorized",
-          "description": "The connection is not allowed (remote access without a valid token)."
-        }
-      ],
-      "description": "Stable name of an error."
-    },
     "Notification": {
       "type": "object",
       "additionalProperties": false,
@@ -10838,6 +11154,14 @@
       },
       "result": {
         "$ref": "#/$defs/EngineInfo"
+      }
+    },
+    "engines.install_state": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/EngineInstallState"
       }
     },
     "engines.cancel_install": {
@@ -10982,6 +11306,46 @@
       },
       "result": {
         "$ref": "#/$defs/LeakReport"
+      }
+    },
+    "folders.list": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/FolderList"
+      }
+    },
+    "folders.create": {
+      "params": {
+        "$ref": "#/$defs/FolderCreateParams"
+      },
+      "result": {
+        "$ref": "#/$defs/FolderInfo"
+      }
+    },
+    "folders.rename": {
+      "params": {
+        "$ref": "#/$defs/FolderRenameParams"
+      },
+      "result": {
+        "$ref": "#/$defs/FolderInfo"
+      }
+    },
+    "folders.set_color": {
+      "params": {
+        "$ref": "#/$defs/FolderColorParams"
+      },
+      "result": {
+        "$ref": "#/$defs/FolderInfo"
+      }
+    },
+    "folders.delete": {
+      "params": {
+        "$ref": "#/$defs/FolderDeleteParams"
+      },
+      "result": {
+        "$ref": "#/$defs/FolderDeleted"
       }
     },
     "fingerprint.generate": {
@@ -11621,6 +11985,11 @@
         "$ref": "#/$defs/ProfileImportProgress"
       }
     },
+    "folders.changed": {
+      "params": {
+        "$ref": "#/$defs/FoldersChanged"
+      }
+    },
     "page.created": {
       "params": {
         "$ref": "#/$defs/PageCreated"
@@ -11714,6 +12083,11 @@
     "engine.install_progress": {
       "params": {
         "$ref": "#/$defs/EngineInstallProgress"
+      }
+    },
+    "engine.install_state": {
+      "params": {
+        "$ref": "#/$defs/EngineInstallState"
       }
     },
     "network.request": {

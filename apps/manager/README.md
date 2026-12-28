@@ -9,6 +9,7 @@ client of the per-user service `lbd` and keeps no profile library of its own: ev
 ```
 npm install                 # once
 npm run app:try             # the manager against a development service with the fake engine (no browser window)
+npm run app:try -- --arriving   # the same without an engine: one comes slowly from a test channel, every time anew
 npm run app                 # tauri dev (hot reload) against the service of this user
 ```
 

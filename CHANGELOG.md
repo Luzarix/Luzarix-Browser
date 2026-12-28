@@ -15,6 +15,7 @@ What changes in each version of Luzarix Browser. An installed program updates it
 - Certificate and notification lists are kept as current as in Google Chrome.
 - Sites with keys built into Google Chrome are held to them, as there.
 - Protected video no longer tells a site which program plays it before a video plays.
+- Windows that a page opens get the size and place Google Chrome gives them.
 - The client libraries find the installed program by themselves.
 
 ## 0.1.0 - 2026-12-28

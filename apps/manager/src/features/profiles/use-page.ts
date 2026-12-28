@@ -1,7 +1,10 @@
 import * as React from "react";
 import { useLatest } from "@/shared/lib/hooks";
 import type { PageLink } from "@/shared/lib/use-reconnect";
-import { applyFilter, folderCounts, NO_FILTER, type Filter } from "./filters";
+import { applyFilter, NO_FILTER, type Filter } from "./filters";
+import { useFolderActions } from "./folders/use-folder-actions";
+import { useFolders } from "./folders/use-folders";
+import { useProfileDrag } from "./folders/use-drag";
 import type { RowHandlers } from "./row";
 import type { OpenMenu } from "./row-menu";
 import { clickRow, EMPTY_SELECTION, keepOnly, toggleAll, type Selection } from "./selection";
@@ -16,6 +19,7 @@ export type PageView = "table" | "screens";
 function useDialogs() {
   const [creating, setCreating] = React.useState(false);
   const [moving, setMoving] = React.useState<string[] | null>(null);
+  const [moveMenu, setMoveMenu] = React.useState<DOMRect | null>(null);
   const [menu, setMenu] = React.useState<OpenMenu | null>(null);
   const [editing, setEditing] = React.useState<string | null>(null);
   const [checking, setChecking] = React.useState<string | null>(null);
@@ -24,7 +28,7 @@ function useDialogs() {
   const [assigning, setAssigning] = React.useState<string[] | null>(null);
   const [extending, setExtending] = React.useState<string[] | null>(null);
   return {
-    creating, setCreating, moving, setMoving, menu, setMenu, editing, setEditing, checking, setChecking,
+    creating, setCreating, moving, setMoving, moveMenu, setMoveMenu, menu, setMenu, editing, setEditing, checking, setChecking,
     exporting, setExporting, importing, setImporting, assigning, setAssigning, extending, setExtending,
   };
 }
@@ -39,14 +43,16 @@ export function usePage({ offline, onReconnect }: PageLink) {
   const { setCreating, setEditing, setMenu } = dialogs;
   const searchRef = React.useRef<HTMLInputElement>(null);
   const actions = useProfileActions(data.byId);
+  const folders = useFolders(data.rows);
+  const folderActions = useFolderActions(folders.reload);
 
   const visible = React.useMemo(() => applyFilter(data.rows, filter), [data.rows, filter]);
   const order = React.useMemo(() => visible.map((row) => row.id), [visible]);
   // Rows that are gone or filtered out are never acted on.
   const selection = React.useMemo(() => keepOnly(picked, new Set(order)), [picked, order]);
-  const folders = React.useMemo(() => folderCounts(data.rows).folders.map((folder) => folder.name), [data.rows]);
   const names = React.useMemo(() => data.rows.map((row) => row.name), [data.rows]);
   const selected = React.useMemo(() => [...selection.ids], [selection]);
+  const drag = useProfileDrag(selection.ids, (ids, folder) => void actions.move(ids, folder));
 
   const latest = useLatest({ order, actions });
   // Clicks build on the newest selection (several may come before the next render).
@@ -70,7 +76,7 @@ export function usePage({ offline, onReconnect }: PageLink) {
   });
 
   return {
-    data, offline, filter, setFilter, view, setView, visible, selection, setPicked, selected, folders, names,
+    data, offline, filter, setFilter, view, setView, visible, selection, setPicked, selected, folders, folderActions, drag, names,
     searchRef, actions, handlers, ...dialogs,
     retry: () => void Promise.all([data.reload(), onReconnect()]),
     toggleAll: () => setPicked(toggleAll(selection, order)),

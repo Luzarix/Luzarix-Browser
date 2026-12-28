@@ -1,9 +1,11 @@
 //! Profiles on disk (`profiles/<id>/profile.json`, `state.json`) and their in-memory index.
 
 mod files;
+mod folders;
 pub mod index;
 mod removal;
 
+use std::collections::BTreeMap;
 use std::sync::RwLock;
 
 use lb_profile_schema::device::look::{Look, Twins};
@@ -176,6 +178,16 @@ impl ProfileStore {
     /// Every profile id.
     pub fn ids(&self) -> Vec<ProfileId> {
         self.index().ids()
+    }
+
+    /// Every folder a profile names, by its [`crate::folders::key`]: a spelling of it and how many profiles are in it.
+    pub fn folder_counts(&self) -> BTreeMap<String, (String, u64)> {
+        self.index().folder_counts()
+    }
+
+    /// Profiles in a folder, however they spell it.
+    pub fn in_folder(&self, folder: &str) -> Vec<ProfileId> {
+        self.index().in_folder(folder)
     }
 
     /// Profiles whose network uses `proxy`.

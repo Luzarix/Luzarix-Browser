@@ -9,6 +9,7 @@ pub mod element;
 pub mod engines;
 pub mod extensions;
 pub mod fingerprint;
+pub mod folders;
 pub mod frames;
 pub mod input;
 pub mod network;
@@ -36,6 +37,7 @@ pub const GROUPS: &[&[CatalogEntry]] = &[
     service::METHODS,
     engines::METHODS,
     profiles::METHODS,
+    folders::METHODS,
     fingerprint::METHODS,
     transfer::METHODS,
     proxies::METHODS,

@@ -11,6 +11,7 @@ use lb_server::{CallContext, MethodTable};
 
 use crate::convert::{profile_info, summary_of};
 use crate::errors::from_store;
+use crate::folders;
 use crate::holds::Use;
 use crate::ownership::check;
 
@@ -36,6 +37,9 @@ fn handle(
         .map_err(from_store)?;
     check(context, &service.registry.creator(&id), params.force)?;
     params.locks = params.locks.map(super::locks::checked).transpose()?;
+    if let Some(meta) = &mut params.meta {
+        meta.folder = folders::settled(service, meta.folder.take())?;
+    }
     let _hold = (params.device.is_some() || params.noise.is_some())
         .then(|| service.registry.hold(&id, Use::Change))
         .transpose()
@@ -44,6 +48,7 @@ fn handle(
         .profiles
         .update(&id, params.if_revision, |profile| apply(profile, params))
         .map_err(from_store)?;
+    folders::keep(service, profile.folder.as_ref(), &context.client);
     service.events.publish(&ProfileUpdated {
         profile: summary_of(service, &profile),
         by: Some(context.client.clone()),

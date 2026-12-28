@@ -133,8 +133,9 @@ request ids for 10 minutes).
   native input: the element is scrolled into view with the wheel, the pointer moves to it, the click is trusted. A
   query waits for its element, a reference to a node that is gone fails at once.
 - **Ownership.** `profiles.update`, `profiles.delete`, `profiles.stop`, `profiles.kill` and `profiles.reclaim` on a
-  profile whose creator is another client fail with `force_required` unless the call has `force: true`; the other
-  client learns of it from the events (`by`). Starting, cloning, reading and page work need no `force`.
+  profile whose creator is another client fail with `force_required` unless the call has `force: true`, and so do
+  `folders.rename` and `folders.delete` of a folder with such a profile; the other client learns of it from the events
+  (`by`). Starting, cloning, reading and page work need no `force`.
 - `profiles.list` is paged (`after` / `limit`, 100 rows by default, 1000 at most; `next` continues): a user may have
   tens of thousands of profiles. Running profiles: `{"status": "running"}`.
 
@@ -152,6 +153,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `shutdown` | `{stop_profiles?}` → `{}` | `busy` while profiles run, unless `stop_profiles`: they stop as with `profiles.stop`, all at once, and the answer comes when they have (30 s at most); nothing starts meanwhile |
 | `engines` | `list` | — → `EngineList` | Installed engines, newest first; for a release how many profiles it has reached and when it reaches all of them (`rollout`), or that it was withdrawn and why ([engines.md](engines.md#step-by-step)) |
 | | `install` | `{version? \| dev_path?}` → `EngineInfo` | A signed release (latest by default) or a local development build as `dev`; `engine.install_progress` |
+| | `install_state` | — → `EngineInstallState` | Where the installation stands, one state for all: `stage` (`idle`, `checking`, `downloading`, `unpacking`, `installed`, `failed`), version, bytes, `missing` while there is no engine at all, and why the last installation failed |
 | | `cancel_install` | — → `{cancelled}` | Ends the download of the engine that is being installed; whoever waits for the installation gets `engine_unavailable` with the detail `cancelled`. `false` when no download runs: an engine that has arrived is installed |
 | | `remove` | `{version, channel?}` → `{}` | `conflict` while profiles run on it |
 | | `check_updates` | — → `EngineUpdates` | The newest release installed and the newest one published, withdrawn ones left out |
@@ -166,10 +168,15 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `import_preview` | `{path, password?}` → `ImportPreview` | Sender (`own`: written on this computer), profiles, part and site sizes, warnings; nothing is written |
 | | `import` | `{path, password?, on_conflict?, enable_extensions?}` → `ImportResult` | Updates the engine first when the file needs a newer one; atomic |
 | | `reclaim` | `{profile, force?}` → `ProfileInfo` | A handed-over profile may start here again |
-| | `start` | `{profile, window_mode?, engine?, confirm_errors?}` → `ProfileInfo` | Returns once `starting`; `profile.state` follows |
+| | `start` | `{profile, window_mode?, engine?, confirm_errors?}` → `ProfileInfo` | Returns once `starting`; `profile.state` follows. While the computer has no engine yet, the start waits for it (`waiting_for`: `engine`) and goes on by itself ([ADR 0024](../development/adr/0024-a-start-waits-for-its-engine.md)); `profiles.stop` ends the wait |
 | | `stop` | `{profile, force?, timeout_ms?}` → `ProfileInfo` | Clean: cookies and storage flushed, session kept; killed after `timeout_ms` (30 s) |
 | | `kill` | `{profile, force?}` → `ProfileInfo` | Immediate |
 | | `check_leaks` | `{profile}` → `LeakReport` | Whether anything of a running profile goes past its route: connections, WebRTC, DNS (docs/reference/network.md) |
+| `folders` | `list` | — → `FolderList` | Folders by name, with colour and number of profiles; empty ones too ([ADR 0023](../development/adr/0023-folders-are-kept-by-themselves.md)) |
+| | `create` | `{name, color?}` → `FolderInfo` | `conflict` on a taken name; names are trimmed and compared without case. A folder a profile names in `meta.folder` exists without it |
+| | `rename` | `{folder, name, force?}` → `FolderInfo` | With all its profiles, running ones too, in one call; `conflict` when another folder has the name |
+| | `set_color` | `{folder, color?}` → `FolderInfo` | One of the colours of `meta.color`; none without `color` |
+| | `delete` | `{folder, force?}` → `{profiles}` | The folder only: its profiles stay, in no folder |
 | `fingerprint` | `generate` | `{os?, like_host?, country?, class?, seed?, constraints?}` → `{device, noise, report}` | Deterministic for a given seed |
 | | `validate` | `{device, locale?, network?, diagnostics?, exit_country?}` → `ValidationReport` | Score and findings |
 | | `catalog.list` | `{kind?, os?}` → `CatalogList` | GPU, font and voice sets, the keyboards of `device.keyboard` |
@@ -223,7 +230,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 |---|---|---|
 | `profile.added`, `profile.updated` | `{profile: ProfileSummary, by?}` | Created, cloned, imported; changed |
 | `profile.removed` | `{id, by?}` | Deleted |
-| `profile.state` | `{id, status, engine?, error?, by?}` | `starting`, `running`, `stopping`, `stopped`, `crashed`. A start ends in `running`, or in `crashed` or `stopped` with an `error`: `stopped` when its proxy does not answer ([network.md](network.md)), then nothing starts it again by itself |
+| `profile.state` | `{id, status, waiting_for?, engine?, error?, by?}` | `starting`, `running`, `stopping`, `stopped`, `crashed`. A start ends in `running`, or in `crashed` or `stopped` with an `error`: `stopped` when its proxy does not answer ([network.md](network.md)), or its engine did not come ([engines.md](engines.md#starts-without-an-engine)), then nothing starts it again by itself |
 | `profile.warning` | `{id, source, message_key, args?}` | Validator, network protection, engine |
 | `profile.export_progress`, `profile.import_progress` | `{path, done_bytes, total_bytes?}` | During a transfer |
 | `page.created` | `{profile, page: PageInfo}` | A tab opened (by a call, a link or a script) |
@@ -238,7 +245,9 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `proxy.changed` | `{by?}` | Proxies were added, changed or removed, by themselves or with a profile; `proxies.list` has the list as it is now |
 | `engine.update_available` | `{version, build}` | Update policy `notify`, once per release |
 | `engine.withdrawn` | `{version, build, reason?}` | An installed release was taken back: no profile moves to it any more ([engines.md](engines.md#withdrawn-releases)); once per release |
-| `engine.install_progress` | `{version, done_bytes, total_bytes?}` | |
+| `engine.install_state` | `EngineInstallState` | The installation of an engine began, moved on (every MiB, four times a second while unpacking), ended or failed; the same as `engines.install_state` answers |
+| `engine.install_progress` | `{version, done_bytes, total_bytes?}` | The download alone; kept for clients that knew it before `engine.install_state` |
+| `folders.changed` | `{by?}` | A folder was created, renamed, coloured or deleted; `folders.list` has them as they are now |
 | `network.request` | `{profile, page?, worker?: {kind, url}, url, method, status?, resource_type, started_at, duration_ms?, from_cache, error?}` | After `network.log.subscribe` |
 
 ## Tests

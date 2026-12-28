@@ -14,6 +14,7 @@ export type * from './element.ts';
 export type * from './engines.ts';
 export type * from './extensions.ts';
 export type * from './fingerprint.ts';
+export type * from './folders.ts';
 export type * from './frames.ts';
 export type * from './input.ts';
 export type * from './network.ts';

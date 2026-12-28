@@ -20,6 +20,8 @@ export interface ProfileSummary {
   /** Id of its proxy in the proxy list. */
   proxy?: string;
   status: RunStatus;
+  /** What a `starting` profile waits for: the engine is still on its way. */
+  waiting_for?: "engine";
   revision: number;
   /** Handed over to another user; does not start until reclaimed. */
   transferred?: boolean;

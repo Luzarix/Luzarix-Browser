@@ -4,6 +4,14 @@ package api
 
 // Types of `common`.
 
+// TextQuery: A text query.
+type TextQuery struct {
+	// The text.
+	Text string `json:"text"`
+	// Equal instead of contained.
+	Exact bool `json:"exact,omitzero"`
+}
+
 // RoleQuery: A role query.
 type RoleQuery struct {
 	// ARIA role.

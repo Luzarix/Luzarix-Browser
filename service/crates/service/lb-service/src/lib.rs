@@ -16,6 +16,7 @@ pub mod device_catalog;
 pub mod errors;
 mod extensions;
 pub mod fingerprint;
+mod folders;
 pub mod geoip;
 pub mod handlers;
 pub mod holds;

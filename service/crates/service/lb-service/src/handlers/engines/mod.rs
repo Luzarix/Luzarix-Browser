@@ -3,6 +3,7 @@
 mod cancel_install;
 mod check_updates;
 mod install;
+mod install_state;
 mod list;
 mod remove;
 
@@ -14,10 +15,12 @@ use lb_server::MethodTable;
 
 use crate::errors::error;
 use crate::service::Service;
+use crate::updates::CANCELLED;
 
 pub(super) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     list::register(table, service);
     install::register(table, service);
+    install_state::register(table, service);
     cancel_install::register(table, service);
     remove::register(table, service);
     check_updates::register(table, service);
@@ -34,9 +37,18 @@ pub(crate) fn from_update(problem: UpdateError) -> ErrorObject {
         }
         UpdateProblem::Io => ErrorKind::InternalError,
     };
-    let refused = error(kind, problem.message);
-    if problem.problem == UpdateProblem::Cancelled {
-        return refused.with_detail("cancelled");
-    }
-    refused
+    error(kind, problem.message)
+}
+
+/// Why an installation failed: the detail says it for a program (`docs/reference/engines.md`).
+pub(crate) fn from_install(problem: UpdateError) -> ErrorObject {
+    let detail = match problem.problem {
+        UpdateProblem::NoChannel => return from_update(problem),
+        UpdateProblem::NotFound => "engine_unpublished",
+        UpdateProblem::Network => "engine_download",
+        UpdateProblem::Cancelled => CANCELLED,
+        UpdateProblem::Signature | UpdateProblem::Hash | UpdateProblem::Archive => "engine_damaged",
+        UpdateProblem::Io => "engine_storage",
+    };
+    from_update(problem).with_detail(detail)
 }

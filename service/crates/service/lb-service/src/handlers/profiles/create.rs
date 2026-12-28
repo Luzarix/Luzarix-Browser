@@ -12,6 +12,7 @@ use lb_server::{CallContext, MethodTable};
 
 use crate::convert::{profile_info, summary_of};
 use crate::errors::from_store;
+use crate::folders;
 use crate::handlers::proxies;
 
 use crate::errors::ApiResult;
@@ -36,6 +37,7 @@ fn handle(
     params: ProfileCreateParams,
 ) -> ApiResult<ProfileInfo> {
     let locks = super::locks::checked(params.locks)?;
+    let folder = folders::settled(service, params.meta.folder)?;
     let mut network = params.network;
     if let Some(url) = &params.proxy_url {
         network.proxy = Some(proxies::add_url(service, url, None, Vec::new())?.id);
@@ -57,7 +59,7 @@ fn handle(
         id: ProfileId(uuid::Uuid::new_v4()),
         name: params.meta.name,
         labels: params.meta.labels,
-        folder: params.meta.folder,
+        folder,
         tags: params.meta.tags,
         color: params.meta.color,
         notes: params.meta.notes,
@@ -73,6 +75,7 @@ fn handle(
         locks,
     };
     let state = service.profiles.create(&profile).map_err(from_store)?;
+    folders::keep(service, profile.folder.as_ref(), &context.client);
     service
         .registry
         .set_creator(&profile.id, Some(&context.client))

@@ -1,5 +1,6 @@
 //! A test release channel: a tiny HTTP/1.1 server on loopback serving the files of a folder. A file with a neighbour
-//! `<name>.stalled` comes halfway and stays there.
+//! `<name>.stalled` comes halfway and stays there until the neighbour is gone; `<name>.paced` holds the bytes a second it
+//! comes at.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -45,22 +46,25 @@ impl UpdateServer {
     }
 }
 
-async fn answer(mut stream: tokio::net::TcpStream, folder: PathBuf) {
+/// The path a request asks for, without its first slash.
+async fn asked(stream: &mut tokio::net::TcpStream) -> Option<String> {
     let mut head = Vec::new();
     let mut byte = [0u8; 1];
     while !head.ends_with(b"\r\n\r\n") && head.len() < 8192 {
         if stream.read(&mut byte).await.unwrap_or(0) == 0 {
-            return;
+            return None;
         }
         head.push(byte[0]);
     }
     let text = String::from_utf8_lossy(&head);
-    let path = text
-        .split_whitespace()
-        .nth(1)
-        .unwrap_or("/")
-        .trim_start_matches('/')
-        .to_string();
+    let path = text.split_whitespace().nth(1).unwrap_or("/");
+    Some(path.trim_start_matches('/').to_string())
+}
+
+async fn answer(mut stream: tokio::net::TcpStream, folder: PathBuf) {
+    let Some(path) = asked(&mut stream).await else {
+        return;
+    };
     let file = (!path.contains(".."))
         .then(|| folder.join(&path))
         .and_then(|f| std::fs::read(f).ok());
@@ -71,18 +75,53 @@ async fn answer(mut stream: tokio::net::TcpStream, folder: PathBuf) {
                 body.len()
             )
             .into_bytes();
-            if folder.join(format!("{path}.stalled")).exists() {
-                bytes.extend_from_slice(&body[..body.len() / 2]);
+            let stalled = folder.join(format!("{path}.stalled"));
+            if let Some(pace) = pace(&folder, &path) {
                 let _ = stream.write_all(&bytes).await;
-                return std::future::pending().await;
+                return paced(stream, &body, pace, &stalled).await;
             }
-            bytes.extend_from_slice(&body);
-            bytes
+            if stalled.exists() {
+                let (first, rest) = body.split_at(body.len() / 2);
+                bytes.extend_from_slice(first);
+                let _ = stream.write_all(&bytes).await;
+                while stalled.exists() {
+                    tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                }
+                rest.to_vec()
+            } else {
+                bytes.extend_from_slice(&body);
+                bytes
+            }
         }
         None => {
             b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_vec()
         }
     };
     let _ = stream.write_all(&response).await;
+    let _ = stream.shutdown().await;
+}
+
+fn pace(folder: &std::path::Path, path: &str) -> Option<usize> {
+    let pace = std::fs::read_to_string(folder.join(format!("{path}.paced"))).ok()?;
+    pace.trim().parse().ok()
+}
+
+/// Sends the body at `pace` bytes a second; it rests while `stalled` is there.
+async fn paced(
+    mut stream: tokio::net::TcpStream,
+    body: &[u8],
+    pace: usize,
+    stalled: &std::path::Path,
+) {
+    const PARTS: usize = 20;
+    for part in body.chunks((pace / PARTS).max(1)) {
+        while stalled.exists() {
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        if stream.write_all(part).await.is_err() {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(1) / PARTS as u32).await;
+    }
     let _ = stream.shutdown().await;
 }

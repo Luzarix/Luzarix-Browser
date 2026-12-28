@@ -12,6 +12,7 @@ use lb_profile_schema::ProfileId;
 
 use crate::errors::{ApiResult, error, from_store};
 use crate::service::Service;
+use crate::updates::arrival::missing;
 
 /// Detail of the error of a start that has only withdrawn engines to choose from.
 const WITHDRAWN: &str = "engine_withdrawn";
@@ -50,6 +51,33 @@ pub(super) fn engine_for(
         }
         _ => Ok(install),
     }
+}
+
+/// The same; none when an engine is on its way or, without any, may be fetched: the start waits for it.
+pub(super) fn engine_or_wait(
+    service: &Service,
+    id: &ProfileId,
+    choice: &EngineChoice,
+) -> ApiResult<Option<EngineInstall>> {
+    match engine_for(service, id, choice) {
+        Ok(install) => Ok(Some(install)),
+        Err(problem) if may_come(service, choice, &problem) => Ok(None),
+        Err(problem) => Err(problem),
+    }
+}
+
+/// Whether an engine that is not here yet may be the one a start lacks.
+fn may_come(service: &Service, choice: &EngineChoice, problem: &ErrorObject) -> bool {
+    let latest = *choice == EngineChoice::Alias(EngineAlias::Latest);
+    let lacks_engine = matches!(
+        problem.data.kind,
+        ErrorKind::EngineUnavailable | ErrorKind::Incompatible
+    );
+    lacks_engine
+        && engines_managed()
+        && *choice != EngineChoice::Alias(EngineAlias::Dev)
+        && service.updates.channel().is_ok()
+        && (service.updates.arrival.is_under_way() || latest && missing(service))
 }
 
 fn refusal(problem: NoRelease) -> ErrorObject {

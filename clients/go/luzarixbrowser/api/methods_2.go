@@ -2,6 +2,24 @@
 
 package api
 
+// MethodProxiesAdd is `proxies.add`.
+var MethodProxiesAdd = Method[ProxyAddParams, ProxyInfo]{"proxies.add"}
+
+// MethodProxiesCheck is `proxies.check`.
+var MethodProxiesCheck = Method[ProxyCheckParams, ProxyCheck]{"proxies.check"}
+
+// MethodProxiesDelete is `proxies.delete`.
+var MethodProxiesDelete = Method[ProxyDeleteParams, Empty]{"proxies.delete"}
+
+// MethodProxiesImport is `proxies.import`.
+var MethodProxiesImport = Method[ProxyImportParams, ProxyImportResult]{"proxies.import"}
+
+// MethodProxiesList is `proxies.list`.
+var MethodProxiesList = Method[ProxyListParams, ProxyList]{"proxies.list"}
+
+// MethodProxiesRotate is `proxies.rotate`.
+var MethodProxiesRotate = Method[ProxyRotateParams, ProxyCheck]{"proxies.rotate"}
+
 // MethodProxiesUpdate is `proxies.update`.
 var MethodProxiesUpdate = Method[ProxyUpdateParams, ProxyInfo]{"proxies.update"}
 

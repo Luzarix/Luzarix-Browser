@@ -2,14 +2,16 @@
 
 import type {
   AutomationCalls, ClipboardCalls, CookiesCalls, DialogsCalls, DownloadsCalls, ElementCalls, EnginesCalls,
-  ExtensionsCalls, FingerprintCalls, FramesCalls, InputCalls, NetworkCalls, PagesCalls, PermissionsCalls,
-  ProfilesCalls, ProxiesCalls, ScriptCalls, ServiceCalls, SessionCalls, StorageCalls, StreamCalls,
+  ExtensionsCalls, FingerprintCalls, FoldersCalls, FramesCalls, InputCalls, NetworkCalls, PagesCalls,
+  PermissionsCalls, ProfilesCalls, ProxiesCalls, ScriptCalls, ServiceCalls, SessionCalls,
 } from './calls.ts';
+import type { Count } from './common.ts';
 import type { Empty } from './common_2.ts';
 import type { DialogOpened } from './dialogs.ts';
 import type { DownloadFinished, DownloadProgress, DownloadStarted } from './downloads.ts';
-import type { EngineInstallProgress, EngineUpdateAvailable, EngineWithdrawn } from './engines.ts';
+import type { EngineInstallProgress, EngineInstallState, EngineUpdateAvailable, EngineWithdrawn } from './engines.ts';
 import type { ExtensionsChanged } from './extensions.ts';
+import type { FoldersChanged } from './folders.ts';
 import type { FramesStats } from './frames.ts';
 import type { NetworkRequest } from './network.ts';
 import type {
@@ -18,6 +20,8 @@ import type {
 import type { ProfileAdded, ProfileExportProgress, ProfileImportProgress } from './profiles_2.ts';
 import type { ProfileRemoved, ProfileStateChanged, ProfileUpdated, ProfileWarning } from './profiles_3.ts';
 import type { ProxiesChanged, ProxyHealth } from './proxies.ts';
+import type { StorageClearParams } from './storage.ts';
+import type { StreamHandle, StreamStartParams, StreamStopParams, StreamTotals } from './stream.ts';
 import type { AtPointParams, DiffParams, DiffResult, NodeAtPoint, QueryParams, QueryResult } from './tracer.ts';
 import type {
   SnapshotParams, SnapshotResult, TracerChanged, UnwatchParams, WatchParams, WatchResult,
@@ -25,6 +29,15 @@ import type {
 import type {
   Contact, ContactAddParams, ContactList, ContactRemoveParams, TransferIdentityInfo,
 } from './transfer.ts';
+
+export interface StorageCalls {
+  clear(params: StorageClearParams): Promise<Count>;
+}
+
+export interface StreamCalls {
+  start(params: StreamStartParams): Promise<StreamHandle>;
+  stop(params: StreamStopParams): Promise<StreamTotals>;
+}
 
 export interface TracerCalls {
   at_point(params: AtPointParams): Promise<NodeAtPoint>;
@@ -56,6 +69,7 @@ export interface Api {
   engines: EnginesCalls;
   extensions: ExtensionsCalls;
   fingerprint: FingerprintCalls;
+  folders: FoldersCalls;
   frames: FramesCalls;
   input: InputCalls;
   network: NetworkCalls;
@@ -79,9 +93,11 @@ export interface EventParams {
   'download.progress': DownloadProgress;
   'download.started': DownloadStarted;
   'engine.install_progress': EngineInstallProgress;
+  'engine.install_state': EngineInstallState;
   'engine.update_available': EngineUpdateAvailable;
   'engine.withdrawn': EngineWithdrawn;
   'extensions.changed': ExtensionsChanged;
+  'folders.changed': FoldersChanged;
   'frames.stats': FramesStats;
   'network.request': NetworkRequest;
   'page.closed': PageClosed;
