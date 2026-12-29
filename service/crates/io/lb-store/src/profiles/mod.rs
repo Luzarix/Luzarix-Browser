@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::sync::RwLock;
 
 use lb_profile_schema::device::look::{Look, Twins};
-use lb_profile_schema::network::ProxyId;
+use lb_profile_schema::network::{ProxyId, Route};
 use lb_profile_schema::{Profile, ProfileId, ProfileState};
 
 use crate::error::{StoreError, StoreResult};
@@ -195,10 +195,9 @@ impl ProfileStore {
         self.index().using_proxy(proxy)
     }
 
-    /// The profiles, but `own`, that sites can take for the same computer as one with `look` behind `proxy` (`None`:
-    /// this computer's own address).
-    pub fn twins(&self, look: &Look, proxy: Option<&ProxyId>, own: Option<&ProfileId>) -> Twins {
-        self.index().twins(look, proxy, own)
+    /// The profiles, but `own`, that sites can take for the same computer as one with `look` on `route`.
+    pub fn twins(&self, look: &Look, route: &Route, own: Option<&ProfileId>) -> Twins {
+        self.index().twins(look, route, own)
     }
 
     /// Number of profiles.

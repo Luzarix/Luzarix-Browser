@@ -8,7 +8,7 @@ use lb_generator::Generated;
 use lb_profile_schema::device::look::Look;
 use lb_profile_schema::device::os::OsName;
 use lb_profile_schema::locale::{CountryCode, Locale};
-use lb_profile_schema::network::{Network, ProxyId};
+use lb_profile_schema::network::{Network, Route};
 use lb_profile_schema::profile::{ProfileFormat, ProfileName};
 use lb_profile_schema::validation::ValidationReport;
 use lb_profile_schema::{Device, Profile, ProfileId, ProfileState, Seed};
@@ -62,20 +62,20 @@ fn lacking(service: &Service, catalog: &Catalog) -> ErrorKind {
     }
 }
 
-/// A model for a new profile behind `proxy` (`None`: this computer's own address) that no site takes for a computer of
-/// the profiles that are there, as long as there are such models. The graphics card has to be known first
+/// A model for a new profile on `route` that no site takes for a computer of the profiles that are there, as long as
+/// there are such models. The graphics card has to be known first
 /// ([`crate::own_gpu::known`]).
 pub fn generate_distinct(
     service: &Service,
     request: &FingerprintRequest,
-    proxy: Option<&ProxyId>,
+    route: &Route,
 ) -> ApiResult<Generated> {
     let catalog = service.catalog.current();
     let draw = || generate(service, &catalog, request);
     if request.seed.is_some() || request.like_host {
         return draw();
     }
-    lb_generator::distinct(draw, |look| service.profiles.twins(look, proxy, None))
+    lb_generator::distinct(draw, |look| service.profiles.twins(look, route, None))
 }
 
 /// A profile around a model, for the validator.
@@ -123,7 +123,6 @@ pub fn report(
     });
     let state = resolved.as_ref().or(state);
     let facts = lb_platform::host::recent_facts();
-    let proxy = profile.network.proxy.as_ref();
     let look = Look::of(&profile.device);
     let context = lb_validator::Context {
         profile,
@@ -131,7 +130,9 @@ pub fn report(
         catalog: &catalog,
         host_os: Some(host_os()),
         host: Some(&facts),
-        twins: service.profiles.twins(&look, proxy, Some(&profile.id)),
+        twins: service
+            .profiles
+            .twins(&look, &profile.network.route, Some(&profile.id)),
     };
     Ok(lb_validator::validate(&context))
 }

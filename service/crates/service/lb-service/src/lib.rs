@@ -4,7 +4,7 @@
 //! Chrome's on-device translation ([`translation_models`]) and the lists every Chrome gets between its versions
 //! ([`chrome_lists`]) for the engines, and the extension every Chrome has ([`default_extension`]) for the profiles; the
 //! device catalogue ([`device_catalog`]) with the graphics card of this computer ([`own_gpu`]); the GeoIP database on
-//! disk ([`geoip`]).
+//! disk ([`geoip`]); the connection to the Tor network, told to the clients ([`tor`]).
 
 #![forbid(unsafe_code)]
 
@@ -30,6 +30,7 @@ pub mod registry;
 pub mod remote_access;
 pub mod runtime;
 pub mod service;
+pub mod tor;
 pub mod transfer;
 pub mod translation_models;
 pub mod updates;

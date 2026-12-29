@@ -21,6 +21,7 @@ pub mod script;
 pub mod service;
 pub mod storage;
 pub mod stream;
+pub mod tor;
 pub mod tracer;
 pub mod transfer;
 
@@ -41,6 +42,7 @@ pub const GROUPS: &[&[CatalogEntry]] = &[
     fingerprint::METHODS,
     transfer::METHODS,
     proxies::METHODS,
+    tor::METHODS,
     pages::METHODS,
     input::METHODS,
     clipboard::METHODS,

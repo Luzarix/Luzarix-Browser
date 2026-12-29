@@ -15,6 +15,12 @@ Third-party components are listed below as they are added, each with its licence
 - IP geolocation by DB-IP (https://db-ip.com): the "IP to City Lite" database, downloaded by the service at run
   time (not shipped), licensed under the Creative Commons Attribution 4.0 International License. The About screen of
   the manager shows the same attribution.
+- The client of the Tor network in service/crates/io/lb-tor/ is Arti (https://gitlab.torproject.org/tpo/core/arti),
+  Copyright The Arti Developers, licensed under the MIT License or the Apache License, Version 2.0; used here under the
+  latter. The numbers of exits in data/exits.json there are counted from the public list of Tor's relays.
+- The table of countries by address that comes with Arti (crate tor-geoip-db) is made by The Tor Project from the IPFire
+  Location database (https://location.ipfire.org/), licensed under the Creative Commons Attribution-ShareAlike 4.0
+  International License (https://creativecommons.org/licenses/by-sa/4.0/); used unchanged, to find exits in a country.
 - Readings of Chinese and Japanese characters in service/crates/logic/lb-humanize/data/readings/ are derived from the
   Unicode Han Database (Unihan, Unicode 17.0.0), Copyright 1991-2026 Unicode, Inc., licensed under the Unicode License
   V3 (LICENSE-UNICODE.txt beside them).

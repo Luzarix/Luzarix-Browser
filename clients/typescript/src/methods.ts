@@ -68,6 +68,7 @@ export const Methods = [
   'pages.resize',
   'pages.screenshot',
   'permissions.set',
+  'profiles.change_exit',
   'profiles.check_leaks',
   'profiles.clone',
   'profiles.create',
@@ -102,6 +103,8 @@ export const Methods = [
   'storage.clear',
   'stream.start',
   'stream.stop',
+  'tor.countries',
+  'tor.status',
   'tracer.at_point',
   'tracer.diff',
   'tracer.query',
@@ -144,6 +147,7 @@ export const Events = [
   'profile.warning',
   'proxy.changed',
   'proxy.health',
+  'tor.state',
   'tracer.changed',
 ] as const;
 export type EventName = (typeof Events)[number];

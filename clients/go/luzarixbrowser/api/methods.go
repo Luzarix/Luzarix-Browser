@@ -197,6 +197,9 @@ var MethodPagesScreenshot = Method[ScreenshotParams, ImageResult]{"pages.screens
 // MethodPermissionsSet is `permissions.set`.
 var MethodPermissionsSet = Method[PermissionSetParams, Empty]{"permissions.set"}
 
+// MethodProfilesChangeExit is `profiles.change_exit`.
+var MethodProfilesChangeExit = Method[ProfileAction, ProfileExit]{"profiles.change_exit"}
+
 // MethodProfilesCheckLeaks is `profiles.check_leaks`.
 var MethodProfilesCheckLeaks = Method[ProfileTarget, LeakReport]{"profiles.check_leaks"}
 
@@ -238,6 +241,3 @@ var MethodProfilesStart = Method[ProfileStartParams, ProfileInfo]{"profiles.star
 
 // MethodProfilesStop is `profiles.stop`.
 var MethodProfilesStop = Method[ProfileStopParams, ProfileInfo]{"profiles.stop"}
-
-// MethodProfilesUpdate is `profiles.update`.
-var MethodProfilesUpdate = Method[ProfileUpdateParams, ProfileInfo]{"profiles.update"}

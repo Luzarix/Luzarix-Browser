@@ -29,6 +29,7 @@ export type * from './service.ts';
 export type * from './session.ts';
 export type * from './storage.ts';
 export type * from './stream.ts';
+export type * from './tor.ts';
 export type * from './tracer.ts';
 export type * from './tracer_2.ts';
 export type * from './transfer.ts';

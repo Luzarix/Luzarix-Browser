@@ -6,6 +6,7 @@ use lb_api::ErrorKind;
 use lb_api::events::profile::ProfileUpdated;
 use lb_api::methods::proxies::delete::ProxiesDelete;
 use lb_api::methods::proxies::delete::ProxyDeleteParams;
+use lb_profile_schema::network::Route;
 use lb_rpc::Empty;
 use lb_server::{CallContext, MethodTable};
 
@@ -40,7 +41,7 @@ fn handle(service: &Service, context: &CallContext, params: ProxyDeleteParams) -
         }
         let profile = service
             .profiles
-            .update(&id, None, |p| p.network.proxy = None)
+            .update(&id, None, |p| p.network.route = Route::Direct)
             .map_err(from_store)?;
         service.events.publish(&ProfileUpdated {
             profile: summary_of(service, &profile),

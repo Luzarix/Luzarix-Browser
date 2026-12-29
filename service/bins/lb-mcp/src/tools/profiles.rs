@@ -66,7 +66,7 @@ async fn list(session: &Session, arguments: &Value) -> ToolOutput {
     }
 }
 
-/// One line per profile: `name  status  id`.
+/// One line per profile: `name  status  id`, and `through Tor (DE)` for one that goes through it.
 fn profile_table(list: &Value) -> String {
     let rows = list["profiles"]
         .as_array()
@@ -79,10 +79,11 @@ fn profile_table(list: &Value) -> String {
         .iter()
         .map(|row| {
             format!(
-                "{}  {}  {}",
+                "{}  {}  {}{}",
                 row["name"].as_str().unwrap_or("?"),
                 row["status"].as_str().unwrap_or("stopped"),
-                row["id"].as_str().unwrap_or("?")
+                row["id"].as_str().unwrap_or("?"),
+                through_tor(row)
             )
         })
         .collect();
@@ -92,6 +93,17 @@ fn profile_table(list: &Value) -> String {
         lines.len(),
         lines.join("\n")
     )
+}
+
+fn through_tor(row: &Value) -> String {
+    let Some(tor) = row["tor"].as_object() else {
+        return String::new();
+    };
+    let exit = tor.get("exit").and_then(Value::as_str);
+    match exit.or_else(|| tor.get("country").and_then(Value::as_str)) {
+        Some(country) => format!("  through Tor ({country})"),
+        None => "  through Tor".to_string(),
+    }
 }
 
 async fn start(session: &Session, arguments: &Value) -> ToolOutput {
@@ -118,6 +130,9 @@ async fn start(session: &Session, arguments: &Value) -> ToolOutput {
                 Some("crashed" | "stopped") => {
                     let problem = info["error"].as_str().unwrap_or("no reason given");
                     return ToolOutput::failure(format!("{profile} did not start: {problem}"));
+                }
+                _ if info["waiting_for"] == "tor" => {
+                    state = "waits for the connection to the Tor network; it opens by itself";
                 }
                 _ if info["waiting_for"] == "engine" => {
                     state = "waits for the browser engine, which is being downloaded; it opens by itself";
@@ -152,11 +167,14 @@ mod tests {
 
     #[test]
     fn the_table_has_a_line_per_profile() {
-        let list = json!({"profiles": [{"id": "1", "name": "Shop", "status": "running"}, {"id": "2", "name": "Blog"}],
-            "total": 5});
+        let list = json!({"profiles": [{"id": "1", "name": "Shop", "status": "running", "tor": {"exit": "DE"}},
+            {"id": "2", "name": "Blog"}], "total": 5});
         let text = profile_table(&list);
         assert!(text.starts_with("2 profile(s) of 5:"));
-        assert!(text.contains("Shop  running  1") && text.contains("Blog  stopped  2"));
+        assert!(
+            text.contains("Shop  running  1  through Tor (DE)")
+                && text.contains("Blog  stopped  2")
+        );
         assert_eq!(profile_table(&json!({"profiles": []})), "no profiles");
     }
 }

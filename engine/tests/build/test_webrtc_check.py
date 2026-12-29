@@ -38,3 +38,10 @@ def test_a_missing_name_and_a_real_address_are_found():
     leak["plain"]["candidates"].append("candidate:3 1 udp 2122194687 10.0.0.7 50001 typ host generation 0 ufrag x")
     failed = {name for name, passed in webrtc_check.allowed_checks(leak, {"10.0.0.7"}).items() if not passed}
     assert failed == {"the model's address only", "no own address with a permission"}
+
+
+def test_a_network_without_udp_shows_the_name_only():
+    blocked = copy.deepcopy(HIDDEN)
+    blocked["stun"]["candidates"] = [HOST]
+    assert all(webrtc_check.hidden_checks(blocked, set(), webrtc_check.BLOCKED).values())
+    assert not all(webrtc_check.hidden_checks(HIDDEN, set(), webrtc_check.BLOCKED).values())

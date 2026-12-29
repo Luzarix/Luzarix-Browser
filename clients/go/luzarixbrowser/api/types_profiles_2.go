@@ -4,6 +4,23 @@ package api
 
 // Types of `profiles`.
 
+// RunStatus: Run status of a profile.
+type RunStatus string
+
+// Values of RunStatus.
+const (
+	// Not running.
+	RunStatusStopped RunStatus = "stopped"
+	// Engine starting.
+	RunStatusStarting RunStatus = "starting"
+	// Running.
+	RunStatusRunning RunStatus = "running"
+	// Stopping cleanly.
+	RunStatusStopping RunStatus = "stopping"
+	// The engine stopped unexpectedly.
+	RunStatusCrashed RunStatus = "crashed"
+)
+
 // StartWait: What holds a start up.
 type StartWait string
 
@@ -11,6 +28,8 @@ type StartWait string
 const (
 	// The engine is still being downloaded or unpacked (`engines.install_state`); the start goes on by itself.
 	StartWaitEngine StartWait = "engine"
+	// The program is still connecting to the Tor network (`tor.status`); the start goes on by itself.
+	StartWaitTor StartWait = "tor"
 )
 
 // ProfileSummary: One row of a profile list.
@@ -31,6 +50,8 @@ type ProfileSummary struct {
 	OS OsName `json:"os"`
 	// Proxy.
 	Proxy *ProxyId `json:"proxy,omitzero"`
+	// The way through the Tor network.
+	Tor *TorUse `json:"tor,omitzero"`
 	// Run status.
 	Status RunStatus `json:"status"`
 	// What a `starting` profile waits for before its engine host can start.
@@ -208,20 +229,4 @@ type ProfileCloneParams struct {
 	CopyData bool `json:"copy_data,omitzero"`
 	// Give the copy a freshly generated model and seed of the same OS instead of the source's.
 	FreshFingerprint bool `json:"fresh_fingerprint,omitzero"`
-}
-
-// ProfileMeta: Name, folder, tags, labels, colour and notes; replaced as a whole by `profiles.update`.
-type ProfileMeta struct {
-	// Name.
-	Name ProfileName `json:"name"`
-	// Folder; absent means the root.
-	Folder *FolderName `json:"folder,omitzero"`
-	// Tags.
-	Tags []Tag `json:"tags,omitzero"`
-	// Labels.
-	Labels map[string]LabelValue `json:"labels,omitzero"`
-	// Colour mark.
-	Color *ProfileColor `json:"color,omitzero"`
-	// Notes.
-	Notes string `json:"notes,omitzero"`
 }

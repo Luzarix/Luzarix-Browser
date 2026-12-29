@@ -6,7 +6,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use lb_profile_schema::device::look::{Look, Twins};
 use lb_profile_schema::device::os::OsName;
-use lb_profile_schema::network::ProxyId;
+use lb_profile_schema::network::{ProxyId, Route};
 use lb_profile_schema::profile::ProfileColor;
 use lb_profile_schema::{Profile, ProfileId};
 
@@ -34,8 +34,8 @@ pub struct ProfileRow {
     pub os: OsName,
     /// How the model looks to sites.
     pub look: Look,
-    /// Proxy.
-    pub proxy: Option<ProxyId>,
+    /// The way to the internet.
+    pub route: Route,
     /// Revision.
     pub revision: u64,
 }
@@ -59,7 +59,7 @@ impl ProfileRow {
             color: profile.color,
             os: profile.device.os.name,
             look: Look::of(&profile.device),
-            proxy: profile.network.proxy,
+            route: profile.network.route.clone(),
             revision: profile.revision,
         }
     }
@@ -147,17 +147,16 @@ impl ProfileIndex {
     pub fn using_proxy(&self, proxy: &ProxyId) -> Vec<ProfileId> {
         self.rows
             .values()
-            .filter(|row| row.proxy.as_ref() == Some(proxy))
+            .filter(|row| row.route.proxy() == Some(proxy))
             .map(|row| row.id)
             .collect()
     }
 
-    /// The profiles, but `own`, that sites can take for the same computer as one with `look` behind `proxy` (`None`:
-    /// this computer's own address).
-    pub fn twins(&self, look: &Look, proxy: Option<&ProxyId>, own: Option<&ProfileId>) -> Twins {
+    /// The profiles, but `own`, that sites can take for the same computer as one with `look` on `route`.
+    pub fn twins(&self, look: &Look, route: &Route, own: Option<&ProfileId>) -> Twins {
         let mut twins = Twins::default();
         for row in self.rows.values().filter(|row| Some(&row.id) != own) {
-            twins.count(look, &row.look, row.proxy.as_ref() == proxy);
+            twins.count(look, &row.look, row.route.shares_address(route));
         }
         twins
     }

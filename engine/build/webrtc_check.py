@@ -8,9 +8,9 @@ reach each other through their host candidates. With the microphone allowed Chro
 then sees the device model's address and no address of this computer.
 
 `--reference` runs an ordinary Chrome (Chrome for Testing) on the same page and writes its report instead: the
-source of `CHROME`.
+source of `CHROME`. `--without-udp`: the gateway named in `LB_GATEWAY_DIRECT` has a way that carries none (Tor).
 
-Usage: python engine/build/webrtc_check.py --out <folder> [--exe <chrome.exe>] [--reference]
+Usage: python engine/build/webrtc_check.py --out <folder> [--exe <chrome.exe>] [--reference | --without-udp]
 """
 
 from __future__ import annotations
@@ -41,6 +41,7 @@ HOST = "candidate:# 1 udp 2113937151 <name>.local <port> typ host generation 0 u
 OUTER = ("candidate:# 1 udp 1677729535 <outer> <port> typ srflx raddr 0.0.0.0 rport 0 generation 0 ufrag # "
          "network-cost 999")
 CHROME = {"stun": [HOST, OUTER], "plain": [HOST]}
+BLOCKED = {"stun": [HOST], "plain": [HOST]}  # in a network that lets no UDP out
 # With the microphone allowed: a UDP and an active TCP candidate per interface (the priorities of the first one).
 ALLOWED = [f"candidate:# 1 udp 2122260223 {LAN_ADDRESS} <port> typ host",
            f"candidate:# 1 tcp 1518280447 {LAN_ADDRESS} 9 typ host tcptype active"]
@@ -58,13 +59,13 @@ def names(report: dict) -> set[str]:
     return set(re.findall(NAME, json.dumps(report)))
 
 
-def hidden_checks(report: dict, mine: set[str]) -> dict[str, bool]:
+def hidden_checks(report: dict, mine: set[str], expected: dict[str, list[str]] = CHROME) -> dict[str, bool]:
     """A page without permissions."""
     stun, plain, pair = report["stun"], report["plain"], report["connected"]
     text = json.dumps(report)
     return {
-        "candidates as Chrome's (STUN)": [shape(c) for c in stun.get("candidates", [])] == CHROME["stun"],
-        "candidates as Chrome's (no server)": [shape(c) for c in plain.get("candidates", [])] == CHROME["plain"],
+        "candidates as Chrome's (STUN)": [shape(c) for c in stun.get("candidates", [])] == expected["stun"],
+        "candidates as Chrome's (no server)": [shape(c) for c in plain.get("candidates", [])] == expected["plain"],
         "gathering ends": stun.get("complete") is True and plain.get("complete") is True,
         "one name of the local address": len(names(stun)) == 1,
         "no local address": LAN_ADDRESS not in text and not any(a in text for a in mine),
@@ -130,6 +131,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--exe", type=Path, help="the engine (default: the dev build of the work root)")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--reference", action="store_true", help="--exe is an ordinary Chrome: only write its report")
+    parser.add_argument("--without-udp", action="store_true", help="the gateway's way carries no UDP")
     args = parser.parse_args(argv)
     args.exe = args.exe or common.dev_exe()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -147,7 +149,9 @@ def main(argv: list[str] | None = None) -> int:
         for part in ("stun", "plain"):
             report[part]["shapes"] = [shape(c) for c in report[part].get("candidates", [])]
     mine = own_addresses()
-    checks = {} if args.reference else {**hidden_checks(reports["hidden"], mine), **allowed_checks(reports["allowed"], mine)}
+    expected = BLOCKED if args.without_udp else CHROME
+    checks = {} if args.reference else {**hidden_checks(reports["hidden"], mine, expected),
+                                        **allowed_checks(reports["allowed"], mine)}
     (args.out / "webrtc.json").write_text(json.dumps({"reports": reports, "checks": checks}, indent=1), encoding="utf-8")
     for name, passed in checks.items():
         print(f"{'ok  ' if passed else 'FAIL'} {name}")

@@ -1,6 +1,6 @@
 //! API views of stored data.
 
-use lb_api::methods::profiles::info::{ProfileInfo, ProfileSummary, RunStatus, StartWait};
+use lb_api::methods::profiles::info::{ProfileInfo, ProfileSummary, RunStatus, StartWait, TorUse};
 use lb_api::methods::proxies::info::ProxyInfo;
 use lb_profile_schema::network::ProxyId;
 use lb_profile_schema::profile::{FolderName, ProfileName, Tag};
@@ -41,6 +41,17 @@ fn waiting_for(service: &Service, id: &ProfileId, status: RunStatus) -> Option<S
         .flatten()
 }
 
+/// The way through Tor, with the country of the exit it had last.
+fn tor_use(service: &Service, row: &ProfileRow) -> Option<TorUse> {
+    let tor = row.route.tor()?;
+    let state = service.profiles.get(&row.id).ok();
+    let exit = state.and_then(|(_, state)| state.resolved.exit_through(&row.route).cloned());
+    Some(TorUse {
+        country: tor.country.clone(),
+        exit: exit.map(|exit| exit.country),
+    })
+}
+
 /// A list row from the index.
 pub fn summary(service: &Service, row: &ProfileRow) -> ProfileSummary {
     let status = service.registry.status(&row.id);
@@ -52,7 +63,8 @@ pub fn summary(service: &Service, row: &ProfileRow) -> ProfileSummary {
         labels: row.labels.clone(),
         color: row.color,
         os: row.os,
-        proxy: row.proxy,
+        proxy: row.route.proxy().copied(),
+        tor: tor_use(service, row),
         status,
         waiting_for: waiting_for(service, &row.id, status),
         revision: row.revision,

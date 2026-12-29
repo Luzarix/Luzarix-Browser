@@ -47,6 +47,8 @@ pub fn all() -> &'static [&'static dyn Check] {
         &memory::enough_for_os::This,
         &memory::plausible_for_cores::This,
         &network::one_computer_an_address::This,
+        &network::tor_is_recognised::This,
+        &network::tor_without_udp::This,
         &network::webrtc_needs_udp::This,
         &os::build_matches_version::This,
         &os::foreign_os::This,

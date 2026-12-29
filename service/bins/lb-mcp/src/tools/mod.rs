@@ -3,6 +3,7 @@
 //! model — short text, `ref`s to act on, errors with their kind.
 
 mod args;
+mod connection;
 mod elements;
 mod pages;
 mod profiles;
@@ -16,6 +17,7 @@ use crate::session::Session;
 pub(crate) fn definitions() -> Vec<Value> {
     [
         profiles::definitions(),
+        connection::definitions(),
         pages::definitions(),
         elements::definitions(),
     ]
@@ -25,6 +27,9 @@ pub(crate) fn definitions() -> Vec<Value> {
 /// Runs the tool `name`; `None` when there is none of that name.
 pub(crate) async fn call(session: &Session, name: &str, arguments: &Value) -> Option<ToolOutput> {
     if let Some(output) = profiles::run(session, name, arguments).await {
+        return Some(output);
+    }
+    if let Some(output) = connection::run(session, name, arguments).await {
         return Some(output);
     }
     if let Some(output) = pages::run(session, name, arguments).await {

@@ -18,6 +18,7 @@ mod profiles;
 mod proxies;
 mod service;
 mod stream;
+mod tor;
 mod tracer;
 mod transfer;
 
@@ -45,6 +46,9 @@ pub(crate) enum Command {
     /// Proxy commands.
     #[command(subcommand)]
     Proxies(proxies::ProxyCommand),
+    /// The Tor network: how the program is connected to it, the countries to leave it in.
+    #[command(subcommand)]
+    Tor(tor::TorCommand),
     /// Service commands.
     #[command(subcommand)]
     Service(service::ServiceCommand),
@@ -99,6 +103,7 @@ impl Command {
             Command::Folders(command) => command.request(),
             Command::Profiles(command) => command.request(),
             Command::Proxies(command) => command.request(),
+            Command::Tor(command) => command.request(),
             Command::Service(command) => command.request(),
             Command::Transfer(command) => command.request(),
             Command::Pages(command) => command.request(),

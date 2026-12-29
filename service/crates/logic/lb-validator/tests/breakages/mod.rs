@@ -73,6 +73,11 @@ fn broken_os_sets() -> Vec<(&'static str, Breaker)> {
     ]
 }
 
+fn through_tor(profile: &mut Value) {
+    profile["network"]["proxy"] = Value::Null;
+    profile["network"]["tor"] = json!({});
+}
+
 /// The rules that hold a profile against the other profiles.
 fn broken_company() -> Vec<(&'static str, Breaker)> {
     vec![
@@ -123,6 +128,11 @@ pub(crate) fn broken() -> Vec<(&'static str, Breaker)> {
             c.profile["network"]["webrtc"] = json!("proxy_udp");
             c.state["resolved"]["exit"]["udp"] = json!(false);
         }),
+        ("network.tor_without_udp", |c| {
+            through_tor(&mut c.profile);
+            c.profile["network"]["webrtc"] = json!("proxy_udp");
+        }),
+        ("network.tor_is_recognised", |c| through_tor(&mut c.profile)),
         ("os.foreign_os", |c| c.host = Some(OsName::Macos)),
         ("hardware.within_host", |c| {
             c.profile["device"]["cpu"]["cores"] = json!(12)

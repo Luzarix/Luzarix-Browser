@@ -41,6 +41,9 @@ pub struct FingerprintRequest {
     /// and `profiles.clone` know the profile's own proxy and ignore this one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proxy: Option<ProxyId>,
+    /// The profile will go through the Tor network, where it shares its address with none of the others.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tor: bool,
     /// Values the result must have.
     #[serde(default)]
     pub constraints: Constraints,

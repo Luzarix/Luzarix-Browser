@@ -72,6 +72,7 @@ const (
 	MethodPagesResize                     = "pages.resize"
 	MethodPagesScreenshot                 = "pages.screenshot"
 	MethodPermissionsSet                  = "permissions.set"
+	MethodProfilesChangeExit              = "profiles.change_exit"
 	MethodProfilesCheckLeaks              = "profiles.check_leaks"
 	MethodProfilesClone                   = "profiles.clone"
 	MethodProfilesCreate                  = "profiles.create"
@@ -106,6 +107,8 @@ const (
 	MethodStorageClear                    = "storage.clear"
 	MethodStreamStart                     = "stream.start"
 	MethodStreamStop                      = "stream.stop"
+	MethodTorCountries                    = "tor.countries"
+	MethodTorStatus                       = "tor.status"
 	MethodTracerAtPoint                   = "tracer.at_point"
 	MethodTracerDiff                      = "tracer.diff"
 	MethodTracerQuery                     = "tracer.query"
@@ -148,5 +151,6 @@ const (
 	EventProfileWarning        = "profile.warning"
 	EventProxyChanged          = "proxy.changed"
 	EventProxyHealth           = "proxy.health"
+	EventTorState              = "tor.state"
 	EventTracerChanged         = "tracer.changed"
 )

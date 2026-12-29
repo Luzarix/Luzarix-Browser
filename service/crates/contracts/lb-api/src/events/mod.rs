@@ -10,11 +10,13 @@ pub mod network;
 pub mod page;
 pub mod profile;
 pub mod proxy;
+pub mod tor;
 pub mod tracer;
 
 use lb_rpc::CatalogEntry;
 
 use crate::methods::engines::install_state::EngineInstallState;
+use crate::methods::tor::status::TorState;
 
 /// Every event, in the order of `docs/reference/api.md`.
 pub const EVENTS: &[CatalogEntry] = &[
@@ -42,6 +44,7 @@ pub const EVENTS: &[CatalogEntry] = &[
     CatalogEntry::event::<frames::FramesStats>(),
     CatalogEntry::event::<proxy::ProxyHealth>(),
     CatalogEntry::event::<proxy::ProxiesChanged>(),
+    CatalogEntry::event::<TorState>(),
     CatalogEntry::event::<engine::EngineUpdateAvailable>(),
     CatalogEntry::event::<engine::EngineWithdrawn>(),
     CatalogEntry::event::<engine::EngineInstallProgress>(),

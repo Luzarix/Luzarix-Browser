@@ -59,11 +59,8 @@ fn handle(
             os: Some(profile.device.os.name),
             ..Default::default()
         };
-        let generated = crate::fingerprint::generate_distinct(
-            service,
-            &request,
-            profile.network.proxy.as_ref(),
-        )?;
+        let route = &profile.network.route;
+        let generated = crate::fingerprint::generate_distinct(service, &request, route)?;
         profile.device = generated.device;
         profile.noise = generated.noise;
     }

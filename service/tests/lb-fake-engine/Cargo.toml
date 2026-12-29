@@ -42,7 +42,9 @@ lb-signing.workspace = true
 lb-store.workspace = true
 lb-supervisor.workspace = true
 lb-test-proxies.workspace = true
+lb-tor.workspace = true
 lb-transfer.workspace = true
+lb-upstream.workspace = true
 sha2.workspace = true
 time.workspace = true
 tokio = { workspace = true, features = ["net"] }

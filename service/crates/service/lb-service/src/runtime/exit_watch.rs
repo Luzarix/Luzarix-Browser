@@ -99,14 +99,14 @@ pub(crate) fn start(service: &Arc<Service>, id: &ProfileId, token: Token) {
     let Ok((profile, state)) = service.profiles.get(id) else {
         return;
     };
-    let (Some(proxy), Some(exit)) = (profile.network.proxy, state.resolved.exit) else {
+    let (Some(proxy), Some(exit)) = (profile.network.route.proxy(), state.resolved.exit) else {
         return;
     };
     let watch = Watch {
         service: service.clone(),
         id: *id,
         token,
-        proxy,
+        proxy: *proxy,
         asked: 0,
     };
     tokio::spawn(watch.run(Exit::measured(exit.ips)));

@@ -2,6 +2,9 @@
 
 package api
 
+// MethodProfilesUpdate is `profiles.update`.
+var MethodProfilesUpdate = Method[ProfileUpdateParams, ProfileInfo]{"profiles.update"}
+
 // MethodProxiesAdd is `proxies.add`.
 var MethodProxiesAdd = Method[ProxyAddParams, ProxyInfo]{"proxies.add"}
 
@@ -58,6 +61,12 @@ var MethodStreamStart = Method[StreamStartParams, StreamHandle]{"stream.start"}
 
 // MethodStreamStop is `stream.stop`.
 var MethodStreamStop = Method[StreamStopParams, StreamTotals]{"stream.stop"}
+
+// MethodTorCountries is `tor.countries`.
+var MethodTorCountries = Method[Empty, TorCountryList]{"tor.countries"}
+
+// MethodTorStatus is `tor.status`.
+var MethodTorStatus = Method[Empty, TorState]{"tor.status"}
 
 // MethodTracerAtPoint is `tracer.at_point`.
 var MethodTracerAtPoint = Method[AtPointParams, NodeAtPoint]{"tracer.at_point"}

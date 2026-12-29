@@ -33,7 +33,7 @@ pub fn source(
     include: &ExportInclude,
 ) -> ApiResult<ProfileSource> {
     let (profile, state) = service.profiles.get(id).map_err(from_store)?;
-    let proxy_json = match (include.proxy, profile.network.proxy) {
+    let proxy_json = match (include.proxy, profile.network.route.proxy()) {
         (true, Some(proxy)) => proxy_document(service, proxy.0)?,
         _ => None,
     };

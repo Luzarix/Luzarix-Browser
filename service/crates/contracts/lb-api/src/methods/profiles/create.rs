@@ -36,7 +36,7 @@ pub struct ProfileCreateParams {
     /// Network settings.
     #[serde(default)]
     pub network: Network,
-    /// A proxy to add to the proxy list and use (overrides `network.proxy`).
+    /// A proxy to add to the proxy list and use (overrides `network.proxy`; not together with `network.tor`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proxy_url: Option<ProxyUrl>,
     /// Input behaviour.

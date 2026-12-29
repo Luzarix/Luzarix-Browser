@@ -29,6 +29,8 @@ FingerprintRequest = TypedDict("FingerprintRequest", {
     # come from one address, so another number is drawn than the profiles behind this proxy have. `profiles.create`
     # and `profiles.clone` know the profile's own proxy and ignore this one.
     "proxy": 'NotRequired[ProxyId | None]',
+    # The profile will go through the Tor network, where it shares its address with none of the others.
+    "tor": 'NotRequired[bool]',
     # Values the result must have.
     "constraints": 'NotRequired[Constraints]',
 })
@@ -87,6 +89,12 @@ Modifier = Literal["alt", "alt_graph", "control", "meta", "shift"]
 MouseButton = Literal["left", "right", "middle", "back", "forward"]
 
 
+# A route through the Tor network. It carries no UDP and no IPv6; the exit stays the same while the profile runs.
+class TorRoute(TypedDict):
+    # Country the exit is in. Absent: any; the profile then stays with the country of its first exit.
+    country: NotRequired[CountryCode | None]
+
+
 # WebRTC behaviour. Local candidates are always masked by `.local` mDNS names, as in Chrome.
 WebRtcMode = Literal["auto", "proxy_udp", "tcp_only", "disabled", "direct"]
 
@@ -97,8 +105,10 @@ QuicMode = Literal["auto", "disabled"]
 
 # Network settings of a profile.
 class Network(TypedDict):
-    # The proxy (an entry of the service's proxy list); absent means a direct connection through the gateway.
+    # The proxy (an entry of the service's proxy list); not together with `tor`.
     proxy: NotRequired[ProxyId | None]
+    # The way through the Tor network (`{}`: an exit in any country); not together with `proxy`.
+    tor: NotRequired[TorRoute | None]
     # What WebRTC shows to sites.
     webrtc: NotRequired[WebRtcMode]
     # QUIC (HTTP/3).

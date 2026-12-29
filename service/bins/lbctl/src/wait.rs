@@ -22,6 +22,9 @@ pub(crate) async fn running(api: &mut ApiClient, started: &Value) -> Result<Valu
             continue;
         }
         status = state["status"].clone();
+        if state["waiting_for"] == "tor" {
+            eprintln!("lbctl: the program connects to the Tor network first");
+        }
         if status == "stopped" || status == "crashed" {
             let why = state["error"].as_str().unwrap_or("it was stopped");
             return Err(format!("the profile does not run: {why}"));

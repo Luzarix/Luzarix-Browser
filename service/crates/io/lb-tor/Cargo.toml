@@ -1,0 +1,35 @@
+[package]
+name = "lb-tor"
+description = "Ways through the Tor network for the gateway: one client for the program, one circuit for a profile"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+arti-client.workspace = true
+futures-util.workspace = true
+lb-api.workspace = true
+lb-profile-schema.workspace = true
+lb-socks.workspace = true
+lb-upstream.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+time.workspace = true
+tokio = { workspace = true, features = ["io-util", "macros", "rt", "sync", "time"] }
+tor-cell.workspace = true
+tor-circmgr.workspace = true
+tor-dirmgr.workspace = true
+tor-geoip.workspace = true
+tor-linkspec.workspace = true
+tor-netdir.workspace = true
+tor-proto.workspace = true
+tor-rtcompat.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }

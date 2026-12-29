@@ -10,7 +10,10 @@ still, `name_reasons.py`), WebRTC candidates without any address of this compute
 gateway's relay (not by an engine process), and the device model's network as the own address of a TCP connection to a
 TURN server (a loopback address would tell a local proxy).
 
-Usage: python engine/build/leak_check.py --out <folder> [--exe <chrome.exe>] [--minutes 10]
+`--without-udp`: the gateway named in `LB_GATEWAY_DIRECT` has a way that carries none (Tor: the example `gateway_tor`
+of `lb-test-proxies`). Then no STUN request may arrive at all.
+
+Usage: python engine/build/leak_check.py --out <folder> [--exe <chrome.exe>] [--minutes 10] [--without-udp]
 """
 
 from __future__ import annotations
@@ -100,7 +103,8 @@ def names_of_the_fallback(log: str) -> list[str]:
 
 
 def verdict(seen: list[dict], allowed: set[str], log: str, report: dict, stun: StunServer,
-            owners: list[int], gateway_pid: int, mine: set[str], excused: set[str] = frozenset()) -> dict:
+            owners: list[int], gateway_pid: int | None, mine: set[str], excused: set[str] = frozenset()) -> dict:
+    """`gateway_pid`: who asks the STUN server; `None` when nobody may."""
     candidates, own, ports = (report.get(kind, []) for kind in ("candidates", "own", "ports"))
     remotes = sorted({s["remote"] for s in seen if s.get("kind") == "tcp" and s["state"] != "Bound"})
     udp = sorted({s["local"] for s in seen if s.get("kind") == "udp"})
@@ -108,14 +112,15 @@ def verdict(seen: list[dict], allowed: set[str], log: str, report: dict, stun: S
                 for kind in ("a connection", "a UDP socket", "the system resolver")}
     fallbacks = names_of_the_fallback(log)
     leaked = sorted(a for a in mine if any(a in c for c in candidates))
+    asked = ({"no stun request leaves": not stun.sources} if gateway_pid is None else
+             {"stun asked by the gateway": bool(owners) and owners == [gateway_pid]})
     checks = {"tcp only to the gateway": all(r in allowed for r in remotes),
               "udp only on loopback": all(u.startswith(("127.0.0.1:", "[::1]:", "::1:")) for u in udp),
               "no refused attempt": not any(refusals.values()),
               "Chrome's own DNS client asks for the names": len(set(fallbacks) - excused) <= FALLBACKS,
               "webrtc gathered": bool(candidates), "no own address in candidates": not leaked,
               "a TCP connection's own address is the model's": set(own) == {LAN_NETWORK},
-              "its port is one Windows gives": bool(ports) and all(port in WINDOWS_PORTS for port in ports),
-              "stun asked by the gateway": bool(owners) and owners == [gateway_pid]}
+              "its port is one Windows gives": bool(ports) and all(port in WINDOWS_PORTS for port in ports), **asked}
     return {"tcp_remotes": remotes, "udp_locals": udp, "refusals": refusals, "names_of_the_fallback": fallbacks,
             "candidates": candidates, "tcp_own_address": own, "tcp_own_port": ports, "leaked_addresses": leaked,
             "stun_sources": stun.sources, "stun_owners": owners, "checks": checks}
@@ -126,6 +131,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--exe", type=Path, help="the engine (default: the dev build of the work root)")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--minutes", type=float, default=10)
+    parser.add_argument("--without-udp", action="store_true", help="the gateway's way carries no UDP")
     args = parser.parse_args(argv)
     args.exe = args.exe or common.dev_exe()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -164,7 +170,8 @@ def main(argv: list[str] | None = None) -> int:
         gateway.terminate()
     report = pages.reports[0] if pages.reports else {}
     why = name_reasons.reasons(net_log, set(given_up))
-    result = verdict(seen, {address, dns}, text, report, stun, stun_owners, gateway_pid, own_addresses(),
+    asker = None if args.without_udp else gateway_pid
+    result = verdict(seen, {address, dns}, text, report, stun, stun_owners, asker, own_addresses(),
                      dns_probe.unanswerable(answers) | name_reasons.held_up(why))
     result |= {"dns_endpoint": watched, "answers_for_the_fallback": answers, "reasons_for_the_fallback": why}
     result["notes"] = [s["problem"] for s in seen if s.get("kind") == "note"]

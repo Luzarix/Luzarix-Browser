@@ -40,10 +40,11 @@ import type {
 } from './pages.ts';
 import type { PermissionSetParams } from './permissions.ts';
 import type {
-  ExportPreview, ExportPreviewParams, ExportResult, ImportParams, ImportPreview, ImportPreviewParams, ImportResult,
+  ExportPreview, ExportPreviewParams, ExportResult, ImportParams, ImportPreview, ImportPreviewParams,
 } from './profiles.ts';
 import type {
-  LeakReport, ProfileAction, ProfileCloneParams, ProfileCreateParams, ProfileExportParams,
+  ImportResult, LeakReport, ProfileAction, ProfileCloneParams, ProfileCreateParams, ProfileExit,
+  ProfileExportParams,
 } from './profiles_2.ts';
 import type {
   ProfileInfo, ProfileList, ProfileListParams, ProfileStartParams, ProfileStopParams, ProfileUpdateParams,
@@ -56,7 +57,6 @@ import type { EvaluateParams, EvaluateResult } from './script.ts';
 import type {
   RemoteAccessStatus, RemoteAccessToken, ServiceSettings, ServiceStatus, SettingsSetParams, ShutdownParams,
 } from './service.ts';
-import type { HelloParams, HelloResult } from './session.ts';
 
 export interface AutomationCdpCalls {
   disable(params: ProfileTarget): Promise<Empty>;
@@ -189,6 +189,7 @@ export interface PermissionsCalls {
 }
 
 export interface ProfilesCalls {
+  change_exit(params: ProfileAction): Promise<ProfileExit>;
   check_leaks(params: ProfileTarget): Promise<LeakReport>;
   clone(params: ProfileCloneParams): Promise<ProfileInfo>;
   create(params: ProfileCreateParams): Promise<ProfileInfo>;
@@ -236,8 +237,4 @@ export interface ServiceCalls {
   remote_access: ServiceRemoteAccessCalls;
   settings: ServiceSettingsCalls;
   shutdown(params?: ShutdownParams): Promise<Empty>;
-}
-
-export interface SessionCalls {
-  hello(params: HelloParams): Promise<HelloResult>;
 }

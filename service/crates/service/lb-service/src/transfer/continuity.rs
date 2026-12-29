@@ -9,6 +9,7 @@ use lb_api::methods::profiles::info::{ContinuityDifference, ContinuityReport};
 use lb_control::contexts::{ContextTarget, ContextsDigest};
 use lb_control::digest::ContinuityDigest;
 use lb_engine_link::EngineLink;
+use lb_profile_schema::network::{ProxyId, Route};
 use lb_profile_schema::validation::MessageKey;
 use lb_profile_schema::{Profile, ProfileId, ProfileState};
 use lb_transfer::continuity::{Difference, NetworkFacts, compare, compare_network};
@@ -81,16 +82,21 @@ fn now_seconds() -> i64 {
         .map_or(0, |since| since.as_secs() as i64)
 }
 
+/// `protocol://host:port` of a listed proxy.
+fn address_of(service: &Service, proxy: &ProxyId) -> Option<String> {
+    let records = service.proxies.all().ok()?;
+    let record = records.into_iter().find(|r| r.id == proxy.0)?;
+    let (protocol, host, port) = (&record.protocol, &record.host, record.port);
+    Some(format!("{protocol}://{host}:{port}"))
+}
+
 /// The network a site sees for a profile.
 pub fn network_facts(service: &Service, profile: &Profile, state: &ProfileState) -> NetworkFacts {
-    let proxy = profile.network.proxy.as_ref().and_then(|id| {
-        let records = service.proxies.all().ok()?;
-        let record = records.into_iter().find(|r| r.id == id.0)?;
-        Some(format!(
-            "{}://{}:{}",
-            record.protocol, record.host, record.port
-        ))
-    });
+    let proxy = match &profile.network.route {
+        Route::Direct => None,
+        Route::Proxy(proxy) => address_of(service, proxy),
+        Route::Tor(_) => Some("tor".into()),
+    };
     let exit_country = state
         .resolved
         .exit

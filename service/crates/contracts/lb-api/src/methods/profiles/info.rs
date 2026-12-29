@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use lb_profile_schema::device::os::OsName;
+use lb_profile_schema::locale::CountryCode;
 use lb_profile_schema::network::ProxyId;
 use lb_profile_schema::profile::{FolderName, ProfileColor, ProfileName, Tag};
 use lb_profile_schema::validation::MessageKey;
@@ -86,6 +87,9 @@ pub struct ProfileSummary {
     /// Proxy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proxy: Option<ProxyId>,
+    /// The way through the Tor network.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tor: Option<TorUse>,
     /// Run status.
     pub status: RunStatus,
     /// What a `starting` profile waits for before its engine host can start.
@@ -99,6 +103,18 @@ pub struct ProfileSummary {
     /// Last start.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_started_at: Option<Timestamp>,
+}
+
+/// A profile's way through the Tor network.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TorUse {
+    /// The country it was told to leave in; absent: any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub country: Option<CountryCode>,
+    /// The country it leaves in, or left in when it ran last.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exit: Option<CountryCode>,
 }
 
 /// Run status of a profile.
@@ -124,4 +140,6 @@ pub enum RunStatus {
 pub enum StartWait {
     /// The engine is still being downloaded or unpacked (`engines.install_state`); the start goes on by itself.
     Engine,
+    /// The program is still connecting to the Tor network (`tor.status`); the start goes on by itself.
+    Tor,
 }

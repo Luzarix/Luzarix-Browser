@@ -94,6 +94,11 @@ impl StoreLayout {
         self.root.join("engines")
     }
 
+    /// The files of the program's client of the Tor network.
+    pub fn tor(&self) -> PathBuf {
+        self.root.join("tor")
+    }
+
     /// The library of extension packages.
     pub fn extensions(&self) -> PathBuf {
         self.root.join("extensions")

@@ -4,6 +4,23 @@ package api
 
 // Types of `profiles`.
 
+// ProfileStateChanged: `profile.state`: the run status of a profile changed.
+type ProfileStateChanged struct {
+	// The profile.
+	ID ProfileId `json:"id"`
+	// New status.
+	Status RunStatus `json:"status"`
+	// What a `starting` profile waits for; told again without it when the start goes on.
+	WaitingFor *StartWait `json:"waiting_for,omitzero"`
+	// Engine version of the run.
+	Engine *EngineVersion `json:"engine,omitzero"`
+	// Why a start failed or the engine stopped (`crashed`), or why nothing was started (`stopped`: the proxy of the
+	// profile does not answer, or no engine came).
+	Error *string `json:"error,omitzero"`
+	// Client whose call caused it; absent when the service itself did.
+	By *string `json:"by,omitzero"`
+}
+
 // ProfileStopParams: Params of `profiles.stop`.
 type ProfileStopParams struct {
 	// The profile.

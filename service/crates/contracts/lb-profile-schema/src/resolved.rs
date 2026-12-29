@@ -8,11 +8,11 @@ use serde::{Deserialize, Serialize};
 use crate::device::keyboard::KeyboardLayout;
 use crate::geolocation::Coordinates;
 use crate::locale::{CountryCode, LanguageList, TimeZoneName};
-use crate::network::ProxyId;
+use crate::network::{ProxyId, Route};
 use crate::timestamp::Timestamp;
 
 /// Pinned values of the `"auto"` settings. They travel with the profile and stay while its route does: they are resolved
-/// anew when the profile gets another proxy, or when the proxy's exit moves to another country or time zone.
+/// anew when the profile gets another route, or when the route's exit moves to another country or time zone.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Resolved {
@@ -22,6 +22,9 @@ pub struct Resolved {
     /// The proxy they were resolved through; none: without a proxy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proxy: Option<ProxyId>,
+    /// They were resolved through the Tor network.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tor: bool,
     /// The exit the values were resolved from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exit: Option<Exit>,
@@ -43,6 +46,22 @@ pub struct Resolved {
     /// QUIC in effect.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quic: Option<bool>,
+}
+
+impl Resolved {
+    /// The exit the values were resolved from, as long as `route` is the one they were resolved through. An exit in Tor
+    /// belongs to every Tor route that does not ask for another country.
+    pub fn exit_through(&self, route: &Route) -> Option<&Exit> {
+        let exit = self.exit.as_ref()?;
+        let same = match route {
+            Route::Direct => self.proxy.is_none() && !self.tor,
+            Route::Proxy(proxy) => self.proxy.as_ref() == Some(proxy),
+            Route::Tor(tor) => {
+                self.tor && (tor.country.as_ref()).is_none_or(|country| *country == exit.country)
+            }
+        };
+        same.then_some(exit)
+    }
 }
 
 /// The exit of the profile's route as seen from the internet.

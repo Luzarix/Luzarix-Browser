@@ -61,7 +61,7 @@ pub(super) async fn reading(
     let name = format!("{SCRATCH}{}", id.0);
     let scratch = Scratch(service.layout.catalog().join(name));
     let blocked = Way::Blocked("the computer's graphics card is being read".into());
-    let network = network::open_way(service, id.0.to_string(), blocked, None).await?;
+    let network = network::open_way(service, id.0.to_string(), blocked.into(), None).await?;
     let params = context(id, &scratch.0, network.route())?;
     let host_data = scratch.0.join("host");
     launch::prepare_host_folder(&host_data, "en-US").map_err(|e| e.to_string())?;

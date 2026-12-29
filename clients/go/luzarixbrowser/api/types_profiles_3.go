@@ -4,6 +4,22 @@ package api
 
 // Types of `profiles`.
 
+// ProfileMeta: Name, folder, tags, labels, colour and notes; replaced as a whole by `profiles.update`.
+type ProfileMeta struct {
+	// Name.
+	Name ProfileName `json:"name"`
+	// Folder; absent means the root.
+	Folder *FolderName `json:"folder,omitzero"`
+	// Tags.
+	Tags []Tag `json:"tags,omitzero"`
+	// Labels.
+	Labels map[string]LabelValue `json:"labels,omitzero"`
+	// Colour mark.
+	Color *ProfileColor `json:"color,omitzero"`
+	// Notes.
+	Notes string `json:"notes,omitzero"`
+}
+
 // ProfileCreateParams: Params of `profiles.create`.
 type ProfileCreateParams struct {
 	// Name, folder, tags, labels, colour, notes.
@@ -14,7 +30,7 @@ type ProfileCreateParams struct {
 	Locale Locale `json:"locale,omitzero"`
 	// Network settings.
 	Network Network `json:"network,omitzero"`
-	// A proxy to add to the proxy list and use (overrides `network.proxy`).
+	// A proxy to add to the proxy list and use (overrides `network.proxy`; not together with `network.tor`).
 	ProxyURL *ProxyUrl `json:"proxy_url,omitzero"`
 	// Input behaviour.
 	Behavior Behavior `json:"behavior,omitzero"`
@@ -24,6 +40,12 @@ type ProfileCreateParams struct {
 	Automation Automation `json:"automation,omitzero"`
 	// Fields fixed by hand from the beginning (ADR 0009).
 	Locks []FieldPath `json:"locks,omitzero"`
+}
+
+// ProfileExit: Result of `profiles.change_exit`.
+type ProfileExit struct {
+	// Where the profile leaves from now.
+	Exit Exit `json:"exit"`
 }
 
 // Protection: How a transfer file is encrypted.
@@ -96,13 +118,15 @@ const (
 )
 
 // Resolved: Pinned values of the `"auto"` settings. They travel with the profile and stay while its route does:
-// they are resolved anew when the profile gets another proxy, or when the proxy's exit moves to another country
+// they are resolved anew when the profile gets another route, or when the route's exit moves to another country
 // or time zone.
 type Resolved struct {
 	// When the values were resolved.
 	At *Timestamp `json:"at,omitzero"`
 	// The proxy they were resolved through; none: without a proxy.
 	Proxy *ProxyId `json:"proxy,omitzero"`
+	// They were resolved through the Tor network.
+	Tor bool `json:"tor,omitzero"`
 	// The exit the values were resolved from.
 	Exit *Exit `json:"exit,omitzero"`
 	// Languages.
@@ -216,21 +240,4 @@ type ProfileStartParams struct {
 	Engine *EngineChoice `json:"engine,omitzero"`
 	// Start despite validator errors.
 	ConfirmErrors bool `json:"confirm_errors,omitzero"`
-}
-
-// ProfileStateChanged: `profile.state`: the run status of a profile changed.
-type ProfileStateChanged struct {
-	// The profile.
-	ID ProfileId `json:"id"`
-	// New status.
-	Status RunStatus `json:"status"`
-	// What a `starting` profile waits for; told again without it when the start goes on.
-	WaitingFor *StartWait `json:"waiting_for,omitzero"`
-	// Engine version of the run.
-	Engine *EngineVersion `json:"engine,omitzero"`
-	// Why a start failed or the engine stopped (`crashed`), or why nothing was started (`stopped`: the proxy of the
-	// profile does not answer, or no engine came).
-	Error *string `json:"error,omitzero"`
-	// Client whose call caused it; absent when the service itself did.
-	By *string `json:"by,omitzero"`
 }

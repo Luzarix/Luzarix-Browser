@@ -3,7 +3,7 @@
 import type {
   AutomationCalls, ClipboardCalls, CookiesCalls, DialogsCalls, DownloadsCalls, ElementCalls, EnginesCalls,
   ExtensionsCalls, FingerprintCalls, FoldersCalls, FramesCalls, InputCalls, NetworkCalls, PagesCalls,
-  PermissionsCalls, ProfilesCalls, ProxiesCalls, ScriptCalls, ServiceCalls, SessionCalls,
+  PermissionsCalls, ProfilesCalls, ProxiesCalls, ScriptCalls, ServiceCalls,
 } from './calls.ts';
 import type { Count } from './common.ts';
 import type { Empty } from './common_2.ts';
@@ -20,8 +20,10 @@ import type {
 import type { ProfileAdded, ProfileExportProgress, ProfileImportProgress } from './profiles_2.ts';
 import type { ProfileRemoved, ProfileStateChanged, ProfileUpdated, ProfileWarning } from './profiles_3.ts';
 import type { ProxiesChanged, ProxyHealth } from './proxies.ts';
+import type { HelloParams, HelloResult } from './session.ts';
 import type { StorageClearParams } from './storage.ts';
 import type { StreamHandle, StreamStartParams, StreamStopParams, StreamTotals } from './stream.ts';
+import type { TorCountryList, TorState } from './tor.ts';
 import type { AtPointParams, DiffParams, DiffResult, NodeAtPoint, QueryParams, QueryResult } from './tracer.ts';
 import type {
   SnapshotParams, SnapshotResult, TracerChanged, UnwatchParams, WatchParams, WatchResult,
@@ -30,6 +32,10 @@ import type {
   Contact, ContactAddParams, ContactList, ContactRemoveParams, TransferIdentityInfo,
 } from './transfer.ts';
 
+export interface SessionCalls {
+  hello(params: HelloParams): Promise<HelloResult>;
+}
+
 export interface StorageCalls {
   clear(params: StorageClearParams): Promise<Count>;
 }
@@ -37,6 +43,11 @@ export interface StorageCalls {
 export interface StreamCalls {
   start(params: StreamStartParams): Promise<StreamHandle>;
   stop(params: StreamStopParams): Promise<StreamTotals>;
+}
+
+export interface TorCalls {
+  countries(): Promise<TorCountryList>;
+  status(): Promise<TorState>;
 }
 
 export interface TracerCalls {
@@ -82,6 +93,7 @@ export interface Api {
   session: SessionCalls;
   storage: StorageCalls;
   stream: StreamCalls;
+  tor: TorCalls;
   tracer: TracerCalls;
   transfer: TransferCalls;
 }
@@ -116,5 +128,6 @@ export interface EventParams {
   'profile.warning': ProfileWarning;
   'proxy.changed': ProxiesChanged;
   'proxy.health': ProxyHealth;
+  'tor.state': TorState;
   'tracer.changed': TracerChanged;
 }

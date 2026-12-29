@@ -2,16 +2,18 @@
 
 use std::sync::Arc;
 
+use lb_api::ErrorKind;
 use lb_api::events::profile::ProfileAdded;
 use lb_api::methods::profiles::create::ProfilesCreate;
 use lb_api::methods::profiles::create::{DeviceSource, ProfileCreateParams};
 use lb_api::methods::profiles::info::ProfileInfo;
+use lb_profile_schema::network::Route;
 use lb_profile_schema::profile::ProfileFormat;
 use lb_profile_schema::{Profile, ProfileId};
 use lb_server::{CallContext, MethodTable};
 
 use crate::convert::{profile_info, summary_of};
-use crate::errors::from_store;
+use crate::errors::{error, from_store};
 use crate::folders;
 use crate::handlers::proxies;
 use crate::names;
@@ -42,7 +44,13 @@ fn handle(
     let folder = folders::settled(service, params.meta.folder)?;
     let mut network = params.network;
     if let Some(url) = &params.proxy_url {
-        network.proxy = Some(proxies::add_url(service, url, None, Vec::new())?.id);
+        if network.route.tor().is_some() {
+            return Err(error(
+                ErrorKind::InvalidParams,
+                "a proxy_url and a way through Tor",
+            ));
+        }
+        network.route = Route::Proxy(proxies::add_url(service, url, None, Vec::new())?.id);
         proxies::announce_change(service, &context.client);
     }
     let (device, noise) = match params.device {
@@ -51,8 +59,8 @@ fn handle(
             (*device, lb_generator::steps::seeds::noise(&seed))
         }
         DeviceSource::Generate(request) => {
-            let generated =
-                crate::fingerprint::generate_distinct(service, &request, network.proxy.as_ref())?;
+            let route = &network.route;
+            let generated = crate::fingerprint::generate_distinct(service, &request, route)?;
             (generated.device, generated.noise)
         }
     };

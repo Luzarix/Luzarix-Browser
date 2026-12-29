@@ -11,7 +11,7 @@ use lb_extensions::pending::Pending;
 use lb_profile_schema::device::keyboard::KeyboardLayout;
 use lb_profile_schema::geolocation::Geolocation;
 use lb_profile_schema::locale::{LanguageList, LanguageTag, TimeZoneName};
-use lb_profile_schema::network::{QuicMode, WebRtcMode};
+use lb_profile_schema::network::{Network, QuicMode, WebRtcMode};
 use lb_profile_schema::resolved::{Resolved, WebRtcEffective};
 use lb_profile_schema::start::WindowMode;
 use lb_profile_schema::{EngineVersion, Profile, ProfileId, ProfileState};
@@ -96,7 +96,7 @@ pub(crate) fn engine_model(
         keyboard,
         noise: profile.noise.clone(),
         behavior: profile.behavior,
-        webrtc: webrtc(profile.network.webrtc),
+        webrtc: webrtc(&profile.network),
         public_ips: resolved
             .exit
             .as_ref()
@@ -126,13 +126,15 @@ pub(crate) fn keyboard_of(profile: &Profile, resolved: &Resolved) -> KeyboardLay
 }
 
 /// The mode in effect. `auto` is Chrome's own default on every route: one without UDP is to the engine what a network
-/// that blocks UDP is to Chrome, which still shows its host candidate there.
-fn webrtc(mode: WebRtcMode) -> WebRtcEffective {
-    match mode {
+/// that blocks UDP is to Chrome, which still shows its host candidate there. `direct` belongs to a direct route: on any
+/// other one nothing goes past it.
+fn webrtc(network: &Network) -> WebRtcEffective {
+    match network.webrtc {
         WebRtcMode::Auto | WebRtcMode::ProxyUdp => WebRtcEffective::ProxyUdp,
         WebRtcMode::TcpOnly => WebRtcEffective::TcpOnly,
         WebRtcMode::Disabled => WebRtcEffective::Disabled,
-        WebRtcMode::Direct => WebRtcEffective::Direct,
+        WebRtcMode::Direct if network.route.is_direct() => WebRtcEffective::Direct,
+        WebRtcMode::Direct => WebRtcEffective::ProxyUdp,
     }
 }
 
@@ -147,6 +149,8 @@ mod golden;
 
 #[cfg(test)]
 mod tests {
+    use lb_profile_schema::network::{Route, TorRoute};
+
     use super::*;
 
     #[test]
@@ -165,8 +169,18 @@ mod tests {
 
     #[test]
     fn auto_webrtc_is_chromes_default() {
-        assert_eq!(webrtc(WebRtcMode::Auto), WebRtcEffective::ProxyUdp);
-        assert_eq!(webrtc(WebRtcMode::TcpOnly), WebRtcEffective::TcpOnly);
-        assert_eq!(webrtc(WebRtcMode::Disabled), WebRtcEffective::Disabled);
+        let on = |route: Route, webrtc: WebRtcMode| Network {
+            route,
+            webrtc,
+            ..Network::default()
+        };
+        let direct = |mode| webrtc(&on(Route::Direct, mode));
+        assert_eq!(direct(WebRtcMode::Auto), WebRtcEffective::ProxyUdp);
+        assert_eq!(direct(WebRtcMode::TcpOnly), WebRtcEffective::TcpOnly);
+        assert_eq!(direct(WebRtcMode::Disabled), WebRtcEffective::Disabled);
+        assert_eq!(direct(WebRtcMode::Direct), WebRtcEffective::Direct);
+        let tor = Route::Tor(TorRoute::default());
+        let past = webrtc(&on(tor, WebRtcMode::Direct));
+        assert_eq!(past, WebRtcEffective::ProxyUdp, "nothing goes past a route");
     }
 }
