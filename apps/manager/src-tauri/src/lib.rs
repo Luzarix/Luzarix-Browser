@@ -22,13 +22,20 @@ use tauri::{Manager, RunEvent};
 use crate::commands::{engines, extensions, folders};
 use crate::program::opened::{self, OpenedFiles};
 use crate::program::updates::{self, ProgramUpdates};
+use crate::program::{copy, needs};
 use crate::service::ServiceLink;
 use crate::service::operations::Operations;
 
 /// Runs the application until its window closes. Profiles keep running in the service.
 pub fn run() {
+    if !needs::are_met() {
+        return;
+    }
+    let mut context = tauri::generate_context!();
+    let identifier = &mut context.config_mut().identifier;
+    *identifier = copy::identifier(identifier);
     let mut builder = tauri::Builder::default();
-    // One copy per user, and the files the system opens go to it; a copy with a data folder of its own is apart.
+    // One copy per user, and the files the system opens go to it; one with a data folder of its own is apart.
     if std::env::var_os(lb_platform::paths::DATA_DIR_VARIABLE).is_none() {
         builder = builder.plugin(tauri_plugin_single_instance::init(
             |app, arguments, folder| opened::take_over(app, &arguments, folder.as_ref()),
@@ -52,11 +59,11 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(handlers())
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("the Tauri application could not be built");
     app.run(|app, event| {
         if let RunEvent::Exit = event {
-            app.state::<ProgramUpdates>().install(false);
+            app.state::<ProgramUpdates>().install(app, false);
         }
     });
 }

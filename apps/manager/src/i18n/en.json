@@ -568,6 +568,7 @@
   "settings.language": "Language",
   "settings.data_dir": "Data folder",
   "settings.data_dir_hint": "Profiles, proxies and settings are kept here.",
+  "settings.data_dir_portable": "A portable copy: everything is kept beside the program and works on another computer. Whoever has this folder has your profiles with their signed-in sites.",
   "settings.recipient_code": "My recipient code",
   "settings.recipient_code_hint": "Give it to whoever sends you profiles: their transfer file then opens only here.",
   "settings.about": "About",

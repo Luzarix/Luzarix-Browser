@@ -15,6 +15,8 @@ export type UpdateStage =
 
 export interface ProgramView {
   version: string;
+  /** Whether everything is kept in a folder beside the program. */
+  portable: boolean;
   preferences: { updates: UpdateMode };
   update: UpdateStage;
 }

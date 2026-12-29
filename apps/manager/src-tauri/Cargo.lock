@@ -2030,6 +2030,7 @@ name = "lb-platform"
 version = "0.1.1"
 dependencies = [
  "libc",
+ "sha2",
  "socket2",
  "tokio",
  "windows",
@@ -2171,6 +2172,7 @@ dependencies = [
  "lb-profile-schema",
  "lb-rpc",
  "lb-screen",
+ "rfd",
  "semver",
  "serde",
  "serde_json",
@@ -2181,6 +2183,7 @@ dependencies = [
  "tauri-plugin-updater",
  "tempfile",
  "tokio",
+ "zip",
 ]
 
 [[package]]
@@ -5350,6 +5353,7 @@ checksum = "2818a6b0a5ec71ca380f55ac6af397b26bfdb8e3764115e2e628245e096a6611"
 dependencies = [
  "constant_time_eq",
  "crc32fast",
+ "flate2",
  "getrandom 0.4.3",
  "indexmap 2.14.2",
  "libc",

@@ -2,6 +2,7 @@
 //! brings the manager, `lbd`, `lbctl` and `lb-mcp`, signed with the project's update key. Found when the manager starts
 //! and every six hours, downloaded and checked while it runs, installed when it closes. A request carries nothing but
 //! the program's version. A build without the update key (every build before the first release) looks for nothing.
+//! A copy that was unpacked takes the archive of the version instead of its installer ([`super::unpacked`]).
 
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -12,11 +13,14 @@ use tauri_plugin_updater::{Error, Update, UpdaterExt};
 
 use super::leftovers::clear_installers;
 use super::preferences::{self, UpdateMode};
+use super::{copy, unpacked};
 
 /// Tells the window the new [`Stage`].
 const EVENT: &str = "program-update";
 const FIRST_CHECK: Duration = Duration::from_secs(15);
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+/// The entry of `updates.json` with the archive for unpacked copies (`ci/program_build.py`).
+const ARCHIVE: &str = "windows-x86_64-portable";
 /// The window hears of the download at every such part of it.
 const STEP: u64 = 512 * 1024;
 
@@ -60,8 +64,8 @@ pub struct ProgramUpdates {
 struct Shared {
     stage: Mutex<Stage>,
     found: Mutex<Option<Update>>,
-    /// The checked installer.
-    installer: Mutex<Option<Vec<u8>>>,
+    /// The checked installer, or the archive of an unpacked copy.
+    file: Mutex<Option<Vec<u8>>>,
     /// One check or download at a time.
     busy: tokio::sync::Mutex<()>,
 }
@@ -144,8 +148,8 @@ impl ProgramUpdates {
         };
         match update.download(chunk, || ()).await {
             Err(error) => self.fail(app, &error),
-            Ok(installer) => {
-                *lock(&self.shared.installer) = Some(installer);
+            Ok(file) => {
+                *lock(&self.shared.file) = Some(file);
                 let version = version.clone();
                 self.enter(app, Stage::Ready { version });
             }
@@ -157,21 +161,34 @@ impl ProgramUpdates {
         self.enter(app, Stage::Failed { message });
     }
 
-    /// Starts the installer of a version that is ready and ends this process; returns when there is none. With
-    /// `restart` the manager opens again afterwards.
-    pub fn install(&self, restart: bool) {
-        let installer = lock(&self.shared.installer).take();
+    /// Puts a version that is ready in place of this one; returns when there is none. An installer does it after this
+    /// process, which then ends here. With `restart` the manager opens again afterwards.
+    pub fn install(&self, app: &AppHandle, restart: bool) {
+        let file = lock(&self.shared.file).take();
         let found = lock(&self.shared.found).take();
-        if let (Some(update), Some(installer)) = (found, installer) {
-            // An error leaves the installed version as it is; the next start looks again.
-            let _ = update.restart_after_install(restart).install(installer);
+        let (Some(update), Some(file)) = (found, file) else {
+            return;
+        };
+        // An error leaves this version as it is; the next start looks again.
+        let Some(folder) = copy::unpacked() else {
+            let _ = update.restart_after_install(restart).install(file);
+            return;
+        };
+        match unpacked::replace(&file, &folder) {
+            Ok(()) if restart => app.request_restart(),
+            Ok(()) => {}
+            Err(problem) => self.fail(app, &problem.into()),
         }
     }
 }
 
 /// The newest release when it is newer than this program.
 async fn newer(app: &AppHandle) -> Result<Option<Update>, Error> {
-    app.updater()?.check().await
+    let mut builder = app.updater_builder();
+    if copy::unpacked().is_some() {
+        builder = builder.target(ARCHIVE);
+    }
+    builder.build()?.check().await
 }
 
 /// Looks for updates for the life of the program, as the person chose.
@@ -180,6 +197,9 @@ pub fn follow(app: AppHandle) {
         let updates = app.state::<ProgramUpdates>().inner().clone();
         tokio::time::sleep(FIRST_CHECK).await;
         clear_installers(&std::env::temp_dir(), &app.package_info().name);
+        if let Some(folder) = copy::unpacked().filter(|_| has_key(&app)) {
+            unpacked::clear_replaced(&folder);
+        }
         loop {
             match preferences::read().updates {
                 UpdateMode::Off => {}
@@ -200,13 +220,13 @@ mod tests {
         let text = include_str!("../../../../../docs/reference/examples/updates.json");
         let release: RemoteRelease = serde_json::from_str(text).expect("an update");
         assert_eq!(release.version.to_string(), "0.2.0");
-        let installer = release
-            .download_url("windows-x86_64")
-            .expect("an installer");
-        assert!(
-            installer
-                .path()
-                .ends_with("/Luzarix-Browser-0.2.0-setup.exe")
-        );
+        for (copy, file) in [
+            ("windows-x86_64", "setup.exe"),
+            (super::ARCHIVE, "portable.zip"),
+        ] {
+            let address = release.download_url(copy).expect("a file for the copy");
+            let name = format!("/Luzarix-Browser-0.2.0-{file}");
+            assert!(address.path().ends_with(&name));
+        }
     }
 }
