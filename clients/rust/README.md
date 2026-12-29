@@ -32,7 +32,8 @@ events.wait(|state: &ProfileStateChanged| state.status == RunStatus::Running).aw
   broken connection.
 - **Events**: list the ones you want in `connect`, then `events.next()` or `events.wait::<E>(…)`.
 - **The service starts on demand** (`lbd` from `LB_LBD`, next to your program or the installed one);
-  `connect_running` fails instead. `LB_API_ENDPOINT` names another endpoint. A Tokio runtime is needed.
+  `connect_running` fails instead. `LB_API_ENDPOINT` names another endpoint. `LB_LBD` with the `lbd` of a
+  [portable copy](../../docs/guides/portable.md) means the service of that copy. A Tokio runtime is needed.
 - **Frames** of a page ([`docs/reference/frames.md`](../../docs/reference/frames.md)): `frames::FrameReader` for shared
   memory, `frames::SharedTextures` for GPU textures (Windows).
 - **A view of a page**: `screen` (a Direct3D 11 window that reports the mouse and the keyboard) and `view` (window

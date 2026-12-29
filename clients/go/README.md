@@ -29,7 +29,8 @@ for event := range client.Events() { /* event.Name == lb.EventProfileState … e
   `docs/reference/api.schema.json` (`go run ./tools/generate`, which also writes `api`; `-check` in CI), so a misspelt
   name does not compile.
 - **The service starts on demand** (`StartService: true`; `lbd` from `LB_LBD`, the PATH or the installed
-  program); `LB_API_ENDPOINT` names another endpoint.
+  program); `LB_API_ENDPOINT` names another endpoint. `LB_LBD` with the `lbd` of a
+  [portable copy](../../docs/guides/portable.md) means the service of that copy.
 - **Frames** of a page, straight from shared memory (Windows): `ring, err := lb.OpenFrameRing(delivery.Name)`, then
   `ring.Read(ctx, &frame)` waits for the next picture (B, G, R, X) and reports the rectangles that changed; see
   [`docs/reference/frames.md`](../../docs/reference/frames.md) and `examples/saveframes`. Texture frames (`kind:

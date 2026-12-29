@@ -29,7 +29,8 @@ await browser.close();
 - **Events**: list them in `connect({ events })`, then `waitEvent(name, where, timeoutMs)` or `onEvent(listener)`; the
   listener also gets `session.closed` when the session ends.
 - **The service starts on demand** (`lbd` from `LB_LBD`, the PATH or the installed program, 10 s);
-  `startService: false` turns it off; `LB_API_ENDPOINT` names another endpoint.
+  `startService: false` turns it off; `LB_API_ENDPOINT` names another endpoint. `LB_LBD` with the `lbd` of a
+  [portable copy](../../docs/guides/portable.md) means the service of that copy.
 - **Over the network** — once the user has allowed it
   ([remote access](../../docs/guides/remote-access.md)): `Client.connect({ url, token })`, the rest is the same.
   - In Node, `fingerprint` pins the service's own certificate; it is compared before anything is sent. The service is
