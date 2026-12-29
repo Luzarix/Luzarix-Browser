@@ -15,6 +15,7 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+from brand_icons import brand_icons, check_programs
 from ci_channel import package_name
 from common import ENGINE, Pins, layout_for, log, sha256_file, ungoogled_utils, write_json
 from signing import UNSIGNED, sign
@@ -130,6 +131,7 @@ def main(argv: list[str] | None = None) -> int:
     layout = layout_for(args.root)
     out_dir = layout.out(args.config)
     version = Pins.read().chromium
+    check_programs(out_dir, brand_icons())
     files = files_from_cfg(layout, out_dir) + resource_files(out_dir) + built_folder_files(out_dir)
     manifest = package(out_dir, files, Path(args.out), version, args.build, args.url_base,
                        read_seed(args.signing_key))

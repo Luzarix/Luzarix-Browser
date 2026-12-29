@@ -13,7 +13,7 @@ The rule: **a site can see none of these files.** Nothing a site could load or m
 
 | Files | Where they show | Why no site reads them |
 |---|---|---|
-| `win/chromium.ico` | windows, taskbar, Alt+Tab, `chrome.exe` | a resource of `chrome.exe` and `chrome.dll`, read by Windows |
+| `win/chromium.ico` | windows, taskbar, Alt+Tab, `chrome.exe` | a resource of `chrome.exe` and `chrome.dll`, read by Windows; `package.py` looks for it in both |
 | `win/tiles/*` | nowhere: only Chromium's own installer uses them | not in the package |
 | `product_logo_16`, `product_logo_32` | tabs of the browser's own pages, its task manager, choosing what to share | drawn by the browser process; `chrome://theme` answers the browser's own pages only |
 | `product_logo_{16,24,64,128}` | the small sign on shortcuts of installed web apps | written into files of Windows |
