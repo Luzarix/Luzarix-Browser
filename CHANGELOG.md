@@ -4,6 +4,10 @@ What changes in each version of Luzarix Browser. An installed program updates it
 
 ## Unreleased
 
+### New
+
+- The browser and the manager have icons of their own: one window for the browser, several for the manager.
+
 ## 0.1.2 - 2026-12-29
 
 ### New
