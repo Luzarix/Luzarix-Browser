@@ -32,7 +32,10 @@ jobs:
         working-directory: service
       - name: Build the manager
         shell: bash
-        run: npm run build && cd src-tauri && cargo build --locked --features tauri/custom-protocol
+        run: |
+          icons="$GITHUB_WORKSPACE/brand/manager"
+          if [ -d "$icons" ]; then export LB_ICONS="$icons"; fi  # the pictures show the released program's logo
+          npm run build && cd src-tauri && cargo build --locked --features tauri/custom-protocol
         working-directory: apps/manager
       - name: Check its windows
         shell: bash

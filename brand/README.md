@@ -4,7 +4,7 @@ These pictures have a licence of their own ([LICENSE](LICENSE)); the rest of the
 
 | Folder | Goes into | Taken by |
 |---|---|---|
-| `manager/` | the manager, its installer and uninstaller | `ci/program_build.py` |
+| `manager/` | the manager, its installer and uninstaller | `ci/program_build.py`; `manager-ui.yml` for the pictures of the README |
 | `engine/` | the browser; each file has the path of the Chromium file it replaces | `engine/build/apply.py` |
 
 Every build takes them while this folder is there. A missing file, an empty one and one that nobody uses stop the build
