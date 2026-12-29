@@ -2,6 +2,7 @@ import * as React from "react";
 import { DropdownMenu as Primitive } from "radix-ui";
 import { Check, ChevronRight } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
+import { useMenuOpener } from "./opener";
 
 export interface MenuItem {
   label: string;
@@ -62,19 +63,6 @@ function Item({ item }: { item: MenuItem }) {
   );
 }
 
-/** Gives the focus back to what had it before the menu, unless something chosen in the menu took it. */
-function useOpener(open: boolean) {
-  const opener = React.useRef<Element | null>(null);
-  React.useLayoutEffect(() => {
-    if (open) opener.current = document.activeElement;
-  }, [open]);
-  return (event: Event) => {
-    event.preventDefault();
-    const idle = !document.activeElement || document.activeElement === document.body;
-    if (idle && opener.current instanceof HTMLElement) opener.current.focus({ preventScroll: true });
-  };
-}
-
 /**
  * One dropdown shared by many rows: it opens under `anchor` (the rectangle of the button that asked for it, or the
  * point of a right click), so a table of thousands of rows carries no menu of its own in each row.
@@ -82,14 +70,14 @@ function useOpener(open: boolean) {
 export function AnchoredMenu({ anchor, align = "end", items, onClose }: {
   anchor: DOMRect | null; align?: "start" | "end"; items: MenuItem[]; onClose: () => void;
 }) {
-  const refocus = useOpener(anchor !== null);
+  const [place, refocus] = useMenuOpener(anchor !== null);
   const style: React.CSSProperties | undefined = anchor
     ? { position: "fixed", left: anchor.left, top: anchor.top, width: anchor.width, height: anchor.height, pointerEvents: "none" }
     : undefined;
   return (
     <Primitive.Root open={anchor !== null} onOpenChange={(open) => !open && onClose()} modal={false}>
       <Primitive.Trigger asChild>
-        <span aria-hidden style={style} />
+        <span ref={place} aria-hidden style={style} />
       </Primitive.Trigger>
       <Primitive.Portal>
         <Primitive.Content align={align} sideOffset={6} collisionPadding={8} onCloseAutoFocus={refocus} className={SURFACE}>

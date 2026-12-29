@@ -21,6 +21,11 @@ function elsewhere(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest("header, nav, aside, [data-radix-popper-content-wrapper]") !== null;
 }
 
+/** Whether the focus came to a button by the keyboard: Space presses it then. After a click Space is about the profiles. */
+function pressable(target: EventTarget | null): boolean {
+  return target instanceof Element && target.matches("button:focus-visible");
+}
+
 /** Keys of the profile page: Ctrl+N, Ctrl+F, Space, Delete, Ctrl+A, Esc. None while a dialog is open. */
 export function useShortcuts(shortcuts: Shortcuts) {
   const latest = useLatest(shortcuts);
@@ -38,6 +43,7 @@ export function useShortcuts(shortcuts: Shortcuts) {
       }
       if (typing(event.target)) return;
       if (elsewhere(event.target) && [" ", "Delete"].includes(event.key)) return;
+      if (event.key === " " && pressable(event.target)) return;
       if (event.key === " ") {
         event.preventDefault();
         keys.toggleSelected();

@@ -31,6 +31,7 @@ CHECKS: dict[str, list[str]] = {
     "title": ["title-check.mjs"],
     "pictures": ["pictures.mjs", "--shots"],
     "folders": ["folders-check.mjs", "--shots"],
+    "focus": ["focus-check.mjs", "--shots"],
     "new profile": ["create-check.mjs", "--shots"],
     "editor": ["editor-check.mjs", "--shots"],
     "live": ["live-check.mjs", "--shots"],

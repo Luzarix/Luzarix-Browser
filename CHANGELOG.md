@@ -10,6 +10,8 @@ What changes in each version of Luzarix Browser. An installed program updates it
   minimised. The program you use yourself keeps the focus and stays in front.
 - The manager's window is dragged by its title and by everything else in its title bar that is no button.
 - The title bar no longer shows the version of the service.
+- English has the flag it has on the Luzarix site.
+- Closing a dialog brings the keyboard back to the button that opened it, and Space presses the button in focus.
 
 ## 0.1.1 - 2026-12-28
 

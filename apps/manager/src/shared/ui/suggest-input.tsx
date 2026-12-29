@@ -40,7 +40,7 @@ export function SuggestInput({ value, suggestions, onValue, ...props }: SuggestI
   return (
     <Primitive.Root open={visible} onOpenChange={setOpen}>
       <Primitive.Anchor asChild>
-        <Input role="combobox" aria-expanded={visible} aria-controls={id} value={value} {...props} onKeyDown={onKeyDown}
+        <Input role="combobox" aria-expanded={visible} aria-controls={id} aria-activedescendant={visible && shown[active] ? `${id}-${active}` : undefined} value={value} {...props} onKeyDown={onKeyDown}
           onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onBlur={() => setOpen(false)}
           onChange={(event) => {
             onValue(event.target.value);

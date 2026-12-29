@@ -65,7 +65,7 @@ export function SystemFields({ form, onChange }: Props) {
           <Select value={form.kind} choices={kinds.map((value) => ({ value, label: t(KIND_NAMES[value]) }))} onChange={(kind) => onChange({ kind })} />
         </Field>
         <Field label={t("create.country")}>
-          <Select value={form.country} choices={countries} onChange={(country) => onChange({ country })} />
+          <Select testId="create-country" value={form.country} choices={countries} onChange={(country) => onChange({ country })} />
         </Field>
       </div>
       <p className="-mt-2 text-[12px] text-text-3">{t("create.country_hint")}</p>
