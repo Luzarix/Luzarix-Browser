@@ -4,6 +4,8 @@ What changes in each version of Luzarix Browser. An installed program updates it
 
 ## Unreleased
 
+## 0.1.3 - 2026-12-29
+
 ### New
 
 - A profile can go to the internet through the Tor network, with a country of your choice. Clock and languages follow the exit.

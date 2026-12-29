@@ -1961,7 +1961,7 @@ dependencies = [
 
 [[package]]
 name = "lb-api"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "lb-profile-schema",
  "lb-rpc",
@@ -1973,7 +1973,7 @@ dependencies = [
 
 [[package]]
 name = "lb-api-client"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "lb-api",
  "lb-calls",
@@ -1986,14 +1986,14 @@ dependencies = [
 
 [[package]]
 name = "lb-calls"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "tokio",
 ]
 
 [[package]]
 name = "lb-control"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "base64 0.23.1",
  "lb-api",
@@ -2007,7 +2007,7 @@ dependencies = [
 
 [[package]]
 name = "lb-formats"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "lb-api",
  "lb-control",
@@ -2019,7 +2019,7 @@ dependencies = [
 
 [[package]]
 name = "lb-frames"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "lb-formats",
  "lb-platform",
@@ -2027,7 +2027,7 @@ dependencies = [
 
 [[package]]
 name = "lb-platform"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "libc",
  "sha2",
@@ -2039,7 +2039,7 @@ dependencies = [
 
 [[package]]
 name = "lb-profile-schema"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "base64 0.23.1",
  "schemars 1.2.3",
@@ -2051,7 +2051,7 @@ dependencies = [
 
 [[package]]
 name = "lb-rpc"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "schemars 1.2.3",
  "serde",
@@ -2060,14 +2060,14 @@ dependencies = [
 
 [[package]]
 name = "lb-screen"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "windows",
 ]
 
 [[package]]
 name = "lb-tracer-model"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "schemars 1.2.3",
  "serde",
@@ -2163,7 +2163,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "luzarix-browser-manager"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "lb-api",
  "lb-api-client",
