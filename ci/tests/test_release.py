@@ -27,6 +27,7 @@ from signing import sign, verify  # noqa: E402
 SEED = bytes(range(32))
 PUBLIC = engine_release.public_key_of(SEED)
 OLD, NEW = "159.0.8154.113", "159.0.8154.150"
+OWN = ("cli.zip", "portable.zip", "setup.exe")   # the ends of the names of the program's files
 BASE = f"https://github.com/{REPOSITORY}/releases/download"
 CHANGES = "# Changelog\n\n## Unreleased\n\n### New\n\n- Folders.\n\n## 0.1.0 - 2026-12-28\n\n### New\n\n- First version.\n"
 
@@ -81,10 +82,11 @@ def note(folder: Path, version: str = NEW) -> Path:
 
 
 def make(folder: Path, version: str, *arguments: object) -> Path:
-    """The installer and the release around it."""
+    """The files of the program and the release around them."""
     program = folder / f"program-{version}"
     program.mkdir()
-    (program / f"Luzarix-Browser-{version}-setup.exe").write_bytes(b"MZ " + version.encode())
+    for name in OWN:
+        (program / f"Luzarix-Browser-{version}-{name}").write_bytes(f"{name} {version}".encode())
     text = changelog.FILE.read_text(encoding="utf-8")
     changelog.FILE.write_text(changelog.released(text, version, "2026-12-29", NEW), encoding="utf-8")
     out = folder / f"release-{version}" / "files"
@@ -102,15 +104,17 @@ def test_a_version_with_another_engine_is_one_release_with_everything(tmp_path: 
     bring_out(tmp_path, "0.1.1", "--engine", package(tmp_path / "engine", NEW), "--passed", note(tmp_path))
     out = github.releases["v0.1.1"]
     engine = channel.package_name(NEW, 1)
-    assert sorted(out["files"]) == ["Luzarix-Browser-0.1.1-setup.exe", f"{engine}-symbols.zip", f"{engine}.zip",
-                                    "updates.json"]
+    assert sorted(out["files"]) == [*(f"Luzarix-Browser-0.1.1-{name}" for name in OWN), f"{engine}-symbols.zip",
+                                    f"{engine}.zip", "updates.json"]
     assert (out["title"], out["draft"], github.latest) == ("Luzarix Browser 0.1.1", False, "v0.1.1")
     assert out["notes"].startswith("### New\n\n- Folders.\n\n### Improved\n\n- Updated to Chromium") and "|" not in out["notes"]
     updates = github.file("v0.1.1", "updates.json")
-    program = updates["platforms"]["windows-x86_64"]
+    program, archive = updates["platforms"]["windows-x86_64"], updates["platforms"]["windows-x86_64-portable"]
     assert (updates["version"], updates["notes"][:14]) == ("0.1.1", "New\n- Folders.")
     assert program["url"] == f"{BASE}/v0.1.1/Luzarix-Browser-0.1.1-setup.exe"
-    assert program_key.signed_version(program_key.published_public(), program["signature"], b"MZ 0.1.1") == "0.1.1"
+    assert archive["url"] == f"{BASE}/v0.1.1/Luzarix-Browser-0.1.1-portable.zip"
+    for entry, content in ((program, b"setup.exe 0.1.1"), (archive, b"portable.zip 0.1.1")):
+        assert program_key.signed_version(program_key.published_public(), entry["signature"], content) == "0.1.1"
     first, second = updates["engine"]["manifests"]
     assert (first["version"], first["pace"], second["version"], second["pace"]) == (NEW, "careful", OLD, "quick")
     assert first["released_at"] > "2026-12-28" and second["released_at"] == "2026-12-27T00:00:00Z"
@@ -128,7 +132,8 @@ def test_an_engine_that_did_not_change_is_named_where_it_lies(tmp_path: Path, gi
     text = changelog.FILE.read_text(encoding="utf-8")
     changelog.FILE.write_text(text.replace("## Unreleased\n", "## Unreleased\n\n### Fixed\n\n- A crash.\n"), encoding="utf-8")
     bring_out(tmp_path, "0.1.2")
-    assert sorted(github.releases["v0.1.2"]["files"]) == ["Luzarix-Browser-0.1.2-setup.exe", "updates.json"]
+    assert sorted(github.releases["v0.1.2"]["files"]) == [*(f"Luzarix-Browser-0.1.2-{name}" for name in OWN),
+                                                           "updates.json"]
     # The signed manifests as they were, and what was taken back stays taken back.
     assert github.file("v0.1.2", "updates.json")["engine"] == before
 
@@ -166,8 +171,8 @@ def test_what_an_installed_program_would_refuse_is_not_released(tmp_path: Path, 
         change(updates)
         (tmp_path / "changed").mkdir(exist_ok=True)
         (tmp_path / "changed" / "updates.json").write_text(json.dumps(updates), encoding="utf-8")
-        installer = "Luzarix-Browser-0.1.1-setup.exe"
-        (tmp_path / "changed" / installer).write_bytes((out / installer).read_bytes())
+        for file in out.glob("Luzarix-Browser-*"):
+            (tmp_path / "changed" / file.name).write_bytes(file.read_bytes())
         return "\n".join(release_files.problems(tmp_path / "changed", "0.1.1", f"{BASE}/v0.1.1", keys, listed))
 
     engine = {"version": OLD, "build": 1}

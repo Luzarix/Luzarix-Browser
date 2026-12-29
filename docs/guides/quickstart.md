@@ -8,20 +8,19 @@ opens a page and reads it.
 ## With the command line
 
 The installer puts `lbctl` into `%LOCALAPPDATA%\Programs\Luzarix Browser`; run it from there or add the folder to your
-PATH.
+PATH. Without the manager and an installer: [the browser without the manager](command-line.md).
 
 <!-- example: examples/quickstart.lbctl -->
 ```
 lbctl profiles create Shop --os windows --country DE
-lbctl profiles start Shop
-# Repeat until the answer says "running":
-lbctl profiles get Shop
+lbctl profiles start Shop --wait
 lbctl pages open Shop https://example.com/login
 lbctl tracer snapshot Shop --text
 lbctl profiles stop Shop
 ```
 
-`profiles start` returns at once; wait for `running` before the page calls.
+`--wait` comes back when the profile runs; without it `profiles start` returns at once, and the page calls have to wait
+for `running`.
 
 The service starts by itself when none runs and ends after a quiet period with no running profile and no client
 (`service.settings.set`, `idle_exit_minutes`). Add `--json` to any command to see the API answer as it is.

@@ -9,6 +9,7 @@ from ctypes import wintypes
 
 WM_CLOSE = 0x0010
 WINDOW_CLASS = "Tauri Window"
+MESSAGE_CLASS = "#32770"   # Windows' own class of dialogs
 
 
 def processes(name: str) -> list[int]:
@@ -17,9 +18,9 @@ def processes(name: str) -> list[int]:
     return [int(row[1]) for row in csv.reader(listed.splitlines()) if len(row) > 1 and row[0].lower() == name.lower()]
 
 
-def windows(process: int) -> list[int]:
+def windows(process: int, wanted: str = WINDOW_CLASS) -> list[int]:
     """The windows of the program that a process shows (not the hidden helpers of its event loop: closing those breaks
-    it)."""
+    it), or its messages."""
     user = ctypes.WinDLL("user32")
     found: list[int] = []
 
@@ -29,7 +30,7 @@ def windows(process: int) -> list[int]:
         user.GetWindowThreadProcessId(wintypes.HWND(window), ctypes.byref(owner))
         kind = ctypes.create_unicode_buffer(64)
         user.GetClassNameW(wintypes.HWND(window), kind, len(kind))
-        if owner.value == process and kind.value == WINDOW_CLASS:
+        if owner.value == process and kind.value == wanted:
             found.append(window)
         return True
 

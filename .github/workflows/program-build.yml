@@ -1,9 +1,10 @@
 name: program-build
 run-name: program ${{ inputs.version || github.ref_name }}
 
-# The program people install: the manager, `lbd`, `lbctl` and `lb-mcp` in one installer (docs/development/installer.md).
-# `program` builds it, asks Microsoft Defender about it and tries it; `update` builds two versions with a key of the
-# moment and lets the older one update itself. Both install on the temporary machine of the job. Runs by hand, when a push
+# The program people download: the manager, `lbd`, `lbctl` and `lb-mcp` in one installer, and the archives without one
+# (docs/development/installer.md). `program` builds them, asks Microsoft Defender about them and tries them; `update`
+# builds two versions with a key of the moment and lets the older one update itself, installed and unpacked. Both work on
+# the temporary machine of the job. Runs by hand, when a push
 # changes how the installer is made, and as a part of the workflow `release` (then with `version`).
 
 on:
@@ -44,10 +45,10 @@ jobs:
         if: inputs.version
         shell: bash
         run: python ci/program_version.py set "$VERSION"
-      - name: Build the installer
+      - name: Build the installer and the archives
         shell: bash
         run: python ci/program_build.py --out "$RUNNER_TEMP/program" ${VERSION:+--release}
-      - name: Ask Microsoft Defender about it
+      - name: Ask Microsoft Defender about them
         shell: bash
         run: |
           python ci/virus_check.py "$RUNNER_TEMP/program" apps/manager/src-tauri/programs \
@@ -55,6 +56,9 @@ jobs:
       - name: Install, start, remove
         shell: bash
         run: python ci/program_try.py install "$RUNNER_TEMP/program"
+      - name: Unpack, start from another disk, move
+        shell: bash
+        run: python ci/program_try_archives.py run "$RUNNER_TEMP/program"
       - uses: actions/upload-artifact@v7
         with:
           name: program
@@ -70,12 +74,17 @@ jobs:
       - uses: ./.github/actions/program-env
       - name: Build two versions
         shell: bash
+        env:
+          MSYS2_ENV_CONV_EXCL: LB_RELEASE_SEED   # one that begins with "/" is no path for Git Bash to complete
         run: |
           export LB_RELEASE_SEED="$(python -c 'import base64, os; print(base64.b64encode(os.urandom(32)).decode())')"
-          endpoint="$(python -c 'import sys; sys.path.insert(0, "ci"); import program_try; print(program_try.ENDPOINT)')"
+          endpoint="$(python -c 'import sys; sys.path.insert(0, "ci"); import program_running; print(program_running.ENDPOINT)')"
           python ci/program_build.py --debug --trial "$endpoint" --out "$RUNNER_TEMP/older"
           python ci/program_version.py set 99.0.0
           python ci/program_build.py --debug --trial "$endpoint" --out "$RUNNER_TEMP/newer"
       - name: Install the older, let it update itself, remove
         shell: bash
         run: python ci/program_try.py update "$RUNNER_TEMP/older" "$RUNNER_TEMP/newer"
+      - name: The same without an installer
+        shell: bash
+        run: python ci/program_try_archives.py update "$RUNNER_TEMP/older" "$RUNNER_TEMP/newer"

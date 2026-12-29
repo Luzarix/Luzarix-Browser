@@ -4,7 +4,7 @@ A running profile can be driven by any client of the Chrome DevTools Protocol. T
 127.0.0.1 with a secret in its path; the browser itself listens on no port and starts without automation switches.
 The endpoint is off by default and closes when the profile stops.
 
-Turn it on for a running profile with `automation.cdp.enable`, or for every start of the profile with its setting
+Turn it on for a running profile with `automation.cdp.enable` (`lbctl profiles cdp <profile>`), or for every start of the profile with its setting
 `automation.cdp` (the URL is then `cdp_url` of `profiles.get`). In the manager: the profile's settings, "Chrome
 DevTools Protocol".
 

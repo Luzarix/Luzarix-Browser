@@ -22,6 +22,7 @@ pub(crate) fn print(method: &str, result: &Value, json: bool) {
         "folders.list" => folders(result),
         "extensions.list" => extensions(result),
         "extensions.library.list" => packages(result),
+        "automation.cdp.enable" => println!("{}", text(&result["ws_url"])),
         _ if result.get("profile").is_some() => {
             let profile = &result["profile"];
             println!(

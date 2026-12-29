@@ -1,5 +1,8 @@
 //! Secrets of the service in `secrets.bin`, protected for the current user (DPAPI; Keychain at the macOS stage):
 //! profile data keys, the transfer key, proxy passwords and API tokens. Values leave only as [`Secret`].
+//!
+//! In a portable data folder the file is not protected: that protection holds on one computer only, and the folder has
+//! to open on any. Whoever has the folder has what is in it, as with every portable program (ADR 0028).
 
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -15,6 +18,9 @@ use crate::error::{StoreError, StoreResult};
 use crate::layout::StoreLayout;
 
 const ENTROPY: &[u8] = b"luzarix-browser/secrets/1";
+
+/// The first line of the file of a portable folder; the document follows as it is.
+const PORTABLE: &[u8] = b"luzarix-browser/secrets/portable/1\n";
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -36,11 +42,18 @@ pub struct SecretStore {
     changing: Mutex<()>,
 }
 
+/// The secrets of a file of either kind.
 fn unseal(sealed: &[u8]) -> StoreResult<SecretFile> {
+    let read = |plain: &[u8]| {
+        serde_json::from_slice(plain)
+            .map_err(|_| StoreError::Protection("secrets.bin is damaged".into()))
+    };
+    if let Some(plain) = sealed.strip_prefix(PORTABLE) {
+        return read(plain);
+    }
     let plain = lb_platform::protect::unprotect(sealed, ENTROPY)
         .map_err(|error| StoreError::Protection(error.to_string()))?;
-    serde_json::from_slice(&plain)
-        .map_err(|_| StoreError::Protection("secrets.bin is damaged".into()))
+    read(&plain)
 }
 
 impl SecretStore {
@@ -56,20 +69,46 @@ impl SecretStore {
         self.changing.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn load(&self) -> StoreResult<SecretFile> {
+    /// Gives the file the kind its folder needs: data that were moved into a portable folder have to open elsewhere, and
+    /// those moved out of one are protected again.
+    pub fn settle(&self) -> StoreResult<()> {
+        let _changing = self.changing();
+        let Some(sealed) = self.sealed()? else {
+            return Ok(());
+        };
+        if sealed.starts_with(PORTABLE) == self.layout.is_portable() {
+            return Ok(());
+        }
+        self.save(&unseal(&sealed)?)
+    }
+
+    /// The file as it is, when there is one.
+    fn sealed(&self) -> StoreResult<Option<Vec<u8>>> {
         let path = self.layout.secrets();
         if !path.exists() && !crate::atomic_write::previous_of(&path).exists() {
-            return Ok(SecretFile::default());
+            return Ok(None);
         }
-        let sealed = read_with_fallback(&path, |sealed| unseal(sealed).is_ok())?;
-        unseal(&sealed)
+        Ok(Some(read_with_fallback(&path, |sealed| {
+            unseal(sealed).is_ok()
+        })?))
+    }
+
+    fn load(&self) -> StoreResult<SecretFile> {
+        match self.sealed()? {
+            Some(sealed) => unseal(&sealed),
+            None => Ok(SecretFile::default()),
+        }
     }
 
     fn save(&self, file: &SecretFile) -> StoreResult<()> {
         let plain =
             serde_json::to_vec(file).map_err(|error| StoreError::Format(error.to_string()))?;
-        let sealed = lb_platform::protect::protect(&plain, ENTROPY)
-            .map_err(|error| StoreError::Protection(error.to_string()))?;
+        let sealed = if self.layout.is_portable() {
+            [PORTABLE, &plain].concat()
+        } else {
+            lb_platform::protect::protect(&plain, ENTROPY)
+                .map_err(|error| StoreError::Protection(error.to_string()))?
+        };
         Ok(write_twice(&self.layout.secrets(), &sealed)?)
     }
 

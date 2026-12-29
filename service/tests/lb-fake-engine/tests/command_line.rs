@@ -68,6 +68,23 @@ fn profiles_over_the_command_line() {
     env.lbctl(&["service", "shutdown"]);
 }
 
+/// What a script needs to hand a profile to Playwright: one command that ends when the profile runs, one address.
+#[test]
+fn a_start_that_waits_and_the_address_for_other_tools() {
+    let env = Environment::new("waits", 30);
+    env.lbctl(&["profiles", "create", "Shop"]);
+    let started = env.lbctl(&["profiles", "start", "Shop", "--wait"]);
+    assert_eq!(started["status"], "running");
+    let printed = env.run(&sibling("lbctl"), &["profiles", "cdp", "Shop"]);
+    let address = String::from_utf8_lossy(&printed.stdout).trim().to_string();
+    assert!(address.starts_with("ws://127.0.0.1:"), "{address}");
+    env.lbctl(&["profiles", "cdp", "Shop", "--off"]);
+    let again = env.run(&sibling("lbctl"), &["profiles", "start", "Shop", "--wait"]);
+    assert!(!again.status.success(), "a profile runs once");
+    env.lbctl(&["profiles", "stop", "Shop"]);
+    env.lbctl(&["service", "shutdown"]);
+}
+
 #[test]
 fn a_killed_service_leaves_no_engine_hosts() {
     let env = Environment::new("killed", 30);

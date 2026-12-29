@@ -1,17 +1,23 @@
 """Where the service listens (docs/reference/api.md "Transport"): a named pipe per user on Windows, a socket in the data folder
-on macOS; `LB_API_ENDPOINT` names another endpoint (tests, a second service for development)."""
+on macOS; `LB_API_ENDPOINT` names another endpoint (tests, a second service for development). A portable copy of the program
+has an endpoint of its own: it is meant when the `lbd` this client would start belongs to one."""
 
 from __future__ import annotations
 
 import ctypes
+import hashlib
 import os
 import sys
 from ctypes import wintypes
 from pathlib import Path
 
+from .errors import ServiceUnavailable
+from .launch import lbd_path
+
 PRODUCT_FOLDER = "Luzarix Browser"
 ENDPOINT_VARIABLE = "LB_API_ENDPOINT"
 DATA_DIR_VARIABLE = "LB_DATA_DIR"
+PORTABLE_FOLDER = "Luzarix Browser Data"
 TOKEN_QUERY = 0x0008
 TOKEN_USER = 1
 
@@ -47,9 +53,25 @@ def current_user_sid() -> str:
         kernel32.CloseHandle(token)
 
 
+def portable_data() -> Path | None:
+    """The data folder beside the `lbd` this client would start, when its copy is portable."""
+    if os.environ.get(DATA_DIR_VARIABLE):
+        return None
+    try:
+        folder = lbd_path().parent / PORTABLE_FOLDER
+    except ServiceUnavailable:
+        return None
+    return folder if folder.is_dir() else None
+
+
+def portable_copy(data: Path) -> str:
+    """What tells a portable copy from every other: the start of a hash of its data folder's real path."""
+    return hashlib.sha256(os.path.realpath(data).encode("utf-8")).hexdigest()[:16]
+
+
 def data_dir() -> Path:
     """The service's data folder (`LB_DATA_DIR` moves it)."""
-    explicit = os.environ.get(DATA_DIR_VARIABLE)
+    explicit = os.environ.get(DATA_DIR_VARIABLE) or portable_data()
     if explicit:
         return Path(explicit)
     if sys.platform == "win32":
@@ -63,5 +85,6 @@ def api_endpoint() -> str:
     if explicit:
         return explicit
     if sys.platform == "win32":
-        return rf"\\.\pipe\luzarix-browser-{current_user_sid()}"
+        user, portable = rf"\\.\pipe\luzarix-browser-{current_user_sid()}", portable_data()
+        return f"{user}-{portable_copy(portable)}" if portable else user
     return str(data_dir() / "lbd.sock")

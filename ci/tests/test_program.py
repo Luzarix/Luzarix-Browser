@@ -6,14 +6,19 @@ import base64
 import json
 import re
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import program_archives  # noqa: E402
 import program_build  # noqa: E402
+import program_files  # noqa: E402
 import program_key  # noqa: E402
+import program_running  # noqa: E402
 import program_try  # noqa: E402
+import program_try_archives  # noqa: E402
 import program_version  # noqa: E402
 
 SEED = bytes(range(32))
@@ -68,19 +73,46 @@ def test_only_a_release_and_a_trial_get_an_update_key(tmp_path: Path):
     assert program_build.settings(None, None) == {"plugins": {"updater": {}}}
     released = program_build.settings(program_key.published_public(), None)["plugins"]["updater"]
     assert list(released) == ["pubkey"]
-    trial = program_build.settings(program_key.raw_public(program_key.update_key(SEED)), program_try.ENDPOINT)
-    assert trial["plugins"]["updater"]["endpoints"] == [program_try.ENDPOINT]
+    trial = program_build.settings(program_key.raw_public(program_key.update_key(SEED)), program_running.ENDPOINT)
+    assert trial["plugins"]["updater"]["endpoints"] == [program_running.ENDPOINT]
     assert trial["plugins"]["updater"]["dangerousInsecureTransportProtocol"]
 
 
-def test_the_trial_announces_the_installer_beside_it(tmp_path: Path):
-    installer = tmp_path / program_build.installer_name("99.0.0")
-    installer.write_bytes(b"MZ")
-    updates = program_build.trial_updates(installer, "99.0.0", program_try.ENDPOINT, SEED)
-    program = updates["platforms"][program_build.PLATFORM]
-    assert program["url"] == f"http://127.0.0.1:{program_try.PORT}/Luzarix-Browser-99.0.0-setup.exe"
+def test_the_trial_announces_the_files_beside_it(tmp_path: Path):
+    for name in program_files.names("99.0.0"):
+        (tmp_path / name).write_bytes(name.encode())
+    updates = program_build.trial_updates(tmp_path, "99.0.0", program_running.ENDPOINT, SEED)
+    base = f"http://127.0.0.1:{program_running.PORT}"
+    installed, unpacked = updates["platforms"]["windows-x86_64"], updates["platforms"]["windows-x86_64-portable"]
+    assert installed["url"] == f"{base}/Luzarix-Browser-99.0.0-setup.exe"
+    assert unpacked["url"] == f"{base}/Luzarix-Browser-99.0.0-portable.zip"
     public = program_key.raw_public(program_key.update_key(SEED))
-    assert program_key.signed_version(public, program["signature"], b"MZ") == updates["version"] == "99.0.0"
+    assert program_files.problems(updates["platforms"], tmp_path, "99.0.0", base, public) == []
+    (tmp_path / "Luzarix-Browser-99.0.0-portable.zip").write_bytes(b"another")
+    assert "does not hold" in program_files.problems(updates["platforms"], tmp_path, "99.0.0", base, public)[0]
+    assert "does not announce" in program_files.problems({}, tmp_path, "99.0.0", base, public)[0]
+
+
+def test_an_archive_has_one_folder_with_the_programs_and_the_place_of_the_data(tmp_path: Path):
+    manager = tmp_path / "luzarix-browser-manager.exe"
+    programs = [tmp_path / f"{name}.exe" for name in program_build.PROGRAMS]
+    for program in (manager, *programs):
+        program.write_bytes(program.name.encode())
+    portable, command_line = program_archives.build(tmp_path, "0.2.0", manager, programs)
+    assert [portable.name, command_line.name] == program_files.names("0.2.0")[1:]
+    own = ["LICENSE.txt", "Luzarix Browser Data/README.txt", "NOTICE.txt", "README.txt", "lb-mcp.exe", "lbctl.exe", "lbd.exe"]
+    with zipfile.ZipFile(portable) as opened, zipfile.ZipFile(command_line) as other:
+        assert sorted(opened.namelist()) == [f"Luzarix Browser/{name}" for name in sorted([*own, "Luzarix Browser.exe"])]
+        assert sorted(other.namelist()) == [f"Luzarix Browser/{name}" for name in own]
+        assert opened.read("Luzarix Browser/Luzarix Browser.exe") == b"luzarix-browser-manager.exe"
+        assert b"0.2.0, portable\r\n" in opened.read("Luzarix Browser/README.txt")
+
+
+def test_the_programs_look_for_the_names_the_archives_have():
+    paths = (program_version.REPO / "service/crates/platform/lb-platform/src/paths.rs").read_text(encoding="utf-8")
+    assert f'PORTABLE_FOLDER: &str = "{program_archives.DATA}"' in paths
+    updates = (program_build.MANAGER / "src-tauri/src/program/updates.rs").read_text(encoding="utf-8")
+    assert f'ARCHIVE: &str = "{program_files.UNPACKED}"' in updates
 
 
 def test_programs_look_where_releases_put_their_updates():
@@ -92,8 +124,9 @@ def test_programs_look_where_releases_put_their_updates():
 
 def test_the_trial_refuses_to_run_outside_a_github_job(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
-    with pytest.raises(SystemExit, match="temporary machine"):
-        program_try.main(["install", "."])
+    for trial, arguments in ((program_try, ["install", "."]), (program_try_archives, ["run", "."])):
+        with pytest.raises(SystemExit, match="temporary machine"):
+            trial.main(arguments)
 
 
 def test_the_installer_names_the_same_texts_in_every_language():

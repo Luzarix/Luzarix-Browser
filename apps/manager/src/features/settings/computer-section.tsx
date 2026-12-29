@@ -3,6 +3,7 @@ import { Monitor } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { LANGUAGE_FLAGS, LANGUAGE_NAMES, LANGUAGES } from "@/i18n/catalog";
 import { serviceApi } from "@/shared/api/service";
+import { useProgram } from "@/shared/lib/use-program";
 import { Card } from "@/shared/ui/card";
 import { CopyText } from "@/shared/ui/copy-text";
 import { Flag } from "@/shared/ui/flag";
@@ -37,12 +38,13 @@ const LANGUAGE_OPTIONS = LANGUAGES.map((value) => ({ value, label: LANGUAGE_NAME
 export function ComputerSection() {
   const { t, language, setLanguage } = useI18n();
   const { dataDir, code } = useComputer();
+  const portable = useProgram().view?.portable;
   return (
     <Card lit icon={Monitor} title={t("settings.computer")}>
       <Line label={t("settings.language")}>
         <Segmented value={language} onChange={setLanguage} options={LANGUAGE_OPTIONS} className="w-60" />
       </Line>
-      <Line label={t("settings.data_dir")} hint={t("settings.data_dir_hint")}>
+      <Line label={t("settings.data_dir")} hint={t(portable ? "settings.data_dir_portable" : "settings.data_dir_hint")}>
         {dataDir ? <CopyText text={dataDir} /> : <span className="text-[13px] text-text-3">…</span>}
       </Line>
       <Line label={t("settings.recipient_code")} hint={t("settings.recipient_code_hint")}>

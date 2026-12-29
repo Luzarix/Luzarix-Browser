@@ -18,10 +18,10 @@ sys.path.insert(0, str(REPO / "engine" / "build"))
 
 import ci_channel as channel  # noqa: E402
 import ci_release as engine_release  # noqa: E402
+import program_files  # noqa: E402
 import program_key  # noqa: E402
 from ci_github import Release  # noqa: E402
 from common import read_json, sha256_file, write_json  # noqa: E402
-from program_build import PLATFORM, installer_name  # noqa: E402
 from signing import verify  # noqa: E402
 
 SCHEMA = REPO / "docs" / "reference" / "engines.schema.json"
@@ -49,11 +49,10 @@ def release_keys(rehearsal: bool) -> Keys:
     return Keys(seed, (public,), program_key.published_public())
 
 
-def program_part(installer: Path, version: str, url: str, notes: str, seed: bytes) -> dict:
+def program_part(folder: Path, version: str, base: str, notes: str, seed: bytes) -> dict:
     """What Tauri's updater reads; it passes over members it does not know."""
-    signature = program_key.signature_text(program_key.update_key(seed), installer.read_bytes(), installer.name, version)
     return {"version": version, "notes": notes, "pub_date": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "platforms": {PLATFORM: {"signature": signature, "url": url}}}
+            "platforms": program_files.platforms(folder, version, base, seed)}
 
 
 def files_of_versions(listed: list[Release]) -> dict[str, str]:
@@ -107,11 +106,9 @@ def problems(out: Path, version: str, base: str, keys: Keys, listed: list[Releas
     contract = {**read_json(SCHEMA)}
     validator = jsonschema.Draft202012Validator({"$defs": contract["$defs"], "$ref": "#/$defs/ReleaseUpdates"})
     found += [f"{channel.UPDATES_FILE}: {error.message[:200]}" for error in validator.iter_errors(updates)]
-    program, installer = updates["platforms"][PLATFORM], out / installer_name(version)
-    if (updates["version"], program["url"]) != (version, f"{base}/{installer.name}") or not installer.exists():
+    if updates["version"] != version:
         found.append(f"{channel.UPDATES_FILE} does not announce this release")
-    elif program_key.signed_version(keys.program, program["signature"], installer.read_bytes()) != version:
-        found.append(f"the signature of {installer.name} does not hold for version {version}")
+    found += program_files.problems(updates["platforms"], out, version, base, keys.program)
     released = {asset.url: asset for release in listed if not release.draft for asset in release.assets}
     for manifest in updates["engine"]["manifests"]:
         name = f"engine {manifest['version']}-lb{manifest['build']}"

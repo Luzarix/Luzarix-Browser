@@ -42,7 +42,7 @@ the answer as it is (`docs/reference/api.md`).
 
 | Variable | Effect |
 |---|---|
-| `LB_DATA_DIR` | The data folder (default `%LOCALAPPDATA%\Luzarix Browser`, `~/Library/Application Support/Luzarix Browser`). |
+| `LB_DATA_DIR` | The data folder (default: `Luzarix Browser Data` beside `lbd` when it is there, else `%LOCALAPPDATA%\Luzarix Browser`, `~/Library/Application Support/Luzarix Browser`). |
 | `LB_API_ENDPOINT` | Another API endpoint (a second service for development, tests). |
 | `LB_LBD` | The `lbd` executable a client starts (default: `lbd` next to the client). |
 | `LB_ENGINE_EXECUTABLE` | One engine executable for every profile (development: the local build or `lb-fake-engine`). |

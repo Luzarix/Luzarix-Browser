@@ -3,6 +3,7 @@
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
+use super::copy;
 use super::preferences::{self, Preferences, UpdateMode};
 use super::updates::{ProgramUpdates, Stage, has_key};
 use crate::error::{AppError, AppResult};
@@ -11,6 +12,8 @@ use crate::error::{AppError, AppResult};
 #[derive(Debug, Clone, Serialize)]
 pub struct ProgramView {
     version: &'static str,
+    /// Whether everything is kept beside the program.
+    portable: bool,
     preferences: Preferences,
     update: Stage,
 }
@@ -25,6 +28,7 @@ pub fn program_info(app: AppHandle, updates: tauri::State<'_, ProgramUpdates>) -
     };
     ProgramView {
         version: env!("CARGO_PKG_VERSION"),
+        portable: copy::is_portable(),
         preferences: preferences::read(),
         update,
     }
@@ -57,6 +61,6 @@ pub async fn program_download(app: AppHandle) {
 
 /// Installs the downloaded version now and opens the manager again.
 #[tauri::command]
-pub fn program_install(updates: tauri::State<'_, ProgramUpdates>) {
-    updates.install(true);
+pub fn program_install(app: AppHandle, updates: tauri::State<'_, ProgramUpdates>) {
+    updates.install(&app, true);
 }

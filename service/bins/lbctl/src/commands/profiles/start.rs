@@ -13,6 +13,9 @@ pub(crate) struct StartArgs {
     /// Window mode (`offscreen`, `visible`).
     #[arg(long)]
     pub(crate) window: Option<String>,
+    /// Come back when the profile runs (the first start also downloads the engine), or with the reason why it does not.
+    #[arg(long)]
+    pub(crate) wait: bool,
 }
 
 impl StartArgs {

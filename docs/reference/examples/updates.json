@@ -6,6 +6,10 @@
     "windows-x86_64": {
       "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IC4uLg==",
       "url": "https://example.invalid/releases/download/v0.2.0/Luzarix-Browser-0.2.0-setup.exe"
+    },
+    "windows-x86_64-portable": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IC4uLg==",
+      "url": "https://example.invalid/releases/download/v0.2.0/Luzarix-Browser-0.2.0-portable.zip"
     }
   },
   "engine": {

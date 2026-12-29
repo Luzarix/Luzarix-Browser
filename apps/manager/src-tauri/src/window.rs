@@ -2,6 +2,8 @@
 
 use tauri::{AppHandle, WebviewWindowBuilder};
 
+use crate::program::copy;
+
 /// Debug builds only: the DevTools port of the window's web view (tests drive the interface through it); `0` turns it
 /// off. 9344, because 9333 is often taken by remote desktop tools.
 pub const DEBUG_PORT_VARIABLE: &str = "LUZARIX_BROWSER_MANAGER_DEBUG_PORT";
@@ -59,6 +61,10 @@ pub fn open_main(app: &AppHandle) -> tauri::Result<()> {
 pub fn with_web_options<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
     builder: WebviewWindowBuilder<'a, R, M>,
 ) -> WebviewWindowBuilder<'a, R, M> {
+    let builder = match copy::web_folder() {
+        Some(folder) => builder.data_directory(folder),
+        None => builder,
+    };
     match debug_port() {
         Some(port) => builder.additional_browser_args(&format!(
             "{DEFAULT_BROWSER_ARGS} --remote-debugging-port={port}"

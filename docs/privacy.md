@@ -2,7 +2,7 @@
 
 The project has no server of its own, no accounts and no telemetry. We do not learn who uses the program, which profiles
 there are or what they open. Profiles, passwords, cookies and logs stay in the data folder of the computer
-(`%LOCALAPPDATA%\Luzarix Browser`). The sites a profile opens see what its user shows them.
+(`%LOCALAPPDATA%\Luzarix Browser`; of a [portable copy](guides/portable.md) in its own folder). The sites a profile opens see what its user shows them.
 
 The program makes the following connections by itself. The other side learns the address the request comes from and what
 is listed here.

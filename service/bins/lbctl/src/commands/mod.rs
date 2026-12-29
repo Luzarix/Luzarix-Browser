@@ -85,6 +85,11 @@ pub(crate) enum Command {
 }
 
 impl Command {
+    /// Whether the command goes on until the profile it starts runs.
+    pub(crate) fn waits(&self) -> bool {
+        matches!(self, Command::Profiles(profiles::ProfileCommand::Start(args)) if args.wait)
+    }
+
     /// The API method and params of the command.
     pub(crate) fn request(&self) -> (&'static str, Value) {
         match self {

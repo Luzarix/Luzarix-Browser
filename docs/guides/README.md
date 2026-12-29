@@ -7,6 +7,7 @@ their guide in [First steps](first-steps.md).
 | Guide | About |
 |---|---|
 | [Quick start](quickstart.md) | Make a profile, start it, open and read a page |
+| [Without the manager](command-line.md) | The archive with the service and the command line, alone or inside your product |
 | [Profiles](profiles.md) | Create, lock values, generate again, keyboards and places |
 | [Proxies](proxies.md) | Import, check, rotate, what goes through the proxy, the leak check |
 | [Frames](frames.md) | Shared memory, GPU textures, video, the cursor and popups |

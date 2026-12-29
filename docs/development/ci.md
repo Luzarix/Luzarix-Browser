@@ -17,7 +17,7 @@ works, how it protects itself, and what to do once to switch it on.
 | `engine-supervisor` | every half hour and after every build run | Starts the next job of a chain that died on the way. |
 | `chrome-watch` | every six hours | Moves the engine to every new stable Chrome as soon as most people have it. |
 | `launch-watch` | every day | Opens an issue when Google has switched a feature for every Chrome that the engine does not carry yet. |
-| `program-build` | part of `release`; a push that changes how the installer is made; by hand | Builds the installer of the program ([installer.md](installer.md)), asks Microsoft Defender about it, installs, updates and removes it on the temporary machine, keeps it as the artifact `program`. |
+| `program-build` | part of `release`; a push that changes how the installer is made; by hand | Builds the installer and the archives of the program ([installer.md](installer.md)), asks Microsoft Defender about them, installs, unpacks, updates and removes them on the temporary machine, keeps them as the artifact `program`. |
 | `manager-ui` | a push that changes the manager; by hand | Opens the manager's real windows on the machine's desktop with the fake engine and runs every script of `apps/manager/tests/ui/`; pictures of the screen in the artifact `manager-ui`. |
 | `runner-probe` | by hand | Measures a runner image: drives, cores, memory. |
 
@@ -26,7 +26,7 @@ anybody's computer: it is thrown away when the job ends.
 
 ## A release
 
-A version is one release on GitHub: `v0.1.1` with the installer, the engine package and its symbols when the version
+A version is one release on GitHub: `v0.1.1` with the installer, the two archives, the engine package and its symbols when the version
 brings another engine, and `updates.json`, which installed programs read
 ([ADR 0025](adr/0025-one-release-for-a-version.md)).
 
@@ -38,7 +38,7 @@ brings another engine, and `updates.json`, which installed programs read
    does everything with a key of the moment, up to a draft that nobody else sees and that it deletes again.
 4. `gh variable set LB_PUBLISH_RELEASES --body true`, the same run with `publish`, and the variable back to `false`.
 
-The run settles the version and the changelog, builds and tries the installer, signs, looks at the files as an installed
+The run settles the version and the changelog, builds and tries the installer and the archives, signs, looks at the files as an installed
 program does, lays them on GitHub as a draft and compares them there. Only then the release is shown, as the latest one,
 and the commit "Luzarix Browser 0.1.1" (version and changelog) goes into the default branch. A run that fails leaves
 nothing; start it again.

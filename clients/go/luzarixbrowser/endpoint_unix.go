@@ -15,6 +15,9 @@ func userEndpoint() (string, error) {
 	return filepath.Join(dataDir(), "lbd.sock"), nil
 }
 
+// portableEndpoint is the Unix socket in the data folder of a portable copy.
+func portableEndpoint(data string) (string, error) { return filepath.Join(data, "lbd.sock"), nil }
+
 // dial connects once; the error says nothing listens.
 func dial(ctx context.Context, address string) (net.Conn, error) {
 	dialer := net.Dialer{Timeout: 200 * time.Millisecond}

@@ -3,53 +3,31 @@ user, so it refuses to run anywhere else.
 
 Usage: python ci/program_try.py install <folder>          installs, looks at what is there, removes
        python ci/program_try.py update <older> <newer>    installs the older, lets it update itself, removes
-The folders are outputs of `ci/program_build.py`; those of `update` are built with `--trial` (`ENDPOINT` here).
+The folders are outputs of `ci/program_build.py`; those of `update` are built with `--trial` (`program_running.ENDPOINT`).
 """
 
 from __future__ import annotations
 
-import functools
-import http.server
 import json
 import os
 import subprocess
 import sys
-import threading
-import time
 import winreg
-from collections.abc import Callable
 from pathlib import Path
 
 import program_windows
 from program_build import UPDATES
+from program_running import Program, close, downloads, expect, only_on_a_temporary_machine, serve, wait_for
 
-PORT = 8765
-ENDPOINT = f"http://127.0.0.1:{PORT}/{UPDATES}"
 PRODUCT = "Luzarix Browser"
 UNINSTALL = rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{PRODUCT}"
-PROGRAM = Path(os.environ.get("LOCALAPPDATA", ".")) / "Programs" / PRODUCT
-DATA = Path(os.environ.get("LOCALAPPDATA", ".")) / PRODUCT
 MANAGER = "luzarix-browser-manager.exe"
+PROGRAM = Path(os.environ.get("LOCALAPPDATA", ".")) / "Programs" / PRODUCT
+INSTALLED = Program(PROGRAM, MANAGER)
+DATA = Path(os.environ.get("LOCALAPPDATA", ".")) / PRODUCT
 FILES = (MANAGER, "lbd.exe", "lbctl.exe", "lb-mcp.exe", "uninstall.exe")
 PROFILE = "Kept over the update"
 INSTALLER = PRODUCT + "-{}-installer.exe"   # the name Tauri's updater gives the downloaded one
-
-
-def wait_for(what: str, condition: Callable[[], object], seconds: float = 60) -> object:
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
-        found = condition()
-        if found:
-            print(f"ok: {what}", flush=True)
-            return found
-        time.sleep(0.5)
-    raise SystemExit(f"FAILED: {what} (not within {seconds:.0f} s)")
-
-
-def expect(what: str, holds: object) -> None:
-    if not holds:
-        raise SystemExit(f"FAILED: {what}")
-    print(f"ok: {what}", flush=True)
 
 
 def registry(path: str, name: str = "") -> str | None:
@@ -62,18 +40,6 @@ def registry(path: str, name: str = "") -> str | None:
 
 def installed_version() -> str | None:
     return registry(UNINSTALL, "DisplayVersion")
-
-
-def lbctl(*arguments: str) -> dict | list | None:
-    """The API answer of a service that runs already; `None` when none does."""
-    done = subprocess.run([str(PROGRAM / "lbctl.exe"), "--no-start", "--json", *arguments], capture_output=True,
-                          encoding="utf-8", timeout=60)
-    return json.loads(done.stdout) if done.returncode == 0 else None
-
-
-def service_version() -> str | None:
-    info = lbctl("service", "info")
-    return info["version"] if info else None
 
 
 def install(folder: Path) -> None:
@@ -97,42 +63,11 @@ def remove() -> None:
     expect("the profiles are kept", DATA.is_dir() and any(DATA.iterdir()))
 
 
-def start_manager() -> subprocess.Popen:
-    manager = subprocess.Popen([str(PROGRAM / MANAGER)], cwd=PROGRAM)
-    wait_for("the manager opens its window", lambda: program_windows.windows(manager.pid), 90)
-    wait_for("the manager starts the service", service_version, 60)
-    return manager
-
-
-def close_manager(manager: subprocess.Popen) -> None:
-    program_windows.close(manager.pid)
-    manager.wait(60)
-
-
-class Releases(http.server.SimpleHTTPRequestHandler):
-    """The folder of the newer version, as the release page would serve it."""
-
-    served: list[str] = []
-
-    def do_GET(self) -> None:  # noqa: N802
-        super().do_GET()
-        self.served.append(self.path.rsplit("/", 1)[-1])
-
-    def log_message(self, *_: object) -> None:
-        pass
-
-
-def serve(folder: Path) -> None:
-    handler = functools.partial(Releases, directory=str(folder))
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-
-
 def try_install(folder: Path) -> None:
     install(folder)
-    manager = start_manager()
-    expect("the service is the installed one", service_version() == installed_version())
-    close_manager(manager)
+    manager = INSTALLED.start()
+    expect("the service is the installed one", INSTALLED.service_version() == installed_version())
+    close(manager)
     remove()
 
 
@@ -143,25 +78,23 @@ def try_update(older: Path, newer: Path) -> None:
     before = installed_version()
     expect(f"{version} is newer than {before}", version != before)
     serve(newer)
-    manager = start_manager()
-    expect("a profile is created", lbctl("profiles", "create", PROFILE))
-    wait_for("the manager downloads the update by itself", lambda: installer in Releases.served, 120)
-    time.sleep(5)   # the signature of the file is checked after the download
+    manager = INSTALLED.start()
+    expect("a profile is created", INSTALLED.lbctl("profiles", "create", PROFILE))
+    downloads(installer)
     expect("nothing is installed while the manager runs", installed_version() == before)
-    close_manager(manager)
+    close(manager)
     wait_for("the update is installed when the manager closes", lambda: installed_version() == version, 120)
     wait_for("the installer has ended", lambda: not program_windows.processes(INSTALLER.format(version)), 60)
-    expect("the older service went on through the update", service_version() == before)
-    manager = start_manager()
-    wait_for("the older service gives way to the new one", lambda: service_version() == version, 60)
-    expect("the profile is still there", PROFILE in json.dumps(lbctl("profiles", "list")))
-    close_manager(manager)
+    expect("the older service went on through the update", INSTALLED.service_version() == before)
+    manager = INSTALLED.start()
+    wait_for("the older service gives way to the new one", lambda: INSTALLED.service_version() == version, 60)
+    expect("the profile is still there", PROFILE in json.dumps(INSTALLED.lbctl("profiles", "list")))
+    close(manager)
     remove()
 
 
 def main(arguments: list[str]) -> int:
-    if os.environ.get("GITHUB_ACTIONS") != "true":
-        raise SystemExit("this installs programs: only on the temporary machine of a GitHub job")
+    only_on_a_temporary_machine()
     folders = [Path(argument).resolve() for argument in arguments[1:]]
     if arguments[:1] == ["install"] and len(folders) == 1:
         try_install(*folders)

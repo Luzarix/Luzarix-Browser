@@ -1,6 +1,6 @@
 [package]
 name = "luzarix-browser-manager"
-version = "0.1.1"
+version = "0.1.2"
 description = "Luzarix Browser Manager: create, start and watch browser profiles of the lbd service."
 edition = "2024"
 rust-version = "1.100"
@@ -36,6 +36,10 @@ tauri-plugin-updater = { version = "2.14.1", default-features = false, features 
 tauri-plugin-single-instance = "2.5.5"
 # The system's "choose a file or a folder" window (called from Rust only: the web interface has no permission for it).
 tauri-plugin-dialog = { version = "2.9.0", default-features = false }
+# A message before there is a window, when Windows lacks what draws it (the dialog plugin needs a running application).
+rfd = { version = "0.18.0", default-features = false }
+# The archive an unpacked copy is updated with.
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"

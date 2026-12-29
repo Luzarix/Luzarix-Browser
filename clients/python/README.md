@@ -34,7 +34,8 @@ with Client.connect(events=["profile.*", "page.*"]) as browser:
 - **`AsyncClient`** is the same for asyncio programs (`await AsyncClient.connect(...)`, `await client.profiles.list()`).
 - **The service starts on demand**: with no `lbd` listening, `connect()` starts it (found by `LB_LBD`, on the PATH or
   as the installed program) and waits up to 10 s. `connect(start_service=False)` raises `ServiceUnavailable` instead.
-- `LB_API_ENDPOINT` names another endpoint (a second service for development); `connect(endpoint=...)` too.
+- `LB_API_ENDPOINT` names another endpoint (a second service for development); `connect(endpoint=...)` too. `LB_LBD` with
+  the `lbd` of a [portable copy](../../docs/guides/portable.md) means the service of that copy.
 
 - **Frames** of a page, straight from shared memory (Windows): `FrameRing(name).read(timeout)` gives the newest picture
   as bytes (B, G, R, X) with the rectangles that changed, or as a numpy array when numpy is there. The reader takes a

@@ -16,6 +16,8 @@ You need Windows 10 or 11 on a 64-bit PC and about 2 GB of free space.
    unsigned programs and has no exception for a single one, so Luzarix Browser cannot be installed on that computer for
    now. You find the setting in Windows Security under "App & browser control".
 
+There is also a [portable copy](portable.md): an archive to unpack, which keeps everything in its own folder.
+
 After the installation the manager opens and downloads the browser engine (about 210 MB). The title bar shows how far it
 is; point at it for the details. You can go on meanwhile: a profile you start now waits and opens by itself. Google's
 Widevine module for protected video is downloaded the first time it is needed.

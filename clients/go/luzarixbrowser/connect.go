@@ -6,11 +6,13 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"time"
 )
 
 const (
 	productFolder    = "Luzarix Browser"
+	portableFolder   = "Luzarix Browser Data"
 	dataDirVariable  = "LB_DATA_DIR"
 	endpointVariable = "LB_API_ENDPOINT"
 	lbdVariable      = "LB_LBD"
@@ -32,12 +34,29 @@ type Options struct {
 	Token string
 }
 
-// APIEndpoint is where the service of the current user listens (LB_API_ENDPOINT moves it).
+// APIEndpoint is where the service of the current user listens (LB_API_ENDPOINT moves it). A portable copy of the
+// program has an endpoint of its own: it is meant when the `lbd` this client would start belongs to one.
 func APIEndpoint() (string, error) {
 	if explicit := os.Getenv(endpointVariable); explicit != "" {
 		return explicit, nil
 	}
+	if data := portableData(); data != "" {
+		return portableEndpoint(data)
+	}
 	return userEndpoint()
+}
+
+// portableData is the data folder beside the `lbd` this client would start, "" when its copy is not portable.
+func portableData() string {
+	program, err := lbdPath()
+	if err != nil || os.Getenv(dataDirVariable) != "" {
+		return ""
+	}
+	folder := filepath.Join(filepath.Dir(program), portableFolder)
+	if info, err := os.Stat(folder); err != nil || !info.IsDir() {
+		return ""
+	}
+	return folder
 }
 
 // lbdPath is the `lbd` to start: LB_LBD, else the one on the PATH, else the installed one.
