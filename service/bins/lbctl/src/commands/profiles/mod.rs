@@ -1,5 +1,6 @@
 //! `lbctl profiles ...`: one file per command.
 
+mod cdp;
 mod check_leaks;
 mod create;
 mod delete;
@@ -32,6 +33,8 @@ pub(crate) enum ProfileCommand {
     Stop(stop::StopArgs),
     /// End a profile's engine at once.
     Kill(kill::KillArgs),
+    /// The address for Playwright, Puppeteer and other clients of the Chrome DevTools Protocol.
+    Cdp(cdp::CdpArgs),
     /// Look for ways past the route of a running profile.
     CheckLeaks(check_leaks::CheckLeaksArgs),
     /// Delete a profile and its data.
@@ -58,6 +61,7 @@ impl ProfileCommand {
             ProfileCommand::Start(args) => args.request(),
             ProfileCommand::Stop(args) => args.request(),
             ProfileCommand::Kill(args) => args.request(),
+            ProfileCommand::Cdp(args) => args.request(),
             ProfileCommand::CheckLeaks(args) => args.request(),
             ProfileCommand::Delete(args) => args.request(),
             ProfileCommand::Export(args) => args.request(),

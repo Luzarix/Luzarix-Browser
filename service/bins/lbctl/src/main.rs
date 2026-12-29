@@ -1,11 +1,12 @@
 //! `lbctl`: every command is one call of the service API; `--json` prints the answer as it is. `frames open` stays
 //! until Ctrl+C: a frame delivery ends with the connection that opened it. `network log` stays too and prints the
-//! requests as they come, one line each.
+//! requests as they come, one line each. `profiles start --wait` answers when the profile runs.
 
 #![forbid(unsafe_code)]
 
 mod commands;
 mod output;
+mod wait;
 
 use clap::Parser;
 
@@ -30,6 +31,7 @@ async fn main() -> std::process::ExitCode {
     let (method, params) = cli.command.request();
     let followed: &[&str] = match method {
         "network.log.subscribe" => &["network.request"],
+        _ if cli.command.waits() => &[wait::STATE],
         _ => &[],
     };
     let mut api = match lb_api_client::connect(&client, followed, !cli.no_start).await {
@@ -39,8 +41,12 @@ async fn main() -> std::process::ExitCode {
             return std::process::ExitCode::from(2);
         }
     };
-    match api.raw(method, params).await {
-        Ok(_) if !followed.is_empty() => {
+    let mut answer = api.raw(method, params).await.map_err(|e| e.to_string());
+    if let (true, Ok(started)) = (cli.command.waits(), &answer) {
+        answer = wait::running(&mut api, started).await;
+    }
+    match answer {
+        Ok(_) if method == "network.log.subscribe" => {
             follow(&mut api, cli.json).await;
             std::process::ExitCode::SUCCESS
         }
