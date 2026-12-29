@@ -46,9 +46,13 @@ and a control port that any program on the computer can reach.
 
 - **`tor` as a separate program.** It is the reference and gets repairs first. The reasons against it are above; a
   process for every country, a program to download and to check, and a file of settings come on top.
+- **A part that is downloaded when it is needed.** The installer would be 3 MB smaller, next to an engine of 210 MB. In
+  return there would be a second program, a channel to it that nothing else may use, versions that have to fit and one
+  more signature. A profile that does not go through Tor pays nothing now either: the client is made for the first one
+  that does.
 - **`.onion` sites.** A page could tell from one lookup that the browser is not Chrome. Tor Browser is made for them.
 - **Bridges, for networks that block Tor.** They need programs of their own that disguise the connection. They can come
-  later: the client knows how to use them.
+  later, downloaded when they are needed: the client knows how to use them.
 
 ## Consequences
 
