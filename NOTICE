@@ -66,3 +66,6 @@ Third-party components are listed below as they are added, each with its licence
   (https://github.com/talkjs/country-flag-emoji-polyfill), Copyright TalkJS, licensed under the MIT License; its
   pictures are Twemoji (https://github.com/twitter/twemoji), Copyright Twitter, Inc and other contributors, licensed
   under CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/), used unchanged.
+- The word "chromium" in the pictures product_logo_name_22*.png, product_logo.png and product_logo_white.png below
+  brand/engine/ is taken from the pictures of the same names of Chromium (https://chromium.googlesource.com/chromium/src,
+  tag 159.0.8154.58), Copyright The Chromium Authors, licensed under the BSD 3-Clause License.

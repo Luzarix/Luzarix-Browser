@@ -12,6 +12,8 @@ on:
     paths:
       - .github/workflows/program-build.yml
       - .github/actions/program-env/**
+      - brand/**
+      - ci/brand.py
       - ci/program_*.py
       - ci/virus_check.py
       - apps/manager/src-tauri/installer/**
