@@ -72,7 +72,8 @@ fn background(service: &Arc<Service>) -> Vec<tokio::task::JoinHandle<()>> {
 }
 
 async fn run() -> std::io::Result<()> {
-    let data = lb_platform::paths::data_dir()?;
+    let folder = lb_platform::paths::data_folder()?;
+    let data = folder.path;
     let Some(_instance) = lb_platform::single_instance::acquire(&data.join("lbd.lock"))? else {
         eprintln!("lbd: another copy runs for this user");
         return Ok(());
@@ -81,8 +82,13 @@ async fn run() -> std::io::Result<()> {
     std::fs::write(data.join("lbd.pid"), std::process::id().to_string())?;
     lb_diag::logging::init(&data.join("logs"), "lbd", "info")?;
     let events = Arc::new(EventHub::default());
-    let (service, problems) = Service::open(StoreLayout::new(&data), events.clone())
-        .map_err(|e| std::io::Error::other(e.message))?;
+    let layout = if folder.portable {
+        StoreLayout::portable(&data)
+    } else {
+        StoreLayout::new(&data)
+    };
+    let (service, problems) =
+        Service::open(layout, events.clone()).map_err(|e| std::io::Error::other(e.message))?;
     for problem in problems {
         tracing::warn!(%problem, "while opening the data folder");
     }
@@ -95,7 +101,7 @@ async fn run() -> std::io::Result<()> {
     if let Err(problem) = lb_platform::precedence::go_before_ordinary_programs() {
         tracing::warn!(%problem, "the profiles' network waits its turn like any program");
     }
-    tracing::info!(data = %data.display(), "lbd started");
+    tracing::info!(data = %data.display(), portable = folder.portable, "lbd started");
     end_with_the_session(&service);
     let serving = {
         let server = server.clone();
@@ -103,7 +109,7 @@ async fn run() -> std::io::Result<()> {
     };
     lb_service::remote_access::open(&service, server.clone()).await;
     let loops = background(&service);
-    quiet::until_done(&service, &server).await;
+    quiet::until_done(&service, &server, folder.portable).await;
     server.finish(LAST_ANSWERS).await;
     lb_service::remote_access::close(&service).await;
     for one in loops {

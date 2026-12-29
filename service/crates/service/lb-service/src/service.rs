@@ -138,6 +138,9 @@ impl Service {
             shutdown,
         };
         problems.extend(service.settle());
+        if let Err(problem) = service.secrets.settle() {
+            problems.push(format!("the secrets cannot be read here: {problem}"));
+        }
         Ok((Arc::new(service), problems))
     }
 

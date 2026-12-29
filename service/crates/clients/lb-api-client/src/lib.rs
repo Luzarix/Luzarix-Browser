@@ -7,4 +7,4 @@ mod client;
 mod start;
 
 pub use client::{ApiClient, CallError};
-pub use start::{CONNECT_TIMEOUT, LBD_VARIABLE, connect};
+pub use start::{CONNECT_TIMEOUT, LBD_VARIABLE, can_start_service, connect};

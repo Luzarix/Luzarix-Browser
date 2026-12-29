@@ -102,3 +102,41 @@ fn a_damaged_file_costs_only_the_last_change() {
         key.expose()
     );
 }
+
+/// Whether the user of this computer is needed to read the file.
+fn is_protected(layout: &StoreLayout) -> bool {
+    let raw = std::fs::read(layout.secrets()).expect("secrets.bin");
+    let previous = std::fs::read(layout.secrets().with_extension("bin.prev")).expect("its copy");
+    assert_eq!(raw, previous, "both copies are of one kind");
+    !raw.starts_with(b"luzarix-browser/secrets/portable/1\n")
+}
+
+#[test]
+fn a_portable_folder_opens_anywhere_and_data_moved_out_of_it_are_protected_again() {
+    let folder = scratch("secrets-portable");
+    let (installed, portable) = (
+        StoreLayout::new(&folder),
+        StoreLayout::portable(folder.clone()),
+    );
+    let id = ProfileId(uuid::Uuid::new_v4());
+    let secrets = SecretStore::new(installed.clone());
+    secrets.settle().expect("nothing to settle yet");
+    let key = secrets.profile_key(&id).expect("new key");
+    assert!(is_protected(&installed));
+
+    let carried = SecretStore::new(portable.clone());
+    carried.settle().expect("moved into a portable folder");
+    assert!(!is_protected(&portable));
+    assert_eq!(
+        carried.profile_key(&id).expect("same key").expose(),
+        key.expose()
+    );
+
+    let back = SecretStore::new(installed.clone());
+    back.settle().expect("moved out again");
+    assert!(is_protected(&installed));
+    assert_eq!(
+        back.profile_key(&id).expect("same key").expose(),
+        key.expose()
+    );
+}

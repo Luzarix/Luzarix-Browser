@@ -38,17 +38,25 @@ fn installed_lbd(local: &Path) -> Option<PathBuf> {
     program.is_file().then_some(program)
 }
 
-/// Connects to the service as `client` (`name/version`), listening to `events`; starts `lbd` when none runs.
+/// Whether there is an `lbd` that [`connect`] could start.
+pub fn can_start_service() -> bool {
+    lbd_path().is_file()
+}
+
+/// Connects to the service as `client` (`name/version`), listening to `events`; starts `lbd` when none runs. A portable
+/// copy of the program has a service of its own: the one of the `lbd` that would be started is meant.
 pub async fn connect(
     client: &str,
     events: &[&str],
     start_service: bool,
 ) -> std::io::Result<ApiClient> {
-    let endpoint = lb_platform::paths::api_endpoint()?;
+    let lbd = lbd_path();
+    let programs = lbd.parent().unwrap_or(&lbd);
+    let endpoint = lb_platform::paths::api_endpoint_of(programs)?;
     let stream = match lb_platform::pipe::connect(&endpoint, Duration::from_millis(200)).await {
         Ok(stream) => stream,
         Err(_) if start_service => {
-            lb_platform::detached::spawn_detached(&lbd_path())?;
+            lb_platform::detached::spawn_detached(&lbd)?;
             lb_platform::pipe::connect(&endpoint, CONNECT_TIMEOUT).await?
         }
         Err(error) => return Err(error),

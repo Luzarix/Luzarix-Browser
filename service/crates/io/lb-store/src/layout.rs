@@ -8,12 +8,29 @@ use lb_profile_schema::ProfileId;
 #[derive(Debug, Clone)]
 pub struct StoreLayout {
     root: PathBuf,
+    portable: bool,
 }
 
 impl StoreLayout {
     /// The layout of the data folder `root`.
     pub fn new(root: impl Into<PathBuf>) -> StoreLayout {
-        StoreLayout { root: root.into() }
+        StoreLayout {
+            root: root.into(),
+            portable: false,
+        }
+    }
+
+    /// The layout of a data folder that is carried from computer to computer (ADR 0028).
+    pub fn portable(root: impl Into<PathBuf>) -> StoreLayout {
+        StoreLayout {
+            portable: true,
+            ..StoreLayout::new(root)
+        }
+    }
+
+    /// Whether the folder has to open on any computer.
+    pub fn is_portable(&self) -> bool {
+        self.portable
     }
 
     /// The data folder.

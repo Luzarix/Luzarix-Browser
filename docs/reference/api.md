@@ -34,10 +34,15 @@ versions it speaks in `session.hello`; the service picks the highest common one 
   ([`frames.md`](frames.md)); screenshots, PDFs and exports are inline base64 up to the limit or written to a file
   (`to: {"file": "<path>"}`).
 - **Remote access** (WebSocket) is off until the user enables it: see [below](#remote-access).
+- **A portable copy** has a service of its own ([ADR 0028](../development/adr/0028-archives-beside-the-installer.md)):
+  while a folder `Luzarix Browser Data` lies beside `lbd`, the data are in it, and the pipe is
+  `\\.\pipe\luzarix-browser-<user SID>-<copy>`. `<copy>` is the first 16 hexadecimal digits of the SHA-256 of that folder's
+  path in UTF-8, the path as Windows stores it (`GetFinalPathNameByHandle` without `\\?\`). A client talks to the copy of
+  the `lbd` it would start. `LB_DATA_DIR` and `LB_API_ENDPOINT` go before this.
 - **Starting the service.** A client that finds no endpoint starts `lbd` (`LB_LBD`, the PATH, or the installed program
   in `%LOCALAPPDATA%\Programs\Luzarix Browser`) and retries for up to 10 s. A second `lbd` finds the endpoint taken and
   exits. The service exits after a quiet period (`idle_exit_minutes`, 5 by default) with no running profile and no
-  connected client, unless it listens to the network; when the user signs out or the computer shuts down, it stops the
+  connected client, unless it listens to the network, that of a portable copy after ten seconds; when the user signs out or the computer shuts down, it stops the
   running profiles cleanly first. Profiles keep running when their client disconnects.
 
 ## Remote access
