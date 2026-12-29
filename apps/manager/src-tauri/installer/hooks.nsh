@@ -43,6 +43,22 @@ FunctionEnd
   !insertmacro LuzarixMakeWayForAll
 !macroend
 
+; An update leaves the shortcuts alone, and Windows goes on showing the icon it remembers for them. It is told that each
+; one has changed (SHCNE_UPDATEITEM with a path: the only word a pinned one listens to on Windows 11), then that icons
+; have changed at all; the second call returns when both are delivered.
+!macro LuzarixIconChanged SHORTCUT
+  ${If} ${FileExists} "${SHORTCUT}"
+    System::Call 'shell32::SHChangeNotify(i 0x00002000, i 0x0005, w "${SHORTCUT}", p 0)'
+  ${EndIf}
+!macroend
+
+!macro NSIS_HOOK_POSTINSTALL
+  !insertmacro LuzarixIconChanged "$SMPROGRAMS\${PRODUCTNAME}.lnk"
+  !insertmacro LuzarixIconChanged "$DESKTOP\${PRODUCTNAME}.lnk"
+  !insertmacro LuzarixIconChanged "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\${PRODUCTNAME}.lnk"
+  !insertmacro UPDATEFILEASSOC
+!macroend
+
 ; The profiles are closed cleanly and stay in the data folder.
 !macro NSIS_HOOK_PREUNINSTALL
   ${If} ${FileExists} "$INSTDIR\lbctl.exe"

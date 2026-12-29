@@ -1,6 +1,6 @@
 """The pure rules of an engine release on GitHub (`docs/reference/engines.md`): names of tags and URLs, the next
 Luzarix build number of a Chromium version, the engine releases of `updates.json`, and the hash of everything that makes
-an engine (the series, the component, the build arguments and the pins), by which the nightly run knows that a new build
+an engine (the series, the component, the icons, the build arguments and the pins), by which the nightly run knows that a new build
 is due.
 """
 
@@ -15,6 +15,7 @@ UPDATES_FILE = "updates.json"
 MAX_MANIFESTS = 16   # how many engines stay on offer; the service reads up to 64
 INPUT_PATHS = ("CHROMIUM_VERSION", "UNGOOGLED_COMMIT", "UNGOOGLED_WINDOWS_COMMIT", "patches", "src", "build/gn_args",
                "profile-files.json")
+ICONS = "brand/engine"   # beside the engine's folder; a copy of the repository may lack it (`ci/brand.py`)
 PACKAGE = re.compile(r"^luzarix-browser-engine-(?P<version>\d+(?:\.\d+){3})-lb(?P<build>\d+)-windows-x86_64\.zip$")
 
 
@@ -81,10 +82,11 @@ def placed(manifest: dict, files: dict[str, str]) -> dict | None:
 def inputs_hash(engine: Path) -> str:
     """SHA-256 over the names and bytes of the files an engine is made of (line endings do not count)."""
     digest = hashlib.sha256()
-    for name in INPUT_PATHS:
-        base = engine / name
+    icons = engine.parent / ICONS
+    bases = [(engine, engine / name) for name in INPUT_PATHS] + ([(engine.parent, icons)] if icons.exists() else [])
+    for root, base in bases:
         files = sorted(p for p in base.rglob("*") if p.is_file()) if base.is_dir() else [base]
         for path in files:
-            digest.update(path.relative_to(engine).as_posix().encode("utf-8") + b"\0")
+            digest.update(path.relative_to(root).as_posix().encode("utf-8") + b"\0")
             digest.update(path.read_bytes().replace(b"\r\n", b"\n") + b"\0")
     return digest.hexdigest()

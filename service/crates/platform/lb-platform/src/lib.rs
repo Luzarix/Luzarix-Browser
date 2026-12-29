@@ -11,6 +11,7 @@
 //! - [`process_group`]: a group of processes that ends with its owner (job object / process group);
 //! - [`protect`]: data protection bound to the user (DPAPI / Keychain);
 //! - [`session_end`]: the end of the user's session (sign-out, restart), heard before the program is ended;
+//! - [`shell`]: what the desktop is told (new icons);
 //! - [`single_instance`]: one copy of a program per user;
 //! - [`sockets`]: the sockets processes hold, the addresses of this computer, a refusal taken at once, loops that serve
 //!   many clients.
@@ -30,6 +31,7 @@ pub mod process_group;
 pub mod protect;
 pub mod session_end;
 pub mod shared;
+pub mod shell;
 pub mod single_instance;
 pub mod sockets;
 

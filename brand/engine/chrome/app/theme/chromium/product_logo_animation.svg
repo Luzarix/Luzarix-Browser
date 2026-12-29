@@ -1,0 +1,27 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Luzarix Browser">
+  <defs>
+    <radialGradient id="apBg" cx=".22" cy="0" r="1.15"><stop offset="0" stop-color="#2E5BF0"/><stop offset=".42" stop-color="#12266E"/><stop offset="1" stop-color="#070B15"/></radialGradient>
+    <radialGradient id="apViolet" cx=".9" cy="1" r=".8"><stop offset="0" stop-color="#7B5CFF" stop-opacity=".55"/><stop offset="1" stop-color="#7B5CFF" stop-opacity="0"/></radialGradient>
+    <clipPath id="apClip"><rect width="1024" height="1024" rx="229.1"/></clipPath>
+    <linearGradient id="brPage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E5BF0"/><stop offset="1" stop-color="#0F2160"/></linearGradient>
+    <filter id="apGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5"/></filter>
+  </defs>
+  <g clip-path="url(#apClip)">
+    <rect width="1024" height="1024" fill="url(#apBg)"/>
+    <rect width="1024" height="1024" fill="url(#apViolet)"/>
+    <g transform="scale(10.24)">
+      <rect x="12.5" y="20.312" width="75" height="59.375" rx="9.375" fill="none" stroke="#35D0E6" stroke-width="5.6" opacity="0.5" filter="url(#apGlow)"/>
+      <rect x="12.5" y="20.312" width="75" height="59.375" rx="9.375" fill="#EDF2FF"/>
+      <rect x="17.188" y="23.438" width="18.75" height="6.25" rx="1.906" fill="#2E5BF0"/>
+      <rect x="40.625" y="23.438" width="18.75" height="6.25" rx="1.906" fill="#8FB0FF"/>
+      <rect x="64.062" y="23.438" width="18.75" height="6.25" rx="1.906" fill="#8FB0FF"/>
+      <rect x="15.625" y="32.812" width="68.75" height="43.75" rx="6.25" fill="url(#brPage)"/>
+      <rect x="32.812" y="37.5" width="9.375" height="9.375" rx="2.859" fill="#EDF2FF"/>
+      <rect x="32.812" y="50" width="9.375" height="9.375" rx="2.859" fill="#EDF2FF"/>
+      <rect x="32.812" y="62.5" width="9.375" height="9.375" rx="2.859" fill="#EDF2FF"/>
+      <rect x="45.312" y="62.5" width="9.375" height="9.375" rx="2.859" fill="#EDF2FF"/>
+      <rect x="58.594" y="63.281" width="7.812" height="7.812" rx="2.469" fill="#35D0E6" fill-opacity=".2" stroke="#35D0E6" stroke-width="1.562"/>
+    </g>
+  </g>
+  <rect x="1" y="1" width="1022" height="1022" rx="228.1" fill="none" stroke="#FFFFFF" stroke-opacity=".10" stroke-width="2"/>
+</svg>

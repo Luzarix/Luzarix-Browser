@@ -1,0 +1,15 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Browser">
+  <defs>
+    <radialGradient id="apBg" cx=".22" cy="0" r="1.15"><stop offset="0" stop-color="#6B7387"/><stop offset=".42" stop-color="#3F4656"/><stop offset="1" stop-color="#232833"/></radialGradient>
+    <clipPath id="apClip"><rect width="1024" height="1024" rx="229.1"/></clipPath>
+    <linearGradient id="brPage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#565E70"/><stop offset="1" stop-color="#343A47"/></linearGradient>
+  </defs>
+  <g clip-path="url(#apClip)">
+    <rect width="1024" height="1024" fill="url(#apBg)"/>
+    <g transform="scale(10.24)">
+      <rect x="8.333" y="16.667" width="83.333" height="62.5" rx="10.417" fill="#E9ECF2"/>
+      <rect x="12.5" y="33.333" width="75" height="41.667" rx="6.25" fill="url(#brPage)"/>
+    </g>
+  </g>
+  <rect x="1" y="1" width="1022" height="1022" rx="228.1" fill="none" stroke="#FFFFFF" stroke-opacity=".10" stroke-width="2"/>
+</svg>

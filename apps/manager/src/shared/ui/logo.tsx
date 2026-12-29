@@ -1,7 +1,7 @@
-import icon from "@/assets/luzarix-icon.svg";
+import icon from "@icons/logo.svg";
 import { cn } from "@/shared/lib/cn";
 
-/** The Luzarix app icon (a brand asset: see TRADEMARKS.md). */
+/** The program's icon, that of the build (`brand/README.md`). */
 export function Logo({ className }: { className?: string }) {
-  return <img src={icon} alt="" draggable={false} className={cn("size-6 rounded-[7px]", className)} />;
+  return <img src={icon} alt="" draggable={false} className={cn("size-6", className)} />;
 }
