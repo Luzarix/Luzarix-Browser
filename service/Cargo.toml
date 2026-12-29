@@ -92,6 +92,7 @@ rcgen = { version = "0.14.10", default-features = false, features = ["aws_lc_rs"
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
 ruzstd = "0.9.1"
 schemars = { version = "1.2.3", features = ["preserve_order", "uuid1"] }
+same-file = "1.0.6"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 socket2 = "0.6.5"
@@ -129,3 +130,7 @@ unwrap_used = "warn"
 lto = true
 codegen-units = 1
 strip = true
+
+# Arti's own crate asks a disk for what FAT32 and exFAT do not have (its first lines tell more).
+[patch.crates-io]
+fslock-guard = { path = "crates/platform/fslock-guard" }

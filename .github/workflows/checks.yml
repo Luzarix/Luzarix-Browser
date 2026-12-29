@@ -47,6 +47,10 @@ jobs:
             service
             apps/manager/src-tauri
           cache-directories: ${{ runner.temp }}/cargo-target
+      # People carry the portable version on USB sticks, which have no NTFS; the tests that keep files try such a disk too.
+      - name: A disk formatted as a USB stick
+        shell: pwsh
+        run: ./ci/stick.ps1
       - name: ci/check.ps1
         shell: pwsh
         run: ./ci/check.ps1

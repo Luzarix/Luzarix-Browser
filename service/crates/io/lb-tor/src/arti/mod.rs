@@ -5,6 +5,8 @@ mod circuit;
 mod exits;
 mod held;
 mod status;
+#[cfg(test)]
+mod tests;
 
 use std::path::PathBuf;
 use std::sync::Arc;

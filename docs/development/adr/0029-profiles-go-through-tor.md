@@ -60,6 +60,9 @@ and a control port that any program on the computer can reach.
 - A repair of the Tor client reaches users with a release of the program, not by itself.
 - Parts of `arti` that the service uses (circuits of its own, the list of relays) are marked experimental: an update of
   it may need work here. They are used in one place, `lb-tor/src/arti/`.
+- `arti` holds a lock on its folder with a crate that asks the disk for what FAT32 and exFAT do not have, so a portable
+  copy on a USB stick could not use Tor in 0.1.3. `service/crates/platform/fslock-guard` takes that crate's place. The
+  tests run on such a disk too: `ci/stick.ps1` attaches one on the hosted runner.
 - A version before this one refuses a profile that goes through Tor: it does not know the setting and would otherwise go
   out directly.
 - Tests bring a Tor network of their own (`lb_test_proxies::tor`): no test needs the real one.
