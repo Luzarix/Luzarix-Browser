@@ -1,0 +1,4 @@
+lbctl profiles create Worker --os windows --country DE
+lbctl profiles start Worker --window offscreen --wait
+lbctl profiles cdp Worker
+lbctl profiles stop Worker

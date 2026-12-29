@@ -67,6 +67,13 @@ fit together.
 
 The program and the engine update themselves; Settings has the options. Uninstalling keeps your profiles.
 
+Without an installer:
+
+- **`…-portable.zip`** - unpack it anywhere, on a USB stick too, and open `Luzarix Browser.exe`. Everything stays in its
+  folder ([guide](docs/guides/portable.md)).
+- **`…-cli.zip`** - for developers: the service, the command line and the MCP server without the manager
+  ([guide](docs/guides/command-line.md)).
+
 ## Use it from a program
 
 ```python
