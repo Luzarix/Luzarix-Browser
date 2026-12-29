@@ -25,7 +25,7 @@ MANAGER = "luzarix-browser-manager.exe"
 PROGRAM = Path(os.environ.get("LOCALAPPDATA", ".")) / "Programs" / PRODUCT
 INSTALLED = Program(PROGRAM, MANAGER)
 DATA = Path(os.environ.get("LOCALAPPDATA", ".")) / PRODUCT
-FILES = (MANAGER, "lbd.exe", "lbctl.exe", "lb-mcp.exe", "uninstall.exe")
+FILES = (MANAGER, "lbd.exe", "lbctl.exe", "lb-mcp.exe", "LICENSE.txt", "NOTICE.txt", "THIRD-PARTY.txt", "uninstall.exe")
 PROFILE = "Kept over the update"
 INSTALLER = PRODUCT + "-{}-installer.exe"   # the name Tauri's updater gives the downloaded one
 

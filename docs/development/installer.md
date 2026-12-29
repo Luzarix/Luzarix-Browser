@@ -108,6 +108,9 @@ runs, remove. `ci/program_try_archives.py`: start from a disk formatted as a USB
 nothing outside, move to another disk, update. The scripts install and start programs for the current user, so they
 refuse to run outside a GitHub job.
 
+`LICENSE.txt`, `NOTICE.txt` and `THIRD-PARTY.txt` lie beside the programs, in the archives too. The last one is written by
+`ci/third_party.py` in every build: the licence of every crate and every package that is built in.
+
 The icons are those of [`brand/`](../../brand/README.md) while the folder is there; the last lines of the build say which
 were taken. A manager built by hand has the neutral ones. To see it with the others, set `LB_ICONS` to the full path of
 `brand/manager` before the page is built.

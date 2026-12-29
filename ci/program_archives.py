@@ -9,12 +9,10 @@ import zipfile
 from pathlib import Path
 
 from program_files import command_line_name, portable_name
-from program_version import REPO
 
 TOP = "Luzarix Browser"
 DATA = "Luzarix Browser Data"
 MANAGER = "Luzarix Browser.exe"
-NOTICES = ("LICENSE", "NOTICE")
 GUIDE = "https://github.com/Luzarix/Luzarix-Browser/blob/main/docs/guides/portable.md"
 
 IN_DATA = """\
@@ -59,13 +57,11 @@ Guide: {guide}
 """
 
 
-def write(path: Path, version: str, text: str, programs: dict[str, Path]) -> Path:
-    """One archive: a folder with the programs, a word about them, the notices and the folder of the data."""
+def write(path: Path, version: str, text: str, files: dict[str, Path]) -> Path:
+    """One archive: a folder with the programs, the notices, a word about them and the folder of the data."""
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-        for name, program in programs.items():
-            archive.write(program, f"{TOP}/{name}")
-        for name in NOTICES:
-            archive.write(REPO / name, f"{TOP}/{name}.txt")
+        for name, file in files.items():
+            archive.write(file, f"{TOP}/{name}")
         archive.writestr(f"{TOP}/README.txt", _lines(text.format(version=version, guide=GUIDE)))
         archive.writestr(f"{TOP}/{DATA}/README.txt", _lines(IN_DATA))
     return path
@@ -76,8 +72,8 @@ def _lines(text: str) -> bytes:
     return text.replace("\n", "\r\n").encode("utf-8")
 
 
-def build(out: Path, version: str, manager: Path, programs: list[Path]) -> list[Path]:
+def build(out: Path, version: str, manager: Path, programs: list[Path], notices: dict[str, Path]) -> list[Path]:
     """Both archives in `out`; `programs` are those of the service."""
-    own = {program.name: program for program in programs}
+    own = {program.name: program for program in programs} | notices
     return [write(out / portable_name(version), version, PORTABLE, {MANAGER: manager, **own}),
             write(out / command_line_name(version), version, COMMAND_LINE, own)]
