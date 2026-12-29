@@ -1,0 +1,252 @@
+name: engine-check
+run-name: engine checks of the package of run ${{ inputs.package_run }}
+
+# The last part of an engine build: the package (artifact `engine-package` of a build run) is unpacked as a user gets it,
+# the engine checks of the `ci` profile run on it, it is compared with Google's Chrome (`fingerprint-check`: an engine
+# with a finding nobody answered is neither released nor merged), and Microsoft Defender is asked about it. An engine that
+# passes gets the artifact `engine-checked`, which the workflow `release` asks for. Called by `engine-build`; run by hand
+# to repeat it after a fix (the package is kept for 14 days; `sha` is the commit whose scripts should do it). With `only`
+# the named checks run `times` times on each of the three runners and nothing else happens: for a failure that comes now
+# and then.
+
+on:
+  workflow_call:
+    inputs:
+      package_run:
+        description: Run that holds the artifact engine-package
+        type: string
+        required: true
+      sha:
+        description: Commit the engine was built from
+        type: string
+        required: true
+      release:
+        description: Then release it as the next patch version (when publishing is switched on)
+        type: boolean
+        default: false
+      merge_branch:
+        description: Then merge this branch into the default branch
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      package_run:
+        description: Run that holds the artifact engine-package
+        required: true
+      sha:
+        description: Commit the engine was built from
+        required: true
+      release:
+        description: Then release it as the next patch version (when publishing is switched on)
+        type: boolean
+        default: false
+      merge_branch:
+        description: Then merge this branch into the default branch
+        type: boolean
+        default: false
+      only:
+        description: Run only these checks (names of engine_checks.py), and nothing else
+        default: ''
+      times:
+        description: How often each of them runs on each runner
+        default: '1'
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+env:
+  PACKAGE: C:/lb-package
+  ENGINE_UNPACKED: C:/lb-engine
+  CHECKS_OUT: C:/lb-checks
+  FINGERPRINT: C:/lb-fingerprint
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  # The checks take half an hour one after another, so three runners share them (`engine/build/check_parts.py`).
+  checks:
+    name: checks ${{ matrix.part }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+      - uses: ./.github/actions/engine-env
+      - name: Fetch the package
+        uses: actions/download-artifact@v8
+        with:
+          name: engine-package
+          path: ${{ env.PACKAGE }}
+          run-id: ${{ inputs.package_run }}
+          github-token: ${{ github.token }}
+      - name: Unpack the engine as a user gets it
+        shell: bash
+        run: 7z x -y -bso0 -bsp0 "-o$ENGINE_UNPACKED" "$PACKAGE"/luzarix-browser-engine-*-windows-x86_64.zip
+      - name: Engine checks
+        shell: bash
+        env:
+          ONLY: ${{ inputs.only }}
+          TIMES: ${{ inputs.times }}
+        run: |
+          read -ra only <<< "$ONLY"
+          which=(--part "${{ matrix.part }}/3")
+          [ -z "$ONLY" ] || which=(--only "${only[@]}" --times "$TIMES")
+          python engine/build/engine_checks.py --profile ci "${which[@]}" \
+            --exe "$ENGINE_UNPACKED/chrome.exe" --out "$CHECKS_OUT"
+      - name: Keep the results and logs of this part
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: engine-checks-${{ matrix.part }}
+          path: ${{ env.CHECKS_OUT }}
+          retention-days: 1
+          overwrite: true
+          if-no-files-found: ignore
+
+  fingerprint:
+    if: ${{ !inputs.only }}
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    uses: ./.github/workflows/fingerprint-check.yml
+    with:
+      package_run: ${{ inputs.package_run }}
+      sha: ${{ inputs.sha }}
+
+  # An engine the antivirus of Windows deletes starts nobody's profile.
+  antivirus:
+    if: ${{ !inputs.only }}
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+      - uses: ./.github/actions/engine-env
+      - name: Fetch the package
+        uses: actions/download-artifact@v8
+        with:
+          name: engine-package
+          path: ${{ env.PACKAGE }}
+          run-id: ${{ inputs.package_run }}
+          github-token: ${{ github.token }}
+      - name: Unpack the engine as a user gets it
+        shell: bash
+        run: 7z x -y -bso0 -bsp0 "-o$ENGINE_UNPACKED" "$PACKAGE"/luzarix-browser-engine-*-windows-x86_64.zip
+      - name: Ask Microsoft Defender about it
+        shell: bash
+        run: python ci/virus_check.py "$ENGINE_UNPACKED"
+
+  passed:
+    needs: [checks, fingerprint, antivirus]
+    # Failed checks are summed up and reported as well.
+    if: ${{ !cancelled() && !inputs.only }}
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch || github.ref_name }}   # a nightly run is on it
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0
+      - uses: ./.github/actions/engine-env
+      - name: Fetch the results of all parts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: engine-checks-*
+          path: ${{ env.CHECKS_OUT }}
+          merge-multiple: true
+      - name: Sum the checks up
+        shell: bash
+        run: |
+          mkdir -p "$CHECKS_OUT"
+          python engine/build/engine_checks.py --out "$CHECKS_OUT" --join
+      - name: Show the checks
+        if: always()
+        shell: bash
+        run: '[ -f "$CHECKS_OUT/summary.md" ] && cat "$CHECKS_OUT/summary.md" >> "$GITHUB_STEP_SUMMARY" || true'
+      - name: Keep the logs of the checks
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: engine-checks
+          path: ${{ env.CHECKS_OUT }}
+          retention-days: 14
+          overwrite: true
+          if-no-files-found: ignore
+      - name: Stop while a finding about fingerprints has no answer
+        id: fingerprint
+        if: needs.fingerprint.result != 'success'
+        shell: bash
+        run: |
+          echo "The engine passed its checks, but it is not known yet what it changes for a page: docs/development/ci.md, \"What a new Chrome changes for a page\"." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - name: Stop when an antivirus takes the engine for a virus
+        if: needs.antivirus.result != 'success'
+        shell: bash
+        run: |
+          echo "Microsoft Defender would delete this engine, or could not be asked: docs/development/ci.md, \"When an antivirus is wrong\"." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - name: Fetch what the comparisons found
+        uses: actions/download-artifact@v8
+        with:
+          name: fingerprint
+          path: ${{ env.FINGERPRINT }}
+      - name: Note that this engine passed
+        shell: bash
+        env:
+          PACKAGE_RUN: ${{ inputs.package_run }}
+        run: |
+          python engine/build/ci_release.py passed --package-run "$PACKAGE_RUN" --commit "$(git rev-parse HEAD)" \
+            --fingerprint "$FINGERPRINT" --out engine-checked.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: engine-checked
+          path: engine-checked.json
+          retention-days: 14
+          overwrite: true
+          if-no-files-found: error
+      - name: Merge the branch into the default branch
+        id: merge
+        if: inputs.merge_branch
+        shell: bash
+        run: |
+          git config user.name "Luzarix"
+          git config user.email "364823286+Luzarix@users.noreply.github.com"
+          python ci/default_branch.py --branch "$DEFAULT_BRANCH" --title "Merge $GITHUB_REF_NAME"
+          git push origin --delete "$GITHUB_REF_NAME" || true
+      - name: Start the release
+        if: inputs.release && vars.LB_PUBLISH_RELEASES == 'true'
+        shell: bash
+        run: gh workflow run release.yml --ref "$DEFAULT_BRANCH" -f engine_run="$GITHUB_RUN_ID" -f publish=true
+      - name: Say how it is released
+        if: ${{ !inputs.release || vars.LB_PUBLISH_RELEASES != 'true' }}
+        shell: bash
+        run: |
+          echo "The engine passed. Its package is kept for 14 days; the workflow \`release\` takes it with \`engine_run\` $GITHUB_RUN_ID (docs/development/ci.md)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Close the issues of the builds this one replaces
+        shell: bash
+        env:
+          PACKAGE_RUN: ${{ inputs.package_run }}
+        run: |
+          for issue in $(gh issue list --label engine-build --state open --limit 100 --json number --jq '.[].number'); do
+            gh issue close "$issue" --comment "The engine of run $PACKAGE_RUN passed all checks."
+          done
+      - name: Open an issue for the failure
+        if: failure() && steps.fingerprint.outcome != 'failure' && steps.merge.outcome != 'failure'
+        shell: bash
+        env:
+          PACKAGE_RUN: ${{ inputs.package_run }}
+        run: |
+          gh label create engine-build --color B60205 --description "An engine build failed" --force || true
+          gh issue create --label engine-build --title "Engine checks failed (run $GITHUB_RUN_ID)" \
+            --body "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID — the engine was built; its package is the artifact engine-package of run $PACKAGE_RUN. Repeat with the workflow engine-check."

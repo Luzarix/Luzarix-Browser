@@ -3,7 +3,7 @@
 //
 // Row 33: the bits of Math.* results and of number formatting are V8's own (its bundled libm; Math.tanh uses the
 // host's libm since Chrome 148): never changed, the runner checks they are the same with and without a device model
-// and in every context. A cross-OS model would need them to follow the claimed OS (stage E).
+// and in every context. A cross-OS model would need them to follow the claimed OS.
 
 (self.LUZARIX_PROBES ||= {}).math = async () => {
   const bits = (value) => {

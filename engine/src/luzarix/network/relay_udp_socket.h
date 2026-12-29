@@ -30,13 +30,14 @@ class UDPServerSocket;
 namespace luzarix::network {
 
 // A UDP socket of WebRTC (P2P) whose datagrams go through the gateway's UDP
-// relay (docs/network.md "UDP relay"): a local socket bound to 127.0.0.1, a
-// TCP control connection to the gateway with SOCKS5 UDP ASSOCIATE, and every
-// datagram wrapped in the SOCKS5 UDP header. Peers see the way out's address,
-// never this computer's. Datagrams sent before the association is ready wait.
-// A datagram to the device model's local address and the port of another such
-// socket of this process goes straight to it over loopback: two connections of
-// one page reach each other through their host candidates, as in Chrome.
+// relay (docs/reference/network.md "UDP relay"): a local socket bound to
+// 127.0.0.1, a TCP control connection to the gateway with SOCKS5 UDP ASSOCIATE,
+// and every datagram wrapped in the SOCKS5 UDP header. Peers see the way out's
+// address, never this computer's. Datagrams sent before the association is
+// ready wait. A datagram to the device model's local address and the port of
+// another such socket of this process goes straight to it over loopback: two
+// connections of one page reach each other through their host candidates, as in
+// Chrome.
 class RelayUdpSocket : public net::DatagramServerSocket {
  public:
   explicit RelayUdpSocket(net::NetLog* net_log);

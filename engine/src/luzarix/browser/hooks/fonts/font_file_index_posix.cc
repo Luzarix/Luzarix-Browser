@@ -6,7 +6,7 @@
 
 namespace luzarix::hooks {
 
-// No index until the macOS fonts of stage E: every font stays the host's.
+// No index until the macOS port: every font stays the host's.
 const FontFileIndex& HostFontFiles() {
   static const base::NoDestructor<FontFileIndex> index;
   return *index;

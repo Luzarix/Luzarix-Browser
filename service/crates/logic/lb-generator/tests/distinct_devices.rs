@@ -5,7 +5,7 @@ use std::cell::Cell;
 use lb_api::methods::fingerprint::generate::FingerprintRequest;
 use lb_catalog::builtin;
 use lb_generator::{GenerateError, distinct, generate};
-use lb_platform::host::{HostFacts, HostGpu};
+use lb_platform::host::{HostFacts, HostGpu, HostScreen};
 use lb_profile_schema::device::look::{Look, Twins};
 use lb_profile_schema::{Device, Seed};
 
@@ -15,6 +15,18 @@ fn host(cores: u16) -> HostFacts {
         arch: "x86_64",
         cores,
         gpus: vec![HostGpu::new("NVIDIA GeForce GTX 1660", Some(5966))],
+        screens: vec![HostScreen {
+            width: 1920,
+            height: 1080,
+            avail_width: 1920,
+            avail_height: 1032,
+            dpr: 1.0,
+            primary: true,
+            left: 0,
+            top: 0,
+            avail_left: 0,
+            avail_top: 0,
+        }],
         ..Default::default()
     }
 }
@@ -63,13 +75,25 @@ fn worst(devices: &[Device], behind_one: usize) -> Twins {
     devices.iter().enumerate().map(of).max().unwrap_or_default()
 }
 
+/// `count` profiles of a computer with `cores` are as many computers.
+fn as_many_computers(count: usize, cores: u16) {
+    let devices = made(count, cores, 1);
+    assert_eq!(worst(&devices, 1).anywhere, 0);
+}
+
 #[test]
 fn many_profiles_are_as_many_computers() {
-    for (count, cores) in [(60, 4), (100, 6), (200, 16)] {
-        let devices = made(count, cores, 1);
-        let computers = worst(&devices, 1).anywhere;
-        assert_eq!(computers, 0, "{count} on {cores} threads");
-    }
+    as_many_computers(100, 6);
+}
+
+#[test]
+fn many_profiles_of_a_weak_computer_are_as_many_computers() {
+    as_many_computers(60, 4);
+}
+
+#[test]
+fn many_profiles_of_a_strong_computer_are_as_many_computers() {
+    as_many_computers(200, 16);
 }
 
 #[test]

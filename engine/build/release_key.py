@@ -19,7 +19,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ci_channel import channel_url
+from ci_channel import updates_url
 from ci_release import PUBLIC_VARIABLE, SEED_VARIABLE, public_key_of
 from common import REPO, log
 
@@ -54,7 +54,7 @@ def rust_line(public: bytes) -> str:
 
 
 def channel_line(repository: str) -> str:
-    return f'pub const RELEASE_CHANNEL_URL: Option<&str> = Some("{channel_url(repository)}");'
+    return f'pub const RELEASE_CHANNEL_URL: Option<&str> = Some("{updates_url(repository)}");'
 
 
 def store(repository: str, seed: bytes, public: bytes) -> None:

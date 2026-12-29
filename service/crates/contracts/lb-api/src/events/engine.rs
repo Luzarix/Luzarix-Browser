@@ -4,6 +4,8 @@ use lb_profile_schema::EngineVersion;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::methods::engines::install_state::EngineInstallState;
+
 /// `engine.update_available`: a newer engine was published (update policy `notify`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -30,7 +32,8 @@ pub struct EngineWithdrawn {
 }
 lb_rpc::event!(EngineWithdrawn, "engine.withdrawn");
 
-/// `engine.install_progress`: progress of `engines.install` or of an automatic update.
+/// `engine.install_progress`: bytes received by `engines.install` or by an automatic update. `engine.install_state` tells
+/// the rest: what is being done, and how it ended.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct EngineInstallProgress {
@@ -43,3 +46,6 @@ pub struct EngineInstallProgress {
     pub total_bytes: Option<u64>,
 }
 lb_rpc::event!(EngineInstallProgress, "engine.install_progress");
+
+// `engine.install_state`: an installation began, went on or ended.
+lb_rpc::event!(EngineInstallState, "engine.install_state");

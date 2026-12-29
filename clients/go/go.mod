@@ -1,4 +1,4 @@
-module luzarix.invalid/browser-go
+module github.com/Luzarix/Luzarix-Browser/clients/go
 
 go 1.24
 

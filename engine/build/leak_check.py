@@ -1,4 +1,4 @@
-"""The leak suite (WU-B3-09, docs/network.md "Leak tests"): the engine run the way the service runs it — a gateway in
+"""The leak suite (docs/reference/network.md "Leak tests"): the engine run the way the service runs it — a gateway in
 the transparent mode (ADR 0006), the route in the host's environment and `contexts.open` over `lbc/1` (ADR 0008) —
 then a WebRTC page against a local STUN server and a scripted browsing session over real sites while the socket
 tables of every engine process are sampled.

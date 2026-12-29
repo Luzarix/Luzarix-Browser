@@ -2,10 +2,11 @@ import * as React from "react";
 import { CircleCheck, CircleX, LoaderCircle, ShieldCheck } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ProxyCheck } from "@/shared/api/types";
-import { errorText } from "@/shared/lib/error-text";
+import { errorDetail, errorText } from "@/shared/lib/error-text";
 import { proxyFailure } from "@/shared/lib/proxy-failure";
 import { Button } from "@/shared/ui/button";
 import { Chip } from "@/shared/ui/chip";
+import { CopyButton } from "@/shared/ui/copy-button";
 import { ServiceSelect } from "../service-select";
 import type { Checked, Single } from "./use-single";
 
@@ -23,14 +24,16 @@ function Works({ check }: { check: ProxyCheck }) {
   );
 }
 
-function Failed({ title, detail }: { title: string; detail?: string }) {
+/** `said`: what the service said about it, copied with the text. */
+function Failed({ title, detail, said = detail }: { title: string; detail?: string; said?: string }) {
   return (
     <div className="flex min-w-0 items-start gap-2 text-[13px]">
       <CircleX className="mt-px size-4 shrink-0 text-danger" />
-      <span className="flex min-w-0 flex-col gap-0.5">
+      <span className="flex min-w-0 cursor-text flex-col gap-0.5 select-text">
         <span className="font-medium text-danger">{title}</span>
         {detail && <span className="text-[12px] break-words text-text-3">{detail}</span>}
       </span>
+      <CopyButton text={[title, said].filter(Boolean).join("\n")} className="-my-1" />
     </div>
   );
 }
@@ -43,7 +46,7 @@ function Outcome({ checked }: { checked: Checked }) {
     case "running":
       return <p className="flex items-center gap-2 text-[13px] text-text-2"><LoaderCircle className="size-4 animate-spin-slow" />{t("proxies.checking")}</p>;
     case "error":
-      return <Failed title={errorText(t, checked.error)} />;
+      return <Failed title={errorText(t, checked.error)} said={errorDetail(t, checked.error)} />;
     case "done":
       return checked.check.ok ? <Works check={checked.check} /> : <Failed title={proxyFailure(t, checked.check)} detail={checked.check.error} />;
   }

@@ -1,0 +1,39 @@
+name: A site recognises a profile
+description: A detection service or a site tells a profile from an ordinary Chrome
+labels: [detection]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please open the same page in Google Chrome on the same computer and connection first. Many services also mark an
+        ordinary Chrome behind a proxy or a VPN.
+        Leave out passwords, proxies, cookies and profile files.
+  - type: input
+    id: site
+    attributes:
+      label: Address of the page
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What it says of the profile
+      description: The text or a screenshot of the result.
+    validations:
+      required: true
+  - type: textarea
+    id: chrome
+    attributes:
+      label: What it says of Google Chrome on the same computer and connection
+  - type: input
+    id: version
+    attributes:
+      label: Version of Luzarix Browser
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: changed
+    attributes:
+      label: Values you changed in the fingerprint
+      placeholder: none

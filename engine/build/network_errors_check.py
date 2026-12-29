@@ -1,4 +1,4 @@
-"""Failed connections as on a computer's own network (docs/network.md, table of replies): whatever the gateway answers
+"""Failed connections as on a computer's own network (docs/reference/network.md, table of replies): whatever the gateway answers
 instead of a connection, the page's address fails with the error a direct connection has. Chrome acts on these errors
 (it goes from HTTPS to HTTP after some and not after others), its error page shows them, and a site that asks for
 reports of failed connections (Network Error Logging) is told them; an error of a SOCKS proxy names the proxy there.

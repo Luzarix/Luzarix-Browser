@@ -3,33 +3,68 @@
 
 #include "luzarix/browser/window/window_activation.h"
 
-#include <utility>
+#include <map>
 
-#include "base/functional/callback.h"
+#include "base/functional/bind.h"
 #include "base/no_destructor.h"
+#include "base/task/single_thread_task_runner.h"
+#include "build/build_config.h"
+#include "luzarix/browser/window/window_mode.h"
+
+#if BUILDFLAG(IS_WIN)
+#include <windows.h>
+#endif
 
 namespace luzarix::window {
 
 namespace {
 
-DesktopFinder& Finder() {
-  static base::NoDestructor<DesktopFinder> finder;
-  return *finder;
+using Owners = std::map<WindowId, WindowId>;
+
+Owners& NotedOwners() {
+  static base::NoDestructor<Owners> owners;
+  return *owners;
+}
+
+bool Exists(WindowId window) {
+#if BUILDFLAG(IS_WIN)
+  return ::IsWindow(reinterpret_cast<HWND>(window));
+#else
+  return true;
+#endif
+}
+
+WindowId OwnerOf(WindowId window) {
+#if BUILDFLAG(IS_WIN)
+  if (const HWND owner =
+          ::GetWindow(reinterpret_cast<HWND>(window), GW_OWNER)) {
+    return reinterpret_cast<WindowId>(owner);
+  }
+#endif
+  const Owners& noted = NotedOwners();
+  const auto found = noted.find(window);
+  return found == noted.end() ? 0 : found->second;
 }
 
 }  // namespace
 
-core::window::Activation& OffscreenActivation() {
-  static base::NoDestructor<core::window::Activation> activation;
-  return *activation;
+core::window::TopWindows& AllTopWindows() {
+  static base::NoDestructor<core::window::TopWindows> windows(
+      /*shown=*/!IsOffscreen(), &OwnerOf);
+  return *windows;
 }
 
-void SetDesktopFinder(DesktopFinder finder) {
-  Finder() = std::move(finder);
+void NoteOwner(WindowId window, WindowId owner) {
+  Owners& noted = NotedOwners();
+  std::erase_if(noted, [](const auto& entry) { return !Exists(entry.first); });
+  noted.insert_or_assign(window, owner);
 }
 
-WindowId KnownDesktop(WindowId native_window) {
-  return Finder() ? Finder().Run(native_window) : 0;
+void LeaveWhenHidden(WindowId window) {
+  base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+      FROM_HERE,
+      base::BindOnce([](WindowId left) { AllTopWindows().LeaveIfHidden(left); },
+                     window));
 }
 
 }  // namespace luzarix::window

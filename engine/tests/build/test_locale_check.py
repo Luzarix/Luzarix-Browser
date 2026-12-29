@@ -1,4 +1,4 @@
-"""Pure parts of the check of a profile's language (WU-B2-23)."""
+"""Pure parts of the check of a profile's language."""
 
 from __future__ import annotations
 

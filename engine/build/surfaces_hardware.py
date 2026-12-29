@@ -1,4 +1,4 @@
-"""Row 3 behaviour (WU-B2-07): navigator.deviceMemory in every context, the JavaScript heap limit that follows the
+"""Row 3 behaviour: navigator.deviceMemory in every context, the JavaScript heap limit that follows the
 model's memory, worker scaling that stops at the model's cores (renderer processes run on as many logical processors).
 """
 

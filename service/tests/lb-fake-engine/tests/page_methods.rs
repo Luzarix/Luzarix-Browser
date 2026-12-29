@@ -1,6 +1,6 @@
-//! The page-level methods through the service on the fake engine (WU-B4-08): every method of `pages`, `input`,
+//! The page-level methods through the service on the fake engine: every method of `pages`, `input`,
 //! `clipboard`, `frames`, `dialogs`, `downloads` and `permissions` answers with a result valid against
-//! `docs/api.schema.json` (or, with nothing to act on, the documented error); natural input reaches the engine as an
+//! `docs/reference/api.schema.json` (or, with nothing to act on, the documented error); natural input reaches the engine as an
 //! `input.schedule` that starts with a move. `tracer`, `element` and `network`: `tracer_methods.rs`.
 
 mod support;

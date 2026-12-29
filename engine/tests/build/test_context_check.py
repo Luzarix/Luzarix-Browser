@@ -1,4 +1,4 @@
-"""Pure parts of the check of downloads, permissions and the network log (WU-B4-06, WU-B5-05)."""
+"""Pure parts of the check of downloads, permissions and the network log."""
 
 from __future__ import annotations
 

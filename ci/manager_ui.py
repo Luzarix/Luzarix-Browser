@@ -21,13 +21,17 @@ SERVICE = MANAGER.parents[1] / "service"
 PORT = 9344
 ENDPOINT = r"\\.\pipe\luzarix-browser-try"
 DATA = Path(os.environ.get("LOCALAPPDATA", ".")) / "Luzarix Browser (try)"
+ARRIVING_DATA = DATA.with_name("Luzarix Browser (try, arriving)")
 BUILD_SECONDS = 45 * 60
 CHECK_SECONDS = 240
 MANY = "Many"
 # The first-run notice is there only before the other checks close it.
 CHECKS: dict[str, list[str]] = {
     "welcome": ["welcome-check.mjs"],
+    "title": ["title-check.mjs"],
     "pictures": ["pictures.mjs", "--shots"],
+    "folders": ["folders-check.mjs", "--shots"],
+    "focus": ["focus-check.mjs", "--shots"],
     "new profile": ["create-check.mjs", "--shots"],
     "editor": ["editor-check.mjs", "--shots"],
     "live": ["live-check.mjs", "--shots"],
@@ -41,6 +45,8 @@ CHECKS: dict[str, list[str]] = {
     "transfer": ["transfer-check.mjs", "--shots"],
     "fifty at once": ["profiles-check.mjs", "bulk", MANY],
 }
+# Against a service whose first engine comes slowly from a test channel (`app:try -- --arriving`).
+ARRIVING_CHECKS = {"arriving engine": ["arrival-check.mjs", "--shots"]}
 PICTURE = ("Add-Type -AssemblyName System.Windows.Forms, System.Drawing; "
            "$b = [Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; "
            "[Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); "
@@ -91,25 +97,33 @@ def check(name: str, arguments: list[str], environment: dict[str, str], out: Pat
     return passed
 
 
-def main(arguments: list[str]) -> int:
-    if os.environ.get("GITHUB_ACTIONS") != "true" or len(arguments) != 1:
-        raise SystemExit(__doc__ + "It opens windows: only on the machine of a GitHub job.")
-    out = Path(arguments[0]).resolve()
-    environment = {**os.environ, "LB_API_ENDPOINT": ENDPOINT, "LB_DATA_DIR": str(DATA)}
-    program = subprocess.Popen("npm run app:try", cwd=MANAGER, shell=True)
+def trial(checks: dict[str, list[str]], out: Path, data: Path, endpoint: str, *options: str) -> list[str]:
+    """Starts the manager, runs the checks in it and ends it. Returns the names of those that failed."""
+    environment = {**os.environ, "LB_API_ENDPOINT": endpoint, "LB_DATA_DIR": str(data)}
+    program = subprocess.Popen(" ".join(["npm run app:try", *options]), cwd=MANAGER, shell=True)
+    failed = []
     try:
         wait_for_window(program)
-        failed = []
-        for name, script in CHECKS.items():
+        for name, script in checks.items():
             if MANY in script:   # only now: they would push the others' profiles off the screen
                 many_profiles(environment)
             if not check(name, script, environment, out):
                 failed.append(name)
     finally:
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(program.pid)], check=False, capture_output=True)
-        if (DATA / "logs").is_dir():
-            shutil.copytree(DATA / "logs", out / "service-logs", dirs_exist_ok=True)
-    print(f"failed: {', '.join(failed)}" if failed else f"{len(CHECKS)} checks passed", flush=True)
+        if (data / "logs").is_dir():
+            shutil.copytree(data / "logs", out / "service-logs" / data.name, dirs_exist_ok=True)
+    return failed
+
+
+def main(arguments: list[str]) -> int:
+    if os.environ.get("GITHUB_ACTIONS") != "true" or len(arguments) != 1:
+        raise SystemExit(__doc__ + "It opens windows: only on the machine of a GitHub job.")
+    out = Path(arguments[0]).resolve()
+    failed = trial(CHECKS, out, DATA, ENDPOINT)
+    failed += trial(ARRIVING_CHECKS, out, ARRIVING_DATA, f"{ENDPOINT}-arriving", "--", "--arriving")
+    count = len(CHECKS) + len(ARRIVING_CHECKS)
+    print(f"failed: {', '.join(failed)}" if failed else f"{count} checks passed", flush=True)
     return 1 if failed else 0
 
 

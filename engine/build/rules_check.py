@@ -1,4 +1,4 @@
-"""`network.rules.set` (WU-B5-05): requests blocked and request headers changed, on an offscreen context of a gateway
+"""`network.rules.set`: requests blocked and request headers changed, on an offscreen context of a gateway
 route.
 
 Pass: a blocked address fails for the page and is logged so, a set header reaches the server, an emptied one does not;

@@ -13,7 +13,9 @@ use lb_transfer::import::StagedProfile;
 use super::sources::ProxyDocument;
 use crate::convert::summary_of;
 use crate::errors::{ApiResult, error, from_store};
+use crate::folders;
 use crate::holds::Use;
+use crate::names;
 use crate::service::Service;
 
 fn rewrite(staged: &StagedProfile, profile: &Profile) -> ApiResult<()> {
@@ -32,12 +34,10 @@ fn free_name(service: &Service, profile: &mut Profile) -> bool {
     if !taken(&profile.name.0) {
         return false;
     }
-    let base = profile.name.0.clone();
-    let mut number = 2;
-    while taken(&format!("{base} ({number})")) {
-        number += 1;
-    }
-    profile.name.0 = format!("{base} ({number})");
+    let mut free = (2..)
+        .map(|number| names::with_ending(&profile.name.0, &format!(" ({number})")))
+        .skip_while(|name| taken(name));
+    profile.name.0 = free.next().unwrap_or_default();
     true
 }
 
@@ -86,7 +86,11 @@ pub fn adopt(
         .transpose()
         .map_err(|refusal| refusal.told("the profile runs here: stop it before updating it"))?;
     let mut profile = staged.profile.clone();
+    // The name of a folder no rule allows stays as it came.
+    let folder = folders::settled(service, profile.folder.clone());
+    profile.folder = folder.unwrap_or(profile.folder);
     if free_name(service, &mut profile)
+        || profile.folder != staged.profile.folder
         || profile.id != staged.profile.id
         || existing.is_some() && !replace
     {
@@ -113,6 +117,7 @@ pub fn adopt(
         .registry
         .set_creator(&adopted.id, Some(client))
         .map_err(from_store)?;
+    folders::keep(service, adopted.folder.as_ref(), client);
     let summary = summary_of(service, &adopted);
     publish(service, summary.clone(), replace, client);
     Ok(Some(summary))

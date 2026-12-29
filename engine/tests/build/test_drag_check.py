@@ -1,4 +1,4 @@
-"""Pure parts of the check of drags, touch and pen (WU-B4-06)."""
+"""Pure parts of the check of drags, touch and pen."""
 
 from __future__ import annotations
 

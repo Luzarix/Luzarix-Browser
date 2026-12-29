@@ -18,6 +18,7 @@
 #include "luzarix/browser/model/engine_model_json.h"
 #include "luzarix/browser/model/model_location.h"
 #include "luzarix/browser/window/model_screen.h"
+#include "luzarix/browser/window/window_mode.h"
 #include "third_party/blink/public/common/peerconnection/webrtc_ip_handling_policy.h"
 
 namespace luzarix::control {
@@ -124,7 +125,11 @@ base::expected<OpenRequest, OpenProblem> ParseOpenRequest(
 }
 
 void ApplyToHost(const OpenRequest& request) {
-  window::ApplyModelScreens(request.model.screens);
+  // A visible host has monitors of its own: with the surface switched off its
+  // pages see those.
+  if (window::IsOffscreen() || core::SurfaceOn(request.model, "screen")) {
+    window::ApplyModelScreens(request.model.screens);
+  }
   model::SetHostPosition(request.model.geolocation);
   if (!request.quic) {
     g_browser_process->system_network_context_manager()->DisableQuic();

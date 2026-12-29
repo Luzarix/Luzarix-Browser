@@ -1,7 +1,7 @@
 # 10-profile
 
 Profiles: their data key, the delivery of the device model through the browser context, their place outside the
-host's user data folder, and what keeps a moved profile the same browser to a site (plan §4.6 rows 2, 3, 9).
+host's user data folder, and what keeps a moved profile the same browser to a site.
 
 | Patch | Hook | Calls |
 |---|---|---|

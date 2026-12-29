@@ -1,6 +1,6 @@
 # Surface pages
 
-One folder per surface of [`docs/surfaces.md`](../../../docs/surfaces.md); its `probe.js` registers a probe in
+One folder per surface of [`docs/reference/surfaces.md`](../../../docs/reference/surfaces.md); its `probe.js` registers a probe in
 `self.LUZARIX_PROBES` that runs unchanged in a window and in every kind of worker. `harness/` holds the pages that run
 all probes in every context — the main frame, a same-origin and a cross-site iframe, a dedicated, a shared and a
 service worker — and post the results to `/report`; `harness/scaling.js` measures worker scaling. `models/` holds the
@@ -23,4 +23,4 @@ cross-site), runs the engine without a model and with the models, and compares e
 model implies (`engine/build/surfaces_expect.py`), with request headers, and with the run without a model for the
 native signals. Models reach the engine over `lbc/1` `contexts.open` (as the service sends them). The check writes
 `report.json` and `report.html` into its folder; `engine/build/profile_report.py` makes the same report for any
-profile ([`docs/surfaces.md`](../../../docs/surfaces.md)).
+profile ([`docs/reference/surfaces.md`](../../../docs/reference/surfaces.md)).

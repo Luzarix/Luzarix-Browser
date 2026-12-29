@@ -1,4 +1,4 @@
-//! JSON Schema of `lbp/1`, generated from the types and checked in as `docs/profile.schema.json`.
+//! JSON Schema of `lbp/1`, generated from the types and checked in as `docs/reference/profile.schema.json`.
 //!
 //! The root describes `profile.json`; `$defs` also holds `ProfileState` (`state.json`), `ValidationReport` and
 //! `Rule` (the validator's rule format).

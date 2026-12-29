@@ -1,4 +1,4 @@
-"""Pure parts of the tracer check (WU-A-08): the model summary, the p95 and the schema validation."""
+"""Pure parts of the tracer check: the model summary, the p95 and the schema validation."""
 
 from __future__ import annotations
 

@@ -12,6 +12,7 @@ use crate::error::{GenerateError, GenerateResult};
 use crate::random::Draws;
 use crate::steps;
 use crate::steps::gpu::Choice;
+use crate::steps::monitor::Showing;
 
 /// A generated model.
 #[derive(Debug, Clone, PartialEq)]
@@ -22,6 +23,8 @@ pub struct Generated {
     pub noise: Noise,
     /// The display language the sets were chosen for.
     pub language: String,
+    /// How this computer's monitor shows its screen (ADR 0022).
+    pub showing: Showing,
 }
 
 const CLASSES: [DeviceClass; 2] = [DeviceClass::Desktop, DeviceClass::Laptop];
@@ -62,15 +65,15 @@ fn class_parts(device: &mut Value, os: OsName, class: DeviceClass, seed: &Seed) 
     }
 }
 
-/// The parts one computer is sold with: the card, and the processors, memory and screen that go with it.
+/// The parts one computer is sold with: the card, and the processors, memory and screen that go with it. And how
+/// this computer's monitor shows the screen.
 fn sold_parts(
     request: &FingerprintRequest,
     seed: &Seed,
     from: &Choice<'_>,
     class: DeviceClass,
-) -> GenerateResult<Value> {
+) -> GenerateResult<(Value, Showing)> {
     let draws = |step: &str| Draws::new(seed, step);
-    let (catalog, os) = (from.catalog, from.os);
     let gpu = steps::gpu::gpu(from, class, &mut draws("gpu"))?;
     let sold = steps::gpu::sold(from, gpu);
     let sold = sold.as_ref();
@@ -81,15 +84,14 @@ fn sold_parts(
         (gpu, sold),
         &mut draws("hardware"),
     )?;
-    let screen = steps::screen::screen(
-        catalog,
-        os,
+    let drawn = steps::screen::screen(
+        from,
         class,
         request.constraints.screen.as_ref(),
         sold,
         &mut draws("screen"),
     )?;
-    let (screens, window) = steps::screen::parts(os, screen, class);
+    let (screens, window) = steps::screen::parts(from.os, &drawn, class, &mut draws("window"));
     let mut parts = json!({
         "cpu": {"cores": hardware.cores},
         "memory_gb": hardware.memory_gb,
@@ -102,7 +104,7 @@ fn sold_parts(
     {
         parts["graphics_driver"] = driver;
     }
-    Ok(parts)
+    Ok((parts, drawn.showing))
 }
 
 /// Generates a model for `request` with `seed` (the request's own seed is ignored here: the caller resolves it).
@@ -129,7 +131,7 @@ pub fn generate(
         None => choose_class(&from, &mut Draws::new(seed, "class"))?,
     };
     let language = lb_locale::computer(request.country.as_ref()).display;
-    let mut device = sold_parts(request, seed, &from, class)?;
+    let (mut device, showing) = sold_parts(request, seed, &from, class)?;
     device["os"] = steps::os::os(os);
     device["browser"] = json!({"brand": "chrome", "version": "engine"});
     device["fonts"] = json!(steps::sets::fonts(catalog, os, language)?);
@@ -143,5 +145,6 @@ pub fn generate(
         device,
         noise,
         language: language.to_string(),
+        showing,
     })
 }

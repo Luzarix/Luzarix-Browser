@@ -17,7 +17,7 @@ class BrowserContext;
 }
 
 // Chrome's on-device model (Gemini Nano) as the claimed hardware of a browser
-// context makes it (WU-B2-22): chrome/browser/ai's AIManager asks here before
+// context makes it: chrome/browser/ai's AIManager asks here before
 // its model broker and falls back to the broker. No dependency on content.
 namespace luzarix::hooks {
 

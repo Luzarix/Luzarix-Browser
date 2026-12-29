@@ -1,5 +1,5 @@
 import * as React from "react";
-import { LinkIndicator } from "@/features/service/link-indicator";
+import { DownloadsIndicator } from "@/features/downloads/downloads-indicator";
 import { ProfilesPage } from "@/features/profiles/profiles-page";
 import { useRouteNotice } from "@/features/profiles/route-notice";
 import { ProxiesPage } from "@/features/proxies/proxies-page";
@@ -12,6 +12,8 @@ import { programApi } from "@/shared/api/program";
 import { Logo } from "@/shared/ui/logo";
 import { TitleBar } from "@/shared/ui/title-bar";
 import { Nav, PAGE_HUES, type Page } from "./nav";
+
+const NO_ENGINES: string[] = [];
 
 /** The manager window: title bar, the sidebar, and the current screen on its sheet. */
 export function Shell() {
@@ -28,7 +30,7 @@ export function Shell() {
         <span className="text-[14px] font-semibold tracking-[-0.02em]">
           Luzarix <span className="lx-aurora-text">Browser</span>
         </span>
-        <LinkIndicator className="ml-auto mr-2" />
+        <DownloadsIndicator engines={service.view?.status.engines ?? NO_ENGINES} className="mr-2 ml-auto" />
       </TitleBar>
       <div className="relative flex min-h-0 flex-1">
         <Nav page={page} onPage={setPage} />

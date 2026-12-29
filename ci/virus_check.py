@@ -5,7 +5,7 @@ Usage: python ci/virus_check.py <file or folder> ...
 Microsoft Defender gets its newest signatures and has to find the harmless test file every antivirus knows, laid into
 the deepest folder of what it is asked about: a scan that misses it proves nothing. Then it looks at each program by
 itself and at the whole path, without changing them. Exit code 1 when it names a threat. A false alarm is reported to
-Microsoft as the maker of the file: docs/ci.md, "When an antivirus is wrong".
+Microsoft as the maker of the file: docs/development/ci.md, "When an antivirus is wrong".
 """
 
 from __future__ import annotations

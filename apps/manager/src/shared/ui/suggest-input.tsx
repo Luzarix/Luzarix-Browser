@@ -2,7 +2,7 @@ import * as React from "react";
 import { Popover as Primitive } from "radix-ui";
 import { matching, moved } from "@/shared/lib/choices";
 import { cn } from "@/shared/lib/cn";
-import { ChoiceList, LIST_SURFACE } from "./choice-list";
+import { ChoiceList, LIST_SURFACE, type Choice } from "./choice-list";
 import { Input } from "./input";
 
 /** The list never scrolls: typing narrows it. */
@@ -10,7 +10,7 @@ const SHOWN = 8;
 
 interface SuggestInputProps extends Omit<React.ComponentProps<"input">, "value" | "onChange"> {
   value: string;
-  suggestions: string[];
+  suggestions: Choice[];
   onValue: (value: string) => void;
 }
 
@@ -19,8 +19,8 @@ export function SuggestInput({ value, suggestions, onValue, ...props }: SuggestI
   const id = React.useId();
   const [open, setOpen] = React.useState(false);
   const [active, setActive] = React.useState(-1);
-  const choices = suggestions.map((each) => ({ value: each, label: each }));
-  const shown = matching(choices, suggestions.includes(value) ? "" : value).slice(0, SHOWN);
+  const chosen = suggestions.some((each) => each.value === value);
+  const shown = matching(suggestions, chosen ? "" : value).slice(0, SHOWN);
   const visible = open && shown.length > 0;
   const pick = (next: string) => {
     onValue(next);
@@ -40,7 +40,7 @@ export function SuggestInput({ value, suggestions, onValue, ...props }: SuggestI
   return (
     <Primitive.Root open={visible} onOpenChange={setOpen}>
       <Primitive.Anchor asChild>
-        <Input role="combobox" aria-expanded={visible} aria-controls={id} value={value} {...props} onKeyDown={onKeyDown}
+        <Input role="combobox" aria-expanded={visible} aria-controls={id} aria-activedescendant={visible && shown[active] ? `${id}-${active}` : undefined} value={value} {...props} onKeyDown={onKeyDown}
           onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onBlur={() => setOpen(false)}
           onChange={(event) => {
             onValue(event.target.value);

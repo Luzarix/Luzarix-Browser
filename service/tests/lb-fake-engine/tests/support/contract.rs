@@ -1,4 +1,4 @@
-//! Calls checked against `docs/api.schema.json`.
+//! Calls checked against `docs/reference/api.schema.json`.
 
 use jsonschema::Validator;
 use serde_json::{Value, json};

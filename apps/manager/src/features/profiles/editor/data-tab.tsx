@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Cookie, Download, Eraser, FileUp, Power, Trash2 } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
-import { errorText } from "@/shared/lib/error-text";
+import { ErrorLine } from "@/shared/ui/error-line";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -89,13 +89,12 @@ function ClearCard({ data }: { data: DataActions }) {
 }
 
 function Running({ id, name }: { id: string; name: string }) {
-  const { t } = useI18n();
   const data = useData(id, name);
   return (
     <div className="flex flex-col gap-4">
       <CookiesCard data={data} />
       <ClearCard data={data} />
-      {data.error && <p className="text-[12px] text-warning">{errorText(t, data.error)}</p>}
+      {data.error && <ErrorLine error={data.error} />}
     </div>
   );
 }

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	lb "luzarix.invalid/browser-go/luzarixbrowser"
+	lb "github.com/Luzarix/Luzarix-Browser/clients/go/luzarixbrowser"
 )
 
 func waitState(t *testing.T, client *lb.Client, status string) {

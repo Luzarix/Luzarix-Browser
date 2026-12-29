@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "base/functional/bind.h"
+#include "base/rand_util.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/time.h"
 #include "content/public/browser/render_frame_host.h"
@@ -15,6 +16,7 @@
 #include "content/public/browser/visibility.h"
 #include "content/public/browser/web_contents.h"
 #include "luzarix/browser/control/drawn_document.h"
+#include "luzarix/browser/input/window_focus.h"
 #include "luzarix/browser/window/page_popups.h"
 
 namespace luzarix::control {
@@ -27,6 +29,9 @@ constexpr base::TimeDelta kLongest = base::Seconds(10);
 // read (`first-paint`): no press of a person is ahead of that.
 constexpr base::TimeDelta kUntilSeen = base::Milliseconds(100);
 constexpr base::TimeDelta kBetweenLooks = base::Milliseconds(20);
+// How long a person looks at a window they brought back before they press.
+constexpr base::TimeDelta kShortestLook = base::Milliseconds(400);
+constexpr base::TimeDelta kLongestLook = base::Milliseconds(900);
 
 }  // namespace
 
@@ -46,6 +51,13 @@ PageInput& PageInput::Of(content::WebContents& page) {
   return *GetOrCreateForWebContents(&page);
 }
 
+void PageInput::Attend() {
+  if (input::AttendPage(&GetWebContents())) {
+    looked_at_ = base::TimeTicks::Now() +
+                 base::RandTimeDelta(kShortestLook, kLongestLook);
+  }
+}
+
 void PageInput::Take(bool pressing, Play play) {
   if (waiting_.empty() && (!pressing || IsReady())) {
     std::move(play).Run(true);
@@ -62,6 +74,9 @@ void PageInput::Take(bool pressing, Play play) {
 }
 
 bool PageInput::IsReady() {
+  if (base::TimeTicks::Now() < looked_at_) {
+    return false;
+  }
   content::WebContents& page = GetWebContents();
   content::RenderWidgetHostView* const view = page.GetRenderWidgetHostView();
   if (!view || page.GetVisibility() != content::Visibility::VISIBLE) {

@@ -1,4 +1,4 @@
-//! A page-level call passed on to the profile's engine (`docs/control.md`, "Page-level groups"): the params arrive
+//! A page-level call passed on to the profile's engine (`docs/reference/control.md`, "Page-level groups"): the params arrive
 //! checked against their type, the profile selector becomes the profile's id, and the engine's answer comes back as
 //! the method's result.
 

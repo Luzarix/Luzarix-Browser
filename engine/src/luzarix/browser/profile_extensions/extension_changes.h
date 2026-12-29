@@ -15,7 +15,8 @@ class Profile;
 
 namespace luzarix::profile_extensions {
 
-// What `contexts.open` says about extensions (docs/control.md, "Extensions").
+// What `contexts.open` says about extensions (docs/reference/control.md,
+// "Extensions").
 struct ExtensionSettings {
   ExtensionSettings();
   ~ExtensionSettings();

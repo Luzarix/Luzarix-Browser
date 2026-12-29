@@ -16,7 +16,7 @@ use lb_validator::{Context, rules, validate};
 use serde_json::{Value, json};
 
 fn examples() -> std::path::PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../docs/examples")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../docs/reference/examples")
 }
 
 fn read(name: &str) -> Value {

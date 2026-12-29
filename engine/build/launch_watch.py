@@ -26,8 +26,8 @@ Every Google Chrome of this version behaves so by now, and our profiles do not. 
 
 1. `python engine/build/chrome_launches.py --remote` writes the list the engine carries (`launches.h`); `python
    engine/build/drift_sources.py --out <folder> --record` keeps it with the version.
-2. Does a value of the profile, or a patch of ours, have to agree with the feature (docs/ci.md, "What a new Chrome
-   changes for a page")? Then change that too.
+2. Does a value of the profile, or a patch of ours, have to agree with the feature (docs/development/ci.md, "What a new
+   Chrome changes for a page")? Then change that too.
 3. Commit, push, run `engine-build`. Another build of the same version is a repair: the profiles that ran on the version
    get it at their next start.
 """

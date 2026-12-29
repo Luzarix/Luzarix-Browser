@@ -23,6 +23,7 @@ test("luzarix_core_unittests") {
     "media/protected_video_unittest.cc",
     "network/request_rules_unittest.cc",
     "screen/input_class_unittest.cc",
+    "screen/page_screens_unittest.cc",
     "seed/seed_unittest.cc",
     "speech/voices_unittest.cc",
     "strings/angle_renderer_unittest.cc",
@@ -31,6 +32,7 @@ test("luzarix_core_unittests") {
     "strings/user_agent_unittest.cc",
     "tracer/tracer_text_unittest.cc",
     "window/activation_unittest.cc",
+    "window/top_windows_unittest.cc",
   ]
   deps = [
     "//luzarix/core",

@@ -10,7 +10,8 @@ namespace net {
 class TransportClientSocket;
 }
 
-// The engine's end of its connections to the gateway (docs/network.md).
+// The engine's end of its connections to the gateway
+// (docs/reference/network.md).
 //
 // A connection that leaves the choice to Windows takes a port of one range all
 // programs of the computer share. With many profiles it runs short, and long

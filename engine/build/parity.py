@@ -1,4 +1,4 @@
-"""Parity of window modes on a built engine without the service (plan §7.6, spike A-01): the collector of the parity
+"""Parity of window modes on a built engine without the service: the collector of the parity
 tool runs in a page served from memory, once in a `visible` window on a hidden desktop (never on the user's screen)
 and once `offscreen` with the screen the visible run saw; `lb-parity diff` compares the two collections.
 

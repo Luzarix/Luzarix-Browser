@@ -1,54 +1,15 @@
-import * as React from "react";
 import { Download } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
-import { subscribe } from "@/shared/api/events";
-import { programApi, type ProgramView, type UpdateMode, type UpdateStage } from "@/shared/api/program";
-import { Button } from "@/shared/ui/button";
+import type { UpdateMode } from "@/shared/api/program";
+import { percent, stageText } from "@/shared/lib/program-update";
+import { useProgram } from "@/shared/lib/use-program";
 import { Card } from "@/shared/ui/card";
 import { Field } from "@/shared/ui/input";
+import { ProgramActions } from "@/shared/ui/program-actions";
 import { Progress } from "@/shared/ui/progress";
 import { Segmented } from "@/shared/ui/segmented";
-import { percent, stageText } from "./program-update";
 
 const MODES: UpdateMode[] = ["auto", "ask", "off"];
-
-/** The program's version, choice of updates and the update under way. */
-function useProgram() {
-  const [view, setView] = React.useState<ProgramView | null>(null);
-  React.useEffect(() => {
-    let live = true;
-    programApi.info().then((read) => {
-      if (live) setView(read);
-    }, () => undefined);
-    const stop = subscribe(() => programApi.stage((update) => setView((current) => current && { ...current, update })));
-    return () => {
-      live = false;
-      stop();
-    };
-  }, []);
-  const setMode = (updates: UpdateMode) => {
-    setView((current) => current && { ...current, preferences: { updates } });
-    void programApi.setMode(updates);
-  };
-  return { view, setMode };
-}
-
-/** What can be done at a stage. */
-function Actions({ update }: { update: UpdateStage }) {
-  const { t } = useI18n();
-  if (update.stage === "available") {
-    return <Button data-testid="program-download" size="sm" onClick={() => void programApi.download()}>{t("settings.program_download")}</Button>;
-  }
-  if (update.stage === "ready") {
-    return <Button data-testid="program-install" size="sm" onClick={() => void programApi.install()}>{t("settings.program_install")}</Button>;
-  }
-  const busy = update.stage === "checking" || update.stage === "downloading";
-  return (
-    <Button data-testid="program-check" size="sm" variant="secondary" disabled={busy} onClick={() => void programApi.check()}>
-      {t("settings.program_check")}
-    </Button>
-  );
-}
 
 /** Updates of the program: the manager, the service and the command line come as one, from the project's releases. */
 export function ProgramSection() {
@@ -71,7 +32,7 @@ export function ProgramSection() {
       </Field>
       <div className="flex items-center justify-between gap-4">
         <span data-testid="program-stage" className="text-[13px] text-soft">{stageText(t, update, version)}</span>
-        <Actions update={update} />
+        <ProgramActions update={update} />
       </div>
       {update.stage === "downloading" && <Progress percent={percent(update)} />}
       {update.stage === "available" && update.notes && (

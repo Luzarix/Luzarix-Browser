@@ -16,13 +16,14 @@ from .launch import lbd_path, start_detached
 from .transport import connect_within
 from .types.calls_async_2 import AsyncApi
 
-# A client waits this long for a service it started (docs/api.md "Transport").
+# A client waits this long for a service it started (docs/reference/api.md "Transport").
 START_TIMEOUT = 10.0
 DEFAULT_NAME = f"luzarix-browser-python/{__version__}"
 
 
 class AsyncClient(AsyncApi):
-    """A session with the service. Use `await AsyncClient.connect(...)`; groups are attributes (`client.profiles.list()`).
+    """A session with the service. Use `await AsyncClient.connect(...)`; groups are attributes
+    (`client.profiles.list()`).
 
     `hello` holds the result of `session.hello`: the chosen version, the service, the methods it implements and the
     events it can send."""

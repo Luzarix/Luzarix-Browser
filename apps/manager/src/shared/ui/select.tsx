@@ -40,6 +40,8 @@ function Panel<T extends string>({ value, choices, onPick }: Pick<SelectProps<T>
   const [active, setActive] = React.useState(() => Math.max(0, choices.findIndex((choice) => choice.value === value)));
   const searchable = choices.length >= SEARCH_FROM;
   const shown = matching(choices, query);
+  // Told by the control that has the focus: the search, or the list where there is none.
+  const highlighted = shown[active] && `${id}-${active}`;
   const onKeyDown = (event: React.KeyboardEvent) => {
     const next = moved(active, shown.length, event.key);
     const picks = event.key === "Enter" || (event.key === " " && !searchable);
@@ -50,9 +52,9 @@ function Panel<T extends string>({ value, choices, onPick }: Pick<SelectProps<T>
     event.preventDefault();
   };
   return (
-    <div tabIndex={searchable ? undefined : 0} onKeyDown={onKeyDown} aria-activedescendant={`${id}-${active}`} className="flex min-h-0 flex-col focus:outline-none">
+    <div {...(searchable ? {} : { tabIndex: 0, role: "group", "aria-activedescendant": highlighted })} onKeyDown={onKeyDown} className="flex min-h-0 flex-col focus:outline-none">
       {searchable && (
-        <SearchLine value={query} placeholder={t("select.search")} aria-label={t("select.search")} aria-controls={id}
+        <SearchLine value={query} placeholder={t("select.search")} aria-label={t("select.search")} aria-controls={id} aria-activedescendant={highlighted}
           onChange={(event) => {
             setQuery(event.target.value);
             setActive(0);

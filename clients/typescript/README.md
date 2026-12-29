@@ -1,8 +1,8 @@
 # @luzarix/browser — TypeScript client of Luzarix Browser
 
-Talks to the per-user service `lbd` over the API `lba/1` ([`docs/api.md`](../../docs/api.md)): in Node over the local
-endpoint (Windows named pipe, macOS Unix socket) or the network, in a web page over the network. Node 22.18 or newer (it
-runs the TypeScript sources as they are); no dependencies.
+Talks to the per-user service `lbd` over the API `lba/1` ([`docs/reference/api.md`](../../docs/reference/api.md)): in
+Node over the local endpoint (Windows named pipe, macOS Unix socket) or the network, in a web page over the network.
+Node 22.18 or newer (it runs the TypeScript sources as they are); no dependencies.
 
 ```ts
 import { Client, isKind } from '@luzarix/browser';
@@ -18,7 +18,7 @@ await browser.close();
 ```
 
 - **Groups are properties**: `browser.api.profiles.start({ profile })` calls `profiles.start`; the argument is the
-  method's params. Names come from the generated table (`src/methods.ts`, from `docs/api.schema.json`:
+  method's params. Names come from the generated table (`src/methods.ts`, from `docs/reference/api.schema.json`:
   `node tools/generate-methods.mjs`, `--check` in CI); a misspelt name throws at once. `browser.call('x.y', params)`
   reaches a method a newer service has.
 - **Typed params and results**: `browser.api` is typed by `Api` (`src/types/`, generated from the schema, types only),
@@ -28,8 +28,8 @@ await browser.close();
   'not_found')`. A dead connection is `ConnectionClosed`; no service is `ServiceUnavailable`.
 - **Events**: list them in `connect({ events })`, then `waitEvent(name, where, timeoutMs)` or `onEvent(listener)`; the
   listener also gets `session.closed` when the session ends.
-- **The service starts on demand** (`lbd` from `LB_LBD` or the PATH, 10 s); `startService: false` turns it off;
-  `LB_API_ENDPOINT` names another endpoint.
+- **The service starts on demand** (`lbd` from `LB_LBD`, the PATH or the installed program, 10 s);
+  `startService: false` turns it off; `LB_API_ENDPOINT` names another endpoint.
 - **Over the network** — once the user has allowed it
   ([remote access](../../docs/guides/remote-access.md)): `Client.connect({ url, token })`, the rest is the same.
   - In Node, `fingerprint` pins the service's own certificate; it is compared before anything is sent. The service is
@@ -39,8 +39,8 @@ await browser.close();
   - `ws://` is accepted for this computer only. What needs a file or memory of the service's computer is refused with
     `not_supported` (`detail`: `local_only`).
 - **Frames**: this library reads no shared memory. A viewer takes the H.264 stream of `stream.start`
-  ([`docs/frames.md`](../../docs/frames.md), "Video stream"): `node examples/viewer.ts` starts a profile, opens a
-  stream and serves `examples/viewer.html`, which decodes it with WebCodecs.
+  ([`docs/reference/frames.md`](../../docs/reference/frames.md), "Video stream"): `node examples/viewer.ts` starts a
+  profile, opens a stream and serves `examples/viewer.html`, which decodes it with WebCodecs.
 
 ## Tests
 

@@ -20,7 +20,7 @@
   "gpu": {
     "id": "test-nvidia-gtx-1650-d3d11-win10",
     "version": 1,
-    "source": {"origin": "test", "reference": "the D3D11 values of the owner-devices GTX 1660 set (same caps)", "collected_at": "2026-12-18"},
+    "source": {"origin": "test", "reference": "the D3D11 values of the reference-devices GTX 1660 set (same caps)", "collected_at": "2026-12-18"},
     "os": "windows",
     "backend": "d3d11",
     "classes": ["desktop"],

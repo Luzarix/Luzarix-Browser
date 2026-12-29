@@ -1,6 +1,6 @@
 """Checks the documents of the repository: every relative link in a Markdown file points to an existing file, and
-every row of the registers (`docs/conflicts.md`, `docs/surfaces.md`) names its owner work unit, and every risk of
-`docs/conflicts.md` the test that exists for it (or why there is none: `closed`, `later`).
+every row of the registers (`docs/development/risks.md`, `docs/reference/surfaces.md`) names a test that exists, or why
+there is none (`closed`, `later`).
 
 A code block under a line `<!-- example: <file> -->` is the whole of that file (the path is relative to the document),
 so that what a guide shows is what the tests run.
@@ -19,9 +19,8 @@ REPO = Path(__file__).resolve().parent.parent
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 FENCE = re.compile(r"^```.*?^```", re.S | re.M)
 EXTERNAL = ("http://", "https://", "mailto:", "#")
-REGISTERS = ("docs/conflicts.md", "docs/surfaces.md")
-RISKS = "docs/conflicts.md"
-TEST_PATH = re.compile(r"`([\w./-]+/[\w.-]+)`")
+REGISTERS = ("docs/development/risks.md", "docs/reference/surfaces.md")
+TEST_PATH = re.compile(r"`([\w./-]+/[\w.-]*)`")
 EXAMPLE = re.compile(r"(<!-- example: (\S+) -->\n```\w*\n)(.*?)(^```)", re.S | re.M)
 REGISTER_ROW = re.compile(r"^\|\s*\d+[a-z]?\s*\|")
 
@@ -65,16 +64,7 @@ def embed_examples(path: Path, write: bool = False) -> list[str]:
     return errors
 
 
-def rows_without_owner(path: Path) -> list[str]:
-    errors = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if REGISTER_ROW.match(line) and "WU-" not in line:
-            number = line.split("|")[1].strip()
-            errors.append(f"{path.relative_to(REPO).as_posix()}: row {number} has no owner work unit")
-    return errors
-
-
-def risks_without_test(path: Path) -> list[str]:
+def rows_without_test(path: Path) -> list[str]:
     errors = []
     for line in path.read_text(encoding="utf-8").splitlines():
         if not REGISTER_ROW.match(line):
@@ -97,7 +87,7 @@ def main() -> int:
     for register in REGISTERS:
         path = REPO / register
         if path.exists():
-            errors += rows_without_owner(path) + (risks_without_test(path) if register == RISKS else [])
+            errors += rows_without_test(path)
         else:
             errors.append(f"{register}: missing")
     for error in errors:

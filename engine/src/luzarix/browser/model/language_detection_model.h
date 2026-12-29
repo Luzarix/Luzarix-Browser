@@ -7,7 +7,7 @@
 namespace luzarix::model {
 
 // The language detection model of Translate and the LanguageDetector API
-// (row 37, WU-B2-22). Chrome downloads it from Google's optimization guide
+// (row 37). Chrome downloads it from Google's optimization guide
 // soon after its first start, so LanguageDetector is "available" almost
 // everywhere; that service needs Google's API key. The engine package carries
 // Chromium's copy of the model (`luzarix/language_detection.tflite` beside

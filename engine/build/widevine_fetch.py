@@ -1,5 +1,4 @@
-"""Google's Widevine CDM for the engine checks, fetched as the service fetches it (plan §16.4,
-`lb-engine-store/src/widevine`): the update check of the component (protocol 3.1, JSON) under the updater name
+"""Google's Widevine CDM for the engine checks, fetched as the service fetches it (`lb-engine-store/src/widevine`): the update check of the component (protocol 3.1, JSON) under the updater name
 `luzarix`, the CRX3 package checked against the SHA-256 the server names, its zip unpacked to `<folder>/<version>/`.
 Other components of Google's update server (TranslateKit, its language packs) are fetched the same way by their id.
 

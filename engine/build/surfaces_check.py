@@ -1,4 +1,4 @@
-"""Device model delivery and the first surfaces (WU-A-06). The pages of engine/tests/surfaces/ run every probe in the
+"""Device model delivery and the first surfaces. The pages of engine/tests/surfaces/ run every probe in the
 main frame, a same-origin and a cross-site iframe (another renderer process), a dedicated, a shared and a service
 worker. The engine runs offscreen on fresh profiles: without a model (Chrome's own values), twice with model A, once
 with model B (another seed), once with model A and the six surfaces left native (diagnostics.disabled_surfaces), once

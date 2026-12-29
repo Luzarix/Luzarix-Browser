@@ -1,7 +1,7 @@
 import { LoaderCircle } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ExtensionInfo } from "@/shared/api/extensions";
-import { errorText } from "@/shared/lib/error-text";
+import { ErrorLine } from "@/shared/ui/error-line";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { AddExtension } from "../extensions/add-extension";
 import { ExtensionRow } from "../extensions/extension-row";
@@ -39,7 +39,7 @@ function Contents({ id, editor }: { id: string; editor: Editor }) {
   return (
     <div className="flex flex-col gap-4">
       <AddExtension library={adding.library} busy={adding.busy} onAdd={add} />
-      {error && <p className="text-[12px] text-warning">{errorText(t, error)}</p>}
+      {error && <ErrorLine error={error} />}
       {!list && !error && <LoaderCircle className="mx-auto size-5 animate-spin-slow text-text-3" />}
       {list && list.length > 0 && <List extensions={extensions} items={list} />}
       {list?.length === 0 && <p data-testid="extensions-none" className="py-2 text-center text-[13px] text-text-3">{t("extensions.none")}</p>}

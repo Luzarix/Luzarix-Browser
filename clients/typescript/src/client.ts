@@ -14,7 +14,7 @@ export interface SessionOptions {
   client?: string;
   /** Events to receive: exact names (`profile.state`) or groups (`page.*`). */
   events?: string[];
-  /** Token for remote access (docs/api.md "Session"); none on the local endpoint. */
+  /** Token for remote access (docs/reference/api.md "Session"); none on the local endpoint. */
   token?: string;
 }
 

@@ -13,7 +13,7 @@ use lb_profile_schema::ProfileId;
 use tokio::sync::watch;
 use tokio::time::{Instant, timeout, timeout_at};
 
-use crate::runtime::host_task::announce;
+use crate::runtime::states::announce;
 use crate::service::Service;
 use crate::transfer::continuity::save_digest;
 
@@ -60,6 +60,7 @@ fn begin(service: &Service, id: &ProfileId) -> Option<(Option<EngineLink>, watch
     let host = hosts.get(id)?;
     if !host.stopping.swap(true, Ordering::SeqCst) {
         announce(service, id, RunStatus::Stopping, host.engine.clone(), None);
+        host.left.notify_one();
         host.hurry(id);
     }
     Some((host.link.clone(), host.exited.clone()))
@@ -80,7 +81,7 @@ async fn close(service: &Service, id: &ProfileId, link: &EngineLink, timeout_ms:
     let _ = link.call::<HostShutdown>(&shutdown).await;
 }
 
-/// LevelDB of a stopped profile holds current records only (`docs/transfer.md`): only the engine can compact it, and
+/// LevelDB of a stopped profile holds current records only (`docs/reference/transfer.md`): only the engine can compact it, and
 /// only while it has the databases open.
 async fn compact(id: &ProfileId, link: &EngineLink) {
     match link

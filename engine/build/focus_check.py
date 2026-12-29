@@ -1,4 +1,4 @@
-"""What a page sees of the focus while something of the browser is open in front of it (WU-B4-02).
+"""What a page sees of the focus while something of the browser is open in front of it.
 
 Pass: for the context menu, a list, a date picker, suggestions, an extension's popup, a permission question, a script's
 dialog and the find bar the page of an offscreen window gets the events of a visible Chrome, in its order, and the same

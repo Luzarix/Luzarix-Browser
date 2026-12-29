@@ -1,4 +1,4 @@
-"""What the engine tells and does about single elements (WU-B5-03, WU-B5-04), asked the service's way on an offscreen
+"""What the engine tells and does about single elements, asked the service's way on an offscreen
 context of a gateway route: `tracer.at_point`, a snapshot of one node, `element.locate` (where a press reaches an
 element, the scroller around it, the options of a list) and `element.files` (the page's file dialog).
 

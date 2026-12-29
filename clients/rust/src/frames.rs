@@ -1,5 +1,5 @@
 //! The pictures of a page: open a delivery with `frames.open`, then read it here ([`FrameReader`] for shared memory,
-//! [`SharedTextures`] for GPU textures). Layout and rules: `docs/frames.md`.
+//! [`SharedTextures`] for GPU textures). Layout and rules: `docs/reference/frames.md`.
 
 /// Reader (and writer) of a frame ring in shared memory.
 pub use lb_frames::{Frame, FrameError, FrameReader, Rect, TextureBlock};

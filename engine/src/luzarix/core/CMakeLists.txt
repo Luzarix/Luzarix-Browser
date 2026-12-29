@@ -51,6 +51,7 @@ add_library(luzarix_core STATIC
   media/protected_video.cc
   network/request_rules.cc
   screen/input_class.cc
+  screen/page_screens.cc
   seed/seed.cc
   speech/voices.cc
   strings/angle_renderer.cc
@@ -60,6 +61,8 @@ add_library(luzarix_core STATIC
   tracer/roles.cc
   tracer/text.cc
   window/activation.cc
+  window/ownership.cc
+  window/top_windows.cc
 )
 target_include_directories(luzarix_core PUBLIC "${LUZARIX_SRC_ROOT}")
 target_compile_options(luzarix_core PRIVATE ${LUZARIX_WARNINGS})
@@ -83,6 +86,7 @@ add_executable(luzarix_core_unittests
   ${LUZARIX_TEST_DIR}/media/protected_video_unittest.cc
   ${LUZARIX_TEST_DIR}/network/request_rules_unittest.cc
   ${LUZARIX_TEST_DIR}/screen/input_class_unittest.cc
+  ${LUZARIX_TEST_DIR}/screen/page_screens_unittest.cc
   ${LUZARIX_TEST_DIR}/seed/seed_unittest.cc
   ${LUZARIX_TEST_DIR}/speech/voices_unittest.cc
   ${LUZARIX_TEST_DIR}/strings/angle_renderer_unittest.cc
@@ -91,6 +95,7 @@ add_executable(luzarix_core_unittests
   ${LUZARIX_TEST_DIR}/strings/user_agent_unittest.cc
   ${LUZARIX_TEST_DIR}/tracer/tracer_text_unittest.cc
   ${LUZARIX_TEST_DIR}/window/activation_unittest.cc
+  ${LUZARIX_TEST_DIR}/window/top_windows_unittest.cc
 )
 target_include_directories(luzarix_core_unittests PRIVATE "${LUZARIX_TEST_DIR}/shim")
 target_link_libraries(luzarix_core_unittests PRIVATE luzarix_core GTest::gtest_main)

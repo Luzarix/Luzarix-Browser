@@ -1,9 +1,9 @@
 name: engine-withdraw
 run-name: take back engine ${{ inputs.version }}-lb${{ inputs.build }}
 
-# Takes a released engine back (ADR 0019): the update channel names it as withdrawn, no profile moves to it any more, and
-# the services learn of it at their next look at the channel. The release and its files stay. For an engine that sites can
-# tell from Chrome, or that breaks profiles; a corrected one is released as the next build.
+# Takes a released engine back (ADR 0019): `updates.json` of the latest release names it as withdrawn, no profile moves to
+# it any more, and the services learn of it at their next look. The release and its files stay. For an engine that sites
+# can tell from Chrome, or that breaks profiles; a corrected one is released as the next version.
 
 on:
   workflow_dispatch:
@@ -21,7 +21,7 @@ on:
 permissions:
   contents: write
 
-concurrency: engine-channel
+concurrency: releases
 
 jobs:
   withdraw:
@@ -35,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/engine-env
-      - name: Name the release as withdrawn in the update channel
+      - name: Name the engine as withdrawn in updates.json
         shell: bash
         run: |
           python engine/build/ci_release.py withdraw --repository "$GITHUB_REPOSITORY" --version "$VERSION" \

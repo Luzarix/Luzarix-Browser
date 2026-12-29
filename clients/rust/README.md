@@ -1,13 +1,12 @@
 # luzarix-browser — Rust client of Luzarix Browser
 
-Talks to the per-user service `lbd` over the local API `lba/1` ([`docs/api.md`](../../docs/api.md)). A thin layer over
-the crates the service is built from, so the types are the contract itself. A member of the workspace in `service/`;
-Windows and macOS (page frames as shared textures, the screen window: Windows).
+Talks to the per-user service `lbd` over the local API `lba/1` ([`docs/reference/api.md`](../../docs/reference/api.md)).
+A thin layer over the crates the service is built from, so the types are the contract itself. A member of the workspace
+in `service/`; Windows and macOS (page frames as shared textures, the screen window: Windows).
 
 ```toml
 [dependencies]
-# From another repository: a path or git dependency on this folder, until the crate is published.
-luzarix-browser = { path = "../Luzarix-Browser/clients/rust" }
+luzarix-browser = { git = "https://github.com/Luzarix/Luzarix-Browser" }
 ```
 
 ```rust
@@ -32,10 +31,10 @@ events.wait(|state: &ProfileStateChanged| state.status == RunStatus::Running).aw
 - **Errors**: `CallError::Api` carries the service's error object (`data.kind`, `data.retryable`), `CallError::Io` a
   broken connection.
 - **Events**: list the ones you want in `connect`, then `events.next()` or `events.wait::<E>(…)`.
-- **The service starts on demand** (`lbd` from `LB_LBD`, else next to your program); `connect_running` fails instead.
-  `LB_API_ENDPOINT` names another endpoint. A Tokio runtime is needed.
-- **Frames** of a page ([`docs/frames.md`](../../docs/frames.md)): `frames::FrameReader` for shared memory,
-  `frames::SharedTextures` for GPU textures (Windows).
+- **The service starts on demand** (`lbd` from `LB_LBD`, next to your program or the installed one);
+  `connect_running` fails instead. `LB_API_ENDPOINT` names another endpoint. A Tokio runtime is needed.
+- **Frames** of a page ([`docs/reference/frames.md`](../../docs/reference/frames.md)): `frames::FrameReader` for shared
+  memory, `frames::SharedTextures` for GPU textures (Windows).
 - **A view of a page**: `screen` (a Direct3D 11 window that reports the mouse and the keyboard) and `view` (window
   points to page points, events to input calls). See
   [`docs/guides/embedding-rust.md`](../../docs/guides/embedding-rust.md) and the program

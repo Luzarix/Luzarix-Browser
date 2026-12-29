@@ -1,4 +1,4 @@
-//! The owner-device records in `data/` are exactly what the converter makes of the collector samples
+//! The reference records in `data/` are exactly what the converter makes of the collector samples
 //! (`tools/collector/samples/`). `LB_WRITE_CATALOG=1` rewrites them. Its keyboard is one of Windows' own layouts
 //! (`tools/collector/keyboard_layouts.py`), so it has no file.
 
@@ -13,12 +13,12 @@ fn root() -> PathBuf {
 }
 
 fn samples() -> Vec<(PathBuf, Device)> {
-    let sample = root().join("../../../../tools/collector/samples/owner-pc-gtx1660.json");
+    let sample = root().join("../../../../tools/collector/samples/windows11-gtx1660.json");
     let device = Device {
         os: OsName::Windows,
         os_prefix: "windows-11".into(),
         classes: vec!["desktop".into()],
-        reference: "owner's PC: NVIDIA GeForce GTX 1660, Windows 11, Chrome for Testing 158.0.8127.107 (tools/collector)".into(),
+        reference: "reference PC: NVIDIA GeForce GTX 1660, Windows 11, Chrome for Testing 158.0.8127.107 (tools/collector)".into(),
         // The engine 159.0.8154.58 read the same values on it (`reading.rs`).
         read_with: vec!["158".into(), "159".into()],
     };
@@ -77,10 +77,13 @@ fn expected() -> Vec<(&'static str, String)> {
 }
 
 #[test]
-fn owner_device_records_match_the_samples() {
+fn reference_device_records_match_the_samples() {
     let write = std::env::var_os("LB_WRITE_CATALOG").is_some();
     for (kind, text) in expected() {
-        let path = root().join("data").join(kind).join("owner-devices.json");
+        let path = root()
+            .join("data")
+            .join(kind)
+            .join("reference-devices.json");
         if write {
             std::fs::create_dir_all(path.parent().expect("folder")).expect("folder");
             std::fs::write(&path, &text).expect("write");

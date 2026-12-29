@@ -1,4 +1,5 @@
-// Client library of Luzarix Browser: talks to the per-user service `lbd` over the local API `lba/1` (docs/api.md).
+// Client library of Luzarix Browser: talks to the per-user service `lbd` over the local API `lba/1`
+// (docs/reference/api.md).
 //
 //   import { Client } from '@luzarix/browser';
 //   const browser = await Client.connect({ events: ['profile.*', 'page.*'] });

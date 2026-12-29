@@ -1,5 +1,6 @@
 // Package luzarixbrowser is the Go client of Luzarix Browser: it talks to the per-user service `lbd` over the local API
-// `lba/1` (docs/api.md). Calls may be made from any goroutine; answers are matched by id, events arrive on a channel.
+// `lba/1` (docs/reference/api.md). Calls may be made from any goroutine; answers are matched by id, events arrive on a
+// channel.
 package luzarixbrowser
 
 import (
@@ -12,7 +13,7 @@ import (
 	"sync/atomic"
 )
 
-// maxMessageBytes is the largest message of the API (docs/api.md "Transport").
+// maxMessageBytes is the largest message of the API (docs/reference/api.md "Transport").
 const maxMessageBytes = 4 << 20
 
 // Event is a notification of the service: Name is the method (`profile.state`), Params its payload.
@@ -82,7 +83,7 @@ func (c *Client) Call(ctx context.Context, method string, params any, result any
 	return c.CallWithID(ctx, method, "", params, result)
 }
 
-// CallWithID is Call with a `request_id`: a retry with the same id is answered once (docs/api.md "Envelope").
+// CallWithID is Call with a `request_id`: a retry with the same id is answered once (docs/reference/api.md "Envelope").
 func (c *Client) CallWithID(ctx context.Context, method, requestID string, params any, result any) error {
 	if params == nil {
 		params = struct{}{}

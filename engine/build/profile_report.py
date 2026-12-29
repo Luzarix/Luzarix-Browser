@@ -1,4 +1,4 @@
-"""The full surface report of one profile: report.json and report.html, one section per row of docs/surfaces.md.
+"""The full surface report of one profile: report.json and report.html, one section per row of docs/reference/surfaces.md.
 
 The profile is a file (the engine's device model, the answer of `lbctl profiles get` or `lbctl fingerprint generate`,
 a profile.json), a profile of a running lbd (`--profile <id>`), or a fingerprint that lbd generates for this computer

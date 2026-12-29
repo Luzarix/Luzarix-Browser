@@ -43,7 +43,7 @@ def test_the_line_for_the_service_lists_all_32_bytes():
 def test_the_channel_line_names_the_channel_of_the_repository():
     assert release_key.channel_line("owner/lb") == (
         'pub const RELEASE_CHANNEL_URL: Option<&str> = Some('
-        '"https://github.com/owner/lb/releases/download/engine-channel/channel.json");')
+        '"https://github.com/owner/lb/releases/latest/download/updates.json");')
 
 
 def test_a_url_safe_seed_with_its_special_characters_is_read():

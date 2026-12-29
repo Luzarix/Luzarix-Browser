@@ -10,7 +10,7 @@ use crate::common::selectors::{PageId, ProfileSelector};
 
 lb_rpc::method!(
     /// The page model: every frame (cross-origin included), shadow trees, geometry, state and actions; or its compact
-    /// text form for AI agents. Nothing runs in the page's main world.
+    /// text form for AI assistants. Nothing runs in the page's main world.
     TracerSnapshot, "tracer.snapshot", SnapshotParams => SnapshotResult
 );
 

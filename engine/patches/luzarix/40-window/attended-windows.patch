@@ -1,0 +1,537 @@
+diff --git a/ui/views/win/hwnd_message_handler.cc b/ui/views/win/hwnd_message_handler.cc
+--- a/ui/views/win/hwnd_message_handler.cc
++++ b/ui/views/win/hwnd_message_handler.cc
+@@ -38,6 +38,8 @@
+ #include "base/win/dark_mode_support.h"
+ #include "base/win/scoped_gdi_object.h"
+ #include "base/win/win_util.h"
++#include "luzarix/browser/window/attended_window.h"  // Luzarix
++#include "luzarix/browser/window/shown_in_place.h"  // Luzarix
+ #include "base/win/windows_version.h"
+ #include "services/tracing/public/cpp/perfetto/macros.h"
+ #include "third_party/perfetto/protos/perfetto/trace/track_event/chrome_window_handle_event_info.pbzero.h"
+@@ -531,6 +533,8 @@
+       background_fullscreen_hack_(false) {}
+ 
+ HWNDMessageHandler::~HWNDMessageHandler() {
++  luzarix::window::AllTopWindows().Remove(*this);  // Luzarix
++
+   // Unhook MoveLoopMouseWatcher, to prevent call backs to this after deletion.
+   MoveLoopMouseWatcher::UnhookForHost(this);
+ 
+@@ -600,6 +604,13 @@
+ }
+ 
+ void HWNDMessageHandler::CloseNow() {
++  // Luzarix: the next window gets active when the active one goes.
++  auto alive = msg_handler_weak_factory_.GetWeakPtr();
++  luzarix::window::AllTopWindows().Close(*this);
++  if (!alive) {
++    return;
++  }
++
+   // We may already have been destroyed if the selection resulted in a tab
+   // switch which will have reactivated the browser window and closed us, so
+   // we need to check to see if we're still a window before trying to destroy
+@@ -646,12 +657,20 @@
+ }
+ 
+ gfx::Rect HWNDMessageHandler::GetWindowBoundsInScreen() const {
++  // Luzarix: where a minimized window is for the program that works in it.
++  if (const auto place = luzarix::window::PlaceKept(hwnd())) {
++    return place->window;
++  }
+   RECT r;
+   ::GetWindowRect(hwnd(), &r);
+   return gfx::Rect(r);
+ }
+ 
+ gfx::Rect HWNDMessageHandler::GetClientAreaBoundsInScreen() const {
++  // Luzarix: as GetWindowBoundsInScreen().
++  if (const auto place = luzarix::window::PlaceKept(hwnd())) {
++    return place->client;
++  }
+   RECT r;
+   ::GetClientRect(hwnd(), &r);
+   POINT point = {r.left, r.top};
+@@ -672,7 +691,8 @@
+ }
+ 
+ gfx::Rect HWNDMessageHandler::GetClientAreaBounds() const {
+-  if (IsMinimized()) {
++  if (IsMinimized() &&
++      !luzarix::window::PlaceKept(hwnd())) {  // Luzarix
+     return gfx::Rect();
+   }
+   if (delegate_->WidgetSizeIsClientSize()) {
+@@ -727,6 +747,8 @@
+ 
+ void HWNDMessageHandler::SetBounds(const gfx::Rect& bounds_in_pixels,
+                                    bool force_size_changed) {
++  luzarix::window::ComeBackUnseen(hwnd());  // Luzarix
++
+   StopIgnoringPosChanges();
+   background_fullscreen_hack_ = false;
+   SetBoundsInternal(bounds_in_pixels, force_size_changed);
+@@ -843,6 +865,15 @@
+ void HWNDMessageHandler::Show(ui::mojom::WindowShowState show_state,
+                               const gfx::Rect& pixel_restore_bounds) {
+   TRACE_EVENT0("views", "HWNDMessageHandler::Show");
++
++  // Luzarix: what a program opens comes up over its own window, not over all.
++  luzarix::window::AllTopWindows().Add(*this);
++  const bool in_place =
++      show_state != ui::mojom::WindowShowState::kMaximized &&
++      show_state != ui::mojom::WindowShowState::kMinimized &&
++      show_state != ui::mojom::WindowShowState::kFullscreen &&
++      luzarix::window::ShowInPlace(hwnd());
++  base::AutoReset<bool> showing(&is_showing_, !in_place);
+ 
+   int native_show_state;
+   if (show_state == ui::mojom::WindowShowState::kMaximized &&
+@@ -894,7 +925,9 @@
+         break;
+     }
+ 
+-    ::ShowWindow(hwnd(), native_show_state);
++    if (!in_place) {  // Luzarix
++      ::ShowWindow(hwnd(), native_show_state);
++    }
+     // When launched from certain programs like bash and Windows Live
+     // Messenger, show_state is set to SW_HIDE, so we need to correct that
+     // condition. We don't just change show_state to SW_SHOWNORMAL because
+@@ -915,6 +948,12 @@
+       native_show_state == SW_SHOWMAXIMIZED) {
+     Activate();
+   }
++  // Luzarix: Windows does not activate every window that asks for it.
++  if (native_show_state != SW_SHOWNA &&
++      native_show_state != SW_SHOWNOACTIVATE &&
++      native_show_state != SW_SHOWMINIMIZED) {
++    ActivateAttended();
++  }
+ 
+   if (!delegate_->HandleInitialFocus(show_state)) {
+     SetInitialFocus();
+@@ -934,6 +973,9 @@
+ }
+ 
+ void HWNDMessageHandler::Maximize() {
++  // Luzarix: not over what the user has in front.
++  const luzarix::window::StaysInPlace stays(hwnd());
++
+   if (IsFullscreen()) {
+     SetFullscreen(false, display::kInvalidDisplayId);
+   }
+@@ -948,6 +990,9 @@
+ }
+ 
+ void HWNDMessageHandler::Restore() {
++  // Luzarix: not over what the user has in front.
++  const luzarix::window::StaysInPlace stays(hwnd());
++
+   if (IsFullscreen()) {
+     SetFullscreen(false, display::kInvalidDisplayId);
+   } else {
+@@ -956,7 +1001,22 @@
+   }
+ }
+ 
++bool HWNDMessageHandler::ActivateAttended() {
++  if (!luzarix::window::AllTopWindows().IsAttended(Handle())) {
++    return false;
++  }
++  if (delegate_->CanActivate() && IsTopLevelWindow(hwnd())) {
++    luzarix::window::AllTopWindows().Activate(*this);
++  }
++  return true;
++}
++
+ void HWNDMessageHandler::Activate() {
++  // Luzarix: a program gets on without the foreground of the desktop.
++  if (!is_showing_ && ActivateAttended()) {
++    return;
++  }
++
+   if (IsMinimized()) {
+     notify_restore_on_activate_ = true;
+     ::ShowWindow(hwnd(), SW_RESTORE);
+@@ -982,6 +1042,11 @@
+ }
+ 
+ void HWNDMessageHandler::Deactivate() {
++  if (luzarix::window::AllTopWindows().IsAttended(Handle())) {  // Luzarix
++    luzarix::window::AllTopWindows().Deactivate(*this);
++    return;
++  }
++
+   HWND next_hwnd = ::GetNextWindow(hwnd(), GW_HWNDNEXT);
+   while (next_hwnd) {
+     if (::IsWindowVisible(next_hwnd)) {
+@@ -1002,7 +1067,40 @@
+ }
+ 
+ bool HWNDMessageHandler::IsActive() const {
++  if (luzarix::window::AllTopWindows().IsAttended(Handle())) {  // Luzarix
++    return luzarix::window::AllTopWindows().IsActive(Handle());
++  }
+   return ::GetActiveWindow() == hwnd();
++}
++
++// Luzarix: luzarix::window::TopWindow.
++
++luzarix::window::WindowId HWNDMessageHandler::Handle() const {
++  return reinterpret_cast<luzarix::window::WindowId>(hwnd());
++}
++
++bool HWNDMessageHandler::MayBeActive() const {
++  return IsVisible() && IsTopLevelWindow(hwnd()) && delegate_->CanActivate();
++}
++
++bool HWNDMessageHandler::IsActiveOnDesktop() const {
++  return ::GetActiveWindow() == hwnd();
++}
++
++void HWNDMessageHandler::TellActive(bool active) {
++  delegate_->HandleActivationChanged(active);
++}
++
++void HWNDMessageHandler::TellAttended(bool attended) {
++  luzarix::window::KeepInSight(hwnd(), attended);
++  if (IsMinimized()) {
++    if (attended) {
++      // Back at its place (PlaceKept()).
++      ClientAreaSizeChanged();
++      delegate_->HandleMove();
++    }
++    delegate_->HandleWindowMinimizedOrRestored(/*restored=*/attended);
++  }
+ }
+ 
+ bool HWNDMessageHandler::IsMinimized() const {
+@@ -1181,6 +1279,8 @@
+ 
+ void HWNDMessageHandler::SetFullscreen(bool fullscreen,
+                                        int64_t target_display_id) {
++  luzarix::window::ComeBackUnseen(hwnd());  // Luzarix
++
+   // Erase any prior reference to this window in the fullscreen window map.
+   RemoveCurrentWindowFromFullscreenMonitorMap();
+ 
+@@ -1792,7 +1892,10 @@
+     last_size_param_ = SIZE_RESTORED;
+   }
+   if (delegate_->CanActivate()) {
+-    delegate_->HandleActivationChanged(active);
++    // Luzarix: not when a program works here while another one is in front.
++    if (luzarix::window::AllTopWindows().FollowDesktop(*this, active)) {
++      delegate_->HandleActivationChanged(active);
++    }
+     if (IsDestroyed()) {
+       return;
+     }
+@@ -2470,6 +2573,14 @@
+ LRESULT HWNDMessageHandler::OnKeyEvent(UINT message,
+                                        WPARAM w_param,
+                                        LPARAM l_param) {
++  // Luzarix: a person works here now.
++  if (luzarix::window::IsPersonsPress(message, w_param)) {
++    luzarix::window::AllTopWindows().PersonActs(Handle());
++    if (IsDestroyed()) {
++      return 0;
++    }
++  }
++
+   CHROME_MSG msg = {hwnd(), message, w_param, l_param,
+                     static_cast<DWORD>(GetMessageTime())};
+   ui::KeyEvent key(msg);
+@@ -2557,6 +2668,14 @@
+ LRESULT HWNDMessageHandler::OnPointerEvent(UINT message,
+                                            WPARAM w_param,
+                                            LPARAM l_param) {
++  // Luzarix: a person works here now.
++  if (luzarix::window::IsPersonsPress(message, w_param)) {
++    luzarix::window::AllTopWindows().PersonActs(Handle());
++    if (IsDestroyed()) {
++      return 0;
++    }
++  }
++
+   POINTER_INPUT_TYPE pointer_type;
+   // If the WM_POINTER messages are not sent from a stylus device, then we do
+   // not handle them to make sure we do not change the current behavior of
+@@ -3165,7 +3284,11 @@
+ }
+ 
+ void HWNDMessageHandler::OnSize(UINT param, const gfx::Size& size) {
+-  if (DidMinimizedChange(last_size_param_, param) && IsTopLevelWindow(hwnd())) {
++  if (DidMinimizedChange(last_size_param_, param) && IsTopLevelWindow(hwnd()) &&
++      !luzarix::window::PlaceKept(hwnd())) {  // Luzarix: in sight
++    if (param != SIZE_MINIMIZED) {
++      luzarix::window::RevealOver(hwnd());
++    }
+     delegate_->HandleWindowMinimizedOrRestored(param != SIZE_MINIMIZED);
+   }
+   last_size_param_ = param;
+@@ -3475,6 +3598,7 @@
+ void HWNDMessageHandler::OnWindowPosChanged(WINDOWPOS* window_pos) {
+   TRACE_EVENT0("ui", "HWNDMessageHandler::OnWindowPosChanged");
+ 
++  luzarix::window::NotePlace(hwnd());  // Luzarix
+   if (DidClientAreaSizeChange(window_pos)) {
+     ClientAreaSizeChanged();
+   }
+@@ -3488,6 +3612,7 @@
+     delegate_->HandleVisibilityChanged(true);
+     SetDwmFrameExtension(DwmFrameState::kOn);
+   } else if (window_pos->flags & SWP_HIDEWINDOW) {
++    luzarix::window::LeaveWhenHidden(Handle());  // Luzarix
+     delegate_->HandleVisibilityChanged(false);
+   }
+   UpdateDwmFrame();
+@@ -3534,6 +3659,19 @@
+                                                      WPARAM w_param,
+                                                      LPARAM l_param,
+                                                      bool track_mouse) {
++  // Luzarix: a person works here now.
++  if (luzarix::window::IsPersonsPress(message, w_param)) {
++    luzarix::window::AllTopWindows().PersonActs(Handle());
++    if (IsDestroyed()) {
++      return 0;
++    }
++  }
++
++  // Luzarix: a window with a program's mouse has no second one.
++  if (luzarix::window::IsPassingBy(hwnd(), message)) {
++    return 0;
++  }
++
+   // Ignore system generated mouse messages while the pen is active over the
+   // window client area.
+   if (is_pen_active_in_client_area_) {
+diff --git a/ui/views/win/hwnd_message_handler.h b/ui/views/win/hwnd_message_handler.h
+--- a/ui/views/win/hwnd_message_handler.h
++++ b/ui/views/win/hwnd_message_handler.h
+@@ -24,6 +24,7 @@
+ #include "base/scoped_observation.h"
+ #include "base/win/scoped_gdi_object.h"
+ #include "base/win/win_util.h"
++#include "luzarix/browser/window/window_activation.h"  // Luzarix
+ #include "ui/accessibility/platform/ax_fragment_root_delegate_win.h"
+ #include "ui/base/ime/input_method.h"
+ #include "ui/base/ime/input_method_observer.h"
+@@ -90,7 +91,8 @@
+ class VIEWS_EXPORT HWNDMessageHandler : public gfx::WindowImpl,
+                                         public ui::InputMethodObserver,
+                                         public ui::WindowEventTarget,
+-                                        public ui::AXFragmentRootDelegateWin {
++                                        public ui::AXFragmentRootDelegateWin,
++                                        public luzarix::window::TopWindow {
+   // TODO(https://crbug.com/495981317): Remove this macro.
+   SANITIZED_OBJECT();
+ 
+@@ -116,6 +118,13 @@
+   virtual void CloseNow();
+ 
+   void DestroyHandler();
++
++  // Luzarix: luzarix::window::TopWindow:
++  luzarix::window::WindowId Handle() const override;
++  bool MayBeActive() const override;
++  bool IsActiveOnDesktop() const override;
++  void TellActive(bool active) override;
++  void TellAttended(bool attended) override;
+ 
+   // Delete `this` if `message_handling_depth_` is 0.
+   void DeleteIfStackUnwound();
+@@ -983,6 +992,13 @@
+ 
+   bool delete_pending_ = false;
+ 
++  // Luzarix: activates the window without the desktop, if a program works in
++  // it. Returns whether one does.
++  bool ActivateAttended();
++
++  // Luzarix: Show() is running; a window that opens may come to the front.
++  bool is_showing_ = false;
++
+   // Tracks how many instances of OnWndProc or WindowEventTarget methods are on
+   // the stack.
+   int message_handling_depth_ = 0;
+diff --git a/ui/aura/window_tree_host.cc b/ui/aura/window_tree_host.cc
+--- a/ui/aura/window_tree_host.cc
++++ b/ui/aura/window_tree_host.cc
+@@ -396,12 +396,12 @@
+   raw_occlusion_state_ = raw_occlusion_state;
+   raw_occluded_region_ = raw_occluded_region;
+ 
+-  auto state = video_capture_count_for_occlusion_tracking_ > 0
+-                   ? Window::OcclusionState::VISIBLE
+-                   : raw_occlusion_state;
+-  auto occluded_region = video_capture_count_for_occlusion_tracking_ > 0
+-                             ? SkRegion()
+-                             : raw_occluded_region;
++  // Luzarix: also for a program that works in the window.
++  const bool in_sight = video_capture_count_for_occlusion_tracking_ > 0 ||
++                        (in_sight_ && window() && window()->IsVisible());
++  auto state =
++      in_sight ? Window::OcclusionState::VISIBLE : raw_occlusion_state;
++  auto occluded_region = in_sight ? SkRegion() : raw_occluded_region;
+ 
+   if (occlusion_state_ == state && occluded_region_ == occluded_region) {
+     return;
+@@ -721,6 +721,16 @@
+ ////////////////////////////////////////////////////////////////////////////////
+ // WindowTreeHost, private:
+ 
++void WindowTreeHost::SetInSight(bool in_sight) {  // Luzarix
++  in_sight_ = in_sight;
++  // A person has pressed, and nobody presses in a covered window: what Windows
++  // said last is out of date. It says soon how it is.
++  if (!in_sight && raw_occlusion_state_ == Window::OcclusionState::OCCLUDED) {
++    raw_occlusion_state_ = Window::OcclusionState::UNKNOWN;
++  }
++  SetNativeWindowOcclusionState(raw_occlusion_state_, raw_occluded_region_);
++}
++
+ void WindowTreeHost::DecrementVideoCaptureCountForOcclusionTracking() {
+   CHECK_GT(video_capture_count_for_occlusion_tracking_, 0,
+            base::NotFatalUntil::M163);
+diff --git a/ui/aura/window_tree_host.h b/ui/aura/window_tree_host.h
+--- a/ui/aura/window_tree_host.h
++++ b/ui/aura/window_tree_host.h
+@@ -290,6 +290,9 @@
+ 
+   const SkRegion& GetNativeOccludedRegion() const { return occluded_region_; }
+ 
++  // Luzarix: whether the window counts as visible whatever covers it.
++  void SetInSight(bool in_sight);
++
+   // Requests using unadjusted movement mouse events, i.e. WM_INPUT on Windows.
+   // Returns a ScopedEnableUnadjustedMouseEvents instance which stops using
+   // unadjusted mouse events when destroyed, returns nullptr if unadjusted mouse
+@@ -519,6 +522,8 @@
+   // This is only used when occlusion tracking is always enabled.
+   int video_capture_count_for_occlusion_tracking_ = 0;
+ 
++  bool in_sight_ = false;  // Luzarix
++
+   // Used by IsKeyLocked() to check keyboard lock state when
+   // `features::kSystemKeyboardLock` is disabled (e.g. in tests).
+   base::WeakPtr<ScopedSimpleKeyboardHook> simple_keyboard_hook_;
+diff --git a/ui/aura/native_window_occlusion_tracker_win.cc b/ui/aura/native_window_occlusion_tracker_win.cc
+--- a/ui/aura/native_window_occlusion_tracker_win.cc
++++ b/ui/aura/native_window_occlusion_tracker_win.cc
+@@ -478,6 +478,9 @@
+     // minimized windows to HIDDEN.
+     if (::IsIconic(hwnd)) {
+       root_window_pair.second.occlusion_state = Window::OcclusionState::HIDDEN;
++      // Luzarix: a window that counts as seen is not shown again when it is
++      // back from the taskbar, so nothing would register the hooks again.
++      should_unregister_event_hooks = false;
+     } else if (root_window_pair.second.on_current_workspace == false) {
+       // If window is not on the current virtual desktop, immediately
+       // set the state of the window to OCCLUDED.
+diff --git a/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc b/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc
+--- a/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc
++++ b/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc
+@@ -17,6 +17,7 @@
+ #include "base/scoped_observation.h"
+ #include "base/trace_event/trace_event.h"
+ #include "build/build_config.h"
++#include "luzarix/browser/window/window_activation.h"  // Luzarix
+ #include "third_party/skia/include/core/SkColor.h"
+ #include "ui/accessibility/ax_enums.mojom.h"
+ #include "ui/aura/client/aura_constants.h"
+@@ -179,6 +180,14 @@
+         new DesktopNativeWidgetAura(top_level_handler->top_level_widget_);
+     top_level_handler->top_level_widget_->Init(std::move(init_params));
+ 
++    // Luzarix: whose popup it is.
++    luzarix::window::NoteOwner(
++        reinterpret_cast<luzarix::window::WindowId>(
++            top_level_handler->top_level_widget_->GetNativeView()
++                ->GetHost()
++                ->GetAcceleratedWidget()),
++        reinterpret_cast<luzarix::window::WindowId>(
++            context->GetHost()->GetAcceleratedWidget()));
+     top_level_handler->top_level_widget_->SetFullscreen(full_screen);
+     top_level_handler->top_level_widget_->Show();
+ 
+diff --git a/ui/views/BUILD.gn b/ui/views/BUILD.gn
+--- a/ui/views/BUILD.gn
++++ b/ui/views/BUILD.gn
+@@ -851,6 +851,7 @@
+       "//services/tracing/public/cpp",
+       "//third_party/iaccessible2",
+       "//third_party/wtl",
++      "//luzarix/browser/window:attended",
+     ]
+   }
+ 
+diff --git a/ui/views/DEPS b/ui/views/DEPS
+--- a/ui/views/DEPS
++++ b/ui/views/DEPS
+@@ -29,6 +29,8 @@
+   "+ui/gl/test/gl_surface_test_support.h",  # To initialize GL for tests.
+   "+ui/linux",
+   "+ui/lottie",
++  "+luzarix/browser/window/attended_window.h",
++  "+luzarix/browser/window/shown_in_place.h",
+   "+ui/native_theme",
+   "+ui/ozone/public",
+   "+ui/platform_window",
+diff --git a/content/browser/renderer_host/render_widget_host_view_aura.cc b/content/browser/renderer_host/render_widget_host_view_aura.cc
+--- a/content/browser/renderer_host/render_widget_host_view_aura.cc
++++ b/content/browser/renderer_host/render_widget_host_view_aura.cc
+@@ -137,6 +137,7 @@
+ #include "ui/display/win/screen_win.h"
+ #include "ui/events/win/system_event_state_lookup.h"
+ #include "ui/gfx/win/gdi_util.h"
++#include "luzarix/browser/window/attended_window.h"  // Luzarix
+ #endif  // BUILDFLAG(IS_WIN)
+ 
+ #if BUILDFLAG(IS_LINUX)
+@@ -1473,16 +1474,16 @@
+                                                              *headless_bounds);
+     }
+ 
+-    RECT window_rect = {0};
+     HWND hwnd = host->GetAcceleratedWidget();
+-    ::GetWindowRect(hwnd, &window_rect);
+-    bounds = gfx::Rect(window_rect);
++    // Luzarix: a minimized window a program works in is where it was.
++    const luzarix::window::WindowPlace place = luzarix::window::PlaceOf(hwnd);
++    bounds = place.window;
+ 
+     // Maximized windows are outdented from the work area by the frame thickness
+     // even though this "frame" is not painted.  This confuses code (and people)
+     // that think of a maximized window as corresponding exactly to the work
+     // area.  Correct for this by subtracting the frame thickness back off.
+-    if (::IsZoomed(hwnd)) {
++    if (place.maximised) {  // Luzarix
+       bounds.Inset(gfx::Insets::VH(GetSystemMetrics(SM_CYSIZEFRAME),
+                                    GetSystemMetrics(SM_CXSIZEFRAME)));
+       bounds.Inset(GetSystemMetrics(SM_CXPADDEDBORDER));
+diff --git a/content/browser/BUILD.gn b/content/browser/BUILD.gn
+--- a/content/browser/BUILD.gn
++++ b/content/browser/BUILD.gn
+@@ -3520,6 +3520,7 @@
+   if (is_win) {
+     deps += [
+       "//components/tracing:tracing_etw",
++      "//luzarix/browser/window:attended",
+       "//ui/base/ime/win",
+     ]
+   }
+diff --git a/content/browser/DEPS b/content/browser/DEPS
+--- a/content/browser/DEPS
++++ b/content/browser/DEPS
+@@ -68,6 +68,7 @@
+   "+mojo",
+   "+sql",
+   "+ui/aura_extra",
++  "+luzarix/browser/window/attended_window.h",
+   "+components/vector_icons",
+   "+ui/linux",
+   "+ui/strings/grit/ax_strings.h",

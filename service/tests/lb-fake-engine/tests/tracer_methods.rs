@@ -1,4 +1,4 @@
-//! The tracer API through the service on the fake engine (WU-B5-06): every method of `tracer`, `element` and
+//! The tracer API through the service on the fake engine: every method of `tracer`, `element` and
 //! `network` answers by the contract; queries, hit tests and clicks work on a recorded page with open and closed shadow
 //! trees and a cross-site frame (`tests/fixtures/pages/shadow-dom.json`, recorded from the engine's own tracer).
 

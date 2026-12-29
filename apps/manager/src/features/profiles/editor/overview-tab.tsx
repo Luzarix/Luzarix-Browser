@@ -8,6 +8,7 @@ import { Fact } from "../fact";
 import { ScoreHead } from "../score";
 import { ContinuityCard } from "./continuity-card";
 import { FindingLines } from "./fingerprint-tab";
+import type { Folder } from "../folders/list";
 import { MetaCard } from "./meta-card";
 import type { Editor } from "./use-editor";
 
@@ -30,14 +31,14 @@ function Summary({ profile }: { profile: Profile }) {
 
 /** The profile's details, what sites will see, the validator's verdict, and a new fingerprint that keeps the fixed
  * fields. */
-export function OverviewTab({ editor }: { editor: Editor }) {
+export function OverviewTab({ editor, folders }: { editor: Editor; folders: Folder[] }) {
   const { t } = useI18n();
   const { draft, report } = editor;
   if (!draft) return null;
   const locks = draft.locks ?? [];
   return (
     <div className="flex flex-col gap-4">
-      <MetaCard editor={editor} />
+      <MetaCard editor={editor} folders={folders} />
       <ContinuityCard report={editor.info?.continuity} />
       <section className="lx-group flex flex-col gap-4 p-4">
         <header className="flex items-center gap-3">

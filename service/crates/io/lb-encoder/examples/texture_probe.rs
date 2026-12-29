@@ -1,7 +1,7 @@
 //! Reads the GPU textures of a frame ring for a while (`lfr` 1.1) as a texture consumer and reports what arrived:
 //! frames, how many carried no pixels, and the delivery latency (the CPU sees the frame's fence reached, minus the
 //! frame's `time_us`, both on the host monotonic clock). Optionally keeps the last frame, read back from its texture,
-//! as a BMP picture. Used to measure an engine's texture export (spike A-02) without the service.
+//! as a BMP picture. Used to measure an engine's texture export without the service.
 //!
 //! ```text
 //! cargo run -p lb-encoder --example texture_probe -- "Local\luzarix-browser-frames-a02" 10 [last.bmp]
@@ -14,7 +14,7 @@ fn main() {
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("texture frames are Windows-only until stage E");
+    eprintln!("texture frames are Windows-only for now");
 }
 
 #[cfg(windows)]

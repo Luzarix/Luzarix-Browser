@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
-import { errorText } from "@/shared/lib/error-text";
+import { ErrorLine } from "@/shared/ui/error-line";
 import { PROTOCOLS } from "@/shared/lib/proxy-lines";
 import { Disclosure } from "@/shared/ui/disclosure";
 import { Field, Input } from "@/shared/ui/input";
@@ -89,7 +89,7 @@ export function SingleForm({ single, service, onService }: { single: Single; ser
       <CheckCard single={single} service={service} onService={onService} />
       <Extras single={single} />
       {single.listed && <p className="text-[13px] text-warning">{t("proxies.listed")}</p>}
-      {single.error && <p className="text-[13px] text-warning">{errorText(t, single.error)}</p>}
+      {single.error && <ErrorLine error={single.error} className="text-[13px]" />}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 """One connection to the service: JSON-RPC 2.0 lines, requests matched by `id` (they may be pipelined and answered in any
-order), events collected in a queue (docs/api.md "Envelope")."""
+order), events collected in a queue (docs/reference/api.md "Envelope")."""
 
 from __future__ import annotations
 

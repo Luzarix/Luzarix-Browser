@@ -1,4 +1,4 @@
-"""Pure parts of the check of single elements (WU-B5-03, WU-B5-04)."""
+"""Pure parts of the check of single elements."""
 
 from __future__ import annotations
 

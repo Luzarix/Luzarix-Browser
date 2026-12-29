@@ -1,7 +1,7 @@
 //! Continuity check of a transferred profile: the digest written into the transfer file is compared with the one
 //! taken at the recipient's first start, plus the network facts a site sees (the proxy and its exit country).
 //! The result is "moved completely" (no differences) or the exact list of differences, each a message key with
-//! its arguments (`docs/transfer.md`, "Continuity differences").
+//! its arguments (`docs/reference/transfer.md`, "Continuity differences").
 
 use std::collections::{BTreeMap, BTreeSet};
 

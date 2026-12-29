@@ -1,4 +1,4 @@
-//! The reader of a ring (`docs/frames.md`, "Reader"): opens it by name, checks `magic` and `major`, registers to be
+//! The reader of a ring (`docs/reference/frames.md`, "Reader"): opens it by name, checks `magic` and `major`, registers to be
 //! woken (or polls `published`), and copies the newest complete frame — the slot's sequence read before and after the
 //! copy must be the same even value, otherwise the frame was being overwritten and is skipped.
 

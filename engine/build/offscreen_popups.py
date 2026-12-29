@@ -1,4 +1,4 @@
-"""Popups of an offscreen window (spike A-01), driven the service's way: a context on a gateway route opens a page
+"""Popups of an offscreen window, driven the service's way: a context on a gateway route opens a page
 served from memory, and native input over `lbc/1` opens `<select>`, the date picker, the context menu and a JavaScript
 alert. Each popup must work while nothing reaches the user's screen: the select and the date picker take a choice
 from the keyboard (the page sees `change` with the new value), the select one from the mouse too - its open list is in

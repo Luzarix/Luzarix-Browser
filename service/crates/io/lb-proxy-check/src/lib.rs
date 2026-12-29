@@ -1,4 +1,4 @@
-//! Checks of proxies (plan §6.4): whether a proxy answers and how fast, its exit IP and place, whether it relays UDP,
+//! Checks of proxies: whether a proxy answers and how fast, its exit IP and place, whether it relays UDP,
 //! whether it resolves names itself, IPv6 ([`check`]); where a route leaves ([`route_exit`]); the rotation link of
 //! mobile proxies ([`rotate`]).
 

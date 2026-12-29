@@ -1,7 +1,7 @@
 import { Copy, KeyRound, RefreshCw } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { RemoteAccessStatus, ServiceSettings } from "@/shared/api/types";
-import { errorText } from "@/shared/lib/error-text";
+import { ErrorLine } from "@/shared/ui/error-line";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
@@ -111,7 +111,7 @@ function Token({ remote }: { remote: RemoteAccessState }) {
       <div className="flex flex-wrap items-center gap-2">
         <Button data-testid="token-copy" size="sm" variant="secondary" onClick={() => void copy()}><Copy />{t("settings.token_copy")}</Button>
         <Button data-testid="token-replace" size="sm" variant="secondary" onClick={() => void replace()}><RefreshCw />{t("settings.token_replace")}</Button>
-        {remote.error && <span className="text-[12px] text-warning">{errorText(t, remote.error)}</span>}
+        {remote.error && <ErrorLine error={remote.error} />}
       </div>
     </Line>
   );

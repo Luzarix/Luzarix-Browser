@@ -10,7 +10,7 @@ and a keyboard layout, with origin `owner_device`. Window, screen and language v
 ("like this computer", `lb-platform` `host`), not from the page.
 
 The graphics card's part, `gpu.js`, is also what the service reads the card of its own computer with
-([ADR 0017](../../docs/adr/0017-the-computers-own-card.md)).
+([ADR 0017](../../docs/development/adr/0017-the-computers-own-card.md)).
 
 ## Run without a window
 
@@ -30,8 +30,8 @@ key is left out when the value cannot be told. `python tools/collector/video_mem
 memory; with a hand-run page (the page's own "save" button) add `vram_mb` to the file by hand. The catalogue's GPU
 set takes it as `vram_mb`; the engine decides Chrome's built-in AI by it (more than 4 GiB: the GPU path).
 
-`samples/` keeps results of the owner's devices without personal fields (time zone, languages); the catalogue files
-`data/*/owner-devices.json` are made from them (`LB_WRITE_CATALOG=1 cargo test -p lb-catalog --test collected`).
+`samples/` keeps results of the project's reference devices without personal fields (time zone, languages); the catalogue files
+`data/*/reference-devices.json` are made from them (`LB_WRITE_CATALOG=1 cargo test -p lb-catalog --test collected`).
 
 ## Tables that come from no device
 

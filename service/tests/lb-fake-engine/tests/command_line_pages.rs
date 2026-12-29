@@ -1,4 +1,4 @@
-//! The page-level commands of `lbctl` (WU-B4-08, WU-B5-06) against a real `lbd` running fake-engine hosts: pages,
+//! The page-level commands of `lbctl` against a real `lbd` running fake-engine hosts: pages,
 //! input, clipboard, frames, streams, dialogs, downloads, permissions, tracer and element, each command one API call;
 //! commands with nothing to act on fail with the service's message.
 

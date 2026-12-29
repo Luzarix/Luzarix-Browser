@@ -2,6 +2,7 @@ import { useI18n } from "@/i18n/i18n";
 import type { ProxyInfo } from "@/shared/api/types";
 import { Field, Input } from "@/shared/ui/input";
 import { NumberInput } from "@/shared/ui/number-input";
+import type { Folder } from "../folders/list";
 import { MAX_COUNT, type Form } from "./form";
 import { NoteFields, PlaceFields } from "./place-fields";
 import { ProxyField } from "./proxy-field";
@@ -10,7 +11,7 @@ import { SystemFields } from "./system-fields";
 interface Props {
   form: Form;
   onChange: (patch: Partial<Form>) => void;
-  folders: string[];
+  folders: Folder[];
   proxies: ProxyInfo[];
   onSubmit: () => void;
 }

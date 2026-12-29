@@ -41,7 +41,7 @@ struct FrameIn {
   uint64_t fence_value = 0;
 };
 
-// Writes frames into the memory of a ring (docs/frames.md, "Writer"), as the
+// Writes frames into the memory of a ring (docs/reference/frames.md, "Writer"), as the
 // service's lb-frames does: the slot after the newest, its sequence made odd,
 // pixels, slot entry and metadata, the sequence made even (release), then
 // `latest` and `published`. Mapping the memory and waking consumers belong to

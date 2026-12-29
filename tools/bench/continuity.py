@@ -1,5 +1,5 @@
 """A profile moves from one service to another on this computer, each with its own data folder, and stays the same
-browser (docs/transfer.md): signed in, its site data in place, the same fingerprint. Sessions bound to a key of the
+browser (docs/reference/transfer.md): signed in, its site data in place, the same fingerprint. Sessions bound to a key of the
 browser need HTTPS: `engine/build/continuity_check.py`.
 
 Usage: python tools/bench/continuity.py --out <folder> --hidden <log> --lbd <lbd> --engine-exe <chrome>
@@ -64,7 +64,7 @@ LOOKS = """(async () => {
     audio: await hash((await audio.startRendering()).getChannelData(0)),
     fonts: ['Calibri', 'Segoe UI', 'Bahnschrift', 'Agency FB', 'Garamond', 'Helvetica Neue'].map(wide).join()};
 })()"""
-SECONDS = 5   # docs/performance.md, Profile transfer
+SECONDS = 5   # docs/development/performance.md, Profile transfer
 SIGNED_IN = {"lasting": True, "session": True, "hints": list(HINTS)}
 KEPT = {"local": "yes", "box": "yes", "cache": "yes", "file": "yes", "worker": 1}
 WANTED = {"before": {"account": SIGNED_IN, "storage": KEPT}, "after": {"account": SIGNED_IN, "storage": KEPT},

@@ -17,6 +17,7 @@ from .element import *  # noqa: F401,F403
 from .engines import *  # noqa: F401,F403
 from .extensions import *  # noqa: F401,F403
 from .fingerprint import *  # noqa: F401,F403
+from .folders import *  # noqa: F401,F403
 from .frames import *  # noqa: F401,F403
 from .input import *  # noqa: F401,F403
 from .input_2 import *  # noqa: F401,F403

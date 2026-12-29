@@ -1,4 +1,4 @@
-//! The real-time measure of WU-B4-05: a 1080p ring at 30 fps for 10 s through the host's encoder, counted after the
+//! The real-time measure: a 1080p ring at 30 fps for 10 s through the host's encoder, counted after the
 //! encoder is open (opening takes about a second). Timing depends on the machine and its load, so it runs on demand:
 //! `cargo test -p lb-encoder --release --test realtime -- --ignored --nocapture`.
 

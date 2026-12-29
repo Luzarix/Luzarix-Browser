@@ -1,7 +1,7 @@
 // Copyright 2026 The Luzarix Browser Authors
 // SPDX-License-Identifier: Apache-2.0
 //
-// No JavaScript-visible trace (plan §2.4): the functions behind the surfaces stay native, getters stay on the
+// No JavaScript-visible trace: the functions behind the surfaces stay native, getters stay on the
 // prototypes, navigator has no own properties. Values come from the engine's C++, so these hold by construction;
 // the probe proves it in every context.
 

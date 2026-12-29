@@ -1,5 +1,5 @@
 {
-  "about": "Places in Chromium where a value of the profile stands in place of Chrome's, or where the list of what a site may ask is kept (docs/adr/0019). engine/build/drift_sources.py compares them with every new version. A name ending in / is a whole folder.",
+  "about": "Places in Chromium where a value of the profile stands in place of Chrome's, or where the list of what a site may ask is kept (docs/development/adr/0019). engine/build/drift_sources.py compares them with every new version. A name ending in / is a whole folder.",
   "patches": {
     "why": "A patch of ours works inside this function. Carried over, it may not do any more what it did.",
     "folders": ["luzarix/10-profile/", "luzarix/20-fingerprint/", "luzarix/30-network/", "luzarix/60-input/", "luzarix/90-automation/"]

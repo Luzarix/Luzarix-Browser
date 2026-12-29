@@ -10,7 +10,7 @@ pub mod watch;
 
 use lb_rpc::CatalogEntry;
 
-/// Methods of the group, in the order of `docs/api.md`.
+/// Methods of the group, in the order of `docs/reference/api.md`.
 pub const METHODS: &[CatalogEntry] = &[
     CatalogEntry::method::<snapshot::TracerSnapshot>(),
     CatalogEntry::method::<at_point::TracerAtPoint>(),

@@ -11,7 +11,7 @@
 
 namespace luzarix::control {
 
-// The `error` member of an lbc/1 answer in lba/1's form (docs/api.md):
+// The `error` member of an lbc/1 answer in lba/1's form (docs/reference/api.md):
 // {code, message, data: {kind, retryable}}. |kind| is one of lba/1's error
 // kinds (`invalid_params`, `not_found`, `not_supported`, ...); an unknown one
 // is sent as `internal_error`.

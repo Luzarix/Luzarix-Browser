@@ -11,7 +11,7 @@ export const LANGUAGES: Language[] = ["en", "ru"];
 export const LANGUAGE_NAMES: Record<Language, string> = { en: "English", ru: "Русский" };
 
 /** The country whose flag stands for each language. */
-export const LANGUAGE_FLAGS: Record<Language, string> = { en: "GB", ru: "RU" };
+export const LANGUAGE_FLAGS: Record<Language, string> = { en: "US", ru: "RU" };
 
 export type Catalog = Record<string, string>;
 

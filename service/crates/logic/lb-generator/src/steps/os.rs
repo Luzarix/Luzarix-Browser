@@ -1,5 +1,5 @@
 //! The OS: Windows 11 (25H2) unless macOS is asked for. Windows 10 left support in 2025 and is modelled only when
-//! a constraint asks for it (later); macOS needs catalogue data from a real Mac (stage E).
+//! a constraint asks for it (later); macOS needs catalogue data from a real Mac.
 
 use lb_profile_schema::device::os::OsName;
 use serde_json::{Value, json};

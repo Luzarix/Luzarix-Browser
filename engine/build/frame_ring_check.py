@@ -1,4 +1,4 @@
-"""Frames of an offscreen page through a frame ring (spike A-02), the service's way: a context on a gateway route opens
+"""Frames of an offscreen page through a frame ring, the service's way: a context on a gateway route opens
 the page, `frames.open` over `lbc/1` captures it into a ring, and the service's reader (`lb-frames` example
 `ring_probe`) reads it while the page animates and again after it stops, reporting frame rate, delivery latency and
 the last picture. The model's screen refreshes at `--refresh-rate`.

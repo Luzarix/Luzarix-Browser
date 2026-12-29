@@ -2,9 +2,13 @@
 
 Luzarix Browser is a service, `lbd`, that owns your browser profiles and runs each one in its own Chromium-based
 engine. Everything — the manager, the command line, the libraries, the MCP server — talks to the service over one local
-API, [`lba/1`](../api.md); the other [guides](README.md) go further. This page makes a profile, starts it, opens a page and reads it.
+API, [`lba/1`](../reference/api.md); the other [guides](README.md) go further. This page makes a profile, starts it,
+opens a page and reads it.
 
 ## With the command line
+
+The installer puts `lbctl` into `%LOCALAPPDATA%\Programs\Luzarix Browser`; run it from there or add the folder to your
+PATH.
 
 <!-- example: examples/quickstart.lbctl -->
 ```
@@ -27,7 +31,7 @@ The service starts by itself when none runs and ends after a quiet period with n
 The Python program makes the profile `Shop` itself (delete the one made above first); the Go and Rust programs start
 the one that exists.
 
-Python ([`clients/python`](../../clients/python/README.md)):
+Python ([`clients/python`](../../clients/python/README.md), `pip install` from this repository):
 
 <!-- example: examples/quickstart.py -->
 ```python
@@ -48,8 +52,8 @@ Go ([`clients/go`](../../clients/go/README.md)):
 
 <!-- example: ../../clients/go/examples/quickstart/main.go -->
 ```go
-// Command quickstart starts the profile "Shop", opens a page and stops the profile. Run with `lbd` on the PATH or
-// LB_LBD naming it:
+// Command quickstart starts the profile "Shop", opens a page and stops the profile. Run with Luzarix
+// Browser installed or LB_LBD naming an `lbd`:
 //
 //	go run ./examples/quickstart
 package main
@@ -60,7 +64,7 @@ import (
 	"log"
 	"time"
 
-	lb "luzarix.invalid/browser-go/luzarixbrowser"
+	lb "github.com/Luzarix/Luzarix-Browser/clients/go/luzarixbrowser"
 )
 
 func main() {
@@ -132,9 +136,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 A web page or a program on another computer uses the same API over the network, once you allow it:
 [remote access](remote-access.md).
 
-## For an AI agent
+## For an AI assistant
 
-[`lb-mcp`](../mcp.md) offers the same as tools: list, start and stop profiles, open a page, read it as text, click and
+[`lb-mcp`](mcp.md) offers the same as tools: list, start and stop profiles, open a page, read it as text, click and
 type by `ref`, take a screenshot.
 
 ## What to know first

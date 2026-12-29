@@ -1,4 +1,4 @@
-"""Pure parts of the window checks (spike A-01): signal flattening, the screen spec of a run, the driver's steps,
+"""Pure parts of the window checks: signal flattening, the screen spec of a run, the driver's steps,
 and the windows found by a session."""
 
 from __future__ import annotations

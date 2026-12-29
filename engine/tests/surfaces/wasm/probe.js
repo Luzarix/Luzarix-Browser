@@ -5,7 +5,7 @@
 // the same with and without a device model. Each module is the smallest one using a feature: SIMD, relaxed SIMD,
 // threads (an atomic load on a shared memory). Relaxed SIMD results show the CPU: `i32x4.relaxed_trunc_f32x4_s` of
 // NaN and out-of-range lanes (x86 0x80000000, ARM 0 / saturated) and whether `f32x4.relaxed_madd` is fused (FMA);
-// the runner checks they fit the claimed architecture (WU-B2-07).
+// the runner checks they fit the claimed architecture.
 
 // (memory (export "m") 1) (func (export "t") ;; lanes of relaxed_trunc_s(NaN, 3e9, -3e9, 1.5) at 0
 // (func (export "f") ;; relaxed_madd(a, a, c) at 16, a = 1 + 2^-12, c = -(1 + 2^-11): fused 2^-24, unfused 0

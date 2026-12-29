@@ -1,6 +1,6 @@
 """Create a profile, start it, open a page, read the page model as text, stop and delete the profile.
 
-Run with the service installed (`lbd` on the PATH) or `LB_LBD` naming it: python examples/quickstart.py"""
+Run with Luzarix Browser installed or `LB_LBD` naming an `lbd`: python examples/quickstart.py"""
 
 from luzarix_browser import Client, NotFound
 

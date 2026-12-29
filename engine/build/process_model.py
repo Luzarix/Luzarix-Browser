@@ -1,4 +1,4 @@
-"""Memory and start time of profiles in the two process models (spike A-04), measured on a built engine offscreen:
+"""Memory and start time of profiles in the two process models, measured on a built engine offscreen:
 `isolated` — one browser process per profile (own user data folder each); `pooled` — profiles of one user data
 folder (`--profile-directory`), every later start handed over to the running browser process. Each profile opens a
 page served from memory; memory is the private working set of every process of the group.

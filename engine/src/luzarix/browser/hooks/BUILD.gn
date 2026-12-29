@@ -123,13 +123,16 @@ source_set("system_proxy") {
 }
 
 # The browser window of a context's model, for Chrome's window sizer:
-# //base only.
+# //base and geometry only.
 source_set("window") {
   sources = [
     "window_source.cc",
     "window_source.h",
   ]
-  public_deps = [ "//base" ]
+  public_deps = [
+    "//base",
+    "//ui/gfx/geometry",
+  ]
 }
 
 # Chrome's on-device model of a context, for //chrome/browser/ai: mojo types

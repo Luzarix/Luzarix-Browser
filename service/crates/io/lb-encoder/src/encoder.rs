@@ -1,4 +1,4 @@
-//! The video encoder of this host: Media Foundation on Windows; other hosts have none until stage E (VideoToolbox).
+//! The video encoder of this host: Media Foundation on Windows; other hosts have none yet (macOS: VideoToolbox).
 
 #[cfg(windows)]
 use crate::media_foundation as sys;

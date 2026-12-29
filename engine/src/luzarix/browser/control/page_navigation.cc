@@ -16,6 +16,7 @@
 #include "luzarix/browser/control/insecure_sites.h"
 #include "luzarix/browser/control/page_load.h"
 #include "luzarix/browser/control/page_lookup.h"
+#include "luzarix/browser/input/window_focus.h"
 #include "net/base/net_errors.h"
 #include "ui/base/page_transition_types.h"
 #include "url/gurl.h"
@@ -102,6 +103,9 @@ void OpenPage(PageCall call) {
   if (!page) {
     std::move(call.fail).Run("internal_error", "could not open a tab");
     return;
+  }
+  if (foreground) {
+    input::ActInPage(page);
   }
   WatchLoad(call, page, /*already_started=*/true, Answer::kPage);
 }

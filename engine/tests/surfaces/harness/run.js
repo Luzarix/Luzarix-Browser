@@ -6,7 +6,7 @@
 
 // A probe that does not settle in this time gives {error: "timeout"}: one stuck API (a GPU adapter while every
 // context asks for one) names itself instead of costing the context its whole report.
-const PROBE_TIMEOUT_MS = 20000;
+const PROBE_TIMEOUT_MS = 45000;
 
 self.luzarixRun = async (context, extra = {}) => {
   const results = {};

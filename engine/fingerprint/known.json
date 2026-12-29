@@ -1,5 +1,5 @@
 {
-  "about": "What engine/build/drift_check.py need not report (docs/adr/0019). `*` stands for anything.",
+  "about": "What engine/build/drift_check.py need not report (docs/development/adr/0019). `*` stands for anything.",
   "replaced": [
     "user_agent/*", "client_hints/*", "hardware/*", "screen/*", "touch/*", "timezone*", "locale*", "geolocation*",
     "webgl/*", "webgpu/*", "audio*", "fonts/*", "voices*", "media_devices*", "media_queries/*", "eme*",
@@ -7,7 +7,7 @@
     "values/navigator/*", "values/screen/*", "values/window/*", "headers/*", "tls/*", "quic/*"
   ],
   "measured": [
-    "timers*", "timing*", "storage_quota/usage", "network_information/*", "values/navigator/connection/*"
+    "timers*", "timing*", "storage_quota/usage", "storage_quota/quota", "values/document/lastModified", "network_information/*", "values/navigator/connection/*"
   ],
   "differences": [
     {
@@ -15,12 +15,30 @@
       "why": "The language model comes with the engine; Chrome loads it soon after its first start."
     },
     {
-      "path": "values/viewport/height", "chrome": "580", "engine": "693",
-      "why": "Bars over the page: Chrome for Testing says what it is, and that it runs without its sandbox."
+      "path": "answers/models/LanguageModel", "chrome": "downloadable", "engine": "unavailable",
+      "why": "The claimed computer decides (ADR 0011), which is switched off here; built_in_ai_check.py asks."
     },
     {
-      "path": "values/window/innerHeight", "chrome": "580", "engine": "693",
-      "why": "Bars over the page: Chrome for Testing says what it is, and that it runs without its sandbox."
+      "path": "answers/models/Summarizer", "chrome": "downloadable", "engine": "unavailable",
+      "why": "The claimed computer decides (ADR 0011), which is switched off here; built_in_ai_check.py asks."
+    },
+    {
+      "path": "sites/*", "chrome": "no answer", "engine": "*",
+      "why": "The site of the test was too slow this time."
+    },
+    {
+      "path": "sites/*", "chrome": "*", "engine": "no answer",
+      "why": "The site of the test was too slow this time."
+    },
+    {
+      "path": "storage_quota/quota", "chrome": "107374*", "engine": "107374*",
+      "why": "Ten GiB and what the page already keeps, which differs by a few bytes from visit to visit."
+    },
+    {
+      "path": "voices/voices", "chrome": "{\"default\": false, \"lang\": \"de-DE\"*",
+      "engine": "without {\"default\": false, \"lang\": \"de-DE\"*",
+      "why": "Google's voices come with the voices of a profile (row 14), which are switched off here."
     }
-  ]
+  ],
+  "traces": []
 }

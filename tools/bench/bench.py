@@ -1,5 +1,5 @@
 """Measures the service and the engine of this computer: start of a profile, memory of a profile, latency of input,
-frames and the tracer, and what the idle service takes (docs/performance.md).
+frames and the tracer, and what the idle service takes (docs/development/performance.md).
 
 Usage: python tools/bench/bench.py --out <folder> --hidden <log> --lbd <lbd> --engine-exe <chrome> [--before <json>]
 Writes `bench.json`; exit code 1 when a target is missed or, with `--before`, something became more than 5 % worse.

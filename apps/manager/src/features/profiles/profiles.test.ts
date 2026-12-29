@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProfileRow, ProfileSummary } from "@/shared/api/types";
-import { applyFilter, folderCounts, NO_FILTER } from "./filters";
+import { applyFilter, NO_FILTER } from "./filters";
 import { draftNames, nextName } from "./names";
 import { clickRow, EMPTY_SELECTION, keepOnly, toggleAll } from "./selection";
 import { applyNotices, fromList, namesUnknownProxy, sortedRows } from "./store";
@@ -44,6 +44,13 @@ describe("store", () => {
     expect(namesUnknownProxy([{ method: "profile.state", params: { id: "a" } }], new Map())).toBe(false);
   });
 
+  it("knows what a starting profile waits for, until it goes on", () => {
+    const waiting = applyNotices(fromList(LIST), [{ method: "profile.state", params: { id: "a", status: "starting", waiting_for: "engine" } }]);
+    expect(waiting.profiles.get("a")).toMatchObject({ status: "starting", waiting_for: "engine" });
+    const goesOn = applyNotices(waiting.profiles, [{ method: "profile.state", params: { id: "a", status: "starting", engine: "158.0.1.2" } }]);
+    expect(goesOn.profiles.get("a")?.waiting_for).toBeUndefined();
+  });
+
   it("clears the last error when a profile starts again", () => {
     const crashed = applyNotices(fromList(LIST), [{ method: "profile.state", params: { id: "a", status: "crashed", error: "x" } }]);
     const starting = applyNotices(crashed.profiles, [{ method: "profile.state", params: { id: "a", status: "starting" } }]);
@@ -56,14 +63,11 @@ describe("filters", () => {
 
   it("narrows by folder, status, OS and words", () => {
     expect(applyFilter(rows, { ...NO_FILTER, folder: { kind: "folder", name: "Shops" } })).toHaveLength(2);
+    expect(applyFilter(rows, { ...NO_FILTER, folder: { kind: "folder", name: "SHOPS" } })).toHaveLength(2);
     expect(applyFilter(rows, { ...NO_FILTER, folder: { kind: "root" } }).map((r) => r.id)).toEqual(["c"]);
     expect(applyFilter(rows, { ...NO_FILTER, status: "running" }).map((r) => r.id)).toEqual(["b"]);
     expect(applyFilter(rows, { ...NO_FILTER, os: "macos" }).map((r) => r.id)).toEqual(["c"]);
     expect(applyFilter(rows, { ...NO_FILTER, search: "shop EU" }).map((r) => r.id)).toEqual(["a"]);
-  });
-
-  it("counts folders", () => {
-    expect(folderCounts(rows)).toEqual({ folders: [{ name: "Shops", count: 2 }], root: 1 });
   });
 });
 
@@ -108,5 +112,11 @@ describe("names", () => {
     expect(draftNames("Shop", 3, ["Shop 2"])).toEqual(["Shop 1", "Shop 3", "Shop 4"]);
     expect(draftNames("Shop 7", 2, [])).toEqual(["Shop 7", "Shop 8"]);
     expect(draftNames("Mail", 1, ["Mail"])).toEqual(["Mail 1"]);
+  });
+
+  it("cuts a name that would be too long", () => {
+    const long = "я".repeat(128);
+    expect(draftNames(`${long} (copy)`, 1, [])).toEqual([long]);
+    expect(draftNames(`${long} (copy)`, 1, [long])).toEqual([`${"я".repeat(126)} 1`]);
   });
 });

@@ -1,0 +1,40 @@
+diff --git a/content/browser/child_process_launcher_helper_win.cc b/content/browser/child_process_launcher_helper_win.cc
+--- a/content/browser/child_process_launcher_helper_win.cc
++++ b/content/browser/child_process_launcher_helper_win.cc
+@@ -48,6 +48,14 @@
+   return true;
+ }
+ 
++// Luzarix: whether Windows may make the timers of a process coarse when the
++// browser's windows are covered or minimised.
++void KeepTimersExact(const base::Process& process, bool exact) {
++  base::win::SetProcessTimerThrottleState(
++      process.Handle(), exact ? base::win::ProcessPowerState::kDisabled
++                              : base::win::ProcessPowerState::kUnset);
++}
++
+ }  // namespace
+ 
+ namespace content {
+@@ -207,6 +215,11 @@
+     const ChildProcessLauncherHelper::Process& process,
+     const base::LaunchOptions* options) {
+   CHECK(CurrentlyOnProcessLauncherTaskRunner(), base::NotFatalUntil::M159);
++  // Luzarix: a page is in sight until Chrome says otherwise.
++  if (process.process.IsValid() &&
++      GetProcessType() == switches::kRendererProcess) {
++    KeepTimersExact(process.process, true);
++  }
+ }
+ 
+ ChildProcessTerminationInfo ChildProcessLauncherHelper::GetTerminationInfo(
+@@ -239,6 +252,9 @@
+   CHECK(CurrentlyOnProcessLauncherTaskRunner(), base::NotFatalUntil::M159);
+   if (process.CanSetPriority()) {
+     process.SetPriority(priority);
++    // Luzarix
++    KeepTimersExact(process,
++                    priority != base::Process::Priority::kBestEffort);
+   }
+ }
+ 

@@ -1,4 +1,4 @@
-"""The refresh after a move (WU-A-09): patches written again as exact diffs against the new base."""
+"""The refresh after a move: patches written again as exact diffs against the new base."""
 
 from __future__ import annotations
 

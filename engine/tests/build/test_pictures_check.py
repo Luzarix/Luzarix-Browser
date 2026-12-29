@@ -1,4 +1,4 @@
-"""Pure parts of the check of whole-page and marked pictures (WU-B5-05)."""
+"""Pure parts of the check of whole-page and marked pictures."""
 
 from __future__ import annotations
 

@@ -67,7 +67,7 @@ impl Session {
     }
 }
 
-/// `kind: message (detail)` of an error object: the kind is what an agent can act on.
+/// `kind: message (detail)` of an error object: the kind is what an assistant can act on.
 fn describe(error: &lb_api::ErrorObject) -> String {
     let kind = serde_json::to_value(error.data.kind)
         .ok()

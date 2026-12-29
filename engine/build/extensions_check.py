@@ -1,4 +1,4 @@
-"""Extensions of an open profile over `lbc/1` (WU-B6-03): `extensions.install`, `list`, `update`, `remove`, the state
+"""Extensions of an open profile over `lbc/1`: `extensions.install`, `list`, `update`, `remove`, the state
 and the changes of `contexts.open`, `extensions.changed`.
 
 Pass: the sample extension (`engine/tests/extensions/sample`) installs into an open profile, runs in pages and sees

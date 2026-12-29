@@ -1,5 +1,6 @@
-"""Google's own Chrome to compare the engine with: "Chrome for Testing", the build Google gives out for automated tests.
-It is made from the same source as the Chrome of its version, without the part that updates it.
+"""A Chrome of any version: "Chrome for Testing", the build Google gives out for automated tests, every version of it. It
+is made from the same source as the Chrome of its version but without Google's branding, so what only Google Chrome does
+is missing (`google_chrome.py` gives that one, of the newest version only).
 
 Usage: python engine/build/chrome_for_testing.py --version <version> --out <folder>      (prints the path of chrome.exe)
 """

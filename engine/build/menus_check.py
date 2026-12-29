@@ -1,4 +1,4 @@
-"""The browser's own windows in front of an offscreen page (WU-B4-02): the context menu, the suggestions of a text field
+"""The browser's own windows in front of an offscreen page: the context menu, the suggestions of a text field
 and the popup of an extension are in the page's frames (`frames.open`) and take native input of `lbc/1`; so are the find
 bar and a script's dialog, parts of the browser's own window.
 

@@ -1,4 +1,4 @@
-//! Hosts without the shared sections yet (macOS: stage E): every call reports `Unsupported`.
+//! Hosts without the shared sections yet (macOS): every call reports `Unsupported`.
 
 use std::io;
 use std::sync::atomic::{AtomicU32, AtomicU64};

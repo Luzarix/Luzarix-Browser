@@ -1,4 +1,4 @@
-"""Patches written as anchored edits (WU-A-09, engine/patches/README.md): a spec names, per upstream file, exact anchors
+"""Patches written as anchored edits (engine/patches/README.md): a spec names, per upstream file, exact anchors
 and what replaces them; the tool applies them to the file's state before Luzarix touched it (the series' pristine copy,
 else the tree's own file) and writes the unified diff in the series' format. An anchor must be unique in its file, so
 a move to another Chromium version either regenerates the patch exactly or says which anchor moved.

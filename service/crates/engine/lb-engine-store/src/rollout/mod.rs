@@ -1,4 +1,4 @@
-//! Which release a profile on `latest` runs on now (`docs/engines.md`, ADR 0019). A release reaches a few profiles first
+//! Which release a profile on `latest` runs on now (`docs/reference/engines.md`, ADR 0019). A release reaches a few profiles first
 //! and all of them after some days, one that was taken back takes none, and no profile gets a browser younger than the
 //! one it had. Everything the decision needs is given to it: nothing here reads the clock or the disk.
 

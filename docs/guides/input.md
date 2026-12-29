@@ -1,7 +1,7 @@
 # Input
 
 Input reaches the page as native input of its window: events are trusted and complete. Points are CSS pixels of the
-viewport. Reference: [`api.md`](../api.md), [`control.md`](../control.md).
+viewport. Reference: [`api.md`](../reference/api.md), [`control.md`](../reference/control.md).
 
 <!-- example: examples/input.py -->
 ```python

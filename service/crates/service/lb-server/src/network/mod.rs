@@ -1,4 +1,4 @@
-//! The API over the network (`docs/api.md`, "Remote access"): a WebSocket listener with the same connections behind
+//! The API over the network (`docs/reference/api.md`, "Remote access"): a WebSocket listener with the same connections behind
 //! it as the local endpoint. A connection passes, in this order: a place ([`admission`]), TLS beyond loopback
 //! ([`tls`]), the request's host and origin ([`handshake`]), the token in `session.hello` ([`token`]).
 

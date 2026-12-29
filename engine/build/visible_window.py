@@ -16,7 +16,7 @@ MA_NOACTIVATE, MA_NOACTIVATEANDEAT = 3, 4
 HTCLIENT, SMTO_ABORTIFHUNG = 1, 2
 VK_CONTROL = 0x11
 GWL_EXSTYLE, WS_EX_TRANSPARENT = -20, 0x20
-KEYS = {"Escape": 0x1B, "Enter": 0x0D, "ArrowDown": 0x28, "Tab": 0x09,
+KEYS = {"Escape": 0x1B, "Enter": 0x0D, "ArrowDown": 0x28, "Tab": 0x09, "F11": 0x7A,
         **{f"Key{letter}": ord(letter) for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"}}
 
 
@@ -95,6 +95,14 @@ class VisibleChrome:
             user32.ScreenToClient(wintypes.HWND(hwnd), ctypes.byref(point))
             user32.PostMessageW(hwnd, message, buttons, (point.y & 0xFFFF) << 16 | point.x & 0xFFFF)
             time.sleep(0.05)
+
+    def pass_over(self, at: tuple[int, int]) -> None:
+        """The mouse on its way over a point of the page to somewhere else."""
+        for step in range(5):
+            point = wintypes.POINT(at[0] + self.page[0] + 12 * step, at[1] + self.page[1])
+            user32.ScreenToClient(wintypes.HWND(self.main.hwnd), ctypes.byref(point))
+            user32.PostMessageW(self.main.hwnd, WM_MOUSEMOVE, 0, (point.y & 0xFFFF) << 16 | point.x & 0xFFFF)
+            time.sleep(0.03)
 
     def key(self, code: str) -> None:
         """To the window that has the keyboard."""

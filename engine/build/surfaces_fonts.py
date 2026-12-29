@@ -1,4 +1,4 @@
-"""Row 12 (WU-B2-12): a page finds only the fonts of the model, in every context and by every route — measuring text
+"""Row 12: a page finds only the fonts of the model, in every context and by every route — measuring text
 (CSS matching), local() — while the fallback for characters renders as without a model; disabled, the fonts are the
 host's. A font is found with the model when the host has it and the model's list covers its file: the family itself or
 the family its file is named by (Yu Gothic UI is in the file of Yu Gothic), the rule of `core::FontNameSet`."""

@@ -34,9 +34,9 @@ constexpr net::NetworkTrafficAnnotationTag kAnnotation =
         policy_exception_justification: "The local gateway of the profile."
       })");
 
-// What the gateway's |refusal| (docs/network.md) is on a computer's own network.
-// Chrome acts on these errors, and tells them to a site that asks for reports
-// of failed connections.
+// What the gateway's |refusal| (docs/reference/network.md) is on a computer's
+// own network. Chrome acts on these errors, and tells them to a site that asks
+// for reports of failed connections.
 int NetworkError(uint8_t refusal) {
   switch (refusal) {
     case 0x02:  // The route has no way out.
@@ -140,7 +140,8 @@ int TransparentTcpSocket::GetLocalAddress(net::IPEndPoint* address) const {
   net::IPAddress model;
   if (result == net::OK && model.AssignFromIPLiteral(ModelLanAddress())) {
     // The connection to the gateway is bound to a loopback address; pages read
-    // the own address of a TCP TURN connection in RTCPeerConnectionIceErrorEvent.
+    // the own address of a TCP TURN connection in
+    // RTCPeerConnectionIceErrorEvent.
     *address = net::IPEndPoint(model, PortForPages(address->port()));
   }
   return result;

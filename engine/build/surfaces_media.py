@@ -1,4 +1,4 @@
-"""Row 15 (WU-B2-13): enumerateDevices() in every window gives at most as many devices of each kind as the model has,
+"""Row 15: enumerateDevices() in every window gives at most as many devices of each kind as the model has,
 never more than the host has (a device is only hidden, never invented); disabled, the host's devices stay."""
 
 from __future__ import annotations

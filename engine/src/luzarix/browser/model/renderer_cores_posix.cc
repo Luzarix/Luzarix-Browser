@@ -5,8 +5,8 @@
 
 namespace luzarix::model {
 
-// macOS offers no hard processor affinity (only scheduling hints): stage E
-// decides how its renderers follow the claimed cores.
+// macOS offers no hard processor affinity (only scheduling hints): the
+// macOS port decides how its renderers follow the claimed cores.
 bool LimitProcessCores(base::ProcessHandle /*process*/,
                        int /*cores*/,
                        uint64_t /*start*/) {

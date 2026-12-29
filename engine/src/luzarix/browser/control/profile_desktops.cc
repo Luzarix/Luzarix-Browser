@@ -3,7 +3,6 @@
 
 #include "luzarix/browser/control/profile_desktops.h"
 
-#include "base/functional/bind.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
@@ -41,11 +40,11 @@ window::WindowId DesktopOfProfile(window::WindowId handle) {
 }  // namespace
 
 void StartProfileDesktops() {
-  window::SetDesktopFinder(base::BindRepeating(&DesktopOfProfile));
+  window::AllTopWindows().SetDesktopFinder(&DesktopOfProfile);
 }
 
 void StopProfileDesktops() {
-  window::SetDesktopFinder(window::DesktopFinder());
+  window::AllTopWindows().SetDesktopFinder(nullptr);
 }
 
 }  // namespace luzarix::control

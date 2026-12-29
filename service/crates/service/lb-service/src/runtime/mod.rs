@@ -3,6 +3,7 @@
 pub(crate) mod cdp;
 mod counters;
 mod engine_choice;
+mod engine_wait;
 mod exit_measure;
 mod exit_system;
 pub(crate) mod exit_values;
@@ -22,6 +23,7 @@ pub(crate) mod network;
 pub(crate) mod page_models;
 pub mod pid_files;
 pub(crate) mod pointers;
+mod states;
 pub(crate) mod stop;
 pub(crate) mod streams;
 
@@ -31,14 +33,14 @@ use std::sync::{Arc, Mutex};
 
 use lb_api::ErrorKind;
 use lb_api::methods::engines::choice::EngineChoice;
-use lb_api::methods::profiles::info::RunStatus;
+use lb_api::methods::profiles::info::{RunStatus, StartWait};
 use lb_engine_link::EngineLink;
 use lb_engine_store::{EngineInstall, EngineStore};
 use lb_platform::process_group::ProcessGroup;
 use lb_profile_schema::start::WindowMode;
 use lb_profile_schema::{EngineVersion, ProfileId};
 use lb_supervisor::RestartPolicy;
-use tokio::sync::watch;
+use tokio::sync::{Notify, watch};
 
 use crate::errors::{ApiResult, error};
 use crate::service::Service;
@@ -51,6 +53,10 @@ pub(crate) struct RunningHost {
     pub(crate) link: Option<EngineLink>,
     pub(crate) group: Option<ProcessGroup>,
     pub(crate) stopping: Arc<AtomicBool>,
+    /// Told when the stop begins, for a start that waits.
+    pub(crate) left: Arc<Notify>,
+    /// The start waits for its engine.
+    pub(crate) waits: bool,
     pub(crate) exited: watch::Receiver<bool>,
     pub(crate) engine: Option<EngineVersion>,
     /// Luzarix build number of the engine, when it is a release.
@@ -61,6 +67,26 @@ pub(crate) struct RunningHost {
 }
 
 impl RunningHost {
+    /// A start that has begun: on `install`, or waiting for one.
+    fn begun(
+        install: Option<&EngineInstall>,
+        started_by: String,
+        exited: watch::Receiver<bool>,
+    ) -> RunningHost {
+        RunningHost {
+            link: None,
+            group: None,
+            stopping: Arc::new(AtomicBool::new(false)),
+            left: Arc::default(),
+            waits: install.is_none(),
+            exited,
+            engine: install.map(|i| i.version.clone()),
+            build: install.and_then(|i| i.build),
+            started_by,
+            network: None,
+        }
+    }
+
     /// Lets the engine go before other programs, to its end.
     fn hurry(&self, id: &ProfileId) {
         if let Some(Err(problem)) = self.group.as_ref().map(ProcessGroup::hurry) {
@@ -149,6 +175,15 @@ impl Runtime {
         })
     }
 
+    /// What a start waits for.
+    pub(crate) fn waiting_for(&self, id: &ProfileId) -> Option<StartWait> {
+        let hosts = self.hosts();
+        hosts
+            .get(id)
+            .is_some_and(|h| h.waits)
+            .then_some(StartWait::Engine)
+    }
+
     /// Whether the profile's stop has begun.
     pub(crate) fn is_stopping(&self, id: &ProfileId) -> bool {
         let hosts = self.hosts();
@@ -162,6 +197,7 @@ impl Runtime {
         let mut hosts = self.hosts();
         let host = hosts.get_mut(id)?;
         host.stopping.store(true, Ordering::SeqCst);
+        host.left.notify_one();
         host.hurry(id);
         drop(host.group.take());
         Some(host.exited.clone())
@@ -170,7 +206,7 @@ impl Runtime {
 
 /// Starts a profile: checks, marks it `starting` and hands the rest to a background task.
 pub fn start(service: &Arc<Service>, id: ProfileId, request: StartRequest) -> ApiResult<()> {
-    let install = engine_choice::engine_for(service, &id, &request.engine)?;
+    let install = engine_choice::engine_or_wait(service, &id, &request.engine)?;
     let (profile, _) = service
         .profiles
         .get(&id)
@@ -192,26 +228,20 @@ pub fn start(service: &Arc<Service>, id: ProfileId, request: StartRequest) -> Ap
             .begin(&id)
             .map_err(|refusal| refusal.told("the profile is stopping"))?;
         let (sender, exited) = watch::channel(false);
-        hosts.insert(
-            id,
-            RunningHost {
-                link: None,
-                group: None,
-                stopping: Arc::new(AtomicBool::new(false)),
-                exited,
-                engine: Some(install.version.clone()),
-                build: install.build,
-                started_by: request.client.clone(),
-                network: None,
-            },
-        );
+        let host = RunningHost::begun(install.as_ref(), request.client.clone(), exited);
+        hosts.insert(id, host);
         let run = host_task::Run {
             request,
             install,
             way,
         };
-        let engine = Some(run.install.version.clone());
-        host_task::announce(service, &id, RunStatus::Starting, engine, None);
+        match &run.install {
+            Some(install) => {
+                let engine = Some(install.version.clone());
+                states::announce(service, &id, RunStatus::Starting, engine, None);
+            }
+            None => states::announce_waiting(service, &id),
+        }
         tokio::spawn(host_task::run(service.clone(), id, run, sender));
     }
     Ok(())

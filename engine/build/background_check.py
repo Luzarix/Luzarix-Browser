@@ -1,4 +1,4 @@
-"""Chrome's background services are silent (docs/network.md "Leak model"): an engine asks for nothing its pages do not.
+"""Chrome's background services are silent (docs/reference/network.md "Leak model"): an engine asks for nothing its pages do not.
 
 The engine runs as the service starts it, on a route that leads only to this computer and writes down every name asked
 for (`wpad` of a proxy search too) and every address connected to (`local_gateway.py`). Component updates are told to begin at once instead of after a

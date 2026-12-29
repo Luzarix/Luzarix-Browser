@@ -18,7 +18,7 @@ import (
 	"strings"
 )
 
-const schemaPath = "../../docs/api.schema.json"
+const schemaPath = "../../docs/reference/api.schema.json"
 const targetPath = "luzarixbrowser/methods.go"
 const apiFolder = "luzarixbrowser/api/"
 

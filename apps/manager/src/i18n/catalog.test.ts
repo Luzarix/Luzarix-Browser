@@ -38,7 +38,7 @@ describe("catalogues", () => {
 
 describe("translate", () => {
   it("fills placeholders and picks Russian plural forms", () => {
-    expect(translate("en", "link.connected", { service: "lbd/0.1.0" })).toBe("Connected to lbd/0.1.0");
+    expect(translate("en", "settings.program_version", { version: "0.1.0" })).toBe("Version 0.1.0");
     expect(translatePlural("ru", "profiles.count", 1)).toBe("1 профиль");
     expect(translatePlural("ru", "profiles.count", 3)).toBe("3 профиля");
     expect(translatePlural("ru", "profiles.count", 11)).toBe("11 профилей");

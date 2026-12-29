@@ -18,7 +18,7 @@ namespace luzarix::input {
 
 enum class MouseButton { kLeft, kMiddle, kRight, kBack, kForward };
 
-// Input into a page's window as the platform delivers it (plan §8): mouse and
+// Input into a page's window as the platform delivers it: mouse and
 // wheel enter the window host's event sink, keys and text its input method,
 // so the page sees trusted, complete sequences (pointer and mouse events,
 // click counts, keydown / keypress / input / keyup, composition) and the

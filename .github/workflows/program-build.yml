@@ -1,10 +1,10 @@
 name: program-build
-run-name: program ${{ github.ref_name }}${{ inputs.publish && ' (publish)' || '' }}
+run-name: program ${{ inputs.version || github.ref_name }}
 
-# The program people install: the manager, `lbd`, `lbctl` and `lb-mcp` in one installer (docs/installer.md). `program`
-# builds it and tries it; `update` builds two versions with a key of the moment and lets the older one update itself.
-# Both install on the temporary machine of the job. Runs by hand and when a push changes how the installer is made.
-# Published, and signed with the release key, only by hand and only when LB_PUBLISH_RELEASES is `true`.
+# The program people install: the manager, `lbd`, `lbctl` and `lb-mcp` in one installer (docs/development/installer.md).
+# `program` builds it, asks Microsoft Defender about it and tries it; `update` builds two versions with a key of the
+# moment and lets the older one update itself. Both install on the temporary machine of the job. Runs by hand, when a push
+# changes how the installer is made, and as a part of the workflow `release` (then with `version`).
 
 on:
   push:
@@ -17,31 +17,36 @@ on:
       - apps/manager/src-tauri/tauri*.conf.json
       - apps/manager/src-tauri/src/program/**
   workflow_dispatch:
+  workflow_call:
     inputs:
-      publish:
-        description: Publish the release (without it the installer is built, tried and kept as an artifact)
-        type: boolean
-        default: false
+      version:
+        description: Build this version, to be released (it then looks for updates among the releases)
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: program-${{ github.ref }}
+  group: program-${{ inputs.version || github.ref }}
   cancel-in-progress: true
 
 jobs:
   program:
     runs-on: windows-2025
     timeout-minutes: 90
+    env:
+      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/program-env
+      - name: The version of the release
+        if: inputs.version
+        shell: bash
+        run: python ci/program_version.py set "$VERSION"
       - name: Build the installer
         shell: bash
-        env:
-          LB_RELEASE_SEED: ${{ inputs.publish && vars.LB_PUBLISH_RELEASES == 'true' && secrets.LB_RELEASE_SEED || '' }}
-        run: python ci/program_build.py --out "$RUNNER_TEMP/program" --repository "$GITHUB_REPOSITORY"
+        run: python ci/program_build.py --out "$RUNNER_TEMP/program" ${VERSION:+--release}
       - name: Ask Microsoft Defender about it
         shell: bash
         run: |
@@ -68,28 +73,9 @@ jobs:
         run: |
           export LB_RELEASE_SEED="$(python -c 'import base64, os; print(base64.b64encode(os.urandom(32)).decode())')"
           endpoint="$(python -c 'import sys; sys.path.insert(0, "ci"); import program_try; print(program_try.ENDPOINT)')"
-          python ci/program_build.py --debug --endpoint "$endpoint" --out "$RUNNER_TEMP/older"
+          python ci/program_build.py --debug --trial "$endpoint" --out "$RUNNER_TEMP/older"
           python ci/program_version.py set 99.0.0
-          python ci/program_build.py --debug --endpoint "$endpoint" --out "$RUNNER_TEMP/newer"
+          python ci/program_build.py --debug --trial "$endpoint" --out "$RUNNER_TEMP/newer"
       - name: Install the older, let it update itself, remove
         shell: bash
         run: python ci/program_try.py update "$RUNNER_TEMP/older" "$RUNNER_TEMP/newer"
-
-  publish:
-    needs: [program, update]
-    if: inputs.publish && vars.LB_PUBLISH_RELEASES == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: program
-          path: program
-      - name: Publish the release and move the channel
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python -m pip install --disable-pip-version-check -r engine/build/requirements.txt
-          python ci/program_release.py --folder program --repository "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA"

@@ -6,8 +6,8 @@
 
 namespace luzarix::control {
 
-// Gives the offscreen windows of each profile a desktop of their own (see
-// window/window_activation.h), until StopProfileDesktops().
+// Gives the windows of each profile a desktop of their own (see
+// core/window/top_windows.h), until StopProfileDesktops().
 void StartProfileDesktops();
 void StopProfileDesktops();
 

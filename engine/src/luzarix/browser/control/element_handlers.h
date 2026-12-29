@@ -14,7 +14,7 @@ namespace luzarix::control {
 // Whether |method| belongs to the engine's part of the `element` group.
 bool IsElementMethod(std::string_view method);
 
-// The engine's part of acting on elements (docs/control.md): `element.locate`
+// The engine's part of acting on elements (docs/reference/control.md): `element.locate`
 // says where an element is and how it can be reached, `element.files` answers
 // the page's file dialog. The service makes the actions of lba/1 from them and
 // from native input.

@@ -8,6 +8,7 @@
 
 #include "base/containers/flat_set.h"
 #include "base/no_destructor.h"
+#include "luzarix/browser/window/visible_screens.h"
 #include "luzarix/browser/window/window_mode.h"
 #include "ui/display/display.h"
 #include "ui/display/headless/headless_screen_manager.h"
@@ -56,8 +57,14 @@ std::vector<int64_t>& AddedDisplays() {
 }  // namespace
 
 void ApplyModelScreens(const std::vector<core::ScreenModel>& screens) {
-  if (!IsOffscreen() || !display::Screen::HasScreen() || screens.empty() ||
-      !Usable(screens.front())) {
+  if (screens.empty() || !Usable(screens.front())) {
+    return;
+  }
+  if (!IsOffscreen()) {
+    SetVisibleScreens(screens);
+    return;
+  }
+  if (!display::Screen::HasScreen()) {
     return;
   }
   SetModelRefreshRate(screens.front().refresh_hz);

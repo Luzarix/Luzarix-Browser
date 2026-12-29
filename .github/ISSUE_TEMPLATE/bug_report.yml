@@ -1,0 +1,43 @@
+name: Problem
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out passwords, proxies, cookies and profile files.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you did, what you expected and what you see instead. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it again
+      placeholder: |
+        1. Create a profile with …
+        2. Start it and open …
+  - type: input
+    id: version
+    attributes:
+      label: Version of Luzarix Browser
+      description: The manager shows it in Settings under "About".
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Windows version and graphics card
+      placeholder: Windows 11 25H2, GeForce RTX 3060
+  - type: dropdown
+    id: proxy
+    attributes:
+      label: Does the profile use a proxy?
+      options:
+        - No
+        - HTTP
+        - SOCKS4
+        - SOCKS5

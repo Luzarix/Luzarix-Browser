@@ -54,6 +54,8 @@ source_set("core") {
     "network/request_rules.h",
     "screen/input_class.cc",
     "screen/input_class.h",
+    "screen/page_screens.cc",
+    "screen/page_screens.h",
     "seed/seed.cc",
     "seed/seed.h",
     "seed/siphash_rounds.h",
@@ -73,6 +75,10 @@ source_set("core") {
     "tracer/text.h",
     "window/activation.cc",
     "window/activation.h",
+    "window/ownership.cc",
+    "window/ownership.h",
+    "window/top_windows.cc",
+    "window/top_windows.h",
   ]
   public_deps = [ ":driver_filtering" ]
 }

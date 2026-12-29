@@ -1,5 +1,5 @@
 """Opening the service's endpoint as an asyncio stream: a named pipe through the Windows proactor loop, a Unix socket
-elsewhere. Messages are JSON lines of at most 4 MiB (docs/api.md)."""
+elsewhere. Messages are JSON lines of at most 4 MiB (docs/reference/api.md)."""
 
 from __future__ import annotations
 

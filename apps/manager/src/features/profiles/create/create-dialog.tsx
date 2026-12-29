@@ -10,6 +10,7 @@ import { FingerprintTab } from "../editor/fingerprint-tab";
 import { NetworkFields, StartTab } from "../editor/settings-tabs";
 import type { Chosen } from "../extensions/sources";
 import { useInstall } from "../extensions/use-add";
+import type { Folder } from "../folders/list";
 import { nextName } from "../names";
 import { ChosenExtensionsTab } from "./extensions-tab";
 import { FingerprintPreview } from "./fingerprint-preview";
@@ -22,7 +23,7 @@ interface CreateDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   names: string[];
-  folders: string[];
+  folders: Folder[];
   folder?: string;
   proxies: ProxyInfo[];
   /** Makes the profiles; the names of those made. */
@@ -63,7 +64,7 @@ const TABS: Record<Mode, string[]> = {
 };
 
 /** The tabs of the editor over a profile that does not exist yet, after the one with what every profile needs. */
-function Settings({ choices, folders, proxies, onSubmit }: { choices: Choices; folders: string[]; proxies: ProxyInfo[]; onSubmit: () => void }) {
+function Settings({ choices, folders, proxies, onSubmit }: { choices: Choices; folders: Folder[]; proxies: ProxyInfo[]; onSubmit: () => void }) {
   const { t, tp } = useI18n();
   const { form, change, profile, extensions, setExtensions } = choices;
   const [tab, setTab] = React.useState("main");

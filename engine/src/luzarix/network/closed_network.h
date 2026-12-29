@@ -12,7 +12,7 @@
 #include <string_view>
 #include <vector>
 
-// The closed network of an engine host (plan §6.1-6.2, docs/network.md): when
+// The closed network of an engine host (docs/reference/network.md): when
 // the host has a gateway, every socket of the network process goes to the
 // gateway's address and nowhere else, the system resolver is never asked, and
 // the SOCKS5 greeting logs in with the profile's route token. Without a

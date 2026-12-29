@@ -1,4 +1,4 @@
-//! Live view (plan §11.2 item 4): a window per running profile with the page's frames drawn natively from the frame
+//! Live view: a window per running profile with the page's frames drawn natively from the frame
 //! ring (`lb-screen`) and the person's mouse and keyboard going to the page as native input of the profile.
 
 mod input;

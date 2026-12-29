@@ -1,4 +1,4 @@
-//! Video streams through the service on the fake engine (WU-B4-05): a WebSocket viewer gets `config`, then H.264
+//! Video streams through the service on the fake engine: a WebSocket viewer gets `config`, then H.264
 //! units from a key frame on; a wrong token is refused; a file target holds an Annex-B stream; `stream.stop` answers
 //! the totals. With `LB_TEST_CHROME` naming a Chrome executable, a WebCodecs page decodes the stream as well.
 

@@ -1,6 +1,6 @@
 // What a connection needs of its transport: whole messages out and in, and the reason when it ends.
 
-/** Largest message of the API in bytes (docs/api.md "Transport"). */
+/** Largest message of the API in bytes (docs/reference/api.md "Transport"). */
 export const MAX_MESSAGE_BYTES = 4 << 20;
 
 export interface Receiver {

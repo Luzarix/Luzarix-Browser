@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use lb_formats::engine_manifest::EngineManifest;
+use lb_formats::engine_manifest::{EngineManifest, ReleaseUpdates};
 use lb_formats::file_map::{FileClass, FileMap, FileRule};
 use lb_formats::schema::{engines_schema, schema_text, transfer_schema};
 use lb_formats::template::FingerprintTemplate;
@@ -22,7 +22,7 @@ fn read_json(path: &Path) -> Value {
 
 fn drift(schema: &Value, file: &str) {
     let generated = schema_text(schema);
-    let path = repo().join("docs").join(file);
+    let path = repo().join("docs/reference").join(file);
     if std::env::var_os("LB_WRITE_SCHEMAS").is_some() {
         std::fs::write(&path, &generated).expect("write the schema");
     }
@@ -31,7 +31,7 @@ fn drift(schema: &Value, file: &str) {
         .replace("\r\n", "\n");
     assert!(
         checked_in == generated,
-        "docs/{file} is out of date: regenerate with LB_WRITE_SCHEMAS=1"
+        "docs/reference/{file} is out of date: regenerate with LB_WRITE_SCHEMAS=1"
     );
 }
 
@@ -61,7 +61,7 @@ fn validate(root: &Value, definition: Option<&str>, instance: &Value, what: &str
 
 #[test]
 fn examples_validate_and_parse() {
-    let examples = repo().join("docs/examples");
+    let examples = repo().join("docs/reference/examples");
     let manifest = read_json(&examples.join("transfer-manifest-move.json"));
     validate(&transfer_schema(), None, &manifest, "transfer manifest");
     serde_json::from_value::<TransferManifest>(manifest).expect("a transfer manifest");
@@ -76,15 +76,17 @@ fn examples_validate_and_parse() {
     let engines = read_json(&examples.join("engines-manifest.json"));
     validate(&engines_schema(), None, &engines, "engine manifest");
     serde_json::from_value::<EngineManifest>(engines).expect("an engine manifest");
-    let channel = read_json(&examples.join("engines-channel.json"));
+    let updates = read_json(&examples.join("updates.json"));
     validate(
         &engines_schema(),
-        Some("EngineChannelIndex"),
-        &channel,
-        "channel list",
+        Some("ReleaseUpdates"),
+        &updates,
+        "updates",
     );
-    serde_json::from_value::<lb_formats::engine_manifest::EngineChannelIndex>(channel)
-        .expect("a channel list");
+    let updates: ReleaseUpdates = serde_json::from_value(updates).expect("updates");
+    for manifest in updates.engine.manifests {
+        serde_json::from_value::<EngineManifest>(manifest).expect("a listed manifest");
+    }
 }
 
 fn file_map() -> FileMap {

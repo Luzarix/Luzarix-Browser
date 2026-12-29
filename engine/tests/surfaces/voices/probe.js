@@ -7,13 +7,13 @@
   if (!self.speechSynthesis) {
     return null;
   }
+  // Chrome's own voices and those of Windows arrive apart: the list is read once it has stayed the same for a second.
   let voices = speechSynthesis.getVoices();
-  if (!voices.length) {
-    await new Promise((resolve) => {
-      speechSynthesis.addEventListener('voiceschanged', resolve, {once: true});
-      setTimeout(resolve, 3000);
-    });
-    voices = speechSynthesis.getVoices();
+  for (let waited = 0, still = 0; waited < 8000 && still < (voices.length ? 1000 : 3000); waited += 100) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const now = speechSynthesis.getVoices();
+    still = now.length === voices.length ? still + 100 : 0;
+    voices = now;
   }
   const speak = (voice) => new Promise((resolve) => {
     const utterance = new SpeechSynthesisUtterance('a');

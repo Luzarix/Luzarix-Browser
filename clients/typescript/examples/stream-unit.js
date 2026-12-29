@@ -1,5 +1,6 @@
-// One binary message of a video stream (docs/frames.md, "Video stream"): a 16-byte header, then one Annex-B access
-// unit. Plain JavaScript: the browser loads this file as it is, and the tests read the service's messages with it.
+// One binary message of a video stream (docs/reference/frames.md, "Video stream"): a 16-byte header, then one Annex-B
+// access unit. Plain JavaScript: the browser loads this file as it is, and the tests read the service's messages with
+// it.
 
 export const UNIT_HEADER_BYTES = 16;
 

@@ -1,4 +1,4 @@
-"""Every engine check of a built engine in one run (gate G1, WU-A-09; later the release pipeline's engine stage):
+"""Every engine check of a built engine in one run, as the release pipeline makes it:
 each check runs as its own process into `<out>/<name>/`, its exit code and time are recorded, and a summary
 (`<out>/summary.json` and a Markdown table for the reports) says which passed.
 
@@ -54,7 +54,9 @@ CHECKS: dict[str, list[str]] = {
     "menus": ["menus_check.py", "--exe", "{exe}", "--out", "{out}"],
     "unseen": ["unseen_check.py", "--exe", "{exe}", "--out", "{out}"],
     "focus": ["focus_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "attention": ["attention_check.py", "--exe", "{exe}", "--out", "{out}"],
     "frame": ["frame_check.py", "--exe", "{exe}", "--out", "{out}"],
+    "visible_screen": ["visible_screen_check.py", "--exe", "{exe}", "--out", "{out}"],
     "locale": ["locale_check.py", "--exe", "{exe}", "--out", "{out}"],
     "pictures": ["pictures_check.py", "--exe", "{exe}", "--out", "{out}"],
     "drag": ["drag_check.py", "--exe", "{exe}", "--out", "{out}"],
@@ -82,7 +84,7 @@ CHECKS: dict[str, list[str]] = {
 }
 
 REPORT_ONLY_IN_CI = {"frame_textures"}
-# Arguments a check takes on a CI runner only: nobody looks at its desktop, so the visible parity reference runs there.
+# Arguments a check takes on a CI runner only: nobody looks at its desktop, so what needs a desktop in front has it there.
 CI_ARGS = {"parity": ["--on-desktop"]}
 
 

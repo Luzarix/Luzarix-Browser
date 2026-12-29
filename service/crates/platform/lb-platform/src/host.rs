@@ -1,6 +1,6 @@
-//! Facts about this computer for "like this computer" models (plan §5.3, §5.5): OS version, cores, memory, GPUs,
+//! Facts about this computer for "like this computer" models: OS version, cores, memory, GPUs,
 //! screens with their scaling, voices, languages, keyboard layouts and installed font families. Windows reads them
-//! from the OS; macOS reports what it can until stage E (Verified on macOS: no).
+//! from the OS; macOS reports what it can (not verified on a Mac yet).
 
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};

@@ -1,4 +1,4 @@
-//! The recorded sessions in `docs/examples/api-*.json` (arrays of `{from, message}`) are valid: every message
+//! The recorded sessions in `docs/reference/examples/api-*.json` (arrays of `{from, message}`) are valid: every message
 //! matches the message schema, every request's params match its method, every response's result or error matches
 //! the request it answers, and every event's payload matches the event.
 
@@ -10,9 +10,10 @@ use lb_api::{ErrorObject, Message, api_schema};
 use serde_json::{Value, json};
 
 fn sessions() -> Vec<(String, Vec<Value>)> {
-    let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../docs/examples");
+    let folder =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../docs/reference/examples");
     let mut all = Vec::new();
-    for entry in std::fs::read_dir(folder).expect("docs/examples") {
+    for entry in std::fs::read_dir(folder).expect("docs/reference/examples") {
         let path = entry.expect("entry").path();
         let name = path
             .file_name()

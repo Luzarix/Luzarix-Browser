@@ -5,6 +5,7 @@ datagrams of QUIC (RFC 8446, 9000, 9001, 9369). Values that are random by design
 
 from __future__ import annotations
 
+import re
 import struct
 from dataclasses import dataclass, field
 
@@ -20,6 +21,7 @@ SERVER_NAME, GROUPS, ALGORITHMS, PADDING, TICKET, PRE_SHARED, VERSIONS, KEY_SHAR
 SALTS = {b"\0\0\0\1": (bytes.fromhex("38762cf7f55934b34d179ae6a4c80cadccbb7f0a"), b"quic "),
          bytes.fromhex("6b3343cf"): (bytes.fromhex("0dede3def700a6db819381be6e269dcbf9bd2ed9"), b"quicv2 ")}
 RANDOM_PARAMETERS = (0x00, 0x0F)   # connection ids
+VERSION_INFORMATION = 0x11
 
 
 def shown(value: int) -> str:
@@ -44,6 +46,10 @@ def transport_parameters(data: bytes) -> dict[str, str]:
         value, at = data[at:at + size], at + size
         if key % 31 == 27:   # reserved, to keep servers used to unknown ones: Chrome draws its id and its length
             found["GREASE"] = "present"
+        elif key == VERSION_INFORMATION:   # Chrome puts one reserved version at a place it draws
+            versions = [f"{part:08x}" for (part,) in struct.iter_unpack(">I", value)]
+            found[hex(key)] = " ".join([versions[0], *sorted("GREASE" if re.fullmatch("(.a){4}", part) else part
+                                                               for part in versions[1:])])
         elif key in RANDOM_PARAMETERS:
             found[hex(key)] = f"{size} bytes"
         else:

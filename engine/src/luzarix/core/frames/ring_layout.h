@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 
-// Byte offsets of the frame ring (docs/frames.md), equal to the service's
+// Byte offsets of the frame ring (docs/reference/frames.md), equal to the service's
 // lb-formats ring_layout.rs (a test of engine/tests/build compares them): the
 // header and slot table of Luzarix Emulator's lfr/1, texture frames of lfr 1.1,
 // frame metadata of the browser (minor version 1).

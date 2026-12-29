@@ -1,4 +1,4 @@
-//! The values a profile takes from its route's exit (plan §4.6 row 11), looked at before every run and pinned in
+//! The values a profile takes from its route's exit, looked at before every run and pinned in
 //! `state.json`: the exit addresses, whether the route carries UDP, the languages, keyboard, time zone and a position
 //! near the exit; the device's font and voice sets are those of the same language.
 //!

@@ -1,4 +1,4 @@
-"""`tracer.watch` (WU-B5-03): the engine tells, at a limited rate, that a page changed, on an offscreen context of a
+"""`tracer.watch`: the engine tells, at a limited rate, that a page changed, on an offscreen context of a
 gateway route.
 
 Pass: a change of the DOM, of a style and of the scroll position is told, also inside a frame of another site; a page

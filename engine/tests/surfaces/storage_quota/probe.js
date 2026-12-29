@@ -7,5 +7,6 @@
     return null;
   }
   const {quota, usage} = await navigator.storage.estimate();
-  return {quota, usage};
+  // What a site has stored so far depends on the moment, and Chrome adds it to the quota.
+  return {quota, usage, free: quota - usage};
 };

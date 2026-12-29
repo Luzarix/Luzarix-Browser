@@ -57,6 +57,11 @@ impl StoreLayout {
         self.root.join("host-data").join(id.0.to_string())
     }
 
+    /// The folders of the profiles.
+    pub fn folders(&self) -> PathBuf {
+        self.root.join("folders.json")
+    }
+
     /// The proxy list.
     pub fn proxies(&self) -> PathBuf {
         self.root.join("proxies.json")
@@ -84,24 +89,22 @@ impl StoreLayout {
 
     /// Google's Widevine module, one folder per version (never part of a release: the service fetches it).
     pub fn widevine(&self) -> PathBuf {
-        self.root.join("components").join("WidevineCdm")
+        self.components().join("WidevineCdm")
     }
 
     /// The Chrome Web Store's package of the extension every Google Chrome has (fetched by the service too).
     pub fn default_extension(&self) -> PathBuf {
-        self.root.join("components").join("DefaultExtension")
+        self.components().join("DefaultExtension")
     }
 
-    /// The keys of the sites that give out Private State Tokens (fetched by the service too).
-    pub fn trust_tokens(&self) -> PathBuf {
-        self.root
-            .join("components")
-            .join("TrustTokenKeyCommitments")
+    /// The folder of everything the service fetches from Google for the engines, one folder per component.
+    pub fn components(&self) -> PathBuf {
+        self.root.join("components")
     }
 
     /// Google's TranslateKit library and language packs (never part of a release: the service fetches them).
     pub fn translate_kit(&self) -> PathBuf {
-        self.root.join("components").join("TranslateKit")
+        self.components().join("TranslateKit")
     }
 
     /// Logs.

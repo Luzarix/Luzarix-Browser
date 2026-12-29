@@ -67,7 +67,7 @@ fn background(service: &Arc<Service>) -> Vec<tokio::task::JoinHandle<()>> {
         tokio::spawn(lb_service::default_extension::run(service.clone())),
         tokio::spawn(lb_service::own_gpu::run(service.clone())),
         tokio::spawn(lb_service::translation_models::run(service.clone())),
-        tokio::spawn(lb_service::trust_tokens::run(service.clone())),
+        tokio::spawn(lb_service::chrome_lists::run(service.clone())),
     ]
 }
 

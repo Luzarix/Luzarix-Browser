@@ -1,0 +1,41 @@
+# Changelog
+
+What changes in each version of Luzarix Browser. An installed program updates itself.
+
+## Unreleased
+
+### Improved
+
+- A profile that a program works in is active and in sight for its pages, also when its window is behind others or
+  minimised. The program you use yourself keeps the focus and stays in front.
+- The manager's window is dragged by its title and by everything else in its title bar that is no button.
+- The title bar no longer shows the version of the service.
+- English has the flag it has on the Luzarix site.
+- Closing a dialog brings the keyboard back to the button that opened it, and Space presses the button in focus.
+
+## 0.1.1 - 2026-12-28
+
+### New
+
+- Folders in the list of profiles: create, rename and delete them, and drag profiles into them.
+- Progress of the browser engine's download. A profile started meanwhile opens by itself when it is done.
+- Messages of the manager can be copied.
+
+### Improved
+
+- Certificate and notification lists are kept as current as in Google Chrome.
+- Sites with keys built into Google Chrome are held to them, as there.
+- Protected video no longer tells a site which program plays it before a video plays.
+- Windows that a page opens get the size and place Google Chrome gives them.
+- The client libraries find the installed program by themselves.
+
+## 0.1.0 - 2026-12-28
+
+### New
+
+- First public version: a manager for browser profiles, each with its own fingerprint, cookies, storage and proxy.
+- Fingerprints are set in the browser engine itself, Chromium 159. No scripts are added to pages.
+- HTTP and SOCKS proxies, with a check of the address, the country and the delay.
+- Profiles move to another computer in an encrypted file, with their signed-in sites.
+- A local API with clients for Python, TypeScript, Go and Rust, support for Playwright and Puppeteer, and an MCP server.
+- The program and the browser engine update themselves.

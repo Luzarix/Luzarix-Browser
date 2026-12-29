@@ -1,4 +1,4 @@
-"""Expected surface values of a device model and the PNG decoder of the surface check (WU-A-06)."""
+"""Expected surface values of a device model and the PNG decoder of the surface check."""
 
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 //go:build windows
 
 // Command saveframes starts a profile, opens a page and saves a few of its frames as PNG files, read from shared
-// memory. Run with the service installed (`lbd` on the PATH) or LB_LBD naming it:
+// memory. Run with Luzarix Browser installed or LB_LBD naming an `lbd`:
 //
 //	go run ./examples/saveframes [folder]
 package main
@@ -17,7 +17,7 @@ import (
 	"path/filepath"
 	"time"
 
-	lb "luzarix.invalid/browser-go/luzarixbrowser"
+	lb "github.com/Luzarix/Luzarix-Browser/clients/go/luzarixbrowser"
 )
 
 const profile = "Frames example"

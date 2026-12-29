@@ -55,6 +55,14 @@ impl Bench {
     }
 }
 
+/// Holds the engine of `version` halfway; the file that is returned lets it go on when it is removed.
+pub fn stall(bench: &Bench, version: &str) -> std::path::PathBuf {
+    let zip = super::releases::zip_name(version, 1);
+    let stalled = bench.channel.folder.join(format!("{zip}.stalled"));
+    std::fs::write(&stalled, b"").expect("stall");
+    stalled
+}
+
 /// Calls and expects a result; installs may take a while in a debug build.
 pub async fn ok(calls: &mut Client, id: u64, method: &str, params: Value) -> Value {
     let answer = call(calls, id, method, params).await;

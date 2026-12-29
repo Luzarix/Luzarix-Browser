@@ -76,7 +76,7 @@ async fn a_failing_upstream_never_becomes_a_direct_connection() {
     down.port = closed.port();
     let wrong_login = address(ProxyProtocol::Socks5, &guarded, Some(("user", "wrong")));
     let way_of = |proxy| Way::Upstream(for_proxy(proxy, &settings(table())).expect("proxy"));
-    // Each with the reply the engine makes its error of (docs/network.md).
+    // Each with the reply the engine makes its error of (docs/reference/network.md).
     let ways = [
         (way_of(&down), "NetworkUnreachable"),
         (way_of(&wrong_login), "NetworkUnreachable"),

@@ -19,9 +19,9 @@ export function EmptyState({ icon: Icon, title, text, action, hue, className }: 
       <span className="relative grid size-20 place-items-center rounded-[24px] border border-white/10 bg-surface-1 shadow-e3">
         <IconPlate size="lg"><Icon /></IconPlate>
       </span>
-      <div className="relative flex flex-col gap-1.5">
+      <div className="relative flex cursor-text flex-col gap-1.5 select-text">
         <p className="text-[17px] font-semibold tracking-[-0.015em]">{title}</p>
-        {text && <p className="max-w-[400px] text-[13px] leading-relaxed text-text-2">{text}</p>}
+        {text && <p className="max-w-[400px] text-[13px] leading-relaxed break-words text-text-2">{text}</p>}
       </div>
       {action && <div className="relative mt-1 flex flex-wrap items-center justify-center gap-2">{action}</div>}
     </div>

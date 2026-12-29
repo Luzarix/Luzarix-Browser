@@ -49,10 +49,43 @@
     }
   }
 
-  const config = [{initDataTypes: ['cenc'], videoCapabilities: [{contentType: formats[0]}]}];
-  out.protection = await each(['com.widevine.alpha', 'com.widevine.alpha.experiment', 'org.w3.clearkey',
-    'com.microsoft.playready', 'com.microsoft.playready.recommendation', 'com.microsoft.playready.recommendation.3000',
-    'com.apple.fps'], async (system) => (await navigator.requestMediaKeySystemAccess(system, config)).getConfiguration());
+  // Each protection system in each way a page can want it: what it may keep, how films are encrypted, how safe it is.
+  const wishes = {plain: {}, keeps: {persistentState: 'required'}, knows: {distinctiveIdentifier: 'required'},
+    keeps_licences: {persistentState: 'required', sessionTypes: ['persistent-license']}};
+  for (const scheme of ['cenc', 'cbcs', 'cbcs-1-9']) wishes[scheme] = {video: {encryptionScheme: scheme}};
+  for (const robustness of ['SW_SECURE_CRYPTO', 'SW_SECURE_DECODE', 'HW_SECURE_CRYPTO', 'HW_SECURE_DECODE',
+    'HW_SECURE_ALL', '150', '2000', '3000']) wishes[robustness] = {video: {robustness}};
+  for (const at of [2, 5, 9]) wishes[formats[at]] = {video: {contentType: formats[at]}};
+  const systems = ['com.widevine.alpha', 'com.widevine.alpha.experiment', 'org.w3.clearkey', 'com.microsoft.playready',
+    'com.microsoft.playready.recommendation', 'com.microsoft.playready.recommendation.3000', 'com.apple.fps'];
+  out.protection = await each(systems.flatMap((system) => Object.keys(wishes).map((wish) => `${system} ${wish}`)),
+    async (name) => {
+      const {video, ...rest} = wishes[name.slice(name.indexOf(' ') + 1)];
+      const granted = await navigator.requestMediaKeySystemAccess(name.split(' ')[0], [{initDataTypes: ['cenc'],
+        videoCapabilities: [{contentType: formats[0], ...video}], ...rest}]);
+      return granted.getConfiguration();
+    }, 10);
+  out.decoding = await each(formats.filter((type) => type.includes('codecs')), async (type) => {
+    const side = type.startsWith('video') ? {video: {contentType: type, width: 1920, height: 1080, bitrate: 4e6,
+      framerate: 30}} : {audio: {contentType: type, channels: '2', bitrate: 128000, samplerate: 48000}};
+    const {supported, smooth} = await navigator.mediaCapabilities.decodingInfo({type: 'media-source', ...side});
+    return {supported, smooth};
+  });
+
+  const total = {total: {label: 'x', amount: {currency: 'USD', value: '1.00'}}};
+  const pay = (method, data) => new PaymentRequest([{supportedMethods: method, data}], total);
+  const google = {apiVersion: 2, apiVersionMinor: 0, merchantInfo: {merchantName: 'x'}, allowedPaymentMethods: []};
+  out.payment = {
+    google: await ask(() => pay('https://google.com/pay', google).canMakePayment(), 10),
+    other: await ask(() => pay('https://pay.example/x').canMakePayment(), 10),
+    confirmation: await ask(() => PaymentRequest.securePaymentConfirmationAvailability()),
+    features: await ask(() => PaymentRequest.getSecurePaymentConfirmationCapabilities(), 10),
+  };
+  out.apps = {related: await ask(() => navigator.getInstalledRelatedApps()),
+    learning: await ask(() => navigator.ml.createContext().then((made) => Object.keys(made.opSupportLimits())), 10)};
+  out.chrome = {times: await ask(() => Object.keys(chrome.loadTimes())),
+    csi: await ask(() => Object.keys(chrome.csi())),
+    app: await ask(() => [chrome.app.isInstalled, chrome.app.getDetails(), chrome.app.runningState()])};
 
   out.sign_in = {
     capabilities: await ask(() => PublicKeyCredential.getClientCapabilities()),
@@ -65,7 +98,7 @@
     cookies: await ask(() => document.hasUnpartitionedCookieAccess()),
   };
   out.models = await each(['LanguageModel', 'Summarizer', 'Writer', 'Rewriter', 'Proofreader', 'LanguageDetector',
-    'Translator'], (name) => self[name].availability({sourceLanguage: 'en', targetLanguage: 'de'}));
+    'Translator'], (name) => self[name].availability({sourceLanguage: 'en', targetLanguage: 'de'}), 8);
   out.speech = await each(['en-US', 'de-DE', 'xx-XX'], (lang) =>
     webkitSpeechRecognition.available({langs: [lang], processLocally: true}));
   out.media = Object.fromEntries(['(color-gamut: p3)', '(dynamic-range: high)', '(video-dynamic-range: high)',

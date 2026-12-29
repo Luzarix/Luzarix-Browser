@@ -1,6 +1,6 @@
 # 30-network
 
-The closed network (`docs/network.md`): with a gateway, the network process talks to the gateway only. Two modes:
+The closed network (`docs/reference/network.md`): with a gateway, the network process talks to the gateway only. Two modes:
 behind the gateway as a SOCKS5 proxy (`--proxy-server`), or transparent (ADR 0006: no proxy configuration, sockets
 through the gateway, Chrome's own DNS client with the gateway's DNS endpoint — HTTP/3 as in a real Chrome).
 
@@ -11,7 +11,8 @@ service; spec `request_rules.py`, check `engine/build/rules_check.py`), `worker-
 `worker_requests.py`, check `engine/build/worker_requests_check.py`), `push-messages.patch` (GCM client; spec
 `push_messages.py`, check `engine/build/background_check.py`), `masked-names.patch` (`//net`; spec `masked_names.py`, check
 `engine/build/words_check.py`), `tunnel-errors.patch` (`//net`; spec `tunnel_errors.py`, check
-`engine/build/network_errors_check.py`).
+`engine/build/network_errors_check.py`), `key-pins.patch` (`//net`; spec `key_pins.py`, check
+`engine/tests/drift/sites.js` in `engine/build/drift_check.py`).
 
 | Hook | Calls |
 |---|---|
@@ -34,4 +35,5 @@ service; spec `request_rules.py`, check `engine/build/rules_check.py`), `worker-
 | `WebSocketConnectorImpl::Connect()` | `HeaderClientOfWorkerSocket()`: the rules for web sockets of shared and service workers, which have no frame |
 | `GCMClientImpl`, `GCMDriverDesktop::EnsureStarted()`, `GCMProfileServiceFactory` | none: the client of push messages, emptied by ungoogled-chromium, is Chromium's again; the service hears of the product and channel of Chrome |
 | `URLRequest::Start()` | none: a name ungoogled-chromium masks (`*.qjz9zk`) fails at once for what the browser asks by itself, as before; a site's request to one is looked up like any other, or the time of the answer would tell the browser |
+| `KeyPinningStateChrome` | none: the keys Google built in for sites are enforced, as in builds with Google's branding; a page can load a picture of a pinned site and see it |
 | `WorkerFetchContext::CreateResourceLoadInfoNotifierWrapper()`, `ResourceLoadInfoNotifierWrapper::NotifyResourceLoadCompleted()` | `luzarix::worker_requests::ObserverOf()`: while the request log is on, the record of a worker's finished load names the worker, or goes to the browser when no frame is told of it |

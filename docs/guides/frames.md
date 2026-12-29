@@ -1,7 +1,7 @@
 # Frames
 
 A program gets a page's pictures from the engine's compositor, with no window on the screen. Reference:
-[`frames.md`](../frames.md) (memory layout, stream format).
+[`frames.md`](../reference/frames.md) (memory layout, stream format).
 
 <!-- example: examples/frames.py -->
 ```python

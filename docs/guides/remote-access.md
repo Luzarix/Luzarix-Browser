@@ -2,7 +2,7 @@
 
 Programs on your computer talk to the service over an endpoint only your user can open. A web page or a program on
 another computer needs the network: a WebSocket of the service, **off until you turn it on**. The protocol is the same
-([`lba/1`](../api.md#remote-access)).
+([`lba/1`](../reference/api.md#remote-access)).
 
 > The token is as good as a seat at your browsers: whoever has it opens pages in your profiles, reads their cookies and
 > clipboard, and changes them. It does not open your files. Give it only to programs you trust, and replace it when in doubt.
@@ -81,7 +81,7 @@ The [TypeScript library](../../clients/typescript/README.md) has a browser entry
 ## What does not work from afar
 
 Calls that take a path or share memory are for programs on the service's computer. They fail with `not_supported` and the
-detail `local_only`; [the list](../api.md#remote-access) is short. Take a screenshot or cookies without `to`: they come in
+detail `local_only`; [the list](../reference/api.md#remote-access) is short. Take a screenshot or cookies without `to`: they come in
 the answer.
 
 ## When it does not connect

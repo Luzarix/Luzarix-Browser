@@ -1,7 +1,7 @@
 import { useI18n } from "@/i18n/i18n";
 import type { ProxyImportResult } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
-import { errorText } from "@/shared/lib/error-text";
+import { ErrorLine } from "@/shared/ui/error-line";
 import { PROTOCOLS } from "@/shared/lib/proxy-lines";
 import { Field, Input, Line, TextArea } from "@/shared/ui/input";
 import { Select } from "@/shared/ui/select";
@@ -73,12 +73,11 @@ function Choices({ bulk, service, onService }: { bulk: Bulk; service: string; on
 
 /** Many proxies, one per line: what was read is counted while typing, and what was not added is listed. */
 export function BulkForm(props: { bulk: Bulk; service: string; onService: (service: string) => void }) {
-  const { t } = useI18n();
   const { bulk } = props;
   return (
     <div className="flex flex-col gap-4">
       <Lines bulk={bulk} />
-      {bulk.error && <p className="text-[13px] text-warning">{errorText(t, bulk.error)}</p>}
+      {bulk.error && <ErrorLine error={bulk.error} className="text-[13px]" />}
       {bulk.result ? <Report result={bulk.result} /> : <Choices {...props} />}
     </div>
   );

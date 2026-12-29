@@ -1,4 +1,4 @@
-"""What profiles survive (docs/performance.md, Failures): each case breaks something under a running or a stopped
+"""What profiles survive (docs/development/performance.md, Failures): each case breaks something under a running or a stopped
 profile and checks that the profile works again with its data.
 
 Usage: python tools/bench/failures.py --out <folder> --hidden <log> --lbd <lbd> --engine-exe <chrome>

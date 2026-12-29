@@ -18,7 +18,7 @@ struct HostCore {
 };
 
 // The logical processors a renderer of a model claiming |wanted| logical
-// cores runs on (row 3, WU-B2-19), so worker scaling agrees with
+// cores runs on (row 3), so worker scaling agrees with
 // navigator.hardwareConcurrency: whole physical cores, the fastest class
 // first, as a CPU with that many threads has them. |cores| is the host's cores
 // in the system's order. Within a class the pick starts at the core |start|

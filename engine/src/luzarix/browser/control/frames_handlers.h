@@ -27,10 +27,11 @@ class PageCapture;
 
 namespace luzarix::control {
 
-// One `frames.open` delivery (docs/frames.md): the pictures of one page of a
-// context in a named frame ring, and in its GPU textures for `texture`. The
-// capture follows the page to a new view after a cross-process navigation and
-// stops when the page or its renderer is gone; the ring stays named the same.
+// One `frames.open` delivery (docs/reference/frames.md): the pictures of one
+// page of a context in a named frame ring, and in its GPU textures for
+// `texture`. The capture follows the page to a new view after a cross-process
+// navigation and stops when the page or its renderer is gone; the ring stays
+// named the same.
 class FramesDelivery : public content::WebContentsObserver {
  public:
   // |emit| sends `frames.stats` {profile, frames: |id|, fps, dropped,

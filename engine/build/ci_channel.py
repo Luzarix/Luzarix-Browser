@@ -1,70 +1,81 @@
-"""The pure rules of an engine release on GitHub (`docs/engines.md`, plan §13.5): names of tags and URLs, the next
-Luzarix build number of a Chromium version, the channel list, and the hash of everything that makes an engine (the
-series, the component, the build arguments and the pins), by which the nightly run knows that a new build is due.
+"""The pure rules of an engine release on GitHub (`docs/reference/engines.md`): names of tags and URLs, the next
+Luzarix build number of a Chromium version, the engine releases of `updates.json`, and the hash of everything that makes
+an engine (the series, the component, the build arguments and the pins), by which the nightly run knows that a new build
+is due.
 """
 
 from __future__ import annotations
 
 import hashlib
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
-CHANNEL_TAG = "engine-channel"
-CHANNEL_FILE = "channel.json"
-MAX_MANIFESTS = 64   # what the service reads of a channel
-INPUTS_LABEL = "Engine-Inputs:"
+UPDATES_FILE = "updates.json"
+MAX_MANIFESTS = 16   # how many engines stay on offer; the service reads up to 64
 INPUT_PATHS = ("CHROMIUM_VERSION", "UNGOOGLED_COMMIT", "UNGOOGLED_WINDOWS_COMMIT", "patches", "src", "build/gn_args",
                "profile-files.json")
-TAG = re.compile(r"^engine-(?P<version>\d+(?:\.\d+){3})-lb(?P<build>\d+)$")
+PACKAGE = re.compile(r"^luzarix-browser-engine-(?P<version>\d+(?:\.\d+){3})-lb(?P<build>\d+)-windows-x86_64\.zip$")
 
 
-def release_tag(version: str, build: int) -> str:
-    return f"engine-{version}-lb{build}"
+def package_name(version: str, build: int) -> str:
+    return f"luzarix-browser-engine-{version}-lb{build}-windows-x86_64"
 
 
-def manifest_name(version: str, build: int) -> str:
-    return f"engine-{version}-lb{build}.json"
+def release_tag(version: str) -> str:
+    """The tag of the release of a version of the program."""
+    return f"v{version}"
 
 
-def asset_base(repository: str, version: str, build: int) -> str:
-    """Where the assets of one release are downloaded from (GitHub redirects to its storage; the service follows)."""
-    return f"https://github.com/{repository}/releases/download/{release_tag(version, build)}"
+def asset_base(repository: str, version: str) -> str:
+    """Where the files of one release are downloaded from (GitHub redirects to its storage; the service follows)."""
+    return f"https://github.com/{repository}/releases/download/{release_tag(version)}"
 
 
-def channel_url(repository: str) -> str:
-    return f"https://github.com/{repository}/releases/download/{CHANNEL_TAG}/{CHANNEL_FILE}"
+def updates_url(repository: str) -> str:
+    """The address installed programs ask: `updates.json` of the latest release."""
+    return f"https://github.com/{repository}/releases/latest/download/{UPDATES_FILE}"
 
 
-def next_build(version: str, tags: list[str]) -> int:
-    """One more than the highest build of `version` among the release tags (1 for a version never released)."""
-    builds = [int(m["build"]) for m in map(TAG.match, tags) if m and m["version"] == version]
+def next_build(version: str, names: Iterable[str]) -> int:
+    """One more than the highest build of `version` among the files of the releases (1 for a version never released)."""
+    builds = [int(m["build"]) for m in map(PACKAGE.match, names) if m and m["version"] == version]
     return max(builds, default=0) + 1
 
 
-def version_key(tag: str) -> tuple[int, ...]:
-    found = TAG.match(tag)
-    return tuple(int(part) for part in found["version"].split(".")) + (int(found["build"]),) if found else ()
+def key(manifest: dict) -> tuple[int, ...]:
+    """The order of engines: the Chromium version, then the Luzarix build."""
+    return (*(int(part) for part in manifest["version"].split(".")), manifest["build"])
 
 
-def channel_with(existing: dict | None, repository: str, version: str, build: int) -> dict:
-    """The channel list with the new release first, the newest releases only (the service reads at most 64)."""
-    own = asset_base(repository, version, build) + "/" + manifest_name(version, build)
-    urls = [own] + [url for url in (existing or {}).get("manifests", []) if url != own]
-
-    def newest(url: str) -> tuple[int, ...]:
-        return version_key(url.rsplit("/", 2)[-2]) if "/" in url else ()
-
-    return {**(existing or {}), "format": "lbe/1",
-            "manifests": sorted(urls, key=newest, reverse=True)[:MAX_MANIFESTS]}
+def newest(engine: dict | None) -> dict | None:
+    """The newest engine of the list."""
+    return max((engine or {}).get("manifests", []), key=key, default=None)
 
 
-def channel_without(existing: dict, version: str, build: int, reason: str) -> dict:
-    """The channel list with a release taken back: it stays listed, and the service moves no profile to it any more."""
-    if not any(url.endswith("/" + manifest_name(version, build)) for url in existing.get("manifests", [])):
-        raise SystemExit(f"the channel lists no {release_tag(version, build)}")
-    others = [entry for entry in existing.get("withdrawn", [])
+def engine_with(engine: dict | None, manifest: dict, source: dict) -> dict:
+    """The list with a new engine, the newest first. `source` says what it was built from (for the nightly run)."""
+    others = [one for one in (engine or {}).get("manifests", []) if key(one) != key(manifest)]
+    if len(others) != len((engine or {}).get("manifests", [])):
+        raise SystemExit(f"engine {manifest['version']}-lb{manifest['build']} was released before")
+    listed = sorted([manifest, *others], key=key, reverse=True)[:MAX_MANIFESTS]
+    return {**(engine or {}), "format": "lbe/1", "manifests": listed, "source": source}
+
+
+def engine_without(engine: dict, version: str, build: int, reason: str) -> dict:
+    """The list with an engine taken back: it stays listed, and the service moves no profile to it any more."""
+    if not any((one["version"], one["build"]) == (version, build) for one in engine["manifests"]):
+        raise SystemExit(f"no engine {version}-lb{build} is on offer")
+    others = [entry for entry in engine.get("withdrawn", [])
               if (entry["version"], entry["build"]) != (version, build)]
-    return {**existing, "withdrawn": [*others, {"version": version, "build": build, "reason": reason}]}
+    return {**engine, "withdrawn": [*others, {"version": version, "build": build, "reason": reason}]}
+
+
+def placed(manifest: dict, files: dict[str, str]) -> dict | None:
+    """The manifest with the addresses its files have now (`files`: name to URL); one that is nowhere any more is left
+    out, and without the engine itself nothing is left to offer."""
+    assets = [{**asset, "url": files[asset["name"]]} for asset in manifest["assets"] if asset["name"] in files]
+    return {**manifest, "assets": assets} if any(asset["kind"] == "engine" for asset in assets) else None
 
 
 def inputs_hash(engine: Path) -> str:
@@ -77,9 +88,3 @@ def inputs_hash(engine: Path) -> str:
             digest.update(path.relative_to(engine).as_posix().encode("utf-8") + b"\0")
             digest.update(path.read_bytes().replace(b"\r\n", b"\n") + b"\0")
     return digest.hexdigest()
-
-
-def inputs_in(notes: str) -> str | None:
-    """The `Engine-Inputs:` hash a release's notes carry."""
-    found = re.search(rf"^{re.escape(INPUTS_LABEL)}\s*([0-9a-f]{{64}})\s*$", notes, re.MULTILINE)
-    return found[1] if found else None

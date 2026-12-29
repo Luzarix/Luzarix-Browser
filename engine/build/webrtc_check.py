@@ -1,4 +1,4 @@
-"""WebRTC as Google Chrome shows it to a page (WU-B3-10, docs/network.md "QUIC and WebRTC"): the engine run the way the
+"""WebRTC as Google Chrome shows it to a page (docs/reference/network.md "QUIC and WebRTC"): the engine run the way the
 service runs it (a gateway in the transparent mode), a page that gathers candidates against a local STUN server and
 connects two connections of its own.
 

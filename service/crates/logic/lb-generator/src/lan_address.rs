@@ -1,5 +1,5 @@
 //! The local network address of a profile's device: what a page's WebRTC shows once the microphone or the camera is
-//! allowed (docs/network.md "QUIC and WebRTC"). One address for every profile would tie them together, so each gets
+//! allowed (docs/reference/network.md "QUIC and WebRTC"). One address for every profile would tie them together, so each gets
 //! its own from its seed, in a network and an address pool a home router hands out by default.
 
 use std::net::Ipv4Addr;

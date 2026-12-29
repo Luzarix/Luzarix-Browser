@@ -28,7 +28,7 @@ void ApplyModelWebPreferences(content::BrowserContext* context,
 
 // The browser window of |context|'s model (`screen`, row 4); nullopt when the
 // model names none.
-std::optional<hooks::ModelWindowBounds> ModelWindowOfContext(
+std::optional<hooks::ModelWindow> ModelWindowOfContext(
     content::BrowserContext* context);
 
 }  // namespace luzarix::model

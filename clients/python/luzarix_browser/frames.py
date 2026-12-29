@@ -1,4 +1,4 @@
-"""Reads the frames of a page from the ring that `frames.open` returns (`docs/frames.md`), without a copy of the picture
+"""Reads the frames of a page from the ring that `frames.open` returns (`docs/reference/frames.md`), without a copy of the picture
 through the API.
 
     delivery = browser.frames.open(profile="Shop", kind="ring", max_fps=30)

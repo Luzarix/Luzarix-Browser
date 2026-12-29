@@ -1,0 +1,140 @@
+diff --git a/third_party/blink/renderer/modules/encryptedmedia/media_key_session.h b/third_party/blink/renderer/modules/encryptedmedia/media_key_session.h
+--- a/third_party/blink/renderer/modules/encryptedmedia/media_key_session.h
++++ b/third_party/blink/renderer/modules/encryptedmedia/media_key_session.h
+@@ -53,6 +53,7 @@
+ namespace blink {
+ 
+ class DOMException;
++class Event;
+ class EventQueue;
+ class ExceptionState;
+ class MediaKeys;
+@@ -145,6 +146,9 @@
+   void OnClosePromiseResolved();
+   void RemoveTask(ContentDecryptionModuleResult*);
+ 
++  // Luzarix: licence requests wait for media that needs the licence.
++  void HandOverRequests(TimerBase*);
++
+   // WebContentDecryptionModuleSession::Client
+   void OnSessionMessage(media::CdmMessageType message_type,
+                         base::span<const uint8_t> message) override;
+@@ -180,6 +184,9 @@
+ 
+   HeapDeque<Member<PendingAction>> pending_actions_;
+   HeapTaskRunnerTimer<MediaKeySession> action_timer_;
++
++  HeapDeque<Member<Event>> kept_requests_;             // Luzarix
++  HeapTaskRunnerTimer<MediaKeySession> kept_timer_;    // Luzarix
+ };
+ 
+ }  // namespace blink
+diff --git a/third_party/blink/renderer/modules/encryptedmedia/media_key_session.cc b/third_party/blink/renderer/modules/encryptedmedia/media_key_session.cc
+--- a/third_party/blink/renderer/modules/encryptedmedia/media_key_session.cc
++++ b/third_party/blink/renderer/modules/encryptedmedia/media_key_session.cc
+@@ -78,6 +78,14 @@
+ 
+ namespace blink {
+ 
++// Luzarix: a request for a licence, not the one for the service's
++// certificate: the first field of Widevine's message is its type.
++static bool AsksForLicence(const String& key_system,
++                           base::span<const uint8_t> message) {
++  return key_system == "com.widevine.alpha" && message.size() > 2 &&
++         message[0] == 0x08 && message[1] == 0x01;
++}
++
+ // Checks that |sessionId| looks correct and returns whether all checks pass.
+ static bool IsValidSessionId(const String& session_id) {
+   if ((session_id.length() < MinSessionIdLength) ||
+@@ -421,7 +429,11 @@
+       action_timer_(
+           execution_context->GetTaskRunner(TaskType::kMediaElementEvent),
+           this,
+-          &MediaKeySession::ActionTimerFired) {
++          &MediaKeySession::ActionTimerFired),
++      kept_timer_(
++          execution_context->GetTaskRunner(TaskType::kMediaElementEvent),
++          this,
++          &MediaKeySession::HandOverRequests) {
+   DVLOG(MEDIA_KEY_SESSION_LOG_LEVEL) << __func__ << "(" << this << ")";
+   CHECK(!execution_context->IsContextDestroyed());
+   InstanceCounters::IncrementCounter(InstanceCounters::kMediaKeySessionCounter);
+@@ -1003,7 +1015,31 @@
+   MediaKeyMessageEvent* event =
+       MediaKeyMessageEvent::Create(event_type_names::kMessage, init);
+   event->SetTarget(this);
++  // Luzarix: see HandOverRequests().
++  if (!kept_requests_.empty() ||
++      AsksForLicence(config_.key_system, message)) {
++    kept_requests_.push_back(event);
++    HandOverRequests(nullptr);
++    return;
++  }
+   async_event_queue_->EnqueueEvent(FROM_HERE, *event);
++}
++
++// Luzarix: a licence request names this program and who vouches for it. A
++// page gets it once media waits for the licence, not to learn who visits.
++void MediaKeySession::HandOverRequests(TimerBase*) {
++  if (!is_closed_ && !(media_keys_ && media_keys_->AreInUse())) {
++    if (!kept_timer_.IsActive()) {
++      kept_timer_.StartRepeating(base::Milliseconds(100), FROM_HERE);
++    }
++    return;
++  }
++  kept_timer_.Stop();
++  while (!kept_requests_.empty() && !is_closed_) {
++    async_event_queue_->EnqueueEvent(FROM_HERE,
++                                     *kept_requests_.TakeFirst());
++  }
++  kept_requests_.clear();
+ }
+ 
+ void MediaKeySession::OnSessionClosed(media::CdmSessionClosedReason reason) {
+@@ -1161,6 +1197,8 @@
+   is_closed_ = true;
+   action_timer_.Stop();
+   pending_actions_.clear();
++  kept_timer_.Stop();       // Luzarix
++  kept_requests_.clear();   // Luzarix
+ }
+ 
+ void MediaKeySession::Trace(Visitor* visitor) const {
+@@ -1170,6 +1208,8 @@
+   visitor->Trace(key_statuses_map_);
+   visitor->Trace(closed_promise_);
+   visitor->Trace(action_timer_);
++  visitor->Trace(kept_requests_);  // Luzarix
++  visitor->Trace(kept_timer_);     // Luzarix
+   EventTarget::Trace(visitor);
+   ExecutionContextLifecycleObserver::Trace(visitor);
+ }
+diff --git a/third_party/blink/renderer/modules/encryptedmedia/media_keys.h b/third_party/blink/renderer/modules/encryptedmedia/media_keys.h
+--- a/third_party/blink/renderer/modules/encryptedmedia/media_keys.h
++++ b/third_party/blink/renderer/modules/encryptedmedia/media_keys.h
+@@ -101,6 +101,9 @@
+   // using this object.
+   void ClearMediaElement();
+ 
++  // Luzarix: whether they are set on an element with something to play.
++  bool AreInUse() const;
++
+   WebContentDecryptionModule* ContentDecryptionModule();
+ 
+   void Trace(Visitor*) const override;
+diff --git a/third_party/blink/renderer/modules/encryptedmedia/media_keys.cc b/third_party/blink/renderer/modules/encryptedmedia/media_keys.cc
+--- a/third_party/blink/renderer/modules/encryptedmedia/media_keys.cc
++++ b/third_party/blink/renderer/modules/encryptedmedia/media_keys.cc
+@@ -477,6 +477,11 @@
+   media_element_.Clear();
+ }
+ 
++bool MediaKeys::AreInUse() const {  // Luzarix
++  return media_element_ && !reserved_for_media_element_ &&
++         media_element_->GetWebMediaPlayer();
++}
++
+ bool MediaKeys::SessionTypeSupported(
+     WebEncryptedMediaSessionType session_type) {
+   for (size_t i = 0; i < supported_session_types_.size(); i++) {

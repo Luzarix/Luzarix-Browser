@@ -1,4 +1,4 @@
-//! The generator of device models (plan §5.3): a plausible combination from the statistics of real Chrome devices
+//! The generator of device models: a plausible combination from the statistics of real Chrome devices
 //! (Apify fingerprint-suite, `lb-catalog` `hardware` and `screens`), a GPU set, font and voice sets of the catalogue
 //! for the OS and language, a screen and a window, audio and media devices, the seed. The same request and seed
 //! always give the same model.

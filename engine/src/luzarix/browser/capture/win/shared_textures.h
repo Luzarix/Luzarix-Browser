@@ -17,7 +17,7 @@
 
 namespace luzarix::capture {
 
-// The GPU textures of a frame ring (lfr 1.1, docs/frames.md "Texture"):
+// The GPU textures of a frame ring (lfr 1.1, docs/reference/frames.md "Texture"):
 // B8G8R8A8 textures shared by name (<ring>-t<i>) and one shared fence
 // (<ring>-f), created by the browser process on the default adapter. A frame is
 // uploaded into a texture and the fence signalled with the value the frame is

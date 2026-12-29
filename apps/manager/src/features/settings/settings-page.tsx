@@ -1,6 +1,6 @@
 import { Settings } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
-import { errorText } from "@/shared/lib/error-text";
+import { ErrorLine } from "@/shared/ui/error-line";
 import { Button } from "@/shared/ui/button";
 import { LoadingState } from "@/shared/ui/empty-state";
 import { FailedState } from "@/shared/ui/failed-state";
@@ -31,7 +31,7 @@ export function SettingsPage() {
   };
   const actions = (
     <>
-      {state.error && <span className="mr-2 text-[13px] text-warning">{errorText(t, state.error)}</span>}
+      {state.error && <ErrorLine error={state.error} className="mr-2 text-[13px]" />}
       <Button variant="ghost" disabled={!state.dirty || state.saving} onClick={state.reset}>{t("settings.reset")}</Button>
       <Button data-testid="settings-save" disabled={!state.dirty || state.saving || !isComplete(state.draft.remote_access)} onClick={() => void save()}>{t("settings.save")}</Button>
     </>

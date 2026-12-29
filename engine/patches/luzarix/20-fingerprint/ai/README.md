@@ -1,6 +1,6 @@
 # 20-fingerprint/ai
 
-Chrome's built-in AI (row 37, WU-B2-22). See `../README.md` for the rules of the hooks.
+Chrome's built-in AI (row 37). See `../README.md` for the rules of the hooks.
 
 | Patch | Hook | Calls | Row |
 |---|---|---|---|

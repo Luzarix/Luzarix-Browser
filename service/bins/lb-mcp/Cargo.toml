@@ -1,6 +1,6 @@
 [package]
 name = "lb-mcp"
-description = "The MCP server of Luzarix Browser: profiles, pages and the page model as tools for AI agents"
+description = "The MCP server of Luzarix Browser: profiles, pages and the page model as tools for AI assistants"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

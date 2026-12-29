@@ -1,4 +1,4 @@
-//! Method and event tables of `lbc/1` and its JSON Schema, checked in as `docs/control.schema.json`.
+//! Method and event tables of `lbc/1` and its JSON Schema, checked in as `docs/reference/control.schema.json`.
 //!
 //! `x-lbc-methods`: what the service calls on the engine. `x-lbc-engine-methods`: what the engine calls on the
 //! service. `x-lbc-events`: what the engine sends.

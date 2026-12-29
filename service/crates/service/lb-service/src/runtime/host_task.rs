@@ -4,17 +4,17 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Instant;
 
-use lb_api::events::profile::ProfileStateChanged;
 use lb_api::methods::profiles::info::RunStatus;
 use lb_control::contexts::ContextsOpen;
 use lb_engine_store::EngineInstall;
 use lb_launcher::Host;
-use lb_profile_schema::{EngineVersion, ProfileId};
+use lb_profile_schema::ProfileId;
 use tokio::sync::watch;
 
+use super::states::{announce_running, set_status};
 use super::{
-    StartRequest, counters, exit_system, exit_values, exit_watch, host_events, in_use, launch,
-    model, network, pid_files,
+    StartRequest, counters, engine_wait, exit_system, exit_values, exit_watch, host_events, in_use,
+    launch, model, network, pid_files,
 };
 use crate::service::Service;
 
@@ -22,53 +22,15 @@ use crate::service::Service;
 #[derive(Debug)]
 pub(crate) struct Run {
     pub(crate) request: StartRequest,
-    pub(crate) install: EngineInstall,
+    /// None: the start waits for it.
+    pub(crate) install: Option<EngineInstall>,
     pub(crate) way: lb_gateway::Way,
-}
-
-/// Sets and announces a run status.
-pub(crate) fn set_status(
-    service: &Service,
-    id: &ProfileId,
-    status: RunStatus,
-    problem: Option<String>,
-) {
-    let engine = service.runtime.describe(id).0;
-    announce(service, id, status, engine, problem);
-}
-
-/// The same with the engine at hand, for a caller that holds the lock of the hosts.
-pub(crate) fn announce(
-    service: &Service,
-    id: &ProfileId,
-    status: RunStatus,
-    engine: Option<EngineVersion>,
-    problem: Option<String>,
-) {
-    service.registry.set_status(id, status);
-    service.events.publish(&ProfileStateChanged {
-        id: *id,
-        status,
-        engine,
-        error: problem,
-        by: None,
-    });
-}
-
-/// Says that the profile runs, unless its stop has begun while it started.
-fn announce_running(service: &Service, id: &ProfileId) {
-    let hosts = service.runtime.hosts();
-    if let Some(host) = hosts.get(id)
-        && !host.stopping.load(Ordering::SeqCst)
-    {
-        announce(service, id, RunStatus::Running, host.engine.clone(), None);
-    }
 }
 
 /// Why a profile does not run.
 enum Failure {
-    /// Its proxy does not answer: nothing was started, and another start now would find the same.
-    Route(String),
+    /// Nothing was started: its proxy does not answer, or no engine came. Another start now would find the same.
+    Unstarted(String),
     /// Everything else; the policy decides about another start.
     Engine(String),
 }
@@ -91,7 +53,15 @@ pub(crate) async fn run(
         install,
         way,
     } = run;
-    let outcome = match bring_up(&service, &id, &request, &install, way).await {
+    let ready = match install {
+        Some(install) => Ok((install, way)),
+        None => engine_wait::until_there(&service, &id, &request).await,
+    };
+    let host = match ready {
+        Ok((install, way)) => bring_up(&service, &id, &request, &install, way).await,
+        Err(problem) => Err(Failure::Unstarted(problem)),
+    };
+    let outcome = match host {
         Ok(host) => watch_host(&service, &id, host)
             .await
             .map_err(Failure::Engine),
@@ -107,7 +77,7 @@ pub(crate) async fn run(
     match outcome {
         Ok(()) | Err(_) if stopping => set_status(&service, &id, RunStatus::Stopped, None),
         Ok(()) => set_status(&service, &id, RunStatus::Stopped, None),
-        Err(Failure::Route(problem)) => {
+        Err(Failure::Unstarted(problem)) => {
             set_status(&service, &id, RunStatus::Stopped, Some(problem));
         }
         Err(Failure::Engine(problem)) => crashed(&service, id, request, problem),
@@ -147,7 +117,7 @@ async fn bring_up(
     way: lb_gateway::Way,
 ) -> Result<Host, Failure> {
     let pinned = exit_values::pin(service, id, &way).await;
-    pinned.map_err(Failure::Route)?;
+    pinned.map_err(Failure::Unstarted)?;
     exit_system::compare(service, id, &way);
     let network = network::open(service, id, way).await?;
     crate::default_extension::prepare_profile(service, id).await;

@@ -1,8 +1,9 @@
 """Downloads a released engine (for local tests of a CI build): reads its manifest, checks the signature, downloads the
 engine zip, checks size and SHA-256, and unpacks it.
 
-Usage: python engine/build/fetch_artifact.py <manifest url or path> --dest <folder>
+Usage: python engine/build/fetch_artifact.py <url or path> --dest <folder> [--engine <version>-lb<build>]
                                              [--public-key <base64>] [--allow-unsigned]
+The document is the manifest of a package, or the `updates.json` of a release: its newest engine, or the one named.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+import ci_channel as channel
 from common import log, sha256_file
 from signing import verify
 
@@ -23,9 +25,20 @@ def as_url(location: str) -> str:
     return location if "://" in location else Path(location).resolve().as_uri()
 
 
-def read_manifest(url: str, trusted_key: bytes | None, allow_unsigned: bool) -> dict:
+def manifest_in(document: dict, wanted: str | None) -> dict:
+    """The manifest a document is, or the one an `updates.json` lists."""
+    if "engine" not in document:
+        return document
+    listed = document["engine"]["manifests"]
+    named = [one for one in listed if wanted in (None, f"{one['version']}-lb{one['build']}")]
+    if not named:
+        raise SystemExit(f"no engine {wanted} is on offer")
+    return max(named, key=channel.key)
+
+
+def read_manifest(url: str, trusted_key: bytes | None, allow_unsigned: bool, wanted: str | None = None) -> dict:
     with urllib.request.urlopen(url) as response:
-        manifest = json.loads(response.read().decode("utf-8"))
+        manifest = manifest_in(json.loads(response.read().decode("utf-8")), wanted)
     if manifest.get("format") != "lbe/1":
         raise SystemExit("not an lbe/1 engine manifest")
     if not verify(manifest, trusted_key) and not allow_unsigned:
@@ -61,9 +74,10 @@ def unpack(archive: Path, target: Path) -> Path:
     return target
 
 
-def fetch(location: str, dest: Path, trusted_key: bytes | None = None, allow_unsigned: bool = False) -> Path:
+def fetch(location: str, dest: Path, trusted_key: bytes | None = None, allow_unsigned: bool = False,
+          wanted: str | None = None) -> Path:
     url = as_url(location)
-    manifest = read_manifest(url, trusted_key, allow_unsigned)
+    manifest = read_manifest(url, trusted_key, allow_unsigned, wanted)
     archive = download_asset(url, manifest, "engine", dest / "downloads")
     folder = dest / f"{manifest['version']}-lb{manifest['build']}"
     unpack(archive, folder)
@@ -75,11 +89,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("manifest")
     parser.add_argument("--dest", required=True)
+    parser.add_argument("--engine", help="one engine of an updates.json, e.g. 159.0.8154.113-lb1")
     parser.add_argument("--public-key", help="trusted release key, base64")
     parser.add_argument("--allow-unsigned", action="store_true")
     args = parser.parse_args(argv)
     key = base64.b64decode(args.public_key) if args.public_key else None
-    fetch(args.manifest, Path(args.dest), key, args.allow_unsigned)
+    fetch(args.manifest, Path(args.dest), key, args.allow_unsigned, args.engine)
     return 0
 
 

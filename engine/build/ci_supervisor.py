@@ -1,4 +1,4 @@
-"""Keeps the engine build chain alive without anyone watching (plan §13.3). Each job of the chain starts the next, but a
+"""Keeps the engine build chain alive without anyone watching. Each job of the chain starts the next, but a
 job can die (the runner is cut, an upload fails, GitHub restarts a machine) before it does; then the chain's last state
 artifact is the only trace of a day of work. This script, run every half hour and after every build run, finds such a
 chain and starts its next job — unless the chain was stopped for a reason a repeat cannot cure (a compile error, a

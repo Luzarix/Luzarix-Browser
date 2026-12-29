@@ -1,4 +1,4 @@
-//! `docs/tracer.schema.json` is generated from the types; every example in `docs/examples/tracer-*.json` validates
+//! `docs/reference/tracer.schema.json` is generated from the types; every example in `docs/reference/examples/tracer-*.json` validates
 //! against it, parses and survives a round trip; the text form of every page example equals its checked-in
 //! `tracer-*.txt` (snapshot).
 //!
@@ -11,7 +11,7 @@ use lb_tracer_model::{ModelDiff, PageModel, text_form, tracer_schema, tracer_sch
 use serde_json::{Value, json};
 
 fn examples() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../docs/examples")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../docs/reference/examples")
 }
 
 fn writing() -> bool {
@@ -33,13 +33,13 @@ fn checked_in_schema_matches_the_types() {
     let path = examples().join("../tracer.schema.json");
     assert!(
         checked_in(&path, &generated) == generated,
-        "docs/tracer.schema.json is out of date: run `LB_WRITE_SCHEMAS=1 cargo test -p lb-tracer-model --test schema`"
+        "docs/reference/tracer.schema.json is out of date: run `LB_WRITE_SCHEMAS=1 cargo test -p lb-tracer-model --test schema`"
     );
 }
 
 fn tracer_examples() -> Vec<(String, Value)> {
     let mut all = Vec::new();
-    for entry in std::fs::read_dir(examples()).expect("docs/examples") {
+    for entry in std::fs::read_dir(examples()).expect("docs/reference/examples") {
         let path = entry.expect("entry").path();
         let name = path
             .file_name()

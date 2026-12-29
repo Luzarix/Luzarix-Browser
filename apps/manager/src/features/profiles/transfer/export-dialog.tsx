@@ -2,7 +2,7 @@ import { Copy, FileOutput, RefreshCw } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { ExportInclude } from "@/shared/api/transfer";
 import type { ProfileRow } from "@/shared/api/types";
-import { errorText } from "@/shared/lib/error-text";
+import { ErrorLine } from "@/shared/ui/error-line";
 import { Button } from "@/shared/ui/button";
 import { CopyText } from "@/shared/ui/copy-text";
 import { Dialog } from "@/shared/ui/dialog";
@@ -107,7 +107,7 @@ function Options({ state }: { state: ExportState }) {
   );
 }
 
-/** Stopped profiles into one encrypted, signed `.lbprofile` file in the Downloads folder (plan §4.6). */
+/** Stopped profiles into one encrypted, signed `.lbprofile` file in the Downloads folder. */
 export function ExportDialog({ rows, onClose }: { rows: ProfileRow[] | null; onClose: () => void }) {
   const { t, tp } = useI18n();
   const state = useExport(rows === null ? null : rows.map((row) => row.id));
@@ -119,10 +119,9 @@ export function ExportDialog({ rows, onClose }: { rows: ProfileRow[] | null; onC
   const writing = percent === null ? t("transfer.writing") : t("transfer.writing_percent", { percent });
   const footer = state.result ? <Button onClick={onClose}>{t("transfer.done")}</Button> : (
     <>
-      {(state.error || state.problem || running) && (
-        <p className="mr-auto self-center text-[12px] text-warning">
-          {state.error ? errorText(t, state.error) : running ? t("transfer.stop_first") : t(state.problem ?? "")}
-        </p>
+      {state.error && <ErrorLine error={state.error} className="mr-auto" />}
+      {!state.error && (state.problem || running) && (
+        <p className="mr-auto self-center text-[12px] text-warning">{t(running ? "transfer.stop_first" : (state.problem ?? ""))}</p>
       )}
       <Button variant="ghost" onClick={onClose}>{t("editor.cancel")}</Button>
       <Button data-testid="transfer-run" className="tabular-nums" disabled={blocked} onClick={() => void state.run(list.map((row) => row.id), name)}>

@@ -11,6 +11,7 @@ import chrome_for_testing
 import client_hello
 import drift_check
 import drift_compare as dc
+import drift_models
 import drift_observe
 import pytest
 from drift_findings import FINGERPRINT
@@ -68,14 +69,61 @@ def test_a_known_difference_is_none_only_while_its_values_are_the_same():
 def test_a_changed_chrome_counts_where_the_profile_has_a_value_of_its_own():
     known = {"measured": [], "differences": [], "replaced": ["webgl/*"]}
     before, now = [visit(webgl__renderer="A (B)", css="1")], [visit(webgl__renderer="A", css="2")]
-    found = drift_check.judge(now, now, before, known)
+    found = drift_check.judge(now, now, (before, now), known)
     assert [(finding.kind, finding.name, finding.lines) for finding in found] == [
         ("moved", "webgl", ("webgl/renderer: A (B) -> A [main, shared]",))]
 
 
+def test_a_trace_is_what_only_the_profile_of_this_computer_answers_otherwise():
+    known = {"measured": [], "differences": [], "traces": [{"path": "clock", "chrome": "*", "engine": "*", "why": "w"}]}
+    chrome, engine, same = ([visit(a=a, b=b, clock=clock)] for a, b, clock in ("111", "211", "239"))
+    found = drift_check.traces(chrome, engine, same, known)
+    assert [(finding.kind, finding.lines) for finding in found] == [("trace", ("b: 1 -> 3 [main, shared]",))]
+
+
+def chromes_window() -> dict:
+    """What the probes of a window answer that a model is made of."""
+    numbers = {"FRAGMENT/LOW_INT": [31, 30, 0]}
+    view = {"parameters": {"RED_BITS": 8}, "extensions": ["A"], "precisions": numbers, "unmasked_vendor": "Google Inc.",
+            "unmasked_renderer": "ANGLE (Card)"}
+    return {
+        "screen": {"width": 1920, "height": 1080, "avail_width": 1920, "avail_height": 1032, "dpr": 1.25,
+                   "color_depth": 24},
+        "media_queries": {"color_gamut": "p3", "dynamic_range": "high", "color_scheme": "light", "contrast": "more",
+                          "reduced_motion": "reduce", "forced_colors": "none", "inverted_colors": None},
+        "hardware": {"hardware_concurrency": 6, "device_memory": 32}, "touch": {"max_touch_points": 0},
+        "battery": {"charging": False, "level": 0.57},
+        "audio": {"output": {"sample_rate": 44100, "max_channel_count": 2}},
+        "media_devices": {"counts": {"videoinput": 1, "audioinput": 0, "audiooutput": 1}},
+        "locale": {"languages": ["de-DE", "de"]}, "timezone": {"zone": "Europe/Berlin"},
+        "voices": {"voices": [{"name": "V", "lang": "de-DE", "local": True, "default": True, "uri": "V"}]},
+        "webgl": {"webgl": view, "webgl2": None}, "webgpu": None,
+        "answers": {"models": {"LanguageModel": "unavailable"}}}
+
+
+def test_the_profile_of_this_computer_says_what_chrome_said():
+    model = drift_models.twin(chromes_window())
+    device = model["device"]
+    assert (device["cpu"]["cores"], device["memory_gb"], device["battery"]) == (
+        6, 32, {"level_percent": 57, "charging": False})
+    assert device["screens"][0]["dpr"] == 1.25 and device["window"]["maximized"] and device["window"]["height"] == 1032
+    assert device["theme"] == {"color_scheme": "light", "reduced_motion": True, "contrast": "more",
+                               "forced_colors": False, "inverted_colors": False}
+    assert device["media_devices"] == {"cameras": 1, "microphones": 0, "speakers": 1}
+    assert model["gpu"]["webgl"]["shader_precision"] == {"FRAGMENT/LOW_INT": [31, 30, 0]}
+    assert "webgpu" not in model["gpu"] and "webgl2" not in model["gpu"] and "vram_mb" not in model["gpu"]
+    assert model["gpu"]["id"] == device["gpu"]["set"] and model["disabled_surfaces"] == []
+
+
+def test_a_profile_with_chromes_own_values_keeps_only_the_name():
+    kept = set(drift_models.COVERAGE) - set(drift_models.named()["disabled_surfaces"])
+    assert kept == {"user_agent", "client_hints"}
+    assert "eme" not in drift_models.named(films=True)["disabled_surfaces"]
+
+
 def test_every_known_difference_says_why():
     known = json.loads((FINGERPRINT / "known.json").read_text(encoding="utf-8"))
-    assert all(set(entry) == {"path", "chrome", "engine", "why"} for entry in known["differences"])
+    assert all(set(entry) == {"path", "chrome", "engine", "why"} for entry in known["differences"] + known["traces"])
 
 
 def test_the_nearest_chrome_of_the_same_build_is_taken():
@@ -143,5 +191,18 @@ def test_the_listener_takes_hellos_and_outlives_what_is_none():
 def test_the_headers_of_a_page_keep_their_order_and_the_first_request_counts():
     requests = [{"path": "/page.html", "headers": {"host": "a", "accept": "b"}},
                 {"path": "/page.html", "headers": {"host": "c"}}, {"path": "/favicon.ico", "headers": {"host": "a"}}]
+    other = {"sec-fetch-site": "cross-site"}
     first = {"order": ["host", "accept"], "host": "a", "accept": "b"}
-    assert drift_observe.headers_of(requests) == {"page.html": first}
+    assert drift_observe.headers_of([{"path": "/page.html", "headers": other}, *requests]) == {
+        "page.html": first, "page.html from another site": {"order": ["sec-fetch-site"], **other}}
+
+
+def test_a_probe_that_ran_out_of_time_says_nothing():
+    contexts = {"main": {"answers": {"error": "timeout"}, "fonts": {"a": 1}}, "shared": {"answers": {"error": "other"}}}
+    assert drift_observe.unanswered(contexts) == ["main/answers"]
+
+
+def test_a_quic_hello_says_the_same_wherever_chrome_puts_the_reserved_version():
+    early, late = "110c00000001da0a4aba00000001", "110c00000001000000016aca6a3a"
+    said = client_hello.transport_parameters(bytes.fromhex(early))
+    assert said == client_hello.transport_parameters(bytes.fromhex(late)) == {"0x11": "00000001 00000001 GREASE"}

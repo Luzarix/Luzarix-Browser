@@ -1,4 +1,4 @@
-"""Chrome's built-in AI as Google Chrome 159 shows it (row 37, WU-B2-22): availability before any click, then what a
+"""Chrome's built-in AI as Google Chrome 159 shows it (row 37): availability before any click, then what a
 trusted click (engine input, as a user's) gets from `create()` of LanguageModel, LanguageDetector and Translator.
 
 Three device models: the test model (4 cores, 8 GB, a 4 GB GPU: below Gemini Nano's thresholds), the same with a 6 GB

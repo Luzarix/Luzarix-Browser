@@ -19,4 +19,4 @@ product icons with the neutral placeholders of `icons/` (final icons come with t
 | `MAC_CREATOR_CODE` | `Cr24` |
 | `MAC_TEAM_ID` | (empty) |
 
-The user agent and Client Hints are not branding: they always claim Google Chrome (`docs/surfaces.md`, rows 1–2).
+The user agent and Client Hints are not branding: they always claim Google Chrome (`docs/reference/surfaces.md`, rows 1–2).

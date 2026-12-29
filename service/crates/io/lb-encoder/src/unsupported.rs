@@ -1,4 +1,4 @@
-//! Hosts without a video encoder yet (macOS until stage E): opening one fails.
+//! Hosts without a video encoder yet (macOS): opening one fails.
 
 use crate::encoder::{EncodedUnit, EncoderSettings};
 use crate::error::EncoderError;

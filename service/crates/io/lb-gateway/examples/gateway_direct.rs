@@ -1,4 +1,4 @@
-//! A standalone gateway with one direct route, for engine checks without the service (spike A-05): prints its
+//! A standalone gateway with one direct route, for engine checks without the service: prints its
 //! address, the route token and its DNS endpoint as one JSON line, serves for the given seconds, then prints the route's
 //! traffic. Like the service it works on several threads and goes before ordinary programs: a gateway that waits for a
 //! processor makes Chrome give names up, and a check would blame the engine.

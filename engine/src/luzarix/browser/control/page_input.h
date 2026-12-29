@@ -9,6 +9,7 @@
 
 #include "base/functional/callback.h"
 #include "base/memory/weak_ptr.h"
+#include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "base/values.h"
 #include "content/public/browser/weak_document_ptr.h"
@@ -20,7 +21,8 @@ namespace luzarix::control {
 // press, a key and a wheel as long as a page has drawn nothing yet - a person
 // would not see what they press - and tells nobody of it. Here they wait until
 // the first drawing is on the screen, and what comes after them waits behind
-// them.
+// them. The same with a page whose window was covered or minimised a moment
+// ago.
 class PageInput : public content::WebContentsUserData<PageInput> {
  public:
   // |ready|: whether the page takes input; false when it drew nothing for too
@@ -32,6 +34,10 @@ class PageInput : public content::WebContentsUserData<PageInput> {
   ~PageInput() override;
 
   static PageInput& Of(content::WebContents& page);
+
+  // A program is about to act on the page. A page nobody could see until now is
+  // looked at before it is pressed.
+  void Attend();
 
   // Runs |play| at once or in its turn. |pressing|: the input is of the kind
   // Chrome would drop (Presses()).
@@ -49,6 +55,8 @@ class PageInput : public content::WebContentsUserData<PageInput> {
   void Release(bool ready);
 
   std::vector<Play> waiting_;
+  // Until then nobody who brought the page back presses.
+  base::TimeTicks looked_at_;
   base::OneShotTimer limit_;
   base::RepeatingTimer looks_;
   // The document that tells when it has drawn.

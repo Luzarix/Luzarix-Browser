@@ -1,4 +1,4 @@
-"""Rows 4, 23, 24 (WU-B2-08): what the screen, the window, the input class and the media features of a page must be for
+"""Rows 4, 23, 24: what the screen, the window, the input class and the media features of a page must be for
 a device model (the lbc/1 "model" object), and the checks of a run against them. Used by `surfaces_check.py`."""
 
 from __future__ import annotations

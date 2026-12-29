@@ -9,14 +9,19 @@ use lb_api::methods::engines::choice::EngineChoice;
 use lb_api::methods::engines::info::EngineInfo;
 use lb_api::methods::engines::rollout::EngineWithdrawal;
 use lb_engine_store::channel::{ChannelReleases, choose, choose_first};
+use lb_engine_store::install::InstallStep;
 use lb_engine_store::rollout::NoRelease;
 use lb_engine_store::store::folder_size;
 use lb_engine_store::withdrawn::entry;
-use lb_engine_store::{EngineInstall, Rollout, UpdateError, UpdateProblem};
+use lb_engine_store::{EngineInstall, ReleaseChannel, Rollout, UpdateError, UpdateProblem};
 use lb_formats::engine_manifest::EngineManifest;
 use lb_profile_schema::EngineVersion;
 
+use super::arrival::Installation;
 use crate::service::{SERVICE_VERSION, Service};
+
+/// The clients hear of an installation after so many bytes more.
+const TOLD_BYTES: u64 = 1 << 20;
 
 /// The installed engines for the API, newest first.
 pub fn engine_infos(service: &Service) -> Vec<EngineInfo> {
@@ -149,30 +154,55 @@ pub async fn install_release(
 ) -> Result<EngineInfo, UpdateError> {
     let channel = service.updates.channel()?;
     let _one_at_a_time = service.updates.installing.lock().await;
+    fetch(service, &channel, wanted).await
+}
+
+/// [`install_release`] for the one who holds `installing`: everybody sees how it goes.
+pub(super) async fn fetch(
+    service: &Arc<Service>,
+    channel: &ReleaseChannel,
+    wanted: Wanted<'_>,
+) -> Result<EngineInfo, UpdateError> {
+    let installation = Installation::begin(service);
+    let result = bring(service, channel, wanted, &installation).await;
+    installation.end(result.as_ref().err());
+    let install = result?;
+    prune(service);
+    crate::components::engine_installed(service);
+    Ok(installed(service, &install))
+}
+
+/// Downloads and unpacks the release that is wanted.
+async fn bring(
+    service: &Arc<Service>,
+    channel: &ReleaseChannel,
+    wanted: Wanted<'_>,
+    installation: &Installation,
+) -> Result<EngineInstall, UpdateError> {
     let releases = super::releases::read(service).await?;
     let manifest = wanted_manifest(service, &releases, wanted)?;
-    let mut last_reported = 0u64;
-    let events = service.events.clone();
-    let reported = manifest.version.clone();
-    let progress = move |done, total| {
-        if done - last_reported >= 1 << 20 || Some(done) == total {
-            last_reported = done;
-            events.publish(&EngineInstallProgress {
-                version: reported.clone(),
+    installation.found(manifest);
+    let mut told = (InstallStep::Unpack, 0);
+    let progress = |step: InstallStep, done: u64, total: Option<u64>| {
+        let (last_step, last_done) = told;
+        if step == last_step && done.saturating_sub(last_done) < TOLD_BYTES && Some(done) != total {
+            return;
+        }
+        told = (step, done);
+        installation.went_on(step, done, total);
+        if step == InstallStep::Download {
+            service.events.publish(&EngineInstallProgress {
+                version: manifest.version.clone(),
                 done_bytes: done,
                 total_bytes: total,
             });
         }
     };
     let stop = service.updates.download_stop();
-    let install = service
-        .runtime
-        .engines
-        .install_release(&channel, manifest, progress, stop)
-        .await?;
-    prune(service);
-    crate::components::engine_installed(service);
-    Ok(installed(service, &install))
+    let engines = &service.runtime.engines;
+    engines
+        .install_release(channel, manifest, progress, stop)
+        .await
 }
 
 /// Registers a local development build.

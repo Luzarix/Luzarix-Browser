@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"luzarix.invalid/browser-go/luzarixbrowser/api"
+	"github.com/Luzarix/Luzarix-Browser/clients/go/luzarixbrowser/api"
 )
 
 func TestTypedParamsLeaveOutOnlyWhatWasNotSet(t *testing.T) {

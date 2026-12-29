@@ -1,4 +1,4 @@
-//! Hosts whose socket tables are not read yet (macOS: stage E).
+//! Hosts whose socket tables are not read yet (macOS).
 
 use std::io;
 use std::net::IpAddr;

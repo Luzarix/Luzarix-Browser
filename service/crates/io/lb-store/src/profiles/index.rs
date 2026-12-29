@@ -10,6 +10,9 @@ use lb_profile_schema::network::ProxyId;
 use lb_profile_schema::profile::ProfileColor;
 use lb_profile_schema::{Profile, ProfileId};
 
+use super::folders::is_in;
+use crate::folders::key as folder_key;
+
 /// What the index keeps of a profile.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProfileRow {
@@ -43,7 +46,9 @@ impl ProfileRow {
         ProfileRow {
             id: profile.id,
             name: profile.name.0.clone(),
-            folder: profile.folder.as_ref().map(|f| f.0.clone()),
+            folder: (profile.folder.as_ref())
+                .map(|folder| folder.0.clone())
+                .filter(|folder| !folder.trim().is_empty()),
             tags: profile.tags.iter().map(|t| t.0.clone()).collect(),
             labels: profile
                 .labels
@@ -71,7 +76,7 @@ pub struct ListQuery {
     pub ids: Option<BTreeSet<ProfileId>>,
     /// Labels that must all match.
     pub labels: BTreeMap<String, String>,
-    /// Folder (exact).
+    /// Folder, in any spelling.
     pub folder: Option<String>,
     /// Tags that must all be present.
     pub tags: Vec<String>,
@@ -97,7 +102,7 @@ pub struct ListPage {
 /// The index: rows by id, ordered by (lowercase name, id).
 #[derive(Debug, Default)]
 pub struct ProfileIndex {
-    rows: HashMap<ProfileId, ProfileRow>,
+    pub(super) rows: HashMap<ProfileId, ProfileRow>,
     order: BTreeSet<(String, ProfileId)>,
 }
 
@@ -170,10 +175,12 @@ impl ProfileIndex {
     /// A page of the rows that match `query`.
     pub fn list(&self, query: &ListQuery) -> ListPage {
         let start = query.after.as_deref().and_then(decode_cursor);
+        let folder = query.folder.as_deref().map(folder_key);
         let matching = self
             .order
             .iter()
             .filter_map(|key| self.rows.get(&key.1))
+            .filter(|row| folder.as_ref().is_none_or(|key| is_in(row, key)))
             .filter(|row| matches(row, query));
         let mut total = 0;
         let mut rows = Vec::new();
@@ -195,16 +202,13 @@ impl ProfileIndex {
     }
 }
 
+/// Every filter but the folder's.
 fn matches(row: &ProfileRow, query: &ListQuery) -> bool {
     query.ids.as_ref().is_none_or(|ids| ids.contains(&row.id))
         && query
             .labels
             .iter()
             .all(|(key, value)| row.labels.get(key) == Some(value))
-        && query
-            .folder
-            .as_ref()
-            .is_none_or(|folder| row.folder.as_ref() == Some(folder))
         && query.tags.iter().all(|tag| row.tags.contains(tag))
         && query.search.as_ref().is_none_or(|text| {
             let text = text.to_lowercase();

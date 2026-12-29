@@ -47,6 +47,8 @@ impl Refusal {
 #[derive(Debug, Default)]
 pub(crate) struct Runs {
     pub(crate) status: BTreeMap<ProfileId, RunStatus>,
+    /// Why profiles do not run.
+    pub(crate) problems: BTreeMap<ProfileId, String>,
     /// Readers of the files, or None for the one who changes them.
     held: BTreeMap<ProfileId, Option<u32>>,
 }
@@ -55,6 +57,16 @@ impl Runs {
     /// Whether an operation uses the files.
     pub(crate) fn in_use(&self, id: &ProfileId) -> bool {
         self.held.contains_key(id)
+    }
+
+    /// Sets the status; a problem stays until the next start.
+    pub(crate) fn set(&mut self, id: &ProfileId, status: RunStatus, problem: Option<&str>) {
+        self.status.insert(*id, status);
+        if let Some(problem) = problem {
+            self.problems.insert(*id, problem.to_string());
+        } else if status == RunStatus::Starting {
+            self.problems.remove(id);
+        }
     }
 
     /// Marks the profile as starting when it neither runs nor has its files in use.

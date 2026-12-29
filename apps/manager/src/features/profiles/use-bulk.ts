@@ -1,10 +1,10 @@
 import * as React from "react";
 import { useI18n } from "@/i18n/i18n";
-import { asCommandError } from "@/shared/api/invoke";
 import type { Outcome } from "@/shared/api/types";
-import { errorText } from "@/shared/lib/error-text";
+import { errorDetail, errorText } from "@/shared/lib/error-text";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { useToast } from "@/shared/ui/toaster";
+import { useErrorToast } from "@/shared/ui/use-error-toast";
 import { TRACK_FROM, useOperations, type OperationKind } from "./operations/use-operations";
 
 /** A bulk call; `override` repeats it with `force` (or `confirm_errors` for a start); `operation` names it. */
@@ -40,8 +40,9 @@ function useReport() {
       const cancelled = outcomes.filter((outcome) => outcome.error?.kind === CANCELLED).length;
       if (cancelled > 0) toast(tp("operation.cancelled", cancelled));
       if (failed.length === 0) return;
-      const message = errorText(t, failed[0].error!);
-      toast(failed.length === 1 ? message : t("failed.summary", { count: failed.length, message }), "error");
+      const error = failed[0].error!;
+      const message = errorText(t, error);
+      toast(failed.length === 1 ? message : t("failed.summary", { count: failed.length, message }), "error", errorDetail(t, error));
     },
     [t, toast, tp],
   );
@@ -52,8 +53,7 @@ function useReport() {
  * asks once and repeats the call for them. Returns the outcomes that worked.
  */
 export function useBulk() {
-  const { t } = useI18n();
-  const toast = useToast();
+  const fail = useErrorToast();
   const operations = useOperations();
   const ask = useAsk();
   const report = useReport();
@@ -83,10 +83,10 @@ export function useBulk() {
         report(all, kind);
         return all.filter((outcome) => !outcome.error);
       } catch (thrown) {
-        toast(errorText(t, asCommandError(thrown)), "error");
+        fail(thrown);
         return [];
       }
     },
-    [ask, report, t, toast, tracked],
+    [ask, fail, report, tracked],
   );
 }

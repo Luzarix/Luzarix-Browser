@@ -24,11 +24,11 @@ on an NTFS disk (one Chromium version at a time) and 32 GB of memory.
 | `site_names.py` | The real names of sites in the files of `engine/patches/site-names.list`, last step of `apply.py --stage luzarix` |
 | `configure.py` | `out/<config>/args.gn` (ungoogled flags + `gn_args/windows_x64_<config>.gn`), GN bootstrap, `gn gen`, bindgen and Crubit |
 | `build.py`, `process_tree.py` | ninja; `--keep-going`, `--time-budget <minutes>` (resumable; compilers and the linker end with ninja, so the state can be packed), every run logged |
-| `package.py` | Reproducible engine zip, symbols zip, file map, signed release manifest (`docs/engines.md`) |
+| `package.py` | Reproducible engine zip, symbols zip, release manifest (`docs/reference/engines.md`); a release signs it (`ci/release.py`) |
 | `probe.py` | Starts a built engine headless on a page served from memory; prints the full version, what it drew, the WebGL renderer, `navigator.webdriver` |
 | `fetch_artifact.py`, `symbols.py` | A released engine or its symbols, signature and hashes checked |
 | `rebase.py` | Moving the series to another Chromium version: `next`, `sparse` rehearsal, `refresh` of the patches |
-| `engine_checks.py` | Every engine check below in one run, with a summary table (gate G1, later the release pipeline) |
+| `engine_checks.py` | Every engine check below in one run, with a summary table |
 | `check_parts.py` | The checks shared among several runners (`engine_checks.py --part 1/3`) and summed up again (`--join`) |
 | `lbc_host.py` | The service's side of `lbc/1` for checks: control channel, `host.hello`, calls, events, `contexts.open` params |
 | `surfaces_check.py`, `continuity_check.py`, `leak_check.py` | Device model surfaces in every context; a profile moved to another data folder (its sites in `continuity_pages.py`); network leaks over a browsing session |
@@ -39,7 +39,7 @@ on an NTFS disk (one Chromium version at a time) and 32 GB of memory.
 | `names_check.py` | A page opened by its name behind an HTTP proxy and behind a SOCKS5 proxy with UDP: resolved at the proxy's far side |
 | `local_gateway.py` | A route that leads only to test pages, under names and ports of their own, and writes down every name and address asked for |
 | `dns_probe.py` | Asks a gateway's DNS endpoint beside the engine: whether it was slow, and which names the resolver itself fails for |
-| `profile_report.py` | The surface report (`report.json`, `report.html`) of one profile ([`docs/surfaces.md`](../../docs/surfaces.md)) |
+| `profile_report.py` | The surface report (`report.json`, `report.html`) of one profile ([`docs/reference/surfaces.md`](../../docs/reference/surfaces.md)) |
 
 Pinned versions: `engine/CHROMIUM_VERSION`, `engine/UNGOOGLED_COMMIT`, `engine/UNGOOGLED_WINDOWS_COMMIT`. Tests:
 `python -m pytest engine/tests/build` (part of `ci/check.ps1`).

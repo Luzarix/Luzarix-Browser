@@ -1,4 +1,4 @@
-"""Pure parts of the rebase rehearsal (WU-A-09): splitting a diff by file, reading GNU patch's report, created files
+"""Pure parts of the rebase rehearsal: splitting a diff by file, reading GNU patch's report, created files
 and the per-folder summary."""
 
 from __future__ import annotations

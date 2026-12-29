@@ -14,8 +14,8 @@ class BrowserContext;
 
 namespace luzarix::model {
 
-// Chrome's on-device model as |context|'s claimed hardware makes it (row 37,
-// WU-B2-22): "not eligible" where Chrome would not run it, else downloadable
+// Chrome's on-device model as |context|'s claimed hardware makes it (row 37):
+// "not eligible" where Chrome would not run it, else downloadable
 // until a page starts the download, then downloading. nullopt without a model
 // or with `built_in_ai` left native.
 std::optional<hooks::ModelAvailability> OnDeviceModelOfContext(

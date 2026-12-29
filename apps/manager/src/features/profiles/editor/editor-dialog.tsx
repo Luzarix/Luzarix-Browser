@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Cookie, Fingerprint, LayoutDashboard, LoaderCircle, Network, Play, Puzzle } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
-import { errorText } from "@/shared/lib/error-text";
+import { ErrorLine } from "@/shared/ui/error-line";
 import { Button } from "@/shared/ui/button";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { Dialog } from "@/shared/ui/dialog";
@@ -10,6 +10,7 @@ import { useToast } from "@/shared/ui/toaster";
 import { DataTab } from "./data-tab";
 import { ExtensionsTab } from "./extensions-tab";
 import { FingerprintTab } from "./fingerprint-tab";
+import type { Folder } from "../folders/list";
 import { OverviewTab } from "./overview-tab";
 import { NetworkTab, StartTab } from "./settings-tabs";
 import { useEditor, type Editor } from "./use-editor";
@@ -17,6 +18,7 @@ import { useEditor, type Editor } from "./use-editor";
 interface EditorDialogProps {
   /** The profile to edit; null closes the editor. */
   id: string | null;
+  folders: Folder[];
   onClose: () => void;
 }
 
@@ -29,16 +31,16 @@ const TABS = [
   { value: "extensions", icon: Puzzle },
 ];
 
-function Body({ editor }: { editor: Editor }) {
+function Body({ editor, folders }: { editor: Editor; folders: Folder[] }) {
   const { t } = useI18n();
   const [tab, setTab] = React.useState("overview");
   if (!editor.draft) {
-    if (editor.error) return <p className="text-[13px] text-warning">{errorText(t, editor.error)}</p>;
+    if (editor.error) return <ErrorLine error={editor.error} className="text-[13px]" />;
     return <div className="flex justify-center py-10"><LoaderCircle className="size-5 animate-spin-slow text-text-3" /></div>;
   }
   return (
     <Tabs value={tab} onValue={setTab} tabs={TABS.map((each) => ({ ...each, label: t(`editor.tab_${each.value}`) }))} className="flex-1">
-      <TabPanel value="overview"><OverviewTab editor={editor} /></TabPanel>
+      <TabPanel value="overview"><OverviewTab editor={editor} folders={folders} /></TabPanel>
       <TabPanel value="fingerprint"><FingerprintTab editor={editor} /></TabPanel>
       <TabPanel value="network"><NetworkTab editor={editor} /></TabPanel>
       <TabPanel value="data"><DataTab editor={editor} /></TabPanel>
@@ -59,7 +61,7 @@ function Footer({ editor, onClose }: { editor: Editor; onClose: () => void }) {
   };
   return (
     <>
-      {editor.error && editor.draft && <p className="mr-auto self-center text-[12px] text-warning">{errorText(t, editor.error)}</p>}
+      {editor.error && editor.draft && <ErrorLine error={editor.error} className="mr-auto" />}
       <Button variant="ghost" onClick={onClose}>{t("editor.cancel")}</Button>
       <Button data-testid="editor-save" disabled={!editor.dirty || editor.busy !== null || !editor.draft?.name.trim()} onClick={() => void save()}>
         {editor.busy === "saving" ? t("editor.saving") : t("editor.save")}
@@ -68,10 +70,10 @@ function Footer({ editor, onClose }: { editor: Editor; onClose: () => void }) {
   );
 }
 
-/** The profile editor (plan §11.2 item 3): Overview, Fingerprint (each field generated or fixed by hand), Network,
+/** The profile editor: Overview, Fingerprint (each field generated or fixed by hand), Network,
  * Data (cookies and stored data of a running profile), Start, Extensions (changed at once). Only the changed sections
  * are saved, at the revision the editor read. */
-export function EditorDialog({ id, onClose }: EditorDialogProps) {
+export function EditorDialog({ id, folders, onClose }: EditorDialogProps) {
   const { t } = useI18n();
   const confirm = useConfirm();
   const editor = useEditor(id);
@@ -92,7 +94,7 @@ export function EditorDialog({ id, onClose }: EditorDialogProps) {
       icon={Fingerprint}
       footer={<Footer editor={editor} onClose={onClose} />}
     >
-      <Body editor={editor} />
+      <Body editor={editor} folders={folders} />
     </Dialog>
   );
 }

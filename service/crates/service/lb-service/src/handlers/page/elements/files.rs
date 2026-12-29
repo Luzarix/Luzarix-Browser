@@ -1,5 +1,5 @@
 //! `element.upload`: a click that opens the page's file dialog, and the files as if chosen in it. The dialog itself
-//! never appears (`docs/control.md`, `element.files`).
+//! never appears (`docs/reference/control.md`, `element.files`).
 
 use std::path::Path;
 use std::sync::Arc;

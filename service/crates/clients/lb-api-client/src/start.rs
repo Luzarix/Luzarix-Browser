@@ -1,6 +1,6 @@
 //! Connecting, with `lbd` started when no service answers.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::client::ApiClient;
@@ -8,7 +8,8 @@ use crate::client::ApiClient;
 /// How long a client waits for a service it started.
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
-/// Environment variable with the `lbd` executable to start (default: `lbd` next to the running program).
+/// Environment variable with the `lbd` executable to start (default: `lbd` next to the running program,
+/// else the installed one).
 pub const LBD_VARIABLE: &str = "LB_LBD";
 
 fn lbd_path() -> PathBuf {
@@ -16,10 +17,25 @@ fn lbd_path() -> PathBuf {
         return PathBuf::from(explicit);
     }
     let name = if cfg!(windows) { "lbd.exe" } else { "lbd" };
-    std::env::current_exe()
+    let beside = std::env::current_exe()
         .ok()
         .and_then(|exe| exe.parent().map(|dir| dir.join(name)))
-        .unwrap_or_else(|| name.into())
+        .unwrap_or_else(|| name.into());
+    match std::env::var_os("LOCALAPPDATA") {
+        Some(local) if cfg!(windows) && !beside.is_file() => {
+            installed_lbd(&PathBuf::from(local)).unwrap_or(beside)
+        }
+        _ => beside,
+    }
+}
+
+/// `lbd` in the installer's default folder below `local` (`%LOCALAPPDATA%`), when the program is installed there.
+fn installed_lbd(local: &Path) -> Option<PathBuf> {
+    let program = local
+        .join("Programs")
+        .join("Luzarix Browser")
+        .join("lbd.exe");
+    program.is_file().then_some(program)
 }
 
 /// Connects to the service as `client` (`name/version`), listening to `events`; starts `lbd` when none runs.
@@ -38,4 +54,21 @@ pub async fn connect(
         Err(error) => return Err(error),
     };
     ApiClient::hello(stream, client, events).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_installed_service_is_found_in_the_installers_folder() {
+        let local = std::env::temp_dir().join(format!("lb-installed-{}", std::process::id()));
+        assert_eq!(installed_lbd(&local), None);
+        let folder = local.join("Programs").join("Luzarix Browser");
+        std::fs::create_dir_all(&folder).expect("a folder");
+        std::fs::write(folder.join("lbd.exe"), b"").expect("a file");
+        let found = installed_lbd(&local);
+        std::fs::remove_dir_all(&local).expect("removed");
+        assert_eq!(found, Some(folder.join("lbd.exe")));
+    }
 }

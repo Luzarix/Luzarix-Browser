@@ -17,8 +17,7 @@ void SetModelWindowSource(ModelWindowSource source) {
   g_source.store(source, std::memory_order_release);
 }
 
-std::optional<ModelWindowBounds> ModelWindowFor(
-    content::BrowserContext* context) {
+std::optional<ModelWindow> ModelWindowFor(content::BrowserContext* context) {
   const ModelWindowSource source = g_source.load(std::memory_order_acquire);
   return source ? source(context) : std::nullopt;
 }

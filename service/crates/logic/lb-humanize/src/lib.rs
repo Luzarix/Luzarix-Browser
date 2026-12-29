@@ -1,4 +1,4 @@
-//! Natural input (plan §8): what the API asks — move here, click, type this, scroll that far — becomes the timed
+//! Natural input: what the API asks — move here, click, type this, scroll that far — becomes the timed
 //! events a person would produce, as an `input.schedule` the engine plays itself.
 //!
 //! - [`pointer`]: paths with a bell-shaped speed (minimum jerk), a slight curve (Bézier), the duration of Fitts' law,

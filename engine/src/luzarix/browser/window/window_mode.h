@@ -6,7 +6,7 @@
 
 namespace luzarix::window {
 
-// How the windows of a browser process are shown (plan §7.1).
+// How the windows of a browser process are shown.
 enum class WindowMode {
   // Ordinary windows on the desktop.
   kVisible,

@@ -14,7 +14,7 @@ const (
 	dataDirVariable  = "LB_DATA_DIR"
 	endpointVariable = "LB_API_ENDPOINT"
 	lbdVariable      = "LB_LBD"
-	// StartTimeout is how long a client waits for a service it started (docs/api.md "Transport").
+	// StartTimeout is how long a client waits for a service it started (docs/reference/api.md "Transport").
 	StartTimeout = 10 * time.Second
 )
 
@@ -28,7 +28,7 @@ type Options struct {
 	Endpoint string
 	// StartService starts `lbd` when none listens.
 	StartService bool
-	// Token for remote access (docs/api.md "Session"); empty on the local endpoint.
+	// Token for remote access (docs/reference/api.md "Session"); empty on the local endpoint.
 	Token string
 }
 
@@ -40,16 +40,19 @@ func APIEndpoint() (string, error) {
 	return userEndpoint()
 }
 
-// lbdPath is the `lbd` to start: LB_LBD, else the one on the PATH.
+// lbdPath is the `lbd` to start: LB_LBD, else the one on the PATH, else the installed one.
 func lbdPath() (string, error) {
 	if explicit := os.Getenv(lbdVariable); explicit != "" {
 		return explicit, nil
 	}
-	found, err := exec.LookPath("lbd")
-	if err != nil {
-		return "", fmt.Errorf("%w: lbd is not on the PATH (set %s)", ErrServiceUnavailable, lbdVariable)
+	if found, err := exec.LookPath("lbd"); err == nil {
+		return found, nil
 	}
-	return found, nil
+	if installed := installedLbd(); installed != "" {
+		return installed, nil
+	}
+	return "", fmt.Errorf("%w: Luzarix Browser is not installed in its default folder (set %s to its lbd)",
+		ErrServiceUnavailable, lbdVariable)
 }
 
 // connectWithin dials, retrying every 100 ms until the context ends.

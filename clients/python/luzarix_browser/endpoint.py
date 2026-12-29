@@ -1,4 +1,4 @@
-"""Where the service listens (docs/api.md "Transport"): a named pipe per user on Windows, a socket in the data folder
+"""Where the service listens (docs/reference/api.md "Transport"): a named pipe per user on Windows, a socket in the data folder
 on macOS; `LB_API_ENDPOINT` names another endpoint (tests, a second service for development)."""
 
 from __future__ import annotations

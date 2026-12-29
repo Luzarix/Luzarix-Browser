@@ -9,6 +9,7 @@ pub mod element;
 pub mod engines;
 pub mod extensions;
 pub mod fingerprint;
+pub mod folders;
 pub mod frames;
 pub mod input;
 pub mod network;
@@ -30,12 +31,13 @@ use crate::session::SessionHello;
 /// `session.hello`, the only method of the `session` group.
 const SESSION: &[CatalogEntry] = &[CatalogEntry::method::<SessionHello>()];
 
-/// Every method table, in the order of `docs/api.md`.
+/// Every method table, in the order of `docs/reference/api.md`.
 pub const GROUPS: &[&[CatalogEntry]] = &[
     SESSION,
     service::METHODS,
     engines::METHODS,
     profiles::METHODS,
+    folders::METHODS,
     fingerprint::METHODS,
     transfer::METHODS,
     proxies::METHODS,

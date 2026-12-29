@@ -189,3 +189,24 @@ pub fn follow(app: AppHandle) {
         }
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use tauri_plugin_updater::RemoteRelease;
+
+    /// The service reads the engines from the same document: the updater has to pass over them.
+    #[test]
+    fn the_updater_reads_updates_json_with_its_engines() {
+        let text = include_str!("../../../../../docs/reference/examples/updates.json");
+        let release: RemoteRelease = serde_json::from_str(text).expect("an update");
+        assert_eq!(release.version.to_string(), "0.2.0");
+        let installer = release
+            .download_url("windows-x86_64")
+            .expect("an installer");
+        assert!(
+            installer
+                .path()
+                .ends_with("/Luzarix-Browser-0.2.0-setup.exe")
+        );
+    }
+}

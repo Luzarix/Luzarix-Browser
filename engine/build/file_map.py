@@ -1,4 +1,4 @@
-"""The profile file map (`engine/profile-files.json`, docs/transfer.md) as the service reads it: which files of a
+"""The profile file map (`engine/profile-files.json`, docs/reference/transfer.md) as the service reads it: which files of a
 profile it does not know. Such a file stays behind when the profile moves, so every Chromium version is asked."""
 
 from __future__ import annotations

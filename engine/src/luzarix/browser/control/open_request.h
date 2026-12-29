@@ -36,7 +36,7 @@ struct OpenRequest {
   profile_extensions::ExtensionSettings extensions;
   base::ListValue catalog_refs;
   // Chrome's `webrtc.ip_handling_policy` for the model's WebRTC mode in
-  // effect (docs/network.md): `proxy_udp` and `direct` gather like Chrome,
+  // effect (docs/reference/network.md): `proxy_udp` and `direct` gather like Chrome,
   // `tcp_only` and `disabled` send no UDP of their own.
   std::string webrtc_policy;
   // HTTP/3 in effect: off by the profile's choice, or when its proxy carries

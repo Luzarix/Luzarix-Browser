@@ -1,4 +1,4 @@
-"""Refresh of the series after a move to another Chromium version (WU-A-09): every patch is applied in order to the
+"""Refresh of the series after a move to another Chromium version: every patch is applied in order to the
 new version's base (`rebase.py sparse` keeps it in `<out>/base`) and written again as an exact diff against it, so
 the series carries no offsets or fuzz into the next move. A resolved conflict is given as a replacement patch at the
 same relative path under `<out>/patches/`.

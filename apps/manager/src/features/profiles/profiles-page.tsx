@@ -1,4 +1,4 @@
-import { AppWindow, FileInput, Plus, SearchX } from "lucide-react";
+import { AppWindow, FileInput, FolderOpen, Plus, SearchX } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import { liveApi } from "@/shared/api/live";
 import type { PageLink } from "@/shared/lib/use-reconnect";
@@ -10,9 +10,8 @@ import { CreateDialog } from "./create/create-dialog";
 import { CheckDialog } from "./check/check-dialog";
 import { EditorDialog } from "./editor/editor-dialog";
 import { ExtensionDialog } from "./extensions/extension-dialog";
-import { NO_FILTER } from "./filters";
-import { FoldersPanel } from "./folders-panel";
-import { MoveDialog } from "./move-dialog";
+import { isNarrowed, NO_FILTER } from "./filters";
+import { MoveMenus, PageFolders, useMoves } from "./folders/page-folders";
 import { ProxyDialog } from "./proxy-dialog";
 import { OperationsStrip } from "./operations/operations-strip";
 import { OperationsProvider } from "./operations/use-operations";
@@ -42,6 +41,10 @@ function Content({ page }: { page: PageState }) {
     );
     return <EmptyState icon={AppWindow} title={t("empty.none_title")} text={t("empty.none_text")} action={create} />;
   }
+  if (visible.length === 0 && page.filter.folder.kind === "folder" && !isNarrowed(page.filter)) {
+    const create = <Button disabled={page.offline} onClick={() => page.setCreating(true)}><Plus />{t("folders.new_profile")}</Button>;
+    return <EmptyState icon={FolderOpen} title={t("folders.empty_title")} text={t("folders.empty_text")} action={create} />;
+  }
   if (visible.length === 0) {
     const reset = <Button variant="secondary" onClick={() => page.setFilter({ ...NO_FILTER, folder: page.filter.folder })}>{t("empty.filtered_action")}</Button>;
     return <EmptyState icon={SearchX} title={t("empty.filtered_title")} text={t("empty.filtered_text")} action={reset} />;
@@ -54,24 +57,25 @@ function Content({ page }: { page: PageState }) {
 
 function Dialogs({ page }: { page: PageState }) {
   const folder = page.filter.folder.kind === "folder" ? page.filter.folder.name : undefined;
+  const moves = useMoves(page);
   return (
     <>
       <CreateDialog
         open={page.creating}
         onOpenChange={page.setCreating}
         names={page.names}
-        folders={page.folders}
+        folders={page.folders.folders}
         folder={folder}
         proxies={[...page.data.proxies.values()]}
         onCreate={page.actions.create}
       />
-      <EditorDialog id={page.editing} onClose={() => page.setEditing(null)} />
+      <EditorDialog id={page.editing} folders={page.folders.folders} onClose={() => page.setEditing(null)} />
       <CheckDialog id={page.checking} onClose={() => page.setChecking(null)} />
       <ExportDialog rows={page.exporting && page.exporting.flatMap((id) => page.data.byId.get(id) ?? [])} onClose={() => page.setExporting(null)} />
       <ImportDialog path={page.importing} onClose={() => page.setImporting(null)} />
       <ProxyDialog ids={page.assigning} proxies={[...page.data.proxies.values()]} onClose={() => page.setAssigning(null)} onAssign={page.actions.assignProxy} />
       <ExtensionDialog ids={page.extending} onClose={() => page.setExtending(null)} />
-      <MoveDialog ids={page.moving} folders={page.folders} onClose={() => page.setMoving(null)} onMove={page.actions.move} />
+      <MoveMenus page={page} />
       <RowMenu
         open={page.menu}
         onClose={() => page.setMenu(null)}
@@ -80,7 +84,7 @@ function Dialogs({ page }: { page: PageState }) {
         onCheck={(id) => page.setChecking(id)}
         onTransfer={(id) => page.setExporting([id])}
         onCopy={(row) => void page.actions.copy(row)}
-        onMove={(id) => page.setMoving([id])}
+        moves={(row) => moves([row.id])}
         onDelete={(id) => void page.actions.remove([id])}
       />
     </>
@@ -104,7 +108,7 @@ function ProfilesScreen(link: PageLink) {
   useContinuityNotice(page.data.rows);
   return (
     <div className="flex h-full">
-      <FoldersPanel rows={page.data.rows} read={page.data.read} folder={page.filter.folder} onFolder={(folder) => page.setFilter({ ...page.filter, folder })} />
+      <PageFolders page={page} />
       <section className="relative flex min-w-0 flex-1 flex-col">
         <Toolbar
           view={page.view}
@@ -120,7 +124,7 @@ function ProfilesScreen(link: PageLink) {
           onImport={() => page.setImporting("")}
         />
         <OperationsStrip />
-        <div className="relative min-h-0 flex-1 border-t border-line">
+        <div className="relative min-h-0 flex-1 border-t border-line" onPointerDown={page.drag.begin}>
           <Content page={page} />
         </div>
         <BulkBar
@@ -129,7 +133,7 @@ function ProfilesScreen(link: PageLink) {
           onAll={page.selectAll}
           onStart={() => void actions.start(selected)}
           onStop={() => void actions.stop(selected)}
-          onMove={() => page.setMoving(selected)}
+          onMove={page.setMoveMenu}
           onProxy={() => page.setAssigning(selected)}
           onTransfer={() => page.setExporting(selected)}
           onExtension={() => page.setExtending(selected)}

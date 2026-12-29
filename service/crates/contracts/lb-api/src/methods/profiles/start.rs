@@ -9,7 +9,8 @@ use crate::common::selectors::ProfileSelector;
 use crate::methods::engines::choice::EngineChoice;
 
 lb_rpc::method!(
-    /// Starts a profile; returns once `starting`, progress follows as `profile.state`. Fails with
+    /// Starts a profile; returns once `starting`, progress follows as `profile.state`. Without an installed engine the
+    /// start has one installed and waits for it (`waiting_for`). Fails with
     /// `validation_failed` on validator errors (unless `confirm_errors`), `invalid_state` for a handed-over profile,
     /// `incompatible` for an engine older than the profile has used.
     ProfilesStart, "profiles.start", ProfileStartParams => ProfileInfo

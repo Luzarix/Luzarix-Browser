@@ -13,7 +13,7 @@ namespace luzarix::control {
 
 // Dispatches `input.mouse / key / text / wheel` and `input.schedule` (the
 // shapes of lba/1's input group) to a page's window as native input
-// (//luzarix/browser/input, spike A-03): trusted, complete event sequences,
+// (//luzarix/browser/input): trusted, complete event sequences,
 // keys on the layout of the context's model. A schedule plays each event at
 // its `at_ms` from the start.
 bool IsInputMethod(std::string_view method);

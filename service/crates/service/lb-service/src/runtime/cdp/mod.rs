@@ -1,4 +1,4 @@
-//! DevTools endpoints of running profiles (`docs/api.md`, "CDP"): Playwright, Puppeteer and the like connect to a
+//! DevTools endpoints of running profiles (`docs/reference/api.md`, "CDP"): Playwright, Puppeteer and the like connect to a
 //! loopback WebSocket of the service, `/devtools/browser/<token>`; the engine itself listens on no port. Messages
 //! are passed on unread ([`bridge`]), except `Browser.close`, which stops the profile cleanly.
 

@@ -39,6 +39,7 @@ luzarix/20-fingerprint/media/speech-voices.patch
 luzarix/20-fingerprint/media/media-devices.patch
 luzarix/20-fingerprint/media/protected-video.patch
 luzarix/20-fingerprint/media/widevine-host.patch
+luzarix/20-fingerprint/media/licence-requests.patch
 luzarix/20-fingerprint/ai/on-device-model.patch
 luzarix/30-network/closed-network.patch
 luzarix/30-network/network-service.patch
@@ -49,6 +50,7 @@ luzarix/30-network/worker-requests.patch
 luzarix/30-network/push-messages.patch
 luzarix/30-network/masked-names.patch
 luzarix/30-network/tunnel-errors.patch
+luzarix/30-network/key-pins.patch
 luzarix/40-window/offscreen-window-host.patch
 luzarix/40-window/javascript-dialogs.patch
 luzarix/40-window/login-dialogs.patch
@@ -59,6 +61,9 @@ luzarix/40-window/permission-prompts.patch
 luzarix/40-window/unseen-windows.patch
 luzarix/40-window/unseen-choosers.patch
 luzarix/40-window/quiet-host.patch
+luzarix/40-window/visible-screens.patch
+luzarix/40-window/attended-windows.patch
+luzarix/40-window/exact-timers.patch
 luzarix/50-capture/page-cursors.patch
 luzarix/60-input/page-drags.patch
 luzarix/70-tracer/node-tree-info.patch

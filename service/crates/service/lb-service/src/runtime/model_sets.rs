@@ -102,7 +102,7 @@ mod tests {
 
     fn example() -> Profile {
         serde_json::from_str(include_str!(
-            "../../../../../../docs/examples/profile-windows11-desktop.json"
+            "../../../../../../docs/reference/examples/profile-windows11-desktop.json"
         ))
         .expect("the example profile reads")
     }

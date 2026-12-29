@@ -1,5 +1,5 @@
 //! `tracer.*`: snapshots and their changes are answered from page models ([`super::snapshots`]), the rest is passed on
-//! to the profile's engine (`docs/tracer.md`).
+//! to the profile's engine (`docs/reference/tracer.md`).
 
 use std::sync::Arc;
 

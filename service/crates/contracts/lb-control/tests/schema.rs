@@ -1,5 +1,5 @@
-//! `docs/control.schema.json` is generated from the types and must stay in sync with them; the recorded channel
-//! sessions in `docs/examples/control-*.json` are valid message by message, in both directions.
+//! `docs/reference/control.schema.json` is generated from the types and must stay in sync with them; the recorded
+//! channel sessions in `docs/reference/examples/control-*.json` are valid message by message, in both directions.
 //!
 //! Regenerate: set `LB_WRITE_SCHEMAS=1` and run `cargo test -p lb-control --test schema`.
 
@@ -12,7 +12,7 @@ use lb_control::{control_schema, control_schema_text};
 use serde_json::{Value, json};
 
 fn docs() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../docs")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../docs/reference")
 }
 
 #[test]
@@ -20,14 +20,14 @@ fn checked_in_schema_matches_the_types() {
     let generated = control_schema_text();
     let path = docs().join("control.schema.json");
     if std::env::var_os("LB_WRITE_SCHEMAS").is_some() {
-        std::fs::write(&path, &generated).expect("write docs/control.schema.json");
+        std::fs::write(&path, &generated).expect("write docs/reference/control.schema.json");
     }
     let checked_in = std::fs::read_to_string(&path)
         .unwrap_or_default()
         .replace("\r\n", "\n");
     assert!(
         checked_in == generated,
-        "docs/control.schema.json is out of date: run `LB_WRITE_SCHEMAS=1 cargo test -p lb-control --test schema`"
+        "docs/reference/control.schema.json is out of date: run `LB_WRITE_SCHEMAS=1 cargo test -p lb-control --test schema`"
     );
 }
 
@@ -60,7 +60,7 @@ fn table_of(sender: &str) -> &'static str {
 
 fn sessions() -> Vec<(String, Vec<Value>)> {
     let mut all = Vec::new();
-    for entry in std::fs::read_dir(docs().join("examples")).expect("docs/examples") {
+    for entry in std::fs::read_dir(docs().join("examples")).expect("docs/reference/examples") {
         let path = entry.expect("entry").path();
         let name = path
             .file_name()

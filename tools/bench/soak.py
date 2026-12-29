@@ -1,5 +1,5 @@
 """The long run: many profiles browse for hours, some stopping and starting again all the time, while the memory, the
-handles and the processes of the service and its engines are sampled (docs/performance.md).
+handles and the processes of the service and its engines are sampled (docs/development/performance.md).
 
 Usage: python tools/bench/soak.py --out <folder> --hidden <log> --lbd <lbd> --engine-exe <chrome>
                                   [--hours 24] [--profiles 50] [--at-once 50] [--restart-seconds 60] [--go-on]

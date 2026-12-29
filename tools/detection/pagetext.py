@@ -1,7 +1,7 @@
 """The readable text of a page, from the two sources a run has.
 
-The engine gives the readable text of `tracer.snapshot` (docs/tracer.md, scope `text`), no page script involved. Chrome
-for Testing gives `document.body.innerText`. Both end up as a list of lines; `blob` joins them into one
+The engine gives the readable text of `tracer.snapshot` (docs/reference/tracer.md, scope `text`), no page script
+involved. Chrome for Testing gives `document.body.innerText`. Both end up as a list of lines; `blob` joins them into one
 whitespace-collapsed text, the form the comparison reads, because the two sources cut lines differently.
 """
 
@@ -10,7 +10,8 @@ from __future__ import annotations
 import re
 
 SPACES = re.compile(r"\s+")
-# Where the text of a frame starts in the readable text (docs/tracer.md): `innerText` has the main document only.
+# Where the text of a frame starts in the readable text (docs/reference/tracer.md): `innerText` has the main document
+# only.
 FRAME = re.compile(r"frame f\d+ ")
 
 

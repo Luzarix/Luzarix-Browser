@@ -39,3 +39,12 @@ func dataDir() string {
 	}
 	return os.Getenv("LOCALAPPDATA") + `\` + productFolder
 }
+
+// installedLbd is the `lbd` in the installer's default folder, "" when the program is not installed there.
+func installedLbd() string {
+	program := os.Getenv("LOCALAPPDATA") + `\Programs\` + productFolder + `\lbd.exe`
+	if info, err := os.Stat(program); err != nil || info.IsDir() {
+		return ""
+	}
+	return program
+}

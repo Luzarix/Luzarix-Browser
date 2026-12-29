@@ -1,4 +1,4 @@
-//! Limits of a transfer file from someone else's hands (`docs/transfer.md`, "Safety checks on import").
+//! Limits of a transfer file from someone else's hands (`docs/reference/transfer.md`, "Safety checks on import").
 
 /// Most profiles in one file.
 pub const MAX_PROFILES: usize = 1000;

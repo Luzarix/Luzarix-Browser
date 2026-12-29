@@ -1,4 +1,4 @@
-"""Dialogs and permission prompts through `lbc/1` (WU-B4-02): `dialog.opened` and `dialogs.answer` on an offscreen
+"""Dialogs and permission prompts through `lbc/1`: `dialog.opened` and `dialogs.answer` on an offscreen
 context of a gateway route.
 
 Pass: a script's `confirm` and `prompt` are told with their texts and take the answer given; a request for a permission

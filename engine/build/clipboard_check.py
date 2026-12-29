@@ -1,4 +1,4 @@
-"""The clipboard of an offscreen profile (WU-B4-06, docs/surfaces.md row 30): `clipboard.set` and `clipboard.get` over
+"""The clipboard of an offscreen profile (docs/reference/surfaces.md row 30): `clipboard.set` and `clipboard.get` over
 `lbc/1`, and a page that pastes and copies with the keyboard.
 
 Pass: a text set by the service is pasted by Ctrl+V; what a page copies with Ctrl+C comes back as text and HTML; empty

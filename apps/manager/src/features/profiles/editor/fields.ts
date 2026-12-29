@@ -1,5 +1,5 @@
-/** The Fingerprint tab's groups (plan §11.2 item 3): every field by its path in the profile, how it is edited, and
- * the limits of `lbp/1` (`docs/profile.md`). Labels are message keys `field.<id>`. */
+/** The Fingerprint tab's groups: every field by its path in the profile, how it is edited, and
+ * the limits of `lbp/1` (`docs/reference/profile.md`). Labels are message keys `field.<id>`. */
 
 export type FieldKind =
   | { kind: "number"; min: number; max: number }

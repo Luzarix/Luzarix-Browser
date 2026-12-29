@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 pub enum Origin {
     /// A public source (vendor documentation, aggregated statistics).
     Public,
-    /// One of the owner's own devices, through the collector (`tools/collector`).
+    /// One of the project's reference devices, through the collector (`tools/collector`).
     OwnerDevice,
     /// Read by the service on the computer it runs on (`reading`, ADR 0017).
     ThisComputer,

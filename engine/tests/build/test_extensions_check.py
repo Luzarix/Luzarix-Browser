@@ -1,4 +1,4 @@
-"""Pure parts of the check of extensions (WU-B6-03)."""
+"""Pure parts of the check of extensions."""
 
 from __future__ import annotations
 

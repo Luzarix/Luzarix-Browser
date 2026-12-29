@@ -2,13 +2,14 @@
 
 The desktop manager of Luzarix Browser (Tauri 2, React 19, TypeScript, Tailwind 4, Radix, lucide, Geist). It is a
 client of the per-user service `lbd` and keeps no profile library of its own: every action is an `lba/1` call
-([`docs/api.md`](../../docs/api.md)), and the window stays current through the service's events.
+([`docs/reference/api.md`](../../docs/reference/api.md)), and the window stays current through the service's events.
 
 ## Run it
 
 ```
 npm install                 # once
 npm run app:try             # the manager against a development service with the fake engine (no browser window)
+npm run app:try -- --arriving   # the same without an engine: one comes slowly from a test channel, every time anew
 npm run app                 # tauri dev (hot reload) against the service of this user
 ```
 

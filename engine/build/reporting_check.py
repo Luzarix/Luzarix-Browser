@@ -1,4 +1,4 @@
-"""The Reporting API as in Google Chrome (WU-B3-10): a site that names an endpoint (`Reporting-Endpoints`) gets the
+"""The Reporting API as in Google Chrome: a site that names an endpoint (`Reporting-Endpoints`) gets the
 browser's reports — here a content security policy violation — within about a minute. A browser that never sends one is
 recognised by that alone. The engine runs the way the service runs it, so the report leaves through the gateway.
 
@@ -39,7 +39,8 @@ SECONDS = 90
 
 
 def certificate(folder: Path) -> tuple[ssl.SSLContext, str]:
-    """A TLS context with a fresh self-signed certificate of 127.0.0.1, and its key's hash as Chrome's switch wants it."""
+    """A TLS context with a fresh self-signed certificate of 127.0.0.1, and its key's hash as Chrome's switch wants
+    it."""
     key = ec.generate_private_key(ec.SECP256R1())
     name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "127.0.0.1")])
     now = datetime.datetime.now(datetime.timezone.utc)

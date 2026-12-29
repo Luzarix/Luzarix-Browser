@@ -15,12 +15,24 @@ function typing(target: EventTarget | null): boolean {
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 }
 
-/** Keys of the profile page (plan §11.3): Ctrl+N, Ctrl+F, Space, Delete, Ctrl+A, Esc. None while a dialog is open. */
+/** Whether the focus is beside the profiles: on the title bar, the sidebar, a folder or something that opened over them.
+ * Space and Delete are about what has the focus there. */
+function elsewhere(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest("header, nav, aside, [data-radix-popper-content-wrapper]") !== null;
+}
+
+/** Whether the focus came to a button by the keyboard: Space presses it then. After a click Space is about the profiles. */
+function pressable(target: EventTarget | null): boolean {
+  return target instanceof Element && target.matches("button:focus-visible");
+}
+
+/** Keys of the profile page: Ctrl+N, Ctrl+F, Space, Delete, Ctrl+A, Esc. None while a dialog is open. */
 export function useShortcuts(shortcuts: Shortcuts) {
   const latest = useLatest(shortcuts);
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (document.querySelector("[role=dialog]")) return;
+      // An open menu has used the key it took.
+      if (event.defaultPrevented || document.querySelector("[role=dialog]")) return;
       const keys = latest.current;
       const key = event.key.toLowerCase();
       if (event.ctrlKey && (key === "n" || key === "f")) {
@@ -30,6 +42,8 @@ export function useShortcuts(shortcuts: Shortcuts) {
         return;
       }
       if (typing(event.target)) return;
+      if (elsewhere(event.target) && [" ", "Delete"].includes(event.key)) return;
+      if (event.key === " " && pressable(event.target)) return;
       if (event.key === " ") {
         event.preventDefault();
         keys.toggleSelected();

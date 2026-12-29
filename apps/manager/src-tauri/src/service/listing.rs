@@ -1,4 +1,4 @@
-//! Whole lists: the service pages profiles and proxies (`docs/api.md`, «Paged lists»); the window keeps them all and
+//! Whole lists: the service pages profiles and proxies (`docs/reference/api.md`, «Paged lists»); the window keeps them all and
 //! filters them itself, so it reads every page at once.
 
 use lb_api::common::paging::MAX_LIMIT;
