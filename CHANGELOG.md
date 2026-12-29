@@ -4,6 +4,12 @@ What changes in each version of Luzarix Browser. An installed program updates it
 
 ## Unreleased
 
+### New
+
+- A profile can go to the internet through the Tor network, with a country of your choice. Clock and languages follow the exit.
+- A button gives a running profile that goes through Tor another address, without a restart.
+- The command line, the API and the MCP server know Tor too: `profiles create --tor`, `profiles change-exit`, `tor countries`.
+
 ## 0.1.2 - 2026-12-29
 
 ### New

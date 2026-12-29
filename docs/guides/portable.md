@@ -8,7 +8,7 @@ menu, and `.lbprofile` files do not open by a double click: drop them onto the w
 ## Where the data are
 
 Everything is kept in the folder `Luzarix Browser Data` beside the program: profiles, proxies, settings, the browser
-engine. An installed Luzarix Browser and other portable copies are not touched; they can all be open at once.
+engine, the files of the connection to Tor. An installed Luzarix Browser and other portable copies are not touched; they can all be open at once.
 
 **Whoever has this folder has your profiles with their signed-in sites.** The installed program ties its passwords and
 keys to your Windows account. A portable copy cannot do that, since it has to open on another computer. Keep it on an

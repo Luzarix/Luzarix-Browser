@@ -38,6 +38,11 @@ with sync_playwright() as playwright:
 
 With `--json` every command prints the answer of the API.
 
+`--proxy socks5://user:pass@host:port` sends a new profile through a proxy, `--tor` through the Tor network, and
+`--tor-country DE` lets it leave there in Germany ([what to know](proxies.md#tor-instead-of-a-proxy)). `lbctl tor status`
+tells how the program is connected to Tor, `lbctl tor countries` lists the countries, and `lbctl profiles change-exit
+Worker` gives the running profile another address.
+
 ## With a client library
 
 The libraries for [Python](../../clients/python/README.md), [TypeScript](../../clients/typescript/README.md),

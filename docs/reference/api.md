@@ -164,7 +164,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `check_updates` | — → `EngineUpdates` | The newest release installed and the newest one published, withdrawn ones left out |
 | `profiles` | `list` | `{status?, labels?, folder?, tags?, search?, after?, limit?}` → `ProfileList` | Summaries, paged |
 | | `get` | `{profile}` → `ProfileInfo` | `profile.json` + `state.json` + run status, creator, engine, CDP URL; `continuity` of an imported profile after its first start |
-| | `create` | `{meta, device?, locale?, network?, proxy_url?, behavior?, start?, automation?}` → `ProfileInfo` | `device`: `{"generate": {...}}` (default: like this computer) or `{"model": {...}}`; a fresh seed; `conflict` on a taken name |
+| | `create` | `{meta, device?, locale?, network?, proxy_url?, behavior?, start?, automation?}` → `ProfileInfo` | `device`: `{"generate": {...}}` (default: like this computer) or `{"model": {...}}`; a fresh seed; `conflict` on a taken name. `network` with `{"tor": {"country"?}}` goes through Tor, `proxy_url` through a new proxy, not both |
 | | `update` | `{profile, force?, if_revision?, meta?, device?, locale?, network?, noise?, behavior?, start?, automation?, diagnostics?, locks?}` → `ProfileInfo` | Each given section replaces the stored one; `device` / `noise` need the profile stopped; `locks`: fields fixed by hand (ADR 0009) |
 | | `delete` | `{profile, force?}` → `{}` | A running profile is stopped first |
 | | `clone` | `{profile, name, copy_data?, fresh_fingerprint?}` → `ProfileInfo` | Source stopped |
@@ -173,16 +173,17 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `import_preview` | `{path, password?}` → `ImportPreview` | Sender (`own`: written on this computer), profiles, part and site sizes, warnings; nothing is written |
 | | `import` | `{path, password?, on_conflict?, enable_extensions?}` → `ImportResult` | Updates the engine first when the file needs a newer one; atomic |
 | | `reclaim` | `{profile, force?}` → `ProfileInfo` | A handed-over profile may start here again |
-| | `start` | `{profile, window_mode?, engine?, confirm_errors?}` → `ProfileInfo` | Returns once `starting`; `profile.state` follows. While the computer has no engine yet, the start waits for it (`waiting_for`: `engine`) and goes on by itself ([ADR 0024](../development/adr/0024-a-start-waits-for-its-engine.md)); `profiles.stop` ends the wait |
+| | `start` | `{profile, window_mode?, engine?, confirm_errors?}` → `ProfileInfo` | Returns once `starting`; `profile.state` follows. While the computer has no engine yet, or the program is not connected to Tor, the start waits (`waiting_for`: `engine`, `tor`) and goes on by itself ([ADR 0024](../development/adr/0024-a-start-waits-for-its-engine.md)); `profiles.stop` ends the wait |
 | | `stop` | `{profile, force?, timeout_ms?}` → `ProfileInfo` | Clean: cookies and storage flushed, session kept; killed after `timeout_ms` (30 s) |
 | | `kill` | `{profile, force?}` → `ProfileInfo` | Immediate |
 | | `check_leaks` | `{profile}` → `LeakReport` | Whether anything of a running profile goes past its route: connections, WebRTC, DNS (docs/reference/network.md) |
+| | `change_exit` | `{profile, force?}` → `{exit}` | Another exit of the Tor network in the same country for a running profile; what is open ends. `not_supported` for a profile that does not go through Tor, `proxy_failed` when no other exit answered |
 | `folders` | `list` | — → `FolderList` | Folders by name, with colour and number of profiles; empty ones too ([ADR 0023](../development/adr/0023-folders-are-kept-by-themselves.md)) |
 | | `create` | `{name, color?}` → `FolderInfo` | `conflict` on a taken name; names are trimmed and compared without case. A folder a profile names in `meta.folder` exists without it |
 | | `rename` | `{folder, name, force?}` → `FolderInfo` | With all its profiles, running ones too, in one call; `conflict` when another folder has the name |
 | | `set_color` | `{folder, color?}` → `FolderInfo` | One of the colours of `meta.color`; none without `color` |
 | | `delete` | `{folder, force?}` → `{profiles}` | The folder only: its profiles stay, in no folder |
-| `fingerprint` | `generate` | `{os?, like_host?, country?, class?, seed?, constraints?}` → `{device, noise, report}` | Deterministic for a given seed |
+| `fingerprint` | `generate` | `{os?, like_host?, country?, class?, proxy?, tor?, seed?, constraints?}` → `{device, noise, report}` | Deterministic for a given seed |
 | | `validate` | `{device, locale?, network?, diagnostics?, exit_country?}` → `ValidationReport` | Score and findings |
 | | `catalog.list` | `{kind?, os?}` → `CatalogList` | GPU, font and voice sets, the keyboards of `device.keyboard` |
 | `transfer` | `identity` | — → `{recipient_code, key_fingerprint}` | This manager's recipient code `lbr1…` |
@@ -193,6 +194,8 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | | `check` | `{proxy? \| url?}` → `ProxyCheck` | Exit IP, country, city, latency, UDP, remote DNS, IPv6; a listed proxy keeps it as `last_check` |
 | | `rotate` | `{proxy}` → `ProxyCheck` | Calls the proxy's `rotate_url` (a mobile proxy changes its IP), then checks it again |
 | | `import` | `{text, default_protocol?, tags?}` → `{added, skipped}` | One proxy per line; `skipped` gives each rejected line's number and reason (not a proxy, already listed) |
+| `tor` | `status` | — → `TorState` | The program's connection to the Tor network: `stage` (`off`, `connecting`, `ready`, `failed`), `percent`, and the `problem` that holds it up ([network.md](network.md#tor)) |
+| | `countries` | — → `{as_of, countries: [{country, exits}]}` | Countries a profile can leave the Tor network in, those with the most exits first; from the list of the last connection, or the one that came with the program |
 | `pages` | `list` | `{profile}` → `{pages}` | |
 | | `open` | `{profile, url?, background?, wait?, timeout_ms?}` → `PageInfo` | |
 | | `close`, `activate` | `{profile, page}` → `{}` / `PageInfo` | |
@@ -235,7 +238,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 |---|---|---|
 | `profile.added`, `profile.updated` | `{profile: ProfileSummary, by?}` | Created, cloned, imported; changed |
 | `profile.removed` | `{id, by?}` | Deleted |
-| `profile.state` | `{id, status, waiting_for?, engine?, error?, by?}` | `starting`, `running`, `stopping`, `stopped`, `crashed`. A start ends in `running`, or in `crashed` or `stopped` with an `error`: `stopped` when its proxy does not answer ([network.md](network.md)), or its engine did not come ([engines.md](engines.md#starts-without-an-engine)), then nothing starts it again by itself |
+| `profile.state` | `{id, status, waiting_for?, engine?, error?, by?}` | `starting`, `running`, `stopping`, `stopped`, `crashed`. A start ends in `running`, or in `crashed` or `stopped` with an `error`: `stopped` when its proxy does not answer or Tor cannot be reached ([network.md](network.md)), or its engine did not come ([engines.md](engines.md#starts-without-an-engine)), then nothing starts it again by itself |
 | `profile.warning` | `{id, source, message_key, args?}` | Validator, network protection, engine |
 | `profile.export_progress`, `profile.import_progress` | `{path, done_bytes, total_bytes?}` | During a transfer |
 | `page.created` | `{profile, page: PageInfo}` | A tab opened (by a call, a link or a script) |
@@ -248,6 +251,7 @@ Types are named in the schema; `{}` is the empty object. `profile` / `page` belo
 | `frames.stats` | `{profile, frames, fps, dropped, latency_ms}` | Once a second per frame delivery |
 | `proxy.health` | `{proxy, ok, latency_ms?, error?}` | A proxy in use stopped or started answering |
 | `proxy.changed` | `{by?}` | Proxies were added, changed or removed, by themselves or with a profile; `proxies.list` has the list as it is now |
+| `tor.state` | `TorState` | The connection to the Tor network began, moved on, stands, or was given up; the same as `tor.status` answers |
 | `engine.update_available` | `{version, build}` | Update policy `notify`, once per release |
 | `engine.withdrawn` | `{version, build, reason?}` | An installed release was taken back: no profile moves to it any more ([engines.md](engines.md#withdrawn-releases)); once per release |
 | `engine.install_state` | `EngineInstallState` | The installation of an engine began, moved on (every MiB, four times a second while unpacking), ended or failed; the same as `engines.install_state` answers |

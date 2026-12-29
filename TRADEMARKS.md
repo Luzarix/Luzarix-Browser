@@ -9,3 +9,6 @@ of this repository grants no rights to them (section 6 of the licence).
 
 "Chrome" and "Google Chrome" appear in this project only as compatibility values that every Chromium-based browser
 reports (User-Agent and Client Hints); they are trademarks of Google LLC.
+
+"Tor" is a trademark of The Tor Project, Inc. Luzarix Browser can send a profile through the Tor network; it is not made,
+checked or endorsed by The Tor Project, and it is not Tor Browser.

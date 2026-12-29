@@ -91,6 +91,28 @@ rotation.shutdown()
   `connections` (only the gateway is reached), `webrtc` (the addresses a page would see), `dns` (this computer's
   resolver was not asked). Each is `ok`, `differs`, `leak` or `unknown`.
 
+## Tor instead of a proxy
+
+A profile can go through the Tor network. In the manager choose **Tor** under **Connection**; for a program it is the
+`network` section:
+
+```python
+browser.profiles.create(meta={"name": "Reader"}, network={"tor": {"country": "DE"}})
+```
+
+- **It takes a moment.** The program connects to Tor when the first profile needs it. A profile started meanwhile waits
+  and opens by itself; `tor.status` and the event `tor.state` tell how far it is.
+- **One address per run.** All pages of a profile leave from one address, another profile gets another one. `{"tor": {}}`
+  leaves the country open; clock and languages follow the exit. `profiles.change_exit` gives a running profile another
+  address in the same country.
+- **Sites know Tor.** They do not see your address, but the addresses of Tor are public: some sites ask for a captcha or
+  refuse. An account that has to be trusted needs a good proxy.
+- **It is slower than a proxy** and carries no UDP: no HTTP/3, and calls on sites may not work.
+- **Your provider sees that you use Tor**, not what for. In a network that blocks Tor the profile does not start and says
+  why. It never connects another way.
+- `.onion` sites do not open. Use Tor Browser for them, and whenever being anonymous matters more than keeping an account:
+  there all users look alike, here every profile has a look of its own.
+
 ## Limits
 
 - The check looks at one profile at one moment, from this computer. It is not a test of what a site can infer from the

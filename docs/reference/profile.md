@@ -55,7 +55,7 @@ fingerprint.
 | `revision` | integer | `0` | grows by one on every saved change |
 | `device` | object | required | the device model (below) |
 | `locale` | object | all `auto` | languages, time zone, geolocation |
-| `network` | object | no proxy, modes `auto` | proxy and UDP behaviour |
+| `network` | object | direct, modes `auto` | the way to the internet and UDP behaviour |
 | `noise` | object | required (`seed`) | the profile's seed |
 | `behavior` | object | `natural` input | how input reaches the page |
 | `start` | object | offscreen, restore session | what happens at start |
@@ -96,7 +96,7 @@ catalogue update never changes the fingerprint of an existing profile; the catal
 ### `locale` and `"auto"`
 
 `languages` (a list of 1–10 BCP 47 tags), `timezone` (IANA name) and `geolocation` accept `"auto"`. The service
-resolves `auto` values from the country of the proxy's exit IP at the first start, pins them in `state.json` and does
+resolves `auto` values from the country of the exit IP at the first start, pins them in `state.json` and does
 not recompute them by itself: when the exit country changes, the user is warned and decides. The languages are those
 Chrome itself starts with on a computer of that country (`de-DE, de, en-US, en`; `es-419, es` in Mexico; `ja, en-US, en`
 in Japan), and its interface locale — the default of `Intl` — is the matching one (`de`, `es-419`, `ja`). With `auto`
@@ -105,8 +105,11 @@ languages the font and voice sets chosen by language follow them at the same mom
 
 ### `network`
 
-Every connection of the engine goes through the service's gateway; an unreachable proxy is an error, never a direct
-connection. `proxy` is the id of an entry in the service's proxy list (absent: no proxy).
+Every connection of the engine goes through the service's gateway. `proxy` is the id of an entry in the service's proxy
+list. `tor` sends the profile through the Tor network: `{}` with an exit in any country, `{"country": "DE"}` in this one
+([`network.md`](network.md#tor)). The two exclude each other; without either the route is direct. A proxy or a Tor
+network that cannot be reached is an error, never a direct connection. A version of the program that does not know `tor`
+refuses the profile.
 
 | `webrtc` | What sites see |
 |---|---|
@@ -114,7 +117,7 @@ connection. `proxy` is the id of an entry in the service's proxy list (absent: n
 | `proxy_udp` | real UDP through the proxy; candidates carry the proxy's exit IP |
 | `tcp_only` | like Chrome under the policy `disable_non_proxied_udp` |
 | `disabled` | no candidates, like Chrome under an enterprise policy |
-| `direct` | plain WebRTC; valid only without a proxy |
+| `direct` | plain WebRTC; valid only on a direct route |
 
 `quic` is `auto` (on when the proxy carries UDP — what Chrome does when UDP is unavailable) or `disabled`.
 `blocking` optionally stops `images`, `media` or `fonts` from loading to save traffic.
@@ -150,7 +153,7 @@ Written by the service only.
 | `schema` | `"lbp-state/1"` |
 | `profile_id` | the profile |
 | `revision` | grows by one on every write |
-| `resolved` | pinned values of `auto` settings: `at`, `proxy` (the one they were resolved through), `exit` (`ips`, `country`, `city`, `udp`), `languages`, `timezone`, `geolocation`, `keyboard`, `webrtc` (mode in effect), `quic` |
+| `resolved` | pinned values of `auto` settings: `at`, `proxy` or `tor` (the route they were resolved through), `exit` (`ips`, `country`, `city`, `udp`), `languages`, `timezone`, `geolocation`, `keyboard`, `webrtc` (mode in effect), `quic` |
 | `highest_engine` | highest engine version that ever ran the profile; an older engine never runs it |
 | `counters` | `starts`, `run_seconds`, `last_started_at`, `last_stopped_at` |
 | `transferred` | set when the profile was handed over ("move" transfer): `at`, `to`; the profile does not start until it is reclaimed |
@@ -169,9 +172,10 @@ code of the validator.
 Examples of rules: on macOS the WebGL renderer must have the ANGLE Metal format; on Windows it must name Direct3D 11;
 core and memory counts must be plausible for the device; DPR typical for the OS; the Client Hints platform version
 matches the OS build; time zone and languages match the exit country (`warning`); fonts and voices match the OS and
-language; the window fits the available area; the WebRTC mode fits the proxy's UDP support; a profile of an OS other
+language; the window fits the available area; the WebRTC mode fits the route's UDP support; a profile of an OS other
 than the host's gets a `warning` listing the weak signals; another profile that sites can take for the same computer
-gives a `warning`, one with as many processors behind the same proxy an `info` (ADR 0018).
+gives a `warning`, one with as many processors behind the same proxy an `info` (ADR 0018); a route through Tor gives an
+`info`, because sites recognise it.
 
 ## Regenerating the schema
 

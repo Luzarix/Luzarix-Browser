@@ -80,6 +80,8 @@ with Client.connect(client="guide/1.0") as browser:
 - **Keyboard and places.** `device.keyboard`, `locale.languages` and `locale.timezone` accept `"auto"`: the service
   takes them from the exit's country at the first start and keeps them (`state.json`). `locale.geolocation` is
   `"auto"`, `"block"` or a fixed position. The keyboards the service knows: `fingerprint.catalog.list`.
+- **The way to the internet.** `network` holds a `proxy` of the list or `tor`; without either the profile uses the address
+  of your computer ([proxies and Tor](proxies.md)).
 - **The validator** scores how consistent a model is. `profiles.start` refuses a profile with errors
   (`validation_failed`) until you pass `confirm_errors`.
 - **Owner.** A profile made by another program is changed, stopped or deleted only with `force: true`.
