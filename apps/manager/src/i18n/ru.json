@@ -386,6 +386,7 @@
   "editor.webrtc_direct": "Обычный WebRTC: только при подключении напрямую.",
   "editor.quic": "HTTP/3 (QUIC)",
   "editor.quic_hint": "Авто: включён, когда прокси передаёт UDP, как у Chrome.",
+  "editor.quic_hint_tor": "Через Tor выключен: Tor не передаёт UDP. Сайты работают по HTTP/2.",
   "editor.window_mode": "Окно",
   "editor.window_mode_hint": "Для запуска программами (API). Менеджер всегда открывает окно на рабочем столе.",
   "editor.restore": "Восстанавливать сеанс",

@@ -356,6 +356,7 @@
   "editor.webrtc_direct": "Plain WebRTC: only for a direct connection.",
   "editor.quic": "HTTP/3 (QUIC)",
   "editor.quic_hint": "Auto: on when the proxy carries UDP, as Chrome does.",
+  "editor.quic_hint_tor": "Off through Tor: it does not carry UDP. Sites use HTTP/2.",
   "editor.window_mode": "Window",
   "editor.window_mode_hint": "For starts by programs (the API). The manager always opens a window on the desktop.",
   "editor.restore": "Restore the session",

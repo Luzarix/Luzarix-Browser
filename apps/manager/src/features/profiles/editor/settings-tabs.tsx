@@ -51,13 +51,14 @@ export function NetworkFields({ editor, way }: { editor: FieldsEditor; way?: Rou
   const { webrtc } = network;
   const fitting = webrtcModes(way ?? network);
   const modes = fitting.includes(webrtc) ? fitting : [...fitting, webrtc];
-  const through = wayOf(way ?? network) === "tor" && webrtc === "auto" ? "auto_tor" : webrtc;
+  const tor = wayOf(way ?? network) === "tor";
+  const through = tor && webrtc === "auto" ? "auto_tor" : webrtc;
   return (
     <div className="flex flex-col gap-4">
       <Field label={t("editor.webrtc")} hint={t(`editor.webrtc_${through}`)}>
         <Select value={webrtc} choices={modes.map((mode) => ({ value: mode, label: t(`value.${mode}`) }))} onChange={(mode) => editor.edit("network.webrtc", mode)} />
       </Field>
-      <Field label={t("editor.quic")} hint={t("editor.quic_hint")}>
+      <Field label={t("editor.quic")} hint={t(tor ? "editor.quic_hint_tor" : "editor.quic_hint")}>
         <Select value={network.quic} choices={["auto", "disabled"].map((mode) => ({ value: mode, label: t(`value.${mode}`) }))} onChange={(mode) => editor.edit("network.quic", mode)} />
       </Field>
     </div>

@@ -244,7 +244,8 @@ same way as for Widevine:
 1. While `service.settings` `translation_models` is on (the default), the service keeps the library
    (`lbimbicckdokpoicboneldipejkhjgdg`, about 20 MB) and the packs profiles need: English with Spanish and with French
    always, and English with every language of every profile (its own list, else the one pinned from its exit). A pack
-   has about 60 MB. Chrome's table of packs is `lb-engine-store` `translate_kit/packs.rs`.
+   has about 60 MB. Chrome's table of packs is `lb-engine-store` `translate_kit/packs.rs`. Google is asked directly, so
+   a profile that goes through Tor does not count: the pack would tell where its exit is. It gets the packs there are.
 2. The first check comes a minute after the start, then once a day; a profile that starts without a pack of its
    languages has it fetched at once. Packages are checked as Widevine's are and kept as
    `components/TranslateKit/lib/<version>/` and `components/TranslateKit/models/<pair>/<version>/`; a pack no profile

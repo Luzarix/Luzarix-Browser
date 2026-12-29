@@ -3,28 +3,34 @@
 
 mod circuit;
 mod exits;
+mod held;
 mod status;
 
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 use arti_client::config::{ConfigBuildError, TorClientConfigBuilder};
 use arti_client::{DormantMode, HasKind, TorClient, TorClientConfig};
 use futures_util::StreamExt;
 use lb_api::methods::tor::countries::TorCountryList;
 use lb_profile_schema::locale::CountryCode;
-use tokio::sync::{OnceCell, watch};
+use tokio::sync::watch;
 use tor_rtcompat::PreferredRuntime;
 
+use self::held::Held;
 use crate::network::{Circuit, Doing, Network, NoCircuit, Progress, Trouble};
 
 type Client = TorClient<PreferredRuntime>;
+
+/// How long a client that takes another one's place may take to be ready; it has the list of relays already.
+const READY: Duration = Duration::from_secs(30);
 
 /// The client, made when it is needed first.
 pub struct ArtiNetwork {
     /// Its folder: the list of relays, the first relays it has chosen, the countries with exits.
     folder: PathBuf,
-    client: OnceCell<Arc<Client>>,
+    client: Held<Client>,
     progress: watch::Sender<Progress>,
 }
 
@@ -41,7 +47,7 @@ impl ArtiNetwork {
     pub fn at(folder: PathBuf) -> ArtiNetwork {
         ArtiNetwork {
             folder,
-            client: OnceCell::new(),
+            client: Held::default(),
             progress: watch::Sender::default(),
         }
     }
@@ -65,14 +71,25 @@ impl ArtiNetwork {
         Ok(client)
     }
 
+    /// The next client, after one that finds no way any more.
+    async fn next(&self) -> Result<Arc<Client>, Trouble> {
+        tracing::info!("the client of Tor is made anew");
+        let client = self.made().await?;
+        // If this fails, no circuit is found either, and that is told.
+        let _ = tokio::time::timeout(READY, client.bootstrap()).await;
+        self.progress
+            .send_replace(status::progress(&client.bootstrap_status()));
+        Ok(client)
+    }
+
     async fn connected(&self) -> Result<(), Trouble> {
-        let client = self.client.get_or_try_init(|| self.made()).await?;
+        let client = self.client.or_make(Box::pin(self.made())).await?;
         client.set_dormant(DormantMode::Normal);
         let connected = client.bootstrap().await;
         connected.map_err(|e| status::trouble(e.kind(), &e))?;
         self.progress
             .send_replace(status::progress(&client.bootstrap_status()));
-        exits::write_down(client, &self.folder);
+        exits::write_down(&client, &self.folder);
         Ok(())
     }
 }
@@ -96,11 +113,10 @@ impl Network for ArtiNetwork {
         &'a self,
         country: Option<&'a CountryCode>,
     ) -> Doing<'a, Result<Arc<dyn Circuit>, NoCircuit>> {
-        Box::pin(async move {
-            let client = self.client.get();
-            let client = client.ok_or_else(|| NoCircuit::Failed("not connected".into()))?;
-            circuit::build(client, country).await
-        })
+        Box::pin(self.client.circuit(
+            || Box::pin(self.next()),
+            move |client| Box::pin(async move { circuit::build(&client, country).await }),
+        ))
     }
 
     fn countries(&self) -> Option<TorCountryList> {

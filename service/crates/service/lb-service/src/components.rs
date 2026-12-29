@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use lb_engine_store::component::Requester;
-use lb_profile_schema::locale::LanguageTag;
+use lb_profile_schema::ProfileId;
 use tokio::sync::{Notify, watch};
 
 use crate::service::Service;
@@ -47,8 +47,8 @@ pub(crate) fn engine_installed(service: &Service) {
 }
 
 /// Before a host starts: what is there of the components no start waits for.
-pub(crate) fn give_to_host(service: &Service, host_data: &Path, languages: &[LanguageTag]) {
-    crate::translation_models::prepare_host(service, host_data, languages);
+pub(crate) fn give_to_host(service: &Service, profile: &ProfileId, host_data: &Path) {
+    crate::translation_models::prepare_host(service, profile, host_data);
     crate::chrome_lists::prepare_host(service, host_data);
 }
 

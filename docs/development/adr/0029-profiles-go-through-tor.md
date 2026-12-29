@@ -33,6 +33,11 @@ and a control port that any program on the computer can reach.
 - **No way around.** The way knows nothing of direct connections: while there is no circuit a connection waits or fails.
   UDP is refused, so WebRTC behaves as in a network that blocks it. Names are
   resolved by the exit, or over HTTPS through the same circuit, never by this computer.
+- **A lost connection is over when it is over.** `arti` tries a relay that did not answer again after 30 seconds to
+  several minutes. After a cut of 25 seconds a profile had no pages for another 97. The service therefore makes the client
+  anew when no circuit comes within 15 seconds: 25 seconds in the same test.
+- **Google learns no language.** The service fetches the packs of Chrome's translation from Google directly. The
+  languages of a profile that goes through Tor are no reason to ask for one.
 - **A site learns nothing new.** `.onion` names do not resolve, as in every Chrome. That the address belongs to Tor is
   public, and the program says so where Tor is chosen.
 - **Another address on request.** `profiles.change_exit` takes another exit in the same country and ends what is open.
@@ -47,7 +52,7 @@ and a control port that any program on the computer can reach.
 
 ## Consequences
 
-- The programs of the service become larger, and the service takes longer to build.
+- `lbd.exe` grows from 24.8 to 39.8 MB, and the service takes longer to build.
 - A repair of the Tor client reaches users with a release of the program, not by itself.
 - Parts of `arti` that the service uses (circuits of its own, the list of relays) are marked experimental: an update of
   it may need work here. They are used in one place, `lb-tor/src/arti/`.

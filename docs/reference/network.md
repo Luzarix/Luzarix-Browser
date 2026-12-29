@@ -104,6 +104,9 @@ starts no program.
 - **One circuit.** Everything a running profile opens goes through one circuit, which no other profile uses. A site that
   stays silent does not end it, so a visit has one address from beginning to end. When a relay on the way fails, what is
   open breaks off and the next circuit leaves in the same country; the service looks at its address and writes it down.
+- **A lost connection.** What is open breaks off, and what is asked for waits. A client that was cut off remembers for
+  minutes that no relay answered. When a circuit takes longer than 15 seconds, the service therefore makes the client
+  anew with the relays it begins with, and goes on a few seconds after the connection is back.
 - **The country.** `network.tor.country` names the country of the exit, and the profile leaves in no other. Without one
   the first exit decides: its country is pinned with the profile's clock and languages, and later circuits prefer it.
   `tor.countries` lists the countries with exits. A country without an exit is an error.

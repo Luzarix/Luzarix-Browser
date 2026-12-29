@@ -38,11 +38,17 @@ async fn a_start_waits_for_tor_and_takes_the_values_of_the_exit() {
     bench.start("Los Angeles").await;
     let mut seen = wait_states(&mut bench.events, "starting", 2, LIMIT).await;
     bench.network.reaches(40);
-    let state = bench.call("tor.status", json!({})).await;
-    assert_eq!(
-        (&state["stage"], &state["percent"]),
-        (&json!("connecting"), &json!(40))
-    );
+    let got_there = async {
+        loop {
+            let state = bench.call("tor.status", json!({})).await;
+            if state["percent"] == 40 {
+                return state;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    let state = tokio::time::timeout(LIMIT, got_there).await;
+    assert_eq!(state.expect("40 percent")["stage"], "connecting");
     let waiting = bench
         .call("profiles.get", json!({"profile": "Los Angeles"}))
         .await;

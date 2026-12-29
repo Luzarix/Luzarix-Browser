@@ -1,6 +1,6 @@
 //! Chrome's on-device translation through the service, without a download (the library and the packs are put into the
 //! data folder by hand): a host finds them in its own folder, `service.info` names them, and with the setting off the
-//! next host gets none.
+//! next host gets none. Google is not asked for a pack because of a profile that goes through Tor.
 
 mod support;
 
@@ -75,4 +75,25 @@ async fn hosts_get_the_translation_models_while_the_setting_is_on() {
         !pack.exists() && !placed.join("lib").join(LIBRARY).exists(),
         "a host gets none while the setting is off"
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_profile_through_tor_is_no_reason_to_ask_google() {
+    let (service, server) = service("translation-tor");
+    let mut calls = client(&server, &[]).await;
+    let speaking = |name: &str, language: &str, network: serde_json::Value| {
+        let locale = json!({"languages": [language]});
+        json!({"meta": {"name": name}, "network": network, "locale": locale})
+    };
+    for (id, profile) in [
+        (1, speaking("Direct", "it-IT", json!({}))),
+        (2, speaking("Tor", "de-DE", json!({"tor": {}}))),
+    ] {
+        let created = calls.call(id, "profiles.create", profile).await;
+        assert!(created.get("result").is_some(), "{created}");
+    }
+    let asked = lb_service::translation_models::wanted(&service);
+    let folders: Vec<&str> = asked.iter().map(|pack| pack.folder).collect();
+    assert!(folders.contains(&"en_it"), "{folders:?}");
+    assert!(!folders.contains(&"de_en"), "{folders:?}");
 }
