@@ -4,6 +4,13 @@ What changes in each version of Luzarix Browser. An installed program updates it
 
 ## Unreleased
 
+### New
+
+- A portable version: unpack it, on a USB stick too, and open it. Profiles, settings and the engine stay in its folder.
+- The browser without the manager for developers: the service, the command line and the MCP server in one archive.
+- On the command line `profiles start --wait` comes back when the profile runs, and `profiles cdp` prints the address for
+  Playwright and Puppeteer.
+
 ### Improved
 
 - A profile that a program works in is active and in sight for its pages, also when its window is behind others or

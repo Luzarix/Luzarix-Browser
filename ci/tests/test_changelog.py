@@ -71,5 +71,5 @@ def test_people_read_the_same_lines_on_github_and_in_the_manager():
     entries = changelog.sections(TEXT)["Unreleased"]
     assert changelog.release_text(entries, "159.0.8154.113") == (
         "### New\n\n- Folders.\n\n### Fixed\n\n- A window that stayed small.\n\n"
-        f"Chromium 159.0.8154.113 · [First steps]({changelog.FIRST_STEPS})\n")
+        f"{changelog.FILES}\n\nChromium 159.0.8154.113 · [First steps]({changelog.FIRST_STEPS})\n")
     assert changelog.plain(entries) == "New\n- Folders.\n\nFixed\n- A window that stayed small."

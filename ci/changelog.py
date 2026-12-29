@@ -15,6 +15,9 @@ KINDS = ("New", "Improved", "Fixed")
 LONGEST = 200   # letters of an entry: a line people read, not a report
 SECTION = re.compile(r"^## (?P<name>\S+)(?: - (?P<date>\d{4}-\d{2}-\d{2}))?[ ]*$", re.M)
 FIRST_STEPS = "https://github.com/Luzarix/Luzarix-Browser/blob/main/docs/guides/first-steps.md"
+# Which file is for whom; everything else in a release is fetched by the program itself.
+FILES = ("**Download:** `setup.exe` installs the program, `portable.zip` runs from its own folder, `cli.zip` is for "
+         "developers. The program downloads the engine itself.")
 
 Entries = dict[str, list[str]]
 
@@ -57,7 +60,7 @@ def plain(entries: Entries) -> str:
 
 def release_text(entries: Entries, chromium: str) -> str:
     """The text of a release on GitHub."""
-    return f"{markdown(entries)}\n\nChromium {chromium} · [First steps]({FIRST_STEPS})\n"
+    return f"{markdown(entries)}\n\n{FILES}\n\nChromium {chromium} · [First steps]({FIRST_STEPS})\n"
 
 
 def released(text: str, version: str, date: str, chromium: str | None = None) -> str:

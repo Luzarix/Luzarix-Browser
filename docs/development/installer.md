@@ -1,8 +1,9 @@
-# Installer and updates of the program
+# Installer, archives and updates of the program
 
 One installer brings the whole program for the current user, without administrator rights: the manager, the service
 `lbd`, the command line `lbctl` and the MCP server `lb-mcp`. They carry one version (`ci/program_version.py`) and are
 updated together. Engines are not part of it: the service downloads them itself ([engines.md](../reference/engines.md)).
+Two [archives](#archives) hold the same programs without an installer.
 
 ## Where things are
 
@@ -22,6 +23,21 @@ changed, to be compared with Tauri's own when `@tauri-apps/cli` is updated.
 Nothing else has to be there. The programs carry the Visual C++ runtime in themselves, because a clean Windows has none,
 and the service loads Media Foundation only for a video stream, because Windows Server and the "N" editions come without
 it (`ci/program_libraries.py` ends a build whose programs need either to start).
+
+## Archives
+
+| File | Contents | Guide |
+|---|---|---|
+| `Luzarix-Browser-<version>-portable.zip` | The manager as `Luzarix Browser.exe`, `lbd`, `lbctl`, `lb-mcp` | [portable.md](../guides/portable.md) |
+| `Luzarix-Browser-<version>-cli.zip` | `lbd`, `lbctl`, `lb-mcp` | [command-line.md](../guides/command-line.md) |
+
+`ci/program_archives.py` packs the programs of the installer into them, byte for byte. What makes a copy portable is no
+other build but the folder `Luzarix Browser Data` beside the programs
+([ADR 0028](adr/0028-archives-beside-the-installer.md)): every program looks for it, takes it for the data folder and
+the copy's own endpoint from its path. A copy without `uninstall.exe` beside it is one that no installer knows; the
+manager then updates it from the archive of the new version.
+
+## Opened files
 
 Files `*.lbprofile` ([transfer.md](../reference/transfer.md)) open in the manager, which shows the import with the file
 chosen.
@@ -54,6 +70,11 @@ $signature = (Invoke-RestMethod $updates).platforms."windows-x86_64".signature
 minisign -V -P RWSGzp/sxvZC9S80XqFYpRn3hDRCoHJ6fo8EbWKyGu18xXfRI75pW0Ow -m <installer> -x setup.minisig
 ```
 
+**A copy without an installer** finds its archive in `updates.json` under `windows-x86_64-portable`, signed as the
+installer is. When the manager closes it unpacks the archive beside the programs, renames each old program and moves the
+new one to its place; when one cannot be moved, all go back. The folder of the data is left alone. The `cli` archive has
+no manager and is not updated by itself.
+
 **Running profiles go on.** Windows does not replace a program that runs, but lets it be renamed. The installer renames
 a running `lbd`, `lbctl` or `lb-mcp` to `<name>.<n>.old` and puts the new one in its place; a later installation deletes
 the old files. The older service keeps the profiles it started. When the manager starts, it asks an older service to
@@ -77,9 +98,11 @@ of the profiles stays: installing again brings them back.
 
 ## Building it
 
-`python ci/program_build.py --out <folder>` builds the installer. The workflow `program-build` does it on GitHub and tries
-the result there with `ci/program_try.py`: install, start, update from an older version while its service runs, remove.
-The script installs programs for the current user, so it refuses to run outside a GitHub job.
+`python ci/program_build.py --out <folder>` builds the installer and the archives. The workflow `program-build` does it on
+GitHub and tries the result there. `ci/program_try.py`: install, start, update from an older version while its service
+runs, remove. `ci/program_try_archives.py`: start from a disk formatted as a USB stick, beside another copy, leave
+nothing outside, move to another disk, update. The scripts install and start programs for the current user, so they
+refuse to run outside a GitHub job.
 
 How a version comes out: [ci.md](ci.md#a-release). The version stands in the manifests of the service and of the manager
 (`python ci/program_version.py`); the release writes it there.

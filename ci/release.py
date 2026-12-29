@@ -1,5 +1,6 @@
-"""One release of Luzarix Browser (`docs/development/ci.md`): the installer, the engine when the version brings another
-one, and `updates.json`. The workflow `release` calls the steps in this order; nobody sees anything before the last one.
+"""One release of Luzarix Browser (`docs/development/ci.md`): the program as an installer and as archives, the engine when
+the version brings another one, and `updates.json`. The workflow `release` calls the steps in this order; nobody sees
+anything before the last one.
 
 Usage: python ci/release.py plan [--version <x.y.z>] [--passed <file>] [--publish <branch> --publishing true]
        python ci/release.py prepare --version <x.y.z> [--passed <file>]
@@ -30,6 +31,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import changelog
+import program_files
 import program_version
 import release_files as files   # puts engine/build on the path, where the next three are
 import ci_channel as channel
@@ -126,14 +128,14 @@ def make(args: argparse.Namespace) -> None:
     base = channel.asset_base(args.repository, args.version)
     entries = changelog.sections(changelog.FILE.read_text(encoding="utf-8"))[args.version]
     args.out.mkdir(parents=True)
-    installer = args.out / files.installer_name(args.version)
-    shutil.move(args.program / installer.name, installer)
+    for name in program_files.names(args.version):
+        shutil.move(args.program / name, args.out / name)
     engine = files.kept_engines(latest and latest["engine"], listed, keys)
     if args.passed:
         engine = files.add_engine(engine, args.engine, read_json(args.passed), base, keys, args.out)
     if channel.newest(engine) is None:
         raise SystemExit("no engine is left to offer")
-    program = files.program_part(installer, args.version, f"{base}/{installer.name}", changelog.plain(entries), keys.seed)
+    program = files.program_part(args.out, args.version, base, changelog.plain(entries), keys.seed)
     files.write_updates(args.out, program, engine)
     if found := files.problems(args.out, args.version, base, keys, listed):
         raise SystemExit("nothing is released:\n" + "\n".join(found))
