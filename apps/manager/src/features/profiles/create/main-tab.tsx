@@ -5,8 +5,8 @@ import { NumberInput } from "@/shared/ui/number-input";
 import type { Folder } from "../folders/list";
 import { MAX_COUNT, type Form } from "./form";
 import { NoteFields, PlaceFields } from "./place-fields";
-import { ProxyField } from "./proxy-field";
 import { SystemFields } from "./system-fields";
+import { WayField } from "./way-field";
 
 interface Props {
   form: Form;
@@ -35,12 +35,12 @@ function Names({ form, onChange }: Pick<Props, "form" | "onChange">) {
   );
 }
 
-/** Everything a profile usually needs: its name (for many: how many), proxy, system, folder. Enter creates. */
+/** Everything a profile usually needs: its name (for many: how many), way to the internet, system, folder. Enter creates. */
 export function MainTab({ form, onChange, folders, proxies, onSubmit }: Props) {
   return (
     <form onSubmit={(event) => { event.preventDefault(); onSubmit(); }} className="flex flex-col gap-4">
       <Names form={form} onChange={onChange} />
-      <ProxyField form={form} onChange={onChange} proxies={proxies} />
+      <WayField form={form} onChange={onChange} proxies={proxies} />
       <SystemFields form={form} onChange={onChange} />
       <PlaceFields form={form} onChange={onChange} folders={folders} />
       <NoteFields form={form} onChange={onChange} />

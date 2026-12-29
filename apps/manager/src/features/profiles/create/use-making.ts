@@ -6,6 +6,7 @@ import { useLatest } from "@/shared/lib/hooks";
 import { toggleLock, withValue } from "../editor/paths";
 import type { FieldsEditor } from "../editor/use-editor";
 import { useReport } from "../editor/use-report";
+import { rerouted } from "../route/route";
 import { answered, asked, NOTHING_MADE, type Making } from "./making";
 
 /** A profile still being made, as the editor's tabs edit it. */
@@ -71,7 +72,7 @@ export function useMaking({ request, open, models, onOs }: Options): MakingEdito
       if (wanted()) setAnswer({ key, error: asCommandError(thrown) });
     }
   });
-  const report = useReport({ ...draft, network: { ...draft.network, proxy: request.proxy } }, request.country);
+  const report = useReport({ ...draft, network: rerouted(draft.network, request.tor ? { tor: {} } : { proxy: request.proxy }) }, request.country);
   const error = answeredNow ? answer.error : null;
   return {
     info: null, draft, report, error, running: false,

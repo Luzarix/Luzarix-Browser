@@ -7,7 +7,8 @@ import { Input, Line, TextArea } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
 import { Select } from "@/shared/ui/select";
 import { proxyChoices } from "../proxy-choices";
-import { withSavedProxy, type Form, type ProxySource } from "./form";
+import { TorFields } from "../route/tor-fields";
+import { withSavedProxy, withTorCountry, type Form, type RouteSource } from "./form";
 
 interface Props {
   form: Form;
@@ -56,23 +57,26 @@ function ManyProxies({ form, onChange }: Omit<Props, "proxies">) {
   );
 }
 
-/** The proxy of the new profile: none, one of the list, or a new one (for many profiles: several, given in turn). */
-export function ProxyField({ form, onChange, proxies }: Props) {
+/** How the new profile reaches the internet: directly, through a proxy of the list or a new one (for many profiles:
+ * several, given in turn), or through Tor. */
+export function WayField({ form, onChange, proxies }: Props) {
   const { t } = useI18n();
-  const sources: { value: ProxySource; label: string }[] = [
-    { value: "none", label: t("editor.no_proxy") },
+  const sources: { value: RouteSource; label: string }[] = [
+    { value: "none", label: t("route.direct") },
     { value: "saved", label: t("create.proxy_saved") },
     { value: "new", label: t("create.proxy_new") },
+    { value: "tor", label: t("route.tor") },
   ];
   const choices = proxyChoices(proxies, "").slice(1);
   return (
-    <Line label={t("create.proxy")} className="gap-2">
-      <Segmented testId="create-proxy-source" value={form.proxySource} options={sources} onChange={(proxySource) => onChange({ proxySource })} />
-      {form.proxySource === "saved" && (
+    <Line label={t("route.title")} className="gap-2">
+      <Segmented testId="create-route" value={form.routeSource} options={sources} onChange={(routeSource) => onChange({ routeSource })} />
+      {form.routeSource === "saved" && (
         <Select testId="create-saved-proxy" aria-label={t("create.proxy")} value={form.savedProxy} choices={choices} disabled={choices.length === 0}
           placeholder={t(choices.length > 0 ? "create.proxy_choose" : "create.proxy_list_empty")} onChange={(id) => onChange(withSavedProxy(form, proxies, id))} />
       )}
-      {form.proxySource === "new" && (form.mode === "bulk" ? <ManyProxies form={form} onChange={onChange} /> : <OneProxy form={form} onChange={onChange} />)}
+      {form.routeSource === "new" && (form.mode === "bulk" ? <ManyProxies form={form} onChange={onChange} /> : <OneProxy form={form} onChange={onChange} />)}
+      {form.routeSource === "tor" && <TorFields value={form.tor} onChange={(tor) => onChange(withTorCountry(form, tor))} />}
     </Line>
   );
 }

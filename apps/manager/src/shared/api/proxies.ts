@@ -1,4 +1,4 @@
-/** `proxies` group, and assigning a proxy to profiles. */
+/** `proxies` group; profiles get one in `routes.ts`. */
 
 import { call } from "./invoke";
 import type { Outcome, ProxyCheck, ProxyImportResult, ProxyInfo, ProxyProtocol } from "./types";
@@ -28,7 +28,4 @@ export const proxiesApi = {
   label: (id: string, name: string, tags: string[]) => call<ProxyInfo>("proxies_label", { id, name, tags }),
   rotate: (id: string) => call<unknown>("proxies_rotate", { id }),
   remove: (ids: string[], detach = false) => call<Outcome[]>("proxies_delete", { ids, detach }),
-  /** Gives the profiles `proxy` (null: none). */
-  assign: (ids: string[], proxy: string | null, force = false, operation?: Operation) =>
-    call<Outcome[]>("profiles_assign_proxy", { ids, proxy, force, operation }),
 };

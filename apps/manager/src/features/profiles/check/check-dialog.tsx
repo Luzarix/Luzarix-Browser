@@ -10,6 +10,7 @@ import { Card } from "@/shared/ui/card";
 import { Dialog } from "@/shared/ui/dialog";
 import { IconPlate, type Hue } from "@/shared/ui/icon-plate";
 import { FindingLines } from "../editor/fingerprint-tab";
+import { TorNotice } from "../route/tor-fields";
 import { LeaksCard } from "./leaks-card";
 import { useCheck, type CheckState } from "./use-check";
 import { CHECK_SITES, verdictOf, type Verdict } from "./verdict";
@@ -35,6 +36,19 @@ function ProxyLine({ proxy }: { proxy: ProxyInfo }) {
   );
 }
 
+/** Where the profile left the Tor network last. */
+function TorLine({ state }: { state: CheckState }) {
+  const { t } = useI18n();
+  const exit = state.info?.state.resolved?.exit;
+  const place = exit && [exit.ips[0], exit.country, exit.city].filter(Boolean).join(" · ");
+  return (
+    <>
+      <p data-testid="check-exit" className="text-[13px]">{place ? t("check.tor_exit", { place }) : t("tor.exit_unknown")}</p>
+      <TorNotice />
+    </>
+  );
+}
+
 function NetworkCard({ state }: { state: CheckState }) {
   const { t } = useI18n();
   const proxy = state.proxy;
@@ -45,7 +59,7 @@ function NetworkCard({ state }: { state: CheckState }) {
   );
   return (
     <Card flat icon={Network} title={t("check.network")} action={recheck}>
-      {proxy ? <ProxyLine proxy={proxy} /> : <p className="text-[13px] text-text-2">{t("check.direct")}</p>}
+      {proxy ? <ProxyLine proxy={proxy} /> : state.info?.profile.network.tor ? <TorLine state={state} /> : <p className="text-[13px] text-text-2">{t("check.direct")}</p>}
     </Card>
   );
 }

@@ -6,8 +6,8 @@ import type { Notice } from "@/shared/api/types";
 import { useLatest } from "@/shared/lib/hooks";
 import { useToast } from "@/shared/ui/toaster";
 
-/** What the service tells about the route of a profile: its proxy leaves in another country or by another system, does not answer, its place is unknown. */
-const TOLD = ["network.exit_moved", "network.exit_system", "network.no_exit", "network.geo_unresolved"];
+/** What the service tells about the route of a profile: it leaves in another country or by another system, does not answer, its place is unknown, Tor is out of reach. */
+const TOLD = ["network.exit_moved", "network.exit_system", "network.no_exit", "network.geo_unresolved", "network.tor_unavailable"];
 
 export interface RouteWarning {
   id: string;
@@ -28,13 +28,19 @@ export function namedCountries(args: Record<string, string>, language: string): 
   return Object.fromEntries(Object.entries(args).map(([key, value]) => [key, /^[A-Z]{2}$/.test(value) ? (names.of(value) ?? value) : value]));
 }
 
+/** The text of a warning: through Tor a silent exit is no proxy's fault, and why Tor is out of reach has words of its own. */
+export function textKey({ key, args }: RouteWarning, tor: boolean): string {
+  if (key === "network.tor_unavailable") return `${key}.${args.problem ?? "other"}`;
+  return key === "network.no_exit" && tor ? "network.no_exit_tor" : key;
+}
+
 /** Tells in the corner of the window, on every screen, when the place of a profile's route changed or is not known, or its proxy is silent. */
 export function useRouteNotice(): void {
   const { t, language } = useI18n();
   const toast = useToast();
   const latest = useLatest((warning: RouteWarning) => {
     void editorApi.get(warning.id).catch(() => null).then((info) => {
-      if (info) toast(t(warning.key, { ...namedCountries(warning.args, language), name: info.profile.name }), "error");
+      if (info) toast(t(textKey(warning, info.profile.network.tor !== undefined), { ...namedCountries(warning.args, language), name: info.profile.name }), "error");
     });
   });
   React.useEffect(() => subscribe(() => serviceEvents.batch((notices) => routeWarnings(notices).forEach((warning) => latest.current(warning)))), [latest]);

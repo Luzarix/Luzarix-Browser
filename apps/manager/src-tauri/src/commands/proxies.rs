@@ -1,9 +1,6 @@
-//! Proxies: the list, adding one or many, checks (many at once, with progress), a new IP for a rotating proxy, delete,
-//! and assigning a proxy to profiles (their `network` section is read and written back at the same revision).
+//! Proxies: the list, adding one or many, checks (many at once, with progress), a new IP for a rotating proxy, delete.
+//! Profiles get one in `routes.rs`.
 
-use lb_api::common::selectors::{ProfileSelector, ProfileTarget};
-use lb_api::methods::profiles::get::ProfilesGet;
-use lb_api::methods::profiles::update::{ProfileUpdateParams, ProfilesUpdate};
 use lb_api::methods::proxies::add::{ProxiesAdd, ProxyAddParams};
 use lb_api::methods::proxies::check::{ProxiesCheck, ProxyCheckParams};
 use lb_api::methods::proxies::delete::{ProxiesDelete, ProxyDeleteParams};
@@ -129,51 +126,6 @@ pub async fn proxies_delete(
         },
     )
     .await)
-}
-
-/// Gives the profiles `proxy` (none: no proxy); the rest of each profile's `network` section stays. `force` repeats
-/// it for profiles of other clients after the user confirmed.
-#[tauri::command(rename_all = "snake_case")]
-pub async fn profiles_assign_proxy(
-    app: AppHandle,
-    link: State<'_, ServiceLink>,
-    ids: Vec<String>,
-    proxy: Option<String>,
-    force: bool,
-    operation: Option<String>,
-) -> AppResult<Vec<Outcome>> {
-    let proxy = proxy.as_deref().map(proxy_id).transpose()?;
-    let watch = operations::watch(&app, operation, ids.len());
-    Ok(bulk::each(&link, ids, watch, move |link, id| async move {
-        let target = ProfileTarget {
-            profile: ProfileSelector(id.clone()),
-        };
-        let info = link.call::<ProfilesGet>(&target).await?;
-        let mut network = info.profile.network;
-        network.proxy = proxy;
-        let mut params = update_params(id, info.profile.revision, force);
-        params.network = Some(network);
-        link.call::<ProfilesUpdate>(&params).await.map(drop)
-    })
-    .await)
-}
-
-fn update_params(id: String, revision: u64, force: bool) -> ProfileUpdateParams {
-    ProfileUpdateParams {
-        profile: ProfileSelector(id),
-        force,
-        if_revision: Some(revision),
-        meta: None,
-        device: None,
-        locale: None,
-        network: None,
-        noise: None,
-        behavior: None,
-        start: None,
-        automation: None,
-        diagnostics: None,
-        locks: None,
-    }
 }
 
 /// A proxy id as the window sends it (the UUID of the list).

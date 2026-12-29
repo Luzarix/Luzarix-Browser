@@ -7,7 +7,7 @@ import { relativeTime } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Avatar } from "./avatar";
-import { OsCell, ProxyCell, StatusCell, TagsCell } from "./cells";
+import { OsCell, ProxyCell, StatusCell, TagsCell, TorCell } from "./cells";
 import { ROW_HEIGHT, type Columns } from "./columns";
 import { StartStop } from "./start-stop";
 import { WaitingNote } from "./waiting";
@@ -38,7 +38,7 @@ function NameCell({ row }: { row: ProfileRow }) {
       <Avatar name={row.name} color={row.color} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[13.5px] leading-[18px] font-medium">{row.name}</span>
-        {row.waiting_for && <WaitingNote />}
+        {row.waiting_for && <WaitingNote what={row.waiting_for} />}
       </span>
     </span>
   );
@@ -83,7 +83,7 @@ export const Row = React.memo(function Row({ row, proxy, selected, columns, top,
       <StatusCell row={row} />
       <NameCell row={row} />
       <OsCell os={row.os} named={columns.osName} />
-      <span className="flex min-w-0"><ProxyCell id={row.proxy} proxy={proxy} /></span>
+      <span className="flex min-w-0">{row.tor ? <TorCell tor={row.tor} /> : <ProxyCell id={row.proxy} proxy={proxy} />}</span>
       {columns.tags && <TagsCell tags={row.tags} />}
       {columns.folder && <span className="truncate text-[13px] text-text-2">{row.folder}</span>}
       {columns.lastStart && <span className="truncate text-[12.5px] text-text-2">{started ?? t("time.never")}</span>}

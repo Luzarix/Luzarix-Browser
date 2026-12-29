@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DeviceModel, ProxyInfo } from "@/shared/api/types";
-import { buildDraft, emptyForm, fingerprintRequest, kindChoices, problem, proxyOf, withSavedProxy } from "./form";
+import { buildDraft, emptyForm, fingerprintRequest, kindChoices, problem, proxyOf, withSavedProxy, withTorCountry } from "./form";
 import { NOTHING_MADE } from "./making";
 
 const MODEL = { cpu: { cores: 4 } } as unknown as DeviceModel;
@@ -18,8 +18,8 @@ describe("new-profile form", () => {
   it("tells the generator which profiles share the address", () => {
     const form = emptyForm("Shop", "");
     expect(proxyOf({ ...form, savedProxy: "p1" })).toBeUndefined();
-    expect(proxyOf({ ...form, proxySource: "saved", savedProxy: "p1" })).toBe("p1");
-    expect(proxyOf({ ...form, proxySource: "new" })).toMatch(/^0{8}-/);
+    expect(proxyOf({ ...form, routeSource: "saved", savedProxy: "p1" })).toBe("p1");
+    expect(proxyOf({ ...form, routeSource: "new" })).toMatch(/^0{8}-/);
   });
 
   it("offers the kinds of computers this one can be, every one while that is not known", () => {
@@ -28,7 +28,7 @@ describe("new-profile form", () => {
   });
 
   it("makes one profile with the model the user looked at and what was set by hand", () => {
-    const form = { ...emptyForm("Shop", "EU"), tags: "eu, shop", color: "teal" as const, proxySource: "new" as const, proxy: "10.0.0.1:1080:u:p", protocol: "socks5" as const };
+    const form = { ...emptyForm("Shop", "EU"), tags: "eu, shop", color: "teal" as const, routeSource: "new" as const, proxy: "10.0.0.1:1080:u:p", protocol: "socks5" as const };
     const made = { ...MADE, locks: ["device.gpu"], network: { webrtc: "disabled", quic: "auto" }, locale: { ...MADE.locale, timezone: "Europe/Berlin" } };
     const draft = buildDraft(form, ["Shop"], made);
     expect(draft).toMatchObject({ names: ["Shop 1"], folder: "EU", tags: ["eu", "shop"], color: "teal", device: MODEL, locks: ["device.gpu"] });
@@ -38,7 +38,7 @@ describe("new-profile form", () => {
   });
 
   it("makes many profiles, each with its own generated model and the proxies in turn", () => {
-    const form = { ...emptyForm("Ads", ""), mode: "bulk" as const, count: 3, proxySource: "new" as const, proxies: "10.0.0.1:80\nbad\n10.0.0.2:80" };
+    const form = { ...emptyForm("Ads", ""), mode: "bulk" as const, count: 3, routeSource: "new" as const, proxies: "10.0.0.1:80\nbad\n10.0.0.2:80" };
     const draft = buildDraft(form, [], MADE);
     expect(draft.names).toEqual(["Ads 1", "Ads 2", "Ads 3"]);
     expect(draft.device).toBeUndefined();
@@ -47,9 +47,20 @@ describe("new-profile form", () => {
   });
 
   it("takes a proxy of the list, and none of the lines left in the other choice", () => {
-    const form = { ...emptyForm("Shop", ""), proxySource: "saved" as const, savedProxy: "p1", proxy: "10.0.0.1:1080" };
+    const form = { ...emptyForm("Shop", ""), routeSource: "saved" as const, savedProxy: "p1", proxy: "10.0.0.1:1080" };
     expect(buildDraft(form, [], MADE)).toMatchObject({ network: { proxy: "p1" }, proxies: [] });
-    expect(buildDraft({ ...form, proxySource: "none" }, [], MADE).network?.proxy).toBeUndefined();
+    expect(buildDraft({ ...form, routeSource: "none" }, [], MADE).network?.proxy).toBeUndefined();
+  });
+
+  it("goes through Tor with the country of its exit, and shares its address with nobody", () => {
+    const form = { ...emptyForm("Shop", ""), routeSource: "tor" as const, savedProxy: "p1" };
+    const chosen = { ...form, ...withTorCountry(form, { country: "DE" }) };
+    expect(chosen).toMatchObject({ tor: { country: "DE" }, country: "DE" });
+    expect(withTorCountry(chosen, {})).toEqual({ tor: {}, country: "" });
+    expect(withTorCountry({ ...chosen, country: "US" }, { country: "FR" })).toEqual({ tor: { country: "FR" } });
+    expect(fingerprintRequest(chosen)).toMatchObject({ tor: true, proxy: undefined });
+    expect(buildDraft(chosen, [], { ...MADE, network: { webrtc: "direct", quic: "auto" } })).toMatchObject({ network: { tor: { country: "DE" }, webrtc: "auto" }, proxies: [] });
+    expect(problem(chosen, true)).toBeNull();
   });
 
   it("lets the country follow the proxy until the user chooses one", () => {
@@ -68,9 +79,9 @@ describe("new-profile form", () => {
     expect(problem({ ...form, name: " " }, true)).toBe("create.name");
     expect(problem(form, false)).toBe("preview.need");
     expect(problem(form, true)).toBeNull();
-    expect(problem({ ...form, proxySource: "new", proxy: "nonsense" }, true)).toBe("create.proxy_invalid");
-    expect(problem({ ...form, proxySource: "new" }, true)).toBe("create.proxy_pick");
-    expect(problem({ ...form, proxySource: "saved" }, true)).toBe("create.proxy_pick");
+    expect(problem({ ...form, routeSource: "new", proxy: "nonsense" }, true)).toBe("create.proxy_invalid");
+    expect(problem({ ...form, routeSource: "new" }, true)).toBe("create.proxy_pick");
+    expect(problem({ ...form, routeSource: "saved" }, true)).toBe("create.proxy_pick");
     expect(problem({ ...form, mode: "bulk", count: 0 }, false)).toBe("create.count");
     expect(problem({ ...form, mode: "bulk" }, false)).toBeNull();
   });

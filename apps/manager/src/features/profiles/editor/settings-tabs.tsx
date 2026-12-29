@@ -1,16 +1,16 @@
 import * as React from "react";
 import { useI18n } from "@/i18n/i18n";
 import { proxiesApi } from "@/shared/api/proxies";
-import type { ProxyInfo } from "@/shared/api/types";
+import type { ProxyInfo, Route } from "@/shared/api/types";
 import { Caption } from "@/shared/ui/card";
 import { Field, TextArea } from "@/shared/ui/input";
 import { Segmented } from "@/shared/ui/segmented";
 import { Select } from "@/shared/ui/select";
 import { SwitchRow } from "@/shared/ui/switch-row";
-import { proxyChoices } from "../proxy-choices";
+import { ExitNow } from "../route/exit-now";
+import { rerouted, wayOf, webrtcModes } from "../route/route";
+import { RouteField } from "../route/route-field";
 import type { Editor, FieldsEditor } from "./use-editor";
-
-const WEBRTC = ["auto", "proxy_udp", "tcp_only", "disabled", "direct"] as const;
 
 function useProxies(): ProxyInfo[] {
   const [proxies, setProxies] = React.useState<ProxyInfo[]>([]);
@@ -29,31 +29,33 @@ function useProxies(): ProxyInfo[] {
   return proxies;
 }
 
-/** The profile's proxy and how WebRTC and QUIC go through it (`network`). */
+/** How the profile reaches the internet, and how WebRTC and QUIC go there (`network`). */
 export function NetworkTab({ editor }: { editor: Editor }) {
-  const { t } = useI18n();
   const proxies = useProxies();
   const network = editor.draft?.network;
   if (!network) return null;
   return (
     <div className="flex flex-col gap-4">
-      <Field label={t("editor.proxy")} hint={t("editor.proxy_hint")}>
-        <Select value={network.proxy ?? ""} choices={proxyChoices(proxies, t("editor.no_proxy"))} onChange={(id) => editor.edit("network.proxy", id || undefined)} />
-      </Field>
+      <RouteField route={network} proxies={proxies} onChange={(route) => route && editor.edit("network", rerouted(network, route))} />
+      <ExitNow editor={editor} />
       <NetworkFields editor={editor} />
     </div>
   );
 }
 
-/** How WebRTC and QUIC go through the proxy. */
-export function NetworkFields({ editor }: { editor: FieldsEditor }) {
+/** How WebRTC and QUIC go through the chosen way. */
+export function NetworkFields({ editor, way }: { editor: FieldsEditor; way?: Route }) {
   const { t } = useI18n();
   const network = editor.draft?.network;
   if (!network) return null;
+  const { webrtc } = network;
+  const fitting = webrtcModes(way ?? network);
+  const modes = fitting.includes(webrtc) ? fitting : [...fitting, webrtc];
+  const through = wayOf(way ?? network) === "tor" && webrtc === "auto" ? "auto_tor" : webrtc;
   return (
     <div className="flex flex-col gap-4">
-      <Field label={t("editor.webrtc")} hint={t(`editor.webrtc_${network.webrtc}`)}>
-        <Select value={network.webrtc} choices={WEBRTC.map((mode) => ({ value: mode, label: t(`value.${mode}`) }))} onChange={(mode) => editor.edit("network.webrtc", mode)} />
+      <Field label={t("editor.webrtc")} hint={t(`editor.webrtc_${through}`)}>
+        <Select value={webrtc} choices={modes.map((mode) => ({ value: mode, label: t(`value.${mode}`) }))} onChange={(mode) => editor.edit("network.webrtc", mode)} />
       </Field>
       <Field label={t("editor.quic")} hint={t("editor.quic_hint")}>
         <Select value={network.quic} choices={["auto", "disabled"].map((mode) => ({ value: mode, label: t(`value.${mode}`) }))} onChange={(mode) => editor.edit("network.quic", mode)} />

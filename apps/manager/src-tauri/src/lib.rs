@@ -139,6 +139,9 @@ fn window_handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         commands::proxies::proxies_rotate,
         commands::proxies::proxies_label,
         commands::proxies::proxies_delete,
-        commands::proxies::profiles_assign_proxy,
+        commands::routes::profiles_assign_route,
+        commands::routes::profiles_change_exit,
+        commands::tor::tor_status,
+        commands::tor::tor_countries,
     ]
 }
