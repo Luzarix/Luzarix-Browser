@@ -1,6 +1,7 @@
 //! What has to be there before a window can open. An installer sees to it; a copy that was unpacked can only say what it
 //! misses.
 
+use super::copy;
 use rfd::{MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
 
 const TITLE: &str = "Luzarix Browser";
@@ -31,7 +32,7 @@ const NO_WEB_VIEW: Message = Message {
 /// Whether the window can open; when not, the person has been told why.
 pub fn are_met() -> bool {
     // A developer's build runs beside a service of another folder.
-    if !cfg!(debug_assertions) && !lb_api_client::can_start_service() {
+    if !cfg!(debug_assertions) && !copy::is_whole() {
         show(&ALONE, MessageButtons::Ok);
         return false;
     }

@@ -16,6 +16,14 @@ pub fn folder() -> Option<PathBuf> {
     program.parent().map(Path::to_path_buf)
 }
 
+/// Whether the service of this copy is beside it, or named by the developer. Without it the manager would show the
+/// profiles of another copy, the installed one.
+pub fn is_whole() -> bool {
+    let service = format!("lbd{}", std::env::consts::EXE_SUFFIX);
+    std::env::var_os(lb_api_client::LBD_VARIABLE).is_some()
+        || folder().is_some_and(|folder| folder.join(service).is_file())
+}
+
 /// The folder of the programs when no installer put them there: an update replaces them file by file.
 pub fn unpacked() -> Option<PathBuf> {
     folder().filter(|folder| !folder.join(UNINSTALLER).is_file())

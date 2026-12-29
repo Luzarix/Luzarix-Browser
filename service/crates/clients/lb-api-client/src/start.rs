@@ -38,11 +38,6 @@ fn installed_lbd(local: &Path) -> Option<PathBuf> {
     program.is_file().then_some(program)
 }
 
-/// Whether there is an `lbd` that [`connect`] could start.
-pub fn can_start_service() -> bool {
-    lbd_path().is_file()
-}
-
 /// Connects to the service as `client` (`name/version`), listening to `events`; starts `lbd` when none runs. A portable
 /// copy of the program has a service of its own: the one of the `lbd` that would be started is meant.
 pub async fn connect(

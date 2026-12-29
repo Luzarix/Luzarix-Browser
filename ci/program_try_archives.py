@@ -17,6 +17,7 @@ import zipfile
 from pathlib import Path
 
 import program_files
+import program_windows
 from program_archives import DATA, MANAGER, TOP
 from program_build import UPDATES
 from program_running import Program, close, downloads, expect, only_on_a_temporary_machine, serve, wait_for
@@ -53,6 +54,21 @@ def left_outside() -> list[str]:
     return [path.name for path in LOCAL.iterdir() if "luzarix" in path.name.lower()]
 
 
+def opened_in_the_archive(program: Program, work: Path) -> None:
+    """Windows unpacks a program that is opened inside an archive alone. It has to say so, and not to show the profiles
+    of an installed program."""
+    installed, alone = LOCAL / "Programs" / TOP, work / "alone"
+    installed.mkdir(parents=True, exist_ok=True)
+    alone.mkdir()
+    shutil.copy(program.folder / "lbd.exe", installed)
+    manager = subprocess.Popen([shutil.copy(program.folder / MANAGER, alone)])
+    wait_for("a program without the others beside it says so",
+             lambda: program_windows.windows(manager.pid, program_windows.MESSAGE_CLASS))
+    expect("it starts no service", not program_windows.processes("lbd.exe"))
+    manager.kill()
+    shutil.rmtree(installed)
+
+
 def names(program: Program) -> list[str]:
     listed = program.lbctl("profiles", "list", start=True)
     return [profile["name"] for profile in listed["profiles"]]
@@ -66,6 +82,7 @@ def try_run(folder: Path, work: Path) -> None:
     version = next(folder.glob("*-setup.exe")).name.removeprefix("Luzarix-Browser-").removesuffix("-setup.exe")
     before = left_outside()
     portable = unpack(folder / program_files.portable_name(version), stick(work))
+    opened_in_the_archive(portable, work)
     manager = portable.start()
     info = portable.lbctl("service", "info")
     expect("the service of the copy runs", info["version"] == version)
