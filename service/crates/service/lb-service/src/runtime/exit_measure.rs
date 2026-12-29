@@ -38,6 +38,8 @@ const LOOK_FOR_STOP: Duration = Duration::from_millis(200);
 /// Why the values of an exit are not known.
 #[derive(Debug)]
 pub(super) enum Unknown {
+    /// Tor has no circuit for the profile: nothing would open.
+    Closed(String),
     /// The proxy answered none of the tries.
     Silent(String),
     /// The profile was stopped while its proxy was asked.
@@ -49,7 +51,7 @@ pub(super) enum Unknown {
 impl fmt::Display for Unknown {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Silent(why) | Self::Place(why) => f.write_str(why),
+            Self::Closed(why) | Self::Silent(why) | Self::Place(why) => f.write_str(why),
             Self::Stopped => f.write_str("the start was called off"),
         }
     }

@@ -44,7 +44,10 @@ if ($hasCrates) {
     Invoke-Step 'rustfmt' $service { cargo fmt --all --check }
     Invoke-Step 'clippy (host)' $service { cargo clippy --workspace --all-targets --locked -- -D warnings }
     Invoke-Step 'clippy (aarch64-apple-darwin)' $service {
+        # The SQLite of Arti is compiled for a Mac on a Mac only: there is no C compiler for it here.
+        $env:LIBSQLITE3_SYS_USE_PKG_CONFIG = '1'
         cargo clippy --workspace --all-targets --locked --target aarch64-apple-darwin -- -D warnings
+        Remove-Item Env:LIBSQLITE3_SYS_USE_PKG_CONFIG
     }
     Invoke-Step 'build' $service { cargo build --workspace --locked }
     Invoke-Step 'unit tests' $service { cargo test --workspace --locked --quiet --no-fail-fast }

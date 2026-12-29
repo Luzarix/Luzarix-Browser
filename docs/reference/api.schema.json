@@ -2867,7 +2867,7 @@
           "description": "Country the exit is in. Absent: any; the profile then stays with the country of its first exit."
         }
       },
-      "description": "A route through the Tor network. It carries no UDP and no IPv6; the exit stays the same while the profile runs."
+      "description": "A route through the Tor network. It carries no UDP and no IPv6. A running profile keeps its exit as long as the\ncircuit to it lives; the next one is in the same country."
     },
     "WebRtcMode": {
       "oneOf": [
@@ -3495,7 +3495,6 @@
           "default": {
             "generate": {
               "like_host": false,
-              "tor": false,
               "constraints": {}
             }
           }
@@ -3723,8 +3722,7 @@
         },
         "tor": {
           "type": "boolean",
-          "description": "The profile will go through the Tor network, where it shares its address with none of the others.",
-          "default": false
+          "description": "The profile will go through the Tor network, where it shares its address with none of the others."
         },
         "constraints": {
           "$ref": "#/$defs/Constraints",

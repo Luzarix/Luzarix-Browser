@@ -27,8 +27,8 @@ export type Modifier = 'alt' | 'alt_graph' | 'control' | 'meta' | 'shift';
 export type MouseButton = 'left' | 'right' | 'middle' | 'back' | 'forward';
 
 /**
- * A route through the Tor network. It carries no UDP and no IPv6; the exit stays the same while the profile
- * runs.
+ * A route through the Tor network. It carries no UDP and no IPv6. A running profile keeps its exit as long as
+ * the circuit to it lives; the next one is in the same country.
  */
 export interface TorRoute {
   /** Country the exit is in. Absent: any; the profile then stays with the country of its first exit. */

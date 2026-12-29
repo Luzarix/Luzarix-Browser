@@ -248,6 +248,10 @@
           ],
           "description": "The proxy they were resolved through; none: without a proxy."
         },
+        "tor": {
+          "type": "boolean",
+          "description": "They were resolved through the Tor network."
+        },
         "exit": {
           "anyOf": [
             {
@@ -322,7 +326,7 @@
           "description": "QUIC in effect."
         }
       },
-      "description": "Pinned values of the `\"auto\"` settings. They travel with the profile and stay while its route does: they are resolved\nanew when the profile gets another proxy, or when the proxy's exit moves to another country or time zone."
+      "description": "Pinned values of the `\"auto\"` settings. They travel with the profile and stay while its route does: they are resolved\nanew when the profile gets another route, or when the route's exit moves to another country or time zone."
     },
     "Timestamp": {
       "description": "A point in time, RFC 3339.",
@@ -1656,7 +1660,18 @@
               "type": "null"
             }
           ],
-          "description": "The proxy (an entry of the service's proxy list); absent means a direct connection through the gateway."
+          "description": "The proxy (an entry of the service's proxy list); not together with `tor`."
+        },
+        "tor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TorRoute"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The way through the Tor network (`{}`: an exit in any country); not together with `proxy`."
         },
         "webrtc": {
           "$ref": "#/$defs/WebRtcMode",
@@ -1679,6 +1694,24 @@
         }
       },
       "description": "Network settings of a profile."
+    },
+    "TorRoute": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "country": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CountryCode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Country the exit is in. Absent: any; the profile then stays with the country of its first exit."
+        }
+      },
+      "description": "A route through the Tor network. It carries no UDP and no IPv6. A running profile keeps its exit as long as the\ncircuit to it lives; the next one is in the same country."
     },
     "WebRtcMode": {
       "oneOf": [
@@ -1705,7 +1738,7 @@
         {
           "type": "string",
           "const": "direct",
-          "description": "Plain WebRTC; only valid without a proxy."
+          "description": "Plain WebRTC; only valid on a direct route."
         }
       ],
       "description": "WebRTC behaviour. Local candidates are always masked by `.local` mDNS names, as in Chrome."

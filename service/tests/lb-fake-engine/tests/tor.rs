@@ -154,7 +154,7 @@ async fn a_running_profile_gets_another_exit_in_its_country() {
     let given = bench
         .call("profiles.change_exit", json!({"profile": "Berlin"}))
         .await;
-    assert_eq!(given["exit"]["ip"], "192.0.2.77", "{given}");
+    assert_eq!(given["exit"]["ips"][0], "192.0.2.77", "{given}");
     assert_eq!(bench.zone("Berlin"), "Europe/Berlin");
 
     // The circuit breaks: the next one is looked at too, and the profile runs on.

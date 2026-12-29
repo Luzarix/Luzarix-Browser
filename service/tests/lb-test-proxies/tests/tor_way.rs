@@ -70,10 +70,11 @@ async fn a_profile_keeps_its_circuit_and_shares_it_with_nobody() {
         opened.expect("through Tor");
     }
     assert_eq!(network.built(), 2, "a circuit for each profile");
-    let mut used = circuits(&network);
-    used.sort();
-    let (first, second) = ("1 192.0.2.10", "2 192.0.2.11");
-    assert_eq!(used, [first, first, first, second]);
+    // Whose circuit was built first is left to chance.
+    let used = circuits(&network);
+    let first = used.iter().filter(|circuit| *circuit == "1 192.0.2.10");
+    assert!(matches!(first.count(), 1 | 3), "{used:?}");
+    assert_eq!(used.len(), 4);
 }
 
 #[tokio::test(start_paused = true)]

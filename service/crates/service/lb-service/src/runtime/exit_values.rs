@@ -43,12 +43,14 @@ pub(crate) async fn pin(service: &Service, id: &ProfileId, out: &WayOut) -> Resu
         return Ok(());
     };
     tracing::warn!(profile = %id.0, "geo values not resolved: {unknown}");
+    let refused = |reason: String| {
+        warn(service, id, "network.no_exit", [("reason", reason.clone())]);
+        Err(reason)
+    };
     match unknown {
         Unknown::Stopped => Err(unknown.to_string()),
-        Unknown::Silent(reason) if follows_the_exit(service, id) => {
-            warn(service, id, "network.no_exit", [("reason", reason.clone())]);
-            Err(reason)
-        }
+        Unknown::Closed(reason) => refused(reason),
+        Unknown::Silent(reason) if follows_the_exit(service, id) => refused(reason),
         Unknown::Silent(reason) | Unknown::Place(reason) => {
             warn(service, id, "network.geo_unresolved", [("reason", reason)]);
             Ok(())

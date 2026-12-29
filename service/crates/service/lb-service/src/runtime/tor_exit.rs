@@ -42,14 +42,14 @@ pub(super) async fn fitting(
 ) -> Result<Located, Unknown> {
     let wanted = wanted(profile, state);
     // Asked for by itself: why there is no circuit says more than that no service answered.
-    tor.opened().await.map_err(Unknown::Silent)?;
+    tor.opened().await.map_err(Unknown::Closed)?;
     let mut tries = 1;
     loop {
         let found = measure(service, profile, &out.way).await;
         let fits = match &found {
             Ok(found) => wanted.as_ref().is_none_or(|c| *c == found.exit.country),
             Err(Unknown::Silent(_)) => false,
-            Err(Unknown::Stopped | Unknown::Place(_)) => true,
+            Err(Unknown::Closed(_) | Unknown::Stopped | Unknown::Place(_)) => true,
         };
         if fits || tries == TRIES {
             return found;

@@ -11,10 +11,11 @@ use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
 use std::time::Duration;
 
-use common::{by_ip, by_name, echo_through, engine, table};
+use common::{by_name, echo_through, engine, table};
 use lb_api::methods::tor::status::TorProblem;
 use lb_gateway::{Gateway, Limits, Resolver, Way};
 use lb_socks::{Address, Destination};
+use lb_test_proxies::FAR;
 use lb_test_proxies::doh::doh_server;
 use lb_test_proxies::echo::tcp_echo;
 use lb_test_proxies::identity::root_pem;
@@ -82,8 +83,9 @@ async fn names_leave_through_the_circuit_only() {
         .await
         .expect("through Tor");
     let endpoint = gateway.dns_endpoint(&token).await;
-    let endpoint = endpoint.expect("ports").expect("route").address();
-    let answer = asked(endpoint, PATIENCE).await.expect("an answer");
+    let endpoint = endpoint.expect("ports").expect("route");
+    let answer = asked(endpoint.address(), PATIENCE).await;
+    let answer = answer.expect("an answer");
     assert!(answer.ends_with(&shop.octets()), "{answer:?}");
 
     let site = format!(
@@ -109,7 +111,7 @@ async fn without_tor_nothing_leaves() {
     let token = gateway.routes().add("profile", way);
     let listener = gateway.listen().await.expect("listener");
     let client = engine(&listener, &token);
-    let target = by_ip(site.address);
+    let target = by_name(site.address);
     echo_through(client.as_ref(), &target)
         .await
         .expect("through Tor");
@@ -123,7 +125,11 @@ async fn without_tor_nothing_leaves() {
     let (closed, tor) = self::tor(Gate::Refuses(refusal));
     let shut = Way::Upstream(Arc::new(tor.way(Place::Anywhere)));
     assert!(gateway.routes().replace(&token, shut));
-    for target in [by_ip(site.address), by_name(site.address)] {
+    let far = Destination {
+        address: Address::V4(FAR),
+        port: site.address.port(),
+    };
+    for target in [far, by_name(site.address)] {
         let error = echo_through(client.as_ref(), &target).await;
         let error = error.expect_err("refused");
         let told = matches!(
@@ -133,8 +139,8 @@ async fn without_tor_nothing_leaves() {
         assert!(told, "{error}");
     }
     let endpoint = gateway.dns_endpoint(&token).await;
-    let endpoint = endpoint.expect("ports").expect("route").address();
-    let answer = asked(endpoint, Duration::from_secs(2)).await;
+    let endpoint = endpoint.expect("ports").expect("route");
+    let answer = asked(endpoint.address(), Duration::from_secs(2)).await;
     let failed = |answer: &Vec<u8>| answer[3] & 0x0F != 0;
     assert!(answer.as_ref().is_none_or(failed), "{answer:?}");
     assert!(resolver.seen.all().is_empty() && closed.seen.all().is_empty());

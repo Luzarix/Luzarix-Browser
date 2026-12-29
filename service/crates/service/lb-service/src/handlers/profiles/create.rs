@@ -7,7 +7,8 @@ use lb_api::events::profile::ProfileAdded;
 use lb_api::methods::profiles::create::ProfilesCreate;
 use lb_api::methods::profiles::create::{DeviceSource, ProfileCreateParams};
 use lb_api::methods::profiles::info::ProfileInfo;
-use lb_profile_schema::network::Route;
+use lb_api::methods::proxies::info::ProxyUrl;
+use lb_profile_schema::network::{Network, Route};
 use lb_profile_schema::profile::ProfileFormat;
 use lb_profile_schema::{Profile, ProfileId};
 use lb_server::{CallContext, MethodTable};
@@ -34,6 +35,23 @@ pub(crate) fn register(table: &mut MethodTable, service: &Arc<Service>) {
     });
 }
 
+/// `network` through the proxy of `url`, which becomes one of the list.
+fn with_proxy(
+    service: &Service,
+    context: &CallContext,
+    network: Network,
+    url: Option<&ProxyUrl>,
+) -> ApiResult<Network> {
+    let Some(url) = url else { return Ok(network) };
+    if network.route.tor().is_some() {
+        let both = "a proxy_url and a way through Tor";
+        return Err(error(ErrorKind::InvalidParams, both));
+    }
+    let route = Route::Proxy(proxies::add_url(service, url, None, Vec::new())?.id);
+    proxies::announce_change(service, &context.client);
+    Ok(Network { route, ..network })
+}
+
 fn handle(
     service: &Service,
     context: &CallContext,
@@ -42,17 +60,7 @@ fn handle(
     let name = names::of_profile("meta.name", &params.meta.name)?;
     let locks = super::locks::checked(params.locks)?;
     let folder = folders::settled(service, params.meta.folder)?;
-    let mut network = params.network;
-    if let Some(url) = &params.proxy_url {
-        if network.route.tor().is_some() {
-            return Err(error(
-                ErrorKind::InvalidParams,
-                "a proxy_url and a way through Tor",
-            ));
-        }
-        network.route = Route::Proxy(proxies::add_url(service, url, None, Vec::new())?.id);
-        proxies::announce_change(service, &context.client);
-    }
+    let network = with_proxy(service, context, params.network, params.proxy_url.as_ref())?;
     let (device, noise) = match params.device {
         DeviceSource::Model(device) => {
             let seed = crate::fingerprint::seed(&Default::default())?;
