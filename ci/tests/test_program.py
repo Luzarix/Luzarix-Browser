@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import brand  # noqa: E402
 import program_archives  # noqa: E402
 import program_build  # noqa: E402
 import program_files  # noqa: E402
@@ -76,6 +77,15 @@ def test_only_a_release_and_a_trial_get_an_update_key(tmp_path: Path):
     trial = program_build.settings(program_key.raw_public(program_key.update_key(SEED)), program_running.ENDPOINT)
     assert trial["plugins"]["updater"]["endpoints"] == [program_running.ENDPOINT]
     assert trial["plugins"]["updater"]["dangerousInsecureTransportProtocol"]
+
+
+def test_the_installer_and_the_manager_get_the_icons_of_the_brand():
+    icons = brand.icons("manager", brand.files(program_build.ICONS))
+    if icons is None:
+        pytest.skip("a copy without brand/")
+    bundle = program_build.with_icons(program_build.settings(None, None), icons)["bundle"]
+    named = [*bundle["icon"], *bundle["windows"]["nsis"].values()]
+    assert len(named) == 6 and all(Path(name).parent == icons and Path(name).is_file() for name in named)
 
 
 def test_the_trial_announces_the_files_beside_it(tmp_path: Path):
