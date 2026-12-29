@@ -63,7 +63,7 @@ async fn create(session: &Session, arguments: &Value) -> ToolOutput {
         Err(failure) => return failure,
     };
     match session
-        .call("profiles.create", creation(&name, arguments))
+        .call("profiles.create", creation(name, arguments))
         .await
     {
         Ok(made) => {

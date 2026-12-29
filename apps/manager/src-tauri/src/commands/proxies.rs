@@ -15,6 +15,23 @@ use crate::error::{AppError, AppResult};
 use crate::service::bulk::{self, Outcome};
 use crate::service::{ServiceLink, listing, operations};
 
+/// How every command of the proxies begins.
+pub const COMMANDS: &str = "proxies_";
+
+/// The commands of the proxies.
+pub fn handlers() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        proxies_all,
+        proxies_add,
+        proxies_import,
+        proxies_check,
+        proxies_check_url,
+        proxies_rotate,
+        proxies_label,
+        proxies_delete,
+    ]
+}
+
 /// Every proxy of the list (the profile table shows each profile's proxy as a chip).
 #[tauri::command(rename_all = "snake_case")]
 pub async fn proxies_all(link: State<'_, ServiceLink>) -> AppResult<Vec<ProxyInfo>> {
