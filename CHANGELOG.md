@@ -4,17 +4,17 @@ What changes in each version of Luzarix Browser. An installed program updates it
 
 ## Unreleased
 
+## 0.1.2 - 2026-12-29
+
 ### New
 
 - A portable version: unpack it, on a USB stick too, and open it. Profiles, settings and the engine stay in its folder.
 - The browser without the manager for developers: the service, the command line and the MCP server in one archive.
-- On the command line `profiles start --wait` comes back when the profile runs, and `profiles cdp` prints the address for
-  Playwright and Puppeteer.
+- On the command line `profiles start --wait` comes back when the profile runs, and `profiles cdp` prints the address for Playwright and Puppeteer.
 
 ### Improved
 
-- A profile that a program works in is active and in sight for its pages, also when its window is behind others or
-  minimised. The program you use yourself keeps the focus and stays in front.
+- A profile that a program works in is active and in sight for its pages, also when its window is behind others or minimised. The program you use yourself keeps the focus and stays in front.
 - The manager's window is dragged by its title and by everything else in its title bar that is no button.
 - The title bar no longer shows the version of the service.
 - English has the flag it has on the Luzarix site.
