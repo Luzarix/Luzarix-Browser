@@ -1,7 +1,9 @@
 <!doctype html><meta charset="utf-8"><title>webrtc</title><script>
 // What a page learns through WebRTC: the candidates of a connection with a STUN server, whether two connections of one
 // page reach each other, and what a name nobody owns does. One JSON report goes to /report (webrtc_check.py).
-const stun = new URLSearchParams(location.search).get("stun");
+// `patience`: how long a gathering may take, in milliseconds.
+const asked = new URLSearchParams(location.search);
+const [stun, patience] = [asked.get("stun"), Number(asked.get("patience"))];
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 async function gathered(iceServers) {
@@ -12,7 +14,7 @@ async function gathered(iceServers) {
   });
   pc.createDataChannel("x");
   await pc.setLocalDescription(await pc.createOffer());
-  const ended = await Promise.race([complete, wait(12000).then(() => false)]);
+  const ended = await Promise.race([complete, wait(patience).then(() => false)]);
   const sdp = pc.localDescription.sdp;
   pc.close();
   return {candidates: found, complete: ended, connection_lines: sdp.match(/^(c=|a=rtcp:).*$/gm) || []};

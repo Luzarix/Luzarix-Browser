@@ -14,7 +14,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use lb_gateway::{Gateway, Limits, Way};
-use lb_socks::{Address, Destination};
+use lb_socks::Destination;
 use lb_tor::arti::ArtiNetwork;
 use lb_tor::{Place, Tor, TorWay};
 use lb_upstream::{Associating, Connecting, Upstream};
@@ -29,10 +29,10 @@ struct WithOwnPages {
 
 impl Upstream for WithOwnPages {
     fn connect<'a>(&'a self, target: &'a Destination) -> Connecting<'a> {
-        match target.address {
-            Address::V4(address) if address.is_loopback() => self.pages.connect(target),
-            _ => self.tor.connect(target),
+        if target.address.is_this_computer() {
+            return self.pages.connect(target);
         }
+        self.tor.connect(target)
     }
 
     fn associate(&self) -> Associating<'_> {
@@ -62,7 +62,11 @@ async fn main() {
     let tor = Tor::of(Arc::new(ArtiNetwork::at(folder)), lb_tor::Limits::default());
     let tor = tor.way(Place::Anywhere);
     tor.opened().await.expect("connected to Tor");
-    let pages = lb_upstream::direct(&lb_upstream::Settings::default());
+    let names = lb_upstream::Settings {
+        targets: Arc::new(lb_upstream::SystemNames),
+        ..lb_upstream::Settings::default()
+    };
+    let pages = lb_upstream::direct(&names);
     let way = Arc::new(WithOwnPages { tor, pages });
 
     let gateway = Gateway::new(Limits::default());

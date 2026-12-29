@@ -42,6 +42,9 @@ OUTER = ("candidate:# 1 udp 1677729535 <outer> <port> typ srflx raddr 0.0.0.0 rp
          "network-cost 999")
 CHROME = {"stun": [HOST, OUTER], "plain": [HOST]}
 BLOCKED = {"stun": [HOST], "plain": [HOST]}  # in a network that lets no UDP out
+# How long a gathering may take. A STUN server that never answers is given up after 39.9 s, by Chrome for Testing 159
+# (39 935 ms) as by the engine behind Tor (39 934 ms, both 2026-12-29).
+PATIENCE, PATIENCE_WITHOUT_UDP = 12_000, 45_000
 # With the microphone allowed: a UDP and an active TCP candidate per interface (the priorities of the first one).
 ALLOWED = [f"candidate:# 1 udp 2122260223 {LAN_ADDRESS} <port> typ host",
            f"candidate:# 1 tcp 1518280447 {LAN_ADDRESS} 9 typ host tcptype active"]
@@ -136,7 +139,8 @@ def main(argv: list[str] | None = None) -> int:
     args.exe = args.exe or common.dev_exe()
     args.out.mkdir(parents=True, exist_ok=True)
     stun, pages = StunServer(), Pages({"/": PROBE.read_bytes()})
-    url = pages.url(f"/?stun=127.0.0.1:{stun.port}")
+    patience = PATIENCE_WITHOUT_UDP if args.without_udp else PATIENCE
+    url = pages.url(f"/?stun=127.0.0.1:{stun.port}&patience={patience}")
     collect = chrome_report if args.reference else engine_report
     try:
         reports = {"hidden": collect(args.exe, url, pages, False)}
