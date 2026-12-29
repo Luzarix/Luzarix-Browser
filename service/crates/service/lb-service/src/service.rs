@@ -138,17 +138,18 @@ impl Service {
             shutdown,
         };
         problems.extend(service.settle());
-        if let Err(problem) = service.secrets.settle() {
-            problems.push(format!("the secrets cannot be read here: {problem}"));
-        }
         Ok((Arc::new(service), problems))
     }
 
-    /// Clears what an earlier run left behind, and keeps the folders the profiles name; a problem for the log.
-    fn settle(&self) -> Option<String> {
+    /// Clears what an earlier run left behind, gives the secrets the protection their folder needs, and keeps the folders
+    /// the profiles name; problems for the log.
+    fn settle(&self) -> Vec<String> {
         crate::transfer::clean_scratch(self);
         crate::own_gpu::clean_scratch(self);
-        crate::folders::keep_named(self)
+        let secrets = self.secrets.settle().err();
+        let unread = secrets.map(|problem| format!("the secrets cannot be read here: {problem}"));
+        let unnamed = crate::folders::keep_named(self);
+        unread.into_iter().chain(unnamed).collect()
     }
 
     /// The method table with every implemented handler.

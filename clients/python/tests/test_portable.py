@@ -19,12 +19,12 @@ def test_a_portable_copy_has_a_service_of_its_own(tmp_path, monkeypatch):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("LB_GEO_OFFLINE", "1")
     copy = tmp_path / "Browser ä"
-    data = copy / PORTABLE_FOLDER
-    data.mkdir(parents=True)
+    copy.mkdir()
     monkeypatch.setenv("LB_LBD", shutil.copy(lbd, copy))
-    own = api_endpoint()
+    of_the_user = api_endpoint()
+    data = copy / PORTABLE_FOLDER
+    data.mkdir()
+    assert api_endpoint().startswith(of_the_user + "-")
     with Client.connect(client="python-tests-portable/1.0") as client:
         assert client.service.info()["data_dir"] == str(data)
         client.service.shutdown()
-    data.rename(copy / "moved away")
-    assert own.startswith(api_endpoint() + "-")
