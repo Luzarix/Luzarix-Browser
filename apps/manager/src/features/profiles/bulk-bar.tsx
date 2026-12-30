@@ -12,7 +12,7 @@ interface BulkBarProps {
   onStop: () => void;
   /** Asks where the selected profiles go: a menu at the button. */
   onMove: (anchor: DOMRect) => void;
-  onProxy: () => void;
+  onRoute: () => void;
   onTransfer: () => void;
   onExtension: () => void;
   onDelete: () => void;
@@ -48,7 +48,7 @@ function Chosen({ count, shown, onAll }: Pick<BulkBarProps, "count" | "shown" | 
 }
 
 /** Actions for the selected profiles, floating over the bottom of the table while something is selected. */
-export function BulkBar({ count, shown, onAll, onStart, onStop, onMove, onProxy, onTransfer, onExtension, onDelete, onClear }: BulkBarProps) {
+export function BulkBar({ count, shown, onAll, onStart, onStop, onMove, onRoute, onTransfer, onExtension, onDelete, onClear }: BulkBarProps) {
   const { t } = useI18n();
   if (count === 0) return null;
   return (
@@ -60,7 +60,7 @@ export function BulkBar({ count, shown, onAll, onStart, onStop, onMove, onProxy,
           <Square className="fill-current" /><span className="hidden @min-[720px]:inline">{t("action.stop")}</span>
         </Button>
         <Action icon={FolderInput} label={t("action.move")} testId="bulk-move" onClick={(event) => onMove(event.currentTarget.getBoundingClientRect())} />
-        <Action icon={Globe} label={t("action.proxy")} onClick={onProxy} />
+        <Action icon={Globe} label={t("action.route")} testId="bulk-route" onClick={onRoute} />
         <Action icon={Puzzle} label={t("action.extension")} testId="bulk-extension" onClick={onExtension} />
         <Action icon={FileOutput} label={t("action.transfer")} onClick={onTransfer} />
         <Action icon={Trash2} label={t("action.delete")} keys="Delete" danger onClick={onDelete} />

@@ -223,19 +223,10 @@ type ImportPreviewParams struct {
 // Tag: A tag: 1–64 characters, no spaces at the ends, no line breaks.
 type Tag = string
 
-// RunStatus: Run status of a profile.
-type RunStatus string
-
-// Values of RunStatus.
-const (
-	// Not running.
-	RunStatusStopped RunStatus = "stopped"
-	// Engine starting.
-	RunStatusStarting RunStatus = "starting"
-	// Running.
-	RunStatusRunning RunStatus = "running"
-	// Stopping cleanly.
-	RunStatusStopping RunStatus = "stopping"
-	// The engine stopped unexpectedly.
-	RunStatusCrashed RunStatus = "crashed"
-)
+// TorUse: A profile's way through the Tor network.
+type TorUse struct {
+	// The country it was told to leave in; absent: any.
+	Country *CountryCode `json:"country,omitzero"`
+	// The country it leaves in, or left in when it ran last.
+	Exit *CountryCode `json:"exit,omitzero"`
+}

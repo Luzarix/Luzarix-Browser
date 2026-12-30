@@ -14,8 +14,8 @@ use lb_profile_schema::ProfileId;
 /// The STUN server Chrome's own services and most sites use.
 const STUN: &str = "stun:stun.l.google.com:19302";
 
-/// Limit of the script; it ends by itself long before.
-const LIMIT: Duration = Duration::from_secs(20);
+/// Limit of the script. It ends by itself within 12 s; a computer with much to do was not ready after 20 s (2026-12-29).
+const LIMIT: Duration = Duration::from_secs(45);
 
 const SCRIPT: &str = r#"(async () => {
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));

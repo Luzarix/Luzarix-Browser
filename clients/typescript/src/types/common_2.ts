@@ -207,6 +207,8 @@ export interface FingerprintRequest {
    * `profiles.create` and `profiles.clone` know the profile's own proxy and ignore this one.
    */
   proxy?: ProxyId | null;
+  /** The profile will go through the Tor network, where it shares its address with none of the others. */
+  tor?: boolean;
   /** Values the result must have. */
   constraints?: Constraints;
 }

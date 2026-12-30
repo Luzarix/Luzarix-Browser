@@ -38,7 +38,7 @@ from .pages import (
 )
 from .permissions import PermissionSetParams
 from .profiles import ExportPreview, ExportPreviewParams, ExportResult, ImportPreview, ImportPreviewParams
-from .profiles_2 import LeakReport, ProfileAction, ProfileCloneParams, ProfileCreateParams
+from .profiles_2 import LeakReport, ProfileAction, ProfileCloneParams, ProfileCreateParams, ProfileExit
 from .profiles_3 import (
     ProfileExportParams, ProfileInfo, ProfileList, ProfileListParams, ProfileStartParams, ProfileStopParams,
     ProfileUpdateParams,
@@ -188,6 +188,7 @@ class AsyncPermissionsCalls(Protocol):
 
 
 class AsyncProfilesCalls(Protocol):
+    async def change_exit(self, **params: Unpack[ProfileAction]) -> ProfileExit: ...
     async def check_leaks(self, **params: Unpack[ProfileTarget]) -> LeakReport: ...
     async def clone(self, **params: Unpack[ProfileCloneParams]) -> ProfileInfo: ...
     async def create(self, **params: Unpack[ProfileCreateParams]) -> ProfileInfo: ...

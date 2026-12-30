@@ -27,7 +27,8 @@ pub(crate) fn compare(service: &Arc<Service>, id: &ProfileId, way: &Way) {
     let Ok((profile, _)) = service.profiles.get(id) else {
         return;
     };
-    if profile.network.proxy.is_none() {
+    // Only another proxy changes it; the relays of Tor are Linux computers nearly all.
+    if profile.network.route.proxy().is_none() {
         return;
     }
     let (service, id, upstream) = (service.clone(), *id, upstream.clone());

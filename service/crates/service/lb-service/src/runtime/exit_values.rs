@@ -24,7 +24,7 @@ use lb_udp_relay::UdpSupport;
 
 use super::exit_measure::{UDP, Unknown, carries_udp, measure};
 use super::geo::{OFFLINE, ip_services};
-use super::language_sets;
+use super::{WayOut, language_sets, tor_exit};
 use crate::service::Service;
 
 /// How long a start waits for a route whose exit is known.
@@ -33,22 +33,24 @@ const LOOK: Duration = Duration::from_secs(4);
 /// A route that was silent to datagrams the last time gets less time for them than [`UDP`].
 const UDP_AGAIN: Duration = Duration::from_millis(2500);
 
-/// Brings the profile's values in line with the exit of `way` and reports a failure; an error means that the profile
-/// must not run.
-pub(crate) async fn pin(service: &Service, id: &ProfileId, way: &Way) -> Result<(), String> {
+/// Brings the profile's values in line with the exit of its way `out` and reports a failure; an error means that the
+/// profile must not run.
+pub(crate) async fn pin(service: &Service, id: &ProfileId, out: &WayOut) -> Result<(), String> {
     if std::env::var_os(OFFLINE).is_some() {
         return Ok(());
     }
-    let Err(unknown) = follow(service, id, way).await else {
+    let Err(unknown) = follow(service, id, out).await else {
         return Ok(());
     };
     tracing::warn!(profile = %id.0, "geo values not resolved: {unknown}");
+    let refused = |reason: String| {
+        warn(service, id, "network.no_exit", [("reason", reason.clone())]);
+        Err(reason)
+    };
     match unknown {
         Unknown::Stopped => Err(unknown.to_string()),
-        Unknown::Silent(reason) if follows_the_exit(service, id) => {
-            warn(service, id, "network.no_exit", [("reason", reason.clone())]);
-            Err(reason)
-        }
+        Unknown::Closed(reason) => refused(reason),
+        Unknown::Silent(reason) if follows_the_exit(service, id) => refused(reason),
         Unknown::Silent(reason) | Unknown::Place(reason) => {
             warn(service, id, "network.geo_unresolved", [("reason", reason)]);
             Ok(())
@@ -64,19 +66,30 @@ fn follows_the_exit(service: &Service, id: &ProfileId) -> bool {
         locale.languages == AutoOr::default() || locale.timezone == AutoOr::default()
     };
     let found = service.profiles.get(id);
-    found.is_ok_and(|(profile, _)| profile.network.proxy.is_some() && auto(&profile))
+    found.is_ok_and(|(profile, _)| !profile.network.route.is_direct() && auto(&profile))
 }
 
-async fn follow(service: &Service, id: &ProfileId, way: &Way) -> Result<(), Unknown> {
+async fn follow(service: &Service, id: &ProfileId, out: &WayOut) -> Result<(), Unknown> {
     let (profile, mut state) = service.profiles.get(id).map_err(|e| e.to_string())?;
-    let Way::Upstream(upstream) = way else {
+    let route = &profile.network.route;
+    if let Some(tor) = &out.tor {
+        match tor_exit::fitting(service, &profile, &state, out, tor).await {
+            Ok(found) => take(service, &profile, &mut state, found)?,
+            Err(Unknown::Silent(reason)) if state.resolved.exit_through(route).is_some() => {
+                tracing::warn!(profile = %id.0, "no exit told its address: {reason}; the values stay");
+            }
+            Err(unknown) => return Err(unknown),
+        }
+        tor_exit::stay(tor, &profile, &state);
+        return Ok(());
+    }
+    let Way::Upstream(upstream) = &out.way else {
         return Err(Unknown::Place("the route is blocked".into()));
     };
-    let same_route = state.resolved.proxy == profile.network.proxy;
-    let known = state.resolved.exit.clone().filter(|_| same_route);
+    let known = state.resolved.exit_through(route).cloned();
     let Some(known) = known else {
-        let located = measure(service, &profile, way, upstream).await?;
-        return Ok(resolve(service, &profile, &mut state, located)?);
+        let located = measure(service, &profile, &out.way).await?;
+        return Ok(take(service, &profile, &mut state, located)?);
     };
     let services = ip_services(&service.settings());
     let wait = if known.udp { UDP } else { UDP_AGAIN };
@@ -98,19 +111,35 @@ async fn follow(service: &Service, id: &ProfileId, way: &Way) -> Result<(), Unkn
         }
         // Another exit now, or the UDP association has just moved the session to one (`lb_proxy_check::route`).
         Look::Same | Look::Other => {
-            let located = measure(service, &profile, way, upstream).await?;
-            let zone = state.resolved.timezone.as_ref();
-            if located.exit.country == known.country && Some(&located.timezone) == zone {
-                let before = state.resolved.clone();
-                let udp = located.exit.udp;
-                state.resolved.exit = Some(located.exit);
-                set_udp(&mut state.resolved, udp);
-                return Ok(write_changed(service, &mut state, &before)?);
-            }
-            exit_moved(service, id, &known.country, &located.exit.country);
-            Ok(resolve(service, &profile, &mut state, located)?)
+            let located = measure(service, &profile, &out.way).await?;
+            Ok(take(service, &profile, &mut state, located)?)
         }
     }
+}
+
+/// Takes over what was found: every value the first time and in another place, else the exit alone. In Tor a run seldom
+/// has the exit of the one before; the clock stays as long as the country does.
+fn take(
+    service: &Service,
+    profile: &Profile,
+    state: &mut ProfileState,
+    located: Located,
+) -> Result<(), String> {
+    let route = &profile.network.route;
+    let Some(known) = state.resolved.exit_through(route) else {
+        return resolve(service, profile, state, located);
+    };
+    let zone = state.resolved.timezone.as_ref();
+    let same_zone = route.tor().is_some() || Some(&located.timezone) == zone;
+    if located.exit.country != known.country || !same_zone {
+        exit_moved(service, &profile.id, &known.country, &located.exit.country);
+        return resolve(service, profile, state, located);
+    }
+    let before = state.resolved.clone();
+    let udp = located.exit.udp;
+    state.resolved.exit = Some(located.exit);
+    set_udp(&mut state.resolved, udp);
+    write_changed(service, state, &before)
 }
 
 fn set_udp(resolved: &mut Resolved, udp: bool) {
@@ -148,7 +177,8 @@ fn resolve(
                 .replace_nanosecond(0)
                 .unwrap_or(time::OffsetDateTime::UNIX_EPOCH),
         )),
-        proxy: profile.network.proxy,
+        proxy: profile.network.route.proxy().copied(),
+        tor: profile.network.route.tor().is_some(),
         exit: Some(located.exit),
         languages: Some(located.languages),
         timezone: Some(located.timezone),

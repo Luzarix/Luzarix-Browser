@@ -12,7 +12,7 @@ use lb_proxy_check::Setup;
 use lb_upstream::proxy_url::ProxyAddress;
 
 use crate::errors::{ApiResult, from_store, invalid};
-use crate::runtime::{exit_values, geo, network};
+use crate::runtime::{exit_values, geo, way_out};
 use crate::service::Service;
 
 /// Checks the proxy at `address`; `asked` names the service that tells the exit IP instead of the settings' ones, `before`
@@ -23,7 +23,7 @@ pub async fn check_address(
     asked: Option<&str>,
     before: Option<&ProxyCheck>,
 ) -> ApiResult<ProxyCheck> {
-    let settings = network::settings(service)?;
+    let settings = way_out::settings(service)?;
     let upstream = lb_upstream::for_proxy(address, &settings)
         .map_err(|e| crate::errors::error(lb_api::ErrorKind::InvalidParams, e.to_string()))?;
     let settings = service.settings();
@@ -58,7 +58,7 @@ async fn check_kept(
     asked: Option<&str>,
     by_itself: bool,
 ) -> ApiResult<ProxyCheck> {
-    let address = network::address_of(service, proxy)?;
+    let address = way_out::address_of(service, proxy)?;
     let previous = service
         .proxies
         .all()
@@ -120,7 +120,7 @@ fn tell_moved(service: &Service, proxy: &ProxyId, before: Option<&ProxyCheck>, n
         };
         let pinned = state.resolved.exit.map(|exit| exit.country);
         if let Some(pinned) = pinned.filter(|pinned| *pinned != here)
-            && profile.network.proxy.as_ref() == Some(proxy)
+            && profile.network.route.proxy() == Some(proxy)
         {
             exit_values::exit_moved(service, &id, &pinned, &here);
         }

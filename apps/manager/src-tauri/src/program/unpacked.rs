@@ -84,17 +84,21 @@ fn aside(place: &Path) -> PathBuf {
         .unwrap_or_else(|| place.with_extension(ASIDE))
 }
 
-/// Deletes what earlier updates left in `folder`; a service that still runs keeps its file until the next start.
-pub fn clear_replaced(folder: &Path) {
+/// Deletes what earlier updates left in `folder`; a service that still runs keeps its file until the next start. Says
+/// whether there was anything: the programs have been replaced then.
+pub fn clear_replaced(folder: &Path) -> bool {
     let Ok(entries) = std::fs::read_dir(folder) else {
-        return;
+        return false;
     };
+    let mut found = false;
     for entry in entries.flatten() {
         let path = entry.path();
         if path.extension().is_some_and(|end| end == ASIDE) {
+            found = true;
             let _ = std::fs::remove_file(path);
         }
     }
+    found
 }
 
 #[cfg(test)]
@@ -138,7 +142,7 @@ mod tests {
         assert_eq!(read(folder, &mine), "mine");
         assert_eq!(read(folder, "lbd.exe.0.old"), "old");
         assert!(!folder.join(WAITING).exists());
-        clear_replaced(folder);
+        assert!(clear_replaced(folder) && !clear_replaced(folder));
         assert!(!folder.join("lbd.exe.0.old").exists() && folder.join("lbd.exe").exists());
     }
 

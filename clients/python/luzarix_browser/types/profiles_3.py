@@ -61,12 +61,14 @@ WebRtcEffective = Literal["proxy_udp", "tcp_only", "disabled", "direct"]
 
 
 # Pinned values of the `"auto"` settings. They travel with the profile and stay while its route does: they are
-# resolved anew when the profile gets another proxy, or when the proxy's exit moves to another country or time zone.
+# resolved anew when the profile gets another route, or when the route's exit moves to another country or time zone.
 class Resolved(TypedDict):
     # When the values were resolved.
     at: NotRequired[Timestamp | None]
     # The proxy they were resolved through; none: without a proxy.
     proxy: NotRequired[ProxyId | None]
+    # They were resolved through the Tor network.
+    tor: NotRequired[bool]
     # The exit the values were resolved from.
     exit: NotRequired[Exit | None]
     # Languages.

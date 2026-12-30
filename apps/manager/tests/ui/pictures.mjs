@@ -15,7 +15,7 @@ const PROFILES = [
   { name: "Ads Warsaw", tag: "ads", country: "PL", proxy: ["http://pl-1.example.net:8080", "Warsaw, mobile"] },
   { name: "Support Madrid", tag: "support", country: "ES", proxy: ["socks5://es-1.example.net:1080", "Madrid, home line"] },
   { name: "Support Lisbon", tag: "support", country: "PT", proxy: ["socks5://pt-1.example.net:1080", "Lisbon, home line"] },
-  { name: "Research Paris", tag: "research", country: "FR", proxy: ["http://fr-1.example.net:8080", "Paris, office"] },
+  { name: "Research Paris", tag: "research", country: "FR", tor: { country: "FR" } },
   { name: "Personal", tag: "own", country: "DE" },
   { name: "Local tests", tag: "own", country: "DE" },
 ];
@@ -33,16 +33,17 @@ async function main() {
   const all = () => evaluate(cdp, invoke("profiles_all"));
   const before = new Set((await all()).map(({ id }) => id));
   const proxies = () => evaluate(cdp, invoke("proxies_all")).then((list) => list.filter(({ host }) => host.endsWith(".example.net")));
-  for (const { name, tag, country, proxy } of PROFILES) {
-    await evaluate(cdp, invoke("profiles_create", { draft: { names: [name], tags: [tag], proxies: proxy ? [proxy[0]] : [], fingerprint: { country } } }));
+  for (const { name, tag, country, proxy, tor } of PROFILES) {
+    const draft = { names: [name], tags: [tag], proxies: proxy ? [proxy[0]] : [], network: tor ? { tor } : {}, fingerprint: { country } };
+    await evaluate(cdp, invoke("profiles_create", { draft }));
   }
   for (const { id, host } of await proxies()) {
     const [, label] = PROFILES.find(({ proxy }) => proxy?.[0].includes(host)).proxy;
     await evaluate(cdp, invoke("proxies_label", { id, name: label, tags: [] }));
   }
   const made = (await all()).filter(({ id }) => !before.has(id));
-  // Only those without a proxy can start: the others' proxies do not exist.
-  const ids = made.filter(({ name }) => PROFILES.some((wanted) => wanted.name === name && !wanted.proxy)).map(({ id }) => id);
+  // Only those that go out directly can start: the others' proxies do not exist, and no check needs the Tor network.
+  const ids = made.filter(({ name }) => PROFILES.some((wanted) => wanted.name === name && !wanted.proxy && !wanted.tor)).map(({ id }) => id);
   await evaluate(cdp, invoke("profiles_start", { ids, confirm_errors: true, window_mode: "offscreen" }));
   await until(cdp, `${invoke("profiles_all")}.then((all) => all.filter((p) => p.status === "running").length >= ${ids.length})`);
   // The names came from outside the window: it follows the service, and the pointer lies on no row.

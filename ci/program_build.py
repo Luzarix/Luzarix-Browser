@@ -20,18 +20,21 @@ import sys
 import tempfile
 from pathlib import Path
 
+import brand
 import program_archives
 import program_files
 import program_key
 import program_libraries
 import program_version
+import third_party
 from program_version import REPO
+from third_party import TRIPLE
 
-PROGRAMS = ("lbd", "lbctl", "lb-mcp")
-TRIPLE = "x86_64-pc-windows-msvc"
+PROGRAMS = third_party.PROGRAMS["service/Cargo.toml"]
 SEED_VARIABLE = "LB_RELEASE_SEED"
 UPDATES = "updates.json"
 MANAGER = REPO / "apps" / "manager"
+ICONS = MANAGER / "src-tauri" / "icons"
 
 
 def settings(public: bytes | None, endpoint: str | None) -> dict:
@@ -42,6 +45,23 @@ def settings(public: bytes | None, endpoint: str | None) -> dict:
     if endpoint:
         updater |= {"endpoints": [endpoint], "dangerousInsecureTransportProtocol": True}
     return {"plugins": {"updater": updater}}
+
+
+def notices(folder: Path) -> dict[str, Path]:
+    """The licences that go with the programs, by the names they have beside them; what has to be written goes into
+    `folder`."""
+    foreign = "THIRD-PARTY.txt"
+    return {"LICENSE.txt": REPO / "LICENSE", "NOTICE.txt": REPO / "NOTICE", foreign: third_party.write(folder / foreign)}
+
+
+def with_files(configuration: dict, icons: Path, beside: dict[str, Path]) -> dict:
+    """The same with files beside the programs, and with the icons of `tauri.conf.json` taken from another folder that has the same files."""
+    bundle = json.loads((ICONS.parent / "tauri.conf.json").read_text(encoding="utf-8"))["bundle"]
+    nsis = bundle["windows"]["nsis"]
+    own = {key: str(icons / Path(nsis[key]).name) for key in ("installerIcon", "uninstallerIcon")}
+    pictures = [str(icons / Path(icon).name) for icon in bundle["icon"]]
+    resources = {file.as_posix(): name for name, file in beside.items()}
+    return configuration | {"bundle": {"icon": pictures, "resources": resources, "windows": {"nsis": own}}}
 
 
 def trial_updates(folder: Path, version: str, endpoint: str, seed: bytes) -> dict:
@@ -70,8 +90,8 @@ def build_programs(debug: bool) -> list[Path]:
     return programs
 
 
-def build_installer(configuration: dict, debug: bool) -> tuple[Path, Path]:
-    """The installer and the manager in it."""
+def build_installer(configuration: dict, icons: Path, debug: bool) -> tuple[Path, Path]:
+    """The installer and the manager in it, both with these icons; `configuration` is what this build adds."""
     bundle = built(MANAGER / "src-tauri", debug) / "bundle" / "nsis"
     shutil.rmtree(bundle, ignore_errors=True)
     with tempfile.TemporaryDirectory() as folder:
@@ -79,7 +99,8 @@ def build_installer(configuration: dict, debug: bool) -> tuple[Path, Path]:
         extra.write_text(json.dumps(configuration), encoding="utf-8")
         command = ["npx.cmd" if os.name == "nt" else "npx", "tauri", "build", "--ci", "--bundles", "nsis",
                    "--config", "src-tauri/tauri.bundle.conf.json", "--config", str(extra)]
-        subprocess.run([*command, *(["--debug"] if debug else []), "--", "--locked"], cwd=MANAGER, check=True)
+        subprocess.run([*command, *(["--debug"] if debug else []), "--", "--locked"], cwd=MANAGER, check=True,
+                       env=os.environ | {"LB_ICONS": str(icons)})   # for the page (vite.config.ts)
     manager = built(MANAGER / "src-tauri", debug) / "luzarix-browser-manager.exe"
     program_libraries.check([manager])
     found = list(bundle.glob("*-setup.exe"))
@@ -97,18 +118,23 @@ def main() -> int:
     kind.add_argument("--trial", metavar="URL")
     args = parser.parse_args()
     version = program_version.version()
+    icons = brand.icons("manager", brand.files(ICONS)) or ICONS
     public, seed = program_key.published_public() if args.release else None, b""
     if args.trial:
         seed = base64.b64decode(os.environ.pop(SEED_VARIABLE))   # not for the tools started below
         public = program_key.raw_public(program_key.update_key(seed))
     programs = build_programs(args.debug)
-    installer, manager = build_installer(settings(public, args.trial), args.debug)
     args.out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as folder:
+        beside = notices(Path(folder))
+        configuration = with_files(settings(public, args.trial), icons, beside)
+        installer, manager = build_installer(configuration, icons, args.debug)
+        program_archives.build(args.out, version, manager, programs, beside)
     shutil.copyfile(installer, args.out / program_files.installer_name(version))
-    program_archives.build(args.out, version, manager, programs)
     if args.trial:
         content = trial_updates(args.out, version, args.trial, seed)
         (args.out / UPDATES).write_text(json.dumps(content, indent=2), encoding="utf-8")
+    print(f"icons: {icons.relative_to(REPO).as_posix()}")
     for name in program_files.names(version):
         size = (args.out / name).stat().st_size / 1e6
         print(f"{name}: {size:.1f} MB, {'with' if public else 'without'} an update key")

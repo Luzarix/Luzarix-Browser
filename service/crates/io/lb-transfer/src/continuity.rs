@@ -19,7 +19,7 @@ pub struct Difference {
 /// What a site sees of the network.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NetworkFacts {
-    /// The proxy (`protocol://host:port`), or None for a direct connection.
+    /// The proxy (`protocol://host:port`), `tor` for a way through Tor, or None for a direct connection.
     pub proxy: Option<String>,
     /// The exit country (ISO 3166-1 alpha-2), when known.
     pub exit_country: Option<String>,

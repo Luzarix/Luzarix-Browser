@@ -12,8 +12,8 @@ use lb_api::ErrorKind;
 use lb_api::methods::profiles::check_leaks::LeakReport;
 use lb_profile_schema::{ProfileId, Timestamp};
 
-use crate::errors::{ApiResult, error, from_store};
-use crate::runtime::{geo, network};
+use crate::errors::{ApiResult, error};
+use crate::runtime::geo;
 use crate::service::Service;
 
 /// The processes of a running profile's engine and the only addresses they may talk to.
@@ -43,8 +43,8 @@ fn bounds(service: &Service, id: &ProfileId) -> ApiResult<Bounds> {
 pub(crate) async fn check(service: &Service, id: &ProfileId) -> ApiResult<LeakReport> {
     let link = service.runtime.link(id)?;
     let bounds = bounds(service, id)?;
-    let (profile, _) = service.profiles.get(id).map_err(from_store)?;
-    let way = network::way(service, &profile)?;
+    let way = service.runtime.way_out(id).map(|out| out.way);
+    let way = way.ok_or_else(|| error(ErrorKind::InvalidState, "the profile is not running"))?;
     let name = probe::unasked_name();
     let ((page, seen), exit) = tokio::join!(
         watch::during(probe::run(&link, id, &name), &bounds.pids),

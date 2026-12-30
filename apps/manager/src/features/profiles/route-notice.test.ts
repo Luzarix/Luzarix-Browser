@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { namedCountries, routeWarnings } from "./route-notice";
+import { namedCountries, routeWarnings, textKey } from "./route-notice";
 
 describe("notices about a route", () => {
   const warning = (message_key: string, args?: Record<string, string>) => ({ method: "profile.warning", params: { id: "p1", source: "network", message_key, args } });
@@ -17,5 +17,12 @@ describe("notices about a route", () => {
   it("names countries in the language of the window", () => {
     expect(namedCountries({ from: "DE", to: "FR" }, "ru")).toEqual({ from: "Германия", to: "Франция" });
     expect(namedCountries({ reason: "none of 4 services answered" }, "en")).toEqual({ reason: "none of 4 services answered" });
+  });
+
+  it("have words of their own for Tor", () => {
+    const [out] = routeWarnings([warning("network.tor_unavailable", { problem: "blocked", detail: "no relay answered" })]);
+    expect(textKey(out, true)).toBe("network.tor_unavailable.blocked");
+    const [silent] = routeWarnings([warning("network.no_exit", { reason: "nothing answered" })]);
+    expect([textKey(silent, true), textKey(silent, false)]).toEqual(["network.no_exit_tor", "network.no_exit"]);
   });
 });

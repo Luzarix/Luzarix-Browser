@@ -1425,6 +1425,17 @@
           ],
           "description": "Proxy."
         },
+        "tor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TorUse"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The way through the Tor network."
+        },
         "status": {
           "$ref": "#/$defs/RunStatus",
           "description": "Run status."
@@ -1518,12 +1529,51 @@
       "format": "uuid",
       "description": "Identifier of a proxy in the service's proxy list (UUID)."
     },
+    "TorUse": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "country": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CountryCode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The country it was told to leave in; absent: any."
+        },
+        "exit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CountryCode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The country it leaves in, or left in when it ran last."
+        }
+      },
+      "description": "A profile's way through the Tor network."
+    },
+    "CountryCode": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "An ISO 3166-1 alpha-2 country code in upper case (`DE`)."
+    },
     "StartWait": {
       "oneOf": [
         {
           "type": "string",
           "const": "engine",
           "description": "The engine is still being downloaded or unpacked (`engines.install_state`); the start goes on by itself."
+        },
+        {
+          "type": "string",
+          "const": "tor",
+          "description": "The program is still connecting to the Tor network (`tor.status`); the start goes on by itself."
         }
       ],
       "description": "What holds a start up."
@@ -2766,7 +2816,18 @@
               "type": "null"
             }
           ],
-          "description": "The proxy (an entry of the service's proxy list); absent means a direct connection through the gateway."
+          "description": "The proxy (an entry of the service's proxy list); not together with `tor`."
+        },
+        "tor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TorRoute"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The way through the Tor network (`{}`: an exit in any country); not together with `proxy`."
         },
         "webrtc": {
           "$ref": "#/$defs/WebRtcMode",
@@ -2789,6 +2850,24 @@
         }
       },
       "description": "Network settings of a profile."
+    },
+    "TorRoute": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "country": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CountryCode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Country the exit is in. Absent: any; the profile then stays with the country of its first exit."
+        }
+      },
+      "description": "A route through the Tor network. It carries no UDP and no IPv6. A running profile keeps its exit as long as the\ncircuit to it lives; the next one is in the same country."
     },
     "WebRtcMode": {
       "oneOf": [
@@ -2815,7 +2894,7 @@
         {
           "type": "string",
           "const": "direct",
-          "description": "Plain WebRTC; only valid without a proxy."
+          "description": "Plain WebRTC; only valid on a direct route."
         }
       ],
       "description": "WebRTC behaviour. Local candidates are always masked by `.local` mDNS names, as in Chrome."
@@ -3151,6 +3230,10 @@
           ],
           "description": "The proxy they were resolved through; none: without a proxy."
         },
+        "tor": {
+          "type": "boolean",
+          "description": "They were resolved through the Tor network."
+        },
         "exit": {
           "anyOf": [
             {
@@ -3225,7 +3308,7 @@
           "description": "QUIC in effect."
         }
       },
-      "description": "Pinned values of the `\"auto\"` settings. They travel with the profile and stay while its route does: they are resolved\nanew when the profile gets another proxy, or when the proxy's exit moves to another country or time zone."
+      "description": "Pinned values of the `\"auto\"` settings. They travel with the profile and stay while its route does: they are resolved\nanew when the profile gets another route, or when the route's exit moves to another country or time zone."
     },
     "Exit": {
       "type": "object",
@@ -3264,11 +3347,6 @@
         "udp"
       ],
       "description": "The exit of the profile's route as seen from the internet."
-    },
-    "CountryCode": {
-      "type": "string",
-      "pattern": "^[A-Z]{2}$",
-      "description": "An ISO 3166-1 alpha-2 country code in upper case (`DE`)."
     },
     "WebRtcEffective": {
       "oneOf": [
@@ -3452,7 +3530,7 @@
               "type": "null"
             }
           ],
-          "description": "A proxy to add to the proxy list and use (overrides `network.proxy`)."
+          "description": "A proxy to add to the proxy list and use (overrides `network.proxy`; not together with `network.tor`)."
         },
         "behavior": {
           "$ref": "#/$defs/Behavior",
@@ -3641,6 +3719,10 @@
             }
           ],
           "description": "The proxy the profile will use (absent: none): sites take computers with as many processors for one when they\ncome from one address, so another number is drawn than the profiles behind this proxy have. `profiles.create`\nand `profiles.clone` know the profile's own proxy and ignore this one."
+        },
+        "tor": {
+          "type": "boolean",
+          "description": "The profile will go through the Tor network, where it shares its address with none of the others."
         },
         "constraints": {
           "$ref": "#/$defs/Constraints",
@@ -4638,6 +4720,20 @@
         }
       ],
       "description": "Verdict of a check."
+    },
+    "ProfileExit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exit": {
+          "$ref": "#/$defs/Exit",
+          "description": "Where the profile leaves from now."
+        }
+      },
+      "required": [
+        "exit"
+      ],
+      "description": "Result of `profiles.change_exit`."
     },
     "FolderList": {
       "type": "object",
@@ -5741,6 +5837,139 @@
         "reason"
       ],
       "description": "A line that was not imported."
+    },
+    "TorState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stage": {
+          "$ref": "#/$defs/TorStage",
+          "description": "Where it stands."
+        },
+        "percent": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "How much of the way to `ready` is done, 0 to 100.",
+          "default": 0
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TorProblem"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What holds it up while `connecting` (it goes on trying), or why it was given up (`failed`)."
+        },
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The problem in the words of the Tor client, in English."
+        }
+      },
+      "required": [
+        "stage"
+      ],
+      "description": "The connection to the Tor network."
+    },
+    "TorStage": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "off",
+          "description": "No profile needs it."
+        },
+        {
+          "type": "string",
+          "const": "connecting",
+          "description": "On the way: the list of relays is fetched, the first relay is reached."
+        },
+        {
+          "type": "string",
+          "const": "ready",
+          "description": "Profiles can go through it."
+        },
+        {
+          "type": "string",
+          "const": "failed",
+          "description": "It could not connect (`problem`); the next profile that needs it tries again."
+        }
+      ],
+      "description": "The stages of the connection."
+    },
+    "TorProblem": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "offline",
+          "description": "This computer has no connection to the internet."
+        },
+        {
+          "type": "string",
+          "const": "blocked",
+          "description": "The internet is there, and the way to Tor is closed: the network or the provider does not let it through."
+        },
+        {
+          "type": "string",
+          "const": "clock",
+          "description": "This computer's clock is wrong."
+        },
+        {
+          "type": "string",
+          "const": "other",
+          "description": "Something else (`detail`)."
+        }
+      ],
+      "description": "Why there is no connection."
+    },
+    "TorCountryList": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "$ref": "#/$defs/Timestamp",
+          "description": "When Tor's list of relays said so."
+        },
+        "countries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TorCountry"
+          },
+          "description": "The countries."
+        }
+      },
+      "required": [
+        "as_of",
+        "countries"
+      ],
+      "description": "Result of `tor.countries`."
+    },
+    "TorCountry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "country": {
+          "$ref": "#/$defs/CountryCode",
+          "description": "The country."
+        },
+        "exits": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "Relays there that let web pages through. With one or two a new address may not be had, and the only one may be\ngone tomorrow."
+        }
+      },
+      "required": [
+        "country",
+        "exits"
+      ],
+      "description": "Exits in one country."
     },
     "PageList": {
       "type": "object",
@@ -11308,6 +11537,14 @@
         "$ref": "#/$defs/LeakReport"
       }
     },
+    "profiles.change_exit": {
+      "params": {
+        "$ref": "#/$defs/ProfileAction"
+      },
+      "result": {
+        "$ref": "#/$defs/ProfileExit"
+      }
+    },
     "folders.list": {
       "params": {
         "$ref": "#/$defs/Empty"
@@ -11458,6 +11695,22 @@
       },
       "result": {
         "$ref": "#/$defs/ProxyImportResult"
+      }
+    },
+    "tor.status": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/TorState"
+      }
+    },
+    "tor.countries": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/TorCountryList"
       }
     },
     "pages.list": {
@@ -12068,6 +12321,11 @@
     "proxy.changed": {
       "params": {
         "$ref": "#/$defs/ProxiesChanged"
+      }
+    },
+    "tor.state": {
+      "params": {
+        "$ref": "#/$defs/TorState"
       }
     },
     "engine.update_available": {

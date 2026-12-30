@@ -1,0 +1,15 @@
+[package]
+name = "fslock-guard"
+description = "The lock on a file that the Tor client holds, on every kind of disk: takes the place of Arti's crate of this name"
+# The version it takes the place of (`[patch.crates-io]` in service/Cargo.toml).
+version = "0.9.2"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+same-file.workspace = true

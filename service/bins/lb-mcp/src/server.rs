@@ -140,6 +140,8 @@ mod tests {
                 "list_profiles",
                 "start_profile",
                 "stop_profile",
+                "create_profile",
+                "change_exit",
                 "open_page",
                 "page_snapshot",
                 "screenshot",

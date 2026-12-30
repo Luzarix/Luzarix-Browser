@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import brand  # noqa: E402
 import program_archives  # noqa: E402
 import program_build  # noqa: E402
 import program_files  # noqa: E402
@@ -78,6 +79,17 @@ def test_only_a_release_and_a_trial_get_an_update_key(tmp_path: Path):
     assert trial["plugins"]["updater"]["dangerousInsecureTransportProtocol"]
 
 
+def test_the_installer_and_the_manager_get_the_icons_of_the_brand():
+    icons = brand.icons("manager", brand.files(program_build.ICONS))
+    if icons is None:
+        pytest.skip("a copy without brand/")
+    beside = {"NOTICE.txt": program_version.REPO / "NOTICE"}
+    bundle = program_build.with_files(program_build.settings(None, None), icons, beside)["bundle"]
+    assert bundle["resources"] == {(program_version.REPO / "NOTICE").as_posix(): "NOTICE.txt"}
+    named = [*bundle["icon"], *bundle["windows"]["nsis"].values()]
+    assert len(named) == 6 and all(Path(name).parent == icons and Path(name).is_file() for name in named)
+
+
 def test_the_trial_announces_the_files_beside_it(tmp_path: Path):
     for name in program_files.names("99.0.0"):
         (tmp_path / name).write_bytes(name.encode())
@@ -98,12 +110,13 @@ def test_an_archive_has_one_folder_with_the_programs_and_the_place_of_the_data(t
     programs = [tmp_path / f"{name}.exe" for name in program_build.PROGRAMS]
     for program in (manager, *programs):
         program.write_bytes(program.name.encode())
-    portable, command_line = program_archives.build(tmp_path, "0.2.0", manager, programs)
+    notices = {name: manager for name in ("LICENSE.txt", "NOTICE.txt", "THIRD-PARTY.txt")}
+    portable, command_line = program_archives.build(tmp_path, "0.2.0", manager, programs, notices)
     assert [portable.name, command_line.name] == program_files.names("0.2.0")[1:]
-    own = ["LICENSE.txt", "Luzarix Browser Data/README.txt", "NOTICE.txt", "README.txt", "lb-mcp.exe", "lbctl.exe", "lbd.exe"]
+    own = [*notices, "Luzarix Browser Data/README.txt", "README.txt", "lb-mcp.exe", "lbctl.exe", "lbd.exe"]
     with zipfile.ZipFile(portable) as opened, zipfile.ZipFile(command_line) as other:
         assert sorted(opened.namelist()) == [f"Luzarix Browser/{name}" for name in sorted([*own, "Luzarix Browser.exe"])]
-        assert sorted(other.namelist()) == [f"Luzarix Browser/{name}" for name in own]
+        assert sorted(other.namelist()) == [f"Luzarix Browser/{name}" for name in sorted(own)]
         assert opened.read("Luzarix Browser/Luzarix Browser.exe") == b"luzarix-browser-manager.exe"
         assert b"0.2.0, portable\r\n" in opened.read("Luzarix Browser/README.txt")
 

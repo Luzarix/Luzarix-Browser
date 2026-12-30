@@ -1,4 +1,4 @@
-import { Command, Globe, TriangleAlert } from "lucide-react";
+import { Command, Globe, TriangleAlert, Waypoints } from "lucide-react";
 import { useI18n } from "@/i18n/i18n";
 import type { OsName, ProfileRow, ProxyInfo, RunStatus } from "@/shared/api/types";
 import { cn } from "@/shared/lib/cn";
@@ -88,6 +88,18 @@ export function ProxyCell({ id, proxy }: { id?: string; proxy?: ProxyInfo }) {
       {country ? <Flag country={country} className="text-[16px]" /> : <Globe className="size-4 shrink-0 text-text-3" />}
       {place ? <span className="truncate">{place}</span> : <ProxyName proxy={proxy} />}
       {check?.latency_ms !== undefined && <span className="shrink-0 text-[12px] text-text-3 tabular-nums">{t("proxies.milliseconds", { count: check.latency_ms })}</span>}
+    </span>
+  );
+}
+
+/** A profile that goes through Tor: the country it leaves in, as far as that is known. */
+export function TorCell({ tor }: { tor: NonNullable<ProfileRow["tor"]> }) {
+  const { t } = useI18n();
+  const country = tor.exit ?? tor.country;
+  return (
+    <span title={t("tor.cell_hint")} className="flex min-w-0 items-center gap-2 text-[13px]">
+      {country ? <Flag country={country} className="text-[16px]" /> : <Waypoints className="size-4 shrink-0 text-text-3" />}
+      <span className="truncate">{["Tor", country].filter(Boolean).join(" · ")}</span>
     </span>
   );
 }

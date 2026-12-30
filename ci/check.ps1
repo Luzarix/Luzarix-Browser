@@ -42,9 +42,12 @@ $hasCrates = (Select-String -Path (Join-Path $service 'Cargo.toml') -Pattern '^m
 
 if ($hasCrates) {
     Invoke-Step 'rustfmt' $service { cargo fmt --all --check }
-    Invoke-Step 'clippy (host)' $service { cargo clippy --workspace --all-targets --locked -- -D warnings }
+    Invoke-Step 'clippy (host)' $service { cargo clippy --workspace --all-targets --locked --keep-going -- -D warnings }
     Invoke-Step 'clippy (aarch64-apple-darwin)' $service {
-        cargo clippy --workspace --all-targets --locked --target aarch64-apple-darwin -- -D warnings
+        # The SQLite of Arti is compiled for a Mac on a Mac only: there is no C compiler for it here.
+        $env:LIBSQLITE3_SYS_USE_PKG_CONFIG = '1'
+        cargo clippy --workspace --all-targets --locked --keep-going --target aarch64-apple-darwin -- -D warnings
+        Remove-Item Env:LIBSQLITE3_SYS_USE_PKG_CONFIG
     }
     Invoke-Step 'build' $service { cargo build --workspace --locked }
     Invoke-Step 'unit tests' $service { cargo test --workspace --locked --quiet --no-fail-fast }
@@ -131,7 +134,7 @@ Invoke-Step 'manager (typecheck, lint, tests)' $manager {
 }
 $managerCrate = Join-Path $manager 'src-tauri'
 Invoke-Step 'manager (rustfmt)' $managerCrate { cargo fmt --check }
-Invoke-Step 'manager (clippy)' $managerCrate { cargo clippy --all-targets --locked -- -D warnings }
+Invoke-Step 'manager (clippy)' $managerCrate { cargo clippy --all-targets --locked --keep-going -- -D warnings }
 Invoke-Step 'manager (tests)' $managerCrate { cargo test --locked --quiet --no-fail-fast }
 
 if ($script:failed.Count -gt 0) {

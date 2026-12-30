@@ -197,8 +197,9 @@ pub fn follow(app: AppHandle) {
         let updates = app.state::<ProgramUpdates>().inner().clone();
         tokio::time::sleep(FIRST_CHECK).await;
         clear_installers(&std::env::temp_dir(), &app.package_info().name);
-        if let Some(folder) = copy::unpacked().filter(|_| has_key(&app)) {
-            unpacked::clear_replaced(&folder);
+        let folder = copy::unpacked().filter(|_| has_key(&app));
+        if folder.is_some_and(|folder| unpacked::clear_replaced(&folder)) {
+            lb_platform::shell::icons_changed();
         }
         loop {
             match preferences::read().updates {

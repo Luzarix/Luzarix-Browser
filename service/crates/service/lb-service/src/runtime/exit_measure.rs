@@ -20,6 +20,11 @@ use crate::service::Service;
 /// stay silent for longer than one try and answers the next (2026-12-26).
 const MEASURE: Duration = Duration::from_secs(8);
 const TRIES: u32 = 3;
+
+/// The same for an exit of Tor, which is slower; one that does not answer is left for another ([`super::tor_exit`]).
+const MEASURE_IN_TOR: Duration = Duration::from_secs(20);
+const TRIES_IN_TOR: u32 = 1;
+
 const PAUSE: Duration = Duration::from_secs(1);
 
 /// How long a start waits for a datagram through a route: some proxies accept UDP and relay nothing. The first
@@ -33,6 +38,8 @@ const LOOK_FOR_STOP: Duration = Duration::from_millis(200);
 /// Why the values of an exit are not known.
 #[derive(Debug)]
 pub(super) enum Unknown {
+    /// Tor has no circuit for the profile: nothing would open.
+    Closed(String),
     /// The proxy answered none of the tries.
     Silent(String),
     /// The profile was stopped while its proxy was asked.
@@ -44,7 +51,7 @@ pub(super) enum Unknown {
 impl fmt::Display for Unknown {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Silent(why) | Self::Place(why) => f.write_str(why),
+            Self::Closed(why) | Self::Silent(why) | Self::Place(why) => f.write_str(why),
             Self::Stopped => f.write_str("the start was called off"),
         }
     }
@@ -61,13 +68,15 @@ pub(super) async fn measure(
     service: &Service,
     profile: &Profile,
     way: &Way,
-    upstream: &Arc<dyn Upstream>,
 ) -> Result<Located, Unknown> {
-    let (exit, udp) = if profile.network.proxy.is_none() {
+    let Way::Upstream(upstream) = way else {
+        return Err(Unknown::Place("the route is blocked".into()));
+    };
+    let (exit, udp) = if profile.network.route.is_direct() {
         (exit_now(service, way).await?, UdpSupport::Works)
     } else {
         tokio::select! {
-            found = proxy_exit(service, &profile.id, upstream) => found?,
+            found = asked_exit(service, profile, upstream) => found?,
             () = called_off(service, &profile.id) => return Err(Unknown::Stopped),
         }
     };
@@ -81,27 +90,31 @@ pub(super) async fn measure(
     located.map_err(|e| Unknown::Place(e.to_string()))
 }
 
-/// The exit of a profile's proxy, asked for several times.
-async fn proxy_exit(
+/// The exit of a profile's proxy or of its way through Tor, asked for several times.
+async fn asked_exit(
     service: &Service,
-    id: &ProfileId,
+    profile: &Profile,
     upstream: &Arc<dyn Upstream>,
 ) -> Result<(ExitIps, UdpSupport), Unknown> {
     let services = ip_services(&service.settings());
     let stun = stun_servers();
+    let (limit, tries) = match profile.network.route.tor() {
+        Some(_) => (MEASURE_IN_TOR, TRIES_IN_TOR),
+        None => (MEASURE, TRIES),
+    };
     let asked = Asked {
         services: &services,
         ipv6: IPV6_SERVICE,
         extra_roots: &[],
-        limit: MEASURE,
+        limit,
         stun: &stun,
         udp_limit: UDP,
     };
-    for _ in 1..TRIES {
+    for _ in 1..tries {
         match route_exit(upstream, asked).await {
             Ok(found) => return Ok(found),
             Err(problem) => {
-                tracing::info!(profile = %id.0, %problem, "the proxy is asked again");
+                tracing::info!(profile = %profile.id.0, %problem, "the proxy is asked again");
                 tokio::time::sleep(PAUSE).await;
             }
         }
@@ -126,7 +139,7 @@ pub(super) async fn carries_udp(
     exits: &[IpAddr],
     limit: Duration,
 ) -> UdpSupport {
-    if profile.network.proxy.is_none() {
+    if profile.network.route.is_direct() {
         return UdpSupport::Works;
     }
     has_udp(upstream.as_ref(), &stun_servers(), exits, limit).await

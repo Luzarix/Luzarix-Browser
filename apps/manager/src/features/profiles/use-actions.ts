@@ -1,13 +1,14 @@
 import * as React from "react";
 import { useI18n } from "@/i18n/i18n";
 import { profilesApi } from "@/shared/api/profiles";
-import { proxiesApi } from "@/shared/api/proxies";
-import type { Draft, ProfileRow } from "@/shared/api/types";
+import { routesApi } from "@/shared/api/routes";
+import type { Draft, ProfileRow, Route } from "@/shared/api/types";
 import { useConfirm } from "@/shared/ui/confirm-dialog";
 import { useToast } from "@/shared/ui/toaster";
 import { useErrorToast } from "@/shared/ui/use-error-toast";
 import { folderKey } from "./folders/list";
 import { draftNames } from "./names";
+import { useChangeExit } from "./route/use-change-exit";
 import { isActive, type ProfileMap } from "./store";
 import { useBulk } from "./use-bulk";
 
@@ -18,7 +19,9 @@ export interface ProfileActions {
   toggle: (ids: string[]) => Promise<void>;
   remove: (ids: string[]) => Promise<void>;
   move: (ids: string[], folder: string | null) => Promise<void>;
-  assignProxy: (ids: string[], proxy: string | null) => Promise<void>;
+  assignRoute: (ids: string[], route: Route) => Promise<void>;
+  /** Another address for running profiles that go through Tor. */
+  changeExit: (ids: string[]) => Promise<boolean>;
   copy: (row: ProfileRow) => Promise<void>;
   /** The names of the profiles made. */
   create: (draft: Draft) => Promise<string[]>;
@@ -57,6 +60,7 @@ export function useProfileActions(byId: ProfileMap): ProfileActions {
   const confirm = useConfirm();
   const bulk = useBulk();
   const move = useMove(byId);
+  const changeExit = useChangeExit();
 
   return React.useMemo<ProfileActions>(() => {
     const start = async (ids: string[]) => {
@@ -73,8 +77,8 @@ export function useProfileActions(byId: ProfileMap): ProfileActions {
       const done = await bulk("remove", ids, profilesApi.remove, "force_required");
       if (done.length > 0) toast(tp("delete.done", done.length));
     };
-    const assignProxy = async (ids: string[], proxy: string | null) => {
-      await bulk("assign", ids, (list, force, operation) => proxiesApi.assign(list, proxy, force, operation), "force_required");
+    const assignRoute = async (ids: string[], route: Route) => {
+      await bulk("assign", ids, (list, force, operation) => routesApi.assign(list, route, force, operation), "force_required");
     };
     const copy = async (row: ProfileRow) => {
       const names = [...byId.values()].map((each) => each.name);
@@ -96,6 +100,6 @@ export function useProfileActions(byId: ProfileMap): ProfileActions {
       const stopped = pick(byId, ids, startable);
       await (stopped.length > 0 ? start(stopped) : stop(ids));
     };
-    return { start, stop, toggle, remove, move, assignProxy, copy, create };
-  }, [bulk, byId, confirm, fail, move, t, toast, tp]);
+    return { start, stop, toggle, remove, move, assignRoute, changeExit, copy, create };
+  }, [bulk, byId, changeExit, confirm, fail, move, t, toast, tp]);
 }

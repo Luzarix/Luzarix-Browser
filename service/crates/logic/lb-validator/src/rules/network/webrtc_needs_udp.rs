@@ -1,4 +1,5 @@
-//! `network.webrtc_needs_udp` (warning): WebRTC over UDP through the proxy needs a proxy that carries UDP.
+//! `network.webrtc_needs_udp` (warning): WebRTC over UDP through the proxy needs a proxy that carries UDP. Tor has a rule
+//! of its own.
 
 use crate::context::{Context, describe, finding};
 use crate::rules::Check;
@@ -22,7 +23,9 @@ impl Check for This {
         let Some(exit) = context.state.and_then(|s| s.resolved.exit.as_ref()) else {
             return Vec::new();
         };
-        if context.profile.network.webrtc == WebRtcMode::ProxyUdp && !exit.udp {
+        let network = &context.profile.network;
+        let through_tor = network.route.tor().is_some();
+        if network.webrtc == WebRtcMode::ProxyUdp && !exit.udp && !through_tor {
             return vec![finding(&self.rule(), "network.webrtc", &[])];
         }
         Vec::new()

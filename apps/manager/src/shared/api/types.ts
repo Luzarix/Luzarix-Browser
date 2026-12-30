@@ -1,6 +1,7 @@
 /** Shapes of `lba/1` (`docs/reference/api.md`) as the manager's commands return them; only what the window uses. */
 
 import type { ProxyExit } from "./proxy-types";
+import type { Route } from "./route-types";
 
 export type RunStatus = "stopped" | "starting" | "running" | "stopping" | "crashed";
 
@@ -19,9 +20,11 @@ export interface ProfileSummary {
   os: OsName;
   /** Id of its proxy in the proxy list. */
   proxy?: string;
+  /** Set for a profile that goes through the Tor network: the country asked for and the one its last run left in. */
+  tor?: { country?: string; exit?: string };
   status: RunStatus;
-  /** What a `starting` profile waits for: the engine is still on its way. */
-  waiting_for?: "engine";
+  /** What a `starting` profile waits for: the engine is still on its way, or the connection to Tor. */
+  waiting_for?: "engine" | "tor";
   revision: number;
   /** Handed over to another user; does not start until reclaimed. */
   transferred?: boolean;
@@ -38,6 +41,7 @@ export type { ExitSystem, ProxyCheck, ProxyExit, ProxyImportResult, ProxyInfo, P
 export type { Draft } from "./draft";
 export type { LeakFinding, LeakReport, LeakVerdict } from "./leak-types";
 export type { RemoteAccessStatus } from "./remote-access-types";
+export type { Route, TorRoute } from "./route-types";
 
 export interface ServiceStatus {
   version: string;
@@ -91,6 +95,8 @@ export interface FingerprintRequest {
   class?: DeviceClass;
   /** The proxy the profile will use: those behind one get other numbers of processors. */
   proxy?: string;
+  /** It will go through Tor: nobody shares its address. */
+  tor?: boolean;
   /** Seed of the generator, kept as the profile's; random when absent. */
   seed?: string;
   /** Values the result must have. */
@@ -147,7 +153,7 @@ export interface Profile {
   revision: number;
   device: DeviceModel;
   locale: { languages: "auto" | string[]; timezone: string; geolocation: unknown };
-  network: { proxy?: string; webrtc: string; quic: string; blocking?: Record<string, boolean> };
+  network: Route & { webrtc: string; quic: string; blocking?: Record<string, boolean> };
   noise: GeneratedFingerprint["noise"];
   behavior: Record<string, unknown>;
   start: { window_mode: "offscreen" | "visible"; restore_session: boolean; urls?: string[]; extensions?: string[] };

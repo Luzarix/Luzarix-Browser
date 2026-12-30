@@ -12,6 +12,7 @@ import argparse
 
 from apply_base import PATCH_RELATIVE, apply_base
 from apply_series import PatchConflict, apply_series
+from brand_icons import brand_icons, renew_programs
 from common import ENGINE, find_patch, layout_for, log
 from site_names import site_names
 
@@ -35,15 +36,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.stage in ("base", "all"):
         apply_base(layout)
     if args.stage in ("luzarix", "all"):
+        icons = brand_icons()
         try:
             changed = apply_series(layout.src, ENGINE / "patches", ENGINE / "src" / "luzarix", layout.state,
-                                   patch_binary(layout.src / PATCH_RELATIVE), site_names(layout))
+                                   patch_binary(layout.src / PATCH_RELATIVE), site_names(layout), icons)
         except PatchConflict as conflict:
             log(f"error: {conflict}")
             return 1
-        log(f"luzarix stage: {len(changed)} files changed")
+        log(f"luzarix stage: {len(changed)} files changed; the icons are {'of brand/' if icons else 'those of Chromium'}")
         for path in changed[:50]:
             log(f"  {path}")
+        if renew_programs(layout.src, layout.state, icons):
+            log("the programs get another icon: their resources are compiled again")
     return 0
 
 

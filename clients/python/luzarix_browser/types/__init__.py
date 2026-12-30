@@ -34,6 +34,7 @@ from .service import *  # noqa: F401,F403
 from .session import *  # noqa: F401,F403
 from .storage import *  # noqa: F401,F403
 from .stream import *  # noqa: F401,F403
+from .tor import *  # noqa: F401,F403
 from .tracer import *  # noqa: F401,F403
 from .tracer_2 import *  # noqa: F401,F403
 from .transfer import *  # noqa: F401,F403

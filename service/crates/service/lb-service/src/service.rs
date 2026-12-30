@@ -44,6 +44,8 @@ pub struct Service {
     pub runtime: Runtime,
     /// The gateway of profile traffic.
     pub gateway: lb_gateway::Gateway,
+    /// The client of the Tor network, for profiles that go through it.
+    pub tor: Arc<lb_tor::Tor>,
     /// The DNS-over-HTTPS resolver of target names, for the server it was made for.
     pub(crate) target_names: Mutex<Option<crate::runtime::TargetNames>>,
     /// The GeoIP database, while it is needed.
@@ -90,6 +92,16 @@ impl Service {
         layout: StoreLayout,
         events: Arc<EventHub>,
     ) -> ApiResult<(Arc<Service>, Vec<String>)> {
+        let tor = Arc::new(lb_tor::arti::ArtiNetwork::at(layout.tor()));
+        Service::open_with(layout, events, tor)
+    }
+
+    /// The same with another client of the Tor network, for tests.
+    pub fn open_with(
+        layout: StoreLayout,
+        events: Arc<EventHub>,
+        tor: Arc<dyn lb_tor::network::Network>,
+    ) -> ApiResult<(Arc<Service>, Vec<String>)> {
         let (profiles, mut problems) = ProfileStore::open(layout.clone()).map_err(from_store)?;
         let (folders, unread) = FolderStore::open(&layout);
         problems.extend(unread);
@@ -121,6 +133,7 @@ impl Service {
             profiles,
             registry,
             gateway: lb_gateway::Gateway::new(lb_gateway::Limits::default()),
+            tor: lb_tor::Tor::of(tor, lb_tor::Limits::default()),
             target_names: Mutex::new(None),
             geoip: crate::runtime::geo_database::GeoDatabase::default(),
             geoip_editions: crate::geoip::Editions::default(),

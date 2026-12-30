@@ -1,4 +1,4 @@
-//! `locale.matches_exit_country` (warning): a pinned first language belongs to the proxy's exit country: it names its
+//! `locale.matches_exit_country` (warning): a pinned first language belongs to the country of the exit: it names its
 //! region (`de-DE` for DE), names none, or is what Chrome speaks there (`es-419` in Mexico); `auto` always fits.
 
 use crate::context::{Context, describe, finding};

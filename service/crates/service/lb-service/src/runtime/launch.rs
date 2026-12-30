@@ -7,9 +7,12 @@ use std::time::Duration;
 use lb_control::ENV_ANISOTROPIC_FILTERING;
 use lb_control::contexts::ContextOpenParams;
 use lb_engine_store::EngineInstall;
-use lb_launcher::LaunchSpec;
+use lb_launcher::{Host, LaunchSpec};
+use lb_profile_schema::ProfileId;
 use lb_profile_schema::start::WindowMode;
 use serde_json::{Value, json};
+
+use crate::service::Service;
 
 /// Environment variables passed from the service to its hosts (the fake engine's switches, for tests).
 const PASSED_PREFIX: &str = "LB_FAKE_ENGINE_";
@@ -17,6 +20,10 @@ const PASSED_PREFIX: &str = "LB_FAKE_ENGINE_";
 /// Engine arguments every host gets. From an elevated service Chromium would relaunch itself de-elevated through the
 /// shell and lose the environment that carries the `lbc/1` channel (ADR 0004).
 const ENGINE_ARGS: &[&str] = &["--do-not-de-elevate", "--no-first-run"];
+
+/// The very first start reads the whole engine from the disk, and the antivirus reads it too: in a fresh Windows this
+/// took from 21 s to more than a minute, and a USB stick is slower than a disk. Later starts take a second or two.
+const START_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// The launch of the host that will open `context`: its own user data folder keeps hosts apart (Chromium hands a start over to a running browser
 /// of the same folder) and keeps the start profile Chrome loads before any context out of the profile. The window mode
@@ -46,7 +53,22 @@ pub(crate) fn spec(
         executable: install.executable.clone(),
         args,
         env,
-        start_timeout: Duration::from_secs(60),
+        start_timeout: START_TIMEOUT,
+    }
+}
+
+/// Starts the host of a profile. A stop meanwhile ends the start and its process with it.
+pub(super) async fn host(
+    service: &Service,
+    id: &ProfileId,
+    spec: &LaunchSpec,
+) -> Result<Host, String> {
+    let left = service.runtime.hosts().get(id).map(|h| h.left.clone());
+    let left = left.ok_or("the profile does not start any more")?;
+    tokio::select! {
+        biased;
+        () = left.notified() => Err("the profile was stopped".into()),
+        host = lb_launcher::launch(spec) => host.map_err(|e| format!("the engine did not start: {e}")),
     }
 }
 

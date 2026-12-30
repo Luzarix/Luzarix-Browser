@@ -2,6 +2,7 @@ import { LiveWindow } from "@/features/live/live-window";
 import { ServiceProvider } from "@/features/service/use-service";
 import { I18nProvider } from "@/i18n/i18n";
 import { EngineInstallProvider } from "@/shared/lib/use-engine-install";
+import { TorProvider } from "@/shared/lib/use-tor";
 import { ConfirmProvider } from "@/shared/ui/confirm-dialog";
 import { Toaster } from "@/shared/ui/toaster";
 import { TooltipProvider } from "@/shared/ui/tooltip";
@@ -32,7 +33,9 @@ export function App() {
           <ConfirmProvider>
             <ServiceProvider>
               <EngineInstallProvider>
-                <Shell />
+                <TorProvider>
+                  <Shell />
+                </TorProvider>
               </EngineInstallProvider>
             </ServiceProvider>
           </ConfirmProvider>

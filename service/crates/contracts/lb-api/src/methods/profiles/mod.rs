@@ -1,5 +1,6 @@
 //! `profiles`: the user's profiles.
 
+pub mod change_exit;
 pub mod check_leaks;
 pub mod clone;
 pub mod create;
@@ -37,4 +38,5 @@ pub const METHODS: &[CatalogEntry] = &[
     CatalogEntry::method::<stop::ProfilesStop>(),
     CatalogEntry::method::<kill::ProfilesKill>(),
     CatalogEntry::method::<check_leaks::ProfilesCheckLeaks>(),
+    CatalogEntry::method::<change_exit::ProfilesChangeExit>(),
 ];

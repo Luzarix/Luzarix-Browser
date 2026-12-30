@@ -5,8 +5,8 @@ The series is applied to a temporary copy of the files it touches, taken from pr
 were before Luzarix touched them, kept in `<state>/pristine/`). A file of the tree is written only when its content
 differs from the result, so every other file keeps its modification time. Files a previous series touched and the
 current one does not are restored. `apply-state.json` remembers what was touched. A conflicting patch fails with its
-name before anything in the tree changes. Last, the files of `site-names.list` get the real names of sites back
-(`site_names.py`).
+name before anything in the tree changes. Then the files of `site-names.list` get the real names of sites back
+(`site_names.py`), and the icons of the brand take the place of Chromium's (`brand_icons.py`).
 """
 
 from __future__ import annotations
@@ -127,15 +127,25 @@ def restore_names(rendered: dict, names: SiteNames, tree: Path, pristine_dir: Pa
         rendered[rel] = names.restored(rel, content)
 
 
+def put_icons(rendered: dict, icons: dict[str, bytes], tree: Path, pristine_dir: Path) -> None:
+    """Puts whole files in the place of Chromium's; the originals are kept as those of patched files are."""
+    for rel, content in icons.items():
+        if not (tree / rel).is_file():
+            raise SystemExit(f"brand_icons.py: this Chromium has no {rel}; where is that icon now?")
+        pristine(tree, pristine_dir, rel)
+        rendered[rel] = content
+
+
 def apply_series(tree: Path, patches_dir: Path, component: Path, state_dir: Path, patch_bin: str,
-                 names: SiteNames | None = None) -> list[str]:
-    """Brings the tree to the current series, names and component; returns the files that changed."""
+                 names: SiteNames | None = None, icons: dict[str, bytes] | None = None) -> list[str]:
+    """Brings the tree to the current series, names, icons and component; returns the files that changed."""
     state = read_json(state_dir / STATE_FILE, {"touched": []})
     patches = series_patches(patches_dir)
     pristine_dir = state_dir / "pristine"
     rendered = render(tree, pristine_dir, patches, touched_files(patches), patch_bin)
     if names is not None:
         restore_names(rendered, names, tree, pristine_dir)
+    put_icons(rendered, icons or {}, tree, pristine_dir)
     current = set(rendered)
     changed = []
     for rel in sorted(set(state["touched"]) - current):

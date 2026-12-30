@@ -5,11 +5,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal, TypedDict, Union
 
 from .common import OsName
-from .common_2 import Device, Diagnostics, EngineVersion, ExtensionId, FieldPath, ProxyId
+from .common_2 import Device, Diagnostics, EngineVersion, Exit, ExtensionId, FieldPath, ProxyId
 from .common_3 import (
     FolderName, Locale, Network, Noise, ProfileColor, ProfileId, ProfileSelector, ProxyUrl, RecipientCode, Timestamp,
 )
-from .profiles import Automation, Behavior, DeviceSource, ProfileName, RunStatus, StartWait, Tag
+from .profiles import Automation, Behavior, DeviceSource, ProfileName, RunStatus, StartWait, Tag, TorUse
 
 if TYPE_CHECKING:
     from typing_extensions import NotRequired
@@ -33,6 +33,8 @@ class ProfileSummary(TypedDict):
     os: OsName
     # Proxy.
     proxy: NotRequired[ProxyId | None]
+    # The way through the Tor network.
+    tor: NotRequired[TorUse | None]
     # Run status.
     status: RunStatus
     # What a `starting` profile waits for before its engine host can start.
@@ -208,7 +210,7 @@ class ProfileCreateParams(TypedDict):
     locale: NotRequired[Locale]
     # Network settings.
     network: NotRequired[Network]
-    # A proxy to add to the proxy list and use (overrides `network.proxy`).
+    # A proxy to add to the proxy list and use (overrides `network.proxy`; not together with `network.tor`).
     proxy_url: NotRequired[ProxyUrl | None]
     # Input behaviour.
     behavior: NotRequired[Behavior]
@@ -218,6 +220,12 @@ class ProfileCreateParams(TypedDict):
     automation: NotRequired[Automation]
     # Fields fixed by hand from the beginning (ADR 0009).
     locks: NotRequired[list[FieldPath]]
+
+
+# Result of `profiles.change_exit`.
+class ProfileExit(TypedDict):
+    # Where the profile leaves from now.
+    exit: Exit
 
 
 # For these recipients only: their recipient codes.

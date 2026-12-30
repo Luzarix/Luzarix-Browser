@@ -75,6 +75,10 @@ installer is. When the manager closes it unpacks the archive beside the programs
 new one to its place; when one cannot be moved, all go back. The folder of the data is left alone. The `cli` archive has
 no manager and is not updated by itself.
 
+**Icons.** An update leaves the shortcuts as they are; they show the icon of the program they open. Windows remembers
+that icon by the program's path, so the installer tells it that the shortcuts and the icons have changed (`hooks.nsh`),
+and a manager updated from an archive does it at its first start (`lb_platform::shell`).
+
 **Running profiles go on.** Windows does not replace a program that runs, but lets it be renamed. The installer renames
 a running `lbd`, `lbctl` or `lb-mcp` to `<name>.<n>.old` and puts the new one in its place; a later installation deletes
 the old files. The older service keeps the profiles it started. When the manager starts, it asks an older service to
@@ -103,6 +107,13 @@ GitHub and tries the result there. `ci/program_try.py`: install, start, update f
 runs, remove. `ci/program_try_archives.py`: start from a disk formatted as a USB stick, beside another copy, leave
 nothing outside, move to another disk, update. The scripts install and start programs for the current user, so they
 refuse to run outside a GitHub job.
+
+`LICENSE.txt`, `NOTICE.txt` and `THIRD-PARTY.txt` lie beside the programs, in the archives too. The last one is written by
+`ci/third_party.py` in every build: the licence of every crate and every package that is built in.
+
+The icons are those of [`brand/`](../../brand/README.md) while the folder is there; the last lines of the build say which
+were taken. A manager built by hand has the neutral ones. To see it with the others, set `LB_ICONS` to the full path of
+`brand/manager` before the page is built.
 
 How a version comes out: [ci.md](ci.md#a-release). The version stands in the manifests of the service and of the manager
 (`python ci/program_version.py`); the release writes it there.

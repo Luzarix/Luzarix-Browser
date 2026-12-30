@@ -4,6 +4,23 @@ What changes in each version of Luzarix Browser. An installed program updates it
 
 ## Unreleased
 
+## 0.1.4 - 2026-12-30
+
+### Fixed
+
+- The portable version opens profiles through Tor from a USB stick with FAT32 or exFAT too.
+- The very first start of a profile no longer ends with an error on a slow disk or a busy computer.
+- Stop ends a profile at once while its browser is still starting.
+
+## 0.1.3 - 2026-12-29
+
+### New
+
+- A profile can go to the internet through the Tor network, with a country of your choice. Clock and languages follow the exit.
+- A button gives a running profile that goes through Tor another address, without a restart.
+- The command line, the API and the MCP server know Tor too: `profiles create --tor`, `profiles change-exit`, `tor countries`.
+- The browser and the manager have icons of their own: one window for the browser, several for the manager.
+
 ## 0.1.2 - 2026-12-29
 
 ### New

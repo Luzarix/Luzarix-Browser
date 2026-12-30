@@ -20,6 +20,9 @@ const USAGE: &str = concat!(
     "LB_DATA_DIR and LB_API_ENDPOINT name another data folder and endpoint; talk to it with lbctl."
 );
 
+/// What is logged: of the Tor client's own messages only warnings.
+const LOGGED: &str = "info,arti_client=warn,tor_=warn";
+
 /// How long the calls that still run at the end may take to answer.
 const LAST_ANSWERS: std::time::Duration = std::time::Duration::from_secs(2);
 
@@ -62,6 +65,7 @@ fn background(service: &Arc<Service>) -> Vec<tokio::task::JoinHandle<()>> {
     vec![
         tokio::spawn(lb_service::updates::run(service.clone())),
         tokio::spawn(lb_service::proxy_health::run(service.clone())),
+        tokio::spawn(lb_service::tor::run(service.clone())),
         tokio::spawn(lb_service::geoip::run(service.clone())),
         tokio::spawn(lb_service::widevine::run(service.clone())),
         tokio::spawn(lb_service::default_extension::run(service.clone())),
@@ -80,7 +84,7 @@ async fn run() -> std::io::Result<()> {
     };
     // The process id of the copy that holds the lock (tools and tests find the service by it).
     std::fs::write(data.join("lbd.pid"), std::process::id().to_string())?;
-    lb_diag::logging::init(&data.join("logs"), "lbd", "info")?;
+    lb_diag::logging::init(&data.join("logs"), "lbd", LOGGED)?;
     let events = Arc::new(EventHub::default());
     let layout = if folder.portable {
         StoreLayout::portable(&data)

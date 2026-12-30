@@ -23,12 +23,13 @@ pub const EVENT_LINK: &str = "lbd-link";
 /// Name of the event batch.
 pub const EVENT_BATCH: &str = "lbd-events";
 
-const EVENTS: [&str; 7] = [
+const EVENTS: [&str; 8] = [
     "profile.*",
     "folders.*",
     "proxy.*",
     "engine.*",
     "extensions.*",
+    "tor.*",
     "page.*",
     DIALOG,
 ];

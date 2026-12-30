@@ -4,6 +4,16 @@ package api
 
 // Types of `common`.
 
+// ProfileTarget: Params that name one profile.
+type ProfileTarget struct {
+	// The profile.
+	Profile ProfileSelector `json:"profile"`
+}
+
+// ProxyUrl: A proxy as a URL: `protocol://[user:password@]host:port`, `@`, `:`, `/` and `%` in the name and
+// password as `%XX`.
+type ProxyUrl = string
+
 // TextQuery: A text query.
 type TextQuery struct {
 	// The text.

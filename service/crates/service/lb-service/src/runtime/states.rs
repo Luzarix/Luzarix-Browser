@@ -30,10 +30,14 @@ pub(crate) fn announce(
     tell(service, id, status, None, engine, problem);
 }
 
-/// Says that the profile starts as soon as its engine is there.
-pub(crate) fn announce_waiting(service: &Service, id: &ProfileId) {
-    let wait = Some(StartWait::Engine);
-    tell(service, id, RunStatus::Starting, wait, None, None);
+/// Says that the profile starts as soon as what it waits for is there.
+pub(crate) fn announce_waiting(
+    service: &Service,
+    id: &ProfileId,
+    wait: StartWait,
+    engine: Option<EngineVersion>,
+) {
+    tell(service, id, RunStatus::Starting, Some(wait), engine, None);
 }
 
 fn tell(

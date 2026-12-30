@@ -11,6 +11,7 @@ mod profiles;
 mod proxies;
 mod service;
 mod stream;
+mod tor;
 mod transfer;
 
 use std::sync::Arc;
@@ -25,6 +26,7 @@ pub fn register_all(table: &mut MethodTable, service: &Arc<Service>) {
     profiles::register(table, service);
     folders::register(table, service);
     proxies::register(table, service);
+    tor::register(table, service);
     engines::register(table, service);
     fingerprint::register(table, service);
     transfer::register(table, service);

@@ -13,8 +13,8 @@ use tokio::sync::watch;
 
 use super::states::{announce_running, set_status};
 use super::{
-    StartRequest, counters, engine_wait, exit_system, exit_values, exit_watch, host_events, in_use,
-    launch, model, network, pid_files,
+    StartRequest, WayOut, counters, engine_wait, exit_system, exit_values, exit_watch, host_events,
+    in_use, launch, model, network, pid_files, tor_exit, tor_wait,
 };
 use crate::service::Service;
 
@@ -24,7 +24,7 @@ pub(crate) struct Run {
     pub(crate) request: StartRequest,
     /// None: the start waits for it.
     pub(crate) install: Option<EngineInstall>,
-    pub(crate) way: lb_gateway::Way,
+    pub(crate) way: WayOut,
 }
 
 /// Why a profile does not run.
@@ -114,11 +114,14 @@ async fn bring_up(
     id: &ProfileId,
     request: &StartRequest,
     install: &EngineInstall,
-    way: lb_gateway::Way,
+    way: WayOut,
 ) -> Result<Host, Failure> {
+    let connected = tor_wait::until_connected(service, id, &way).await;
+    connected.map_err(Failure::Unstarted)?;
     let pinned = exit_values::pin(service, id, &way).await;
     pinned.map_err(Failure::Unstarted)?;
-    exit_system::compare(service, id, &way);
+    let openings = way.tor.as_ref().map(|tor| tor.openings());
+    exit_system::compare(service, id, &way.way);
     let network = network::open(service, id, way).await?;
     crate::default_extension::prepare_profile(service, id).await;
     let params = model::open_params(service, id, request, &install.version, network.route())
@@ -134,11 +137,9 @@ async fn bring_up(
         .map_err(|e| format!("the host's folder could not be prepared: {e}"))?;
     crate::widevine::prepare_host(service, &host_data).await;
     in_use::until_free(&service.layout.user_data(id)).await?;
-    crate::components::give_to_host(service, &host_data, &params.model.languages.0);
+    crate::components::give_to_host(service, id, &host_data);
     let launch = launch::spec(install, &host_data, &params, network.environment());
-    let host = lb_launcher::launch(&launch)
-        .await
-        .map_err(|e| format!("the engine did not start: {e}"))?;
+    let host = launch::host(service, id, &launch).await?;
     host.link
         .call::<ContextsOpen>(&params)
         .await
@@ -150,6 +151,7 @@ async fn bring_up(
         let _ = pid_files::write(&service.layout, &host.id, pid, &install.executable);
     }
     exit_watch::start(service, id, network.token());
+    tor_exit::watch(service, id, openings);
     if let Some(running) = service.runtime.hosts().get_mut(id) {
         running.link = Some(host.link.clone());
         running.network = Some(network);

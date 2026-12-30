@@ -33,7 +33,7 @@ Widevine module for protected video is downloaded the first time it is needed.
 **Many profiles** creates several at once, each with its own fingerprint. Paste the proxies one per line; they are given
 out in turn.
 
-A profile without a proxy shows sites the address of your computer. Several profiles behind one address can be
+A profile without a proxy or [Tor](proxies.md#tor-instead-of-a-proxy) shows sites the address of your computer. Several profiles behind one address can be
 recognised as one person's.
 
 ## Keep profiles in folders

@@ -19,7 +19,7 @@ pub mod window;
 use tauri::ipc::Invoke;
 use tauri::{Manager, RunEvent};
 
-use crate::commands::{engines, extensions, folders};
+use crate::commands::{engines, extensions, folders, proxies};
 use crate::program::opened::{self, OpenedFiles};
 use crate::program::updates::{self, ProgramUpdates};
 use crate::program::{copy, needs};
@@ -68,12 +68,12 @@ pub fn run() {
     });
 }
 
-/// Every command the web interface may call; those of the live views, the extensions, the engines and the folders are
-/// listed with them.
+/// Every command the web interface may call; those of the live views, the extensions, the engines, the folders and
+/// the proxies are listed with them.
 fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
     let (live, extensions) = (live::handlers(), extensions::handlers());
     let (engines, folders) = (engines::handlers(), folders::handlers());
-    let others = window_handlers();
+    let (proxies, others) = (proxies::handlers(), window_handlers());
     move |invoke| {
         let command = invoke.message.command();
         if command.starts_with(live::COMMANDS) {
@@ -84,6 +84,8 @@ fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
             engines(invoke)
         } else if command.starts_with(folders::COMMANDS) {
             folders(invoke)
+        } else if command.starts_with(proxies::COMMANDS) {
+            proxies(invoke)
         } else {
             others(invoke)
         }
@@ -131,14 +133,9 @@ fn window_handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         commands::profiles::profiles_delete,
         commands::profiles::profiles_move,
         commands::profiles::profiles_clone,
-        commands::proxies::proxies_all,
-        commands::proxies::proxies_add,
-        commands::proxies::proxies_import,
-        commands::proxies::proxies_check,
-        commands::proxies::proxies_check_url,
-        commands::proxies::proxies_rotate,
-        commands::proxies::proxies_label,
-        commands::proxies::proxies_delete,
-        commands::proxies::profiles_assign_proxy,
+        commands::routes::profiles_assign_route,
+        commands::routes::profiles_change_exit,
+        commands::tor::tor_status,
+        commands::tor::tor_countries,
     ]
 }

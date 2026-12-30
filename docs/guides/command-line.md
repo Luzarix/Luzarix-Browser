@@ -38,6 +38,11 @@ with sync_playwright() as playwright:
 
 With `--json` every command prints the answer of the API.
 
+`--proxy socks5://user:pass@host:port` sends a new profile through a proxy, `--tor` through the Tor network, and
+`--tor-country DE` lets it leave there in Germany ([what to know](proxies.md#tor-instead-of-a-proxy)). `lbctl tor status`
+tells how the program is connected to Tor, `lbctl tor countries` lists the countries, and `lbctl profiles change-exit
+Worker` gives the running profile another address.
+
 ## With a client library
 
 The libraries for [Python](../../clients/python/README.md), [TypeScript](../../clients/typescript/README.md),
@@ -46,7 +51,8 @@ of its `lbd.exe`, and start it when it does not run.
 
 ## Inside your own product
 
-Unpack the archive into a folder of your product and keep `LICENSE.txt` and `NOTICE.txt` with it.
+Unpack the archive into a folder of your product and keep `LICENSE.txt`, `NOTICE.txt` and `THIRD-PARTY.txt`
+with it.
 
 - **It is apart from everything else.** While the folder `Luzarix Browser Data` lies beside the programs, the data are in
   it and the copy has a service of its own. An installed Luzarix Browser of the same user is not touched. Whoever has the

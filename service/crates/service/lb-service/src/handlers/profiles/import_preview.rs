@@ -167,7 +167,7 @@ fn network_warnings(
     warnings: &mut Vec<ImportWarning>,
 ) {
     let file_country = exit_country(&profile.state);
-    if profile.profile.network.proxy.is_some() && !profile.has_proxy {
+    if profile.profile.network.route.proxy().is_some() && !profile.has_proxy {
         let country = file_country.clone().unwrap_or_default();
         warnings.push(warning(
             Some(id),

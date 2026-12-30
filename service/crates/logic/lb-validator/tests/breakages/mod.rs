@@ -73,6 +73,26 @@ fn broken_os_sets() -> Vec<(&'static str, Breaker)> {
     ]
 }
 
+fn through_tor(profile: &mut Value) {
+    profile["network"]["proxy"] = Value::Null;
+    profile["network"]["tor"] = json!({});
+}
+
+/// Breakages of the way to the internet.
+fn broken_network() -> Vec<(&'static str, Breaker)> {
+    vec![
+        ("network.webrtc_needs_udp", |c| {
+            c.profile["network"]["webrtc"] = json!("proxy_udp");
+            c.state["resolved"]["exit"]["udp"] = json!(false);
+        }),
+        ("network.tor_without_udp", |c| {
+            through_tor(&mut c.profile);
+            c.profile["network"]["webrtc"] = json!("proxy_udp");
+        }),
+        ("network.tor_is_recognised", |c| through_tor(&mut c.profile)),
+    ]
+}
+
 /// The rules that hold a profile against the other profiles.
 fn broken_company() -> Vec<(&'static str, Breaker)> {
     vec![
@@ -86,6 +106,7 @@ fn broken_company() -> Vec<(&'static str, Breaker)> {
 /// Every rule with its breakage.
 pub(crate) fn broken() -> Vec<(&'static str, Breaker)> {
     let mut cases = broken_os_sets();
+    cases.extend(broken_network());
     cases.extend(broken_company());
     cases.extend::<Vec<(&'static str, Breaker)>>(vec![
         ("catalog.references_exist", |c| {
@@ -118,10 +139,6 @@ pub(crate) fn broken() -> Vec<(&'static str, Breaker)> {
         }),
         ("window.fits_screen", |c| {
             c.profile["device"]["window"]["width"] = json!(2000)
-        }),
-        ("network.webrtc_needs_udp", |c| {
-            c.profile["network"]["webrtc"] = json!("proxy_udp");
-            c.state["resolved"]["exit"]["udp"] = json!(false);
         }),
         ("os.foreign_os", |c| c.host = Some(OsName::Macos)),
         ("hardware.within_host", |c| {

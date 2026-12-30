@@ -1,13 +1,13 @@
 # Network: gateway, UDP relay, leak model
 
-Every connection of the engine goes through the service's **gateway**, with or without a proxy. The engine can reach
-nothing else: no direct sockets, no name resolution of its own. An unreachable proxy is an error, never a direct
-connection (fail-closed).
+Every connection of the engine goes through the service's **gateway**, whatever the profile's route is: a proxy, Tor or
+none. The engine can reach nothing else: no direct sockets, no name resolution of its own. A proxy or a Tor network that
+cannot be reached is an error, never a direct connection (fail-closed).
 
 ```
 engine network service (closed)                lbd gateway                                internet
   TCP: SOCKS5 to 127.0.0.1:<port>,  ────────►  profile route ──► upstream: HTTP(S) CONNECT
-       user = the profile's token                               │ SOCKS4 / 4a / 5 (+ auth) │ direct
+       user = the profile's token                               │ SOCKS4 / 4a / 5 (+ auth) │ Tor │ direct
   UDP: SOCKS5 UDP ASSOCIATE          ────────►               ──► SOCKS5 UDP │ none → refused
   DNS: never local; host names travel inside SOCKS5 ──► resolved by the upstream, or by the gateway (DoH) in direct mode
 ```
@@ -30,8 +30,9 @@ engine network service (closed)                lbd gateway                      
   the random ports Chrome asks for long before (one connection of 10 000 on a quiet computer, up to 9 of 100 with 7000
   connections open; measured on Windows 11, 2026-12-27). Each refusal was a request, a worker or a page that failed.
   Only the gateway's connections outwards still take ports of that range. Checked by `engine/build/own_ports_check.py`.
-- **Route** of a profile: its upstream (the proxy of `network.proxy`, or `direct`) and its policy (UDP allowed or
-  not). Upstreams: HTTP and HTTPS `CONNECT`, SOCKS4, SOCKS4a, SOCKS5 with authentication and UDP; later more.
+- **Route** of a profile: its upstream (the proxy of `network.proxy`, [Tor](#tor) with `network.tor`, or `direct`) and
+  its policy (UDP allowed or not). Upstreams: HTTP and HTTPS `CONNECT`, SOCKS4, SOCKS4a, SOCKS5 with authentication and
+  UDP, a circuit of the Tor network.
 - **Connections kept ready**: a SOCKS5 proxy takes four round trips per connection (reach it, greeting, login,
   target), and one page connects to dozens of hosts. While a profile's route is used, four connections wait logged in,
   so a host costs the last round trip only. One waits 20 s at most; if the proxy has ended it meanwhile, the session
@@ -88,6 +89,41 @@ engine network service (closed)                lbd gateway                      
 - Code: `lb-socks` (messages), `lb-upstream` (the ways out), `lb-gateway` (listener, sessions, routes);
   in-process test proxies of every type in `service/tests/lb-test-proxies`.
 
+## Tor
+
+A profile with `network.tor` leaves through the Tor network (ADR
+[0029](../development/adr/0029-profiles-go-through-tor.md)). The client is part of the service; it opens no port and
+starts no program.
+
+- **Connecting.** The client connects when the first profile needs it and rests a minute after the last one. `tor.status`
+  and the event `tor.state` tell the stage (`off`, `connecting`, `ready`, `failed`), the percent and what holds it up:
+  `offline`, `blocked` (the network does not let Tor through), `clock` (Tor needs the right time) or `other`. A profile
+  started meanwhile waits (`starting` with `waiting_for: tor`) and goes on by itself. When the client gets no further for
+  90 seconds it gives up: the profile goes back to `stopped` with the reason and raises `profile.warning`
+  `network.tor_unavailable` (`problem`, `detail`).
+- **One circuit.** Everything a running profile opens goes through one circuit, which no other profile uses. A site that
+  stays silent does not end it, so a visit has one address from beginning to end. When a relay on the way fails, what is
+  open breaks off and the next circuit leaves in the same country; the service looks at its address and writes it down.
+- **A lost connection.** What is open breaks off, and what is asked for waits. A client that was cut off remembers for
+  minutes that no relay answered. When a circuit takes longer than 15 seconds, the service therefore makes the client
+  anew with the relays it begins with, and goes on a few seconds after the connection is back.
+- **The country.** `network.tor.country` names the country of the exit, and the profile leaves in no other. Without one
+  the first exit decides: its country is pinned with the profile's clock and languages, and later circuits prefer it.
+  `tor.countries` lists the countries with exits. A country without an exit is an error.
+- **The exit.** Before the engine starts, the address the exit shows is looked up ([below](#geo-values)). Tor's own list
+  of places and the GeoIP database differ now and then, and some exits answer nobody: up to four are looked at.
+- **Another address.** `profiles.change_exit` takes another exit in the same country. What is open ends.
+- **What Tor does not carry.** UDP: HTTP/3 is off and WebRTC behaves as in a network that blocks UDP. IPv6: names have
+  no IPv6 addresses. Port 25 and others that exits close.
+- **Names** go to the exit unresolved, or to a resolver over HTTPS through the same circuit. `.onion` names do not
+  resolve, as in every Chrome (RFC 7686), and are asked of nobody.
+- **What a site sees.** The addresses of Tor's exits are public. A site knows that a visitor comes through Tor, and some
+  ask for a captcha or refuse. The provider of this computer's connection sees that Tor is used, not what for.
+
+Its files, the list of relays and the relays it begins with, are in `<data>/tor`. Code: `lb-tor`, `lb-service`
+`runtime/tor_wait.rs` and `tor_exit.rs`; tests with a network in memory: `lb-test-proxies` `tests/tor_way.rs`,
+`lb-fake-engine` `tests/tor.rs`.
+
 ## UDP relay
 
 One path for all UDP of the engine (QUIC and WebRTC peer-to-peer): the network process's UDP socket factory opens a
@@ -99,7 +135,7 @@ SOCKS5 `UDP ASSOCIATE` to the gateway for each socket.
 2. Datagrams between the engine and that port carry the SOCKS5 UDP header (`RSV`, `FRAG` = 0, `ATYP`, destination,
    data); fragments (`FRAG` ≠ 0) are dropped. The datagrams are opaque: QUIC and WebRTC look the same.
 3. The gateway relays them through the upstream's own SOCKS5 UDP association (the proxy's exit IP is what peers
-   see), or directly in direct mode. A route without UDP (HTTP, HTTPS, SOCKS4 proxies, or a SOCKS5 proxy that refuses
+   see), or directly in direct mode. A route without UDP (Tor, HTTP, HTTPS, SOCKS4 proxies, or a SOCKS5 proxy that refuses
    `UDP ASSOCIATE`) answers with reply `0x07` (command not supported) and the refusal is counted for the route; a
    blocked route answers `0x02`.
 4. The association ends with its TCP control connection, after 5 minutes without a datagram, or when the route
@@ -148,7 +184,7 @@ through the gateway and a UDP-capable test proxy in `service/tests/lb-test-proxi
 | `proxy_udp` | real UDP through the proxy; candidates carry the proxy's exit IP, like a real device behind that IP | proxy with UDP |
 | `tcp_only` | as Chrome under the policy `disable_non_proxied_udp`: no candidates, which few computers show | by choice |
 | `disabled` | no candidates, as Chrome under an enterprise policy | by choice |
-| `direct` | plain WebRTC | only without a proxy |
+| `direct` | plain WebRTC | only on a direct route |
 
 **The local network as in Chrome.** A page without permissions sees one host candidate behind a random `<uuid>.local`
 name. The names live in the engine's network process and are resolved there, for every page of the profile; nothing is
@@ -196,8 +232,8 @@ answer of an IP service through the route:
 | What it finds | What happens |
 |---|---|
 | The same address, or another one in the same country and time zone | the values stay; the addresses and UDP are written down |
-| The profile has another proxy than the values came from | every value is resolved anew |
-| The proxy leaves in another country or time zone | the same, and `profile.warning` `network.exit_moved` (`from`, `to`) |
+| The profile has another route than the values came from | every value is resolved anew |
+| The exit is in another country or time zone | the same, and `profile.warning` `network.exit_moved` (`from`, `to`) |
 | No answer | the values stay |
 
 Beside every start behind a proxy, without waiting for it, the service asks for the system of the device the proxy

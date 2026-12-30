@@ -62,3 +62,16 @@ async fn a_slow_engine_misses_its_start_timeout() {
     let error = launch(&slow).await.expect_err("too slow");
     assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
 }
+
+#[tokio::test]
+async fn an_engine_that_ends_before_it_connects_is_reported_at_once() {
+    let lost = spec(vec![(
+        "LB_FAKE_ENGINE_FAULT".to_string(),
+        "exit-early".to_string(),
+    )]);
+    let begun = std::time::Instant::now();
+    let error = launch(&lost).await.expect_err("ended");
+    assert_eq!(error.kind(), std::io::ErrorKind::BrokenPipe);
+    assert!(error.to_string().contains("ended before it connected"));
+    assert!(begun.elapsed() < lost.start_timeout / 2);
+}

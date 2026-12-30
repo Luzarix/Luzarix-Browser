@@ -22,6 +22,8 @@ pub(crate) fn print(method: &str, result: &Value, json: bool) {
         "folders.list" => folders(result),
         "extensions.list" => extensions(result),
         "extensions.library.list" => packages(result),
+        "tor.status" => println!("{}", tor(result)),
+        "tor.countries" => tor_countries(result),
         "automation.cdp.enable" => println!("{}", text(&result["ws_url"])),
         _ if result.get("profile").is_some() => {
             let profile = &result["profile"];
@@ -85,6 +87,25 @@ fn profiles(result: &Value) {
         );
     }
     println!("{} profiles", result["total"]);
+}
+
+/// `ready`, `connecting 40 %`, `failed: blocked (why)`.
+fn tor(state: &Value) -> String {
+    let stage = text(&state["stage"]);
+    let far = match stage {
+        "connecting" => format!("{stage} {} %", state["percent"]),
+        _ => stage.to_string(),
+    };
+    match state["problem"].as_str() {
+        Some(problem) => format!("{far}: {problem} ({})", text(&state["detail"])),
+        None => far,
+    }
+}
+
+fn tor_countries(result: &Value) {
+    for entry in result["countries"].as_array().into_iter().flatten() {
+        println!("{}  {:>5} exits", text(&entry["country"]), entry["exits"]);
+    }
 }
 
 fn folders(result: &Value) {

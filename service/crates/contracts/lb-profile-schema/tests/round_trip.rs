@@ -57,7 +57,7 @@ fn a_minimal_profile_gets_the_documented_defaults() {
     assert!(profile.start.restore_session);
     assert_eq!(profile.start.window_mode, WindowMode::Offscreen);
     assert_eq!(profile.network.webrtc, WebRtcMode::Auto);
-    assert!(profile.network.proxy.is_none());
+    assert!(profile.network.route.is_direct());
     assert!(profile.locale.languages.is_auto() && profile.locale.timezone.is_auto());
     assert_eq!(
         profile.locale.geolocation,

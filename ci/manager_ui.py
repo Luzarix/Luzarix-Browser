@@ -40,6 +40,7 @@ CHECKS: dict[str, list[str]] = {
     "check screen": ["check-screen.mjs", "--shots"],
     "proxies": ["proxies-check.mjs", "--shots"],
     "proxy label": ["proxy-label-check.mjs", "--shots"],
+    "tor": ["tor-check.mjs", "--shots"],
     "screens": ["screens-check.mjs", "--shots"],
     "settings": ["settings-check.mjs", "--shots"],
     "transfer": ["transfer-check.mjs", "--shots"],

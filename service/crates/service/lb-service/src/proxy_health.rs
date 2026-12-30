@@ -25,7 +25,7 @@ pub fn in_use(service: &Service) -> BTreeSet<ProxyId> {
         .profiles_with_status(RunStatus::Running)
         .iter()
         .filter_map(|id| service.profiles.get(id).ok())
-        .filter_map(|(profile, _)| profile.network.proxy)
+        .filter_map(|(profile, _)| profile.network.route.proxy().copied())
         .collect()
 }
 

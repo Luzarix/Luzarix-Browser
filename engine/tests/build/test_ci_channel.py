@@ -98,3 +98,14 @@ def test_the_inputs_hash_follows_the_engine_files_but_not_line_endings(tmp_path)
     first = channel.inputs_hash(make_engine(tmp_path / "one"))
     assert channel.inputs_hash(make_engine(tmp_path / "two", patch="x\r\n")) == first
     assert channel.inputs_hash(make_engine(tmp_path / "three", patch="y\n")) != first
+
+
+def test_the_inputs_hash_follows_the_icons_of_the_brand(tmp_path):
+    engine = make_engine(tmp_path / "engine")
+    hashes = {channel.inputs_hash(engine)}
+    icon = tmp_path / channel.ICONS / "chromium.ico"
+    icon.parent.mkdir(parents=True)
+    for content in (b"one", b"other"):
+        icon.write_bytes(content)
+        hashes.add(channel.inputs_hash(engine))
+    assert len(hashes) == 3

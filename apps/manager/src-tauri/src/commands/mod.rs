@@ -14,5 +14,7 @@ pub mod pages;
 pub mod profile_edit;
 pub mod profiles;
 pub mod proxies;
+pub mod routes;
 pub mod service;
+pub mod tor;
 pub mod transfer;

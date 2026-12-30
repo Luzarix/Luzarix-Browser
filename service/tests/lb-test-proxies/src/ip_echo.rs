@@ -9,7 +9,10 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use crate::TestServer;
 use crate::serve::listen;
 
-async fn answer<S: AsyncRead + AsyncWrite + Unpin>(client: &mut S, text: &str) -> io::Result<()> {
+pub(crate) async fn answer<S: AsyncRead + AsyncWrite + Unpin>(
+    client: &mut S,
+    text: &str,
+) -> io::Result<()> {
     let mut head = Vec::new();
     while !head.ends_with(b"\r\n\r\n") {
         head.push(client.read_u8().await?);

@@ -38,6 +38,7 @@
 - **No noise in canvas, WebGL and audio.** They are rendered as in Chrome. Added noise is something many sites test for.
 - **A proxy per profile.** HTTP and SOCKS, with UDP for HTTP/3 and WebRTC if the proxy supports it. The manager checks a
   proxy before use, and a profile never connects around its proxy.
+- **Or through Tor.** A profile without a proxy can go through the Tor network, with the exit in a country of your choice.
 - **Automation.** A local API with clients for Python, TypeScript, Go and Rust, support for Playwright and Puppeteer,
   and an MCP server. Mouse and keyboard input is native and has human timing.
 - **Background mode.** A profile opens in a window, or runs without one and streams its picture to your program.
@@ -148,7 +149,7 @@ a new Chromium version, it is compared with the previous one and with Google Chr
 - Windows only. macOS is planned.
 - The installer is not signed yet.
 - A profile cannot claim more than the computer has: not more processors, and a graphics card of the same family.
-- A profile without a proxy uses the address of your computer.
+- A profile without a proxy or Tor uses the address of your computer.
 - If a profile's screen is larger than your monitor, sites see the size of the monitor while the window is maximised or
   in fullscreen. This happens only when you choose such a screen or import the profile from another computer.
 

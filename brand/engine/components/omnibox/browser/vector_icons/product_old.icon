@@ -1,0 +1,19 @@
+// The Luzarix Browser sign (brand/LICENSE of Luzarix Browser).
+
+CANVAS_DIMENSIONS, 32,
+ROUND_RECT, 2, 4, 28, 24, 4,
+ROUND_RECT, 6, 6, 8, 2, 0,
+ROUND_RECT, 16, 6, 10, 2, 0,
+ROUND_RECT, 4, 10, 24, 16, 2,
+ROUND_RECT, 10, 12, 4, 12, 0,
+ROUND_RECT, 14, 20, 4, 4, 0,
+ROUND_RECT, 18, 20, 4, 4, 0
+
+CANVAS_DIMENSIONS, 16,
+ROUND_RECT, 1, 2, 14, 12, 2,
+ROUND_RECT, 3, 3, 4, 1, 0,
+ROUND_RECT, 8, 3, 5, 1, 0,
+ROUND_RECT, 2, 5, 12, 8, 1,
+ROUND_RECT, 5, 6, 2, 6, 0,
+ROUND_RECT, 7, 10, 2, 2, 0,
+ROUND_RECT, 9, 10, 2, 2, 0

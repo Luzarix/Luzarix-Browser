@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Protocol
 
 from .common_2 import Empty
 from .stream import StreamHandle, StreamStartParams, StreamStopParams, StreamTotals
+from .tor import TorCountryList, TorState
 from .tracer import AtPointParams, DiffParams, DiffResult, NodeAtPoint, QueryParams
 from .tracer_2 import QueryResult, SnapshotParams, SnapshotResult, UnwatchParams, WatchParams, WatchResult
 from .transfer import Contact, ContactAddParams, ContactList, ContactRemoveParams, TransferIdentityInfo
@@ -23,6 +24,11 @@ if TYPE_CHECKING:
 class AsyncStreamCalls(Protocol):
     async def start(self, **params: Unpack[StreamStartParams]) -> StreamHandle: ...
     async def stop(self, **params: Unpack[StreamStopParams]) -> StreamTotals: ...
+
+
+class AsyncTorCalls(Protocol):
+    async def countries(self) -> TorCountryList: ...
+    async def status(self) -> TorState: ...
 
 
 class AsyncTracerCalls(Protocol):
@@ -70,5 +76,6 @@ class AsyncApi:
     session: "AsyncSessionCalls"
     storage: "AsyncStorageCalls"
     stream: "AsyncStreamCalls"
+    tor: "AsyncTorCalls"
     tracer: "AsyncTracerCalls"
     transfer: "AsyncTransferCalls"

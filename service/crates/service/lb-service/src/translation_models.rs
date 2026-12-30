@@ -6,6 +6,9 @@
 //! Hosts get every installed pack before they start, and running hosts get packs that arrive later. While the setting
 //! is off hosts get none and the downloaded files are removed. A failed download only leaves profiles without
 //! translators.
+//!
+//! Google is asked directly. A profile that goes through Tor is therefore no reason to ask: the pack would tell where its
+//! exit is. It gets the packs that are there.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -13,6 +16,7 @@ use std::sync::Arc;
 use lb_api::methods::service::info::TranslationModels as Status;
 use lb_engine_store::component::{ComponentStore, Requester, UPDATE_URL};
 use lb_engine_store::translate_kit::{self, Models, Pack, TranslateKitStore};
+use lb_profile_schema::ProfileId;
 use lb_profile_schema::locale::LanguageTag;
 use tokio::sync::Notify;
 
@@ -62,13 +66,13 @@ pub fn status(service: &Service) -> Option<Status> {
 }
 
 /// Before a host starts: the library and the packs in its folder, or none while the setting is off. A pack that the
-/// profile's `languages` need and the service lacks is fetched now.
-pub(crate) fn prepare_host(service: &Service, host_data: &Path, languages: &[LanguageTag]) {
+/// languages of `profile` ask for and the service lacks is fetched now.
+pub(crate) fn prepare_host(service: &Service, profile: &ProfileId, host_data: &Path) {
     let models = given(service);
     if let Err(error) = translate_kit::place(models.as_ref(), host_data) {
         tracing::warn!(%error, "the translation models could not be given to an engine host");
     }
-    let wanted = translate_kit::wanted(languages.iter().map(|tag| tag.0.as_str()));
+    let wanted = packs(&asked_by(service, profile));
     let has = |pack: &Pack| {
         models
             .iter()
@@ -79,20 +83,28 @@ pub(crate) fn prepare_host(service: &Service, host_data: &Path, languages: &[Lan
     }
 }
 
-/// The packs of every profile's languages: its own list, else the one pinned from its exit.
-fn wanted(service: &Service) -> Vec<&'static Pack> {
-    let tags: Vec<LanguageTag> = service
-        .profiles
-        .ids()
-        .iter()
-        .filter_map(|id| service.profiles.get(id).ok())
-        .filter_map(|(profile, state)| {
-            let own = profile.locale.languages.value().cloned();
-            own.or(state.resolved.languages)
-        })
-        .flat_map(|list| list.0)
-        .collect();
-    translate_kit::wanted(tags.iter().map(|tag| tag.0.as_str()))
+fn packs(languages: &[LanguageTag]) -> Vec<&'static Pack> {
+    translate_kit::wanted(languages.iter().map(|tag| tag.0.as_str()))
+}
+
+/// The languages a profile asks for: its own list, else the one pinned from its exit; none when it goes through Tor.
+fn asked_by(service: &Service, profile: &ProfileId) -> Vec<LanguageTag> {
+    let Ok((profile, state)) = service.profiles.get(profile) else {
+        return Vec::new();
+    };
+    if profile.network.route.tor().is_some() {
+        return Vec::new();
+    }
+    let own = profile.locale.languages.value().cloned();
+    let list = own.or(state.resolved.languages);
+    list.map(|list| list.0).unwrap_or_default()
+}
+
+/// The packs that Google is asked for.
+pub fn wanted(service: &Service) -> Vec<&'static Pack> {
+    let ids = service.profiles.ids();
+    let languages: Vec<LanguageTag> = ids.iter().flat_map(|id| asked_by(service, id)).collect();
+    packs(&languages)
 }
 
 /// The loop of `lbd`.

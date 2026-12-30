@@ -83,3 +83,12 @@ def test_stun_sent_by_the_gateway_passes():
     seen = [{"kind": "tcp", "remote": "127.0.0.1:9000", "state": "Established"}]
     result = leak_check.verdict(seen, {"127.0.0.1:9000"}, "", CLEAN, NoStun(), [4242], 4242, {"192.168.1.20"})
     assert all(result["checks"].values())
+
+
+def test_without_udp_no_stun_request_may_arrive():
+    quiet = leak_check.verdict([], set(), "", CLEAN, NoStun(), [], None, set())
+    assert all(quiet["checks"].values())
+    asked = NoStun()
+    asked.sources = [("127.0.0.1", 50000)]
+    result = leak_check.verdict([], set(), "", CLEAN, asked, [4242], None, set())
+    assert [name for name, passed in result["checks"].items() if not passed] == ["no stun request leaves"]

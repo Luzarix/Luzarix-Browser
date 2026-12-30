@@ -88,6 +88,8 @@ type FingerprintRequest struct {
 	// come from one address, so another number is drawn than the profiles behind this proxy have. `profiles.create`
 	// and `profiles.clone` know the profile's own proxy and ignore this one.
 	Proxy *ProxyId `json:"proxy,omitzero"`
+	// The profile will go through the Tor network, where it shares its address with none of the others.
+	Tor bool `json:"tor,omitzero"`
 	// Values the result must have.
 	Constraints *Constraints `json:"constraints,omitzero"`
 }
@@ -158,6 +160,13 @@ type Modifier = string
 // MouseButton: A mouse button.
 type MouseButton = string
 
+// TorRoute: A route through the Tor network. It carries no UDP and no IPv6. A running profile keeps its exit as
+// long as the circuit to it lives; the next one is in the same country.
+type TorRoute struct {
+	// Country the exit is in. Absent: any; the profile then stays with the country of its first exit.
+	Country *CountryCode `json:"country,omitzero"`
+}
+
 // WebRtcMode: WebRTC behaviour. Local candidates are always masked by `.local` mDNS names, as in Chrome.
 type WebRtcMode string
 
@@ -172,7 +181,7 @@ const (
 	WebRtcModeTcpOnly WebRtcMode = "tcp_only"
 	// No candidates, like Chrome under an enterprise policy.
 	WebRtcModeDisabled WebRtcMode = "disabled"
-	// Plain WebRTC; only valid without a proxy.
+	// Plain WebRTC; only valid on a direct route.
 	WebRtcModeDirect WebRtcMode = "direct"
 )
 
@@ -189,8 +198,10 @@ const (
 
 // Network: Network settings of a profile.
 type Network struct {
-	// The proxy (an entry of the service's proxy list); absent means a direct connection through the gateway.
+	// The proxy (an entry of the service's proxy list); not together with `tor`.
 	Proxy *ProxyId `json:"proxy,omitzero"`
+	// The way through the Tor network (`{}`: an exit in any country); not together with `proxy`.
+	Tor *TorRoute `json:"tor,omitzero"`
 	// What WebRTC shows to sites.
 	Webrtc WebRtcMode `json:"webrtc,omitzero"`
 	// QUIC (HTTP/3).
@@ -230,13 +241,3 @@ type ProfileId = string
 
 // ProfileSelector: A profile by id or by exact name; an id is matched first.
 type ProfileSelector = string
-
-// ProfileTarget: Params that name one profile.
-type ProfileTarget struct {
-	// The profile.
-	Profile ProfileSelector `json:"profile"`
-}
-
-// ProxyUrl: A proxy as a URL: `protocol://[user:password@]host:port`, `@`, `:`, `/` and `%` in the name and
-// password as `%XX`.
-type ProxyUrl = string

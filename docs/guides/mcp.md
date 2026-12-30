@@ -26,6 +26,8 @@ An MCP client starts the server as a program; the service `lbd` is started on de
 | Tool | Arguments | What it does |
 |---|---|---|
 | `list_profiles` | `search?`, `status?` | One line per profile: name, status, id |
+| `create_profile` | `name`, `proxy?`, `tor?`, `tor_country?` | Creates a profile that goes to the internet directly, through a proxy or through Tor |
+| `change_exit` | `profile` | Another address in the same country for a running profile that goes through Tor |
 | `start_profile` | `profile`, `wait_seconds?` | Starts the profile and waits until its browser runs |
 | `stop_profile` | `profile`, `force?` | Stops it; its cookies and sessions are saved. `force` for a profile another program created |
 | `open_page` | `profile`, `url` | Opens the address in a new tab and waits for the load |

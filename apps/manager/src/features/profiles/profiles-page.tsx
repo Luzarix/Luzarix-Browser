@@ -12,9 +12,9 @@ import { EditorDialog } from "./editor/editor-dialog";
 import { ExtensionDialog } from "./extensions/extension-dialog";
 import { isNarrowed, NO_FILTER } from "./filters";
 import { MoveMenus, PageFolders, useMoves } from "./folders/page-folders";
-import { ProxyDialog } from "./proxy-dialog";
 import { OperationsStrip } from "./operations/operations-strip";
 import { OperationsProvider } from "./operations/use-operations";
+import { RouteDialog } from "./route/route-dialog";
 import { RowMenu } from "./row-menu";
 import { ScreensGrid } from "./screens/screens-grid";
 import { EMPTY_SELECTION } from "./selection";
@@ -73,7 +73,7 @@ function Dialogs({ page }: { page: PageState }) {
       <CheckDialog id={page.checking} onClose={() => page.setChecking(null)} />
       <ExportDialog rows={page.exporting && page.exporting.flatMap((id) => page.data.byId.get(id) ?? [])} onClose={() => page.setExporting(null)} />
       <ImportDialog path={page.importing} onClose={() => page.setImporting(null)} />
-      <ProxyDialog ids={page.assigning} proxies={[...page.data.proxies.values()]} onClose={() => page.setAssigning(null)} onAssign={page.actions.assignProxy} />
+      <RouteDialog ids={page.assigning} proxies={[...page.data.proxies.values()]} onClose={() => page.setAssigning(null)} onAssign={page.actions.assignRoute} />
       <ExtensionDialog ids={page.extending} onClose={() => page.setExtending(null)} />
       <MoveMenus page={page} />
       <RowMenu
@@ -82,6 +82,7 @@ function Dialogs({ page }: { page: PageState }) {
         onEdit={(id) => page.setEditing(id)}
         onLive={(row) => void liveApi.open(row.id, row.name)}
         onCheck={(id) => page.setChecking(id)}
+        onChangeExit={(id) => void page.actions.changeExit([id])}
         onTransfer={(id) => page.setExporting([id])}
         onCopy={(row) => void page.actions.copy(row)}
         moves={(row) => moves([row.id])}
@@ -134,7 +135,7 @@ function ProfilesScreen(link: PageLink) {
           onStart={() => void actions.start(selected)}
           onStop={() => void actions.stop(selected)}
           onMove={page.setMoveMenu}
-          onProxy={() => page.setAssigning(selected)}
+          onRoute={() => page.setAssigning(selected)}
           onTransfer={() => page.setExporting(selected)}
           onExtension={() => page.setExtending(selected)}
           onDelete={() => void actions.remove(selected)}

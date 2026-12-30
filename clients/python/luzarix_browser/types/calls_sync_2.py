@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Protocol
 
 from .common_2 import Empty
 from .stream import StreamHandle, StreamStartParams, StreamStopParams, StreamTotals
+from .tor import TorCountryList, TorState
 from .tracer import AtPointParams, DiffParams, DiffResult, NodeAtPoint, QueryParams
 from .tracer_2 import QueryResult, SnapshotParams, SnapshotResult, UnwatchParams, WatchParams, WatchResult
 from .transfer import Contact, ContactAddParams, ContactList, ContactRemoveParams, TransferIdentityInfo
@@ -23,6 +24,11 @@ if TYPE_CHECKING:
 class SyncStreamCalls(Protocol):
     def start(self, **params: Unpack[StreamStartParams]) -> StreamHandle: ...
     def stop(self, **params: Unpack[StreamStopParams]) -> StreamTotals: ...
+
+
+class SyncTorCalls(Protocol):
+    def countries(self) -> TorCountryList: ...
+    def status(self) -> TorState: ...
 
 
 class SyncTracerCalls(Protocol):
@@ -70,5 +76,6 @@ class SyncApi:
     session: "SyncSessionCalls"
     storage: "SyncStorageCalls"
     stream: "SyncStreamCalls"
+    tor: "SyncTorCalls"
     tracer: "SyncTracerCalls"
     transfer: "SyncTransferCalls"

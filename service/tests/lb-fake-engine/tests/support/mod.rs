@@ -7,6 +7,7 @@ pub mod command_line;
 pub mod contract;
 pub mod engine_bench;
 pub mod releases;
+pub mod tor_bench;
 pub mod update_server;
 #[cfg(windows)]
 pub mod webcodecs;

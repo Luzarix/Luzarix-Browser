@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal, TypedDict, Union
 
-from .common import FilePath, OsName
+from .common import CountryCode, FilePath, OsName
 from .common_2 import Device, EngineVersion, ExtensionId
 from .common_3 import FingerprintRequest, MessageKey, ProfileId, ProfileSelector, Timestamp
 
@@ -214,9 +214,17 @@ class ImportPreviewParams(TypedDict):
 Tag = str
 
 
+# A profile's way through the Tor network.
+class TorUse(TypedDict):
+    # The country it was told to leave in; absent: any.
+    country: NotRequired[CountryCode | None]
+    # The country it leaves in, or left in when it ran last.
+    exit: NotRequired[CountryCode | None]
+
+
 # Run status of a profile.
 RunStatus = Literal["stopped", "starting", "running", "stopping", "crashed"]
 
 
 # What holds a start up.
-StartWait = Literal["engine"]
+StartWait = Literal["engine", "tor"]

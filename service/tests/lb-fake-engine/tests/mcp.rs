@@ -138,7 +138,7 @@ fn an_agent_logs_in_through_the_tools() {
     env.lbctl(&["profiles", "create", "Agent"]);
     let mut mcp = Mcp::start(&env);
     let names = mcp.open_session();
-    assert!(names.iter().any(|name| name == "page_snapshot") && names.len() == 8);
+    assert!(names.iter().any(|name| name == "page_snapshot") && names.len() == 10);
     mcp.log_in();
     let (failed, picture) = mcp.tool("screenshot", json!({"profile": "Agent"}));
     assert!(

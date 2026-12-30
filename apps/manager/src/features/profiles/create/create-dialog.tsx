@@ -14,10 +14,10 @@ import type { Folder } from "../folders/list";
 import { nextName } from "../names";
 import { ChosenExtensionsTab } from "./extensions-tab";
 import { FingerprintPreview } from "./fingerprint-preview";
-import { buildDraft, emptyForm, fingerprintRequest, problem, type Form, type Mode } from "./form";
+import { buildDraft, emptyForm, fingerprintRequest, problem, proxyOf, type Form, type Mode } from "./form";
 import { MainTab } from "./main-tab";
-import { ProxyField } from "./proxy-field";
 import { useMaking } from "./use-making";
+import { WayField } from "./way-field";
 
 interface CreateDialogProps {
   open: boolean;
@@ -45,10 +45,10 @@ function useChoices(open: boolean, names: string[], folder: string | undefined) 
     }
   }
   const change = React.useCallback((patch: Partial<Form>) => setForm((current) => ({ ...current, ...patch })), []);
-  const { os, kind, country, likeHost, proxySource, savedProxy } = form;
+  const { os, kind, country, likeHost, routeSource, savedProxy } = form;
   const request = React.useMemo(
-    () => fingerprintRequest({ os, kind, country, likeHost, proxySource, savedProxy }),
-    [os, kind, country, likeHost, proxySource, savedProxy],
+    () => fingerprintRequest({ os, kind, country, likeHost, routeSource, savedProxy }),
+    [os, kind, country, likeHost, routeSource, savedProxy],
   );
   const profile = useMaking({ request, open, models: form.mode === "single", onOs: (next) => change({ os: next }) });
   return { form, change, extensions, setExtensions, profile };
@@ -76,8 +76,8 @@ function Settings({ choices, folders, proxies, onSubmit }: { choices: Choices; f
       <TabPanel value="fingerprint"><FingerprintTab editor={profile} /></TabPanel>
       <TabPanel value="network">
         <div className="flex flex-col gap-4">
-          <ProxyField form={form} onChange={change} proxies={proxies} />
-          <NetworkFields editor={profile} />
+          <WayField form={form} onChange={change} proxies={proxies} />
+          <NetworkFields editor={profile} way={form.routeSource === "tor" ? { tor: form.tor } : { proxy: proxyOf(form) }} />
         </div>
       </TabPanel>
       <TabPanel value="start"><StartTab editor={profile} /></TabPanel>
