@@ -17,6 +17,9 @@ async fn main() -> std::io::Result<()> {
     let token = std::env::var(ENV_TOKEN)
         .map_err(|_| std::io::Error::other("no token in the environment"))?;
     let faults = Faults::from_environment();
+    if faults.exit_early {
+        std::process::exit(4);
+    }
     if let Some(delay) = faults.slow_start {
         tokio::time::sleep(delay).await;
     }

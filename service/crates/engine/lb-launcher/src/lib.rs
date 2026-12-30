@@ -5,6 +5,7 @@
 
 use std::io;
 use std::path::PathBuf;
+use std::process::ExitStatus;
 use std::time::Duration;
 
 use base64::Engine as _;
@@ -52,7 +53,7 @@ fn token() -> io::Result<String> {
     Ok(URL_SAFE_NO_PAD.encode(bytes))
 }
 
-/// Starts a host and waits until it is connected and ready.
+/// Starts a host and waits until it is connected and ready. A host that ends before is reported at once.
 pub async fn launch(spec: &LaunchSpec) -> io::Result<Host> {
     let id = uuid::Uuid::new_v4().to_string();
     let channel = lb_platform::paths::host_endpoint(&id)?;
@@ -68,13 +69,20 @@ pub async fn launch(spec: &LaunchSpec) -> io::Result<Host> {
     for (name, value) in &spec.env {
         command.env(name, value);
     }
-    let process = command.spawn()?;
+    let mut process = command.spawn()?;
     assign(&group, &process)?;
     let pid = process.id();
-    let connected = tokio::time::timeout(spec.start_timeout, async {
+    let hello = async {
         let stream = endpoint.accept().await?;
         check_peer(&stream, pid)?;
         lb_engine_link::accept(stream, &token, pid).await
+    };
+    let connected = tokio::time::timeout(spec.start_timeout, async {
+        tokio::select! {
+            biased;
+            connected = hello => connected,
+            ended = process.wait() => Err(ended_early(ended?)),
+        }
     })
     .await
     .map_err(|_| {
@@ -92,6 +100,13 @@ pub async fn launch(spec: &LaunchSpec) -> io::Result<Host> {
         hello,
         events,
     })
+}
+
+fn ended_early(status: ExitStatus) -> io::Error {
+    io::Error::new(
+        io::ErrorKind::BrokenPipe,
+        format!("the engine ended before it connected ({status})"),
+    )
 }
 
 #[cfg(windows)]

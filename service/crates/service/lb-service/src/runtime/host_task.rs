@@ -139,9 +139,7 @@ async fn bring_up(
     in_use::until_free(&service.layout.user_data(id)).await?;
     crate::components::give_to_host(service, id, &host_data);
     let launch = launch::spec(install, &host_data, &params, network.environment());
-    let host = lb_launcher::launch(&launch)
-        .await
-        .map_err(|e| format!("the engine did not start: {e}"))?;
+    let host = launch::host(service, id, &launch).await?;
     host.link
         .call::<ContextsOpen>(&params)
         .await

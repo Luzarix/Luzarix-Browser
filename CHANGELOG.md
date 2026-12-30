@@ -7,6 +7,8 @@ What changes in each version of Luzarix Browser. An installed program updates it
 ### Fixed
 
 - The portable version opens profiles through Tor from a USB stick with FAT32 or exFAT too.
+- The very first start of a profile no longer ends with an error on a slow disk or a busy computer.
+- Stop ends a profile at once while its browser is still starting.
 
 ## 0.1.3 - 2026-12-29
 

@@ -1,5 +1,5 @@
 //! Failures on request, from `LB_FAKE_ENGINE_FAULT`: `slow-start:<ms>`, `crash-after:<ms>`,
-//! `disconnect-after:<ms>`, `late-digest` (several separated by commas).
+//! `disconnect-after:<ms>`, `exit-early`, `late-digest` (several separated by commas).
 
 use std::time::Duration;
 
@@ -13,6 +13,8 @@ pub struct Faults {
     pub slow_start: Option<Duration>,
     /// Exit the process (code 3) after this time.
     pub crash_after: Option<Duration>,
+    /// Exit the process (code 4) instead of connecting.
+    pub exit_early: bool,
     /// Close the channel after this time.
     pub disconnect_after: Option<Duration>,
     /// Give no continuity digest before the databases were compacted, which a stop asks for first.
@@ -25,6 +27,7 @@ impl Faults {
         let mut faults = Faults::default();
         for entry in text.split(',').map(str::trim) {
             faults.late_digest |= entry == "late-digest";
+            faults.exit_early |= entry == "exit-early";
             let Some((name, value)) = entry.split_once(':') else {
                 continue;
             };
