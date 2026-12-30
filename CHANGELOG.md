@@ -4,6 +4,8 @@ What changes in each version of Luzarix Browser. An installed program updates it
 
 ## Unreleased
 
+## 0.1.4 - 2026-12-30
+
 ### Fixed
 
 - The portable version opens profiles through Tor from a USB stick with FAT32 or exFAT too.
